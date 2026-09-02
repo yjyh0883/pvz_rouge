@@ -1,0 +1,69 @@
+[gd_scene load_steps=2 format=3 uid="uid://mainmenu001"]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_script"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+color = Color(0.05, 0.12, 0.05, 1)
+
+[node name="TitleLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 120.0
+offset_right = 1090.0
+offset_bottom = 220.0
+text = "植物大战僵尸 - 肉鸽模式"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.2, 0.9, 0.2, 1)
+theme_override_font_sizes/font_size = 48
+
+[node name="SubtitleLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 290.0
+offset_top = 230.0
+offset_right = 990.0
+offset_bottom = 280.0
+text = "选择路线，强化植物，对抗僵尸狂潮！"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="StartButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 490.0
+offset_top = 380.0
+offset_right = 790.0
+offset_bottom = 460.0
+text = "开始游戏"
+theme_override_font_sizes/font_size = 28
+
+[node name="QuitButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 490.0
+offset_top = 500.0
+offset_right = 790.0
+offset_bottom = 560.0
+text = "退出游戏"
+theme_override_font_sizes/font_size = 20
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 540.0
+offset_top = 680.0
+offset_right = 740.0
+offset_bottom = 710.0
+text = "Godot 4.7 | v1.0"
+horizontal_alignment = 1
+theme_override_colors/font_color = Color(0.5, 0.5, 0.5, 1)
+theme_override_font_sizes/font_size = 12
