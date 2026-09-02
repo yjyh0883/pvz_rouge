@@ -129,7 +129,6 @@ func _start_level() -> void:
 	current_sun = 150
 	lives = 5
 	EventBus.sun_changed.emit(current_sun, 0)
-	EventBus.game_started.emit()
 	_start_next_wave()
 
 

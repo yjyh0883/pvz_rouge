@@ -25,21 +25,9 @@ extends Node
 # 游戏流程信号
 # =============================================================================
 
-## 游戏开始（进入战斗场景后）
-signal game_started
-
-## 游戏暂停
-signal game_paused
-
-## 游戏恢复
-signal game_resumed
-
 ## 游戏结束
 ## @param victory: true=胜利, false=失败
 signal game_over(victory: bool)
-
-## 游戏重开（重新开始整局）
-signal game_restarted
 
 # =============================================================================
 # 关卡/波次信号
@@ -52,10 +40,6 @@ signal wave_started(wave_index: int)
 ## 波次清除（一波僵尸全部消灭）
 ## @param wave_index: 波次编号
 signal wave_cleared(wave_index: int)
-
-## 关卡开始
-## @param level_data: 关卡配置数据
-signal level_started(level_data: Dictionary)
 
 ## 关卡完成（所有波次结束）
 ## @param level_data: 关卡配置数据
@@ -123,12 +107,6 @@ signal node_selected(node_type: String, node_data: Dictionary)
 ## 强化项被选择
 ## @param upgrade_id: 强化项 ID
 signal upgrade_chosen(upgrade_id: String)
-
-## 肉鸽 round 开始
-signal run_started
-
-## 肉鸽 round 结束
-signal run_ended
 
 # =============================================================================
 # 战斗信号

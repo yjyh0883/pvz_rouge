@@ -184,6 +184,17 @@ func unlock_plant(plant_id: String) -> void:
 # 道具管理
 # =============================================================================
 
+## 设置难度等级，同步更新僵尸倍率
+## 每次进入新关卡时调用，难度递增使僵尸更强
+func set_difficulty(level: int) -> void:
+	difficulty_level = level
+	zombie_hp_multiplier = 1.0 + (level - 1) * 0.25
+	zombie_speed_multiplier = 1.0 + (level - 1) * 0.10
+	zombie_count_multiplier = 1.0 + (level - 1) * 0.15
+	print("[RunData] 难度等级: %d, HP倍率: %.2f, 速度倍率: %.2f, 数量倍率: %.2f" % [
+		difficulty_level, zombie_hp_multiplier, zombie_speed_multiplier, zombie_count_multiplier
+	])
+
 ## 添加道具到背包
 func add_item(item_id: String) -> void:
 	inventory.append(item_id)
