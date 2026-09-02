@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_cone"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "cone"
+zombie_name = "路障僵尸"
+max_health = 200.0
+speed = 40.0
+attack_damage = 10.0
+attack_cooldown = 1.0
+color = Color(0.95, 0.6, 0.2, 1)
+score_value = 20
+min_difficulty = 2
+is_armored = true
+armor_health = 100.0

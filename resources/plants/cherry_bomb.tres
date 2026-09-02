@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_cherry_bomb"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "cherry_bomb"
+plant_name = "樱桃炸弹"
+description = "放置后短暂延迟即爆炸，消灭范围内所有僵尸。一次性使用，威力巨大。"
+max_health = 100.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 150
+cooldown_time = 30.0
+plant_type = "bomber"
+projectile_scene = ""
+color = Color(0.9, 0.1, 0.1, 1)
+rows = 1
+cols = 1
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 900.0
+explosion_range = 150.0
+slow_effect = 0.0

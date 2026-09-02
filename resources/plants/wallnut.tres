@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_wallnut"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "wallnut"
+plant_name = "坚果墙"
+description = "高血量防御型植物，阻挡僵尸前进。放在前排为后排植物争取输出时间。"
+max_health = 400.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 50
+cooldown_time = 20.0
+plant_type = "defender"
+projectile_scene = ""
+color = Color(0.55, 0.3, 0.1, 1)
+rows = 1
+cols = 1
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

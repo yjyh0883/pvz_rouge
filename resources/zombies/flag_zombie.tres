@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_flag"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "flag"
+zombie_name = "旗帜僵尸"
+max_health = 100.0
+speed = 55.0
+attack_damage = 10.0
+attack_cooldown = 1.0
+color = Color(0.8, 0.2, 0.2, 1)
+score_value = 25
+min_difficulty = 1
+is_armored = false
+armor_health = 0.0

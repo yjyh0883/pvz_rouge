@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_snow_pea"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "snow_pea"
+plant_name = "寒冰射手"
+description = "发射冰豌豆，命中后减速僵尸50%。减速效果持续3秒，适合对付快速僵尸。"
+max_health = 100.0
+attack_damage = 20.0
+attack_cooldown = 1.5
+attack_range = 500.0
+sun_cost = 175
+cooldown_time = 5.0
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/ice_pea.tscn"
+color = Color(0.35, 0.7, 1.0, 1)
+rows = 1
+cols = 1
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.5
