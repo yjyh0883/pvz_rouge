@@ -1,0 +1,32 @@
+# Godot 4.x specific ignores
+.godot/
+*.import
+*.translation
+export_presets.cfg
+.import/
+export/
+build/
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# macOS
+.DS_Store
+._*
+
+# Linux
+.directory
+*~
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# User-specific
+user://
