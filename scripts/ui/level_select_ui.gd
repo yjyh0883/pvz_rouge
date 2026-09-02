@@ -36,22 +36,8 @@ func _render_map() -> void:
 		child.queue_free()
 	node_buttons.clear()
 
-	var button_scene: PackedScene = load("res://scenes/ui/map_node_button.tscn")
-	if button_scene == null:
-		# 创建简单的按钮节点
-		_create_simple_map_buttons()
-		return
-
-	for layer in range(map_data.size()):
-		for node in map_data[layer]:
-			var btn := button_scene.instantiate() as Button
-			btn.position = node.position + Vector2(200, 350)
-			btn.text = node.node_name
-			btn.modulate = node.get_type_color()
-			btn.disabled = not node.is_available
-			btn.pressed.connect(_on_node_selected.bind(node))
-			map_container.add_child(btn)
-			node_buttons[node] = btn
+	# 直接使用程序化生成的按钮（不依赖外部场景文件）
+	_create_simple_map_buttons()
 
 
 func _create_simple_map_buttons() -> void:
@@ -117,7 +103,7 @@ func _enter_rest(node: MapNode) -> void:
 	pass
 
 
-func _on_node_hovered(node: MapNode) -> void:
+func _on_node_hovered(_node: MapNode) -> void:
 	"""鼠标悬停显示节点信息"""
 	info_panel.visible = true
 	# 更新信息面板内容

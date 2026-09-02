@@ -29,5 +29,9 @@ desktop.ini
 # Logs
 *.log
 
+# Debug / headless test output
+godot_*.txt
+debug_screenshot.png
+
 # User-specific
 user://
