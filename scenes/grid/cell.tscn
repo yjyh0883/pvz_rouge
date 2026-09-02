@@ -20,4 +20,4 @@ visible = false
 [node name="Background" type="ColorRect" parent="."]
 size = Vector2(96, 96)
 position = Vector2(-48, -48)
-color = Color(0.15, 0.25, 0.15, 0.5)
+color = Color(0.22, 0.38, 0.22, 0.9)
