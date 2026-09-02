@@ -2,7 +2,7 @@ extends PlantBase
 class_name Sunflower
 
 ## 向日葵
-## 定期产生阳光资源
+## 定期产生阳光掉落物，玩家点击后结算阳光
 
 var sun_timer: float = 0.0
 var sun_scene: PackedScene
@@ -22,11 +22,7 @@ func _attack_process(delta: float) -> void:
 
 
 func _produce_sun() -> void:
-	"""产生阳光"""
-	# 通过 EventBus 通知资源管理器增加阳光
-	EventBus.sun_collected.emit(plant_data.sun_production)
-
-	# 创建阳光掉落动画效果
+	# 创建阳光掉落物，玩家点击后才结算阳光（避免双重结算）
 	if sun_scene == null:
 		sun_scene = load("res://scenes/effects/sun.tscn")
 	if sun_scene:

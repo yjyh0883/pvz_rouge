@@ -279,9 +279,4 @@ func _reach_house() -> void:
 
 ## 查找场景中的 GridManager 实例
 func _get_grid_manager() -> GridManager:
-	var parent := get_parent()
-	while parent:
-		if parent is GridManager:
-			return parent
-		parent = parent.get_parent()
-	return null
+	return get_tree().get_first_node_in_group("grid_manager") as GridManager

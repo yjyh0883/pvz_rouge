@@ -133,11 +133,22 @@ func has_environment_modifier(modifier: String) -> bool:
 	return false
 
 
-## 检查是否还有更多波次
-func has_more_waves() -> bool:
+## 获取总波次数
+func get_total_waves() -> int:
 	if level_config.has("waves"):
-		return current_wave_index() < level_config["waves"].size()
-	return false
+		return level_config["waves"].size()
+	return 0
+
+
+## 检查是否还有更多波次
+## current_wave: 当前已完成的波次号（1-based）
+func has_more_waves(current_wave: int = 0) -> bool:
+	var total := get_total_waves()
+	if total == 0:
+		return false
+	if current_wave > 0:
+		return current_wave < total
+	return current_wave_index() < total
 
 
 ## 获取当前波次索引（1-based）

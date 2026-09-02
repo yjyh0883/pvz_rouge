@@ -135,12 +135,7 @@ func get_effective_stat(stat: String) -> float:
 ## 查找场景中的 GridManager 实例
 ## 向上遍历场景树，直到找到 GridManager 类型的节点
 func _get_grid_manager() -> GridManager:
-	var parent := get_parent()
-	while parent:
-		if parent is GridManager:
-			return parent
-		parent = parent.get_parent()
-	return null
+	return get_tree().get_first_node_in_group("grid_manager") as GridManager
 
 # =============================================================================
 # 每帧更新（子类重写 _attack_process）

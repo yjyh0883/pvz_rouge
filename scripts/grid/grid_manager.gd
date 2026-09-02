@@ -59,6 +59,7 @@ var cells: Array = []
 # =============================================================================
 
 func _ready() -> void:
+	add_to_group("grid_manager")
 	_create_grid()
 
 

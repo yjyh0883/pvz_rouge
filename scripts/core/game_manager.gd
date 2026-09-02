@@ -101,11 +101,9 @@ func _on_zombie_reached_house(_zombie: Node) -> void:
 func _on_all_zombies_defeated() -> void:
 	game_state = GameState.WAVE_CLEAR
 	EventBus.wave_cleared.emit(current_wave_index)
-	if zombie_spawner and zombie_spawner.has_method("has_more_waves"):
-		if zombie_spawner.has_more_waves():
-			_start_next_wave()
-		else:
-			_level_complete()
+	# 用 GameManager 自己的波次计数器判断（LevelManager.current_wave_index 基于僵尸数不可靠）
+	if current_wave_index < level_manager.get_total_waves():
+		_start_next_wave()
 	else:
 		_level_complete()
 
@@ -193,6 +191,11 @@ func _on_plant_placed_request(_plant: Node, grid_pos: Vector2i) -> void:
 		RunData.total_plants_placed += 1
 		if hud and hud.has_method("clear_selection"):
 			hud.clear_selection()
+	else:
+		# 放置失败，退还阳光
+		current_sun += pd.sun_cost
+		EventBus.sun_changed.emit(current_sun, pd.sun_cost)
+		plant.queue_free()
 
 
 func _get_plant_scene(plant_id: String) -> PackedScene:
