@@ -3,6 +3,7 @@ class_name Sunflower
 
 ## 向日葵
 ## 定期产生阳光掉落物，玩家点击后结算阳光
+## low_sun 环境下产量减半
 
 var sun_timer: float = 0.0
 var sun_scene: PackedScene
@@ -22,11 +23,15 @@ func _attack_process(delta: float) -> void:
 
 
 func _produce_sun() -> void:
-	# 创建阳光掉落物，玩家点击后才结算阳光（避免双重结算）
+	# low_sun 环境下产量减半
+	var amount := plant_data.sun_production
+	if RunData.has_environment("low_sun"):
+		amount = int(amount * 0.5)
+
 	if sun_scene == null:
 		sun_scene = load("res://scenes/effects/sun.tscn")
 	if sun_scene:
 		var sun := sun_scene.instantiate() as Sun
 		sun.position = position + Vector2(randf_range(-30, 30), randf_range(-40, -20))
-		sun.sun_amount = plant_data.sun_production
+		sun.sun_amount = amount
 		get_parent().add_child(sun)

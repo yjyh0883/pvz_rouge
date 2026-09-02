@@ -66,43 +66,34 @@ func _generate_level_config() -> void:
 	}
 
 
-## 生成波次配置数组
-## 波次数 = 2 + floor(当前关卡/2)，最多 8 波
-## 僵尸总数 = 5 + 关卡×2 × 难度倍率
+## 生成波次配置数组（使用 RunData 硬编码难度表）
 func _generate_waves() -> Array:
 	var waves := []
-	var num_waves := 2 + (current_level / 2)
-	num_waves = min(num_waves, 8)
+	var cfg: Dictionary = RunData.get_difficulty_config()
+	var num_waves: int = cfg.get("waves", 2)
+	var total_count: int = cfg.get("total_count", 8)
+	var weights: Dictionary = cfg.get("weights", {"basic": 100})
 
-	var total_zombie_count := int(5 + current_level * 2 * RunData.zombie_count_multiplier)
-	var zombies_per_wave := total_zombie_count / num_waves
-	var remainder := total_zombie_count % num_waves
+	var zombies_per_wave := total_count / num_waves
+	var remainder := total_count % num_waves
 
 	for w in range(num_waves):
 		var count := zombies_per_wave + (1 if w < remainder else 0)
 		var wave := {
 			"wave_index": w + 1,
 			"zombie_count": count,
-			"zombie_types": _get_zombie_types_for_wave(w + 1),
-			"spawn_interval": max(3.0, 8.0 - current_level * 0.3),
-			"delay_before_wave": 5.0 if w == 0 else 10.0
+			"zombie_weights": weights.duplicate(),
+			"spawn_interval": max(2.0, 5.0 - current_level * 0.3),
+			"delay_before_wave": 5.0 if w == 0 else 8.0
 		}
 		waves.append(wave)
 
 	return waves
 
 
-## 获取该波次可出现的僵尸类型
-## 收敛：仅 basic / flag / cone，bucket 已移除
+## 已废弃：僵尸类型由难度表的 weights 决定，保留空实现兼容
 func _get_zombie_types_for_wave(_wave: int) -> Array:
-	var types := ["basic"]
-
-	if current_level >= 2:
-		types.append("flag")    # 旗帜僵尸：速度快
-	if current_level >= 3:
-		types.append("cone")    # 路障僵尸：有护甲
-
-	return types
+	return []
 
 
 ## 获取当前关卡的环境负面效果

@@ -3,101 +3,71 @@ extends Node
 ## =============================================================================
 ## 肉鸽局内数据 (RunData) - 自动加载单例
 ## =============================================================================
-## 管理整局游戏中的持久数据，贯穿所有关卡。包括：
-##   - 路线选择：当前地图节点、已访问节点、路线历史
-##   - 强化系统：永久强化（跨关卡）+ 局内强化（仅当前关卡）
-##   - 植物解锁：已解锁的植物列表
-##   - 难度倍率：僵尸 HP/速度/数量倍率（由关卡表设置）
-##   - 统计数据：击杀数、阳光收集数、放置数等
-##
-## 数据生命周期：
-##   - reset_run()：新游戏开始时调用，重置所有数据
-##   - 永久强化：跨关卡保留，在 add_permanent_upgrade() 中记录
-##   - 局内强化：每次进入新关卡时通过 run_upgrades 生效
+## 管理整局游戏中的持久数据，贯穿所有关卡。
+## 难度采用硬编码 5 行表（S1 收敛），不再用公式递增。
 ## =============================================================================
 
 # =============================================================================
 # 路线系统
 # =============================================================================
 
-## 当前生成的地图数据（MapNode 数组）
 var current_map: Dictionary = {}
-
-## 当前所在节点索引
 var current_node_index: int = 0
-
-## 已访问的节点列表
 var visited_nodes: Array = []
-
-## 路线选择历史
 var path_history: Array = []
 
 # =============================================================================
 # 强化系统（唯一管理处）
 # =============================================================================
 
-## 永久强化字典：{"plant_id": {"attack_damage": 1.2, "max_health": 1.25, ...}}
-## 跨关卡保留，在 BOSS 奖励中获取
+## 永久强化：{"plant_id": {"stat": multiplier}}
 var permanent_upgrades: Dictionary = {}
-
-## 局内强化字典：{"plant_id": {"attack_damage": 1.1, ...}}
-## 仅当前关卡有效，关卡结束后清空
+## 局内强化：仅当前关卡有效
 var run_upgrades: Dictionary = {}
-
-## 已解锁的植物 ID 列表（唯一解锁表）
-## 初始默认为 ["peashooter", "sunflower"]
+## 已解锁植物 ID 列表（唯一解锁表）
 var unlocked_plants: Array = []
 
 # =============================================================================
-# 道具/物品系统
+# 道具系统
 # =============================================================================
 
-## 道具背包列表
 var inventory: Array = []
-
-## 当前可用的主动道具（每局可用一次的道具）
 var active_items: Array = []
 
 # =============================================================================
-# 难度倍率（由关卡表设置，S1 硬编码 5 行表）
+# 难度倍率（由硬编码表设置）
 # =============================================================================
 
-## 僵尸 HP 倍率
 var zombie_hp_multiplier: float = 1.0
-
-## 僵尸速度倍率
 var zombie_speed_multiplier: float = 1.0
-
-## 僵尸数量倍率
 var zombie_count_multiplier: float = 1.0
-
-## 当前环境负面效果列表
-## 例如：["low_sun"]
 var environment_modifiers: Array = []
 
 # =============================================================================
 # 统计数据
 # =============================================================================
 
-## 累计击杀僵尸数
 var total_zombies_killed: int = 0
-
-## 累计收集阳光数
 var total_sun_collected: int = 0
-
-## 累计放置植物数
 var total_plants_placed: int = 0
-
-## 当前关卡深度（已完成的关卡数，0 = 第一关）
-## 合并自原 difficulty_level + current_level_index
 var run_depth: int = 0
 
 # =============================================================================
-# 常量
+# 常量：难度硬编码 5 行表
+## 每行: {waves, total_count, hp_mult, spd_mult, zombie_weights, env}
+## zombie_weights: {zombie_id: weight}，用于随机选择僵尸类型
 # =============================================================================
 
-## 默认可用植物（新游戏初始）
-const DEFAULT_PLANTS := ["peashooter", "sunflower"]
+const DIFFICULTY_TABLE := [
+	{"waves": 2, "total_count": 8,  "hp_mult": 1.0,  "spd_mult": 1.0,  "weights": {"basic": 100}, "env": []},
+	{"waves": 3, "total_count": 14, "hp_mult": 1.15, "spd_mult": 1.05, "weights": {"basic": 80, "flag": 20}, "env": []},
+	{"waves": 3, "total_count": 20, "hp_mult": 1.32, "spd_mult": 1.10, "weights": {"basic": 65, "flag": 15, "cone": 20}, "env": ["low_sun"]},
+	{"waves": 4, "total_count": 28, "hp_mult": 1.52, "spd_mult": 1.15, "weights": {"basic": 55, "flag": 15, "cone": 30}, "env": ["low_sun"]},
+	{"waves": 4, "total_count": 40, "hp_mult": 1.80, "spd_mult": 1.20, "weights": {"basic": 45, "flag": 15, "cone": 40}, "env": ["low_sun"]},
+]
+
+## 初始解锁 4 种植物（cherry_bomb 延后）
+const DEFAULT_PLANTS := ["peashooter", "sunflower", "wallnut", "snow_pea"]
 
 # =============================================================================
 # 生命周期
@@ -107,7 +77,6 @@ func _ready() -> void:
 	reset_run()
 
 
-## 重置整局游戏数据（新游戏开始时调用）
 func reset_run() -> void:
 	current_map = {}
 	current_node_index = 0
@@ -116,24 +85,46 @@ func reset_run() -> void:
 	run_upgrades = {}
 	inventory = []
 	active_items = []
-	zombie_hp_multiplier = 1.0
-	zombie_speed_multiplier = 1.0
-	zombie_count_multiplier = 1.0
-	environment_modifiers = []
+	run_depth = 0
+	apply_difficulty(0)
 	total_zombies_killed = 0
 	total_sun_collected = 0
 	total_plants_placed = 0
-	run_depth = 0
 	unlocked_plants = DEFAULT_PLANTS.duplicate()
+
+# =============================================================================
+# 难度管理（硬编码表）
+# =============================================================================
+
+## 根据关卡深度应用难度配置
+## depth: 0-based 关卡深度，clamp 到 0-4
+func apply_difficulty(depth: int) -> void:
+	var idx := clampi(depth, 0, DIFFICULTY_TABLE.size() - 1)
+	var cfg: Dictionary = DIFFICULTY_TABLE[idx]
+	zombie_hp_multiplier = cfg.get("hp_mult", 1.0)
+	zombie_speed_multiplier = cfg.get("spd_mult", 1.0)
+	zombie_count_multiplier = 1.0  # total_count 直接由表决定，不再用倍率
+	environment_modifiers = cfg.get("env", []).duplicate()
+	print("[RunData] 难度 Lv%d: HP×%.2f SPD×%.2f 僵尸%d 环境%v" % [
+		idx + 1, zombie_hp_multiplier, zombie_speed_multiplier,
+		cfg.get("total_count", 0), environment_modifiers
+	])
+
+
+## 获取当前关卡难度配置
+func get_difficulty_config() -> Dictionary:
+	var idx := clampi(run_depth, 0, DIFFICULTY_TABLE.size() - 1)
+	return DIFFICULTY_TABLE[idx]
+
+
+## 检查是否有指定环境效果
+func has_environment(modifier: String) -> bool:
+	return modifier in environment_modifiers
 
 # =============================================================================
 # 强化管理
 # =============================================================================
 
-## 添加局内强化（仅当前关卡有效）
-## plant_id: 植物 ID，"all" 表示所有植物
-## stat: 属性名，如 "attack_damage"、"max_health"
-## value: 强化倍率增量，如 0.2 表示 +20%
 func add_upgrade(plant_id: String, stat: String, value: float) -> void:
 	if not run_upgrades.has(plant_id):
 		run_upgrades[plant_id] = {}
@@ -142,21 +133,15 @@ func add_upgrade(plant_id: String, stat: String, value: float) -> void:
 	run_upgrades[plant_id][stat] += value
 
 
-## 获取某植物某属性的强化总倍率（永久 + 局内）
-## 返回 1.0 表示无强化，1.5 表示 +50%
 func get_upgrade_value(plant_id: String, stat: String) -> float:
 	var total := 1.0
-	# 叠加永久强化
 	if permanent_upgrades.has(plant_id) and permanent_upgrades[plant_id].has(stat):
 		total += permanent_upgrades[plant_id][stat] - 1.0
-	# 叠加局内强化
 	if run_upgrades.has(plant_id) and run_upgrades[plant_id].has(stat):
 		total += run_upgrades[plant_id][stat] - 1.0
 	return total
 
 
-## 添加永久强化（跨关卡保留）
-## 通常在 BOSS 奖励中获取
 func add_permanent_upgrade(plant_id: String, stat: String, value: float) -> void:
 	if not permanent_upgrades.has(plant_id):
 		permanent_upgrades[plant_id] = {}
@@ -166,10 +151,9 @@ func add_permanent_upgrade(plant_id: String, stat: String, value: float) -> void
 	print("[RunData] 永久强化: %s.%s +%.0f%%" % [plant_id, stat, value * 100])
 
 # =============================================================================
-# 植物解锁（唯一解锁表）
+# 植物解锁
 # =============================================================================
 
-## 解锁新植物
 func unlock_plant(plant_id: String) -> void:
 	if plant_id not in unlocked_plants:
 		unlocked_plants.append(plant_id)
@@ -179,7 +163,6 @@ func unlock_plant(plant_id: String) -> void:
 # 道具管理
 # =============================================================================
 
-## 添加道具到背包
 func add_item(item_id: String) -> void:
 	inventory.append(item_id)
 	print("[RunData] 获得道具: %s" % item_id)

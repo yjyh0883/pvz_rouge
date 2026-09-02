@@ -29,6 +29,7 @@ var _plant_scene_cache: Dictionary = {}
 @onready var hud: CanvasLayer = $HUD
 
 func _ready() -> void:
+	add_to_group("game_manager")
 	_build_plant_scene_cache()
 	_connect_signals()
 	_init_subsystems()
@@ -69,6 +70,7 @@ func _start_level() -> void:
 	current_wave_index = 0
 	current_sun = 150
 	lives = 5
+	RunData.apply_difficulty(RunData.run_depth)
 	EventBus.sun_changed.emit(current_sun, 0)
 	_start_next_wave()
 
