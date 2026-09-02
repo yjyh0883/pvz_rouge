@@ -7,11 +7,9 @@ script = ExtResource("1_script")
 
 [node name="SpriteRect" type="ColorRect" parent="."]
 size = Vector2(60, 80)
-position = Vector2(-30, -70)
-color = Color(1.0, 0.85, 0.1)
+color = Color(1.0, 0.85, 0.1, 1)
 
 [node name="Label" type="Label" parent="."]
-position = Vector2(-30, -70)
 size = Vector2(60, 80)
 text = "向日葵"
 horizontal_alignment = 1
@@ -19,7 +17,6 @@ vertical_alignment = 1
 theme_override_font_sizes/font_size = 10
 
 [node name="HealthBar" type="ProgressBar" parent="."]
-position = Vector2(-30, -80)
 size = Vector2(60, 10)
 value = 80.0
 show_percentage = false

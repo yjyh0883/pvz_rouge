@@ -8,7 +8,7 @@ script = ExtResource("1_script")
 [node name="SpriteRect" type="ColorRect" parent="."]
 size = Vector2(40, 40)
 position = Vector2(-20, -20)
-color = Color(1.0, 0.9, 0.1)
+color = Color(1.0, 0.9, 0.1, 1)
 
 [node name="Label" type="Label" parent="."]
 position = Vector2(-20, -20)

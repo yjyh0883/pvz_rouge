@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://flagzomb01"]
+
+[ext_resource type="Script" path="res://scripts/zombies/flag_zombie.gd" id="1_script"]
+
+[node name="FlagZombie" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(50, 80)
+color = Color(0.8, 0.1, 0.1, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(50, 80)
+text = "旗帜"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(50, 10)
+value = 100.0
+show_percentage = false

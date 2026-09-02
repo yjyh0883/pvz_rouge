@@ -98,8 +98,11 @@ func _setup_visuals() -> void:
 	# 应用难度倍率后的实际属性
 	current_health = zombie_data.get_effective_health()
 	speed = zombie_data.get_effective_speed()
+	sprite_rect.position = Vector2(-25, -70)
 	sprite_rect.color = zombie_data.color
+	label.position = Vector2(-25, -70)
 	label.text = zombie_data.zombie_name
+	health_bar.position = Vector2(-25, -80)
 	if zombie_data.is_armored:
 		current_armor_health = zombie_data.armor_health * RunData.zombie_hp_multiplier
 	_update_health_bar()

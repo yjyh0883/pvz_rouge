@@ -76,9 +76,13 @@ func setup(pp_data: PlantData) -> void:
 func _setup_visuals() -> void:
 	current_health = plant_data.max_health
 	if sprite_rect:
+		sprite_rect.position = Vector2(-30, -70)
 		sprite_rect.color = plant_data.color
 	if label:
+		label.position = Vector2(-30, -70)
 		label.text = plant_data.plant_name
+	if health_bar:
+		health_bar.position = Vector2(-30, -80)
 	_update_health_bar()
 
 # =============================================================================
@@ -98,6 +102,8 @@ func _update_health_bar() -> void:
 ## amount: 伤害值
 func take_damage(amount: float) -> void:
 	current_health -= amount
+	if health_bar:
+		health_bar.position = Vector2(-30, -80)
 	_update_health_bar()
 	EventBus.plant_damaged.emit(self, amount)
 	if current_health <= 0:
