@@ -17,7 +17,7 @@ signal card_pressed(plant_id: String)
 @onready var cost_label: Label = $CostLabel
 @onready var cooldown_overlay: ColorRect = $CooldownOverlay
 @onready var selected_border: ColorRect = $SelectedBorder
-@onready var color_rect: ColorRect = $ColorRect
+@onready var color_rect: ColorRect = $Background
 
 
 func _ready() -> void:
