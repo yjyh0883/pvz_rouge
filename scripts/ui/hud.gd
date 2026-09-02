@@ -9,17 +9,19 @@ class_name HUD
 @onready var lives_label: Label = $LivesPanel/LivesLabel
 @onready var plant_cards_container: HBoxContainer = $PlantCardsContainer
 @onready var selected_plant_label: Label = $SelectedPlantLabel
-
+@onready var pause_button: Button = $PauseButton
 
 var selected_plant_id: String = ""
 var plant_cards: Dictionary = {}  # plant_id -> PlantCard
 var game_manager: GameManager
+var pause_menu: PauseMenu = null
 
 
 func _ready() -> void:
 	EventBus.sun_changed.connect(_on_sun_changed)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
+	pause_button.pressed.connect(_toggle_pause)
 	_create_plant_cards()
 
 
@@ -111,3 +113,26 @@ func clear_selection() -> void:
 	selected_plant_id = ""
 	selected_plant_label.text = ""
 	_update_card_highlights()
+
+## 切换暂停状态
+func _toggle_pause() -> void:
+	if pause_menu == null:
+		_ensure_pause_menu()
+		if pause_menu == null:
+			return
+	pause_menu.show_menu()
+
+
+## 确保暂停菜单已实例化
+func _ensure_pause_menu() -> void:
+	var scene: PackedScene = load("res://scenes/ui/pause_menu.tscn")
+	if scene == null:
+		push_warning("Pause menu scene not found")
+		return
+	pause_menu = scene.instantiate() as PauseMenu
+	get_tree().root.add_child(pause_menu)
+	pause_menu.resume_requested.connect(_on_pause_resume)
+
+
+func _on_pause_resume() -> void:
+	pass

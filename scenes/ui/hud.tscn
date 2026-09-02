@@ -36,9 +36,9 @@ horizontal_alignment = 1
 theme_override_font_sizes/font_size = 20
 
 [node name="LivesPanel" type="Panel" parent="."]
-offset_left = 1100.0
+offset_left = 1050.0
 offset_top = 10.0
-offset_right = 1270.0
+offset_right = 1200.0
 offset_bottom = 50.0
 
 [node name="LivesLabel" type="Label" parent="LivesPanel"]
@@ -64,4 +64,12 @@ offset_right = 880.0
 offset_bottom = 640.0
 text = ""
 horizontal_alignment = 1
+theme_override_font_sizes/font_size = 16
+
+[node name="PauseButton" type="Button" parent="."]
+offset_left = 1215.0
+offset_top = 10.0
+offset_right = 1270.0
+offset_bottom = 50.0
+text = "暂停"
 theme_override_font_sizes/font_size = 16
