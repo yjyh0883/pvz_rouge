@@ -41,7 +41,7 @@ func _shoot() -> void:
 	"""发射豌豆"""
 	if projectile_scene == null:
 		return
-	var pea := projectile_scene.instantiate()
+	var pea := projectile_scene.instantiate() as ProjectileBase
 	pea.position = position + Vector2(30, 0)
 	pea.damage = get_effective_stat("attack_damage")
 	pea.row = grid_pos.y

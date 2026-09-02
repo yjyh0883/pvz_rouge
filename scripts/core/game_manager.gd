@@ -198,18 +198,18 @@ func _game_over(victory: bool) -> void:
 ## 显示奖励选择界面
 func _show_reward_screen() -> void:
 	RunData.current_level_index += 1
-	var reward_scene := load("res://scenes/ui/reward_select.tscn")
+	var reward_scene: PackedScene = load("res://scenes/ui/reward_select.tscn")
 	if reward_scene:
-		var reward_screen := reward_scene.instantiate()
+		var reward_screen: Node = reward_scene.instantiate()
 		get_tree().root.add_child(reward_screen)
 		game_state = GameState.READY
 
 
 ## 显示游戏结束界面
 func _show_game_over_screen(victory: bool) -> void:
-	var scene := load("res://scenes/ui/game_over.tscn")
+	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:
-		var screen := scene.instantiate()
+		var screen: Node = scene.instantiate()
 		screen.set("victory", victory)
 		get_tree().root.add_child(screen)
 
@@ -289,7 +289,7 @@ func _on_plant_placed_request(_plant: Node, grid_pos: Vector2i) -> void:
 		push_warning("[GameManager] 未找到植物场景: %s" % selected_id)
 		return
 
-	var plant := plant_scene.instantiate()
+	var plant := plant_scene.instantiate() as PlantBase
 	if plant.has_method("setup"):
 		plant.setup(pd)
 

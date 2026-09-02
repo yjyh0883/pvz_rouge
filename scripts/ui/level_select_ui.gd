@@ -36,7 +36,7 @@ func _render_map() -> void:
 		child.queue_free()
 	node_buttons.clear()
 
-	var button_scene := load("res://scenes/ui/map_node_button.tscn")
+	var button_scene: PackedScene = load("res://scenes/ui/map_node_button.tscn")
 	if button_scene == null:
 		# 创建简单的按钮节点
 		_create_simple_map_buttons()
@@ -44,7 +44,7 @@ func _render_map() -> void:
 
 	for layer in range(map_data.size()):
 		for node in map_data[layer]:
-			var btn := button_scene.instantiate()
+			var btn := button_scene.instantiate() as Button
 			btn.position = node.position + Vector2(200, 350)
 			btn.text = node.node_name
 			btn.modulate = node.get_type_color()

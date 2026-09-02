@@ -35,13 +35,13 @@ func _create_plant_cards() -> void:
 		child.queue_free()
 	plant_cards.clear()
 
-	var plant_card_scene := load("res://scenes/ui/plant_card.tscn")
+	var plant_card_scene: PackedScene = load("res://scenes/ui/plant_card.tscn")
 	if plant_card_scene == null:
 		push_warning("Plant card scene not found")
 		return
 
 	for plant_id in RunData.unlocked_plants:
-		var card := plant_card_scene.instantiate()
+		var card := plant_card_scene.instantiate() as PlantCard
 		card.plant_id = plant_id
 		card.card_pressed.connect(_on_plant_card_pressed)
 		plant_cards_container.add_child(card)

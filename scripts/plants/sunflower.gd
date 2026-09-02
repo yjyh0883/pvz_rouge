@@ -30,7 +30,7 @@ func _produce_sun() -> void:
 	if sun_scene == null:
 		sun_scene = load("res://scenes/effects/sun.tscn")
 	if sun_scene:
-		var sun := sun_scene.instantiate()
+		var sun := sun_scene.instantiate() as Sun
 		sun.position = position + Vector2(randf_range(-30, 30), randf_range(-40, -20))
 		sun.sun_amount = plant_data.sun_production
 		get_parent().add_child(sun)

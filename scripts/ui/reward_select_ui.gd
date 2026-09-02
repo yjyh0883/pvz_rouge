@@ -60,6 +60,6 @@ func _on_continue_pressed() -> void:
 	"""继续到下一关"""
 	queue_free()
 	# 尝试进入下一关，如果没有则回到路线选择
-	var game_scene := load("res://scenes/game.tscn")
+	var game_scene: PackedScene = load("res://scenes/game.tscn")
 	if game_scene:
 		get_tree().change_scene_to_file("res://scenes/game.tscn")

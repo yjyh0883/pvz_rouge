@@ -66,7 +66,7 @@ func _generate_elite_rewards(count: int) -> Array:
 				if up.rarity == "rare":
 					rare_upgrades.append(up)
 			if rare_upgrades.size() > 0:
-				var rare := rare_upgrades[randi() % rare_upgrades.size()]
+				var rare: UpgradeData = rare_upgrades[randi() % rare_upgrades.size()]
 				rewards[i] = {
 					"type": "upgrade",
 					"data": rare,
@@ -164,7 +164,7 @@ func _get_grid_manager() -> GridManager:
 	"""获取网格管理器"""
 	var tree := Engine.get_main_loop()
 	if tree is SceneTree:
-		var root := tree.current_scene
+		var root: Node = tree.current_scene
 		if root and root.has_node("GridManager"):
 			return root.get_node("GridManager")
 	return null

@@ -15,6 +15,12 @@ run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+EventBus="*res://scripts/core/event_bus.gd"
+DataRegistry="*res://scripts/core/data_registry.gd"
+RunData="*res://scripts/roguelike/run_data.gd"
+
 [display]
 
 window/size/viewport_width=1280
@@ -28,9 +34,3 @@ window/stretch/mode="2d"
 [rendering]
 
 rendering_device/driver.windows="d3d12"
-
-[autoload]
-
-EventBus="*res://scripts/core/event_bus.gd"
-DataRegistry="*res://scripts/core/data_registry.gd"
-RunData="*res://scripts/roguelike/run_data.gd"

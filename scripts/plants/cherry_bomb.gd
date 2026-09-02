@@ -45,12 +45,12 @@ func _explode() -> void:
 			zombie.take_damage(explosion_damage)
 
 	# 视觉爆炸效果
-	_show_explosion_effect()
+	_show_explosion_effect(explosion_range)
 	EventBus.plant_died.emit(self)
 	queue_free()
 
 
-func _show_explosion_effect() -> void:
+func _show_explosion_effect(explosion_range: float) -> void:
 	"""显示爆炸视觉特效"""
 	var effect := ColorRect.new()
 	effect.size = Vector2(explosion_range * 2, explosion_range * 2)

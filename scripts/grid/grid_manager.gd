@@ -154,7 +154,7 @@ func get_all_plants() -> Array:
 	var plants: Array = []
 	for r in range(ROWS):
 		for c in range(COLS):
-			var cell := cells[r][c]
+			var cell: Cell = cells[r][c]
 			if cell.is_occupied and is_instance_valid(cell.current_plant):
 				plants.append(cell.current_plant)
 	return plants
@@ -165,7 +165,7 @@ func get_all_plants() -> Array:
 func get_plants_in_row(row: int) -> Array:
 	var plants: Array = []
 	for c in range(COLS):
-		var cell := cells[row][c]
+		var cell: Cell = cells[row][c]
 		if cell.is_occupied and is_instance_valid(cell.current_plant):
 			plants.append(cell.current_plant)
 	return plants
@@ -184,7 +184,7 @@ func get_occupied_cells() -> Array:
 	var occupied: Array = []
 	for r in range(ROWS):
 		for c in range(COLS):
-			var cell := cells[r][c]
+			var cell: Cell = cells[r][c]
 			if cell.is_occupied:
 				occupied.append(cell)
 	return occupied
@@ -203,7 +203,7 @@ func is_row_blocked(row: int, from_col: int) -> bool:
 func clear_all() -> void:
 	for r in range(ROWS):
 		for c in range(COLS):
-			var cell := cells[r][c]
+			var cell: Cell = cells[r][c]
 			if cell.is_occupied:
 				if is_instance_valid(cell.current_plant):
 					cell.current_plant.queue_free()

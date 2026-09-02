@@ -146,7 +146,7 @@ func has_more_waves() -> bool:
 ## 获取当前波次索引（1-based）
 func current_wave_index() -> int:
 	# 从已生成的波次推断
-	var waves := level_config.get("waves", [])
+	var waves: Array = level_config.get("waves", [])
 	if waves.is_empty():
 		return 0
 	return min(total_zombies_spawned, waves.size())

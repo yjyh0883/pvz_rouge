@@ -164,7 +164,7 @@ func _spawn_zombie() -> void:
 		return
 
 	# 实例化并设置僵尸
-	var zombie := scene.instantiate()
+	var zombie := scene.instantiate() as ZombieBase
 	var z_data := DataRegistry.get_zombie(type_id)
 	if z_data and zombie.has_method("setup"):
 		zombie.setup(z_data)
