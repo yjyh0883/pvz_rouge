@@ -6,15 +6,11 @@ class_name LevelManager
 ## =============================================================================
 ## 负责关卡配置的生成与管理，包括：
 ##   - 波次生成：根据当前关卡等级计算波次数、每波僵尸数量/类型
-##   - 环境效果：在特定关卡等级触发负面效果（阳光减少、黑夜模式等）
+##   - 环境效果：在特定关卡等级触发负面效果（仅 low_sun）
 ##   - 难度递进：僵尸数量、类型随关卡等级递增
 ##
-## 难度递进规则：
-##   Lv1-2: 仅普通僵尸，2 波
-##   Lv3-4: 加入旗帜僵尸，3 波
-##   Lv5-6: 加入路障僵尸，阳光减产 50%，4 波
-##   Lv7-8: 加入铁桶僵尸，黑夜模式，5 波
-##   Lv9+:  墓碑生成僵尸，6+ 波
+## 环境效果收敛：仅保留 low_sun（阳光产量减半），移除 night_mode /
+## grave_spawn / increased_zombie_types（无消费者）。
 ## =============================================================================
 
 # =============================================================================
@@ -97,7 +93,7 @@ func _generate_waves() -> Array:
 
 
 ## 获取该波次可出现的僵尸类型
-## 根据关卡等级逐步解锁更强力的僵尸
+## 收敛：仅 basic / flag / cone，bucket 已移除
 func _get_zombie_types_for_wave(_wave: int) -> Array:
 	var types := ["basic"]
 
@@ -105,24 +101,17 @@ func _get_zombie_types_for_wave(_wave: int) -> Array:
 		types.append("flag")    # 旗帜僵尸：速度快
 	if current_level >= 3:
 		types.append("cone")    # 路障僵尸：有护甲
-	if current_level >= 5:
-		types.append("bucket")  # 铁桶僵尸：高护甲
 
 	return types
 
 
 ## 获取当前关卡的环境负面效果
+## 收敛：仅保留 low_sun（阳光产量减半）
 func _get_environment_modifiers() -> Array:
 	var modifiers := []
 
 	if current_level >= 3:
-		modifiers.append("increased_zombie_types")
-	if current_level >= 5:
-		modifiers.append("reduced_sun_production")  # 阳光产量减半
-	if current_level >= 7:
-		modifiers.append("night_mode")              # 阳光降落减少
-	if current_level >= 9:
-		modifiers.append("grave_spawn")             # 墓碑生成僵尸
+		modifiers.append("low_sun")  # 阳光产量减半
 
 	return modifiers
 

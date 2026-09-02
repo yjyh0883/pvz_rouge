@@ -7,8 +7,7 @@ extends Node
 ##   - 路线选择：当前地图节点、已访问节点、路线历史
 ##   - 强化系统：永久强化（跨关卡）+ 局内强化（仅当前关卡）
 ##   - 植物解锁：已解锁的植物列表
-##   - 道具系统：背包中的主动道具
-##   - 难度递进：僵尸 HP/速度/数量倍率，环境负面效果
+##   - 难度倍率：僵尸 HP/速度/数量倍率（由关卡表设置）
 ##   - 统计数据：击杀数、阳光收集数、放置数等
 ##
 ## 数据生命周期：
@@ -34,7 +33,7 @@ var visited_nodes: Array = []
 var path_history: Array = []
 
 # =============================================================================
-# 强化系统
+# 强化系统（唯一管理处）
 # =============================================================================
 
 ## 永久强化字典：{"plant_id": {"attack_damage": 1.2, "max_health": 1.25, ...}}
@@ -45,7 +44,7 @@ var permanent_upgrades: Dictionary = {}
 ## 仅当前关卡有效，关卡结束后清空
 var run_upgrades: Dictionary = {}
 
-## 已解锁的植物 ID 列表
+## 已解锁的植物 ID 列表（唯一解锁表）
 ## 初始默认为 ["peashooter", "sunflower"]
 var unlocked_plants: Array = []
 
@@ -60,23 +59,20 @@ var inventory: Array = []
 var active_items: Array = []
 
 # =============================================================================
-# 难度递进系统
+# 难度倍率（由关卡表设置，S1 硬编码 5 行表）
 # =============================================================================
 
-## 当前难度等级（1-10）
-var difficulty_level: int = 1
-
-## 僵尸 HP 倍率（每关 ×1.25）
+## 僵尸 HP 倍率
 var zombie_hp_multiplier: float = 1.0
 
-## 僵尸速度倍率（每关 ×1.1）
+## 僵尸速度倍率
 var zombie_speed_multiplier: float = 1.0
 
-## 僵尸数量倍率（每关 ×1.15）
+## 僵尸数量倍率
 var zombie_count_multiplier: float = 1.0
 
 ## 当前环境负面效果列表
-## 例如：["reduced_sun_production", "night_mode", "grave_spawn"]
+## 例如：["low_sun"]
 var environment_modifiers: Array = []
 
 # =============================================================================
@@ -92,8 +88,9 @@ var total_sun_collected: int = 0
 ## 累计放置植物数
 var total_plants_placed: int = 0
 
-## 当前关卡索引（已完成的关卡数）
-var current_level_index: int = 0
+## 当前关卡深度（已完成的关卡数，0 = 第一关）
+## 合并自原 difficulty_level + current_level_index
+var run_depth: int = 0
 
 # =============================================================================
 # 常量
@@ -119,7 +116,6 @@ func reset_run() -> void:
 	run_upgrades = {}
 	inventory = []
 	active_items = []
-	difficulty_level = 1
 	zombie_hp_multiplier = 1.0
 	zombie_speed_multiplier = 1.0
 	zombie_count_multiplier = 1.0
@@ -127,7 +123,7 @@ func reset_run() -> void:
 	total_zombies_killed = 0
 	total_sun_collected = 0
 	total_plants_placed = 0
-	current_level_index = 0
+	run_depth = 0
 	unlocked_plants = DEFAULT_PLANTS.duplicate()
 
 # =============================================================================
@@ -170,30 +166,18 @@ func add_permanent_upgrade(plant_id: String, stat: String, value: float) -> void
 	print("[RunData] 永久强化: %s.%s +%.0f%%" % [plant_id, stat, value * 100])
 
 # =============================================================================
-# 植物解锁
+# 植物解锁（唯一解锁表）
 # =============================================================================
 
 ## 解锁新植物
 func unlock_plant(plant_id: String) -> void:
 	if plant_id not in unlocked_plants:
 		unlocked_plants.append(plant_id)
-		DataRegistry.unlock_plant(plant_id)
 		print("[RunData] 解锁植物: %s" % plant_id)
 
 # =============================================================================
 # 道具管理
 # =============================================================================
-
-## 设置难度等级，同步更新僵尸倍率
-## 每次进入新关卡时调用，难度递增使僵尸更强
-func set_difficulty(level: int) -> void:
-	difficulty_level = level
-	zombie_hp_multiplier = 1.0 + (level - 1) * 0.25
-	zombie_speed_multiplier = 1.0 + (level - 1) * 0.10
-	zombie_count_multiplier = 1.0 + (level - 1) * 0.15
-	print("[RunData] 难度等级: %d, HP倍率: %.2f, 速度倍率: %.2f, 数量倍率: %.2f" % [
-		difficulty_level, zombie_hp_multiplier, zombie_speed_multiplier, zombie_count_multiplier
-	])
 
 ## 添加道具到背包
 func add_item(item_id: String) -> void:

@@ -11,10 +11,11 @@ extends Node
 ##   - 单一数据源：所有模块通过 DataRegistry 获取数据，避免分散定义
 ##   - 轻松扩展：新增植物/僵尸/关卡类型无需修改任何代码
 ##
+## 注意：植物解锁表统一由 RunData.unlocked_plants 管理，本类不再维护。
+##
 ## 使用方式：
 ##   var plant_data = DataRegistry.get_plant("peashooter")
 ##   var zombie_data = DataRegistry.get_zombie("basic")
-##   var level_list = DataRegistry.get_all_levels()
 ## =============================================================================
 
 # =============================================================================
@@ -29,9 +30,6 @@ var _zombies: Dictionary = {}
 
 ## 强化项数据字典：upgrade_id → UpgradeData
 var _upgrades: Dictionary = {}
-
-## 可用植物 ID 列表（通常为 peasper + sunflower 初始可用）
-var _available_plants: Array[String] = ["peashooter", "sunflower"]
 
 
 ## =============================================================================
@@ -176,29 +174,3 @@ func get_all_upgrades() -> Array:
 	for key in _upgrades:
 		list.append(_upgrades[key])
 	return list
-
-
-# =============================================================================
-# 可用植物管理
-# =============================================================================
-
-## 获取当前可用的植物 ID 列表
-func get_available_plants() -> Array[String]:
-	return _available_plants
-
-
-## 解锁新植物（通过奖励系统调用）
-func unlock_plant(plant_id: String) -> void:
-	if plant_id not in _available_plants:
-		_available_plants.append(plant_id)
-		print("[DataRegistry] 解锁植物: %s" % plant_id)
-
-
-## 检查植物是否已解锁
-func is_plant_unlocked(plant_id: String) -> bool:
-	return plant_id in _available_plants
-
-
-## 重置可用植物列表（新游戏开始时调用）
-func reset_available_plants() -> void:
-	_available_plants = ["peashooter", "sunflower"]

@@ -142,7 +142,6 @@ func place_plant(plant: Node, row: int, col: int) -> bool:
 func remove_plant(row: int, col: int) -> void:
 	var cell := get_cell(row, col)
 	if cell != null and cell.is_occupied:
-		EventBus.plant_removed.emit(cell.current_plant, Vector2i(col, row))
 		cell.remove_plant()
 
 # =============================================================================

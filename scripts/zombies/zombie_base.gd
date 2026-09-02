@@ -125,7 +125,6 @@ func _update_health_bar() -> void:
 ## 伤害先作用于护甲（如果有），护甲破碎后余伤作用于血量
 ## amount: 伤害值
 func take_damage(amount: float) -> void:
-	EventBus.zombie_damaged.emit(self, amount)
 
 	# 先扣护甲
 	if current_armor_health > 0:

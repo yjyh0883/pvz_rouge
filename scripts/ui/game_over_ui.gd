@@ -29,7 +29,7 @@ func _display_results() -> void:
 		RunData.total_zombies_killed,
 		RunData.total_sun_collected,
 		RunData.total_plants_placed,
-		RunData.current_level_index
+		RunData.run_depth
 	]
 
 

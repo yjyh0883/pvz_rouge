@@ -23,6 +23,7 @@ desktop.ini
 .vscode/
 .idea/
 .trae/
+.workbuddy/
 *.swp
 *.swo
 
@@ -35,3 +36,8 @@ debug_screenshot.png
 
 # User-specific
 user://
+
+# 版权素材（禁止入库，已迁移至 D:/_reference/）
+素材/
+*.zip
+*.mp4

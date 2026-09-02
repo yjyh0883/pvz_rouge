@@ -46,7 +46,6 @@ func _explode() -> void:
 
 	# 视觉爆炸效果
 	_show_explosion_effect(explosion_range)
-	EventBus.plant_died.emit(self)
 	queue_free()
 
 

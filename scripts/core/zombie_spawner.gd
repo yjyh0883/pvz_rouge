@@ -150,7 +150,7 @@ func _spawn_zombie() -> void:
 	var available_types: Array = []
 	for type_id in zombie_types:
 		var zd := DataRegistry.get_zombie(type_id)
-		if zd and zd.min_difficulty <= RunData.difficulty_level:
+		if zd and zd.min_difficulty <= RunData.run_depth:
 			available_types.append(type_id)
 
 	if available_types.is_empty():

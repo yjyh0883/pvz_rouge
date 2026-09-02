@@ -36,7 +36,6 @@ class_name ZombieData
 @export var color: Color = Color(0.5, 0.4, 0.3, 1)
 
 ## 击杀得分（预留，暂未使用）
-@export var score_value: int = 10
 
 ## 最低出现难度等级。难度低于此值时不会生成该僵尸。
 ## 例如：bucket 僵尸 min_difficulty=3，前两关不出现。

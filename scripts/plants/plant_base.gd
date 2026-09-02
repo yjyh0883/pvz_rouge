@@ -105,7 +105,6 @@ func take_damage(amount: float) -> void:
 	if health_bar:
 		health_bar.position = Vector2(-30, -80)
 	_update_health_bar()
-	EventBus.plant_damaged.emit(self, amount)
 	if current_health <= 0:
 		die()
 
@@ -113,7 +112,6 @@ func take_damage(amount: float) -> void:
 ## 植物死亡：从网格中移除并销毁
 func die() -> void:
 	is_active = false
-	EventBus.plant_died.emit(self)
 	var grid := _get_grid_manager()
 	if grid:
 		grid.remove_plant(grid_pos.y, grid_pos.x)

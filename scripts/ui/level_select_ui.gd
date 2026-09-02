@@ -21,8 +21,8 @@ func _ready() -> void:
 
 func _generate_map() -> void:
 	"""生成路线图"""
-	var num_layers := 5 + RunData.difficulty_level
-	map_data = MapNode.generate_map(num_layers, RunData.difficulty_level)
+	var num_layers := 5 + RunData.run_depth
+	map_data = MapNode.generate_map(num_layers, RunData.run_depth)
 	# 标记起点为已访问
 	map_data[0][0].is_visited = true
 	# 标记第二层节点为可用
@@ -88,7 +88,7 @@ func _on_node_selected(node: MapNode) -> void:
 
 func _start_battle(node: MapNode) -> void:
 	"""进入战斗"""
-	RunData.set_difficulty(RunData.difficulty_level + 1)
+	RunData.run_depth += 1
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
 
 
