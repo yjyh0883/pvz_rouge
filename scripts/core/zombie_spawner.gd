@@ -42,6 +42,7 @@ func spawn_wave(wave_index: int) -> void:
 		return
 
 	current_wave = wave_index
+	level_manager.all_waves_spawned = false
 	var wave_config := level_manager.get_wave_config(wave_index)
 
 	if wave_config.is_empty():
@@ -137,7 +138,7 @@ func _count_alive_zombies() -> int:
 	var parent := get_parent()
 	if parent:
 		for child in parent.get_children():
-			if child is ZombieBase:
+			if child is ZombieBase and child.is_active:
 				count += 1
 	return count
 

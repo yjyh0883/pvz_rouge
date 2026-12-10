@@ -2,16 +2,31 @@ extends Control
 class_name GameOverUI
 
 ## 游戏结束界面
+## 展示胜利或失败结果与本局战绩
 
 var victory: bool = false
 
+@onready var background: TextureRect = $Background
+@onready var dim_overlay: ColorRect = $DimOverlay
+@onready var banner_icon: TextureRect = $BannerIcon
 @onready var title_label: Label = $TitleLabel
-@onready var stats_label: Label = $StatsLabel
+@onready var stats_panel: Panel = $StatsPanel
+@onready var stats_label: Label = $StatsPanel/StatsLabel
 @onready var restart_button: Button = $RestartButton
 @onready var main_menu_button: Button = $MainMenuButton
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if RunData.last_run_victory:
+		victory = true
+		RunData.last_run_victory = false
+	stats_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.08, 0.92), Color(0.66, 0.48, 0.20, 1.0)))
+	VisualAssets.apply_cta_button_style(restart_button)
+	VisualAssets.apply_stone_button_style(main_menu_button)
+	VisualAssets.add_hover_pop(restart_button, 1.05)
+	VisualAssets.add_hover_pop(main_menu_button, 1.05)
+
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
 	_display_results()
@@ -19,25 +34,35 @@ func _ready() -> void:
 
 func _display_results() -> void:
 	if victory:
-		title_label.text = "★ 胜利！★"
-		title_label.add_theme_color_override("font_color", Color(0.2, 0.9, 0.2))
+		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_day.jpg")
+		dim_overlay.color = Color(0.06, 0.05, 0.01, 0.42)
+		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
+		title_label.text = "★ 胜利！守卫家园成功！★"
+		title_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.30))
 	else:
-		title_label.text = "游戏结束"
-		title_label.add_theme_color_override("font_color", Color(0.9, 0.2, 0.2))
+		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_night.jpg")
+		dim_overlay.color = Color(0.08, 0.02, 0.02, 0.58)
+		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/grave.png")
+		title_label.text = "僵尸吃掉了你的脑子！"
+		title_label.add_theme_color_override("font_color", Color(0.58, 0.96, 0.32))
 
-	stats_label.text = "击杀僵尸: %d\n收集阳光: %d\n放置植物: %d\n当前关卡: %d" % [
+	stats_label.text = "击杀僵尸:  %d\n收集阳光:  %d\n放置植物:  %d\n到达关卡:  第 %d 关" % [
 		RunData.total_zombies_killed,
 		RunData.total_sun_collected,
 		RunData.total_plants_placed,
-		RunData.run_depth
+		RunData.run_depth + 1
 	]
 
 
 func _on_restart_pressed() -> void:
+	get_tree().paused = false
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
+	queue_free()
 
 
 func _on_main_menu_pressed() -> void:
+	get_tree().paused = false
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	queue_free()

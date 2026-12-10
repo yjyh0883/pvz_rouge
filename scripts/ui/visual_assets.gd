@@ -1,0 +1,225 @@
+extends RefCounted
+class_name VisualAssets
+
+## 全局视觉资产工厂与样式工具
+## 集中缓存植物/僵尸/阳光 SpriteFrames、卡片贴图与 PvZ 主题样式
+
+static var _plant_frames_cache: Dictionary = {}
+static var _zombie_frames_cache: Dictionary = {}
+static var _sun_frames_cache: SpriteFrames = null
+static var _texture_cache: Dictionary = {}
+
+
+static func get_texture(res_path: String) -> Texture2D:
+	if _texture_cache.has(res_path):
+		return _texture_cache[res_path]
+	if ResourceLoader.exists(res_path):
+		var tex := load(res_path) as Texture2D
+		_texture_cache[res_path] = tex
+		return tex
+	return null
+
+
+static func get_plant_card_texture(plant_id: String) -> Texture2D:
+	var path := "res://assets/cards/card_%s.png" % plant_id
+	var tex := get_texture(path)
+	if tex != null:
+		return tex
+	var compact_path := "res://assets/cards/card_%s.png" % plant_id.replace("_", "")
+	tex = get_texture(compact_path)
+	if tex != null:
+		return tex
+	return get_texture("res://assets/cards/card_peashooter.png")
+
+
+static func get_plant_portrait(plant_id: String) -> Texture2D:
+	match plant_id:
+		"wallnut":
+			return get_texture("res://assets/plants/wallnut/idle/frame_00.png")
+		"peashooter", "sunflower", "snow_pea", "cherry_bomb":
+			return get_texture("res://assets/plants/%s/frame_00.png" % plant_id)
+		_:
+			return get_texture("res://assets/ui/icon_upgrade.png")
+
+
+static func get_plant_frames(plant_id: String) -> SpriteFrames:
+	if _plant_frames_cache.has(plant_id):
+		return _plant_frames_cache[plant_id]
+
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+
+	if plant_id == "wallnut":
+		_add_dir_frames(sf, "idle", "res://assets/plants/wallnut/idle", 10.0, true)
+		_add_dir_frames(sf, "cracked1", "res://assets/plants/wallnut/cracked1", 10.0, true)
+		_add_dir_frames(sf, "cracked2", "res://assets/plants/wallnut/cracked2", 10.0, true)
+	else:
+		var fps := 10.0 if plant_id == "cherry_bomb" else 12.0
+		_add_dir_frames(sf, "idle", "res://assets/plants/%s" % plant_id, fps, true)
+
+	_plant_frames_cache[plant_id] = sf
+	return sf
+
+
+static func get_zombie_frames(zombie_id: String) -> SpriteFrames:
+	if _zombie_frames_cache.has(zombie_id):
+		return _zombie_frames_cache[zombie_id]
+
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+
+	var safe_id := zombie_id if zombie_id in ["basic", "cone", "flag"] else "basic"
+	_add_dir_frames(sf, "walk", "res://assets/zombies/%s/walk" % safe_id, 12.0, true)
+	_add_dir_frames(sf, "eat", "res://assets/zombies/%s/eat" % safe_id, 12.0, true)
+
+	_zombie_frames_cache[zombie_id] = sf
+	return sf
+
+
+static func get_sun_frames() -> SpriteFrames:
+	if _sun_frames_cache != null:
+		return _sun_frames_cache
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	_add_dir_frames(sf, "idle", "res://assets/effects/sun", 14.0, true)
+	_sun_frames_cache = sf
+	return sf
+
+
+static func _add_dir_frames(sf: SpriteFrames, anim_name: String, dir_path: String, fps: float, loop: bool) -> void:
+	sf.add_animation(anim_name)
+	sf.set_animation_speed(anim_name, fps)
+	sf.set_animation_loop(anim_name, loop)
+
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	var files: Array[String] = []
+	dir.list_dir_begin()
+	var fname := dir.get_next()
+	while fname != "":
+		if not dir.current_is_dir() and fname.ends_with(".png"):
+			files.append(fname)
+		fname = dir.get_next()
+	dir.list_dir_end()
+	files.sort()
+
+	for f in files:
+		var tex := get_texture(dir_path + "/" + f)
+		if tex:
+			sf.add_frame(anim_name, tex)
+
+
+static func make_style_texture(path: String, ml: int, mt: int, mr: int, mb: int, cl: int = 12, ct: int = 8, cr: int = 12, cb: int = 8) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = get_texture(path)
+	sb.texture_margin_left = ml
+	sb.texture_margin_top = mt
+	sb.texture_margin_right = mr
+	sb.texture_margin_bottom = mb
+	sb.content_margin_left = cl
+	sb.content_margin_top = ct
+	sb.content_margin_right = cr
+	sb.content_margin_bottom = cb
+	return sb
+
+
+static func make_dialog_style() -> StyleBoxTexture:
+	return make_style_texture("res://assets/ui/dialog_panel.png", 68, 68, 72, 72, 26, 22, 26, 26)
+
+
+static func make_wood_panel_style(bg_color: Color = Color(0.24, 0.14, 0.06, 0.90), border_color: Color = Color(0.56, 0.38, 0.16, 1.0)) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_color
+	sb.border_color = border_color
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(10)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 3)
+	return sb
+
+
+static func apply_cta_button_style(btn: Button) -> void:
+	if btn == null:
+		return
+	var normal := make_style_texture("res://assets/ui/primary_btn_normal.png", 36, 10, 35, 10, 18, 8, 18, 10)
+	var hover := make_style_texture("res://assets/ui/primary_btn_hover.png", 36, 10, 35, 10, 18, 8, 18, 10)
+	var pressed := make_style_texture("res://assets/ui/primary_btn_pressed.png", 36, 10, 35, 10, 18, 10, 18, 8)
+	var disabled := make_style_texture("res://assets/ui/primary_btn_disabled.png", 36, 10, 35, 10, 18, 8, 18, 10)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_stylebox_override("disabled", disabled)
+	btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.68))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.88))
+	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.88, 0.56))
+	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.65, 0.60))
+	btn.add_theme_color_override("font_outline_color", Color(0.08, 0.16, 0.05))
+	btn.add_theme_constant_override("outline_size", 5)
+
+
+static func apply_stone_button_style(btn: Button) -> void:
+	if btn == null:
+		return
+	var normal := make_style_texture("res://assets/ui/stone_btn_normal.png", 36, 10, 35, 10, 18, 8, 18, 10)
+	var hover := make_style_texture("res://assets/ui/stone_btn_hover.png", 36, 10, 35, 10, 18, 8, 18, 10)
+	var pressed := make_style_texture("res://assets/ui/stone_btn_pressed.png", 36, 10, 35, 10, 18, 10, 18, 8)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_color_override("font_color", Color(0.88, 1.0, 0.72))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.76))
+	btn.add_theme_color_override("font_pressed_color", Color(0.75, 0.9, 0.6))
+	btn.add_theme_color_override("font_outline_color", Color(0.10, 0.14, 0.06))
+	btn.add_theme_constant_override("outline_size", 4)
+
+
+static func apply_small_button_style(btn: Button) -> void:
+	if btn == null:
+		return
+	var normal := make_style_texture("res://assets/ui/small_btn_normal.png", 14, 6, 14, 6, 12, 4, 12, 4)
+	var hover := make_style_texture("res://assets/ui/small_btn_hover.png", 14, 6, 14, 6, 12, 4, 12, 4)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", normal)
+	btn.add_theme_stylebox_override("focus", hover)
+	btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.82))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.95))
+	btn.add_theme_color_override("font_outline_color", Color(0.15, 0.12, 0.05))
+	btn.add_theme_constant_override("outline_size", 3)
+
+
+static func make_health_bar_styles(fill_color: Color) -> Dictionary:
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.08, 0.08, 0.85)
+	bg.border_color = Color(0.02, 0.02, 0.02, 0.95)
+	bg.set_border_width_all(1)
+	bg.set_corner_radius_all(3)
+
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = fill_color
+	fill.set_corner_radius_all(2)
+	return {"background": bg, "fill": fill}
+
+
+static func add_hover_pop(btn: BaseButton, scale_factor: float = 1.05) -> void:
+	if btn == null:
+		return
+	btn.mouse_entered.connect(func() -> void:
+		if btn.disabled:
+			return
+		btn.pivot_offset = btn.size * 0.5
+		var tw := btn.create_tween()
+		tw.tween_property(btn, "scale", Vector2(scale_factor, scale_factor), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	)
+	btn.mouse_exited.connect(func() -> void:
+		btn.pivot_offset = btn.size * 0.5
+		var tw := btn.create_tween()
+		tw.tween_property(btn, "scale", Vector2.ONE, 0.1)
+	)

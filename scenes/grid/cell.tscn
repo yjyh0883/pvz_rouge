@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/grid/cell.gd" id="1_cell"]
 
 [sub_resource type="RectangleShape2D" id="RectShape"]
-size = Vector2(100, 100)
+size = Vector2(100, 114)
 
 [node name="Cell" type="Area2D"]
 script = ExtResource("1_cell")
@@ -11,13 +11,19 @@ script = ExtResource("1_cell")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectShape")
 
-[node name="Highlight" type="ColorRect" parent="."]
-size = Vector2(100, 100)
-position = Vector2(-50, -50)
-color = Color(0, 1, 0, 0.3)
-visible = false
-
 [node name="Background" type="ColorRect" parent="."]
-size = Vector2(96, 96)
-position = Vector2(-48, -48)
-color = Color(0.22, 0.38, 0.22, 0.9)
+offset_left = -49.0
+offset_top = -56.0
+offset_right = 49.0
+offset_bottom = 56.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="Highlight" type="ColorRect" parent="."]
+visible = false
+offset_left = -49.0
+offset_top = -56.0
+offset_right = 49.0
+offset_bottom = 56.0
+mouse_filter = 2
+color = Color(0.55, 1, 0.35, 0.28)

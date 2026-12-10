@@ -2,7 +2,7 @@ extends PlantBase
 class_name CherryBomb
 
 ## 樱桃炸弹
-## 放置后立即爆炸，消灭范围内所有僵尸
+## 放置后短暂蓄力膨胀并爆炸，消灭范围内所有僵尸
 
 var explosion_timer: float = 0.8
 var has_exploded: bool = false
@@ -10,7 +10,6 @@ var has_exploded: bool = false
 
 func _ready() -> void:
 	super._ready()
-	# 樱桃炸弹显示闪烁效果
 	_start_flash_effect()
 
 
@@ -23,11 +22,13 @@ func _process(delta: float) -> void:
 
 
 func _start_flash_effect() -> void:
-	"""闪烁效果提示即将爆炸"""
-	var tween := create_tween()
-	tween.set_loops()
-	tween.tween_property(sprite_rect, "modulate", Color(1, 0.3, 0.3, 0.5), 0.15)
-	tween.tween_property(sprite_rect, "modulate", Color(1, 1, 1, 1), 0.15)
+	"""闪烁与蓄力膨胀提示即将爆炸"""
+	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
+	if target == null:
+		return
+	var tween := create_tween().set_loops()
+	tween.tween_property(target, "modulate", Color(1.5, 0.55, 0.55, 1.0), 0.14)
+	tween.tween_property(target, "modulate", Color.WHITE, 0.14)
 
 
 func _explode() -> void:
@@ -44,19 +45,23 @@ func _explode() -> void:
 		if dist <= explosion_range:
 			zombie.take_damage(explosion_damage)
 
-	# 视觉爆炸效果
 	_show_explosion_effect(explosion_range)
+	var grid := _get_grid_manager()
+	if grid:
+		grid.remove_plant(grid_pos.y, grid_pos.x)
 	queue_free()
 
 
 func _show_explosion_effect(explosion_range: float) -> void:
-	"""显示爆炸视觉特效"""
-	var effect := ColorRect.new()
-	effect.size = Vector2(explosion_range * 2, explosion_range * 2)
-	effect.position = position - Vector2(explosion_range, explosion_range)
-	effect.color = Color(1, 0.3, 0, 0.6)
-	get_parent().add_child(effect)
+	"""显示原版 Boom 爆炸视觉特效"""
+	var boom := Sprite2D.new()
+	boom.texture = VisualAssets.get_texture("res://assets/effects/boom.png")
+	boom.position = position
+	var base_scale: float = max(1.0, explosion_range / 110.0)
+	boom.scale = Vector2(base_scale * 0.4, base_scale * 0.4)
+	get_parent().add_child(boom)
 
-	var tween := create_tween()
-	tween.tween_property(effect, "color:a", 0.0, 0.5)
-	tween.tween_callback(effect.queue_free)
+	var tween := boom.create_tween()
+	tween.tween_property(boom, "scale", Vector2(base_scale * 1.25, base_scale * 1.25), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(boom, "modulate:a", 0.0, 0.35)
+	tween.tween_callback(boom.queue_free)

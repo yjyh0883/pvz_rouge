@@ -23,6 +23,7 @@ var lives: int = 5
 ## 植物场景路径缓存（plant_id → scene_path）
 var _plant_scene_cache: Dictionary = {}
 
+@onready var background: TextureRect = $Background
 @onready var grid_manager: GridManager = $GridManager
 @onready var zombie_spawner: ZombieSpawner = $ZombieSpawner
 @onready var level_manager: LevelManager = $LevelManager
@@ -71,6 +72,16 @@ func _start_level() -> void:
 	current_sun = 150
 	lives = 5
 	RunData.apply_difficulty(RunData.run_depth)
+	var is_low_sun := RunData.has_environment("low_sun")
+	if background:
+		background.texture = VisualAssets.get_texture(
+			"res://assets/backgrounds/lawn_night.jpg" if is_low_sun else "res://assets/backgrounds/lawn_day.jpg"
+		)
+	if hud:
+		if hud.has_method("update_lives"):
+			hud.update_lives(lives)
+		if hud.has_method("update_level_info"):
+			hud.update_level_info(RunData.run_depth + 1, level_manager.get_total_waves(), is_low_sun)
 	EventBus.sun_changed.emit(current_sun, 0)
 	_start_next_wave()
 
@@ -96,6 +107,8 @@ func _on_zombie_died(_zombie: Node) -> void:
 
 func _on_zombie_reached_house(_zombie: Node) -> void:
 	lives -= 1
+	if hud and hud.has_method("update_lives"):
+		hud.update_lives(lives)
 	if lives <= 0:
 		_game_over(false)
 
@@ -124,12 +137,10 @@ func _game_over(victory: bool) -> void:
 # =============================================================================
 
 func _show_reward_screen() -> void:
+	RunData.complete_pending_node()
 	RunData.run_depth += 1
-	var reward_scene: PackedScene = load("res://scenes/ui/reward_select.tscn")
-	if reward_scene:
-		var reward_screen: Node = reward_scene.instantiate()
-		get_tree().root.add_child(reward_screen)
-		game_state = GameState.READY
+	game_state = GameState.READY
+	get_tree().change_scene_to_file("res://scenes/ui/reward_select.tscn")
 
 
 func _show_game_over_screen(victory: bool) -> void:
@@ -137,6 +148,8 @@ func _show_game_over_screen(victory: bool) -> void:
 	if scene:
 		var screen: Node = scene.instantiate()
 		screen.set("victory", victory)
+		screen.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
 		get_tree().root.add_child(screen)
 
 # =============================================================================
@@ -160,6 +173,8 @@ func spend_sun(amount: int) -> bool:
 
 ## 处理植物放置请求：校验状态 → 获取选中植物 → 检查阳光 → 实例化 → 放置
 func _on_plant_placed_request(_plant: Node, grid_pos: Vector2i) -> void:
+	if _plant != null:
+		return
 	if game_state != GameState.PLAYING:
 		return
 

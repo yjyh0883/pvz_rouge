@@ -9,7 +9,7 @@ var row: int = 0
 var slow_effect: float = 0.0
 var slow_duration: float = 3.0
 
-@onready var sprite_rect: ColorRect = $SpriteRect
+@onready var sprite_rect: ColorRect = get_node_or_null("SpriteRect") as ColorRect
 
 
 func _ready() -> void:
@@ -25,6 +25,12 @@ func _setup_visual() -> void:
 
 func _process(delta: float) -> void:
 	position.x += speed * delta
+	# 同行僵尸碰撞命中检测（僵尸为 Node2D，不触发 Area2D 物理重叠）
+	for zombie in get_tree().get_nodes_in_group("zombies"):
+		if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row:
+			if absf(zombie.position.x - position.x) < 28.0:
+				_hit_zombie(zombie)
+				return
 	# 超出屏幕范围后销毁
 	if position.x > 1400 or position.x < -100:
 		queue_free()

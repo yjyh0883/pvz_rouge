@@ -10,11 +10,11 @@ var current_plant: Node = null
 var is_available: bool = true
 
 @onready var highlight: ColorRect = $Highlight
+@onready var background: ColorRect = $Background
 
 
 func _ready() -> void:
 	highlight.visible = false
-	highlight.modulate = Color(0, 1, 0, 0.3)
 	input_event.connect(_on_input_event)
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -46,10 +46,8 @@ func remove_plant() -> void:
 func set_available(available: bool) -> void:
 	"""设置格子是否可用（如地形限制）"""
 	is_available = available
-	if not is_available:
-		modulate = Color(0.5, 0.5, 0.5, 0.5)
-	else:
-		modulate = Color(1, 1, 1, 1)
+	if background:
+		background.color = Color(0, 0, 0, 0) if is_available else Color(0.25, 0.12, 0.08, 0.45)
 
 
 func _on_input_event(viewport: Node, event: InputEvent, shape_idx: int) -> void:

@@ -51,6 +51,7 @@ var total_zombies_killed: int = 0
 var total_sun_collected: int = 0
 var total_plants_placed: int = 0
 var run_depth: int = 0
+var last_run_victory: bool = false
 
 # =============================================================================
 # 常量：难度硬编码 5 行表
@@ -90,7 +91,63 @@ func reset_run() -> void:
 	total_zombies_killed = 0
 	total_sun_collected = 0
 	total_plants_placed = 0
+	last_run_victory = false
 	unlocked_plants = DEFAULT_PLANTS.duplicate()
+
+
+# =============================================================================
+# 路线图持久化管理
+# =============================================================================
+
+func ensure_map_initialized() -> Array:
+	if current_map.is_empty():
+		var layers := MapNode.generate_map(5, 0)
+		if layers.size() > 0 and layers[0].size() > 0:
+			var start_node: MapNode = layers[0][0]
+			start_node.is_visited = true
+			start_node.is_available = false
+			current_map = {
+				"layers": layers,
+				"current_layer": 0,
+				"current_node": start_node,
+				"pending_node": null,
+			}
+			path_history = [start_node]
+	return current_map.get("layers", [])
+
+
+func get_current_map_node() -> MapNode:
+	return current_map.get("current_node", null) as MapNode
+
+
+func get_current_layer() -> int:
+	return int(current_map.get("current_layer", 0))
+
+
+func select_pending_node(node: MapNode) -> void:
+	if current_map.is_empty():
+		ensure_map_initialized()
+	current_map["pending_node"] = node
+	visited_nodes.append(node)
+
+
+func complete_pending_node() -> bool:
+	var pending := current_map.get("pending_node", null) as MapNode
+	if pending == null:
+		return false
+	pending.is_visited = true
+	pending.is_available = false
+	current_map["current_node"] = pending
+	current_map["current_layer"] = pending.col
+	current_map["pending_node"] = null
+	path_history.append(pending)
+	current_node_index += 1
+	return true
+
+
+func is_boss_completed() -> bool:
+	var cur := get_current_map_node()
+	return cur != null and cur.node_type == MapNode.NodeType.BOSS
 
 # =============================================================================
 # 难度管理（硬编码表）
@@ -105,7 +162,7 @@ func apply_difficulty(depth: int) -> void:
 	zombie_speed_multiplier = cfg.get("spd_mult", 1.0)
 	zombie_count_multiplier = 1.0  # total_count 直接由表决定，不再用倍率
 	environment_modifiers = cfg.get("env", []).duplicate()
-	print("[RunData] 难度 Lv%d: HP×%.2f SPD×%.2f 僵尸%d 环境%v" % [
+	print("[RunData] 难度 Lv%d: HP×%.2f SPD×%.2f 僵尸%d 环境%s" % [
 		idx + 1, zombie_hp_multiplier, zombie_speed_multiplier,
 		cfg.get("total_count", 0), environment_modifiers
 	])

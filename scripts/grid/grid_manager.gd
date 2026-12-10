@@ -9,9 +9,9 @@ class_name GridManager
 
 const ROWS: int = 5
 const COLS: int = 9
-const CELL_SIZE: Vector2 = Vector2(100, 100)
+const CELL_SIZE: Vector2 = Vector2(100, 114)
 const GRID_START_X: float = 160.0
-const GRID_START_Y: float = 120.0
+const GRID_START_Y: float = 104.0
 
 ## 一维格子数组：idx = row * COLS + col
 var cells: Array = []
