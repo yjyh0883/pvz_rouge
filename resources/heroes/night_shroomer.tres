@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroPresetData" load_steps=2 format=3 uid="uid://hero_night_shroomer"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/hero_preset_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+hero_id = "night_shroomer"
+hero_name = "暗夜菇农"
+description = "小喷菇+阳光菇+寒冰菇开局，攻速与产阳 +15%，代价是植物生命 -20%、初始阳光 -25。"
+icon_plant_id = "puff_shroom"
+initial_cards = Array[Dictionary]([{"plant_id": "puff_shroom", "star": 1}, {"plant_id": "sun_shroom", "star": 1}, {"plant_id": "ice_shroom", "star": 1}])
+stat_bonuses = {"attack_speed_pct": 0.15, "sun_efficiency": 0.15, "plant_hp_pct": -0.2}
+xp_mult = 1.0
+starting_sun_bonus = -25

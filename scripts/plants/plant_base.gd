@@ -1,14 +1,15 @@
 extends Node2D
 class_name PlantBase
 
-## =============================================================================
 ## 植物基类 (PlantBase)
-## 所有植物的父类，定义通用属性、帧动画表现和生命值系统
-## =============================================================================
+## 支持星级倍率（1★~4★）、地形增益、帧动画与受击闪白
 
 var plant_data: PlantData
 var grid_pos: Vector2i = Vector2i.ZERO
+var star_level: int = 1
+var cell_terrain: int = 0
 var current_health: float = 100.0
+var max_effective_health: float = 100.0
 var attack_timer: float = 0.0
 var is_active: bool = true
 
@@ -18,6 +19,7 @@ var is_active: bool = true
 
 var shadow_sprite: Sprite2D = null
 var anim_sprite: AnimatedSprite2D = null
+var star_label: Label = null
 
 
 func _ready() -> void:
@@ -25,14 +27,17 @@ func _ready() -> void:
 		_setup_visuals()
 
 
-func setup(pp_data: PlantData) -> void:
+func setup(pp_data: PlantData, star: int = 1, terrain: int = 0) -> void:
 	plant_data = pp_data
+	star_level = clampi(star, 1, 4)
+	cell_terrain = terrain
 	if is_inside_tree():
 		_setup_visuals()
 
 
 func _setup_visuals() -> void:
-	current_health = plant_data.max_health
+	max_effective_health = get_effective_stat("max_health")
+	current_health = max_effective_health
 	if sprite_rect:
 		sprite_rect.visible = false
 	if label:
@@ -44,6 +49,12 @@ func _setup_visuals() -> void:
 		if anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 			anim_sprite.play("idle")
 		_play_plant_pop()
+
+	if star_label:
+		star_label.visible = star_level >= 2
+		if star_level >= 2:
+			star_label.text = StatPipeline.get_star_text(star_level)
+			star_label.add_theme_color_override("font_color", StatPipeline.get_star_color(star_level))
 
 	if health_bar:
 		health_bar.position = Vector2(-28, -50)
@@ -68,23 +79,31 @@ func _ensure_sprite_nodes() -> void:
 		anim_sprite = AnimatedSprite2D.new()
 		anim_sprite.name = "AnimSprite"
 		anim_sprite.position = Vector2(0, 2)
-		anim_sprite.scale = Vector2(1.06, 1.06)
+		var s := 1.06 + float(star_level - 1) * 0.04
+		anim_sprite.scale = Vector2(s, s)
 		add_child(anim_sprite)
 		if health_bar:
 			move_child(health_bar, get_child_count() - 1)
+
+	if star_label == null:
+		star_label = Label.new()
+		star_label.position = Vector2(-34, 22)
+		star_label.size = Vector2(68, 18)
+		star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		star_label.add_theme_font_size_override("font_size", 11)
+		add_child(star_label)
 
 
 func _play_plant_pop() -> void:
 	if anim_sprite == null:
 		return
-	var target_scale := Vector2(1.06, 1.06)
+	var target_s := 1.06 + float(star_level - 1) * 0.04
 	anim_sprite.scale = Vector2(0.65, 0.65)
 	var tween := create_tween()
-	tween.tween_property(anim_sprite, "scale", Vector2(1.16, 1.16), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(anim_sprite, "scale", target_scale, 0.10)
+	tween.tween_property(anim_sprite, "scale", Vector2(target_s * 1.1, target_s * 1.1), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(anim_sprite, "scale", Vector2(target_s, target_s), 0.10)
 
 
-## 受击闪白：高亮白 → 恢复纯白
 func _hit_flash() -> void:
 	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
 	if target == null:
@@ -96,9 +115,9 @@ func _hit_flash() -> void:
 
 func _update_health_bar() -> void:
 	if health_bar and plant_data:
-		health_bar.max_value = plant_data.max_health
+		health_bar.max_value = max_effective_health
 		health_bar.value = current_health
-		health_bar.visible = current_health < plant_data.max_health
+		health_bar.visible = current_health < max_effective_health
 
 
 func take_damage(amount: float) -> void:
@@ -122,7 +141,7 @@ func die() -> void:
 func get_effective_stat(stat: String) -> float:
 	if plant_data == null:
 		return 0.0
-	return plant_data.get_effective_stat(stat)
+	return plant_data.get_effective_stat(stat, star_level, cell_terrain)
 
 
 func _get_grid_manager() -> GridManager:

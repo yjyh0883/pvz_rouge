@@ -4,10 +4,29 @@ class_name VisualAssets
 ## 全局视觉资产工厂与样式工具
 ## 集中缓存植物/僵尸/阳光 SpriteFrames、卡片贴图与 PvZ 主题样式
 
+static var active_theme_id: String = "day_frontyard"
 static var _plant_frames_cache: Dictionary = {}
 static var _zombie_frames_cache: Dictionary = {}
+static var _effect_frames_cache: Dictionary = {}
 static var _sun_frames_cache: SpriteFrames = null
 static var _texture_cache: Dictionary = {}
+
+const ZOMBIE_SPRITE_ALIAS := {
+	"frost_cone": "cone",
+	"frost_bucket": "bucket",
+	"night_sprinter": "flag",
+}
+
+
+static func set_active_theme(theme_id: String) -> void:
+	active_theme_id = theme_id if theme_id != "" else "day_frontyard"
+
+
+static func resolve_theme_texture(rel_path: String) -> Texture2D:
+	var themed := "res://assets/themes/%s/%s" % [active_theme_id, rel_path]
+	if ResourceLoader.exists(themed):
+		return get_texture(themed)
+	return get_texture("res://assets/" + rel_path)
 
 
 static func get_texture(res_path: String) -> Texture2D:
@@ -33,13 +52,13 @@ static func get_plant_card_texture(plant_id: String) -> Texture2D:
 
 
 static func get_plant_portrait(plant_id: String) -> Texture2D:
-	match plant_id:
-		"wallnut":
-			return get_texture("res://assets/plants/wallnut/idle/frame_00.png")
-		"peashooter", "sunflower", "snow_pea", "cherry_bomb":
-			return get_texture("res://assets/plants/%s/frame_00.png" % plant_id)
-		_:
-			return get_texture("res://assets/ui/icon_upgrade.png")
+	if plant_id == "wallnut":
+		return get_texture("res://assets/plants/wallnut/idle/frame_00.png")
+	var frame0 := "res://assets/plants/%s/frame_00.png" % plant_id
+	var tex := get_texture(frame0)
+	if tex != null:
+		return tex
+	return get_texture("res://assets/ui/icon_upgrade.png")
 
 
 static func get_plant_frames(plant_id: String) -> SpriteFrames:
@@ -55,26 +74,47 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 		_add_dir_frames(sf, "cracked1", "res://assets/plants/wallnut/cracked1", 10.0, true)
 		_add_dir_frames(sf, "cracked2", "res://assets/plants/wallnut/cracked2", 10.0, true)
 	else:
-		var fps := 10.0 if plant_id == "cherry_bomb" else 12.0
+		var fps := 10.0 if plant_id in ["cherry_bomb", "jalapeno", "ice_shroom"] else 12.0
 		_add_dir_frames(sf, "idle", "res://assets/plants/%s" % plant_id, fps, true)
+		if plant_id == "sun_shroom":
+			_add_dir_frames(sf, "big", "res://assets/plants/sun_shroom/big", 12.0, true)
 
 	_plant_frames_cache[plant_id] = sf
 	return sf
 
 
 static func get_zombie_frames(zombie_id: String) -> SpriteFrames:
-	if _zombie_frames_cache.has(zombie_id):
-		return _zombie_frames_cache[zombie_id]
+	var cache_key := "%s:%s" % [active_theme_id, zombie_id]
+	if _zombie_frames_cache.has(cache_key):
+		return _zombie_frames_cache[cache_key]
 
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
 
-	var safe_id := zombie_id if zombie_id in ["basic", "cone", "flag"] else "basic"
-	_add_dir_frames(sf, "walk", "res://assets/zombies/%s/walk" % safe_id, 12.0, true)
-	_add_dir_frames(sf, "eat", "res://assets/zombies/%s/eat" % safe_id, 12.0, true)
+	var base_id: String = str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	if not DirAccess.dir_exists_absolute("res://assets/zombies/%s/walk" % base_id):
+		base_id = "basic"
+	var theme_walk := "res://assets/themes/%s/zombies/%s/walk" % [active_theme_id, zombie_id]
+	var theme_eat := "res://assets/themes/%s/zombies/%s/eat" % [active_theme_id, zombie_id]
+	var walk_dir := theme_walk if DirAccess.dir_exists_absolute(theme_walk) else ("res://assets/zombies/%s/walk" % base_id)
+	var eat_dir := theme_eat if DirAccess.dir_exists_absolute(theme_eat) else ("res://assets/zombies/%s/eat" % base_id)
+	_add_dir_frames(sf, "walk", walk_dir, 12.0, true)
+	_add_dir_frames(sf, "eat", eat_dir, 12.0, true)
 
-	_zombie_frames_cache[zombie_id] = sf
+	_zombie_frames_cache[cache_key] = sf
+	return sf
+
+
+static func get_effect_frames(effect_id: String, fps: float = 14.0, loop: bool = false) -> SpriteFrames:
+	var cache_key := "%s:%.1f:%s" % [effect_id, fps, str(loop)]
+	if _effect_frames_cache.has(cache_key):
+		return _effect_frames_cache[cache_key]
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	_add_dir_frames(sf, "play", "res://assets/effects/%s" % effect_id, fps, loop)
+	_effect_frames_cache[cache_key] = sf
 	return sf
 
 

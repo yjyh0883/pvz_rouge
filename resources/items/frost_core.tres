@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_frost_core"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "frost_core"
+item_name = "极寒核心"
+description = "伤害 +20% 与暴击 +12%，阳光效率 -15%"
+price = 36
+rarity = "epic"
+stat_mods = {"crit_chance": 0.12, "damage_pct": 0.2, "sun_efficiency": -0.15}
+theme_tags = Array[String](["common", "frostbite_cave"])
+icon_path = "res://assets/effects/ice_pea.png"

@@ -1,0 +1,249 @@
+[gd_scene load_steps=4 format=3 uid="uid://shopui0001"]
+
+[ext_resource type="Script" path="res://scripts/ui/shop_ui.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/map_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon_brain.png" id="3_brain"]
+
+[node name="ShopUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.05, 0.04, 0.02, 0.36)
+
+[node name="TopBar" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 1260.0
+offset_bottom = 84.0
+mouse_filter = 2
+
+[node name="WaveStatusLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 8.0
+offset_right = 410.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(1, 0.92, 0.38, 1)
+theme_override_font_sizes/font_size = 26
+text = "第 1 波完成 · 波间商店"
+vertical_alignment = 1
+
+[node name="BrainIcon" type="TextureRect" parent="TopBar"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = 18.0
+offset_right = 456.0
+offset_bottom = 54.0
+mouse_filter = 2
+texture = ExtResource("3_brain")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BrainLabel" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 464.0
+offset_top = 10.0
+offset_right = 660.0
+offset_bottom = 62.0
+theme_override_colors/font_color = Color(1, 0.88, 0.92, 1)
+theme_override_font_sizes/font_size = 22
+text = "80  (Lv.1)"
+vertical_alignment = 1
+
+[node name="NextWaveBanner" type="Label" parent="TopBar"]
+layout_mode = 0
+offset_left = 670.0
+offset_top = 8.0
+offset_right = 1220.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.75, 0.96, 0.65, 1)
+theme_override_font_sizes/font_size = 16
+text = "下一波: 常规进攻"
+horizontal_alignment = 2
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ShopPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 96.0
+offset_right = 928.0
+offset_bottom = 434.0
+
+[node name="ShopTitle" type="Label" parent="ShopPanel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 10.0
+offset_right = 440.0
+offset_bottom = 44.0
+theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
+theme_override_font_sizes/font_size = 22
+text = "商店补给 (同卡自动二合一升星)"
+
+[node name="RerollButton" type="Button" parent="ShopPanel"]
+layout_mode = 0
+offset_left = 684.0
+offset_top = 8.0
+offset_right = 890.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 17
+text = "刷新货架 (10)"
+
+[node name="OffersContainer" type="HBoxContainer" parent="ShopPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 56.0
+offset_right = 890.0
+offset_bottom = 326.0
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="DeckPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 446.0
+offset_right = 928.0
+offset_bottom = 700.0
+
+[node name="DeckHeaderLabel" type="Label" parent="DeckPanel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 10.0
+offset_right = 470.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
+theme_override_font_sizes/font_size = 18
+text = "我的卡槽 (2/6) · 点击可回收换脑币"
+
+[node name="SynergyLabel" type="Label" parent="DeckPanel"]
+layout_mode = 0
+offset_left = 475.0
+offset_top = 10.0
+offset_right = 890.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.55, 0.95, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+text = "未激活套装"
+horizontal_alignment = 2
+
+[node name="DeckContainer" type="HBoxContainer" parent="DeckPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 44.0
+offset_right = 890.0
+offset_bottom = 240.0
+theme_override_constants/separation = 12
+
+[node name="StatsPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 944.0
+offset_top = 96.0
+offset_right = 1260.0
+offset_bottom = 602.0
+mouse_filter = 2
+
+[node name="StatsTitle" type="Label" parent="StatsPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(1, 0.92, 0.42, 1)
+theme_override_font_sizes/font_size = 22
+text = "当前 6 维属性"
+horizontal_alignment = 1
+
+[node name="StatsListLabel" type="Label" parent="StatsPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 58.0
+offset_right = 292.0
+offset_bottom = 410.0
+theme_override_font_sizes/font_size = 19
+text = "伤害: +0%"
+
+[node name="ItemsCountLabel" type="Label" parent="StatsPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 430.0
+offset_right = 292.0
+offset_bottom = 490.0
+theme_override_colors/font_color = Color(0.86, 0.92, 0.80, 1)
+theme_override_font_sizes/font_size = 15
+text = "已购饰品: 0 件"
+autowrap_mode = 2
+
+[node name="NextWaveButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 944.0
+offset_top = 616.0
+offset_right = 1260.0
+offset_bottom = 700.0
+theme_override_font_sizes/font_size = 26
+text = "进入第 2 波"
+
+[node name="LevelUpOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="OverlayBg" type="ColorRect" parent="LevelUpOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="LevelUpPanel" type="Panel" parent="LevelUpOverlay"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 110.0
+offset_right = 1160.0
+offset_bottom = 610.0
+
+[node name="LevelUpTitle" type="Label" parent="LevelUpOverlay/LevelUpPanel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 1020.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
+theme_override_font_sizes/font_size = 34
+text = "★ 等级提升！选择 1 项永久本局强化 ★"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LevelUpCards" type="HBoxContainer" parent="LevelUpOverlay/LevelUpPanel"]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 96.0
+offset_right = 1010.0
+offset_bottom = 456.0
+theme_override_constants/separation = 22
+alignment = 1

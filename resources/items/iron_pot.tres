@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_iron_pot"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "iron_pot"
+item_name = "铁皮花盆"
+description = "植物生命 +40%，收获 -6"
+price = 28
+rarity = "common"
+stat_mods = {"harvesting": -6.0, "plant_hp_pct": 0.4}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/ui/icon_shop.png"

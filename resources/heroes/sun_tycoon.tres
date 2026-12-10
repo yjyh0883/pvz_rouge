@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroPresetData" load_steps=2 format=3 uid="uid://hero_sun_tycoon"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/hero_preset_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+hero_id = "sun_tycoon"
+hero_name = "阳光大亨"
+description = "双向日葵开局，阳光效率 +30%、收获 +12，代价是植物伤害 -15%。"
+icon_plant_id = "sunflower"
+initial_cards = Array[Dictionary]([{"plant_id": "sunflower", "star": 1}, {"plant_id": "sunflower", "star": 1}, {"plant_id": "peashooter", "star": 1}])
+stat_bonuses = {"damage_pct": -0.15, "harvesting": 12.0, "sun_efficiency": 0.3}
+xp_mult = 1.0
+starting_sun_bonus = 50

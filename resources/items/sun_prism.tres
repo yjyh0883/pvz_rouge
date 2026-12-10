@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_sun_prism"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "sun_prism"
+item_name = "聚光棱镜"
+description = "阳光效率 +25%，植物生命 -10%"
+price = 26
+rarity = "common"
+stat_mods = {"plant_hp_pct": -0.1, "sun_efficiency": 0.25}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/effects/sun/frame_00.png"

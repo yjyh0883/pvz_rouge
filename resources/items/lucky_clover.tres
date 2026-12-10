@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_lucky_clover"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "lucky_clover"
+item_name = "幸运四叶草"
+description = "暴击率 +15%，攻速 -6%"
+price = 28
+rarity = "rare"
+stat_mods = {"attack_speed_pct": -0.06, "crit_chance": 0.15}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/ui/icon_gift.png"

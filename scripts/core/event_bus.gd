@@ -67,3 +67,6 @@ signal sun_changed(current_sun: int, delta: int)
 ## 收集到阳光
 ## @param amount: 收集的阳光数量
 signal sun_collected(amount: int)
+
+## 脑币数量变化
+signal brain_changed(current_brains: int, delta: int)

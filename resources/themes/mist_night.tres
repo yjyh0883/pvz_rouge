@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ThemeData" load_steps=2 format=3 uid="uid://theme_mist_night"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/theme_data.gd" id="1_theme"]
+
+[resource]
+script = ExtResource("1_theme")
+theme_id = "mist_night"
+display_name = "迷雾夜园"
+rule_summary = "不掉落天空阳光且右侧有墓碑，但脑币收益 +25%！"
+background_path = "res://assets/backgrounds/lawn_night.jpg"
+ambient_tint = Color(0.92, 0.94, 1, 1)
+battle_map_id = "night_graveyard"
+plant_pool_tags = Array[String](["common", "mist_night"])
+zombie_pool_tags = Array[String](["common", "mist_night"])
+boss_zombie_id = "newspaper"
+sky_sun_interval = 0.0
+brain_bonus_mult = 1.25
+difficulty_scale = 1.1

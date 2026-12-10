@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_fast_roots"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "fast_roots"
+item_name = "速生根须"
+description = "攻速 +15% 与阳光 +15%，植物生命 -15%"
+price = 32
+rarity = "rare"
+stat_mods = {"attack_speed_pct": 0.15, "plant_hp_pct": -0.15, "sun_efficiency": 0.15}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/plants/sunflower/frame_00.png"

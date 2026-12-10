@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_sharp_thorns"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "sharp_thorns"
+item_name = "锐利尖刺"
+description = "伤害 +15% 与暴击 +10%，收获 -5"
+price = 34
+rarity = "rare"
+stat_mods = {"crit_chance": 0.1, "damage_pct": 0.15, "harvesting": -5.0}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/plants/peashooter/frame_00.png"

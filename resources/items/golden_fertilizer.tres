@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_golden_fert"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "golden_fertilizer"
+item_name = "金坷垃"
+description = "收获 +14，植物伤害 -6%"
+price = 24
+rarity = "common"
+stat_mods = {"damage_pct": -0.06, "harvesting": 14.0}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/ui/icon_upgrade.png"

@@ -81,6 +81,11 @@ class_name PlantData
 ## 获得正式素材后可替换为 Sprite2D。
 @export var color: Color = Color.WHITE
 
+## 肉鸽标签与主题配置
+@export var tags: Array[String] = []
+@export var theme_tags: Array[String] = ["common"]
+@export var shop_price: int = 28
+
 # =============================================================================
 # 特殊属性（仅特定植物类型使用）
 # =============================================================================
@@ -104,13 +109,14 @@ class_name PlantData
 ## 0.5 表示减速 50%（僵尸移速减半）。
 @export var slow_effect: float = 0.0
 
+## ---------- 扩充机制字段（双发/三线/爆炸模式/阳光成长） ----------
+@export var shots_per_burst: int = 1
+@export var multi_lane: bool = false
+@export var bomber_mode: String = "area"
+@export var grow_time: float = 0.0
+@export var grown_sun_production: int = 0
 
-## =============================================================================
-## 获取经过强化后的实际属性值
-## =============================================================================
-## 基础属性 × RunData 中的强化倍率 = 实际属性
-## 例如：攻击力 20 × 强化 1.2 = 实际攻击力 24
-func get_effective_stat(stat: String) -> float:
-	var base := get(stat) as float
-	var multiplier := RunData.get_upgrade_value(plant_id, stat)
-	return base * multiplier
+
+## 获取经过 6 维属性与星级强化后的实际属性值
+func get_effective_stat(stat: String, star: int = 1, terrain: int = 0) -> float:
+	return StatPipeline.get_plant_stat(self, stat, star, terrain)

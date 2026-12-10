@@ -77,11 +77,51 @@ func get_cell_at_world(world_pos: Vector2) -> Cell:
 # 植物放置与移除
 # =============================================================================
 
-func can_place_at(row: int, col: int) -> bool:
+func can_place_at(row: int, col: int, plant_data: PlantData = null) -> bool:
 	var cell := get_cell(row, col)
 	if cell == null:
 		return false
-	return cell.can_place_plant()
+	return cell.can_place_plant(plant_data)
+
+
+func get_terrain_at(row: int, col: int) -> int:
+	var cell := get_cell(row, col)
+	return cell.terrain_type if cell != null else TerrainRule.TerrainType.GRASS
+
+
+func melt_ice_in_row(row: int) -> void:
+	for c in range(COLS):
+		var cell := get_cell(row, c)
+		if cell != null and cell.terrain_type == TerrainRule.TerrainType.ICE:
+			cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
+
+
+func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void:
+	for r in range(ROWS):
+		for c in range(COLS):
+			var idx := _idx(r, c)
+			var cell: Cell = cells[idx]
+			var t := TerrainRule.TerrainType.GRASS
+			if map_data != null and idx < map_data.terrain_grid.size():
+				t = map_data.terrain_grid[idx]
+			cell.set_terrain_type(t)
+
+	var mod_id := str(wave_mod.get("id", ""))
+	if mod_id == "energy_surge":
+		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
+	elif mod_id == "grave_ambush":
+		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
+
+
+func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int) -> void:
+	var candidates: Array[Cell] = []
+	for c_cell in cells:
+		var cell: Cell = c_cell
+		if cell.grid_pos.x >= min_col and cell.grid_pos.x <= max_col and cell.terrain_type == TerrainRule.TerrainType.GRASS and not cell.is_occupied:
+			candidates.append(cell)
+	candidates.shuffle()
+	for i in range(mini(count, candidates.size())):
+		candidates[i].set_terrain_type(terrain)
 
 
 func place_plant(plant: Node, row: int, col: int) -> bool:

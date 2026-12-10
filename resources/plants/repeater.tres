@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_repeater"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "repeater"
+plant_name = "双发射手"
+description = "每次连续发射两颗豌豆！4★金卡概率连发三颗，火力翻倍。"
+max_health = 110.0
+attack_damage = 20.0
+attack_cooldown = 1.5
+attack_range = 1200.0
+sun_cost = 200
+cooldown_time = 6.5
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/pea.tscn"
+color = Color(0.18, 0.85, 0.25, 1)
+tags = Array[String](["shooter"])
+theme_tags = Array[String](["common"])
+shop_price = 42
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 2
+multi_lane = false
+bomber_mode = "area"
+grow_time = 0.0
+grown_sun_production = 0

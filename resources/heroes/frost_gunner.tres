@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HeroPresetData" load_steps=2 format=3 uid="uid://hero_frost_gunner"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/hero_preset_data.gd" id="1_hero"]
+
+[resource]
+script = ExtResource("1_hero")
+hero_id = "frost_gunner"
+hero_name = "极速冰炮"
+description = "寒冰射手开局，攻速 +25%、暴击 +10%，代价是植物生命 -25%。"
+icon_plant_id = "snow_pea"
+initial_cards = Array[Dictionary]([{"plant_id": "snow_pea", "star": 1}, {"plant_id": "sunflower", "star": 1}])
+stat_bonuses = {"attack_speed_pct": 0.25, "crit_chance": 0.1, "plant_hp_pct": -0.25}
+xp_mult = 1.0
+starting_sun_bonus = 25

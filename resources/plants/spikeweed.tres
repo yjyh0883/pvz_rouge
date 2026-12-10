@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_spikeweed"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "spikeweed"
+plant_name = "地刺"
+description = "铺设于地面的尖刺陷阱，不会被僵尸啃食，持续扎伤经过的僵尸并可暴击。"
+max_health = 150.0
+attack_damage = 22.0
+attack_cooldown = 0.65
+attack_range = 60.0
+sun_cost = 100
+cooldown_time = 7.5
+plant_type = "trap"
+projectile_scene = ""
+color = Color(0.55, 0.45, 0.35, 1)
+tags = Array[String](["defender"])
+theme_tags = Array[String](["common"])
+shop_price = 32
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+bomber_mode = "area"
+grow_time = 0.0
+grown_sun_production = 0

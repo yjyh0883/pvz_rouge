@@ -1,22 +1,22 @@
 extends Node
 class_name ZombieSpawner
 
-## =============================================================================
 ## 僵尸生成器 (ZombieSpawner)
-## 按波次配置生成僵尸，僵尸类型由难度表权重决定
-## =============================================================================
+## 按威胁预算（threat_cost × theme.difficulty_scale × wave_mod）动态出怪
 
-var current_wave: int = 0
-var zombies_to_spawn: int = 0
-var zombies_spawned: int = 0
+var current_wave: int = 1
+var spawn_queue: Array[Dictionary] = []
 var spawn_timer: float = 0.0
-var spawn_interval: float = 5.0
+var spawn_interval: float = 2.6
 var is_spawning: bool = false
 var wave_delay_timer: float = 0.0
 var is_waiting_for_wave: bool = false
+var speed_mult: float = 1.0
+var hp_mult: float = 1.0
 
 var level_manager: LevelManager
 var zombie_scenes: Dictionary = {}
+
 
 func _ready() -> void:
 	_build_zombie_scene_cache()
@@ -29,36 +29,56 @@ func _build_zombie_scene_cache() -> void:
 		var scene_path := "res://scenes/zombies/%s.tscn" % zombie_id
 		if ResourceLoader.exists(scene_path):
 			zombie_scenes[zombie_id] = load(scene_path)
-		else:
-			push_warning("[ZombieSpawner] 未找到僵尸场景: %s" % scene_path)
 
-# =============================================================================
-# 波次生成
-# =============================================================================
 
-func spawn_wave(wave_index: int) -> void:
-	if level_manager == null:
-		push_warning("[ZombieSpawner] level_manager 未设置")
-		return
+func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> void:
+	current_wave = wave
+	spawn_queue.clear()
+	var diff := theme.difficulty_scale if theme else 1.0
+	var count_mult := float(wave_mod.get("count_mult", 1.0))
+	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * (1.0 + float(wave - 1) * 0.03)
+	hp_mult = diff * (1.0 + float(wave - 1) * 0.14)
 
-	current_wave = wave_index
-	level_manager.all_waves_spawned = false
-	var wave_config := level_manager.get_wave_config(wave_index)
+	var base_budget := 40.0 + float(wave - 1) * 32.0
+	if wave == 5:
+		base_budget *= 1.35
+	elif wave >= RunData.max_waves:
+		base_budget *= 1.65
+	var budget := int(round(base_budget * diff * count_mult))
 
-	if wave_config.is_empty():
-		if level_manager.all_waves_spawned:
-			return
-		level_manager.all_waves_spawned = true
-		return
+	var tags: Array[String] = theme.zombie_pool_tags if theme else ["common"]
+	var max_threat := 14 if wave <= 1 else (18 if wave == 2 else (28 if wave <= 4 else 999))
+	var pool := DataRegistry.query_zombies_by_tags(tags, max_threat)
+	if pool.is_empty():
+		pool = DataRegistry.query_zombies_by_tags(["common"], max_threat)
 
-	zombies_to_spawn = wave_config.get("zombie_count", 5)
-	zombies_spawned = 0
-	spawn_interval = wave_config.get("spawn_interval", 5.0)
-	wave_delay_timer = wave_config.get("delay_before_wave", 5.0)
+	while budget > 0 and pool.size() > 0:
+		var zd: ZombieData = pool[randi() % pool.size()]
+		spawn_queue.append({"id": zd.zombie_id, "golden": false})
+		budget -= maxi(8, zd.threat_cost)
+
+	if wave == 5:
+		var theme_id := theme.theme_id if theme else "day_frontyard"
+		var elite_id := "frost_bucket" if theme_id == "frostbite_cave" else ("newspaper" if theme_id == "mist_night" else "bucket")
+		spawn_queue.append({"id": elite_id, "golden": false})
+
+	if str(wave_mod.get("id", "")) == "treasure":
+		spawn_queue.append({"id": "flag", "golden": true})
+		spawn_queue.append({"id": "basic", "golden": true})
+
+	if wave >= RunData.max_waves and theme:
+		spawn_queue.append({"id": theme.boss_zombie_id, "golden": true, "boss": true})
+
+	spawn_queue.shuffle()
+	spawn_interval = maxf(0.85, 2.5 - float(wave) * 0.14)
+	wave_delay_timer = 2.5
 	spawn_timer = 0.0
 	is_waiting_for_wave = true
 	is_spawning = true
-	print("[ZombieSpawner] 波次 %d 开始，共 %d 个僵尸" % [wave_index, zombies_to_spawn])
+
+
+func spawn_wave(wave_index: int) -> void:
+	start_brotato_wave(wave_index, DataRegistry.get_theme(RunData.selected_theme_id), RunData.next_wave_mod)
 
 
 func _process(delta: float) -> void:
@@ -66,69 +86,50 @@ func _process(delta: float) -> void:
 		return
 	if is_waiting_for_wave:
 		wave_delay_timer -= delta
-		if wave_delay_timer <= 0:
+		if wave_delay_timer <= 0.0:
 			is_waiting_for_wave = false
 			spawn_timer = 0.0
 		return
 
 	spawn_timer -= delta
-	if spawn_timer <= 0:
-		_spawn_zombie()
-		spawn_timer = spawn_interval
-		if zombies_spawned >= zombies_to_spawn:
-			if level_manager:
-				level_manager.all_waves_spawned = true
+	if spawn_timer <= 0.0:
+		if spawn_queue.size() > 0:
+			_spawn_from_entry(spawn_queue.pop_back())
+			spawn_timer = spawn_interval
+		if spawn_queue.is_empty():
 			is_spawning = false
+			_check_wave_cleared()
 
-# =============================================================================
-# 僵尸生成（权重随机）
-# =============================================================================
 
-func _spawn_zombie() -> void:
-	var wave_config := level_manager.get_wave_config(current_wave)
-	var weights: Dictionary = wave_config.get("zombie_weights", {"basic": 100})
-
-	var type_id := _pick_weighted_zombie(weights)
-	var scene: PackedScene = zombie_scenes.get(type_id)
+func _spawn_from_entry(entry: Dictionary) -> void:
+	var type_id := str(entry.get("id", "basic"))
+	var scene: PackedScene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))
 	if scene == null:
-		push_warning("[ZombieSpawner] 未找到僵尸场景: %s" % type_id)
 		return
 
 	var zombie := scene.instantiate() as ZombieBase
 	var z_data := DataRegistry.get_zombie(type_id)
-	if z_data and zombie.has_method("setup"):
+	zombie.is_golden = bool(entry.get("golden", false))
+	zombie.is_boss = bool(entry.get("boss", false))
+	zombie.custom_hp_mult = hp_mult * (2.6 if zombie.is_boss else 1.0)
+	zombie.custom_speed_mult = speed_mult
+	if z_data:
 		zombie.setup(z_data)
 
 	zombie.row = randi() % GridManager.ROWS
 	zombie.position = Vector2(
-		1350,
+		1320.0,
 		GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5
 	)
 	get_parent().add_child(zombie)
-	zombies_spawned += 1
 	EventBus.zombie_spawned.emit(zombie)
 
 
-## 按权重随机选择僵尸 ID
-func _pick_weighted_zombie(weights: Dictionary) -> String:
-	var total := 0
-	for key in weights:
-		total += int(weights[key])
-	if total <= 0:
-		return "basic"
-	var roll := randi() % total
-	var cumulative := 0
-	for key in weights:
-		cumulative += int(weights[key])
-		if roll < cumulative:
-			return key
-	return "basic"
-
-# =============================================================================
-# 事件回调
-# =============================================================================
-
 func _on_zombie_died(_zombie: Node) -> void:
+	_check_wave_cleared()
+
+
+func _check_wave_cleared() -> void:
 	if not is_spawning and _count_alive_zombies() == 0:
 		EventBus.all_zombies_defeated.emit()
 
@@ -141,9 +142,3 @@ func _count_alive_zombies() -> int:
 			if child is ZombieBase and child.is_active:
 				count += 1
 	return count
-
-
-func has_more_waves() -> bool:
-	if level_manager:
-		return level_manager.has_more_waves()
-	return false

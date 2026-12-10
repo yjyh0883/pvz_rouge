@@ -2,7 +2,7 @@ extends Control
 class_name GameOverUI
 
 ## 游戏结束界面
-## 展示胜利或失败结果与本局战绩
+## 展示胜利或失败结果与本局流派/主题/波次战绩
 
 var victory: bool = false
 
@@ -46,18 +46,21 @@ func _display_results() -> void:
 		title_label.text = "僵尸吃掉了你的脑子！"
 		title_label.add_theme_color_override("font_color", Color(0.58, 0.96, 0.32))
 
-	stats_label.text = "击杀僵尸:  %d\n收集阳光:  %d\n放置植物:  %d\n到达关卡:  第 %d 关" % [
-		RunData.total_zombies_killed,
-		RunData.total_sun_collected,
-		RunData.total_plants_placed,
-		RunData.run_depth + 1
+	var th := DataRegistry.get_theme(RunData.selected_theme_id)
+	var hr := DataRegistry.get_hero(RunData.selected_hero_id)
+	stats_label.text = "世界主题: %s  |  流派: %s\n推进波次: 第 %d / %d 波  |  等级: Lv.%d\n击杀僵尸: %d  |  收集脑币: %d\n放置植物: %d  |  收集阳光: %d" % [
+		th.display_name if th else "阳光前院",
+		hr.hero_name if hr else "经典园丁",
+		RunData.current_wave, RunData.max_waves, RunData.player_level,
+		RunData.total_zombies_killed, RunData.total_brains_collected,
+		RunData.total_plants_placed, RunData.total_sun_collected
 	]
 
 
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
 	RunData.reset_run()
-	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
+	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
 	queue_free()
 
 

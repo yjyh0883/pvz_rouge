@@ -74,9 +74,9 @@ func _play_intro_animation() -> void:
 
 
 func _on_start_pressed() -> void:
-	"""开始新游戏"""
+	"""进入流派与主题选择界面"""
 	RunData.reset_run()
-	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
+	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
 
 
 func _on_quit_pressed() -> void:

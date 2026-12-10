@@ -1,0 +1,19 @@
+extends Resource
+class_name ItemData
+
+## “一增一减”饰品配置（只读 .tres）
+## 直接修改 6 维基础属性，单行可读
+
+@export var item_id: String = ""
+@export var item_name: String = ""
+@export_multiline var description: String = ""
+@export var price: int = 24
+@export var rarity: String = "common" # common / rare / epic
+
+## 6 维属性增减: {"attack_speed_pct": 0.18, "plant_hp_pct": -0.10}
+@export var stat_mods: Dictionary = {}
+
+## 主题作用域标签（含 "common" 表示全主题可刷）
+@export var theme_tags: Array[String] = ["common"]
+
+@export var icon_path: String = "res://assets/ui/icon_upgrade.png"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_brain_magnet"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "brain_magnet"
+item_name = "脑币磁铁"
+description = "收获 +18，植物伤害 -8%"
+price = 28
+rarity = "rare"
+stat_mods = {"damage_pct": -0.08, "harvesting": 18.0}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/ui/icon_brain.png"

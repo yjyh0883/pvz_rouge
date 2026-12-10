@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_sun_shroom"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "sun_shroom"
+plant_name = "阳光菇"
+description = "仅需25阳光即可种下，初期产阳15，22秒长大后每次产出30阳光！"
+max_health = 75.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 25
+cooldown_time = 4.5
+plant_type = "producer"
+projectile_scene = ""
+color = Color(1.0, 0.92, 0.35, 1)
+tags = Array[String](["producer"])
+theme_tags = Array[String](["common", "mist_night"])
+shop_price = 22
+sun_production = 15
+sun_production_interval = 9.5
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+bomber_mode = "area"
+grow_time = 22.0
+grown_sun_production = 30

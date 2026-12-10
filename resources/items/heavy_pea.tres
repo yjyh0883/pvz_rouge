@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_heavy_pea"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "heavy_pea"
+item_name = "重型豆弹"
+description = "植物伤害 +24%，攻速 -10%"
+price = 30
+rarity = "rare"
+stat_mods = {"attack_speed_pct": -0.1, "damage_pct": 0.24}
+theme_tags = Array[String](["common"])
+icon_path = "res://assets/effects/boom.png"

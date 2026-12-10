@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ThemeData" load_steps=2 format=3 uid="uid://theme_day_frontyard"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/theme_data.gd" id="1_theme"]
+
+[resource]
+script = ExtResource("1_theme")
+theme_id = "day_frontyard"
+display_name = "阳光前院"
+rule_summary = "标准草坪，天空定时掉落阳光，含 2 格能量瓷砖。"
+background_path = "res://assets/backgrounds/lawn_day.jpg"
+ambient_tint = Color(1, 1, 1, 1)
+battle_map_id = "frontyard_standard"
+plant_pool_tags = Array[String](["common"])
+zombie_pool_tags = Array[String](["common"])
+boss_zombie_id = "bucket"
+sky_sun_interval = 11.0
+brain_bonus_mult = 1.0
+difficulty_scale = 1.0

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_night_sprinter"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "night_sprinter"
+zombie_name = "暗夜疾行僵尸"
+max_health = 110.0
+speed = 72.0
+attack_damage = 11.0
+attack_cooldown = 0.9
+color = Color(0.68, 0.45, 0.95, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 18
+brain_drop = 18
+theme_tags = Array[String](["mist_night"])
+trait_id = "night_haste"

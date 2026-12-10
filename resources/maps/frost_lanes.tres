@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BattleMapData" load_steps=2 format=3 uid="uid://map_frost_lanes"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/battle_map_data.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+map_id = "frost_lanes"
+map_name = "冻土冰道"
+rows = 5
+cols = 9
+terrain_grid = PackedInt32Array(0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0)
+sky_sun_interval = 13.0
+brain_bonus_mult = 1.3

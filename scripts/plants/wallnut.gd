@@ -20,9 +20,9 @@ func take_damage(amount: float) -> void:
 
 func _update_damage_appearance() -> void:
 	"""根据血量更新受损外观"""
-	if plant_data == null or plant_data.max_health <= 0:
+	if max_effective_health <= 0.0:
 		return
-	var ratio := current_health / plant_data.max_health
+	var ratio := current_health / max_effective_health
 	if ratio < 0.33 and not damage_stage_2:
 		damage_stage_2 = true
 		if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("cracked2"):

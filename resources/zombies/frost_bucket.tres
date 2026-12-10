@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_frost_bucket"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "frost_bucket"
+zombie_name = "极冰铁桶僵尸"
+max_health = 200.0
+speed = 40.0
+attack_damage = 14.0
+attack_cooldown = 1.0
+color = Color(0.45, 0.78, 1.0, 1)
+min_difficulty = 3
+is_armored = true
+armor_health = 380.0
+threat_cost = 42
+brain_drop = 38
+theme_tags = Array[String](["frostbite_cave"])
+trait_id = "frost_aura"

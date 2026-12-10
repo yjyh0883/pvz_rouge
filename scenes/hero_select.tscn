@@ -1,0 +1,144 @@
+[gd_scene load_steps=3 format=3 uid="uid://heroselect01"]
+
+[ext_resource type="Script" path="res://scripts/ui/hero_select_ui.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/map_bg.jpg" id="2_bg"]
+
+[node name="HeroSelect" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+color = Color(0.05, 0.05, 0.03, 0.34)
+
+[node name="HeaderPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 12.0
+offset_right = 1060.0
+offset_bottom = 88.0
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 4.0
+offset_right = 824.0
+offset_bottom = 46.0
+theme_override_colors/font_color = Color(1, 0.92, 0.34, 1)
+theme_override_colors/font_outline_color = Color(0.18, 0.1, 0.03, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "选择冒险世界与初始流派"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubLabel" type="Label" parent="HeaderPanel"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 44.0
+offset_right = 824.0
+offset_bottom = 72.0
+theme_override_colors/font_color = Color(0.95, 0.94, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+text = "15秒上手：战斗花阳光布阵，波间花脑币合成升星，守住 10 波尸潮！"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ThemeSectionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 98.0
+offset_right = 500.0
+offset_bottom = 126.0
+theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
+theme_override_font_sizes/font_size = 20
+text = "1. 选择世界主题"
+
+[node name="ThemesContainer" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 130.0
+offset_right = 1224.0
+offset_bottom = 264.0
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="HeroSectionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 276.0
+offset_right = 500.0
+offset_bottom = 304.0
+theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
+theme_override_font_sizes/font_size = 20
+text = "2. 选择初始流派"
+
+[node name="HeroesContainer" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 310.0
+offset_right = 1232.0
+offset_bottom = 594.0
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 622.0
+offset_right = 218.0
+offset_bottom = 684.0
+theme_override_font_sizes/font_size = 20
+text = "返回主菜单"
+
+[node name="SummaryPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 236.0
+offset_top = 618.0
+offset_right = 948.0
+offset_bottom = 688.0
+mouse_filter = 2
+
+[node name="SummaryLabel" type="Label" parent="SummaryPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 6.0
+offset_right = -18.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 17
+text = "已选: 阳光前院 × 经典园丁"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartRunButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 968.0
+offset_top = 616.0
+offset_right = 1232.0
+offset_bottom = 688.0
+theme_override_font_sizes/font_size = 24
+text = "开始出战"

@@ -1,10 +1,8 @@
 extends Node2D
 class_name ZombieBase
 
-## =============================================================================
 ## 僵尸基类 (ZombieBase)
-## 管理僵尸移动、啃食、双层护甲、减速冰冻与帧动画表现
-## =============================================================================
+## 支持冰面地形加速、黄金僵尸、BOSS 缩放、寒霜路障变体与双层护甲
 
 var zombie_data: ZombieData
 var current_health: float = 100.0
@@ -16,6 +14,12 @@ var is_active: bool = true
 var is_eating: bool = false
 var attack_timer: float = 0.0
 var current_target: Node = null
+
+var is_golden: bool = false
+var is_boss: bool = false
+var is_enraged: bool = false
+var custom_hp_mult: float = 1.0
+var custom_speed_mult: float = 1.0
 
 var is_slowed: bool = false
 var slow_timer: float = 0.0
@@ -30,6 +34,7 @@ var anim_sprite: AnimatedSprite2D = null
 
 
 func _ready() -> void:
+	z_index = 2
 	add_to_group("zombies")
 	if zombie_data != null:
 		_setup_visuals()
@@ -44,9 +49,10 @@ func setup(z_data: ZombieData) -> void:
 func _setup_visuals() -> void:
 	if zombie_data == null:
 		return
-	current_health = zombie_data.get_effective_health()
-	speed = zombie_data.get_effective_speed()
+	current_health = zombie_data.max_health * custom_hp_mult
+	speed = zombie_data.speed * custom_speed_mult
 	armor_broken = false
+	is_enraged = false
 	if sprite_rect:
 		sprite_rect.visible = false
 	if label:
@@ -55,18 +61,26 @@ func _setup_visuals() -> void:
 	_ensure_sprite_nodes()
 	if anim_sprite:
 		anim_sprite.sprite_frames = VisualAssets.get_zombie_frames(zombie_data.zombie_id)
+		anim_sprite.modulate = _get_base_tint()
 		anim_sprite.play("walk")
+	if is_boss:
+		scale = Vector2(1.28, 1.28)
 
 	if health_bar:
 		health_bar.position = Vector2(-24, -68)
 		health_bar.size = Vector2(48, 7)
-		var styles := VisualAssets.make_health_bar_styles(Color(0.92, 0.25, 0.20))
+		var styles := VisualAssets.make_health_bar_styles(Color(0.95, 0.72, 0.15) if is_golden else Color(0.92, 0.25, 0.20))
 		health_bar.add_theme_stylebox_override("background", styles["background"])
 		health_bar.add_theme_stylebox_override("fill", styles["fill"])
 
 	if zombie_data.is_armored:
-		current_armor_health = zombie_data.armor_health * RunData.zombie_hp_multiplier
+		current_armor_health = zombie_data.armor_health * custom_hp_mult
 	_update_health_bar()
+
+
+func _get_base_tint() -> Color:
+	var zid := zombie_data.zombie_id if zombie_data else ""
+	return ZombieTraits.get_base_tint(zid, is_golden, is_enraged)
 
 
 func _ensure_sprite_nodes() -> void:
@@ -91,7 +105,7 @@ func _ensure_sprite_nodes() -> void:
 
 func _update_health_bar() -> void:
 	if health_bar and zombie_data:
-		var total_max := (zombie_data.max_health + zombie_data.armor_health) * RunData.zombie_hp_multiplier
+		var total_max := (zombie_data.max_health + zombie_data.armor_health) * custom_hp_mult
 		var total_current := current_health + current_armor_health
 		health_bar.max_value = total_max
 		health_bar.value = total_current
@@ -120,30 +134,30 @@ func take_damage(amount: float) -> void:
 
 
 func _on_armor_broken() -> void:
-	if anim_sprite == null:
-		return
-	anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("basic")
-	anim_sprite.play("eat" if is_eating else "walk")
+	ZombieTraits.on_armor_broken(self)
 
 
 func _hit_flash() -> void:
 	if anim_sprite == null:
 		return
-	var base_tint := Color(0.55, 0.82, 1.0) if is_slowed else Color.WHITE
+	var base_tint := Color(0.55, 0.82, 1.0) if is_slowed else _get_base_tint()
 	var tw := create_tween()
 	tw.tween_property(anim_sprite, "modulate", Color(1.7, 1.7, 1.7, 1.0), 0.05)
 	tw.tween_property(anim_sprite, "modulate", base_tint, 0.12)
 
 
 func die() -> void:
+	if not is_active:
+		return
 	is_active = false
+	ZombieTraits.on_death(self, _get_grid_manager())
 	EventBus.zombie_died.emit(self)
 	queue_free()
 
 
 func apply_slow(amount: float, duration: float) -> void:
 	is_slowed = true
-	slow_amount = amount
+	slow_amount = ZombieTraits.adjust_slow_amount(self, amount)
 	slow_timer = duration
 
 
@@ -166,11 +180,11 @@ func _process_slow(delta: float) -> void:
 		is_slowed = false
 		slow_amount = 0.0
 		if anim_sprite:
-			anim_sprite.modulate = Color.WHITE
-			anim_sprite.speed_scale = 1.0
+			anim_sprite.modulate = _get_base_tint()
+			anim_sprite.speed_scale = 1.55 if is_enraged else 1.0
 	elif anim_sprite:
 		anim_sprite.modulate = Color(0.55, 0.82, 1.0)
-		anim_sprite.speed_scale = max(0.35, 1.0 - slow_amount)
+		anim_sprite.speed_scale = maxf(0.35, (1.55 if is_enraged else 1.0) * (1.0 - slow_amount))
 
 
 func _process_movement(delta: float) -> void:
@@ -181,12 +195,15 @@ func _process_movement(delta: float) -> void:
 	var effective_speed := speed
 	if is_slowed:
 		effective_speed *= (1.0 - slow_amount)
-	position.x -= effective_speed * delta
+	var grid := _get_grid_manager()
+	if grid:
+		var col := clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+		effective_speed *= TerrainRule.get_zombie_speed_mult(grid.get_terrain_at(row, col))
 
+	position.x -= effective_speed * delta
 	if position.x <= 40:
 		_reach_house()
 		return
-
 	_check_plant_collision()
 
 
@@ -197,10 +214,12 @@ func _check_plant_collision() -> void:
 	var col := int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x)
 	var plant := grid.get_plant_at(row, col)
 	if plant != null and is_instance_valid(plant) and plant.is_active:
+		if plant.plant_data != null and plant.plant_data.plant_type == "trap":
+			return
 		if position.distance_to(plant.position) < 50:
 			is_eating = true
 			current_target = plant
-			attack_timer = zombie_data.attack_cooldown
+			attack_timer = ZombieTraits.get_bite_cooldown(self)
 			if anim_sprite and anim_sprite.animation != "eat":
 				anim_sprite.play("eat")
 
@@ -211,7 +230,7 @@ func _attack_plant(delta: float) -> void:
 		return
 	attack_timer -= delta
 	if attack_timer <= 0:
-		attack_timer = zombie_data.attack_cooldown
+		attack_timer = ZombieTraits.get_bite_cooldown(self)
 		current_target.take_damage(zombie_data.attack_damage)
 		if not is_instance_valid(current_target) or not current_target.is_active:
 			_stop_eating()
