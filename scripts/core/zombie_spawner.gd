@@ -14,6 +14,11 @@ var is_waiting_for_wave: bool = false
 var speed_mult: float = 1.0
 var hp_mult: float = 1.0
 
+## 本波是否处于"进行中"（已开波、尚未收口）
+var wave_active: bool = false
+## 本波是否已发出 all_zombies_defeated，防止重复触发
+var clear_emitted: bool = false
+
 var level_manager: LevelManager
 var zombie_scenes: Dictionary = {}
 
@@ -21,6 +26,7 @@ var zombie_scenes: Dictionary = {}
 func _ready() -> void:
 	_build_zombie_scene_cache()
 	EventBus.zombie_died.connect(_on_zombie_died)
+	EventBus.zombie_reached_house.connect(_on_zombie_reached_house)
 
 
 func _build_zombie_scene_cache() -> void:
@@ -70,11 +76,14 @@ func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> vo
 		spawn_queue.append({"id": theme.boss_zombie_id, "golden": true, "boss": true})
 
 	spawn_queue.shuffle()
-	spawn_interval = maxf(0.85, 2.5 - float(wave) * 0.14)
-	wave_delay_timer = 2.5
+	# 首波给足布阵时间（每波都是新场景、空草坪，2.5 秒根本来不及种）
+	spawn_interval = 3.0 if wave <= 1 else maxf(0.85, 2.5 - float(wave) * 0.14)
+	wave_delay_timer = 8.0 if wave <= 1 else 5.0
 	spawn_timer = 0.0
 	is_waiting_for_wave = true
 	is_spawning = true
+	wave_active = true
+	clear_emitted = false
 
 
 func spawn_wave(wave_index: int) -> void:
@@ -82,23 +91,28 @@ func spawn_wave(wave_index: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_spawning:
+	if not wave_active or clear_emitted:
 		return
-	if is_waiting_for_wave:
-		wave_delay_timer -= delta
-		if wave_delay_timer <= 0.0:
-			is_waiting_for_wave = false
-			spawn_timer = 0.0
+	if is_spawning:
+		if is_waiting_for_wave:
+			wave_delay_timer -= delta
+			if wave_delay_timer <= 0.0:
+				is_waiting_for_wave = false
+				spawn_timer = 0.0
+			return
+
+		spawn_timer -= delta
+		if spawn_timer <= 0.0:
+			if spawn_queue.size() > 0:
+				_spawn_from_entry(spawn_queue.pop_back())
+				spawn_timer = spawn_interval
+			if spawn_queue.is_empty():
+				is_spawning = false
 		return
 
-	spawn_timer -= delta
-	if spawn_timer <= 0.0:
-		if spawn_queue.size() > 0:
-			_spawn_from_entry(spawn_queue.pop_back())
-			spawn_timer = spawn_interval
-		if spawn_queue.is_empty():
-			is_spawning = false
-			_check_wave_cleared()
+	# 出怪队列已空：每帧巡检存活数收口，
+	# 这样无论僵尸是被打死、走进屋子还是被其他原因移除，都能正常结束波次
+	_check_wave_cleared()
 
 
 func _spawn_from_entry(entry: Dictionary) -> void:
@@ -129,9 +143,20 @@ func _on_zombie_died(_zombie: Node) -> void:
 	_check_wave_cleared()
 
 
+func _on_zombie_reached_house(_zombie: Node) -> void:
+	_check_wave_cleared()
+
+
 func _check_wave_cleared() -> void:
-	if not is_spawning and _count_alive_zombies() == 0:
-		EventBus.all_zombies_defeated.emit()
+	if not wave_active or clear_emitted:
+		return
+	if is_spawning or is_waiting_for_wave or not spawn_queue.is_empty():
+		return
+	if _count_alive_zombies() > 0:
+		return
+	clear_emitted = true
+	wave_active = false
+	EventBus.all_zombies_defeated.emit()
 
 
 func _count_alive_zombies() -> int:
