@@ -1,0 +1,84 @@
+﻿# PVZ Roguelike 素材来源清单
+
+## 1. UI 贴图、背景与弹药 (ruslan831/PlantsVsZombies-decompilation)
+- `assets/backgrounds/map_bg.jpg` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Challenge_Background.jpg
+- `assets/backgrounds/award_bg.jpg` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/AwardScreen_Back.jpg
+- `assets/backgrounds/title_bg.jpg` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/titlescreen.jpg
+- `assets/backgrounds/lawn_night.jpg` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/background2.jpg
+- `assets/backgrounds/lawn_day.jpg` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/background1.jpg
+- `assets/ui/small_btn_normal.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Almanac_CloseButton.png
+- `assets/ui/icon_trophy.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/trophy_hi_res.png
+- `assets/effects/ice_pea.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/ProjectileSnowPea.png
+- `assets/ui/flag_meter_parts.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/FlagMeterParts.png
+- `assets/ui/cta_btn_normal.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/SeedChooser_Button.png
+- `assets/ui/icon_shop.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/moneybag_hi_res.png
+- `assets/ui/cta_btn_hover.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/SeedChooser_Button_Glow.png
+- `assets/ui/grave.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Night_grave_graphic.png
+- `assets/ui/icon_brain.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/brain.png
+- `assets/ui/reward_card_frame.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Almanac_PlantCard.png
+- `assets/ui/cta_btn_disabled.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/SeedChooser_Button_Disabled.png
+- `assets/ui/map_node_frame.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Challenge_Window.png
+- `assets/ui/map_node_frame_hover.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Challenge_Window_Highlight.png
+- `assets/ui/icon_upgrade.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Fertilizer.png
+- `assets/ui/small_btn_hover.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Almanac_CloseButtonHighlight.png
+- `assets/ui/dialog_header.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/dialog_header.png
+- `assets/ui/seed_bank.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/SeedBank.png
+- `assets/ui/icon_gift.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Present.png
+- `assets/effects/pea.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/ProjectilePea.png
+- `assets/ui/plant_shadow.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/plantshadow.png
+- `assets/ui/sun_bank.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/SunBank.png
+- `assets/ui/flag_meter.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/FlagMeter.png
+- `assets/ui/pvz_logo.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/PvZ_Logo.jpg + PvZ_Logo_.png (alpha composite)
+- `assets/ui/tombstone_panel.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/options_menuback.jpg + options_menuback_.png (alpha composite)
+- `assets/ui/stone_btn_normal.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/button_left.png + button_middle.png + button_right.png
+- `assets/ui/stone_btn_hover.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/button_left.png + button_middle.png + button_right.png
+- `assets/ui/stone_btn_pressed.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/button_down_left.png + button_down_middle.png + button_down_right.png
+- `assets/ui/dialog_panel.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/ dialog_*.png (320x265 9-slice stitch)
+
+## 2. 字体、卡片、特效与角色动画帧 (limuy2022/PlantsVsZombies)
+- `assets/fonts/pvz_zh.ttf` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/fonts/ShangShouYuRenTi-2.ttf
+- `assets/effects/boom.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Screen/Boom.png
+- `assets/cards/card_peashooter.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_peashooter.png
+- `assets/cards/card_sunflower.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_sunflower.png
+- `assets/cards/card_wallnut.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_wallnut.png
+- `assets/cards/card_snowpea.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_snowpea.png
+- `assets/cards/card_cherrybomb.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_cherrybomb.png
+- `assets/plants/peashooter/frame_00..24.png` (25 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/PeaShooter/
+- `assets/plants/sunflower/frame_00..17.png` (18 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/SunFlower/
+- `assets/plants/wallnut/idle/frame_00..15.png` (16 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/WallNut/WallNut/
+- `assets/plants/wallnut/cracked1/frame_00..10.png` (11 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/WallNut/WallNut_cracked1/
+- `assets/plants/wallnut/cracked2/frame_00..14.png` (15 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/WallNut/WallNut_cracked2/
+- `assets/plants/snow_pea/frame_00..14.png` (15 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/SnowPea/
+- `assets/plants/cherry_bomb/frame_00..06.png` (7 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/CherryBomb/
+- `assets/effects/sun/frame_00..21.png` (22 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/Sun/
+- `assets/zombies/basic/walk/frame_00..21.png` (22 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NormalZombie/Zombie/
+- `assets/zombies/basic/eat/frame_00..20.png` (21 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NormalZombie/ZombieAttack/
+- `assets/zombies/cone/walk/frame_00..20.png` (21 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/ConeheadZombie/ConeheadZombie/
+- `assets/zombies/cone/eat/frame_00..10.png` (11 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/ConeheadZombie/ConeheadZombieAttack/
+- `assets/zombies/flag/walk/frame_00..11.png` (12 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/FlagZombie/FlagZombie/
+- `assets/zombies/flag/eat/frame_00..10.png` (11 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/FlagZombie/FlagZombieAttack/
+
+## 3. 角色与僵尸大扩充新增素材 (limuy2022/PlantsVsZombies)
+- `assets/cards/card_repeater.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_repeaterpea.png
+- `assets/cards/card_threepeater.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_threepeashooter.png
+- `assets/cards/card_puff_shroom.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_puffshroom.png
+- `assets/cards/card_sun_shroom.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_sunshroom.png
+- `assets/cards/card_ice_shroom.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_iceshroom.png
+- `assets/cards/card_jalapeno.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_jalapeno.png
+- `assets/cards/card_spikeweed.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Cards/card_spikeweed.png
+- `assets/effects/spore.png` <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Bullets/BulletMushRoom/BulletMushRoom_0.png
+- `assets/effects/jalapeno_explode/frame_00..07.png` (8 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/Jalapeno/JalapenoExplode/
+- `assets/plants/repeater/frame_00..14.png` (15 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/RepeaterPea/
+- `assets/plants/threepeater/frame_00..15.png` (16 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/Threepeater/
+- `assets/plants/puff_shroom/frame_00..13.png` (14 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/PuffShroom/PuffShroom/
+- `assets/plants/sun_shroom/frame_00..09.png` (10 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/SunShroom/SunShroom/
+- `assets/plants/sun_shroom/big/frame_00..09.png` (10 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/SunShroom/SunShroomBig/
+- `assets/plants/ice_shroom/frame_00..10.png` (11 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/IceShroom/IceShroom/
+- `assets/plants/jalapeno/frame_00..07.png` (8 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/Jalapeno/Jalapeno/
+- `assets/plants/spikeweed/frame_00..18.png` (19 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Plants/Spikeweed/Spikeweed/
+- `assets/zombies/bucket/walk/frame_00..14.png` (15 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/BucketheadZombie/BucketheadZombie/
+- `assets/zombies/bucket/eat/frame_00..10.png` (11 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/BucketheadZombie/BucketheadZombieAttack/
+- `assets/zombies/newspaper/walk/frame_00..18.png` (19 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombie/
+- `assets/zombies/newspaper/eat/frame_00..07.png` (8 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombieAttack/
+- `assets/zombies/newspaper_angry/walk/frame_00..13.png` (14 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombieNoPaper/
+- `assets/zombies/newspaper_angry/eat/frame_00..06.png` (7 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombieNoPaperAttack/
