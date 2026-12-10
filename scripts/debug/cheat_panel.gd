@@ -1,5 +1,6 @@
 extends Node
-class_name CheatPanel
+# 注意：本脚本已注册为 Autoload（全局名 CheatPanel），不能再声明 class_name CheatPanel，
+# 否则 Godot 会报 "Class hides an autoload singleton" 并导致单例创建失败。
 
 ## =============================================================================
 ## 调试面板 (CheatPanel) - 自动加载单例
