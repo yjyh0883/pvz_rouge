@@ -8,7 +8,7 @@
 set -euo pipefail
 
 # 配置
-GODOT_BIN="${GODOT_BIN:-D:/dev/godot/Godot_v4.7-stable_win64.exe}"
+GODOT_BIN="${GODOT_BIN:-D:/dev_sofeware/tools/godot4.7/Godot_v4.7.2-stable_win64.exe}"
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TMP_STDERR="$PROJECT_DIR/.check_stderr.txt"
 TMP_STDOUT="$PROJECT_DIR/.check_stdout.txt"

@@ -1,0 +1,1304 @@
+extends Node
+
+## =============================================================================
+## PVZ Roguelike 自动化测试运行器（无窗口 / headless）
+##
+## 运行方式：
+##   godot --headless --path <项目根> --fixed-fps 60 res://tools/tests/test_runner.tscn
+##
+## 覆盖范围：
+##    A. 数据层：.tres 解析、场景引用、数值合法性、静态约束
+##    B. 肉鸽层：卡组合成/上限、脑币升级、难度表、路线图、商店词条、数值管线
+##    H. 流派×主题矩阵：6 流派开局修正、3 主题地图/地形、BOSS/精英/黄金僵尸队列
+##    C. 战斗层：网格、出怪、推进、种植扣费、铲除返还、射击命中、啃食、爆炸、阳光、脑币
+##    D. 流程：波次清空进商店、生命归零进结算
+##    I. 商店与成长：购买、刷新、回收、升级 4 选 1
+##    J. 边界：墓碑禁种、空格铲除、连点、空卡组、空爆、连续破防
+##    L. 词条与地形：能量涌动/墓碑突袭落格、能量砖增伤、冰面加速
+##    M. 植物行为：向日葵产阳、寒冰减速、地刺扎伤、坚果墙数值
+##    N. 存档：最高波次、通关次数、流派记录
+##    E. UI 场景可实例化
+##    G. 三主题各跑一遍 10 波通关
+##    K. 压力与泄漏：15 植物 + 40 僵尸、反复进出场景
+##    F. 30 秒自动战斗压测
+##
+## 退出码：0 = 全部通过，1 = 存在失败
+## =============================================================================
+
+var _pass: int = 0
+var _fail: int = 0
+var _failures: Array[String] = []
+var _game: Node = null
+var _save_existed: bool = false
+var _save_backup: PackedByteArray = PackedByteArray()
+
+
+func _ready() -> void:
+	# 让游戏内的 change_scene 不会把测试运行器当作当前场景销毁
+	get_tree().current_scene = null
+	# 等待 root 完成首帧子节点搭建，否则 add_child 会被拒绝
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_backup_save()
+	print("========== PVZ Roguelike 自动化测试 ==========")
+	await _suite_data()
+	await _suite_roguelike()
+	await _suite_matrix()
+	await _suite_battle()
+	await _suite_flow()
+	await _suite_shop()
+	await _suite_edges()
+	await _suite_terrain()
+	await _suite_plants()
+	await _suite_save()
+	await _suite_ui_smoke()
+	await _suite_campaign()
+	await _suite_stress()
+	await _suite_soak()
+	_report()
+	get_tree().quit(1 if _fail > 0 else 0)
+
+
+# =============================================================================
+# 工具
+# =============================================================================
+
+func _ok(cond: bool, name: String, extra: String = "") -> void:
+	if cond:
+		_pass += 1
+		print("[PASS] " + name)
+	else:
+		_fail += 1
+		var msg: String = name
+		if extra != "":
+			msg += "  (« " + extra + " »)"
+		_failures.append(msg)
+		print("[FAIL] " + msg)
+
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec, true).timeout
+
+
+func _deck_index(plant_id: String) -> int:
+	for i in range(RunData.deck.size()):
+		if str(RunData.deck[i].get("plant_id", "")) == plant_id:
+			return i
+	return -1
+
+
+func _spawn_game() -> Node:
+	var ps: PackedScene = load("res://scenes/game.tscn")
+	if ps == null:
+		return null
+	var g: Node = ps.instantiate()
+	# root 可能仍在搭建子节点，延迟挂载再等两帧确保 _ready 已执行
+	get_tree().root.add_child.call_deferred(g)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return g
+
+
+func _free_game(g) -> void:
+	if g != null and is_instance_valid(g):
+		g.queue_free()
+	await get_tree().process_frame
+
+
+func _clear_zombies() -> void:
+	for z in get_tree().get_nodes_in_group("zombies"):
+		if is_instance_valid(z):
+			z.queue_free()
+	await get_tree().process_frame
+
+
+## 测试会触发 SaveService 写入局外存档，运行前后做备份/还原
+func _backup_save() -> void:
+	_save_existed = FileAccess.file_exists(SaveService.SAVE_PATH)
+	if _save_existed:
+		_save_backup = FileAccess.get_file_as_bytes(SaveService.SAVE_PATH)
+
+
+func _restore_save() -> void:
+	if _save_existed:
+		var f := FileAccess.open(SaveService.SAVE_PATH, FileAccess.WRITE)
+		if f != null:
+			f.store_buffer(_save_backup)
+			f.close()
+	elif FileAccess.file_exists(SaveService.SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.SAVE_PATH))
+
+
+# =============================================================================
+# A. 数据层
+# =============================================================================
+
+func _suite_data() -> void:
+	print("\n---------- A. 数据层 ----------")
+	var plant_ids: Array = DataRegistry.get_all_plant_ids()
+	var zombie_ids: Array = DataRegistry.get_all_zombie_ids()
+	print("  植物 %d / 僵尸 %d / 流派 %d / 饰品 %d / 主题 %d" % [
+		plant_ids.size(), zombie_ids.size(),
+		DataRegistry.get_all_heroes().size(),
+		DataRegistry.get_all_items().size(),
+		DataRegistry.get_all_themes().size(),
+	])
+
+	_ok(plant_ids.size() >= 5, "植物配置至少 5 种", "实际 %d" % plant_ids.size())
+	_ok(zombie_ids.size() >= 4, "僵尸配置至少 4 种", "实际 %d" % zombie_ids.size())
+
+	for pid in plant_ids:
+		var pd = DataRegistry.get_plant(str(pid))
+		_ok(pd != null, "植物 %s 解析为 PlantData" % pid)
+		if pd == null:
+			continue
+		_ok(pd.sun_cost > 0 and pd.sun_cost <= 999, "植物 %s 阳光消耗合法" % pid, "sun_cost=%d" % pd.sun_cost)
+		_ok(pd.max_health > 0.0, "植物 %s 生命值 > 0" % pid, "hp=%.0f" % pd.max_health)
+		_ok(pd.cooldown_time > 0.0, "植物 %s 种植冷却 > 0" % pid, "cd=%.1f" % pd.cooldown_time)
+		_ok(ResourceLoader.exists("res://scenes/plants/%s.tscn" % pid), "植物 %s 场景存在" % pid)
+		if pd.attack_damage > 0.0 and pd.plant_type == "attacker":
+			_ok(pd.projectile_scene != "" and ResourceLoader.exists(pd.projectile_scene),
+				"植物 %s 子弹场景存在" % pid, str(pd.projectile_scene))
+		if pd.plant_type == "trap":
+			_ok(pd.attack_range > 0.0, "陷阱 %s 配置了触发范围" % pid, "range=%.0f" % pd.attack_range)
+
+	for zid in zombie_ids:
+		var zd = DataRegistry.get_zombie(str(zid))
+		_ok(zd != null, "僵尸 %s 解析为 ZombieData" % zid)
+		if zd == null:
+			continue
+		_ok(zd.max_health > 0.0, "僵尸 %s 生命值 > 0" % zid, "hp=%.0f" % zd.max_health)
+		_ok(zd.speed > 0.0, "僵尸 %s 移动速度 > 0" % zid, "spd=%.0f" % zd.speed)
+		_ok(zd.threat_cost > 0, "僵尸 %s 威胁值 > 0" % zid, "threat=%d" % zd.threat_cost)
+		_ok(ResourceLoader.exists("res://scenes/zombies/%s.tscn" % zid), "僵尸 %s 场景存在" % zid)
+
+	for th in DataRegistry.get_all_themes():
+		_ok(th.battle_map_id != "", "主题 %s 绑定了战斗地图" % th.theme_id)
+		_ok(DataRegistry.get_battle_map(th.battle_map_id) != null,
+			"主题 %s 的地图 %s 可加载" % [th.theme_id, th.battle_map_id])
+		_ok(DataRegistry.get_zombie(th.boss_zombie_id) != null,
+			"主题 %s 的 BOSS %s 存在" % [th.theme_id, th.boss_zombie_id])
+
+	for hr in DataRegistry.get_all_heroes():
+		_ok(not hr.initial_cards.is_empty(), "流派 %s 有初始卡组" % hr.hero_id)
+		for card in hr.initial_cards:
+			var cid := str(card.get("plant_id", ""))
+			_ok(DataRegistry.get_plant(cid) != null, "流派 %s 的初始卡 %s 存在" % [hr.hero_id, cid])
+
+	for it in DataRegistry.get_all_items():
+		_ok(it.price > 0, "饰品 %s 价格 > 0" % it.item_id, "price=%d" % it.price)
+
+	# 静态约束（与原 tools/check.sh 对齐）
+	var oversized: Array[String] = []
+	_scan_gd("res://scripts", oversized)
+	_ok(oversized.is_empty(), "scripts 下 .gd 均 ≤300 行", ", ".join(oversized))
+
+	var eb_text := FileAccess.get_file_as_string("res://scripts/core/event_bus.gd")
+	var signal_count := 0
+	for line in eb_text.split("\n"):
+		if line.begins_with("signal "):
+			signal_count += 1
+	_ok(signal_count > 0 and signal_count <= 15, "EventBus 信号数 ≤15", "实际 %d" % signal_count)
+
+
+func _scan_gd(dir_path: String, out_list: Array) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var f := dir.get_next()
+	while f != "":
+		var full := dir_path.path_join(f)
+		if dir.current_is_dir():
+			_scan_gd(full, out_list)
+		elif f.ends_with(".gd"):
+			var lines := FileAccess.get_file_as_string(full).split("\n").size()
+			if lines > 300:
+				out_list.append("%s(%d行)" % [full, lines])
+		f = dir.get_next()
+	dir.list_dir_end()
+
+
+# =============================================================================
+# B. 肉鸽层
+# =============================================================================
+
+func _suite_roguelike() -> void:
+	print("\n---------- B. 肉鸽层 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	_ok(RunData.deck.size() == 2, "园丁初始卡组 2 张", "实际 %d" % RunData.deck.size())
+	_ok(str(RunData.deck[0].get("plant_id", "")) == "peashooter", "初始第 1 张是豌豆射手")
+	_ok(str(RunData.deck[1].get("plant_id", "")) == "sunflower", "初始第 2 张是向日葵")
+	_ok(StatPipeline.STAT_KEYS.size() == 6, "六维属性键数量 = 6")
+
+	var totals: Dictionary = StatPipeline.get_total_stats()
+	var keys_ok := true
+	for k in StatPipeline.STAT_KEYS:
+		if not totals.has(k):
+			keys_ok = false
+	_ok(keys_ok, "总属性包含全部 6 个键")
+
+	# 同 ID 同星合成升星
+	var size_before: int = RunData.deck.size()
+	var res: String = RunData.add_plant_card("peashooter", 1, true)
+	_ok(res == "merged", "同星同卡合成返回 merged", res)
+	_ok(RunData.deck.size() == size_before, "合成后卡槽数量不变", "实际 %d" % RunData.deck.size())
+	var star2 := false
+	for slot in RunData.deck:
+		if str(slot.get("plant_id", "")) == "peashooter" and int(slot.get("star", 1)) == 2:
+			star2 = true
+	_ok(star2, "合成后豌豆射手升为 2★")
+
+	# 卡槽上限
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	for i in range(20):
+		if RunData.add_plant_card("wallnut", 1, false) == "full":
+			break
+	_ok(RunData.deck.size() == RunData.MAX_DECK_SIZE, "卡槽上限 %d" % RunData.MAX_DECK_SIZE, "实际 %d" % RunData.deck.size())
+	_ok(RunData.add_plant_card("wallnut", 1, false) == "full", "超出上限时返回 full")
+
+	# 脑币 / 升级
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var lv0: int = RunData.player_level
+	RunData.add_brains(300)
+	_ok(RunData.player_level > lv0, "脑币转经验可升级", "Lv %d -> %d" % [lv0, RunData.player_level])
+	_ok(RunData.pending_level_ups >= 1, "升级累计待选强化次数", "pending=%d" % RunData.pending_level_ups)
+	_ok(not RunData.spend_brains(999999), "脑币不足时消费失败")
+	_ok(RunData.brains >= 0, "脑币不会为负", "brains=%d" % RunData.brains)
+
+	# 难度表单调
+	var prev_hp := -1.0
+	var mono := true
+	for cfg in RunData.DIFFICULTY_TABLE:
+		var hp := float(cfg.get("hp_mult", 0.0))
+		if hp < prev_hp:
+			mono = false
+		prev_hp = hp
+	_ok(mono, "难度表 HP 倍率单调递增")
+
+	# 路线图
+	var layers: Array = MapNode.generate_map(5, 0)
+	_ok(layers.size() == 6, "路线图 = 起点 + 4 层 + BOSS", "实际 %d 层" % layers.size())
+	if layers.size() >= 2:
+		var first = layers[0][0]
+		_ok(first.node_type == MapNode.NodeType.START, "首层节点是起点")
+		var last_layer: Array = layers[layers.size() - 1]
+		_ok(last_layer.size() == 1 and last_layer[0].node_type == MapNode.NodeType.BOSS, "末层是唯一 BOSS")
+		var connected_ok := true
+		for i in range(layers.size() - 1):
+			for node in layers[i]:
+				if node.connected_nodes.is_empty():
+					connected_ok = false
+		_ok(connected_ok, "非末层节点都有后继连接")
+
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var mlayers: Array = RunData.ensure_map_initialized()
+	_ok(mlayers.size() >= 2, "RunData 路线图可初始化", "层数 %d" % mlayers.size())
+	var cur_node = RunData.get_current_map_node()
+	_ok(cur_node != null, "当前路线节点存在")
+	if cur_node != null:
+		_ok(cur_node.node_type == MapNode.NodeType.START, "当前节点为起点")
+
+	# 波次词条
+	var mod_ids := {}
+	for i in range(60):
+		var mod: Dictionary = ShopService.roll_wave_mod(i % 10 + 1, "day_frontyard")
+		var mid := str(mod.get("id", ""))
+		if mid == "":
+			_ok(false, "波次词条缺少 id", "第 %d 次" % i)
+			break
+		mod_ids[mid] = true
+	_ok(mod_ids.size() >= 3, "波次词条有多种", "出现 %d 种" % mod_ids.size())
+
+	# 商店商品
+	var offers: Array = ShopService.roll_shop_offers(3, "day_frontyard", 4)
+	_ok(offers.size() == 4, "商店生成 4 个商品", "实际 %d" % offers.size())
+	var price_ok := true
+	for o in offers:
+		if int(o.get("price", 0)) <= 0:
+			price_ok = false
+	_ok(price_ok, "商店商品价格均 > 0")
+
+	# 星级与上下限
+	var pd1 = DataRegistry.get_plant("peashooter")
+	var d1: float = StatPipeline.get_plant_stat(pd1, "attack_damage", 1)
+	var d4: float = StatPipeline.get_plant_stat(pd1, "attack_damage", 4)
+	_ok(d4 > d1, "4★ 伤害高于 1★", "%.1f vs %.1f" % [d4, d1])
+	var cost1: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 1)
+	_ok(cost1 >= 25.0, "阳光消耗受 25 下限保护", "%.1f" % cost1)
+
+	# 标签羁绊
+	var deck2: Array = [{"plant_id": "peashooter", "star": 1}, {"plant_id": "peashooter", "star": 1}]
+	var syn: Dictionary = StatPipeline.get_tag_synergy_bonuses(deck2)
+	var bonus: float = float(syn.get("bonuses", {}).get("attack_speed_pct", 0.0))
+	_ok(bonus > 0.0, "双射手触发攻速羁绊", "attack_speed_pct=%.2f" % bonus)
+
+
+# =============================================================================
+# H. 流派 × 主题矩阵（纯数据）
+# =============================================================================
+
+func _suite_matrix() -> void:
+	print("\n---------- H. 流派 × 主题矩阵 ----------")
+	var heroes: Array = DataRegistry.get_all_heroes()
+	_ok(heroes.size() >= 4, "流派数量 >= 4", "实际 %d" % heroes.size())
+
+	for hr in heroes:
+		RunData.start_brotato_run(hr.hero_id, "day_frontyard")
+		_ok(RunData.deck.size() == hr.initial_cards.size(),
+			"流派 %s 初始卡组张数正确" % hr.hero_id,
+			"%d vs %d" % [RunData.deck.size(), hr.initial_cards.size()])
+		_ok(RunData.starting_sun_bonus == hr.starting_sun_bonus,
+			"流派 %s 开局阳光加成生效" % hr.hero_id,
+			"%d vs %d" % [RunData.starting_sun_bonus, hr.starting_sun_bonus])
+		_ok(absf(RunData.xp_mult - hr.xp_mult) < 0.001, "流派 %s 经验倍率生效" % hr.hero_id,
+			"%.2f vs %.2f" % [RunData.xp_mult, hr.xp_mult])
+		var stat_ok := true
+		for k in hr.stat_bonuses:
+			if absf(float(RunData.stats.get(k, 0.0)) - float(hr.stat_bonuses[k])) > 0.001:
+				stat_ok = false
+		_ok(stat_ok, "流派 %s 六维初始修正生效" % hr.hero_id)
+
+	var themes: Array = DataRegistry.get_all_themes()
+	_ok(themes.size() >= 3, "主题数量 >= 3", "实际 %d" % themes.size())
+	for th in themes:
+		RunData.start_brotato_run("gardener", th.theme_id)
+		_ok(RunData.selected_theme_id == th.theme_id, "主题 %s 可开局" % th.theme_id)
+		var mp = DataRegistry.get_battle_map(th.battle_map_id)
+		_ok(mp != null, "主题 %s 地图可加载" % th.theme_id, th.battle_map_id)
+		if mp != null:
+			_ok(mp.rows == GridManager.ROWS and mp.cols == GridManager.COLS,
+				"主题 %s 地图尺寸 = 5×9" % th.theme_id, "%dx%d" % [mp.rows, mp.cols])
+			_ok(mp.terrain_grid.size() == mp.rows * mp.cols,
+				"主题 %s 地形数组长度 = 行×列" % th.theme_id,
+				"%d vs %d" % [mp.terrain_grid.size(), mp.rows * mp.cols])
+
+	# 地形规则
+	var pea := DataRegistry.get_plant("peashooter")
+	_ok(not TerrainRule.can_place_plant(TerrainRule.TerrainType.GRAVE, pea), "墓碑格禁止种植")
+	_ok(not TerrainRule.can_place_plant(TerrainRule.TerrainType.WATER, pea), "水面拒绝非水生植物")
+	_ok(float(TerrainRule.get_zombie_speed_mult(TerrainRule.TerrainType.ICE)) > 1.0, "冰面使僵尸加速")
+	_ok(absf(TerrainRule.get_plant_damage_mult(TerrainRule.TerrainType.POWER_TILE) - 1.25) < 0.001,
+		"能量砖提供 +25% 伤害")
+	_ok(absf(TerrainRule.get_plant_speed_mult(TerrainRule.TerrainType.ICE) - 0.90) < 0.001,
+		"冰面使植物攻速 -10%")
+
+	# 生成器按主题取 BOSS / 精英 / 黄金僵尸
+	var sp := ZombieSpawner.new()
+	add_child(sp)
+	await get_tree().process_frame
+	for th in themes:
+		RunData.start_brotato_run("gardener", th.theme_id)
+		RunData.current_wave = RunData.max_waves
+		sp.start_brotato_wave(RunData.max_waves, th, {"id": "boss", "count_mult": 1.7})
+		var boss_id := ""
+		for entry in sp.spawn_queue:
+			if bool(entry.get("boss", false)):
+				boss_id = str(entry.get("id", ""))
+		_ok(boss_id == th.boss_zombie_id, "主题 %s 最终波追加正确 BOSS" % th.theme_id,
+			"%s vs %s" % [boss_id, th.boss_zombie_id])
+		_ok(sp.spawn_queue.size() > 0, "主题 %s 出怪队列非空" % th.theme_id,
+			"%d 只" % sp.spawn_queue.size())
+		sp.is_spawning = false
+		sp.spawn_queue.clear()
+
+		RunData.current_wave = 5
+		sp.start_brotato_wave(5, th, {"id": "elite", "count_mult": 1.45})
+		var elite_found := false
+		for entry in sp.spawn_queue:
+			var eid := str(entry.get("id", ""))
+			if eid in ["bucket", "frost_bucket", "newspaper"]:
+				elite_found = true
+		_ok(elite_found, "主题 %s 第 5 波包含精英僵尸" % th.theme_id)
+		sp.is_spawning = false
+		sp.spawn_queue.clear()
+
+		sp.start_brotato_wave(2, th, {"id": "treasure"})
+		var golden := 0
+		for entry in sp.spawn_queue:
+			if bool(entry.get("golden", false)):
+				golden += 1
+		_ok(golden == 2, "主题 %s 黄金词条追加 2 只金色僵尸" % th.theme_id, "实际 %d" % golden)
+		sp.is_spawning = false
+		sp.spawn_queue.clear()
+
+	sp.queue_free()
+	await get_tree().process_frame
+
+
+# =============================================================================
+# C. 战斗层
+# =============================================================================
+
+func _suite_battle() -> void:
+	print("\n---------- C. 战斗层 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.add_plant_card("wallnut", 1, false)
+	RunData.add_plant_card("cherry_bomb", 1, false)
+
+	_game = await _spawn_game()
+	var gm = _game
+	_ok(gm != null and is_instance_valid(gm), "game.tscn 实例化成功")
+	if gm == null:
+		return
+
+	gm.lives = 99
+	_ok(int(gm.game_state) == GameManager.GameState.PLAYING, "进入战斗状态 PLAYING", "state=%d" % int(gm.game_state))
+	_ok(int(gm.current_sun) >= 50, "初始阳光 >= 50", "sun=%d" % int(gm.current_sun))
+	_ok(int(RunData.current_wave) == 1, "从第 1 波开始")
+
+	var grid = gm.get("grid_manager")
+	_ok(grid != null, "网格管理器存在")
+	if grid != null:
+		_ok(grid.cells.size() == 45, "网格 5×9 = 45 格", "实际 %d" % grid.cells.size())
+
+	var hud = gm.get("hud")
+	_ok(hud != null, "HUD 已加载")
+	if hud != null:
+		var cards: Array = hud.get("plant_cards")
+		_ok(cards.size() == RunData.deck.size(), "卡槽数与卡组一致", "%d vs %d" % [cards.size(), RunData.deck.size()])
+
+	var spawner = gm.get("zombie_spawner")
+	_ok(spawner != null, "僵尸生成器存在")
+	if spawner != null:
+		_ok(spawner.spawn_queue.size() > 0, "波次已生成出怪队列", "queue=%d" % spawner.spawn_queue.size())
+
+	await _wait(6.0)
+	var zs: Array = get_tree().get_nodes_in_group("zombies")
+	_ok(zs.size() > 0, "僵尸按时间生成", "场上 %d 只" % zs.size())
+
+	if zs.size() > 0:
+		var z0 = zs[0]
+		var x0: float = z0.position.x
+		await _wait(0.8)
+		if is_instance_valid(z0) and z0.is_active:
+			_ok(z0.position.x < x0 - 0.5, "僵尸向左推进", "%.1f -> %.1f" % [x0, z0.position.x])
+		else:
+			_ok(true, "测试期间首只僵尸已离场")
+
+	await _clear_zombies()
+
+	if gm == null or not is_instance_valid(gm):
+		return
+
+	# 种植 / 扣费 / 占位
+	gm.current_sun = 2000
+	var sun0: int = int(gm.current_sun)
+	if hud != null:
+		hud.selected_slot = 0
+	EventBus.plant_placed.emit(null, Vector2i(2, 3))
+	await get_tree().process_frame
+	var planted = grid.get_plant_at(3, 2)
+	_ok(planted != null, "点击格子可种植植物")
+	_ok(int(gm.current_sun) < sun0, "种植扣除阳光", "%d -> %d" % [sun0, int(gm.current_sun)])
+	_ok(grid.get_cell(3, 2).is_occupied, "格子标记为已占用")
+
+	var sun1: int = int(gm.current_sun)
+	EventBus.plant_placed.emit(null, Vector2i(2, 3))
+	await get_tree().process_frame
+	_ok(int(gm.current_sun) == sun1, "已占用格子重复种植不扣阳光")
+
+	# 铲除返还
+	gm.shovel_plant_at(Vector2i(2, 3))
+	await get_tree().process_frame
+	_ok(grid.get_plant_at(3, 2) == null, "铲除后格子清空")
+	_ok(int(gm.current_sun) > sun1, "铲除返还阳光", "%d -> %d" % [sun1, int(gm.current_sun)])
+
+	# 射手命中
+	if hud != null:
+		hud.selected_slot = 0
+	EventBus.plant_placed.emit(null, Vector2i(0, 0))
+	await get_tree().process_frame
+	var shooter = grid.get_plant_at(0, 0)
+	_ok(shooter != null, "豌豆射手放置成功")
+	if shooter != null:
+		var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+		var z1 = zps.instantiate()
+		z1.setup(DataRegistry.get_zombie("basic"))
+		z1.row = 0
+		z1.custom_speed_mult = 0.0
+		z1.position = Vector2(700, 104 + 0 * 114 + 57)
+		gm.add_child(z1)
+		await get_tree().process_frame
+		var hp0: float = z1.current_health
+		await _wait(4.0)
+		if is_instance_valid(z1) and z1.is_active:
+			_ok(z1.current_health < hp0, "豌豆命中造成伤害", "%.0f -> %.0f" % [hp0, z1.current_health])
+		else:
+			_ok(true, "豌豆已击杀僵尸")
+
+	# 僵尸啃食
+	var wi: int = _deck_index("wallnut")
+	if wi >= 0 and hud != null:
+		hud.selected_slot = wi
+		EventBus.plant_placed.emit(null, Vector2i(5, 1))
+		await get_tree().process_frame
+		var wall = grid.get_plant_at(1, 5)
+		_ok(wall != null, "坚果墙放置成功")
+		if wall != null:
+			var zps2: PackedScene = load("res://scenes/zombies/basic.tscn")
+			var z2 = zps2.instantiate()
+			z2.setup(DataRegistry.get_zombie("basic"))
+			z2.row = 1
+			z2.position = wall.position
+			gm.add_child(z2)
+			await get_tree().process_frame
+			var wall_hp0: float = wall.current_health
+			await _wait(3.0)
+			if is_instance_valid(wall) and wall.is_active:
+				_ok(wall.current_health < wall_hp0, "僵尸啃食使植物掉血", "%.0f -> %.0f" % [wall_hp0, wall.current_health])
+			else:
+				_ok(true, "植物已被啃掉")
+
+	# 樱桃炸弹范围击杀
+	var ci: int = _deck_index("cherry_bomb")
+	if ci >= 0 and hud != null:
+		hud.selected_slot = ci
+		EventBus.plant_placed.emit(null, Vector2i(4, 2))
+		await get_tree().process_frame
+		var bomb = grid.get_plant_at(2, 4)
+		_ok(bomb != null, "樱桃炸弹放置成功")
+		if bomb != null:
+			var zps3: PackedScene = load("res://scenes/zombies/basic.tscn")
+			var victims: Array = []
+			for i in range(2):
+				var zv = zps3.instantiate()
+				zv.setup(DataRegistry.get_zombie("basic"))
+				zv.row = 2
+				zv.custom_speed_mult = 0.0
+				zv.position = bomb.position + Vector2(i * 16, 0)
+				gm.add_child(zv)
+				victims.append(zv)
+			await _wait(1.6)
+			var alive := 0
+			for v in victims:
+				if is_instance_valid(v) and v.is_active:
+					alive += 1
+			_ok(alive == 0, "樱桃炸弹清空范围内僵尸", "存活 %d" % alive)
+
+	# 天降阳光与收集
+	gm._spawn_sky_sun()
+	await get_tree().process_frame
+	var sun_node = null
+	for c in gm.get_children():
+		if c is Sun:
+			sun_node = c
+			break
+	_ok(sun_node != null, "天降阳光生成")
+	if sun_node != null:
+		var before: int = int(gm.current_sun)
+		var amount: int = int(sun_node.sun_amount)
+		sun_node.collect()
+		await get_tree().process_frame
+		_ok(int(gm.current_sun) == before + amount, "收集阳光增加资源", "%d + %d" % [before, amount])
+
+	# 击杀计数与脑币掉落
+	var zps4: PackedScene = load("res://scenes/zombies/basic.tscn")
+	var kill_z = zps4.instantiate()
+	kill_z.setup(DataRegistry.get_zombie("basic"))
+	kill_z.row = 3
+	kill_z.position = Vector2(800, 104 + 3 * 114 + 57)
+	gm.add_child(kill_z)
+	await get_tree().process_frame
+	var kills0: int = int(RunData.total_zombies_killed)
+	kill_z.take_damage(99999.0)
+	await get_tree().process_frame
+	_ok(int(RunData.total_zombies_killed) == kills0 + 1, "击杀计数 +1",
+		"%d -> %d" % [kills0, int(RunData.total_zombies_killed)])
+	var drops: Array = get_tree().get_nodes_in_group("brain_drops")
+	_ok(drops.size() > 0, "击杀掉落脑币", "掉落物 %d" % drops.size())
+	if drops.size() > 0:
+		var b0: int = int(RunData.brains)
+		drops[0].collect()
+		await get_tree().process_frame
+		_ok(int(RunData.brains) > b0, "拾取脑币增加资源", "%d -> %d" % [b0, int(RunData.brains)])
+
+
+# =============================================================================
+# D. 关卡流程
+# =============================================================================
+
+func _suite_flow() -> void:
+	print("\n---------- D. 关卡流程 ----------")
+	var gm = _game
+	if gm == null or not is_instance_valid(gm):
+		_ok(false, "战斗场景仍在，可测试波次结算")
+		return
+
+	await _clear_zombies()
+	gm.lives = 99
+	RunData.current_wave = 1
+	EventBus.all_zombies_defeated.emit()
+	await _wait(2.5)
+	var cur = get_tree().current_scene
+	var path: String = cur.scene_file_path if cur != null else ""
+	_ok(path.ends_with("shop_ui.tscn"), "波次清空后进入商店", path)
+	if cur != null:
+		cur.queue_free()
+		get_tree().current_scene = null
+		await get_tree().process_frame
+	await _free_game(gm)
+	_game = null
+
+	# 生命归零 → 失败结算
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g2 = await _spawn_game()
+	if g2 == null:
+		_ok(false, "第二场战斗可实例化")
+		return
+	var root_before: Array = get_tree().root.get_children().duplicate()
+	g2.lives = 1
+	EventBus.zombie_reached_house.emit(null)
+	await get_tree().process_frame
+	_ok(int(g2.game_state) == GameManager.GameState.GAME_OVER, "生命归零进入 GAME_OVER",
+		"state=%d" % int(g2.game_state))
+	_ok(get_tree().paused == true, "失败时暂停游戏")
+
+	get_tree().paused = false
+	for c in get_tree().root.get_children():
+		if c not in root_before and c != self:
+			c.queue_free()
+	await get_tree().process_frame
+	await _free_game(g2)
+
+
+# =============================================================================
+# I. 商店与成长交互
+# =============================================================================
+
+func _suite_shop() -> void:
+	print("\n---------- I. 商店与成长交互 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.brains = 400
+	get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
+	await _wait(0.4)
+	var shop = get_tree().current_scene
+	_ok(shop != null and shop.scene_file_path.ends_with("shop_ui.tscn"), "商店场景可进入")
+	if shop == null or not shop.scene_file_path.ends_with("shop_ui.tscn"):
+		return
+
+	var offers: Array = shop.get("current_offers")
+	_ok(offers.size() == 4, "商店摆满 4 个货位", "实际 %d" % offers.size())
+
+	# 购买
+	var offer: Dictionary = offers[0]
+	var price := int(offer["price"])
+	var brains_before := RunData.brains
+	var deck_before := RunData.deck.size()
+	var items_before := RunData.owned_items.size()
+	shop.call("_on_buy_offer", 0)
+	_ok(bool(offers[0].get("sold", false)), "购买后标记已售")
+	_ok(RunData.brains == brains_before - price, "购买扣除脑币",
+		"%d -> %d（单价 %d）" % [brains_before, RunData.brains, price])
+	if str(offer["kind"]) == "plant":
+		_ok(RunData.deck.size() >= deck_before, "购买植物已入库")
+	else:
+		_ok(RunData.owned_items.size() == items_before + 1, "购买饰品已入库")
+
+	# 刷新
+	RunData.free_rerolls = 0
+	var reroll_cost := ShopService.get_reroll_cost(RunData.shop_reroll_count, RunData.current_wave)
+	var b_reroll := RunData.brains
+	shop.call("_on_reroll_pressed")
+	_ok(RunData.brains == b_reroll - reroll_cost, "刷新消耗脑币",
+		"%d -> %d（应扣 %d）" % [b_reroll, RunData.brains, reroll_cost])
+	_ok(shop.get("current_offers").size() == 4, "刷新后货架仍为 4 件")
+
+	# 回收
+	RunData.brains = 100
+	var deck_n := RunData.deck.size()
+	var refund: int = RunData.recycle_deck_slot(0)
+	_ok(refund > 0, "回收卡槽有返现", "refund=%d" % refund)
+	_ok(RunData.deck.size() == deck_n - 1, "回收后卡组 -1")
+	_ok(RunData.brains == 100 + refund, "回收返现入账")
+
+	while RunData.deck.size() > 1:
+		RunData.recycle_deck_slot(0)
+	_ok(RunData.recycle_deck_slot(0) == 0, "最后一张卡不可回收")
+
+	# 升级 4 选 1
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.add_brains(500)
+	_ok(RunData.pending_level_ups > 0, "升级产生待选强化", "pending=%d" % RunData.pending_level_ups)
+	shop.call("_check_level_up_popup")
+	var overlay = shop.get("level_up_overlay")
+	_ok(overlay != null and bool(overlay.visible), "升级弹窗弹出")
+	var cards: Array = shop.get("level_up_cards").get_children()
+	_ok(cards.size() == 4, "升级 4 选 1", "实际 %d" % cards.size())
+	if cards.size() > 0:
+		var pend0 := RunData.pending_level_ups
+		var before_stats: Dictionary = RunData.stats.duplicate()
+		cards[0].pressed.emit()
+		_ok(RunData.pending_level_ups == pend0 - 1, "选择强化后待选次数 -1")
+		var changed := false
+		for k in RunData.stats:
+			if absf(float(RunData.stats[k]) - float(before_stats.get(k, 0.0))) > 0.0001:
+				changed = true
+		_ok(changed, "强化选择实际改变六维属性")
+
+	shop.queue_free()
+	get_tree().current_scene = null
+	await get_tree().process_frame
+
+
+# =============================================================================
+# J. 边界与异常
+# =============================================================================
+
+func _suite_edges() -> void:
+	print("\n---------- J. 边界与异常 ----------")
+	RunData.start_brotato_run("gardener", "mist_night")
+	var g = await _spawn_game()
+	if g == null:
+		_ok(false, "边界测试场景可实例化")
+		return
+	g.lives = 99
+	g.current_sun = 3000
+	var grid = g.get("grid_manager")
+	var hud = g.get("hud")
+
+	# 墓碑禁种
+	var grave := Vector2i(-1, -1)
+	for r in range(GridManager.ROWS):
+		for c in range(GridManager.COLS):
+			if grid.get_terrain_at(r, c) == TerrainRule.TerrainType.GRAVE:
+				grave = Vector2i(c, r)
+				break
+		if grave.x >= 0:
+			break
+	_ok(grave.x >= 0, "夜色墓园存在墓碑格")
+	if grave.x >= 0 and hud != null:
+		var sun_b := int(g.current_sun)
+		hud.selected_slot = 0
+		EventBus.plant_placed.emit(null, grave)
+		await get_tree().process_frame
+		_ok(grid.get_plant_at(grave.y, grave.x) == null, "墓碑格无法种植")
+		_ok(int(g.current_sun) == sun_b, "墓碑格种植失败不扣阳光")
+
+	# 铲空格
+	if hud != null:
+		var sun_empty := int(g.current_sun)
+		g.shovel_plant_at(Vector2i(8, 0))
+		await get_tree().process_frame
+		_ok(int(g.current_sun) == sun_empty, "铲空格不改变阳光")
+
+	# 同格连点 10 次只生效一次
+	var pid := str(RunData.deck[0]["plant_id"])
+	var pd = DataRegistry.get_plant(pid)
+	if hud != null and pd != null and grid.can_place_at(4, 4, pd):
+		var sun3 := int(g.current_sun)
+		hud.selected_slot = 0
+		for i in range(10):
+			EventBus.plant_placed.emit(null, Vector2i(4, 4))
+			await get_tree().process_frame
+		var cost := int(round(StatPipeline.get_plant_stat(pd, "sun_cost", 1, grid.get_terrain_at(4, 4))))
+		_ok(int(g.current_sun) == sun3 - cost, "同格连点只扣除一次阳光",
+			"%d -> %d（单次 %d）" % [sun3, int(g.current_sun), cost])
+		_ok(grid.get_plant_at(4, 4) != null, "同格连点只保留一棵植物")
+
+	# 空卡组安全忽略
+	var deck_backup: Array = RunData.deck.duplicate(true)
+	RunData.deck.clear()
+	var sun4 := int(g.current_sun)
+	EventBus.plant_placed.emit(null, Vector2i(7, 3))
+	await get_tree().process_frame
+	_ok(int(g.current_sun) == sun4, "空卡组时种植请求被安全忽略")
+	RunData.deck.clear()
+	for d in deck_backup:
+		RunData.deck.append(d)
+
+	# 无僵尸时樱桃炸弹空爆
+	var ci := _deck_index("cherry_bomb")
+	if ci < 0:
+		RunData.add_plant_card("cherry_bomb", 1, false)
+		ci = _deck_index("cherry_bomb")
+	if hud != null and ci >= 0:
+		hud.selected_slot = ci
+		EventBus.plant_placed.emit(null, Vector2i(6, 1))
+		await get_tree().process_frame
+		_ok(grid.get_plant_at(1, 6) != null, "樱桃炸弹放置成功（周围无敌人）")
+		await _wait(1.6)
+		_ok(grid.get_plant_at(1, 6) == null, "樱桃炸弹空爆后离场")
+
+	await _free_game(g)
+
+	# 连续破防触发失败结算
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g2 = await _spawn_game()
+	if g2 == null:
+		_ok(false, "失败结算场景可实例化")
+		return
+	var root_before: Array = get_tree().root.get_children().duplicate()
+	g2.lives = 2
+	EventBus.zombie_reached_house.emit(null)
+	EventBus.zombie_reached_house.emit(null)
+	await get_tree().process_frame
+	_ok(int(g2.lives) <= 0, "连续两次破防后生命归零", "lives=%d" % int(g2.lives))
+	_ok(int(g2.game_state) == GameManager.GameState.GAME_OVER, "生命归零进入结算状态")
+	_ok(get_tree().paused, "结算时暂停")
+	get_tree().paused = false
+	for c in get_tree().root.get_children():
+		if c not in root_before and c != self:
+			c.queue_free()
+	await get_tree().process_frame
+	await _free_game(g2)
+
+
+# =============================================================================
+# L. 词条与地形落地
+# =============================================================================
+
+func _count_terrain(grid, terrain: int) -> int:
+	var n := 0
+	for r in range(GridManager.ROWS):
+		for c in range(GridManager.COLS):
+			if grid.get_terrain_at(r, c) == terrain:
+				n += 1
+	return n
+
+
+func _suite_terrain() -> void:
+	print("\n---------- L. 词条与地形落地 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g = await _spawn_game()
+	if g == null:
+		_ok(false, "地形测试场景可实例化")
+		return
+	g.lives = 999
+	var grid = g.get("grid_manager")
+	var map_data = DataRegistry.get_battle_map("frontyard_standard")
+
+	grid.apply_battle_map(map_data, {"id": "calm"})
+	var base_power := _count_terrain(grid, TerrainRule.TerrainType.POWER_TILE)
+	grid.apply_battle_map(map_data, {"id": "energy_surge"})
+	var surge_power := _count_terrain(grid, TerrainRule.TerrainType.POWER_TILE)
+	_ok(surge_power == base_power + 2, "能量涌动追加 2 格能量砖", "%d -> %d" % [base_power, surge_power])
+
+	grid.apply_battle_map(map_data, {"id": "calm"})
+	var base_grave := _count_terrain(grid, TerrainRule.TerrainType.GRAVE)
+	grid.apply_battle_map(map_data, {"id": "grave_ambush"})
+	var ambush_grave := _count_terrain(grid, TerrainRule.TerrainType.GRAVE)
+	_ok(ambush_grave == base_grave + 2, "墓碑突袭追加 2 座墓碑", "%d -> %d" % [base_grave, ambush_grave])
+
+	# 能量砖通过数值管线实际提升伤害
+	var pd = DataRegistry.get_plant("peashooter")
+	var dmg_grass := StatPipeline.get_plant_stat(pd, "attack_damage", 1, TerrainRule.TerrainType.GRASS)
+	var dmg_power := StatPipeline.get_plant_stat(pd, "attack_damage", 1, TerrainRule.TerrainType.POWER_TILE)
+	_ok(dmg_power > dmg_grass, "能量砖经管线提升实际伤害", "%.1f vs %.1f" % [dmg_power, dmg_grass])
+	await _free_game(g)
+
+	# 冰面加速（真实位移对比）
+	RunData.start_brotato_run("gardener", "frostbite_cave")
+	var g2 = await _spawn_game()
+	if g2 == null:
+		_ok(false, "冰面测试场景可实例化")
+		return
+	g2.lives = 999
+	var grid2 = g2.get("grid_manager")
+	var ice_cell := Vector2i(-1, -1)
+	var grass_cell := Vector2i(-1, -1)
+	for r in range(GridManager.ROWS):
+		for c in range(GridManager.COLS):
+			var t = grid2.get_terrain_at(r, c)
+			if t == TerrainRule.TerrainType.ICE and ice_cell.x < 0:
+				ice_cell = Vector2i(c, r)
+			elif t == TerrainRule.TerrainType.GRASS and grass_cell.x < 0:
+				grass_cell = Vector2i(c, r)
+	_ok(ice_cell.x >= 0 and grass_cell.x >= 0, "冰原地图同时存在冰面与草地")
+	if ice_cell.x >= 0 and grass_cell.x >= 0:
+		var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+		var z_ice = zps.instantiate()
+		z_ice.setup(DataRegistry.get_zombie("basic"))
+		z_ice.row = ice_cell.y
+		z_ice.position = grid2.grid_to_world(ice_cell.y, ice_cell.x)
+		g2.add_child(z_ice)
+		var z_grass = zps.instantiate()
+		z_grass.setup(DataRegistry.get_zombie("basic"))
+		z_grass.row = grass_cell.y
+		z_grass.position = grid2.grid_to_world(grass_cell.y, grass_cell.x)
+		g2.add_child(z_grass)
+		await get_tree().process_frame
+		var ix0: float = z_ice.position.x
+		var gx0: float = z_grass.position.x
+		await _wait(0.6)
+		var dx_ice: float = ix0 - z_ice.position.x
+		var dx_grass: float = gx0 - z_grass.position.x
+		_ok(dx_ice > dx_grass * 1.15, "冰面上的僵尸推进更快",
+			"冰 %.1f px vs 草 %.1f px" % [dx_ice, dx_grass])
+	await _free_game(g2)
+
+
+# =============================================================================
+# M. 植物行为差异
+# =============================================================================
+
+func _suite_plants() -> void:
+	print("\n---------- M. 植物行为差异 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.add_plant_card("snow_pea", 1, false)
+	RunData.add_plant_card("spikeweed", 1, false)
+	var g = await _spawn_game()
+	if g == null:
+		_ok(false, "植物行为场景可实例化")
+		return
+	g.lives = 999
+	g.current_sun = 9990
+	var grid = g.get("grid_manager")
+	var hud = g.get("hud")
+	var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+
+	# 向日葵按时产阳光（掉落物出现在战场区域，而非天降区域）
+	var si := _deck_index("sunflower")
+	if si >= 0 and hud != null:
+		hud.selected_slot = si
+		EventBus.plant_placed.emit(null, Vector2i(1, 0))
+		await get_tree().process_frame
+		_ok(grid.get_plant_at(0, 1) != null, "向日葵放置成功")
+		var before := 0
+		for c in g.get_children():
+			if c is Sun:
+				before += 1
+		await _wait(7.5)
+		var field_sun := 0
+		for c in g.get_children():
+			if c is Sun and c.position.y > 100.0:
+				field_sun += 1
+		_ok(field_sun > 0, "向日葵产出阳光掉落物", "场上额外 %d 个" % field_sun)
+
+	# 寒冰射手减速
+	var ni := _deck_index("snow_pea")
+	if ni >= 0 and hud != null:
+		hud.selected_slot = ni
+		EventBus.plant_placed.emit(null, Vector2i(0, 1))
+		await get_tree().process_frame
+		_ok(grid.get_plant_at(1, 0) != null, "寒冰射手放置成功")
+		var z1 = zps.instantiate()
+		z1.setup(DataRegistry.get_zombie("basic"))
+		z1.row = 1
+		z1.custom_speed_mult = 0.0
+		z1.position = Vector2(560, 104 + 1 * 114 + 57)
+		g.add_child(z1)
+		await _wait(3.5)
+		if is_instance_valid(z1) and z1.is_active:
+			_ok(bool(z1.is_slowed), "冰豆命中使僵尸进入减速")
+		else:
+			_ok(true, "冰豆已击杀测试僵尸")
+
+	# 地刺持续扎伤且不被啃食
+	var ti := _deck_index("spikeweed")
+	if ti >= 0 and hud != null:
+		hud.selected_slot = ti
+		EventBus.plant_placed.emit(null, Vector2i(4, 3))
+		await get_tree().process_frame
+		var spike = grid.get_plant_at(3, 4)
+		_ok(spike != null, "地刺放置成功")
+		if spike != null:
+			var z2 = zps.instantiate()
+			z2.setup(DataRegistry.get_zombie("basic"))
+			z2.row = 3
+			z2.custom_speed_mult = 0.0
+			z2.position = spike.position
+			g.add_child(z2)
+			await get_tree().process_frame
+			var hp0: float = z2.current_health
+			var spike_hp0: float = spike.current_health
+			await _wait(1.6)
+			if is_instance_valid(z2) and z2.is_active:
+				_ok(z2.current_health < hp0, "地刺持续扎伤僵尸", "%.0f -> %.0f" % [hp0, z2.current_health])
+			else:
+				_ok(true, "地刺已扎死测试僵尸")
+			if is_instance_valid(spike):
+				_ok(spike.current_health == spike_hp0, "地刺不会被僵尸啃食")
+			else:
+				_ok(false, "地刺被意外摧毁")
+
+	# 基础数值对比
+	var pea = DataRegistry.get_plant("peashooter")
+	var wall = DataRegistry.get_plant("wallnut")
+	if pea != null and wall != null:
+		_ok(wall.max_health >= pea.max_health * 3.0, "坚果墙生命远高于豌豆射手",
+			"%.0f vs %.0f" % [wall.max_health, pea.max_health])
+		_ok(wall.attack_damage == 0.0, "坚果墙不具备攻击力")
+
+	await _free_game(g)
+
+
+# =============================================================================
+# N. 局外存档
+# =============================================================================
+
+func _suite_save() -> void:
+	print("\n---------- N. 局外存档 ----------")
+	RunData.start_brotato_run("gardener", "frostbite_cave")
+	RunData.current_wave = 7
+	SaveService.record_run(false)
+	_ok(SaveService.get_theme_best_wave("frostbite_cave") >= 7, "记录主题最高波次",
+		"当前 %d" % SaveService.get_theme_best_wave("frostbite_cave"))
+
+	var clears0 := SaveService.get_total_clears()
+	RunData.current_wave = RunData.max_waves
+	SaveService.record_run(true)
+	_ok(SaveService.get_total_clears() == clears0 + 1, "通关累加通关次数",
+		"%d -> %d" % [clears0, SaveService.get_total_clears()])
+	_ok(SaveService.is_hero_cleared("gardener"), "通关后记录已通关流派")
+
+	# 低波次不覆盖已有最高记录
+	RunData.current_wave = 3
+	SaveService.record_run(false)
+	_ok(SaveService.get_theme_best_wave("frostbite_cave") >= RunData.max_waves,
+		"低波次不覆盖历史最高", "仍为 %d" % SaveService.get_theme_best_wave("frostbite_cave"))
+
+
+# =============================================================================
+# E. UI 场景冒烟
+# =============================================================================
+
+func _suite_ui_smoke() -> void:
+	print("\n---------- E. UI 场景 ----------")
+	var scenes := [
+		"res://scenes/main_menu.tscn",
+		"res://scenes/hero_select.tscn",
+		"res://scenes/level_select.tscn",
+		"res://scenes/ui/reward_select.tscn",
+	]
+	for path in scenes:
+		var ps: PackedScene = load(path)
+		_ok(ps != null, "场景可加载: " + path)
+		if ps == null:
+			continue
+		var inst: Node = ps.instantiate()
+		get_tree().root.add_child(inst)
+		await get_tree().process_frame
+		_ok(inst.get_child_count() > 0, "场景实例化有内容: " + path, "子节点 %d" % inst.get_child_count())
+		inst.queue_free()
+		await get_tree().process_frame
+
+
+# =============================================================================
+# G. 10 波完整通关（真实场景切换链路）
+# =============================================================================
+
+func _enter_game_scene() -> Node:
+	var cur = get_tree().current_scene
+	if cur != null and cur.scene_file_path.ends_with("game.tscn"):
+		return cur
+	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	await _wait(0.4)
+	return get_tree().current_scene
+
+
+func _run_campaign(hero_id: String, theme_id: String) -> Dictionary:
+	var result := {"ok": true, "wave": 0, "boss": false, "end": "", "victory": false, "fail": ""}
+	RunData.start_brotato_run(hero_id, theme_id)
+
+	for wave in range(1, RunData.max_waves + 1):
+		var gm = await _enter_game_scene()
+		if gm == null:
+			result["ok"] = false
+			result["fail"] = "第 %d 波战斗场景无法进入" % wave
+			return result
+		gm.lives = 9999
+		gm.current_sun = 3000
+
+		# 真正种几棵植物，确保种植链路参与
+		var grid = gm.get("grid_manager")
+		var hud = gm.get("hud")
+		if grid != null and hud != null:
+			for col in range(3):
+				hud.selected_slot = 0
+				EventBus.plant_placed.emit(null, Vector2i(col, 2))
+				await get_tree().process_frame
+
+		# 观察出怪队列里是否有 BOSS 标记（此时仍在 2.5s 前置延迟内，队列完整）
+		await _wait(2.0)
+		var spawner = gm.get("zombie_spawner")
+		if spawner != null:
+			for entry in spawner.spawn_queue:
+				if bool(entry.get("boss", false)):
+					result["boss"] = true
+
+		# 再等一会儿，确保至少一只僵尸真正出场（否则清场后没有 zombie_died 事件）
+		await _wait(2.5)
+
+		# 快速收尾：清空待生成队列并击杀场上僵尸
+		if spawner != null:
+			spawner.spawn_queue.clear()
+			spawner.is_spawning = false
+		for z in get_tree().get_nodes_in_group("zombies"):
+			if is_instance_valid(z):
+				z.take_damage(999999.0)
+
+		await _wait(2.5)
+		result["wave"] = wave
+
+		var cur = get_tree().current_scene
+		var path: String = cur.scene_file_path if cur != null else ""
+		if wave < RunData.max_waves:
+			if not path.ends_with("shop_ui.tscn"):
+				result["ok"] = false
+				result["fail"] = "第 %d 波结束后未进入商店（当前 %s）" % [wave, path]
+				return result
+			cur.call("_on_next_wave_pressed")
+			await _wait(0.8)
+
+	var cur2 = get_tree().current_scene
+	result["end"] = cur2.scene_file_path if cur2 != null else ""
+	if cur2 != null and str(result["end"]).ends_with("game_over.tscn"):
+		result["victory"] = bool(cur2.get("victory"))
+
+	if cur2 != null:
+		cur2.queue_free()
+		get_tree().current_scene = null
+		await get_tree().process_frame
+	return result
+
+
+func _suite_campaign() -> void:
+	print("\n---------- G. 三主题 10 波完整通关 ----------")
+	for th in DataRegistry.get_all_themes():
+		var r = await _run_campaign("gardener", th.theme_id)
+		_ok(bool(r["ok"]), "主题 %s 通关流程顺畅" % th.theme_id, str(r["fail"]))
+		if not bool(r["ok"]):
+			continue
+		_ok(int(r["wave"]) == RunData.max_waves, "主题 %s 推进到第 %d 波" % [th.theme_id, RunData.max_waves],
+			"实际 %d" % int(r["wave"]))
+		_ok(bool(r["boss"]), "主题 %s 最终波生成 BOSS" % th.theme_id)
+		_ok(str(r["end"]).ends_with("game_over.tscn"), "主题 %s 进入结算界面" % th.theme_id, str(r["end"]))
+		_ok(bool(r["victory"]), "主题 %s 判定胜利" % th.theme_id)
+
+
+# =============================================================================
+# K. 压力与泄漏
+# =============================================================================
+
+func _suite_stress() -> void:
+	print("\n---------- K. 压力与泄漏 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g = await _spawn_game()
+	if g == null:
+		_ok(false, "压力场景可实例化")
+		return
+	g.lives = 9999
+	g.current_sun = 9990
+	var hud = g.get("hud")
+	var grid = g.get("grid_manager")
+
+	var planted := 0
+	if hud != null and grid != null:
+		for r in range(GridManager.ROWS):
+			for c in range(3):
+				hud.selected_slot = 0
+				EventBus.plant_placed.emit(null, Vector2i(c, r))
+				await get_tree().process_frame
+				if grid.get_plant_at(r, c) != null:
+					planted += 1
+	_ok(planted == 15, "满编布置 15 棵植物", "实际 %d" % planted)
+
+	var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+	for i in range(40):
+		var z = zps.instantiate()
+		z.setup(DataRegistry.get_zombie("basic"))
+		z.row = i % GridManager.ROWS
+		z.custom_hp_mult = 1.0
+		z.custom_speed_mult = 1.0
+		z.position = Vector2(420.0 + float(i % 12) * 70.0, 104.0 + float(i % 5) * 114.0 + 57.0)
+		g.add_child(z)
+	await get_tree().process_frame
+	var alive_now: int = get_tree().get_nodes_in_group("zombies").size()
+	_ok(alive_now >= 40, "同屏 40 只僵尸", "实际 %d" % alive_now)
+
+	var t0 := Time.get_ticks_usec()
+	await _wait(5.0)
+	var elapsed_ms := float(Time.get_ticks_usec() - t0) / 1000.0
+	print("  40 僵尸 + 15 植物 跑 5 秒游戏时间：真实耗时 %.0f ms（约 %.1f× 实时）" % [
+		elapsed_ms, 5000.0 / maxf(1.0, elapsed_ms)])
+	_ok(elapsed_ms < 30000.0, "高负载下未卡死", "%.0f ms" % elapsed_ms)
+	_ok(is_instance_valid(g), "高负载后战斗场景仍存活")
+	await _free_game(g)
+
+	# 反复进出战斗场景的节点泄漏
+	var before := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	for i in range(3):
+		var tmp = await _spawn_game()
+		await get_tree().process_frame
+		await _free_game(tmp)
+		await get_tree().process_frame
+	await _wait(0.2)
+	var after := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	_ok(after - before < 200.0, "反复进出战斗场景节点数未暴涨",
+		"before=%.0f after=%.0f" % [before, after])
+
+
+# =============================================================================
+# F. 自动战斗压测
+# =============================================================================
+
+func _suite_soak() -> void:
+	print("\n---------- F. 自动战斗压测（30 秒游戏时间） ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g = await _spawn_game()
+	if g == null:
+		_ok(false, "压测场景可实例化")
+		return
+	g.lives = 9999
+
+	var elapsed := 0.0
+	var place_attempts := 0
+	while elapsed < 30.0 and is_instance_valid(g):
+		await _wait(1.0)
+		elapsed += 1.0
+		if not is_instance_valid(g):
+			break
+
+		for c in g.get_children():
+			if c is Sun and not c.collected:
+				c.collect()
+		for d in get_tree().get_nodes_in_group("brain_drops"):
+			if is_instance_valid(d):
+				d.collect()
+
+		# 定期补阳光，保证压测期间持续布阵（模拟玩家收集）
+		if int(elapsed) % 3 == 0:
+			g.current_sun = mini(int(g.current_sun) + 400, int(g.max_sun))
+
+		var grid = g.get("grid_manager")
+		var hud = g.get("hud")
+		if grid != null and hud != null and int(g.current_sun) >= 100:
+			var free_cells: Array = []
+			for cell in grid.cells:
+				if not cell.is_occupied and cell.is_available:
+					free_cells.append(cell)
+			if free_cells.size() > 0:
+				var cell = free_cells[randi() % free_cells.size()]
+				var slot_i := -1
+				for i in range(RunData.deck.size()):
+					var pd = DataRegistry.get_plant(str(RunData.deck[i].get("plant_id", "")))
+					if pd != null and int(g.current_sun) >= int(pd.sun_cost):
+						slot_i = i
+						break
+				if slot_i >= 0:
+					hud.selected_slot = slot_i
+					EventBus.plant_placed.emit(null, Vector2i(cell.grid_pos.x, cell.grid_pos.y))
+					place_attempts += 1
+
+	print("  压测统计：游戏时长 %.0fs / 种植尝试 %d 次 / 僵尸击杀 %d / 当前波次 %d / 状态 %d" % [
+		elapsed, place_attempts, int(RunData.total_zombies_killed),
+		int(RunData.current_wave), int(g.game_state) if is_instance_valid(g) else -1,
+	])
+	_ok(elapsed >= 29.0, "压测跑满 30 秒")
+	await _free_game(g)
+
+
+# =============================================================================
+# 汇总
+# =============================================================================
+
+func _report() -> void:
+	_restore_save()
+	print("\n========== 测试结果 ==========")
+	print("通过 %d 项，失败 %d 项" % [_pass, _fail])
+	if _fail > 0:
+		print("失败明细：")
+		for f in _failures:
+			print("  - " + f)
+	print("==============================")
