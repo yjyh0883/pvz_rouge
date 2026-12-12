@@ -132,22 +132,41 @@ texture = ExtResource("4_tomb")
 expand_mode = 1
 stretch_mode = 5
 
+[node name="ContinueButton" type="Button" parent="MenuPanel"]
+visible = false
+layout_mode = 0
+offset_left = 75.0
+offset_top = 112.0
+offset_right = 335.0
+offset_bottom = 164.0
+theme_override_font_sizes/font_size = 24
+text = "继续冒险"
+
 [node name="StartButton" type="Button" parent="MenuPanel"]
 layout_mode = 0
 offset_left = 75.0
-offset_top = 152.0
+offset_top = 128.0
 offset_right = 335.0
-offset_bottom = 216.0
-theme_override_font_sizes/font_size = 28
+offset_bottom = 186.0
+theme_override_font_sizes/font_size = 26
 text = "开始冒险"
+
+[node name="KeybindButton" type="Button" parent="MenuPanel"]
+layout_mode = 0
+offset_left = 75.0
+offset_top = 198.0
+offset_right = 335.0
+offset_bottom = 250.0
+theme_override_font_sizes/font_size = 21
+text = "按键设置"
 
 [node name="QuitButton" type="Button" parent="MenuPanel"]
 layout_mode = 0
 offset_left = 75.0
-offset_top = 234.0
+offset_top = 262.0
 offset_right = 335.0
-offset_bottom = 290.0
-theme_override_font_sizes/font_size = 22
+offset_bottom = 314.0
+theme_override_font_sizes/font_size = 21
 text = "退出游戏"
 
 [node name="VersionLabel" type="Label" parent="."]

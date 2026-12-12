@@ -1,16 +1,19 @@
 extends Control
 class_name HeroSelectUI
 
-## 开局主题与流派选择界面
+## 初始流派选择界面（3×2 高对比度大卡片展示；世界主题已预留 DLC 扩展接口）
 
 var selected_theme_id: String = "day_frontyard"
 var selected_hero_id: String = "gardener"
-var theme_buttons: Dictionary = {}
-var hero_buttons: Dictionary = {}
+var selected_difficulty_id: String = "normal"
+var hero_cards: Dictionary = {}
+var diff_buttons: Dictionary = {}
 
 @onready var header_panel: Panel = $HeaderPanel
-@onready var themes_container: HBoxContainer = $ThemesContainer
-@onready var heroes_container: HBoxContainer = $HeroesContainer
+@onready var difficulty_panel: Panel = $DifficultyPanel
+@onready var diff_buttons_box: HBoxContainer = $DifficultyPanel/DiffButtons
+@onready var diff_desc_label: Label = $DifficultyPanel/DiffDesc
+@onready var heroes_container: GridContainer = $HeroesContainer
 @onready var back_button: Button = $BackButton
 @onready var summary_panel: Panel = $SummaryPanel
 @onready var summary_label: Label = $SummaryPanel/SummaryLabel
@@ -18,7 +21,12 @@ var hero_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	var base_world := WorldDLCRegistry.get_base_world()
+	if base_world != null and base_world.theme_id != "":
+		selected_theme_id = base_world.theme_id
+
 	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.20, 0.13, 0.06, 0.92), Color(0.72, 0.52, 0.20, 1.0)))
+	difficulty_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.06, 0.92), Color(0.58, 0.42, 0.18, 0.95)))
 	summary_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.90), Color(0.54, 0.38, 0.16, 1.0)))
 	VisualAssets.apply_stone_button_style(back_button)
 	VisualAssets.apply_cta_button_style(start_run_button)
@@ -28,130 +36,111 @@ func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
 	start_run_button.pressed.connect(_on_start_pressed)
 
-	_build_theme_cards()
+	_build_difficulty_buttons()
 	_build_hero_cards()
 	_refresh_selection()
 
 
-func _build_theme_cards() -> void:
-	for child in themes_container.get_children():
-		child.queue_free()
-	theme_buttons.clear()
-
-	for th in DataRegistry.get_all_themes():
-		var btn := _make_selectable_card(Vector2(356, 132))
-		var bg := TextureRect.new()
-		bg.position = Vector2(10, 10)
-		bg.size = Vector2(124, 112)
-		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bg.texture = VisualAssets.get_texture(th.background_path)
-		bg.modulate = th.ambient_tint
-		btn.add_child(bg)
-
-		var title := Label.new()
-		title.position = Vector2(146, 10)
-		title.size = Vector2(198, 30)
-		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.text = th.display_name
-		title.add_theme_font_size_override("font_size", 21)
-		title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.38))
-		btn.add_child(title)
-
-		var rule := Label.new()
-		rule.position = Vector2(146, 40)
-		rule.size = Vector2(198, 56)
-		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rule.text = th.rule_summary
-		rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rule.add_theme_font_size_override("font_size", 14)
-		btn.add_child(rule)
-
-		var best := SaveService.get_theme_best_wave(th.theme_id)
-		var rec := Label.new()
-		rec.position = Vector2(146, 98)
-		rec.size = Vector2(198, 24)
-		rec.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rec.text = "最佳记录: 第 %d / %d 波" % [best, RunData.max_waves] if best > 0 else "首次挑战"
-		rec.add_theme_font_size_override("font_size", 13)
-		rec.add_theme_color_override("font_color", Color(0.65, 0.96, 0.65))
-		btn.add_child(rec)
-
+func _build_difficulty_buttons() -> void:
+	for c in diff_buttons_box.get_children():
+		c.queue_free()
+	diff_buttons.clear()
+	for tier in DifficultyConfig.get_all_tiers():
+		var did := str(tier["id"])
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(98, 36); btn.flat = false
+		btn.text = str(tier["name"]); btn.add_theme_font_size_override("font_size", 16)
 		btn.pressed.connect(func() -> void:
-			selected_theme_id = th.theme_id
+			selected_difficulty_id = did
 			_refresh_selection()
 		)
-		themes_container.add_child(btn)
-		theme_buttons[th.theme_id] = btn
+		diff_buttons_box.add_child(btn)
+		diff_buttons[did] = btn
 
 
 func _build_hero_cards() -> void:
 	for child in heroes_container.get_children():
 		child.queue_free()
-	hero_buttons.clear()
+	hero_cards.clear()
 
-	var heroes := DataRegistry.get_all_heroes()
-	var count := maxi(1, heroes.size())
-	var sep := 10 if count >= 5 else 18
-	heroes_container.add_theme_constant_override("separation", sep)
-	var card_w := clampi(int((1184 - (count - 1) * sep) / count), 172, 276)
-	var compact := count >= 5
-	var icon_box := 74 if compact else 100
-	var icon_x := int((card_w - icon_box) / 2)
+	for hero in DataRegistry.get_all_heroes():
+		var card_size := Vector2(374, 218)
+		var btn := _make_selectable_card(card_size)
 
-	for hero in heroes:
-		var btn := _make_selectable_card(Vector2(card_w, 280))
-		var win_bg := ColorRect.new()
-		win_bg.position = Vector2(icon_x, 12)
-		win_bg.size = Vector2(icon_box, icon_box - 6)
-		win_bg.color = Color(0.28, 0.52, 0.22, 0.95)
+		var win_bg := Panel.new()
+		win_bg.position = Vector2(18, 22)
+		win_bg.size = Vector2(106, 106)
 		win_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		win_bg.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.46, 0.18, 0.98), Color(0.56, 0.85, 0.38, 0.95)))
 		btn.add_child(win_bg)
 
 		var icon := TextureRect.new()
-		icon.position = Vector2(icon_x + 6, 16)
-		icon.size = Vector2(icon_box - 12, icon_box - 14)
+		icon.position = Vector2(24, 28)
+		icon.size = Vector2(94, 94)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.texture = VisualAssets.get_plant_portrait(hero.icon_plant_id)
 		btn.add_child(icon)
 
+		var badge := Panel.new()
+		badge.position = Vector2(18, 142)
+		badge.size = Vector2(106, 28)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.visible = false
+		badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.56, 0.14, 0.98), Color(0.98, 0.88, 0.24, 1.0)))
+		var badge_lbl := Label.new()
+		badge_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge_lbl.text = "✓ 已选中"
+		badge_lbl.add_theme_font_size_override("font_size", 14)
+		badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
+		badge_lbl.add_theme_constant_override("outline_size", 2)
+		badge.add_child(badge_lbl)
+		btn.add_child(badge)
+
 		var title := Label.new()
-		title.position = Vector2(8, 88 if compact else 110)
-		title.size = Vector2(card_w - 16, 30)
+		title.position = Vector2(138, 16)
+		title.size = Vector2(220, 32)
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		title.text = hero.hero_name + (" ★" if SaveService.is_hero_cleared(hero.hero_id) else "")
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", 18 if compact else 22)
-		title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.40))
+		title.add_theme_font_size_override("font_size", 22)
+		title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
 		btn.add_child(title)
 
 		var cards_txt := ""
 		for i in range(hero.initial_cards.size()):
-			var pd := DataRegistry.get_plant(str(hero.initial_cards[i].get("plant_id", "")))
+			var c_info: Dictionary = hero.initial_cards[i]
+			var pd := DataRegistry.get_plant(str(c_info.get("plant_id", "")))
+			var t_lv := int(c_info.get("star", 1))
 			if pd:
-				cards_txt += ("%s%s" % ["/" if cards_txt != "" else "初始: ", pd.plant_name])
+				var p_lbl := ("%d阶%s" % [t_lv, pd.plant_name]) if t_lv >= 2 else pd.plant_name
+				cards_txt += ("%s%s" % [" / " if cards_txt != "" else "初始: ", p_lbl])
+		var cards_pill := Panel.new()
+		cards_pill.position = Vector2(138, 54)
+		cards_pill.size = Vector2(220, 36)
+		cards_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cards_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.10, 0.22, 0.12, 0.92), Color(0.42, 0.78, 0.42, 0.85)))
 		var cards_lbl := Label.new()
-		cards_lbl.position = Vector2(8, 120 if compact else 144)
-		cards_lbl.size = Vector2(card_w - 16, 38 if compact else 28)
-		cards_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cards_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cards_lbl.offset_left = 6; cards_lbl.offset_right = -6
+		cards_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		cards_lbl.text = cards_txt
-		cards_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cards_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cards_lbl.add_theme_font_size_override("font_size", 12 if compact else 14)
-		cards_lbl.add_theme_color_override("font_color", Color(0.68, 0.98, 0.65))
-		btn.add_child(cards_lbl)
+		cards_lbl.add_theme_font_size_override("font_size", 12)
+		cards_lbl.add_theme_color_override("font_color", Color(0.72, 1.0, 0.68))
+		cards_pill.add_child(cards_lbl)
+		btn.add_child(cards_pill)
 
 		var desc := Label.new()
-		desc.position = Vector2(10, 162 if compact else 178)
-		desc.size = Vector2(card_w - 20, 108 if compact else 90)
+		desc.position = Vector2(138, 98)
+		desc.size = Vector2(220, 108)
 		desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		desc.text = hero.description
-		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.add_theme_font_size_override("font_size", 13 if compact else 15)
+		desc.add_theme_font_size_override("font_size", 14)
+		desc.add_theme_color_override("font_color", Color(0.95, 0.93, 0.85))
 		btn.add_child(desc)
 
 		btn.pressed.connect(func() -> void:
@@ -159,16 +148,16 @@ func _build_hero_cards() -> void:
 			_refresh_selection()
 		)
 		heroes_container.add_child(btn)
-		hero_buttons[hero.hero_id] = btn
+		hero_cards[hero.hero_id] = {"btn": btn, "badge": badge}
 
 
 func _make_selectable_card(card_size: Vector2) -> Button:
 	var btn := Button.new()
 	btn.custom_minimum_size = card_size
 	btn.size = card_size
-	btn.flat = true
-	var normal_sb := VisualAssets.make_wood_panel_style(Color(0.20, 0.13, 0.07, 0.92), Color(0.52, 0.36, 0.16, 1.0))
-	var hover_sb := VisualAssets.make_wood_panel_style(Color(0.26, 0.17, 0.09, 0.96), Color(0.95, 0.82, 0.30, 1.0))
+	btn.flat = false
+	var normal_sb := VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.54, 0.38, 0.18, 0.92))
+	var hover_sb := VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.09, 0.98), Color(0.98, 0.84, 0.30, 1.0))
 	btn.add_theme_stylebox_override("normal", normal_sb)
 	btn.add_theme_stylebox_override("hover", hover_sb)
 	btn.add_theme_stylebox_override("pressed", hover_sb)
@@ -178,26 +167,37 @@ func _make_selectable_card(card_size: Vector2) -> Button:
 
 
 func _refresh_selection() -> void:
-	for tid in theme_buttons:
-		var is_sel: bool = (tid == selected_theme_id)
-		var b: Button = theme_buttons[tid]
-		b.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(
-			Color(0.26, 0.22, 0.10, 0.98) if is_sel else Color(0.18, 0.12, 0.07, 0.90),
-			Color(1.0, 0.88, 0.20, 1.0) if is_sel else Color(0.48, 0.34, 0.15, 0.85)
-		))
-	for hid in hero_buttons:
+	for hid in hero_cards:
 		var is_sel: bool = (hid == selected_hero_id)
-		var b: Button = hero_buttons[hid]
-		b.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(
-			Color(0.26, 0.22, 0.10, 0.98) if is_sel else Color(0.18, 0.12, 0.07, 0.90),
-			Color(1.0, 0.88, 0.20, 1.0) if is_sel else Color(0.48, 0.34, 0.15, 0.85)
-		))
+		var entry: Dictionary = hero_cards[hid]
+		var b: Button = entry["btn"]
+		var badge: Panel = entry["badge"]
+		badge.visible = is_sel
+		var sb := VisualAssets.make_wood_panel_style(
+			Color(0.30, 0.22, 0.10, 0.98) if is_sel else Color(0.16, 0.11, 0.06, 0.94),
+			Color(1.0, 0.88, 0.22, 1.0) if is_sel else Color(0.54, 0.38, 0.18, 0.92)
+		)
+		if is_sel:
+			sb.set_border_width_all(4)
+		b.add_theme_stylebox_override("normal", sb)
 
-	var th := DataRegistry.get_theme(selected_theme_id)
+	for tier in DifficultyConfig.get_all_tiers():
+		var did := str(tier["id"])
+		var b: Button = diff_buttons.get(did, null)
+		if b != null:
+			var sel := (did == selected_difficulty_id)
+			var col: Color = tier["color"]
+			var d_sb := VisualAssets.make_wood_panel_style(col.darkened(0.45) if sel else Color(0.15, 0.12, 0.08, 0.92), Color(1.0, 0.90, 0.25) if sel else col)
+			d_sb.set_border_width_all(3 if sel else 1)
+			for st in ["normal", "hover", "pressed", "focus"]:
+				b.add_theme_stylebox_override(st, d_sb)
+	var cur_t := DifficultyConfig.get_tier(selected_difficulty_id)
+	diff_desc_label.text = str(cur_t["desc"])
+	diff_desc_label.add_theme_color_override("font_color", cur_t["color"])
+
 	var hr := DataRegistry.get_hero(selected_hero_id)
-	var t_name := th.display_name if th else selected_theme_id
 	var h_name := hr.hero_name if hr else selected_hero_id
-	summary_label.text = "出战配置: 【%s】 × 【%s】   (共 %d 波挑战)" % [t_name, h_name, RunData.max_waves]
+	summary_label.text = "【%s】 × 【%s难度】 · 经典草坪 7 层分支远征" % [h_name, str(cur_t["name"])]
 
 
 func _on_back_pressed() -> void:
@@ -205,5 +205,7 @@ func _on_back_pressed() -> void:
 
 
 func _on_start_pressed() -> void:
-	RunData.start_brotato_run(selected_hero_id, selected_theme_id)
-	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	RunData.start_brotato_run(selected_hero_id, selected_theme_id, selected_difficulty_id)
+	RunData.ensure_map_initialized()
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+	get_tree().change_scene_to_file("res://scenes/level_select.tscn")

@@ -1,49 +1,129 @@
 extends Control
 class_name LevelSelectUI
 
-## 路线选择界面
-## 读取 RunData 持久化路线图，推进层数并绘制路径连线
+## 《杀戮尖塔》式分支与汇合路线选择界面（含图例点击高亮筛选、跨关生命与余阳指示）
 
-const NODE_CARD_SIZE := Vector2(108, 116)
+const NODE_SIZE := Vector2(82, 84)
 
-var map_data: Array = []          # 二维数组: MapNode 列表
-var node_buttons: Dictionary = {} # MapNode -> Button
+var map_data: Array = []
+var node_buttons: Dictionary = {}
+var pinned_node: MapNode = null
+var hovered_node: MapNode = null
+var filter_node_type: int = -1
+var _reachable_from_current: Dictionary = {}
+var _downstream_of_inspected: Dictionary = {}
+var _event_overlay: MapEventOverlay = null
 
 @onready var header_panel: Panel = $HeaderPanel
 @onready var layer_label: Label = $HeaderPanel/LayerLabel
 @onready var back_button: Button = $BackButton
-@onready var map_container: Control = $MapContainer
-@onready var path_lines_layer: Control = $MapContainer/PathLinesLayer
-@onready var nodes_layer: Control = $MapContainer/NodesLayer
-@onready var info_panel: Panel = $InfoPanel
-@onready var info_label: Label = $InfoPanel/InfoLabel
+@onready var keybind_button: Button = $KeybindButton
+@onready var map_frame: Panel = $MapFrame
+@onready var map_container: Control = $MapFrame/MapContainer
+@onready var path_lines_layer: Control = $MapFrame/MapContainer/PathLinesLayer
+@onready var nodes_layer: Control = $MapFrame/MapContainer/NodesLayer
+@onready var legend_bar: HBoxContainer = $MapFrame/LegendBar
+@onready var inspector_panel: MapNodeInspector = $InspectorPanel
 
 
 func _ready() -> void:
-	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.06, 0.90), Color(0.65, 0.45, 0.18, 1.0)))
-	info_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.08, 0.92), Color(0.55, 0.40, 0.18, 1.0)))
+	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.06, 0.92), Color(0.70, 0.50, 0.20, 1.0)))
+	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.06, 0.88), Color(0.56, 0.40, 0.18, 1.0)))
 	VisualAssets.apply_stone_button_style(back_button)
-	VisualAssets.add_hover_pop(back_button, 1.06)
+	VisualAssets.apply_stone_button_style(keybind_button)
+	VisualAssets.add_hover_pop(back_button, 1.05)
+	VisualAssets.add_hover_pop(keybind_button, 1.05)
 	back_button.pressed.connect(_on_back_pressed)
+	keybind_button.pressed.connect(func() -> void: add_child(KeybindSettingsOverlay.new()))
+	inspector_panel.launch_requested.connect(_launch_node)
 
-	_load_and_refresh_map()
-	_render_map()
+	_event_overlay = MapEventOverlay.new()
+	add_child(_event_overlay)
+	_event_overlay.event_resolved.connect(_on_event_resolved)
+	_reload_map_and_ui()
 
 
-func _load_and_refresh_map() -> void:
+func _reload_map_and_ui() -> void:
 	map_data = RunData.ensure_map_initialized()
 	var current_node := RunData.get_current_map_node()
+	var first_avail: MapNode = null
 	for layer in range(map_data.size()):
 		for node in map_data[layer]:
-			node.is_available = (
-				current_node != null
-				and node in current_node.connected_nodes
-				and not node.is_visited
-			)
-	var max_layer := maxi(1, map_data.size() - 1)
-	layer_label.text = "进度: 第 %d / %d 层 · 已解锁 %d 种植物" % [
-		RunData.get_current_layer(), max_layer, RunData.unlocked_plants.size()
+			var n: MapNode = node
+			n.is_available = (current_node != null and (n in current_node.connected_nodes) and not n.is_visited)
+			if n.is_available and first_avail == null:
+				first_avail = n
+
+	_reachable_from_current = _collect_reachable(current_node)
+	pinned_node = first_avail if first_avail != null else current_node
+	hovered_node = null
+
+	var hero := DataRegistry.get_hero(RunData.selected_hero_id)
+	var h_name := hero.hero_name if hero else "经典园丁"
+	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
+	var carry_txt := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
+	layer_label.text = "【%s·%s】· ♥ %d/%d · 推车%d/5%s · 脑Lv.%d(%d/%d) · 卡槽%d/%d" % [
+		h_name, d_name, RunData.run_lives, RunData.MAX_RUN_LIVES, 5 - RunData.damaged_mower_rows.size(), carry_txt,
+		RunData.player_level, RunData.brain_cells, RunData.get_xp_for_next_level(),
+		RunData.deck.size(), RunData.MAX_DECK_SIZE
 	]
+	_build_legend_bar()
+	_refresh_map_and_inspector()
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+
+
+func _build_legend_bar() -> void:
+	for c in legend_bar.get_children():
+		c.queue_free()
+	var items := [
+		[-1, "全部路线", Color(0.86, 0.80, 0.56)], [MapNode.NodeType.BATTLE, "普通", Color(0.28, 0.72, 0.30)],
+		[MapNode.NodeType.ELITE, "精英", Color(0.92, 0.48, 0.14)], [MapNode.NodeType.EVENT, "奇遇", Color(0.62, 0.36, 0.88)],
+		[MapNode.NodeType.SHOP, "补给", Color(0.90, 0.74, 0.16)], [MapNode.NodeType.TREASURE, "宝箱", Color(0.68, 0.84, 0.94)],
+		[MapNode.NodeType.REST, "休整", Color(0.24, 0.64, 0.88)], [MapNode.NodeType.BOSS, "BOSS", Color(0.86, 0.16, 0.18)],
+	]
+	for item in items:
+		var t_val := int(item[0]); var active := (filter_node_type == t_val); var c: Color = item[2]
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(78 if t_val == -1 else 62, 26)
+		btn.text = str(item[1]); btn.flat = false; btn.add_theme_font_size_override("font_size", 12)
+		var sb := VisualAssets.make_wood_panel_style(c.darkened(0.45) if active else Color(0.14, 0.11, 0.07, 0.92), Color(1.0, 0.90, 0.25) if active else c)
+		sb.set_border_width_all(2 if active else 1)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			btn.add_theme_stylebox_override(st, sb)
+		btn.pressed.connect(func() -> void:
+			filter_node_type = -1 if (t_val != -1 and filter_node_type == t_val) else t_val
+			_build_legend_bar(); _render_map()
+		)
+		legend_bar.add_child(btn)
+	legend_bar.add_child(_make_card_lbl("  点击图例高亮节点 · 绿已走 金可选 青预览", Vector2.ZERO, Vector2(236, 26), 11, HORIZONTAL_ALIGNMENT_RIGHT, Color(0.84, 0.82, 0.72)))
+
+
+func _get_inspected_node() -> MapNode:
+	return hovered_node if hovered_node != null else pinned_node
+
+
+func _refresh_map_and_inspector() -> void:
+	var target := _get_inspected_node()
+	_downstream_of_inspected = _collect_reachable(target)
+	_render_map()
+	if target != null:
+		inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
+
+
+func _collect_reachable(root_node: MapNode) -> Dictionary:
+	var seen: Dictionary = {}
+	if root_node == null:
+		return seen
+	var queue: Array[MapNode] = [root_node]
+	while not queue.is_empty():
+		var cur: MapNode = queue.pop_front()
+		if seen.has(cur):
+			continue
+		seen[cur] = true
+		for nxt in cur.connected_nodes:
+			if nxt is MapNode and not seen.has(nxt):
+				queue.append(nxt)
+	return seen
 
 
 func _is_traversed_edge(a: MapNode, b: MapNode) -> bool:
@@ -54,204 +134,162 @@ func _is_traversed_edge(a: MapNode, b: MapNode) -> bool:
 
 
 func _render_map() -> void:
-	"""渲染路线图与节点卡片"""
-	for child in path_lines_layer.get_children():
-		child.queue_free()
-	for child in nodes_layer.get_children():
-		child.queue_free()
+	for layer_node in [path_lines_layer, nodes_layer]:
+		for c in layer_node.get_children(): c.queue_free()
 	node_buttons.clear()
-	if map_data.is_empty():
-		return
+	if map_data.is_empty(): return
 
 	var total_layers := map_data.size()
-	var container_w := map_container.size.x if map_container.size.x > 0 else 1200.0
-	var container_h := map_container.size.y if map_container.size.y > 0 else 480.0
-	var margin_x := 84.0
-	var usable_w := container_w - margin_x * 2.0
-	var step_x: float = usable_w / float(maxi(1, total_layers - 1))
+	var cw := map_container.size.x if map_container.size.x > 0 else 820.0
+	var ch := map_container.size.y if map_container.size.y > 0 else 562.0
+	var step_x := (cw - 108.0) / float(maxi(1, total_layers - 1))
+	var lane_step := (ch - 108.0) / float(maxi(1, MapGenerator.NUM_LANES - 1))
 
-	var node_centers: Dictionary = {}
+	var centers: Dictionary = {}
 	for layer in range(total_layers):
-		var layer_nodes: Array = map_data[layer]
-		var count := layer_nodes.size()
-		var spacing_y: float = min(142.0, (container_h - 40.0) / float(maxi(1, count)))
-		for i in range(count):
-			var node: MapNode = layer_nodes[i]
-			var cx: float = margin_x + float(layer) * step_x
-			var cy: float = container_h * 0.5 + (float(i) - float(count - 1) * 0.5) * spacing_y
-			node_centers[node] = Vector2(cx, cy)
+		for node in map_data[layer]:
+			var n: MapNode = node
+			var cy := ch * 0.5 if (layer == 0 or layer == total_layers - 1) else (54.0 + float(n.row) * lane_step)
+			centers[n] = Vector2(54.0 + float(layer) * step_x, cy)
 
 	var current_node := RunData.get_current_map_node()
 	for layer in range(total_layers - 1):
 		for node in map_data[layer]:
-			var start_pt: Vector2 = node_centers[node]
-			for next_node in node.connected_nodes:
-				if not node_centers.has(next_node):
-					continue
-				var line := Line2D.new()
-				line.add_point(start_pt)
-				line.add_point(node_centers[next_node])
-				if _is_traversed_edge(node, next_node):
-					line.default_color = Color(0.35, 0.96, 0.42, 0.95)
-					line.width = 4.5
-				elif node == current_node and next_node.is_available:
-					line.default_color = Color(1.0, 0.88, 0.25, 0.95)
-					line.width = 4.0
-				else:
-					line.default_color = Color(0.85, 0.78, 0.62, 0.26)
-					line.width = 2.2
+			var src: MapNode = node
+			for nxt in src.connected_nodes:
+				if not centers.has(nxt): continue
+				var dst: MapNode = nxt; var line := _make_bezier_edge(centers[src], centers[dst])
+				if _is_traversed_edge(src, dst): line.default_color = Color(0.32, 0.96, 0.44, 0.96); line.width = 4.6
+				elif src == current_node and dst.is_available: line.default_color = Color(1.0, 0.88, 0.24, 0.96); line.width = 4.2
+				elif _downstream_of_inspected.has(src) and _downstream_of_inspected.has(dst): line.default_color = Color(0.36, 0.90, 1.0, 0.85); line.width = 3.2
+				elif _reachable_from_current.has(src) and _reachable_from_current.has(dst): line.default_color = Color(0.88, 0.80, 0.62, 0.42); line.width = 2.2
+				else: line.default_color = Color(0.50, 0.46, 0.40, 0.20); line.width = 1.6
 				path_lines_layer.add_child(line)
 
 	for layer in range(total_layers):
 		for node in map_data[layer]:
-			var btn := _create_node_card(node, node_centers[node], node == current_node)
-			nodes_layer.add_child(btn)
-			node_buttons[node] = btn
+			var btn := _create_node_card(node, centers[node], node == current_node)
+			nodes_layer.add_child(btn); node_buttons[node] = btn
+
+
+func _make_bezier_edge(p0: Vector2, p1: Vector2) -> Line2D:
+	var line := Line2D.new()
+	var s := p0 + Vector2(NODE_SIZE.x * 0.46, 0.0)
+	var e := p1 - Vector2(NODE_SIZE.x * 0.46, 0.0)
+	var mid_x := (s.x + e.x) * 0.5
+	var c1 := Vector2(mid_x, s.y); var c2 := Vector2(mid_x, e.y)
+	for i in range(11):
+		var t := float(i) / 10.0; var u := 1.0 - t
+		line.add_point((u * u * u) * s + 3.0 * (u * u * t) * c1 + 3.0 * (u * t * t) * c2 + (t * t * t) * e)
+	return line
 
 
 func _create_node_card(node: MapNode, center: Vector2, is_current: bool) -> Button:
 	var btn := Button.new()
-	btn.size = NODE_CARD_SIZE
-	btn.custom_minimum_size = NODE_CARD_SIZE
-	btn.position = center - NODE_CARD_SIZE * 0.5
-	btn.disabled = not node.is_available
-	btn.flat = true
-	var empty_sb := StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
-		btn.add_theme_stylebox_override(st, empty_sb)
-
-	var frame := TextureRect.new()
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	frame.texture = VisualAssets.get_texture(
-		"res://assets/ui/map_node_frame_hover.png" if (node.is_available or is_current) else "res://assets/ui/map_node_frame.png"
-	)
-	btn.add_child(frame)
+	btn.size = NODE_SIZE; btn.custom_minimum_size = NODE_SIZE; btn.position = center - NODE_SIZE * 0.5; btn.flat = false
+	var is_inspected := (node == _get_inspected_node()); var is_future := _reachable_from_current.has(node)
+	var filter_hit := (filter_node_type == -1 or int(node.node_type) == filter_node_type)
+	var bg := Color(0.18, 0.28, 0.14, 0.96) if is_current else (Color(0.24, 0.18, 0.08, 0.98) if node.is_available else (Color(0.14, 0.16, 0.13, 0.88) if node.is_visited else (Color(0.16, 0.12, 0.07, 0.92) if is_future else Color(0.11, 0.10, 0.09, 0.72))))
+	var border := Color(1.0, 0.96, 0.40, 1.0) if (filter_node_type != -1 and filter_hit) else (Color(0.42, 1.0, 0.48, 1.0) if is_current else (Color(1.0, 0.88, 0.22, 1.0) if (node.is_available or is_inspected) else (node.get_type_color() if is_future else Color(0.38, 0.34, 0.28, 0.65))))
+	var sb := VisualAssets.make_wood_panel_style(bg, border)
+	sb.set_border_width_all(4 if (filter_node_type != -1 and filter_hit) else (3 if (is_current or node.is_available or is_inspected) else 2))
+	for st in ["normal", "pressed", "focus"]:
+		btn.add_theme_stylebox_override(st, sb)
+	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(bg.lightened(0.10), Color(1.0, 0.94, 0.38, 1.0)))
 
 	var icon := TextureRect.new()
-	icon.position = Vector2(22, 12)
-	icon.size = Vector2(64, 62)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = _get_node_icon(node.node_type)
+	icon.position = Vector2(18, 14); icon.size = Vector2(46, 44); icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = _get_node_icon(node)
+	if node.is_combat_node() and node.zombie_preview.size() > 0:
+		icon.modulate = ZombieTraits.get_base_tint(str(node.zombie_preview[0]["id"]), false, false)
 	btn.add_child(icon)
+	if node.is_combat_node():
+		btn.add_child(_make_card_lbl(node.get_short_env_tag(), Vector2(3, 2), Vector2(44, 16), 10, HORIZONTAL_ALIGNMENT_LEFT, Color(0.75, 0.92, 1.0) if node.time_of_day == "night" else Color(1.0, 0.90, 0.55)))
 
-	var badge := Panel.new()
-	badge.position = Vector2(8, 82)
-	badge.size = Vector2(92, 26)
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_sb := StyleBoxFlat.new()
-	badge_sb.bg_color = node.get_type_color().darkened(0.25)
-	badge_sb.border_color = Color(0.4, 1.0, 0.45, 0.95) if is_current else Color(0.95, 0.9, 0.72, 0.85)
-	badge_sb.set_border_width_all(2 if is_current else 1)
-	badge_sb.set_corner_radius_all(6)
-	badge.add_theme_stylebox_override("panel", badge_sb)
+	var badge := Panel.new(); badge.position = Vector2(5, 60); badge.size = Vector2(72, 20); badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b_sb := StyleBoxFlat.new(); b_sb.bg_color = node.get_type_color().darkened(0.24); b_sb.set_corner_radius_all(4)
+	badge.add_theme_stylebox_override("panel", b_sb)
+	badge.add_child(_make_card_lbl(node.get_type_name(), Vector2.ZERO, badge.size, 11, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.98, 0.92)))
 	btn.add_child(badge)
 
-	var lbl := Label.new()
-	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.text = node.node_name
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.9))
-	badge.add_child(lbl)
-
-	if is_current:
-		var cur_lbl := Label.new()
-		cur_lbl.position = Vector2(54, 4)
-		cur_lbl.size = Vector2(50, 22)
-		cur_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cur_lbl.text = "当前"
-		cur_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cur_lbl.add_theme_font_size_override("font_size", 13)
-		cur_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.45))
-		btn.add_child(cur_lbl)
-	elif node.is_visited:
-		var done_lbl := Label.new()
-		done_lbl.position = Vector2(72, 4)
-		done_lbl.size = Vector2(30, 24)
-		done_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		done_lbl.text = "✓"
-		done_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		done_lbl.add_theme_font_size_override("font_size", 18)
-		done_lbl.add_theme_color_override("font_color", Color(0.4, 1.0, 0.4))
-		btn.add_child(done_lbl)
-		btn.modulate = Color(0.84, 0.92, 0.84, 0.92)
-	elif node.is_available:
-		btn.pivot_offset = NODE_CARD_SIZE * 0.5
-		var tw := btn.create_tween().set_loops()
-		tw.tween_property(btn, "scale", Vector2(1.05, 1.05), 0.75).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(btn, "scale", Vector2.ONE, 0.75).set_trans(Tween.TRANS_SINE)
-	else:
-		btn.modulate = Color(0.62, 0.62, 0.66, 0.86)
-
-	btn.pressed.connect(_on_node_selected.bind(node))
-	btn.mouse_entered.connect(_on_node_hovered.bind(node, frame, is_current, true))
-	btn.mouse_exited.connect(_on_node_hovered.bind(node, frame, is_current, false))
+	if is_current or node.is_visited or node.is_available:
+		var tag_t := "当前" if is_current else ("✓" if node.is_visited else "★")
+		var tag_c := Color(0.45, 1.0, 0.45) if (is_current or node.is_visited) else Color(1.0, 0.90, 0.25)
+		btn.add_child(_make_card_lbl(tag_t, Vector2(46, 2), Vector2(32, 16), 11 if is_current else 13, HORIZONTAL_ALIGNMENT_RIGHT, tag_c))
+	if not filter_hit:
+		btn.modulate = Color(0.42, 0.42, 0.42, 0.36)
+	elif not is_future and not node.is_visited and not is_current:
+		btn.modulate = Color(0.60, 0.58, 0.56, 0.72)
+	btn.pressed.connect(_on_node_clicked.bind(node))
+	btn.mouse_entered.connect(_on_node_hover_changed.bind(node, true))
+	btn.mouse_exited.connect(_on_node_hover_changed.bind(node, false))
 	return btn
 
 
-func _get_node_icon(node_type: int) -> Texture2D:
-	match node_type:
-		MapNode.NodeType.START:
-			return VisualAssets.get_texture("res://assets/effects/sun/frame_00.png")
-		MapNode.NodeType.BATTLE:
-			return VisualAssets.get_texture("res://assets/zombies/basic/walk/frame_00.png")
-		MapNode.NodeType.ELITE:
-			return VisualAssets.get_texture("res://assets/zombies/cone/walk/frame_00.png")
-		MapNode.NodeType.SHOP:
-			return VisualAssets.get_texture("res://assets/ui/icon_shop.png")
-		MapNode.NodeType.REST:
-			return VisualAssets.get_texture("res://assets/ui/icon_gift.png")
-		MapNode.NodeType.BOSS:
-			return VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
-	return VisualAssets.get_texture("res://assets/effects/sun/frame_00.png")
+func _make_card_lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, align: int, col: Color) -> Label:
+	var l := Label.new(); l.position = pos; l.size = sz; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.horizontal_alignment = align; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.text = txt
+	l.add_theme_font_size_override("font_size", fsz); l.add_theme_color_override("font_color", col)
+	return l
 
 
-func _on_node_selected(node: MapNode) -> void:
-	"""节点被选择"""
+func _get_node_icon(node: MapNode) -> Texture2D:
+	if node.is_combat_node() and node.zombie_preview.size() > 0:
+		return VisualAssets.get_zombie_portrait(str(node.zombie_preview[0]["id"]))
+	match node.node_type:
+		MapNode.NodeType.START: return VisualAssets.get_texture("res://assets/effects/sun/frame_00.png")
+		MapNode.NodeType.EVENT: return VisualAssets.get_texture("res://assets/ui/icon_upgrade.png")
+		MapNode.NodeType.SHOP: return VisualAssets.get_texture("res://assets/ui/icon_shop.png")
+		MapNode.NodeType.TREASURE: return VisualAssets.get_texture("res://assets/ui/icon_gift.png")
+		MapNode.NodeType.REST: return VisualAssets.get_texture("res://assets/ui/icon_brain.png")
+		MapNode.NodeType.BOSS: return VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
+		_: return VisualAssets.get_zombie_portrait("basic")
+
+
+func _on_node_hover_changed(node: MapNode, entering: bool) -> void:
+	hovered_node = node if entering else null
+	var target := _get_inspected_node()
+	_downstream_of_inspected = _collect_reachable(target)
+	if target != null:
+		inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
+
+
+func _on_node_clicked(node: MapNode) -> void:
+	if node.is_available and pinned_node == node:
+		_launch_node(node); return
+	pinned_node = node
+	_refresh_map_and_inspector()
+
+
+func _launch_node(node: MapNode) -> void:
+	if node == null or not node.is_available:
+		return
 	RunData.select_pending_node(node)
 	match node.node_type:
-		MapNode.NodeType.START, MapNode.NodeType.BATTLE, MapNode.NodeType.ELITE, MapNode.NodeType.BOSS:
+		MapNode.NodeType.BATTLE, MapNode.NodeType.ELITE, MapNode.NodeType.BOSS:
 			get_tree().change_scene_to_file("res://scenes/game.tscn")
-		MapNode.NodeType.SHOP, MapNode.NodeType.REST:
-			get_tree().change_scene_to_file("res://scenes/ui/reward_select.tscn")
-
-
-func _on_node_hovered(node: MapNode, frame: TextureRect, is_current: bool, entering: bool) -> void:
-	info_panel.visible = true
-	if entering:
-		frame.texture = VisualAssets.get_texture("res://assets/ui/map_node_frame_hover.png")
-		info_label.text = _get_node_description(node, is_current)
-	else:
-		frame.texture = VisualAssets.get_texture(
-			"res://assets/ui/map_node_frame_hover.png" if (node.is_available or is_current) else "res://assets/ui/map_node_frame.png"
-		)
-		info_label.text = "悬停节点查看详情，点击高亮发光的路线节点出发冒险！"
-
-
-func _get_node_description(node: MapNode, is_current: bool) -> String:
-	var status := "【当前位置】" if is_current else ("【可前往】" if node.is_available else ("【已通过】" if node.is_visited else "【待解锁】"))
-	match node.node_type:
-		MapNode.NodeType.START:
-			return "%s 起点营地：整理好你的向日葵与豌豆射手，向僵尸发起反击！" % status
-		MapNode.NodeType.BATTLE:
-			return "%s 普通战斗：抵御僵尸波次进攻，胜利后可三选一强化植物。" % status
-		MapNode.NodeType.ELITE:
-			return "%s 精英战斗：高强度僵尸来袭，有更高概率掉落稀有强化！" % status
 		MapNode.NodeType.SHOP:
-			return "%s 戴夫商店：挑选强力道具、阳光补给或战场支援物资。" % status
+			RunData.complete_pending_node(); RunData.last_wave_settlement = {}; RunData.shop_picks_remaining = 3; RunData.free_rerolls = 2
+			get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
+		MapNode.NodeType.EVENT:
+			_event_overlay.open_event(MapEventService.get_event(node.event_id))
+		MapNode.NodeType.TREASURE:
+			_event_overlay.open_event(MapEventService.get_treasure_event())
 		MapNode.NodeType.REST:
-			return "%s 花园休整：免费恢复状态、储备阳光或获得临时攻防强化。" % status
-		MapNode.NodeType.BOSS:
-			return "%s BOSS 决战：迎战终极尸潮，胜利后获得【永久】史诗强化并通关！" % status
-	return "%s %s" % [status, node.node_name]
+			_event_overlay.open_event(MapEventService.get_rest_event(RunData))
+
+
+func _on_event_resolved() -> void:
+	RunData.complete_pending_node()
+	_reload_map_and_ui()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 
 
 func _on_back_pressed() -> void:
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

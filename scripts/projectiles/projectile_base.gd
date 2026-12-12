@@ -1,7 +1,7 @@
 extends Area2D
 class_name ProjectileBase
 
-## 子弹基类（支持 2.0× 暴击判定与飘字反馈）
+## 子弹基类（支持 2.0× 暴击判定、飘字反馈与全图集火斜向追踪）
 
 var damage: float = 20.0
 var speed: float = 340.0
@@ -10,6 +10,17 @@ var slow_effect: float = 0.0
 var slow_duration: float = 3.0
 var max_travel: float = 0.0
 var _traveled: float = 0.0
+
+var is_focused: bool = false
+var focus_target_node: Node = null
+var focus_target_pos: Vector2 = Vector2.ZERO
+var _move_dir: Vector2 = Vector2.RIGHT
+
+var pierce_remaining: int = 0
+var splash_radius: float = 0.0
+var splash_damage_ratio: float = 0.0
+var splash_slow: float = 0.0
+var _hit_ids: Array[int] = []
 
 @onready var sprite_rect: ColorRect = get_node_or_null("SpriteRect") as ColorRect
 
@@ -24,16 +35,49 @@ func _setup_visual() -> void:
 	pass
 
 
+func set_focus_target(target_node: Node, target_pos: Vector2) -> void:
+	is_focused = true
+	focus_target_node = target_node
+	focus_target_pos = target_pos
+	var delta_v := focus_target_pos - position
+	if delta_v.length_squared() > 4.0:
+		_move_dir = delta_v.normalized()
+	rotation = _move_dir.angle()
+	modulate = Color(1.35, 0.92, 0.72, 1.0)
+
+
 func _process(delta: float) -> void:
-	var step := speed * delta
-	position.x += step
-	_traveled += absf(step)
-	for zombie in get_tree().get_nodes_in_group("zombies"):
-		if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row:
-			if absf(zombie.position.x - position.x) < 28.0:
-				_hit_zombie(zombie)
-				return
-	if (max_travel > 0.0 and _traveled >= max_travel) or position.x > 1400 or position.x < -100:
+	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
+	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0)
+	if is_focused:
+		if focus_target_node != null and is_instance_valid(focus_target_node) and focus_target_node.is_active:
+			focus_target_pos = focus_target_node.position
+			var to_t := focus_target_pos - position
+			if to_t.length_squared() > 4.0:
+				_move_dir = _move_dir.lerp(to_t.normalized(), minf(1.0, eff_delta * 10.0)).normalized()
+				rotation = _move_dir.angle()
+		var step_v := _move_dir * (speed * 1.25 * eff_delta)
+		position += step_v
+		_traveled += step_v.length()
+		for zombie in get_tree().get_nodes_in_group("zombies"):
+			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids):
+				if zombie == focus_target_node and zombie.position.distance_to(position) < 34.0:
+					_hit_zombie(zombie)
+					return
+				if zombie.position.distance_to(position) < 26.0:
+					_hit_zombie(zombie)
+					return
+	else:
+		var step := speed * eff_delta
+		position.x += step
+		_traveled += absf(step)
+		for zombie in get_tree().get_nodes_in_group("zombies"):
+			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids):
+				if absf(zombie.position.x - position.x) < 28.0:
+					_hit_zombie(zombie)
+					return
+
+	if (max_travel > 0.0 and _traveled >= max_travel) or position.x > 1400 or position.x < -100 or position.y < -80 or position.y > 800:
 		queue_free()
 
 
@@ -48,15 +92,39 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _hit_zombie(zombie: Node) -> void:
-	if not is_instance_valid(zombie):
+	if not is_instance_valid(zombie) or not zombie.is_active:
 		return
+	var zid := zombie.get_instance_id()
+	if zid in _hit_ids:
+		return
+	_hit_ids.append(zid)
 	var is_crit := StatPipeline.roll_crit()
 	var final_dmg := damage * (2.0 if is_crit else 1.0)
-	zombie.take_damage(final_dmg)
+	var dtype := "ice" if slow_effect > 0.0 else "normal"
+	zombie.take_damage(final_dmg, dtype)
 	_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit)
-	if slow_effect > 0:
+	var spark_col := Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if max_travel > 0.0 else Color(0.55, 1.0, 0.45))
+	FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
+	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_slow(slow_effect, slow_duration)
+	if splash_radius > 0.0 and splash_damage_ratio > 0.0:
+		_apply_splash(zombie, dtype)
+	if pierce_remaining > 0:
+		pierce_remaining -= 1
+		damage *= 0.75
+		return
 	queue_free()
+
+
+func _apply_splash(primary_zombie: Node, dtype: String) -> void:
+	var s_dmg := damage * splash_damage_ratio
+	for z in get_tree().get_nodes_in_group("zombies"):
+		if is_instance_valid(z) and z.is_active and z != primary_zombie:
+			if z.position.distance_to(position) <= splash_radius:
+				z.take_damage(s_dmg, dtype)
+				if splash_slow > 0.0 and is_instance_valid(z) and z.is_active:
+					z.apply_slow(splash_slow, slow_duration)
+	FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.45, 0.85, 1.0, 0.75) if splash_slow > 0.0 else Color(0.65, 1.0, 0.45, 0.75), splash_radius * 0.65, 0.20)
 
 
 func _spawn_damage_popup(pos: Vector2, dmg_val: int, is_crit: bool) -> void:

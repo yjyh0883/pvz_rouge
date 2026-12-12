@@ -50,11 +50,11 @@ offset_bottom = 83.0
 theme_override_constants/separation = 3
 
 [node name="ShovelButton" type="Button" parent="."]
-offset_left = 356.0
-offset_top = 8.0
-offset_right = 430.0
-offset_bottom = 84.0
-tooltip_text = "铲子：点击后铲除草坪植物并返还 50% 阳光（或直接右键点击植物）"
+offset_left = 466.0
+offset_top = 12.0
+offset_right = 524.0
+offset_bottom = 74.0
+tooltip_text = "铲子 [S]：铲除草坪植物并返还 50% 阳光（或空手右键植物）"
 flat = true
 
 [node name="ShovelBg" type="TextureRect" parent="ShovelButton"]
@@ -95,49 +95,19 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="WavePanel" type="Panel" parent="."]
-offset_left = 574.0
-offset_top = 8.0
-offset_right = 776.0
-offset_bottom = 76.0
-mouse_filter = 2
-
-[node name="WaveLabel" type="Label" parent="WavePanel"]
-layout_mode = 0
-offset_left = 8.0
-offset_top = 4.0
-offset_right = 194.0
-offset_bottom = 36.0
-theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
-theme_override_font_sizes/font_size = 18
-text = "第 1 / 10 波"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="WaveProgress" type="ProgressBar" parent="WavePanel"]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 40.0
-offset_right = 188.0
-offset_bottom = 55.0
-mouse_filter = 2
-max_value = 10.0
-value = 1.0
-show_percentage = false
-
 [node name="BrainHudPanel" type="Panel" parent="."]
-offset_left = 788.0
-offset_top = 10.0
-offset_right = 978.0
-offset_bottom = 72.0
+offset_left = 906.0
+offset_top = 8.0
+offset_right = 1064.0
+offset_bottom = 76.0
 mouse_filter = 2
 
 [node name="BrainIcon" type="TextureRect" parent="BrainHudPanel"]
 layout_mode = 0
-offset_left = 12.0
-offset_top = 13.0
-offset_right = 46.0
-offset_bottom = 47.0
+offset_left = 8.0
+offset_top = 11.0
+offset_right = 42.0
+offset_bottom = 45.0
 mouse_filter = 2
 texture = ExtResource("3_brain")
 expand_mode = 1
@@ -145,20 +115,20 @@ stretch_mode = 5
 
 [node name="BrainLabel" type="Label" parent="BrainHudPanel"]
 layout_mode = 0
-offset_left = 52.0
-offset_top = 8.0
-offset_right = 182.0
-offset_bottom = 54.0
+offset_left = 44.0
+offset_top = 4.0
+offset_right = 152.0
+offset_bottom = 38.0
 theme_override_colors/font_color = Color(1, 0.88, 0.92, 1)
-theme_override_font_sizes/font_size = 18
-text = "0 · Lv.1"
+theme_override_font_sizes/font_size = 16
+text = "大脑 Lv.1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="LivesPanel" type="Panel" parent="."]
-offset_left = 990.0
+offset_left = 1072.0
 offset_top = 10.0
-offset_right = 1126.0
+offset_right = 1164.0
 offset_bottom = 72.0
 mouse_filter = 2
 
@@ -170,45 +140,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.55, 0.58, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "♥ × 5"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PauseButton" type="Button" parent="."]
-offset_left = 1138.0
+offset_left = 1170.0
 offset_top = 12.0
-offset_right = 1266.0
+offset_right = 1270.0
 offset_bottom = 70.0
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "暂停"
-
-[node name="BottomBar" type="Panel" parent="."]
-offset_left = 130.0
-offset_top = 678.0
-offset_right = 1150.0
-offset_bottom = 716.0
-mouse_filter = 2
-
-[node name="LevelBadgeLabel" type="Label" parent="BottomBar"]
-layout_mode = 0
-offset_left = 16.0
-offset_top = 2.0
-offset_right = 560.0
-offset_bottom = 36.0
-theme_override_colors/font_color = Color(0.75, 0.98, 0.55, 1)
-theme_override_font_sizes/font_size = 15
-text = "阳光前院 · 常规进攻"
-vertical_alignment = 1
-
-[node name="SelectedPlantLabel" type="Label" parent="BottomBar"]
-layout_mode = 0
-offset_left = 565.0
-offset_top = 2.0
-offset_right = 1004.0
-offset_bottom = 36.0
-theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
-theme_override_font_sizes/font_size = 15
-text = "点击植物卡布阵 · 右键可铲除返50%阳光"
-horizontal_alignment = 2
-vertical_alignment = 1

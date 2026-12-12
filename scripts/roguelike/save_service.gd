@@ -1,9 +1,27 @@
 extends RefCounted
 class_name SaveService
 
-## 极简局外记录存档（零永久数值养成树，仅存解锁与最高波次）
+## 极简局外记录与全局快捷键配置存档
 
 const SAVE_PATH := "user://pvz_brotato_save.cfg"
+
+const KEYBIND_ACTIONS := [
+	{"id": "bullet_time", "label": "子弹时间（缓时·无冷却）", "default": KEY_Q, "group": "tactical"},
+	{"id": "glove", "label": "园艺手套（移动植物）", "default": KEY_E, "group": "tactical"},
+	{"id": "focus_fire", "label": "集中火力（全员集火）", "default": KEY_F, "group": "tactical"},
+	{"id": "shovel", "label": "铲子（铲除植物）", "default": KEY_S, "group": "tactical"},
+	{"id": "pause", "label": "暂停 / 恢复战斗", "default": KEY_SPACE, "group": "tactical"},
+	{"id": "card_1", "label": "选中卡槽 1", "default": KEY_1, "group": "cards"},
+	{"id": "card_2", "label": "选中卡槽 2", "default": KEY_2, "group": "cards"},
+	{"id": "card_3", "label": "选中卡槽 3", "default": KEY_3, "group": "cards"},
+	{"id": "card_4", "label": "选中卡槽 4", "default": KEY_4, "group": "cards"},
+	{"id": "card_5", "label": "选中卡槽 5", "default": KEY_5, "group": "cards"},
+	{"id": "card_6", "label": "选中卡槽 6", "default": KEY_6, "group": "cards"},
+]
+
+static var _keybind_cache: Dictionary = {}
+static var _seen_terrains_loaded: bool = false
+static var _seen_terrains_cache: Array[String] = []
 
 
 static func _load_cfg() -> ConfigFile:
@@ -12,40 +30,157 @@ static func _load_cfg() -> ConfigFile:
 	return cfg
 
 
+static func _ensure_keybind_cache() -> void:
+	if not _keybind_cache.is_empty():
+		return
+	var cfg := _load_cfg()
+	for entry in KEYBIND_ACTIONS:
+		var aid := str(entry["id"])
+		var def_kc := int(entry["default"])
+		if aid == "bullet_time" and not cfg.has_section_key("keybinds", "bullet_time") and cfg.has_section_key("controls", "bullet_time_key"):
+			_keybind_cache[aid] = int(cfg.get_value("controls", "bullet_time_key", def_kc))
+		else:
+			_keybind_cache[aid] = int(cfg.get_value("keybinds", aid, def_kc))
+
+
+static func get_action_keycode(action: String) -> int:
+	_ensure_keybind_cache()
+	if _keybind_cache.has(action):
+		return int(_keybind_cache[action])
+	return KEY_Q
+
+
+static func set_action_keycode(action: String, keycode: int) -> Dictionary:
+	_ensure_keybind_cache()
+	var old_kc := get_action_keycode(action)
+	var swapped_name := ""
+	for entry in KEYBIND_ACTIONS:
+		var other_id := str(entry["id"])
+		if other_id != action and int(_keybind_cache.get(other_id, 0)) == keycode:
+			_keybind_cache[other_id] = old_kc
+			swapped_name = str(entry["label"])
+	_keybind_cache[action] = keycode
+	_save_keybinds()
+	return {"swapped_with": swapped_name}
+
+
+static func reset_all_keybinds() -> void:
+	_keybind_cache.clear()
+	for entry in KEYBIND_ACTIONS:
+		_keybind_cache[str(entry["id"])] = int(entry["default"])
+	_save_keybinds()
+
+
+static func _save_keybinds() -> void:
+	var cfg := _load_cfg()
+	for entry in KEYBIND_ACTIONS:
+		var aid := str(entry["id"])
+		cfg.set_value("keybinds", aid, int(_keybind_cache.get(aid, int(entry["default"]))))
+	cfg.set_value("controls", "bullet_time_key", int(_keybind_cache.get("bullet_time", KEY_Q)))
+	cfg.save(SAVE_PATH)
+
+
+static func get_bullet_time_keycode() -> int:
+	return get_action_keycode("bullet_time")
+
+
+static func set_bullet_time_keycode(keycode: int) -> void:
+	set_action_keycode("bullet_time", keycode)
+
+
+static func get_key_label(keycode: int) -> String:
+	match keycode:
+		KEY_SPACE: return "Space"
+		KEY_TAB: return "Tab"
+		KEY_SHIFT: return "Shift"
+		KEY_CTRL: return "Ctrl"
+		KEY_ALT: return "Alt"
+		KEY_ENTER, KEY_KP_ENTER: return "Enter"
+	var s := OS.get_keycode_string(keycode)
+	return s if s != "" else "?"
+
+
 static func record_run(victory: bool) -> void:
 	var cfg := _load_cfg()
 	var wave_reached := clampi(RunData.current_wave, 1, RunData.max_waves)
-	var prev_best := int(cfg.get_value("progress", "best_wave", 0))
-	if wave_reached > prev_best:
+	if wave_reached > int(cfg.get_value("progress", "best_wave", 0)):
 		cfg.set_value("progress", "best_wave", wave_reached)
+	if RunData.player_level > int(cfg.get_value("progress", "best_brain_level", 1)):
+		cfg.set_value("progress", "best_brain_level", RunData.player_level)
+	cfg.set_value("progress", "total_brain_cells", int(cfg.get_value("progress", "total_brain_cells", 0)) + RunData.total_brain_cells)
 
 	var tkey := "best_wave_" + RunData.selected_theme_id
-	var prev_tbest := int(cfg.get_value("progress", tkey, 0))
-	if wave_reached > prev_tbest:
+	if wave_reached > int(cfg.get_value("progress", tkey, 0)):
 		cfg.set_value("progress", tkey, wave_reached)
-
 	if victory:
-		var clears := int(cfg.get_value("progress", "total_clears", 0)) + 1
-		cfg.set_value("progress", "total_clears", clears)
+		cfg.set_value("progress", "total_clears", int(cfg.get_value("progress", "total_clears", 0)) + 1)
 		var heroes: Array = cfg.get_value("progress", "cleared_heroes", [])
 		if RunData.selected_hero_id not in heroes:
 			heroes.append(RunData.selected_hero_id)
 			cfg.set_value("progress", "cleared_heroes", heroes)
-
 	cfg.save(SAVE_PATH)
 
 
 static func get_theme_best_wave(theme_id: String) -> int:
-	var cfg := _load_cfg()
-	return int(cfg.get_value("progress", "best_wave_" + theme_id, 0))
+	return int(_load_cfg().get_value("progress", "best_wave_" + theme_id, 0))
 
 
 static func is_hero_cleared(hero_id: String) -> bool:
-	var cfg := _load_cfg()
-	var heroes: Array = cfg.get_value("progress", "cleared_heroes", [])
+	var heroes: Array = _load_cfg().get_value("progress", "cleared_heroes", [])
 	return hero_id in heroes
 
 
 static func get_total_clears() -> int:
+	return int(_load_cfg().get_value("progress", "total_clears", 0))
+
+
+static func _ensure_seen_terrains_cache() -> void:
+	if _seen_terrains_loaded:
+		return
+	_seen_terrains_loaded = true
+	_seen_terrains_cache.clear()
 	var cfg := _load_cfg()
-	return int(cfg.get_value("progress", "total_clears", 0))
+	var raw_val: Variant = cfg.get_value("tutorial", "seen_terrains", [])
+	if raw_val is Array:
+		for item in (raw_val as Array):
+			var sid := str(item)
+			if sid != "" and not (sid in _seen_terrains_cache):
+				_seen_terrains_cache.append(sid)
+
+
+static func get_seen_terrains() -> Array[String]:
+	_ensure_seen_terrains_cache()
+	var copy_arr: Array[String] = []
+	for sid in _seen_terrains_cache:
+		copy_arr.append(sid)
+	return copy_arr
+
+
+static func has_seen_terrain(terrain_id: String) -> bool:
+	if terrain_id == "":
+		return true
+	_ensure_seen_terrains_cache()
+	return terrain_id in _seen_terrains_cache
+
+
+static func mark_terrain_seen(terrain_id: String) -> void:
+	if terrain_id == "":
+		return
+	_ensure_seen_terrains_cache()
+	if terrain_id in _seen_terrains_cache:
+		return
+	_seen_terrains_cache.append(terrain_id)
+	var cfg := _load_cfg()
+	var out_arr: Array = []
+	for sid in _seen_terrains_cache:
+		out_arr.append(sid)
+	cfg.set_value("tutorial", "seen_terrains", out_arr)
+	cfg.save(SAVE_PATH)
+
+
+static func reset_seen_terrains() -> void:
+	_seen_terrains_loaded = true
+	_seen_terrains_cache.clear()
+	var cfg := _load_cfg()
+	cfg.set_value("tutorial", "seen_terrains", [])
+	cfg.save(SAVE_PATH)

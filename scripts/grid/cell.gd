@@ -14,10 +14,12 @@ var terrain_type: int = TerrainRule.TerrainType.GRASS
 @onready var background: ColorRect = $Background
 @onready var terrain_icon: TextureRect = $TerrainIcon
 
+var _terrain_frame: Panel = null
+var _terrain_badge: Label = null
+
 
 func _ready() -> void:
 	highlight.visible = false
-	input_event.connect(_on_input_event)
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	_refresh_terrain_visual()
@@ -34,6 +36,30 @@ func set_terrain_type(t: int) -> void:
 		_refresh_terrain_visual()
 
 
+func _ensure_terrain_overlays() -> void:
+	if _terrain_frame == null:
+		_terrain_frame = Panel.new()
+		_terrain_frame.position = Vector2(-48.0, -55.0)
+		_terrain_frame.size = Vector2(96.0, 110.0)
+		_terrain_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_terrain_frame.visible = false
+		add_child(_terrain_frame)
+		if highlight:
+			move_child(_terrain_frame, highlight.get_index())
+	if _terrain_badge == null:
+		_terrain_badge = Label.new()
+		_terrain_badge.position = Vector2(-44.0, -53.0)
+		_terrain_badge.size = Vector2(88.0, 20.0)
+		_terrain_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_terrain_badge.add_theme_font_size_override("font_size", 11)
+		_terrain_badge.add_theme_color_override("font_outline_color", Color(0.05, 0.08, 0.12, 0.96))
+		_terrain_badge.add_theme_constant_override("outline_size", 3)
+		_terrain_badge.visible = false
+		add_child(_terrain_badge)
+		if highlight:
+			move_child(_terrain_badge, highlight.get_index())
+
+
 func _refresh_terrain_visual() -> void:
 	if background:
 		background.color = TerrainRule.get_terrain_tint(terrain_type)
@@ -43,6 +69,24 @@ func _refresh_terrain_visual() -> void:
 			terrain_icon.visible = true
 		else:
 			terrain_icon.visible = false
+	_ensure_terrain_overlays()
+	var meta := TerrainRule.get_terrain_meta(terrain_type)
+	if meta.is_empty():
+		_terrain_frame.visible = false
+		_terrain_badge.visible = false
+		return
+	var accent: Color = meta.get("accent", Color.WHITE) as Color
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.85)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	_terrain_frame.add_theme_stylebox_override("panel", sb)
+	_terrain_frame.visible = (terrain_type != TerrainRule.TerrainType.GRAVE)
+	var badge_text := str(meta.get("badge", ""))
+	_terrain_badge.text = badge_text
+	_terrain_badge.add_theme_color_override("font_color", accent)
+	_terrain_badge.visible = (badge_text != "")
 
 
 func can_place_plant(plant_data: PlantData = null) -> bool:
@@ -71,24 +115,14 @@ func set_available(available: bool) -> void:
 		background.color = TerrainRule.get_terrain_tint(terrain_type) if is_available else Color(0.25, 0.12, 0.08, 0.45)
 
 
-func _on_input_event(_viewport: Node, event: InputEvent, _shape_idx: int) -> void:
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_RIGHT and is_occupied:
-			var gm := get_tree().get_first_node_in_group("game_manager")
-			if gm and gm.has_method("shovel_plant_at"):
-				gm.shovel_plant_at(grid_pos)
-		elif event.button_index == MOUSE_BUTTON_LEFT:
-			EventBus.plant_placed.emit(null, grid_pos)
-
-
 func _on_mouse_entered() -> void:
 	var gm := get_tree().get_first_node_in_group("game_manager")
 	var shoveling: bool = (gm != null and gm.get("is_shovel_mode") == true)
 	if shoveling and is_occupied:
-		highlight.color = Color(1.0, 0.35, 0.25, 0.38)
+		highlight.color = Color(1.0, 0.35, 0.25, 0.32)
 		highlight.visible = true
 	elif can_place_plant():
-		highlight.color = Color(0.55, 1.0, 0.35, 0.28)
+		highlight.color = Color(0.55, 1.0, 0.35, 0.20)
 		highlight.visible = true
 
 

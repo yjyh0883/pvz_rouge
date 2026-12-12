@@ -11,4 +11,5 @@ price = 24
 rarity = "common"
 stat_mods = {"damage_pct": -0.06, "harvesting": 14.0}
 theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["producer"])
 icon_path = "res://assets/ui/icon_upgrade.png"

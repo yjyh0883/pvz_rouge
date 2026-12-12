@@ -47,7 +47,7 @@ class_name ZombieData
 ## 护甲生命值。护甲被打碎后外观改变，剩余伤害作用于主血量。
 @export var armor_health: float = 0.0
 
-## 威胁预算、脑币掉落与主题变体配置
+## 威胁预算与主题变体配置（brain_drop 保留字段兼容只读旧配置）
 @export var threat_cost: int = 10
 @export var brain_drop: int = 8
 @export var theme_tags: Array[String] = ["common"]

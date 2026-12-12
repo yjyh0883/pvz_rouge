@@ -11,4 +11,5 @@ price = 34
 rarity = "rare"
 stat_mods = {"crit_chance": 0.1, "damage_pct": 0.15, "harvesting": -5.0}
 theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["bomber", "defender"])
 icon_path = "res://assets/plants/peashooter/frame_00.png"

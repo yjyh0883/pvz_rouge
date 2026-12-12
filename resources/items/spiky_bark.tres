@@ -11,4 +11,5 @@ price = 25
 rarity = "common"
 stat_mods = {"attack_speed_pct": -0.08, "plant_hp_pct": 0.3}
 theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender"])
 icon_path = "res://assets/plants/wallnut/idle/frame_00.png"

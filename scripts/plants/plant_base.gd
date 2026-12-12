@@ -7,11 +7,14 @@ class_name PlantBase
 var plant_data: PlantData
 var grid_pos: Vector2i = Vector2i.ZERO
 var star_level: int = 1
+var exp_level: int = 0
 var cell_terrain: int = 0
 var current_health: float = 100.0
 var max_effective_health: float = 100.0
 var attack_timer: float = 0.0
 var is_active: bool = true
+var is_imitater_copy: bool = false
+var imitater_bonus_mult: float = 1.0
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite_rect: ColorRect = $SpriteRect
@@ -27,9 +30,10 @@ func _ready() -> void:
 		_setup_visuals()
 
 
-func setup(pp_data: PlantData, star: int = 1, terrain: int = 0) -> void:
+func setup(pp_data: PlantData, star: int = 1, terrain: int = 0, exp: int = 0) -> void:
 	plant_data = pp_data
-	star_level = clampi(star, 1, 4)
+	star_level = clampi(star, 1, PlantGrowthService.MAX_TIER)
+	exp_level = maxi(0, exp)
 	cell_terrain = terrain
 	if is_inside_tree():
 		_setup_visuals()
@@ -46,15 +50,16 @@ func _setup_visuals() -> void:
 	_ensure_sprite_nodes()
 	if anim_sprite:
 		anim_sprite.sprite_frames = VisualAssets.get_plant_frames(plant_data.plant_id)
+		anim_sprite.modulate = Color(0.84, 0.86, 0.95, 1.0) if is_imitater_copy else Color.WHITE
 		if anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 			anim_sprite.play("idle")
 		_play_plant_pop()
 
 	if star_label:
-		star_label.visible = star_level >= 2
-		if star_level >= 2:
-			star_label.text = StatPipeline.get_star_text(star_level)
-			star_label.add_theme_color_override("font_color", StatPipeline.get_star_color(star_level))
+		star_label.visible = star_level >= 2 or is_imitater_copy
+		if star_level >= 2 or is_imitater_copy:
+			star_label.text = ("仿%d阶" % star_level) if is_imitater_copy else StatPipeline.get_star_text(star_level)
+			star_label.add_theme_color_override("font_color", Color(0.82, 0.78, 1.0) if is_imitater_copy else StatPipeline.get_star_color(star_level))
 
 	if health_bar:
 		health_bar.position = Vector2(-28, -50)
@@ -108,9 +113,10 @@ func _hit_flash() -> void:
 	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
 	if target == null:
 		return
+	var base_col := Color(0.84, 0.86, 0.95, 1.0) if is_imitater_copy else Color.WHITE
 	var tween := create_tween()
 	tween.tween_property(target, "modulate", Color(1.8, 1.8, 1.8, 1.0), 0.05)
-	tween.tween_property(target, "modulate", Color.WHITE, 0.14)
+	tween.tween_property(target, "modulate", base_col, 0.14)
 
 
 func _update_health_bar() -> void:
@@ -120,7 +126,7 @@ func _update_health_bar() -> void:
 		health_bar.visible = current_health < max_effective_health
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, _attacker: Node = null) -> void:
 	current_health -= amount
 	_hit_flash()
 	if health_bar:
@@ -141,7 +147,10 @@ func die() -> void:
 func get_effective_stat(stat: String) -> float:
 	if plant_data == null:
 		return 0.0
-	return plant_data.get_effective_stat(stat, star_level, cell_terrain)
+	var val := plant_data.get_effective_stat(stat, star_level, cell_terrain, exp_level)
+	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
+		val *= imitater_bonus_mult
+	return val
 
 
 func _get_grid_manager() -> GridManager:

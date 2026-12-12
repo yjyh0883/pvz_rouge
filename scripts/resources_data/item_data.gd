@@ -16,4 +16,7 @@ class_name ItemData
 ## 主题作用域标签（含 "common" 表示全主题可刷）
 @export var theme_tags: Array[String] = ["common"]
 
+## 羁绊计数标签（参与射手/产阳/防御/寒冰/爆破套装激活）
+@export var synergy_tags: Array[String] = []
+
 @export var icon_path: String = "res://assets/ui/icon_upgrade.png"

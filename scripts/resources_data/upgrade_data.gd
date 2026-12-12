@@ -51,8 +51,15 @@ class_name UpgradeData
 ## unlocked_plants: 当前已解锁的植物 ID 列表
 static func generate_random_upgrades(count: int, unlocked_plants: Array) -> Array:
 	var all_upgrades := get_all_possible_upgrades(unlocked_plants)
+	var loop := Engine.get_main_loop() as SceneTree
+	var rd := loop.root.get_node_or_null("RunData") if loop else null
+	var cur_wave := int(rd.get("current_wave")) if rd else 1
 	var selected: Array = []
-	var available := all_upgrades.duplicate()
+	var available: Array = []
+	for up in all_upgrades:
+		if cur_wave < 5 and (up.stat == "all" or absf(up.value) >= 0.25):
+			continue
+		available.append(up)
 	available.shuffle()
 
 	for i in range(min(count, available.size())):

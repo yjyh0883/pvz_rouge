@@ -2,12 +2,13 @@ extends Node
 class_name ZombieSpawner
 
 ## 僵尸生成器 (ZombieSpawner)
-## 按威胁预算（threat_cost × theme.difficulty_scale × wave_mod）动态出怪
+## 参照经典 PvZ 难度曲线：开局探测 -> 中段压力/旗帜小潮 -> 终段旗帜总攻
+## 出怪队列清空后逐帧巡检存活数，漏怪或异常移除也能正常结束波次
 
 var current_wave: int = 1
 var spawn_queue: Array[Dictionary] = []
 var spawn_timer: float = 0.0
-var spawn_interval: float = 2.6
+var spawn_interval: float = 2.0
 var is_spawning: bool = false
 var wave_delay_timer: float = 0.0
 var is_waiting_for_wave: bool = false
@@ -21,12 +22,17 @@ var clear_emitted: bool = false
 
 var level_manager: LevelManager
 var zombie_scenes: Dictionary = {}
+var total_spawn_count: int = 0
+var spawned_count: int = 0
+var defeated_count: int = 0
+var flag_ratios: Array[float] = []
+var flag_version: int = 0
 
 
 func _ready() -> void:
 	_build_zombie_scene_cache()
-	EventBus.zombie_died.connect(_on_zombie_died)
-	EventBus.zombie_reached_house.connect(_on_zombie_reached_house)
+	EventBus.zombie_died.connect(_on_zombie_removed)
+	EventBus.zombie_reached_house.connect(_on_zombie_removed)
 
 
 func _build_zombie_scene_cache() -> void:
@@ -38,52 +44,139 @@ func _build_zombie_scene_cache() -> void:
 
 
 func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> void:
-	current_wave = wave
-	spawn_queue.clear()
-	var diff := theme.difficulty_scale if theme else 1.0
-	var count_mult := float(wave_mod.get("count_mult", 1.0))
-	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * (1.0 + float(wave - 1) * 0.03)
-	hp_mult = diff * (1.0 + float(wave - 1) * 0.14)
-
-	var base_budget := 40.0 + float(wave - 1) * 32.0
-	if wave == 5:
-		base_budget *= 1.35
-	elif wave >= RunData.max_waves:
-		base_budget *= 1.65
-	var budget := int(round(base_budget * diff * count_mult))
-
-	var tags: Array[String] = theme.zombie_pool_tags if theme else ["common"]
-	var max_threat := 14 if wave <= 1 else (18 if wave == 2 else (28 if wave <= 4 else 999))
-	var pool := DataRegistry.query_zombies_by_tags(tags, max_threat)
+	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
+	var budget := int(round((105.0 + float(wave - 1) * 75.0) * (theme.difficulty_scale if theme else 1.0) * float(wave_mod.get("count_mult", 1.0)) * float(d_cfg["budget_mult"])))
+	var max_threat := 22 if wave <= 1 else (26 if wave == 2 else 999)
+	var fallback_tags: Array[String] = ["common"]
+	var pool := DataRegistry.query_zombies_by_tags(theme.zombie_pool_tags if theme else fallback_tags, max_threat)
 	if pool.is_empty():
-		pool = DataRegistry.query_zombies_by_tags(["common"], max_threat)
-
+		pool = DataRegistry.query_zombies_by_tags(fallback_tags, max_threat)
+	var entries: Array[Dictionary] = []
 	while budget > 0 and pool.size() > 0:
 		var zd: ZombieData = pool[randi() % pool.size()]
-		spawn_queue.append({"id": zd.zombie_id, "golden": false})
-		budget -= maxi(8, zd.threat_cost)
-
-	if wave == 5:
-		var theme_id := theme.theme_id if theme else "day_frontyard"
-		var elite_id := "frost_bucket" if theme_id == "frostbite_cave" else ("newspaper" if theme_id == "mist_night" else "bucket")
-		spawn_queue.append({"id": elite_id, "golden": false})
-
-	if str(wave_mod.get("id", "")) == "treasure":
-		spawn_queue.append({"id": "flag", "golden": true})
-		spawn_queue.append({"id": "basic", "golden": true})
-
+		if wave == 1 and not (zd.zombie_id in ["basic", "cone"]):
+			entries.append({"id": "basic", "golden": false}); budget -= 10
+		else:
+			entries.append({"id": zd.zombie_id, "golden": false}); budget -= maxi(8, zd.threat_cost)
+	entries.append({"id": "flag", "golden": false, "wave_lead": true})
 	if wave >= RunData.max_waves and theme:
-		spawn_queue.append({"id": theme.boss_zombie_id, "golden": true, "boss": true})
+		entries.append({"id": theme.boss_zombie_id, "golden": true, "boss": true})
+	start_node_wave(wave, theme, wave_mod, entries)
 
-	spawn_queue.shuffle()
-	# 首波给足布阵时间（每波都是新场景、空草坪，2.5 秒根本来不及种）
-	spawn_interval = 3.0 if wave <= 1 else maxf(0.85, 2.5 - float(wave) * 0.14)
-	wave_delay_timer = 8.0 if wave <= 1 else 5.0
+
+func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_entries: Array) -> void:
+	current_wave = wave
+	clear_emitted = false
+	wave_active = true
+	spawn_queue.clear()
+	var diff := theme.difficulty_scale if theme else 1.0
+	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
+	var is_elite := str(wave_mod.get("id", "")) == "elite"
+	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * (0.95 + float(wave - 1) * 0.025) * float(d_cfg["speed_mult"])
+	hp_mult = diff * (0.86 + float(wave - 1) * 0.085) * float(d_cfg["hp_mult"]) * (1.10 if is_elite else 1.0)
+	spawn_interval = maxf(1.55, (4.30 - float(wave - 1) * 0.30) * float(d_cfg["interval_mult"]))
+
+	var light: Array[Dictionary] = []
+	var heavy: Array[Dictionary] = []
+	var boss_list: Array[Dictionary] = []
+	var flag_lead: Dictionary = {}
+	for item in preset_entries:
+		var d: Dictionary = (item as Dictionary).duplicate()
+		if bool(d.get("boss", false)):
+			boss_list.append(d)
+		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty():
+			flag_lead = d
+		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper"]:
+			heavy.append(d)
+		else:
+			light.append(d)
+	light.shuffle()
+	heavy.shuffle()
+	var is_boss_wave := str(wave_mod.get("id", "")) == "boss" or not boss_list.is_empty()
+	if is_boss_wave:
+		spawn_interval = maxf(spawn_interval, 3.1 * float(d_cfg["interval_mult"]))
+
+	# 组装原版三段式波次节奏：pop_back() 出队（倒序压入）
+	var opener_target := 4 if (wave <= 3 or is_boss_wave) else 3
+	var openers: Array[Dictionary] = []
+	for idx in range(light.size() - 1, -1, -1):
+		if openers.size() >= opener_target:
+			break
+		if str(light[idx].get("id", "")) == "basic":
+			openers.append(light[idx])
+			light.remove_at(idx)
+	while openers.size() < opener_target and light.size() > 0:
+		openers.append(light.pop_back())
+	var opener_delay := maxf(4.2, (6.8 - float(wave - 1) * 0.45) * float(d_cfg["interval_mult"]))
+	if is_boss_wave:
+		opener_delay = maxf(opener_delay, 4.6 * float(d_cfg["interval_mult"]))
+	for op in openers:
+		op["delay"] = opener_delay
+
+	var surge_count := maxi(3, int(round(float(light.size() + heavy.size()) * 0.26)))
+	var surge_batch: Array[Dictionary] = []
+	while surge_batch.size() < surge_count and (heavy.size() > 0 or light.size() > 0):
+		var take_heavy := heavy.size() > 0 and (surge_batch.size() % 2 == 0 or light.is_empty())
+		var picked: Dictionary = heavy.pop_back() if take_heavy else light.pop_back()
+		picked["delay"] = maxf(1.55, spawn_interval * 0.50) if is_boss_wave else maxf(0.95, spawn_interval * 0.48)
+		surge_batch.append(picked)
+	for b in boss_list:
+		b["delay"] = 1.8 if is_boss_wave else 1.1
+		surge_batch.append(b)
+	if flag_lead.is_empty():
+		flag_lead = {"id": "flag", "golden": false}
+	flag_lead["delay"] = 6.0 if is_boss_wave else 3.0
+	flag_lead["banner"] = "🚩 最后一波僵尸总攻！"
+
+	var main_pool: Array[Dictionary] = []
+	main_pool.append_array(light)
+	main_pool.append_array(heavy)
+	main_pool.shuffle()
+	var mid_idx := main_pool.size() / 2
+	for i in range(main_pool.size()):
+		if wave >= 3 and i >= mid_idx and i < mid_idx + 3:
+			main_pool[i]["delay"] = maxf(0.78, spawn_interval * 0.52)
+			if i == mid_idx:
+				main_pool[i]["banner"] = "🚩 一大波僵尸正在接近！"
+				main_pool[i]["delay"] = 4.5 if is_boss_wave else 2.2
+		else:
+			main_pool[i]["delay"] = spawn_interval
+
+	# 倒序压入 spawn_queue（先 surge -> flag -> main -> openers）
+	for i in range(surge_batch.size() - 1, -1, -1):
+		spawn_queue.append(surge_batch[i])
+	spawn_queue.append(flag_lead)
+	for i in range(main_pool.size() - 1, -1, -1):
+		spawn_queue.append(main_pool[i])
+	for i in range(openers.size() - 1, -1, -1):
+		spawn_queue.append(openers[i])
+
+	if spawn_queue.is_empty():
+		spawn_queue.append({"id": "basic", "golden": false, "delay": 1.5})
+
+	total_spawn_count = maxi(1, spawn_queue.size())
+	spawned_count = 0
+	defeated_count = 0
+	flag_ratios.clear()
+	for idx in range(spawn_queue.size() - 1, -1, -1):
+		var q_entry: Dictionary = spawn_queue[idx]
+		if q_entry.has("banner"):
+			var ratio := clampf(float(spawn_queue.size() - 1 - idx) / float(total_spawn_count), 0.14, 0.96) * 0.94
+			flag_ratios.append(ratio)
+	if flag_ratios.is_empty():
+		flag_ratios.append(0.94)
+	flag_version += 1
+
+	# 首波固定留出 8 秒布阵时间，避免难度倍率压缩准备时间
+	if wave == 1:
+		wave_delay_timer = 8.0
+	elif is_boss_wave:
+		wave_delay_timer = clampf(6.0 * float(d_cfg["interval_mult"]), 4.0, 8.5)
+	else:
+		wave_delay_timer = clampf((6.5 if wave <= 2 else (5.0 if wave <= 4 else 3.8)) * float(d_cfg["interval_mult"]), 3.0, 9.0)
 	spawn_timer = 0.0
 	is_waiting_for_wave = true
 	is_spawning = true
-	wave_active = true
-	clear_emitted = false
 
 
 func spawn_wave(wave_index: int) -> void:
@@ -104,8 +197,13 @@ func _process(delta: float) -> void:
 		spawn_timer -= delta
 		if spawn_timer <= 0.0:
 			if spawn_queue.size() > 0:
-				_spawn_from_entry(spawn_queue.pop_back())
-				spawn_timer = spawn_interval
+				var entry: Dictionary = spawn_queue.pop_back()
+				if entry.has("banner"):
+					var gm := get_parent()
+					if gm and gm.get("hud") != null and gm.get("hud").has_method("show_toast"):
+						gm.get("hud").show_toast(str(entry["banner"]), Color(1.0, 0.36, 0.32))
+				_spawn_from_entry(entry)
+				spawn_timer = float(entry.get("delay", spawn_interval))
 			if spawn_queue.is_empty():
 				is_spawning = false
 		return
@@ -131,19 +229,14 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 		zombie.setup(z_data)
 
 	zombie.row = randi() % GridManager.ROWS
-	zombie.position = Vector2(
-		1320.0,
-		GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5
-	)
+	zombie.position = Vector2(1320.0, GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
 	get_parent().add_child(zombie)
+	spawned_count = mini(spawned_count + 1, maxi(1, total_spawn_count))
 	EventBus.zombie_spawned.emit(zombie)
 
 
-func _on_zombie_died(_zombie: Node) -> void:
-	_check_wave_cleared()
-
-
-func _on_zombie_reached_house(_zombie: Node) -> void:
+func _on_zombie_removed(_zombie: Node) -> void:
+	defeated_count = mini(defeated_count + 1, maxi(1, total_spawn_count))
 	_check_wave_cleared()
 
 
@@ -167,3 +260,14 @@ func _count_alive_zombies() -> int:
 			if child is ZombieBase and child.is_active:
 				count += 1
 	return count
+
+
+func get_wave_progress() -> float:
+	if clear_emitted:
+		return 1.0
+	var denom := float(maxi(1, total_spawn_count))
+	return clampf((float(spawned_count) / denom) * 0.94 + (float(defeated_count) / denom) * 0.06, 0.0, 1.0)
+
+
+func get_flag_ratios() -> Array[float]:
+	return flag_ratios

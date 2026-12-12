@@ -6,7 +6,7 @@
 script = ExtResource("1_theme")
 theme_id = "mist_night"
 display_name = "迷雾夜园"
-rule_summary = "不掉落天空阳光且右侧有墓碑，但脑币收益 +25%！"
+rule_summary = "不掉落天空阳光且右侧有墓碑，但脑细胞经验 +25%！"
 background_path = "res://assets/backgrounds/lawn_night.jpg"
 ambient_tint = Color(0.92, 0.94, 1, 1)
 battle_map_id = "night_graveyard"
@@ -16,3 +16,6 @@ boss_zombie_id = "newspaper"
 sky_sun_interval = 0.0
 brain_bonus_mult = 1.25
 difficulty_scale = 1.1
+is_dlc = true
+dlc_pack_id = "dlc_world_mist_night"
+unlock_condition_text = "PvZ2 世界扩展包 · 敬请期待"

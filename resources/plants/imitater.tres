@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_imitater"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "imitater"
+plant_name = "模仿者"
+description = "复制卡组内指定植物并提供独立冷却位！在整备站可点击切换模仿目标，高阶可降费减冷却或额外提升复制阶数。"
+max_health = 100.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 50
+cooldown_time = 7.5
+plant_type = "mimic"
+projectile_scene = ""
+color = Color(0.75, 0.72, 0.88, 1)
+tags = Array[String]([])
+theme_tags = Array[String](["common"])
+shop_price = 44
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+bomber_mode = "area"
+grow_time = 0.0
+grown_sun_production = 0

@@ -117,6 +117,6 @@ class_name PlantData
 @export var grown_sun_production: int = 0
 
 
-## 获取经过 6 维属性与星级强化后的实际属性值
-func get_effective_stat(stat: String, star: int = 1, terrain: int = 0) -> float:
-	return StatPipeline.get_plant_stat(self, stat, star, terrain)
+## 获取经过 6 维属性与阶数/经验强化后的实际属性值
+func get_effective_stat(stat: String, star: int = 1, terrain: int = 0, exp: int = 0) -> float:
+	return StatPipeline.get_plant_stat(self, stat, star, terrain, exp)

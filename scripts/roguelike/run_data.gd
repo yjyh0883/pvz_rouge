@@ -1,30 +1,37 @@
 extends Node
 
 ## 肉鸽局内数据 (RunData) - 自动加载单例
-## 管理土豆兄弟式 10 波制局内状态：流派、主题、6维属性、6格二合一卡槽、脑币与经验
+## 管理土豆兄弟式 10 波制局内状态：流派、主题、6维属性、6格二合一卡槽与大脑经验进化
 
 const MAX_DECK_SIZE := 6
+const MAX_RUN_LIVES := 5
 const DEFAULT_PLANTS := ["peashooter", "sunflower", "wallnut", "snow_pea"]
 
 var selected_theme_id: String = "day_frontyard"
 var selected_hero_id: String = "gardener"
+var difficulty_id: String = "normal"
+var saved_shop_offers: Array[Dictionary] = []
 var current_wave: int = 1
 var max_waves: int = 10
+var run_lives: int = MAX_RUN_LIVES; var wave_start_lives: int = MAX_RUN_LIVES; var carryover_sun: int = 0
+var damaged_mower_rows: Array[int] = []; var wave_mowers_used: int = 0
 
-var brains: int = 0
-var xp: int = 0
+var brain_cells: int = 0
 var player_level: int = 1
 var pending_level_ups: int = 0
 var xp_mult: float = 1.0
 var starting_sun_bonus: int = 0
 
-## 6 格卡槽: [{"plant_id": "peashooter", "star": 1}]
+## 6 格唯一卡槽: [{"plant_id": "peashooter", "star": 1, "exp": 0, "mimic_id": ""}]
 var deck: Array[Dictionary] = []
 var owned_items: Array[String] = []
 var stats: Dictionary = {}
 var flat_plant_bonuses: Dictionary = {}
 var next_wave_mod: Dictionary = {}
-var free_rerolls: int = 0
+var next_env_hazard: Dictionary = {}
+var last_wave_settlement: Dictionary = {}
+var shop_picks_remaining: int = 2
+var free_rerolls: int = 1
 var shop_reroll_count: int = 0
 
 ## 兼容旧路线/统计字段
@@ -42,7 +49,7 @@ var environment_modifiers: Array = []
 var total_zombies_killed: int = 0
 var total_sun_collected: int = 0
 var total_plants_placed: int = 0
-var total_brains_collected: int = 0
+var total_brain_cells: int = 0
 var run_depth: int = 0
 var last_run_victory: bool = false
 
@@ -60,16 +67,19 @@ func _ready() -> void:
 
 
 func reset_run() -> void:
-	start_brotato_run("gardener", "day_frontyard")
+	start_brotato_run("gardener", "day_frontyard", "normal")
 
 
-func start_brotato_run(hero_id: String, theme_id: String) -> void:
+func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "normal") -> void:
 	selected_hero_id = hero_id
 	selected_theme_id = theme_id
+	difficulty_id = diff_id
+	saved_shop_offers.clear()
 	current_wave = 1
-	max_waves = 10
-	brains = 0
-	xp = 0
+	max_waves = MapGenerator.TOTAL_STEPS
+	run_lives = MAX_RUN_LIVES; wave_start_lives = MAX_RUN_LIVES; carryover_sun = 0
+	damaged_mower_rows.clear(); wave_mowers_used = 0
+	brain_cells = 0
 	player_level = 1
 	pending_level_ups = 0
 	xp_mult = 1.0
@@ -77,17 +87,12 @@ func start_brotato_run(hero_id: String, theme_id: String) -> void:
 	deck.clear()
 	owned_items.clear()
 	flat_plant_bonuses.clear()
-	free_rerolls = 0
+	last_wave_settlement = {}
+	shop_picks_remaining = 2
+	free_rerolls = 1
 	shop_reroll_count = 0
 
-	stats = {
-		"damage_pct": 0.0,
-		"attack_speed_pct": 0.0,
-		"crit_chance": 0.0,
-		"plant_hp_pct": 0.0,
-		"sun_efficiency": 0.0,
-		"harvesting": 0.0,
-	}
+	stats = {"damage_pct": 0.0, "attack_speed_pct": 0.0, "crit_chance": 0.0, "plant_hp_pct": 0.0, "sun_efficiency": 0.0, "harvesting": 0.0}
 
 	var hero := DataRegistry.get_hero(hero_id)
 	if hero:
@@ -102,6 +107,7 @@ func start_brotato_run(hero_id: String, theme_id: String) -> void:
 
 	_sync_unlocked_plants()
 	next_wave_mod = ShopService.roll_wave_mod(1, theme_id)
+	next_env_hazard = EnvironmentService.roll_hazard(1, theme_id)
 
 	current_map = {}
 	current_node_index = 0
@@ -114,94 +120,86 @@ func start_brotato_run(hero_id: String, theme_id: String) -> void:
 	total_zombies_killed = 0
 	total_sun_collected = 0
 	total_plants_placed = 0
-	total_brains_collected = 0
+	total_brain_cells = 0
 	last_run_victory = false
 
 
 func get_xp_for_next_level() -> int:
-	return maxi(15, int(round((22.0 + float(player_level - 1) * 18.0) * xp_mult)))
+	return BrainExpService.get_exp_to_next_level(player_level, xp_mult)
+
+
+func add_brain_cells(amount: int) -> Dictionary:
+	var old_lv := player_level
+	var old_cells := brain_cells
+	if amount > 0:
+		brain_cells += amount
+		total_brain_cells += amount
+		while brain_cells >= get_xp_for_next_level():
+			brain_cells -= get_xp_for_next_level()
+			player_level += 1
+			pending_level_ups += 1
+		EventBus.brain_changed.emit(brain_cells, amount)
+	return {"old_level": old_lv, "new_level": player_level, "gained_levels": player_level - old_lv, "old_cells": old_cells, "new_cells": brain_cells, "added": amount}
 
 
 func add_brains(amount: int) -> void:
-	if amount <= 0:
-		return
-	brains += amount
-	total_brains_collected += amount
-	xp += amount
-	while xp >= get_xp_for_next_level():
-		xp -= get_xp_for_next_level()
-		player_level += 1
-		pending_level_ups += 1
-	EventBus.brain_changed.emit(brains, amount)
-
-
-func spend_brains(amount: int) -> bool:
-	if brains < amount:
-		return false
-	brains -= amount
-	EventBus.brain_changed.emit(brains, -amount)
-	return true
+	add_brain_cells(amount)
 
 
 func apply_stat_deltas(mods: Dictionary) -> void:
 	for k in mods:
-		stats[k] = float(stats.get(k, 0.0)) + float(mods[k])
+		if str(k) == "all":
+			var v := float(mods[k])
+			for ak in ["damage_pct", "attack_speed_pct", "plant_hp_pct", "sun_efficiency"]:
+				stats[ak] = float(stats.get(ak, 0.0)) + v
+		else:
+			stats[k] = float(stats.get(k, 0.0)) + float(mods[k])
 
 
-func can_merge_plant(plant_id: String, star: int) -> int:
-	if star >= 4:
-		return -1
-	for i in range(deck.size()):
-		var slot: Dictionary = deck[i]
-		if str(slot.get("plant_id", "")) == plant_id and int(slot.get("star", 1)) == star:
-			return i
-	return -1
+func find_plant_slot(plant_id: String) -> int: return PlantGrowthService.find_plant_slot(deck, plant_id)
+func can_merge_plant(plant_id: String, _star: int = 1) -> int: return can_upgrade_plant(plant_id)
+func resolve_deck_slot(slot_idx: int) -> Dictionary: return PlantGrowthService.resolve_slot_effective(deck, slot_idx)
+func cycle_imitater_target(slot_idx: int) -> String: return PlantGrowthService.cycle_imitater_target(deck, slot_idx)
 
+func can_upgrade_plant(plant_id: String) -> int:
+	var idx := find_plant_slot(plant_id)
+	return idx if (idx >= 0 and int(deck[idx].get("star", 1)) < PlantGrowthService.MAX_TIER) else -1
 
-func add_plant_card(plant_id: String, star: int = 1, allow_merge: bool = true) -> String:
-	if allow_merge:
-		var merge_idx := can_merge_plant(plant_id, star)
-		if merge_idx >= 0:
-			deck.remove_at(merge_idx)
-			add_plant_card(plant_id, mini(4, star + 1), true)
-			_sync_unlocked_plants()
-			return "merged"
-	if deck.size() >= MAX_DECK_SIZE:
-		return "full"
-	deck.append({"plant_id": plant_id, "star": clampi(star, 1, 4)})
+func add_plant_card(plant_id: String, star: int = 1, _allow_merge: bool = true) -> String:
+	var res := PlantGrowthService.apply_card_to_deck(deck, plant_id, star, MAX_DECK_SIZE)
+	var cells := int(res.get("brain_cells", 0))
+	if cells > 0: add_brain_cells(cells)
 	_sync_unlocked_plants()
-	return "added"
+	return str(res.get("status", "full"))
 
+func replace_plant_slot(replace_idx: int, plant_id: String, star: int = 1) -> Dictionary:
+	var res := PlantGrowthService.replace_slot_in_deck(deck, replace_idx, plant_id, star)
+	if not bool(res.get("ok", false)): return res
+	var refund := int(res.get("refund", 0))
+	_sync_unlocked_plants()
+	if refund > 0: res["exp_result"] = add_brain_cells(refund)
+	return res
 
-func recycle_deck_slot(idx: int) -> int:
-	if deck.size() <= 1 or idx < 0 or idx >= deck.size():
-		return 0
+func decompose_deck_slot(idx: int) -> Dictionary:
+	if deck.size() <= 1 or idx < 0 or idx >= deck.size(): return {}
 	var slot: Dictionary = deck[idx]
-	var refund := maxi(8, int(round(float(ShopService.get_card_price(str(slot["plant_id"]), int(slot["star"]))) * 0.5)))
+	var gain := PlantGrowthService.get_decompose_exp(int(slot.get("star", 1)), int(slot.get("exp", 0)))
 	deck.remove_at(idx)
+	PlantGrowthService.sanitize_imitater_targets(deck)
 	_sync_unlocked_plants()
-	brains += refund
-	EventBus.brain_changed.emit(brains, refund)
-	return refund
-
+	return add_brain_cells(gain)
 
 func _sync_unlocked_plants() -> void:
 	unlocked_plants.clear()
 	for slot in deck:
 		var pid := str(slot.get("plant_id", ""))
-		if pid != "" and pid not in unlocked_plants:
-			unlocked_plants.append(pid)
-
+		if pid != "" and pid not in unlocked_plants: unlocked_plants.append(pid)
 
 func get_flat_plant_bonus(plant_id: String, stat: String) -> float:
-	if flat_plant_bonuses.has(plant_id):
-		return float(flat_plant_bonuses[plant_id].get(stat, 0.0))
-	return 0.0
+	return float(flat_plant_bonuses[plant_id].get(stat, 0.0)) if flat_plant_bonuses.has(plant_id) else 0.0
 
 
-# =============================================================================
-# 兼容旧接口（供旧测试场景与难度调用保持无报错）
-# =============================================================================
+## 兼容旧接口（供旧测试场景与难度调用）
 
 func apply_difficulty(depth: int) -> void:
 	var idx := clampi(depth, 0, DIFFICULTY_TABLE.size() - 1)
@@ -213,16 +211,10 @@ func apply_difficulty(depth: int) -> void:
 
 func get_difficulty_config() -> Dictionary:
 	return DIFFICULTY_TABLE[clampi(run_depth, 0, DIFFICULTY_TABLE.size() - 1)]
-
-
 func has_environment(modifier: String) -> bool:
 	return modifier in environment_modifiers
-
-
 func get_upgrade_value(_plant_id: String, _stat: String) -> float:
 	return 1.0
-
-
 func add_upgrade(plant_id: String, stat: String, value: float) -> void:
 	if stat == "sun_cost":
 		if not flat_plant_bonuses.has(plant_id):
@@ -232,23 +224,17 @@ func add_upgrade(plant_id: String, stat: String, value: float) -> void:
 		apply_stat_deltas({"damage_pct": value, "attack_speed_pct": value * 0.6, "plant_hp_pct": value})
 	elif stat in StatPipeline.STAT_KEYS:
 		apply_stat_deltas({stat: value})
-
-
 func add_permanent_upgrade(_plant_id: String, _stat: String, _value: float) -> void:
 	pass
-
-
 func unlock_plant(plant_id: String) -> void:
 	add_plant_card(plant_id, 1, true)
-
-
 func add_item(item_id: String) -> void:
 	owned_items.append(item_id)
 
 
 func ensure_map_initialized() -> Array:
 	if current_map.is_empty():
-		var layers := MapNode.generate_map(5, 0)
+		var layers := MapGenerator.generate_run_map(selected_theme_id, 0, difficulty_id)
 		if layers.size() > 0 and layers[0].size() > 0:
 			var start_node: MapNode = layers[0][0]
 			start_node.is_visited = true
@@ -259,8 +245,8 @@ func ensure_map_initialized() -> Array:
 
 func get_current_map_node() -> MapNode:
 	return current_map.get("current_node", null) as MapNode
-
-
+func get_pending_map_node() -> MapNode:
+	return current_map.get("pending_node", null) as MapNode
 func get_current_layer() -> int:
 	return int(current_map.get("current_layer", 0))
 
@@ -268,6 +254,11 @@ func get_current_layer() -> int:
 func select_pending_node(node: MapNode) -> void:
 	ensure_map_initialized()
 	current_map["pending_node"] = node
+	current_wave = maxi(1, node.col)
+	if not node.wave_mod.is_empty():
+		next_wave_mod = node.wave_mod.duplicate(true)
+	if not node.env_hazard.is_empty():
+		next_env_hazard = node.env_hazard.duplicate(true)
 	visited_nodes.append(node)
 
 
@@ -288,3 +279,15 @@ func complete_pending_node() -> bool:
 func is_boss_completed() -> bool:
 	var cur := get_current_map_node()
 	return cur != null and cur.node_type == MapNode.NodeType.BOSS
+func consume_carryover_sun() -> int:
+	var v := carryover_sun; carryover_sun = 0; return v
+func record_battle_outcome(rem_lives: int, rem_sun: int) -> void:
+	run_lives = clampi(rem_lives, 0, MAX_RUN_LIVES)
+	carryover_sun = mini(50, int(floor(float(maxi(0, rem_sun)) * 0.15)))
+func heal_run_lives(amount: int) -> int:
+	var before := run_lives; run_lives = clampi(run_lives + amount, 0, MAX_RUN_LIVES); return run_lives - before
+func mark_mower_damaged(row: int) -> void:
+	wave_mowers_used += 1
+	if row >= 0 and row < GridManager.ROWS and not (row in damaged_mower_rows): damaged_mower_rows.append(row)
+func repair_all_mowers() -> int:
+	var n := damaged_mower_rows.size(); damaged_mower_rows.clear(); return n

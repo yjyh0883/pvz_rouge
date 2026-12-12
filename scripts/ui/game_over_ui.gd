@@ -48,11 +48,11 @@ func _display_results() -> void:
 
 	var th := DataRegistry.get_theme(RunData.selected_theme_id)
 	var hr := DataRegistry.get_hero(RunData.selected_hero_id)
-	stats_label.text = "世界主题: %s  |  流派: %s\n推进波次: 第 %d / %d 波  |  等级: Lv.%d\n击杀僵尸: %d  |  收集脑币: %d\n放置植物: %d  |  收集阳光: %d" % [
-		th.display_name if th else "阳光前院",
-		hr.hero_name if hr else "经典园丁",
+	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
+	stats_label.text = "难度: %s  |  世界: %s  |  流派: %s\n推进层数: 第 %d / %d 层  |  大脑等级: Lv.%d\n击杀僵尸: %d  |  脑细胞经验: %d\n放置植物: %d  |  收集阳光: %d" % [
+		d_name, th.display_name if th else "经典草坪", hr.hero_name if hr else "经典园丁",
 		RunData.current_wave, RunData.max_waves, RunData.player_level,
-		RunData.total_zombies_killed, RunData.total_brains_collected,
+		RunData.total_zombies_killed, RunData.total_brain_cells,
 		RunData.total_plants_placed, RunData.total_sun_collected
 	]
 

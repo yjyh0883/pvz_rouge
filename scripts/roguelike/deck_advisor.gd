@@ -1,0 +1,96 @@
+extends RefCounted
+class_name DeckAdvisor
+
+## 动态卡组环境短板校验与僵尸属性悬浮情报格式化器
+## 注意：不直接引用 Autoload 全局符号，以兼容 --script 数据校验
+
+
+static func _get_data_registry() -> Node:
+	var loop := Engine.get_main_loop() as SceneTree
+	return loop.root.get_node_or_null("DataRegistry") if loop else null
+
+
+static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
+	if node == null or not node.is_combat_node():
+		return {"has_warning": false, "warnings": [], "summary": node.tactical_tip if node else ""}
+
+	var dr := _get_data_registry()
+	var owned_ids: Dictionary = {}
+	var owned_tags: Dictionary = {}
+	var max_star := 1
+	var has_any_producer := false
+	for i in range(deck.size()):
+		var eff := PlantGrowthService.resolve_slot_effective(deck, i)
+		var pid := str(eff.get("plant_id", ""))
+		var star := int(eff.get("star", 1))
+		owned_ids[pid] = maxi(int(owned_ids.get(pid, 0)), star)
+		max_star = maxi(max_star, star)
+		var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr else null
+		if pd != null:
+			for t in pd.tags:
+				owned_tags[t] = true
+				if t == "producer":
+					has_any_producer = true
+
+	var warnings: Array[String] = []
+	var hid := str(node.env_hazard.get("id", "clear"))
+	if hid in ["fog", "light_fog", "fog_lightning"]:
+		if not (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("ice_shroom")):
+			warnings.append("⚠ 卡组缺驱雾植物（建议补樱桃/辣椒/寒冰菇）")
+
+	if node.time_of_day == "night":
+		if not has_any_producer and not owned_ids.has("puff_shroom"):
+			warnings.append("⚠ 黑夜极缺阳光且当前卡组无产阳植物，极易断阳！")
+		elif not (owned_ids.has("sun_shroom") or owned_ids.has("puff_shroom")):
+			warnings.append("⚠ 黑夜天降阳光缓慢，推荐提前补齐阳光菇/小喷菇")
+
+	if node.terrain_preset == "ice_lanes":
+		if not (owned_ids.has("jalapeno") or owned_tags.has("frost") or owned_ids.has("spikeweed")):
+			warnings.append("⚠ 2/4行冰面僵速+35%，卡组缺融冰(辣椒)或减速控场")
+
+	var has_heavy := (node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS)
+	for z in node.zombie_preview:
+		if str(z.get("id", "")) in ["bucket", "frost_bucket", "newspaper"]:
+			has_heavy = true
+			break
+	if has_heavy:
+		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("spikeweed") or max_star >= 2)
+		if not has_dps:
+			warnings.append("⚠ 含重甲/狂暴僵尸，当前缺高星输出或爆破清场")
+
+	if node.terrain_preset == "graves" and not (owned_ids.has("threepeater") or owned_ids.has("spikeweed") or owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno")):
+		warnings.append("⚠ 右侧墓碑占据格位，注意前排集中与穿透火力")
+
+	if warnings.is_empty():
+		return {"has_warning": false, "warnings": [], "summary": "✓ 卡组克制良好：已具备应对本关环境与核心威胁的手段，可稳健推进！"}
+	var shown: Array[String] = []
+	for i in range(mini(2, warnings.size())):
+		shown.append(warnings[i])
+	return {"has_warning": true, "warnings": warnings, "summary": "\n".join(shown)}
+
+
+static func format_zombie_hover_detail(z_entry: Dictionary, wave_num: int) -> String:
+	var zid := str(z_entry.get("id", "basic"))
+	var zname := str(z_entry.get("name", zid))
+	var is_boss := bool(z_entry.get("is_boss", false))
+	var dr := _get_data_registry()
+	var zd: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
+	var hp_mult := (1.0 + float(maxi(0, wave_num - 1)) * 0.18) * (2.6 if is_boss else 1.0)
+	var hp := int(round((zd.max_health if zd else 100.0) * hp_mult))
+	var armor := int(round((zd.armor_health if zd else 0.0) * hp_mult)) if (zd and zd.is_armored) else 0
+	var spd := int(round(zd.speed if zd else 36.0))
+	var armor_str := " 护甲:%d" % armor if armor > 0 else ""
+	var weak := _get_weakness_hint(zid)
+	return "【%s】血:%d%s 移速:%d | %s" % [zname, hp, armor_str, spd, weak]
+
+
+static func _get_weakness_hint(zid: String) -> String:
+	match zid:
+		"bucket": return "超厚铁桶 · 弱点：爆破/地刺/高星连发"
+		"frost_bucket": return "寒霜光环降攻速 · 弱点：辣椒/远距集火"
+		"newspaper": return "破报后狂暴 · 弱点：寒冰减速+爆发集火"
+		"night_sprinter": return "黑夜高速突进 · 弱点：坚果阻挡/地刺"
+		"frost_cone": return "附带减速寒气 · 弱点：远程点杀"
+		"cone": return "路障护甲 · 弱点：双发/寒冰稳定压制"
+		"flag": return "疾行先锋 · 注意提前铺好前排输出"
+		_: return "基础僵尸 · 稳步清理即可"

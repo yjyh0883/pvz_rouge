@@ -1,10 +1,10 @@
 extends Resource
 class_name MapNode
 
-## 肉鸽路线节点
-## 定义路线图上的一个节点
+## 肉鸽分支路线节点
+## 存储《杀戮尖塔》式分支地图的拓扑连接与战前真实情报预览（僵尸、昼夜、地形、气候、事件/奖励）
 
-enum NodeType { BATTLE, ELITE, SHOP, REST, BOSS, START }
+enum NodeType { BATTLE, ELITE, SHOP, REST, BOSS, START, EVENT, TREASURE }
 
 var node_type: NodeType = NodeType.BATTLE
 var node_id: String = ""
@@ -17,21 +17,38 @@ var connected_nodes: Array = []    # 连接的下级节点
 var position: Vector2 = Vector2.ZERO
 var row: int = 0
 var col: int = 0
-
-# 节点奖励（商店显示商品，休息显示恢复量等）
 var rewards: Array = []
+
+## 战前预览与关卡蓝图（由 MapGenerator 预生成并同步至战斗）
+var wave_num: int = 1
+var time_of_day: String = "day"       # day / dusk / night
+var terrain_preset: String = "standard" # standard / power_tiles / graves / ice_lanes
+var env_hazard: Dictionary = {}
+var wave_mod: Dictionary = {}
+var spawn_entries: Array[Dictionary] = []
+var zombie_preview: Array[Dictionary] = []
+var sub_waves: int = 2
+var wave_summary: String = ""
+var reward_preview: String = ""
+var tactical_tip: String = ""
+var event_id: String = ""
+var risk_level: int = 1
 
 
 func get_type_name() -> String:
 	match node_type:
 		NodeType.BATTLE:
-			return "普通战斗"
+			return "普通战"
 		NodeType.ELITE:
-			return "精英战斗"
+			return "精英战"
+		NodeType.EVENT:
+			return "奇遇"
+		NodeType.TREASURE:
+			return "宝箱"
 		NodeType.SHOP:
-			return "商店"
+			return "补给站"
 		NodeType.REST:
-			return "休息"
+			return "休整"
 		NodeType.BOSS:
 			return "BOSS"
 		NodeType.START:
@@ -42,83 +59,79 @@ func get_type_name() -> String:
 func get_type_color() -> Color:
 	match node_type:
 		NodeType.BATTLE:
-			return Color(0.3, 0.7, 0.3)
+			return Color(0.28, 0.72, 0.30)
 		NodeType.ELITE:
-			return Color(0.9, 0.5, 0.1)
+			return Color(0.92, 0.48, 0.14)
+		NodeType.EVENT:
+			return Color(0.62, 0.36, 0.88)
+		NodeType.TREASURE:
+			return Color(0.68, 0.84, 0.94)
 		NodeType.SHOP:
-			return Color(0.9, 0.8, 0.1)
+			return Color(0.90, 0.74, 0.16)
 		NodeType.REST:
-			return Color(0.3, 0.6, 0.9)
+			return Color(0.24, 0.64, 0.88)
 		NodeType.BOSS:
-			return Color(0.8, 0.1, 0.1)
+			return Color(0.86, 0.16, 0.18)
 		NodeType.START:
-			return Color(0.5, 0.5, 0.5)
+			return Color(0.48, 0.56, 0.44)
 	return Color.WHITE
 
 
-static func generate_map(num_layers: int, difficulty: int) -> Array:
-	"""生成路线图，返回二维数组 nodes[layer][position]"""
-	var map: Array = []
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+func is_combat_node() -> bool:
+	return node_type == NodeType.BATTLE or node_type == NodeType.ELITE or node_type == NodeType.BOSS
 
-	# 第一层：起点
-	var start_nodes: Array = []
-	var start := MapNode.new()
-	start.node_type = NodeType.START
-	start.node_name = "开始"
-	start.node_id = "start"
-	start.row = 0
-	start.col = 0
-	start.is_available = true
-	start.position = Vector2(0, 0)
-	start_nodes.append(start)
-	map.append(start_nodes)
 
-	# 中间层
-	for layer in range(1, num_layers):
-		var nodes_in_layer: Array = []
-		var num_nodes := rng.randi_range(2, 3)
+func get_time_label() -> String:
+	match time_of_day:
+		"night": return "黑夜"
+		"dusk": return "黄昏"
+		_: return "白昼"
 
-		for i in range(num_nodes):
-			var node := MapNode.new()
-			node.row = i
-			node.col = layer
 
-			# 确定节点类型
-			var roll := rng.randf()
-			if roll < 0.5:
-				node.node_type = NodeType.BATTLE
-			elif roll < 0.7:
-				node.node_type = NodeType.ELITE
-			elif roll < 0.85:
-				node.node_type = NodeType.SHOP
-			else:
-				node.node_type = NodeType.REST
+func get_terrain_label() -> String:
+	match terrain_preset:
+		"power_tiles": return "能量丰沛"
+		"graves": return "墓碑荒地"
+		"ice_lanes": return "寒霜滑道"
+		_: return "标准草坪"
 
-			node.node_name = node.get_type_name()
-			node.node_id = "node_%d_%d" % [layer, i]
-			node.position = Vector2(layer * 150, i * 100 - (num_nodes - 1) * 50)
-			nodes_in_layer.append(node)
 
-		map.append(nodes_in_layer)
+func get_brief_env_key() -> String:
+	var pts: Array[String] = []
+	if time_of_day == "night": pts.append("黑夜少阳光(脑细胞+15%)")
+	elif time_of_day == "dusk": pts.append("黄昏降阳偏慢")
+	if terrain_preset == "ice_lanes": pts.append("2/4行冰面提速")
+	elif terrain_preset == "graves": pts.append("右侧墓碑禁种")
+	elif terrain_preset == "power_tiles": pts.append("多格能量砖加成")
+	var hid := str(env_hazard.get("id", "clear"))
+	if hid != "clear": pts.append("【%s】" % str(env_hazard.get("name", "")))
+	return " · ".join(pts) if not pts.is_empty() else "常规白昼草坪，稳步布阵"
 
-	# 最后一层：BOSS
-	var boss_nodes: Array = []
-	var boss := MapNode.new()
-	boss.node_type = NodeType.BOSS
-	boss.node_name = "BOSS"
-	boss.node_id = "boss"
-	boss.row = 0
-	boss.col = num_layers
-	boss.position = Vector2(num_layers * 150, 0)
-	boss_nodes.append(boss)
-	map.append(boss_nodes)
 
-	# 连接各层节点
-	for layer in range(map.size() - 1):
-		for node in map[layer]:
-			for next_node in map[layer + 1]:
-				node.connected_nodes.append(next_node)
+func get_short_env_tag() -> String:
+	if not is_combat_node():
+		return get_type_name()
+	var hid := str(env_hazard.get("id", "clear"))
+	if time_of_day == "night" and (hid == "lightning_blackout" or hid == "fog_lightning"):
+		return "夜·雷"
+	if hid == "fog" or hid == "light_fog" or hid == "fog_lightning":
+		return "迷雾"
+	if hid == "rainstorm":
+		return "暴雨"
+	if hid == "lightning_blackout":
+		return "雷暴"
+	if terrain_preset == "ice_lanes":
+		return "冰道"
+	if terrain_preset == "graves":
+		return "墓碑"
+	if terrain_preset == "power_tiles":
+		return "能量"
+	if time_of_day == "night":
+		return "黑夜"
+	if time_of_day == "dusk":
+		return "黄昏"
+	return "晴朗"
 
-	return map
+
+static func generate_map(_num_layers: int, _difficulty: int) -> Array:
+	return MapGenerator.generate_run_map("day_frontyard")

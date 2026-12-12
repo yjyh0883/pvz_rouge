@@ -2,7 +2,7 @@ extends Node2D
 class_name GameManager
 
 ## 游戏主控制器 (GameManager)
-## 10波土豆兄弟式战斗循环：主题/地图加载、天降阳光、铲子返还、星级种植、脑币吸取
+## 管理波次循环、地形、随机气候机制、顺滑点击/右键交互与手感反馈
 
 enum GameState { READY, PLAYING, PAUSED, WAVE_CLEAR, LEVEL_COMPLETE, GAME_OVER }
 
@@ -13,8 +13,11 @@ var lives: int = 5
 var is_shovel_mode: bool = false
 var sky_sun_interval: float = 11.0
 var sky_sun_timer: float = 6.0
-var brain_bonus_mult: float = 1.0
 var _plant_scene_cache: Dictionary = {}
+
+var environment_controller: EnvironmentController = null
+var tactical_controller: TacticalController = null
+var placement_preview: PlacementPreview = null
 
 @onready var background: TextureRect = $Background
 @onready var grid_manager: GridManager = $GridManager
@@ -25,9 +28,24 @@ var _plant_scene_cache: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("game_manager")
+	_ensure_fx_layers()
 	_build_plant_scene_cache()
 	_connect_signals()
 	_start_wave_battle()
+
+
+func _ensure_fx_layers() -> void:
+	if environment_controller == null:
+		environment_controller = EnvironmentController.new()
+		add_child(environment_controller)
+	if tactical_controller == null:
+		tactical_controller = TacticalController.new()
+		tactical_controller.game_manager = self
+		add_child(tactical_controller)
+	if placement_preview == null:
+		placement_preview = PlacementPreview.new()
+		placement_preview.game_manager = self
+		add_child(placement_preview)
 
 
 func _build_plant_scene_cache() -> void:
@@ -43,46 +61,64 @@ func _connect_signals() -> void:
 	EventBus.zombie_died.connect(_on_zombie_died)
 	EventBus.zombie_reached_house.connect(_on_zombie_reached_house)
 	EventBus.all_zombies_defeated.connect(_on_all_zombies_defeated)
-	EventBus.plant_placed.connect(_on_plant_placed_request)
 
 
 func _start_wave_battle() -> void:
 	game_state = GameState.PLAYING
-	lives = 5
+	lives = clampi(RunData.run_lives, 1, RunData.MAX_RUN_LIVES)
+	RunData.wave_start_lives = lives
+	RunData.wave_mowers_used = 0
 	is_shovel_mode = false
+	LawnMower.spawn_row_mowers(self, RunData.damaged_mower_rows, _on_mower_triggered)
 
 	var theme := DataRegistry.get_theme(RunData.selected_theme_id)
-	var map_id := theme.battle_map_id if theme else "frontyard_standard"
-	var map_data := DataRegistry.get_battle_map(map_id)
-	var wave_mod := RunData.next_wave_mod
+	var active_node := RunData.get_pending_map_node()
+	var wave_mod := active_node.wave_mod if (active_node != null and not active_node.wave_mod.is_empty()) else RunData.next_wave_mod
+	var env_hazard := active_node.env_hazard if (active_node != null and not active_node.env_hazard.is_empty()) else (RunData.next_env_hazard if not RunData.next_env_hazard.is_empty() else EnvironmentService.roll_hazard(RunData.current_wave, RunData.selected_theme_id))
+	RunData.next_wave_mod = wave_mod
+	RunData.next_env_hazard = env_hazard
 
 	VisualAssets.set_active_theme(RunData.selected_theme_id)
-	if background and theme:
-		background.texture = VisualAssets.get_texture(theme.background_path)
-		background.modulate = theme.ambient_tint
-	grid_manager.apply_battle_map(map_data, wave_mod)
-
-	sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 11.0)
+	if active_node != null:
+		sky_sun_interval = MapGenerator.apply_node_environment(active_node, background, grid_manager, theme)
+	else:
+		var map_data := DataRegistry.get_battle_map(theme.battle_map_id if theme else "frontyard_standard")
+		if background and theme:
+			background.texture = VisualAssets.get_texture(theme.background_path)
+			background.modulate = theme.ambient_tint
+		grid_manager.apply_battle_map(map_data, wave_mod)
+		sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 11.0)
+	environment_controller.apply_hazard(env_hazard, self)
 	sky_sun_timer = 5.0
-	brain_bonus_mult = (map_data.brain_bonus_mult if map_data else 1.0) * float(wave_mod.get("brain_mult", 1.0))
 
 	var totals := StatPipeline.get_total_stats()
-	var eff := 1.0 + float(totals["sun_efficiency"])
-	current_sun = maxi(50, int(round(150.0 * eff)) + RunData.starting_sun_bonus)
+	var carry := RunData.consume_carryover_sun()
+	var diff_sun := int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
+	current_sun = maxi(50, int(round(150.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + diff_sun)
+	if carry > 0 and hud and hud.has_method("show_toast"):
+		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
 
-	if hud:
-		if hud.has_method("initialize"):
-			hud.initialize(self)
-		if hud.has_method("update_lives"):
-			hud.update_lives(lives)
-		if hud.has_method("update_wave_hud"):
-			hud.update_wave_hud(RunData.current_wave, RunData.max_waves, theme, wave_mod)
+	if hud and hud.has_method("initialize"):
+		hud.initialize(self); hud.update_lives(lives)
+		hud.update_wave_hud(RunData.current_wave, RunData.max_waves, theme, wave_mod, env_hazard)
 
 	EventBus.sun_changed.emit(current_sun, 0)
-	EventBus.brain_changed.emit(RunData.brains, 0)
+	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.wave_started.emit(RunData.current_wave)
 	zombie_spawner.level_manager = level_manager
-	zombie_spawner.start_brotato_wave(RunData.current_wave, theme, wave_mod)
+	if active_node != null and not active_node.spawn_entries.is_empty():
+		zombie_spawner.start_node_wave(RunData.current_wave, theme, wave_mod, active_node.spawn_entries)
+	else:
+		zombie_spawner.start_brotato_wave(RunData.current_wave, theme, wave_mod)
+
+
+func cancel_active_tool() -> void:
+	is_shovel_mode = false
+	if tactical_controller:
+		tactical_controller.cancel_modes()
+	if hud:
+		hud.set_shovel_active(false)
+		hud.clear_selection()
 
 
 func _process(delta: float) -> void:
@@ -106,38 +142,25 @@ func _spawn_sky_sun() -> void:
 
 
 func _on_sun_collected(amount: int) -> void:
-	current_sun = mini(current_sun + amount, max_sun)
-	RunData.total_sun_collected += amount
-	EventBus.sun_changed.emit(current_sun, amount)
+	current_sun = mini(current_sun + amount, max_sun); RunData.total_sun_collected += amount; EventBus.sun_changed.emit(current_sun, amount)
 
-
-func _on_zombie_died(zombie: Node) -> void:
-	RunData.total_zombies_killed += 1
-	if zombie is ZombieBase:
-		var zb := zombie as ZombieBase
-		var base_drop := zb.zombie_data.brain_drop if zb.zombie_data else 8
-		var drop_val := maxi(3, int(round(float(base_drop) * (3.0 if zb.is_golden else 1.0) * brain_bonus_mult)))
-		_spawn_brain_drop(zb.position, drop_val)
-
-
-func _spawn_brain_drop(pos: Vector2, amount: int) -> void:
-	var ps: PackedScene = load("res://scenes/effects/brain_drop.tscn")
-	if ps == null:
-		RunData.add_brains(amount)
-		return
-	var drop := ps.instantiate() as BrainDrop
-	drop.position = pos
-	drop.brain_amount = amount
-	add_child(drop)
+func _on_zombie_died(_zombie: Node) -> void: RunData.total_zombies_killed += 1
 
 
 func _on_zombie_reached_house(_zombie: Node) -> void:
 	lives -= 1
+	RunData.run_lives = maxi(0, lives)
+	FeedbackFX.shake_node(self, 7.0, 0.26)
 	if hud and hud.has_method("update_lives"):
 		hud.update_lives(lives)
+		hud.show_toast("防线受损！剩余生命 ♥ × %d" % maxi(0, lives), Color(1.0, 0.35, 0.35))
 	if lives <= 0:
 		_game_over(false)
 
+
+func _on_mower_triggered(row: int) -> void:
+	RunData.mark_mower_damaged(row)
+	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车启动清场！（休整营可修复）" % (row + 1), Color(1.0, 0.78, 0.30))
 
 func _on_all_zombies_defeated() -> void:
 	if game_state != GameState.PLAYING:
@@ -148,37 +171,43 @@ func _on_all_zombies_defeated() -> void:
 
 
 func _finish_wave_and_transition() -> void:
-	# 全屏吸取地上未捡起的脑币
-	for drop in get_tree().get_nodes_in_group("brain_drops"):
-		if is_instance_valid(drop) and drop.has_method("collect"):
-			drop.collect()
+	if tactical_controller:
+		tactical_controller.reset_time_scale()
+	for child in get_children():
+		if child is Sun and is_instance_valid(child):
+			(child as Sun).collect()
 
-	# 结算收获属性奖励 + 词条奖励
-	var harvest := int(round(float(StatPipeline.get_total_stats()["harvesting"])))
-	var wave_clear_bonus := 12 + RunData.current_wave * 4 + harvest
-	RunData.add_brains(wave_clear_bonus)
-	if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush":
-		RunData.free_rerolls += 1
+	RunData.record_battle_outcome(lives, current_sun)
+	var harvest := float(StatPipeline.get_total_stats()["harvesting"])
+	var settle := BrainExpService.settle_wave(RunData.current_wave, RunData.next_wave_mod, RunData.next_env_hazard, lives, RunData.wave_start_lives, harvest, RunData.wave_mowers_used)
+	var d_exp := float(DifficultyConfig.get_tier(RunData.difficulty_id)["exp_mult"])
+	if not is_equal_approx(d_exp, 1.0): settle["total_exp"] = int(round(float(settle["total_exp"]) * d_exp))
+	var exp_res := RunData.add_brain_cells(int(settle["total_exp"]))
+	settle["exp_result"] = exp_res
+	RunData.last_wave_settlement = settle
+	RunData.shop_picks_remaining = int(settle["supply_picks"])
+	RunData.free_rerolls = 2 if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else 1
 
 	await get_tree().create_timer(0.85).timeout
 	if not is_inside_tree():
 		return
-
-	if RunData.current_wave >= RunData.max_waves:
-		SaveService.record_run(true)
+	RunData.complete_pending_node()
+	if RunData.is_boss_completed() or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves):
+		RunSaveService.clear_save(); SaveService.record_run(true)
 		RunData.last_run_victory = true
 		get_tree().change_scene_to_file("res://scenes/ui/game_over.tscn")
 	else:
-		RunData.current_wave += 1
+		RunData.current_wave = mini(RunData.max_waves, RunData.current_wave + 1)
 		RunData.next_wave_mod = ShopService.roll_wave_mod(RunData.current_wave, RunData.selected_theme_id)
+		RunData.next_env_hazard = EnvironmentService.roll_hazard(RunData.current_wave, RunData.selected_theme_id)
 		get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
 
 
 func _game_over(victory: bool) -> void:
 	if game_state == GameState.GAME_OVER:
 		return
-	game_state = GameState.GAME_OVER
-	SaveService.record_run(victory)
+	if tactical_controller: tactical_controller.reset_time_scale()
+	game_state = GameState.GAME_OVER; RunSaveService.clear_save(); SaveService.record_run(victory)
 	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:
 		var screen: Node = scene.instantiate()
@@ -197,76 +226,71 @@ func shovel_plant_at(grid_pos: Vector2i) -> void:
 		return
 	var plant := grid_manager.get_plant_at(grid_pos.y, grid_pos.x)
 	if plant == null or not is_instance_valid(plant):
+		if is_shovel_mode and hud and hud.has_method("show_toast"):
+			hud.show_toast("该格没有植物", Color(0.95, 0.85, 0.55))
 		return
 	var refund := 25
 	if plant is PlantBase and plant.plant_data:
-		refund = maxi(10, int(round(StatPipeline.get_plant_stat(plant.plant_data, "sun_cost", plant.star_level) * 0.5)))
+		refund = maxi(10, int(round(StatPipeline.get_plant_stat(plant.plant_data, "sun_cost", plant.star_level, plant.cell_terrain, plant.exp_level) * 0.5)))
+	var wpos := grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	grid_manager.remove_plant(grid_pos.y, grid_pos.x)
 	plant.queue_free()
 	current_sun = mini(current_sun + refund, max_sun)
 	EventBus.sun_changed.emit(current_sun, refund)
-	is_shovel_mode = false
-	if hud and hud.has_method("set_shovel_active"):
-		hud.set_shovel_active(false)
+	FeedbackFX.spawn_ring_burst(self, wpos, Color(1.0, 0.78, 0.35, 0.85), 42.0, 0.24)
+	FeedbackFX.spawn_floating_text(self, wpos + Vector2(0, -18), "+%d☀" % refund, Color(1.0, 0.92, 0.35), 16)
+	cancel_active_tool()
 
 
 func can_afford_plant(cost: int) -> bool:
 	return current_sun >= cost
 
-
 func spend_sun(amount: int) -> bool:
 	if current_sun < amount:
 		return false
-	current_sun -= amount
-	EventBus.sun_changed.emit(current_sun, -amount)
+	current_sun -= amount; EventBus.sun_changed.emit(current_sun, -amount)
 	return true
 
 
-func _on_plant_placed_request(_plant: Node, grid_pos: Vector2i) -> void:
-	if _plant != null or game_state != GameState.PLAYING:
-		return
-	if is_shovel_mode:
-		shovel_plant_at(grid_pos)
-		return
-
-	var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
+func try_place_selected_at(grid_pos: Vector2i, slot_idx: int) -> void:
 	if slot_idx < 0 or slot_idx >= RunData.deck.size():
 		return
-	var slot: Dictionary = RunData.deck[slot_idx]
-	var selected_id := str(slot["plant_id"])
-	var star := int(slot["star"])
+	var eff := RunData.resolve_deck_slot(slot_idx)
+	var selected_id := str(eff.get("plant_id", ""))
+	var star := int(eff.get("star", 1))
+	var exp := int(eff.get("exp", 0))
+	var is_im := bool(eff.get("is_imitater", false))
 	var pd := DataRegistry.get_plant(selected_id)
-	if pd == null:
+	var cell := grid_manager.get_cell(grid_pos.y, grid_pos.x)
+	if pd == null or cell == null:
 		return
-
-	var terrain := grid_manager.get_terrain_at(grid_pos.y, grid_pos.x)
-	if not grid_manager.can_place_at(grid_pos.y, grid_pos.x, pd):
+	if not cell.can_place_plant(pd):
+		var msg := "墓碑格无法种植！" if cell.terrain_type == TerrainRule.TerrainType.GRAVE else ("该格已有植物！" if cell.is_occupied else "该地形无法种植！")
+		_reject_feedback(slot_idx, msg)
 		return
-	var eff_cost := int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star, terrain)))
+	var terrain := cell.terrain_type
+	var base_cost := int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star, terrain, exp)))
+	var eff_cost := maxi(25, base_cost - int(eff.get("cost_discount", 0)))
 	if not spend_sun(eff_cost):
+		_reject_feedback(slot_idx, "阳光不足（需要 %d）" % eff_cost)
 		return
-
-	var plant_scene := _get_plant_scene(selected_id)
+	var plant_scene: PackedScene = load(_plant_scene_cache[selected_id]) if _plant_scene_cache.has(selected_id) else null
 	if plant_scene == null:
-		current_sun += eff_cost
-		EventBus.sun_changed.emit(current_sun, eff_cost)
+		_on_sun_collected(eff_cost)
 		return
-
 	var plant := plant_scene.instantiate() as PlantBase
-	plant.setup(pd, star, terrain)
-	if grid_manager.place_plant(plant, grid_pos.y, grid_pos.x):
-		add_child(plant)
-		RunData.total_plants_placed += 1
-		var eff_cd := StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain)
-		if hud and hud.has_method("start_card_cooldown"):
-			hud.start_card_cooldown(slot_idx, eff_cd)
-		if hud and hud.has_method("clear_selection"):
-			hud.clear_selection()
-	else:
-		current_sun += eff_cost
-		EventBus.sun_changed.emit(current_sun, eff_cost)
-		plant.queue_free()
+	plant.is_imitater_copy = is_im
+	plant.imitater_bonus_mult = float(eff.get("bonus_mult", 1.0))
+	plant.setup(pd, star, terrain, exp)
+	if not grid_manager.place_plant(plant, grid_pos.y, grid_pos.x):
+		_on_sun_collected(eff_cost); plant.queue_free(); return
+	add_child(plant); RunData.total_plants_placed += 1
+	var wpos := grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
+	FeedbackFX.spawn_ring_burst(self, wpos, Color(0.76, 0.72, 1.0, 0.90) if is_im else Color(0.55, 1.0, 0.45, 0.85), 46.0, 0.26)
+	FeedbackFX.spawn_floating_text(self, wpos + Vector2(0, -24), ("变身! -%d☀" if is_im else "-%d☀") % eff_cost, Color(0.84, 0.82, 1.0) if is_im else Color(1.0, 0.86, 0.35), 15)
+	if hud:
+		var cd := clampf(pd.cooldown_time * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
+		hud.start_card_cooldown(slot_idx, cd); hud.clear_selection()
 
-
-func _get_plant_scene(plant_id: String) -> PackedScene:
-	return load(_plant_scene_cache[plant_id]) if _plant_scene_cache.has(plant_id) else null
+func _reject_feedback(slot_idx: int, reason: String) -> void:
+	if hud: hud.shake_card(slot_idx); hud.show_toast(reason, Color(1.0, 0.42, 0.36))

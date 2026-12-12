@@ -20,6 +20,8 @@ var is_boss: bool = false
 var is_enraged: bool = false
 var custom_hp_mult: float = 1.0
 var custom_speed_mult: float = 1.0
+var arm_dropped: bool = false
+var _last_damage_type: String = "normal"
 
 var is_slowed: bool = false
 var slow_timer: float = 0.0
@@ -112,9 +114,10 @@ func _update_health_bar() -> void:
 		health_bar.visible = total_current < total_max
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, damage_type: String = "normal") -> void:
 	if not is_active:
 		return
+	_last_damage_type = damage_type
 	if current_armor_health > 0:
 		current_armor_health -= amount
 		if current_armor_health <= 0:
@@ -126,6 +129,9 @@ func take_damage(amount: float) -> void:
 			amount = 0
 	if amount > 0:
 		current_health -= amount
+		if not arm_dropped and current_health > 0 and zombie_data != null and current_health <= zombie_data.max_health * custom_hp_mult * 0.50:
+			arm_dropped = true
+			ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint())
 
 	_hit_flash()
 	_update_health_bar()
@@ -135,6 +141,7 @@ func take_damage(amount: float) -> void:
 
 func _on_armor_broken() -> void:
 	ZombieTraits.on_armor_broken(self)
+	ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone")
 
 
 func _hit_flash() -> void:
@@ -150,6 +157,13 @@ func die() -> void:
 	if not is_active:
 		return
 	is_active = false
+	var frame_tex: Texture2D = null
+	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
+		frame_tex = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
+	if _last_damage_type == "burn":
+		ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale)
+	else:
+		ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice")
 	ZombieTraits.on_death(self, _get_grid_manager())
 	EventBus.zombie_died.emit(self)
 	queue_free()
@@ -199,6 +213,9 @@ func _process_movement(delta: float) -> void:
 	if grid:
 		var col := clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 		effective_speed *= TerrainRule.get_zombie_speed_mult(grid.get_terrain_at(row, col))
+	var env_ctrl := get_tree().get_first_node_in_group("environment_controller")
+	if env_ctrl and env_ctrl.has_method("get_zombie_speed_mult"):
+		effective_speed *= float(env_ctrl.call("get_zombie_speed_mult"))
 
 	position.x -= effective_speed * delta
 	if position.x <= 40:
@@ -225,13 +242,13 @@ func _check_plant_collision() -> void:
 
 
 func _attack_plant(delta: float) -> void:
-	if current_target == null or not is_instance_valid(current_target):
+	if current_target == null or not is_instance_valid(current_target) or not current_target.is_active or position.distance_to(current_target.position) > 72.0:
 		_stop_eating()
 		return
 	attack_timer -= delta
 	if attack_timer <= 0:
 		attack_timer = ZombieTraits.get_bite_cooldown(self)
-		current_target.take_damage(zombie_data.attack_damage)
+		current_target.take_damage(zombie_data.attack_damage, self)
 		if not is_instance_valid(current_target) or not current_target.is_active:
 			_stop_eating()
 

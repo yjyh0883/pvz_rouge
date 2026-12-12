@@ -40,6 +40,8 @@ static func get_texture(res_path: String) -> Texture2D:
 
 
 static func get_plant_card_texture(plant_id: String) -> Texture2D:
+	if plant_id == "imitater":
+		return ImitaterVisuals.get_card_texture()
 	var path := "res://assets/cards/card_%s.png" % plant_id
 	var tex := get_texture(path)
 	if tex != null:
@@ -52,6 +54,8 @@ static func get_plant_card_texture(plant_id: String) -> Texture2D:
 
 
 static func get_plant_portrait(plant_id: String) -> Texture2D:
+	if plant_id == "imitater":
+		return ImitaterVisuals.get_portrait_texture()
 	if plant_id == "wallnut":
 		return get_texture("res://assets/plants/wallnut/idle/frame_00.png")
 	var frame0 := "res://assets/plants/%s/frame_00.png" % plant_id
@@ -61,7 +65,17 @@ static func get_plant_portrait(plant_id: String) -> Texture2D:
 	return get_texture("res://assets/ui/icon_upgrade.png")
 
 
+static func get_zombie_portrait(zombie_id: String) -> Texture2D:
+	var base_id: String = str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var tex := get_texture("res://assets/zombies/%s/walk/frame_00.png" % base_id)
+	if tex != null:
+		return tex
+	return get_texture("res://assets/zombies/basic/walk/frame_00.png")
+
+
 static func get_plant_frames(plant_id: String) -> SpriteFrames:
+	if plant_id == "imitater":
+		return ImitaterVisuals.get_sprite_frames()
 	if _plant_frames_cache.has(plant_id):
 		return _plant_frames_cache[plant_id]
 

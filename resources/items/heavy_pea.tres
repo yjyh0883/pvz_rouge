@@ -11,4 +11,5 @@ price = 30
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.1, "damage_pct": 0.24}
 theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter"])
 icon_path = "res://assets/effects/boom.png"

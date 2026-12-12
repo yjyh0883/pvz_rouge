@@ -5,14 +5,17 @@
 [resource]
 script = ExtResource("1_theme")
 theme_id = "day_frontyard"
-display_name = "阳光前院"
-rule_summary = "标准草坪，天空定时掉落阳光，含 2 格能量瓷砖。"
+display_name = "经典草坪"
+rule_summary = "标准 5×9 草坪，随波次递增动态触发迷雾、雷暴黑屏与狂风暴雨等环境异变！"
 background_path = "res://assets/backgrounds/lawn_day.jpg"
 ambient_tint = Color(1, 1, 1, 1)
 battle_map_id = "frontyard_standard"
-plant_pool_tags = Array[String](["common"])
-zombie_pool_tags = Array[String](["common"])
+plant_pool_tags = Array[String](["common", "mist_night", "frostbite_cave"])
+zombie_pool_tags = Array[String](["common", "mist_night", "frostbite_cave"])
 boss_zombie_id = "bucket"
 sky_sun_interval = 11.0
 brain_bonus_mult = 1.0
 difficulty_scale = 1.0
+is_dlc = false
+dlc_pack_id = ""
+unlock_condition_text = ""

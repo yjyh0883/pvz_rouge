@@ -19,3 +19,10 @@ class_name ThemeData
 @export var sky_sun_interval: float = 11.0
 @export var brain_bonus_mult: float = 1.0
 @export var difficulty_scale: float = 1.0
+
+## PvZ2 风格世界 DLC 扩展预留字段
+@export var is_dlc: bool = false
+@export var dlc_pack_id: String = ""
+@export var dlc_version: String = "1.0.0"
+@export var unlock_condition_text: String = ""
+@export var env_hazard_weights: Dictionary = {}

@@ -10,10 +10,12 @@ var _heroes: Dictionary = {}
 var _items: Dictionary = {}
 var _themes: Dictionary = {}
 var _maps: Dictionary = {}
+var _custom_env_hazards: Dictionary = {}
 
 
 func _ready() -> void:
 	_load_all_resources()
+	WorldDLCRegistry.scan_and_mount_installed_dlcs()
 	print("[DataRegistry] 加载完成: %d 植物, %d 僵尸, %d 流派, %d 饰品, %d 主题, %d 地图" % [
 		_plants.size(), _zombies.size(), _heroes.size(), _items.size(), _themes.size(), _maps.size()
 	])
@@ -145,6 +147,48 @@ func query_items_by_tags(pool_tags: Array[String]) -> Array[ItemData]:
 		if _shares_tag(it.theme_tags, pool_tags):
 			result.append(it)
 	return result
+
+
+func get_custom_env_hazards() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for key in _custom_env_hazards:
+		var item: Dictionary = _custom_env_hazards[key]
+		list.append(item.duplicate(true))
+	return list
+
+
+func register_dlc_package(pkg: Resource) -> void:
+	if pkg == null:
+		return
+	var t_path: String = str(pkg.get("theme_resource_path"))
+	if t_path != "" and ResourceLoader.exists(t_path):
+		var th := load(t_path) as ThemeData
+		if th != null and th.theme_id != "":
+			_themes[th.theme_id] = th
+
+	_register_extra_paths(pkg.get("battle_map_paths"), BattleMapData, "map_id", _maps)
+	_register_extra_paths(pkg.get("extra_plant_paths"), PlantData, "plant_id", _plants)
+	_register_extra_paths(pkg.get("extra_zombie_paths"), ZombieData, "zombie_id", _zombies)
+	_register_extra_paths(pkg.get("extra_item_paths"), ItemData, "item_id", _items)
+
+	var hazards: Variant = pkg.get("custom_env_hazards")
+	if hazards is Array:
+		for h in hazards:
+			if h is Dictionary and str(h.get("id", "")) != "":
+				_custom_env_hazards[str(h["id"])] = h.duplicate(true)
+
+
+func _register_extra_paths(paths_var: Variant, expected_type: Variant, id_prop: String, target: Dictionary) -> void:
+	if not (paths_var is Array):
+		return
+	for p_item in paths_var:
+		var p := str(p_item)
+		if p != "" and ResourceLoader.exists(p):
+			var res := load(p)
+			if res != null and is_instance_of(res, expected_type):
+				var rid := str(res.get(id_prop))
+				if rid != "":
+					target[rid] = res
 
 
 func _shares_tag(item_tags: Array[String], pool_tags: Array[String]) -> bool:

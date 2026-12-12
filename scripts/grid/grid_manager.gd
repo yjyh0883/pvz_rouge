@@ -113,6 +113,32 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void:
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
 
 
+func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
+	for c_cell in cells:
+		(c_cell as Cell).set_terrain_type(TerrainRule.TerrainType.GRASS)
+	match preset:
+		"power_tiles":
+			for pos in [Vector2i(2, 0), Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 4)]:
+				get_cell(pos.y, pos.x).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+		"graves":
+			get_cell(2, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 4, 6, 8)
+		"ice_lanes":
+			get_cell(2, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			for r in [1, 3]:
+				for c in range(3, 8):
+					get_cell(r, c).set_terrain_type(TerrainRule.TerrainType.ICE)
+		_:
+			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+
+	var mod_id := str(wave_mod.get("id", ""))
+	if mod_id == "energy_surge":
+		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
+	elif mod_id == "grave_ambush":
+		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
+
+
 func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int) -> void:
 	var candidates: Array[Cell] = []
 	for c_cell in cells:

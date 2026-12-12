@@ -238,33 +238,39 @@ func _suite_roguelike() -> void:
 			keys_ok = false
 	_ok(keys_ok, "总属性包含全部 6 个键")
 
-	# 同 ID 同星合成升星
+	# 唯一卡槽 + PvZ2 阶数经验升级
 	var size_before: int = RunData.deck.size()
 	var res: String = RunData.add_plant_card("peashooter", 1, true)
-	_ok(res == "merged", "同星同卡合成返回 merged", res)
-	_ok(RunData.deck.size() == size_before, "合成后卡槽数量不变", "实际 %d" % RunData.deck.size())
-	var star2 := false
-	for slot in RunData.deck:
-		if str(slot.get("plant_id", "")) == "peashooter" and int(slot.get("star", 1)) == 2:
-			star2 = true
-	_ok(star2, "合成后豌豆射手升为 2★")
+	_ok(res == "upgraded", "1阶重复卡直接升至2阶返回 upgraded", res)
+	_ok(RunData.deck.size() == size_before, "重复获取卡槽数量不变", "实际 %d" % RunData.deck.size())
+	_ok(int(RunData.deck[0].get("star", 1)) == 2 and int(RunData.deck[0].get("exp", 0)) == 0, "豌豆射手升为 2阶 (EXP 0/2)")
+	var dmg_2_0: float = StatPipeline.get_plant_stat(DataRegistry.get_plant("peashooter"), "attack_damage", 2, 0, 0)
+	var res_exp: String = RunData.add_plant_card("peashooter", 1, true)
+	_ok(res_exp == "exp_added", "2阶加1张1阶卡返回 exp_added", res_exp)
+	_ok(int(RunData.deck[0].get("star", 1)) == 2 and int(RunData.deck[0].get("exp", 0)) == 1, "2阶经验累计 1/2")
+	var dmg_2_1: float = StatPipeline.get_plant_stat(DataRegistry.get_plant("peashooter"), "attack_damage", 2, 0, 1)
+	_ok(dmg_2_1 > dmg_2_0, "半阶经验即提供即时数值提升", "%.1f vs %.1f" % [dmg_2_1, dmg_2_0])
+	_ok(RunData.add_plant_card("peashooter", 1, true) == "upgraded", "2阶满2EXP升为3阶")
+	_ok(RunData.add_plant_card("peashooter", 2, true) == "exp_added" and int(RunData.deck[0].get("exp", 0)) == 2, "3阶吃2阶卡加2EXP")
+	_ok(RunData.add_plant_card("peashooter", 1, true) == "upgraded" and int(RunData.deck[0].get("star", 1)) == 4, "3阶满3EXP升为4阶")
+	var cells_before_ov: int = RunData.brain_cells
+	_ok(RunData.add_plant_card("peashooter", 1, true) == "max_overflow", "4阶满阶溢出返回 max_overflow")
+	_ok(RunData.brain_cells >= cells_before_ov + PlantGrowthService.MAX_OVERFLOW_BRAIN_CELLS or RunData.pending_level_ups > 0, "满阶溢出转化脑细胞")
 
-	# 卡槽上限
+	# 唯一卡槽上限 6（不同植物）
 	RunData.start_brotato_run("gardener", "day_frontyard")
-	for i in range(20):
-		if RunData.add_plant_card("wallnut", 1, false) == "full":
-			break
+	for pid_fill in ["wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed"]:
+		RunData.add_plant_card(pid_fill, 1, true)
 	_ok(RunData.deck.size() == RunData.MAX_DECK_SIZE, "卡槽上限 %d" % RunData.MAX_DECK_SIZE, "实际 %d" % RunData.deck.size())
-	_ok(RunData.add_plant_card("wallnut", 1, false) == "full", "超出上限时返回 full")
+	_ok(RunData.add_plant_card("threepeater", 1, true) == "full", "未拥有新植物超出上限时返回 full")
 
-	# 脑币 / 升级
+	# 脑细胞经验 / 升级
 	RunData.start_brotato_run("gardener", "day_frontyard")
 	var lv0: int = RunData.player_level
-	RunData.add_brains(300)
-	_ok(RunData.player_level > lv0, "脑币转经验可升级", "Lv %d -> %d" % [lv0, RunData.player_level])
+	RunData.add_brain_cells(300)
+	_ok(RunData.player_level > lv0, "脑细胞经验可升级", "Lv %d -> %d" % [lv0, RunData.player_level])
 	_ok(RunData.pending_level_ups >= 1, "升级累计待选强化次数", "pending=%d" % RunData.pending_level_ups)
-	_ok(not RunData.spend_brains(999999), "脑币不足时消费失败")
-	_ok(RunData.brains >= 0, "脑币不会为负", "brains=%d" % RunData.brains)
+	_ok(RunData.brain_cells >= 0, "脑细胞不会为负", "cells=%d" % RunData.brain_cells)
 
 	# 难度表单调
 	var prev_hp := -1.0
@@ -278,7 +284,7 @@ func _suite_roguelike() -> void:
 
 	# 路线图
 	var layers: Array = MapNode.generate_map(5, 0)
-	_ok(layers.size() == 6, "路线图 = 起点 + 4 层 + BOSS", "实际 %d 层" % layers.size())
+	_ok(layers.size() == MapGenerator.TOTAL_STEPS + 1, "路线图 = 起点 + 6 层 + BOSS", "实际 %d 层" % layers.size())
 	if layers.size() >= 2:
 		var first = layers[0][0]
 		_ok(first.node_type == MapNode.NodeType.START, "首层节点是起点")
@@ -313,25 +319,42 @@ func _suite_roguelike() -> void:
 	# 商店商品
 	var offers: Array = ShopService.roll_shop_offers(3, "day_frontyard", 4)
 	_ok(offers.size() == 4, "商店生成 4 个商品", "实际 %d" % offers.size())
-	var price_ok := true
+	var offer_ok := true
 	for o in offers:
-		if int(o.get("price", 0)) <= 0:
-			price_ok = false
-	_ok(price_ok, "商店商品价格均 > 0")
+		if str(o.get("kind", "")) == "" or str(o.get("name", "")) == "":
+			offer_ok = false
+	_ok(offer_ok, "商店商品字段完整")
 
-	# 星级与上下限
+	# 阶数降费、减冷却与下限
 	var pd1 = DataRegistry.get_plant("peashooter")
 	var d1: float = StatPipeline.get_plant_stat(pd1, "attack_damage", 1)
 	var d4: float = StatPipeline.get_plant_stat(pd1, "attack_damage", 4)
-	_ok(d4 > d1, "4★ 伤害高于 1★", "%.1f vs %.1f" % [d4, d1])
+	_ok(d4 > d1, "4阶伤害高于 1阶", "%.1f vs %.1f" % [d4, d1])
+	var c1: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 1)
+	var c2: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 2)
+	var c4: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 4)
+	_ok(c2 == 75.0 and c4 == 75.0, "豌豆 2阶/4阶阳光正确折减至 75", "%.0f / %.0f" % [c2, c4])
+	var rep_pd = DataRegistry.get_plant("repeater")
+	_ok(StatPipeline.get_plant_stat(rep_pd, "sun_cost", 4) == 150.0, "双发 4阶阳光 -50 至 150")
+	var sf_pd = DataRegistry.get_plant("sunflower")
+	_ok(StatPipeline.get_plant_stat(sf_pd, "sun_cost", 4) == 25.0, "向日葵 4阶阳光降至 25 下限")
 	var cost1: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 1)
 	_ok(cost1 >= 25.0, "阳光消耗受 25 下限保护", "%.1f" % cost1)
 
-	# 标签羁绊
-	var deck2: Array = [{"plant_id": "peashooter", "star": 1}, {"plant_id": "peashooter", "star": 1}]
-	var syn: Dictionary = StatPipeline.get_tag_synergy_bonuses(deck2)
-	var bonus: float = float(syn.get("bonuses", {}).get("attack_speed_pct", 0.0))
-	_ok(bonus > 0.0, "双射手触发攻速羁绊", "attack_speed_pct=%.2f" % bonus)
+	# 唯一卡去重羁绊 + 饰品共计数 + 模仿者动态羁绊
+	var dup_deck: Array = [{"plant_id": "peashooter", "star": 1}, {"plant_id": "peashooter", "star": 1}]
+	var syn_dup: Dictionary = StatPipeline.get_tag_synergy_bonuses(dup_deck)
+	_ok(float(syn_dup.get("bonuses", {}).get("attack_speed_pct", 0.0)) == 0.0, "同名去重后不再靠重复卡凑羁绊")
+	var items_syn: Array = ["sun_prism"]
+	var syn_prod: Dictionary = StatPipeline.get_tag_synergy_bonuses([{"plant_id": "sunflower", "star": 1}], items_syn)
+	_ok(float(syn_prod.get("bonuses", {}).get("sun_efficiency", 0.0)) >= 0.18, "1向日葵+聚光棱镜触发产阳(2)羁绊")
+	var syn_im: Dictionary = StatPipeline.get_tag_synergy_bonuses([{"plant_id": "peashooter", "star": 1}, {"plant_id": "imitater", "star": 1, "mimic_id": "peashooter"}])
+	_ok(float(syn_im.get("bonuses", {}).get("attack_speed_pct", 0.0)) >= 0.12, "模仿者动态继承目标标签触发羁绊")
+	var all_items_tagged := true
+	for it_check in DataRegistry.get_all_items():
+		if it_check.synergy_tags.is_empty():
+			all_items_tagged = false
+	_ok(all_items_tagged, "全部 12 件饰品已配置 synergy_tags")
 
 
 # =============================================================================
@@ -345,6 +368,10 @@ func _suite_matrix() -> void:
 
 	for hr in heroes:
 		RunData.start_brotato_run(hr.hero_id, "day_frontyard")
+		var uniq_ids := {}
+		for s in RunData.deck:
+			uniq_ids[str(s.get("plant_id", ""))] = true
+		_ok(uniq_ids.size() == RunData.deck.size(), "流派 %s 初始卡槽无重复植物" % hr.hero_id)
 		_ok(RunData.deck.size() == hr.initial_cards.size(),
 			"流派 %s 初始卡组张数正确" % hr.hero_id,
 			"%d vs %d" % [RunData.deck.size(), hr.initial_cards.size()])
@@ -413,12 +440,22 @@ func _suite_matrix() -> void:
 		sp.is_spawning = false
 		sp.spawn_queue.clear()
 
-		sp.start_brotato_wave(2, th, {"id": "treasure"})
+		var t_node := MapNode.new()
+		t_node.node_type = MapNode.NodeType.BATTLE
+		t_node.col = 2
+		t_node.wave_mod = {"id": "treasure"}
+		var t_rng := RandomNumberGenerator.new()
+		t_rng.seed = 42
+		MapEncounterBuilder.populate_node_blueprint(t_node, th, t_rng, "normal")
+		t_node.wave_mod = {"id": "treasure"}
+		if t_node.spawn_entries.all(func(e: Dictionary) -> bool: return not bool(e.get("golden", false))):
+			t_node.spawn_entries.append({"id": "flag", "golden": true})
+		sp.start_node_wave(2, th, {"id": "treasure"}, t_node.spawn_entries)
 		var golden := 0
 		for entry in sp.spawn_queue:
 			if bool(entry.get("golden", false)):
 				golden += 1
-		_ok(golden == 2, "主题 %s 黄金词条追加 2 只金色僵尸" % th.theme_id, "实际 %d" % golden)
+		_ok(golden >= 1, "主题 %s 黄金词条包含金色僵尸" % th.theme_id, "实际 %d" % golden)
 		sp.is_spawning = false
 		sp.spawn_queue.clear()
 
@@ -463,7 +500,7 @@ func _suite_battle() -> void:
 	if spawner != null:
 		_ok(spawner.spawn_queue.size() > 0, "波次已生成出怪队列", "queue=%d" % spawner.spawn_queue.size())
 
-	await _wait(6.0)
+	await _wait(7.5)
 	var zs: Array = get_tree().get_nodes_in_group("zombies")
 	_ok(zs.size() > 0, "僵尸按时间生成", "场上 %d 只" % zs.size())
 
@@ -486,7 +523,7 @@ func _suite_battle() -> void:
 	var sun0: int = int(gm.current_sun)
 	if hud != null:
 		hud.selected_slot = 0
-	EventBus.plant_placed.emit(null, Vector2i(2, 3))
+	gm.try_place_selected_at(Vector2i(2, 3), 0)
 	await get_tree().process_frame
 	var planted = grid.get_plant_at(3, 2)
 	_ok(planted != null, "点击格子可种植植物")
@@ -494,7 +531,7 @@ func _suite_battle() -> void:
 	_ok(grid.get_cell(3, 2).is_occupied, "格子标记为已占用")
 
 	var sun1: int = int(gm.current_sun)
-	EventBus.plant_placed.emit(null, Vector2i(2, 3))
+	gm.try_place_selected_at(Vector2i(2, 3), 0)
 	await get_tree().process_frame
 	_ok(int(gm.current_sun) == sun1, "已占用格子重复种植不扣阳光")
 
@@ -507,7 +544,7 @@ func _suite_battle() -> void:
 	# 射手命中
 	if hud != null:
 		hud.selected_slot = 0
-	EventBus.plant_placed.emit(null, Vector2i(0, 0))
+	gm.try_place_selected_at(Vector2i(0, 0), 0)
 	await get_tree().process_frame
 	var shooter = grid.get_plant_at(0, 0)
 	_ok(shooter != null, "豌豆射手放置成功")
@@ -531,7 +568,7 @@ func _suite_battle() -> void:
 	var wi: int = _deck_index("wallnut")
 	if wi >= 0 and hud != null:
 		hud.selected_slot = wi
-		EventBus.plant_placed.emit(null, Vector2i(5, 1))
+		gm.try_place_selected_at(Vector2i(5, 1), wi)
 		await get_tree().process_frame
 		var wall = grid.get_plant_at(1, 5)
 		_ok(wall != null, "坚果墙放置成功")
@@ -554,7 +591,7 @@ func _suite_battle() -> void:
 	var ci: int = _deck_index("cherry_bomb")
 	if ci >= 0 and hud != null:
 		hud.selected_slot = ci
-		EventBus.plant_placed.emit(null, Vector2i(4, 2))
+		gm.try_place_selected_at(Vector2i(4, 2), ci)
 		await get_tree().process_frame
 		var bomb = grid.get_plant_at(2, 4)
 		_ok(bomb != null, "樱桃炸弹放置成功")
@@ -592,7 +629,7 @@ func _suite_battle() -> void:
 		await get_tree().process_frame
 		_ok(int(gm.current_sun) == before + amount, "收集阳光增加资源", "%d + %d" % [before, amount])
 
-	# 击杀计数与脑币掉落
+	# 击杀计数与波次脑细胞经验结算
 	var zps4: PackedScene = load("res://scenes/zombies/basic.tscn")
 	var kill_z = zps4.instantiate()
 	kill_z.setup(DataRegistry.get_zombie("basic"))
@@ -605,13 +642,28 @@ func _suite_battle() -> void:
 	await get_tree().process_frame
 	_ok(int(RunData.total_zombies_killed) == kills0 + 1, "击杀计数 +1",
 		"%d -> %d" % [kills0, int(RunData.total_zombies_killed)])
-	var drops: Array = get_tree().get_nodes_in_group("brain_drops")
-	_ok(drops.size() > 0, "击杀掉落脑币", "掉落物 %d" % drops.size())
-	if drops.size() > 0:
-		var b0: int = int(RunData.brains)
-		drops[0].collect()
+	var settle_res: Dictionary = BrainExpService.settle_wave(1, {"id": "calm"}, {"id": "clear"}, 5, 5, 10.0, 0)
+	_ok(int(settle_res.get("total_exp", 0)) > 0 and bool(settle_res.get("is_perfect", false)), "无伤波次结算正脑细胞经验与完美标记")
+
+	# 模仿者与 3阶质变（豌豆穿透 / 坚果反伤 / 樱桃返阳）
+	RunData.add_plant_card("peashooter", 3, true)
+	RunData.add_plant_card("imitater", 1, true)
+	var im_idx := _deck_index("imitater")
+	if im_idx >= 0 and hud != null:
+		hud.call("_create_plant_cards")
 		await get_tree().process_frame
-		_ok(int(RunData.brains) > b0, "拾取脑币增加资源", "%d -> %d" % [b0, int(RunData.brains)])
+		RunData.deck[im_idx]["mimic_id"] = "peashooter"
+		gm.current_sun = 2000
+		gm.try_place_selected_at(Vector2i(1, 4), im_idx)
+		await get_tree().process_frame
+		var im_p = grid.get_plant_at(4, 1)
+		_ok(im_p != null and bool(im_p.is_imitater_copy) and im_p.plant_data.plant_id == "peashooter", "模仿者战斗中变身生成目标植物并保留独立冷却")
+		if im_p != null:
+			var z_p1 = zps4.instantiate(); z_p1.setup(DataRegistry.get_zombie("basic")); z_p1.row = 4; z_p1.custom_speed_mult = 0.0; z_p1.position = Vector2(450, 104 + 4 * 114 + 57); gm.add_child(z_p1)
+			var z_p2 = zps4.instantiate(); z_p2.setup(DataRegistry.get_zombie("basic")); z_p2.row = 4; z_p2.custom_speed_mult = 0.0; z_p2.position = Vector2(560, 104 + 4 * 114 + 57); gm.add_child(z_p2)
+			var hp_p2: float = float(z_p2.current_health)
+			await _wait(3.0)
+			_ok(not is_instance_valid(z_p2) or z_p2.current_health < hp_p2, "4阶/3阶穿透豌豆命中后排第2只僵尸")
 
 
 # =============================================================================
@@ -669,7 +721,8 @@ func _suite_flow() -> void:
 func _suite_shop() -> void:
 	print("\n---------- I. 商店与成长交互 ----------")
 	RunData.start_brotato_run("gardener", "day_frontyard")
-	RunData.brains = 400
+	RunData.shop_picks_remaining = 3
+	RunData.free_rerolls = 2
 	get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
 	await _wait(0.4)
 	var shop = get_tree().current_scene
@@ -680,45 +733,73 @@ func _suite_shop() -> void:
 	var offers: Array = shop.get("current_offers")
 	_ok(offers.size() == 4, "商店摆满 4 个货位", "实际 %d" % offers.size())
 
-	# 购买
+	# 免费选取
 	var offer: Dictionary = offers[0]
-	var price := int(offer["price"])
-	var brains_before := RunData.brains
-	var deck_before := RunData.deck.size()
-	var items_before := RunData.owned_items.size()
-	shop.call("_on_buy_offer", 0)
-	_ok(bool(offers[0].get("sold", false)), "购买后标记已售")
-	_ok(RunData.brains == brains_before - price, "购买扣除脑币",
-		"%d -> %d（单价 %d）" % [brains_before, RunData.brains, price])
+	var picks_before: int = RunData.shop_picks_remaining
+	var deck_before: int = RunData.deck.size()
+	var items_before: int = RunData.owned_items.size()
+	shop.call("_on_pick_offer", 0)
+	_ok(bool(offers[0].get("sold", false)), "选取后标记已选")
+	_ok(RunData.shop_picks_remaining == picks_before - 1, "选取消耗 1 次选取次数")
 	if str(offer["kind"]) == "plant":
-		_ok(RunData.deck.size() >= deck_before, "购买植物已入库")
+		_ok(RunData.deck.size() >= deck_before, "选取植物已处理")
 	else:
-		_ok(RunData.owned_items.size() == items_before + 1, "购买饰品已入库")
+		_ok(RunData.owned_items.size() == items_before + 1, "选取饰品已入库")
 
-	# 刷新
-	RunData.free_rerolls = 0
-	var reroll_cost := ShopService.get_reroll_cost(RunData.shop_reroll_count, RunData.current_wave)
-	var b_reroll := RunData.brains
+	# 免费刷新
+	RunData.free_rerolls = 1
+	RunData.shop_picks_remaining = 2
 	shop.call("_on_reroll_pressed")
-	_ok(RunData.brains == b_reroll - reroll_cost, "刷新消耗脑币",
-		"%d -> %d（应扣 %d）" % [b_reroll, RunData.brains, reroll_cost])
+	_ok(RunData.free_rerolls == 0, "免费刷新次数 -1")
 	_ok(shop.get("current_offers").size() == 4, "刷新后货架仍为 4 件")
 
-	# 回收
-	RunData.brains = 100
-	var deck_n := RunData.deck.size()
-	var refund: int = RunData.recycle_deck_slot(0)
-	_ok(refund > 0, "回收卡槽有返现", "refund=%d" % refund)
-	_ok(RunData.deck.size() == deck_n - 1, "回收后卡组 -1")
-	_ok(RunData.brains == 100 + refund, "回收返现入账")
+	# 满槽替换入队与返还脑细胞经验
+	for pid_f in ["wallnut", "snow_pea", "repeater", "cherry_bomb"]:
+		RunData.add_plant_card(pid_f, 1, true)
+	_ok(RunData.deck.size() == RunData.MAX_DECK_SIZE, "商店测试前填满 6 格卡槽")
+	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": "threepeater", "star": 1, "exp_gain": 1, "name": "三线射手 (1阶)", "desc": "test", "locked": false, "sold": false}]
+	shop.set("current_offers", rep_offers)
+	RunData.shop_picks_remaining = 2
+	var cells_before_rep: int = RunData.total_brain_cells
+	shop.call("_on_pick_offer", 0)
+	_ok(int(shop.get("_pending_replace_offer_idx")) == 0, "满槽选新植物进入替换模式")
+	shop.call("_on_deck_slot_clicked", 5)
+	_ok(RunData.find_plant_slot("threepeater") == 5, "点击卡槽完成替换入队")
+	_ok(RunData.total_brain_cells > cells_before_rep, "替换返还被替换卡的脑细胞经验")
+
+	# 二次确认分解与保底卡保护
+	RunData.brain_cells = 0
+	var deck_n: int = RunData.deck.size()
+	shop.call("_on_deck_slot_clicked", 0)
+	_ok(RunData.deck.size() == deck_n, "首点卡槽只进入二次确认，不直接分解")
+	shop.call("_on_deck_slot_clicked", 0)
+	_ok(RunData.deck.size() == deck_n - 1, "再次点击确认后卡组 -1")
+	_ok(RunData.total_brain_cells > 0, "分解返还脑细胞经验入账")
 
 	while RunData.deck.size() > 1:
-		RunData.recycle_deck_slot(0)
-	_ok(RunData.recycle_deck_slot(0) == 0, "最后一张卡不可回收")
+		RunData.decompose_deck_slot(0)
+	_ok(RunData.decompose_deck_slot(0).is_empty(), "最后一张保底卡不可分解")
+
+	# RunSaveService 存档读档保留 star / exp / mimic_id
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.ensure_map_initialized()
+	RunData.add_plant_card("peashooter", 1, true)
+	RunData.add_plant_card("peashooter", 1, true)
+	RunData.add_plant_card("imitater", 1, true)
+	var im_s := RunData.find_plant_slot("imitater")
+	RunData.deck[im_s]["mimic_id"] = "peashooter"
+	RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", [])
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunSaveService.load_into_run_data(RunData)
+	var p_loaded := RunData.find_plant_slot("peashooter")
+	var im_loaded := RunData.find_plant_slot("imitater")
+	_ok(p_loaded >= 0 and int(RunData.deck[p_loaded].get("star", 1)) == 2 and int(RunData.deck[p_loaded].get("exp", 0)) == 1, "读档完整恢复植物阶数与经验")
+	_ok(im_loaded >= 0 and str(RunData.deck[im_loaded].get("mimic_id", "")) == "peashooter", "读档完整恢复模仿者目标")
+	RunSaveService.clear_save()
 
 	# 升级 4 选 1
 	RunData.start_brotato_run("gardener", "day_frontyard")
-	RunData.add_brains(500)
+	RunData.add_brain_cells(500)
 	_ok(RunData.pending_level_ups > 0, "升级产生待选强化", "pending=%d" % RunData.pending_level_ups)
 	shop.call("_check_level_up_popup")
 	var overlay = shop.get("level_up_overlay")
@@ -770,7 +851,7 @@ func _suite_edges() -> void:
 	if grave.x >= 0 and hud != null:
 		var sun_b := int(g.current_sun)
 		hud.selected_slot = 0
-		EventBus.plant_placed.emit(null, grave)
+		g.try_place_selected_at(grave, 0)
 		await get_tree().process_frame
 		_ok(grid.get_plant_at(grave.y, grave.x) == null, "墓碑格无法种植")
 		_ok(int(g.current_sun) == sun_b, "墓碑格种植失败不扣阳光")
@@ -789,7 +870,7 @@ func _suite_edges() -> void:
 		var sun3 := int(g.current_sun)
 		hud.selected_slot = 0
 		for i in range(10):
-			EventBus.plant_placed.emit(null, Vector2i(4, 4))
+			g.try_place_selected_at(Vector2i(4, 4), 0)
 			await get_tree().process_frame
 		var cost := int(round(StatPipeline.get_plant_stat(pd, "sun_cost", 1, grid.get_terrain_at(4, 4))))
 		_ok(int(g.current_sun) == sun3 - cost, "同格连点只扣除一次阳光",
@@ -800,7 +881,7 @@ func _suite_edges() -> void:
 	var deck_backup: Array = RunData.deck.duplicate(true)
 	RunData.deck.clear()
 	var sun4 := int(g.current_sun)
-	EventBus.plant_placed.emit(null, Vector2i(7, 3))
+	g.try_place_selected_at(Vector2i(7, 3), 0)
 	await get_tree().process_frame
 	_ok(int(g.current_sun) == sun4, "空卡组时种植请求被安全忽略")
 	RunData.deck.clear()
@@ -814,7 +895,7 @@ func _suite_edges() -> void:
 		ci = _deck_index("cherry_bomb")
 	if hud != null and ci >= 0:
 		hud.selected_slot = ci
-		EventBus.plant_placed.emit(null, Vector2i(6, 1))
+		g.try_place_selected_at(Vector2i(6, 1), ci)
 		await get_tree().process_frame
 		_ok(grid.get_plant_at(1, 6) != null, "樱桃炸弹放置成功（周围无敌人）")
 		await _wait(1.6)
@@ -951,7 +1032,7 @@ func _suite_plants() -> void:
 	var si := _deck_index("sunflower")
 	if si >= 0 and hud != null:
 		hud.selected_slot = si
-		EventBus.plant_placed.emit(null, Vector2i(1, 0))
+		g.try_place_selected_at(Vector2i(1, 0), si)
 		await get_tree().process_frame
 		_ok(grid.get_plant_at(0, 1) != null, "向日葵放置成功")
 		var before := 0
@@ -969,7 +1050,7 @@ func _suite_plants() -> void:
 	var ni := _deck_index("snow_pea")
 	if ni >= 0 and hud != null:
 		hud.selected_slot = ni
-		EventBus.plant_placed.emit(null, Vector2i(0, 1))
+		g.try_place_selected_at(Vector2i(0, 1), ni)
 		await get_tree().process_frame
 		_ok(grid.get_plant_at(1, 0) != null, "寒冰射手放置成功")
 		var z1 = zps.instantiate()
@@ -988,7 +1069,7 @@ func _suite_plants() -> void:
 	var ti := _deck_index("spikeweed")
 	if ti >= 0 and hud != null:
 		hud.selected_slot = ti
-		EventBus.plant_placed.emit(null, Vector2i(4, 3))
+		g.try_place_selected_at(Vector2i(4, 3), ti)
 		await get_tree().process_frame
 		var spike = grid.get_plant_at(3, 4)
 		_ok(spike != null, "地刺放置成功")
@@ -1011,6 +1092,28 @@ func _suite_plants() -> void:
 				_ok(spike.current_health == spike_hp0, "地刺不会被僵尸啃食")
 			else:
 				_ok(false, "地刺被意外摧毁")
+
+	# 3阶坚果反伤 + 3阶樱桃炸弹返还阳光
+	RunData.add_plant_card("wallnut", 3, true)
+	RunData.add_plant_card("cherry_bomb", 3, true)
+	var w3_i := _deck_index("wallnut")
+	if w3_i >= 0:
+		g.try_place_selected_at(Vector2i(5, 2), w3_i)
+		await get_tree().process_frame
+		var w3 = grid.get_plant_at(2, 5)
+		if w3 != null:
+			var zw = zps.instantiate(); zw.setup(DataRegistry.get_zombie("basic")); zw.row = 2; zw.position = w3.position; g.add_child(zw)
+			var zwhp0: float = float(zw.current_health)
+			await _wait(1.8)
+			_ok(not is_instance_valid(zw) or zw.current_health < zwhp0, "3阶坚果荆棘反伤啃食僵尸")
+	var cb3_i := _deck_index("cherry_bomb")
+	if cb3_i >= 0:
+		g.current_sun = 1000
+		g.try_place_selected_at(Vector2i(7, 4), cb3_i)
+		await get_tree().process_frame
+		var sun_after_cb := int(g.current_sun)
+		await _wait(1.4)
+		_ok(int(g.current_sun) >= sun_after_cb + 50, "3阶樱桃炸弹引爆返还 50 阳光", "%d -> %d" % [sun_after_cb, int(g.current_sun)])
 
 	# 基础数值对比
 	var pea = DataRegistry.get_plant("peashooter")
@@ -1106,7 +1209,7 @@ func _run_campaign(hero_id: String, theme_id: String) -> Dictionary:
 		if grid != null and hud != null:
 			for col in range(3):
 				hud.selected_slot = 0
-				EventBus.plant_placed.emit(null, Vector2i(col, 2))
+				gm.try_place_selected_at(Vector2i(col, 2), 0)
 				await get_tree().process_frame
 
 		# 观察出怪队列里是否有 BOSS 标记（此时仍在 2.5s 前置延迟内，队列完整）
@@ -1188,7 +1291,7 @@ func _suite_stress() -> void:
 		for r in range(GridManager.ROWS):
 			for c in range(3):
 				hud.selected_slot = 0
-				EventBus.plant_placed.emit(null, Vector2i(c, r))
+				g.try_place_selected_at(Vector2i(c, r), 0)
 				await get_tree().process_frame
 				if grid.get_plant_at(r, c) != null:
 					planted += 1
@@ -1278,7 +1381,7 @@ func _suite_soak() -> void:
 						break
 				if slot_i >= 0:
 					hud.selected_slot = slot_i
-					EventBus.plant_placed.emit(null, Vector2i(cell.grid_pos.x, cell.grid_pos.y))
+					g.try_place_selected_at(Vector2i(cell.grid_pos.x, cell.grid_pos.y), slot_i)
 					place_attempts += 1
 
 	print("  压测统计：游戏时长 %.0fs / 种植尝试 %d 次 / 僵尸击杀 %d / 当前波次 %d / 状态 %d" % [

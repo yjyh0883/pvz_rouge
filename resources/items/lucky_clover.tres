@@ -11,4 +11,5 @@ price = 28
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.06, "crit_chance": 0.15}
 theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter", "bomber"])
 icon_path = "res://assets/ui/icon_gift.png"

@@ -6,7 +6,7 @@
 script = ExtResource("1_theme")
 theme_id = "frostbite_cave"
 display_name = "冰河冻土"
-rule_summary = "含冰面滑道与寒霜路障僵尸，脑币收益 +30%！"
+rule_summary = "含冰面滑道与寒霜路障僵尸，脑细胞经验 +30%！"
 background_path = "res://assets/backgrounds/lawn_day.jpg"
 ambient_tint = Color(0.62, 0.86, 1.22, 1)
 battle_map_id = "frost_lanes"
@@ -16,3 +16,6 @@ boss_zombie_id = "frost_bucket"
 sky_sun_interval = 13.0
 brain_bonus_mult = 1.3
 difficulty_scale = 1.18
+is_dlc = true
+dlc_pack_id = "dlc_world_frostbite_cave"
+unlock_condition_text = "PvZ2 世界扩展包 · 敬请期待"

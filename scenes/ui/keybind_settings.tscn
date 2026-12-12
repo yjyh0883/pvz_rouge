@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://keybindcfg01"]
+
+[ext_resource type="Script" path="res://scripts/ui/keybind_settings_overlay.gd" id="1_script"]
+
+[node name="KeybindSettingsOverlay" type="CanvasLayer"]
+layer = 120
+script = ExtResource("1_script")

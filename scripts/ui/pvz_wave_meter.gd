@@ -1,0 +1,186 @@
+extends Control
+class_name PvzWaveMeter
+
+## 原版 PvZ 右下角旗帜波次进度条
+## 显示简洁“第 X / Y 波”文字与从右向左推进的绿黄旗帜条
+
+const METER_TEX_PATH := "res://assets/ui/flag_meter.png"
+const PARTS_TEX_PATH := "res://assets/ui/flag_meter_parts.png"
+const BAR_RIGHT_X := 144.0
+const BAR_LEFT_X := 10.0
+
+var _spawner: ZombieSpawner = null
+var _wave_label: Label = null
+var _bar_holder: Control = null
+var _progress_bar: TextureProgressBar = null
+var _zombie_head: TextureRect = null
+var _flags: Array[Dictionary] = []
+var _last_flag_version: int = -1
+var _display_progress: float = 0.0
+var _forced_clear: bool = false
+
+
+func _init() -> void:
+	name = "PvzWaveMeter"
+	position = Vector2(908.0, 678.0)
+	size = Vector2(360.0, 38.0)
+	custom_minimum_size = Vector2(360.0, 38.0)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
+	_build_ui()
+
+
+func _build_ui() -> void:
+	if _wave_label != null:
+		return
+	_wave_label = Label.new()
+	_wave_label.position = Vector2(0.0, 4.0)
+	_wave_label.size = Vector2(162.0, 30.0)
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wave_label.add_theme_font_size_override("font_size", 17)
+	_wave_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56))
+	_wave_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.03, 0.98))
+	_wave_label.add_theme_constant_override("outline_size", 4)
+	_wave_label.text = "第 1 / 7 波"
+	add_child(_wave_label)
+
+	_bar_holder = Control.new()
+	_bar_holder.position = Vector2(170.0, 5.0)
+	_bar_holder.size = Vector2(158.0, 27.0)
+	_bar_holder.scale = Vector2(1.16, 1.16)
+	_bar_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_bar_holder)
+
+	var meter_tex := VisualAssets.get_texture(METER_TEX_PATH)
+	_progress_bar = TextureProgressBar.new()
+	_progress_bar.position = Vector2.ZERO
+	_progress_bar.size = Vector2(158.0, 27.0)
+	_progress_bar.min_value = 0.0
+	_progress_bar.max_value = 100.0
+	_progress_bar.step = 0.1
+	_progress_bar.value = 0.0
+	_progress_bar.fill_mode = TextureProgressBar.FILL_RIGHT_TO_LEFT
+	_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if meter_tex:
+		_progress_bar.texture_under = _make_atlas(meter_tex, Rect2(0, 0, 158, 27))
+		_progress_bar.texture_progress = _make_atlas(meter_tex, Rect2(0, 27, 158, 27))
+	_bar_holder.add_child(_progress_bar)
+
+	var parts_tex := VisualAssets.get_texture(PARTS_TEX_PATH)
+	_zombie_head = TextureRect.new()
+	_zombie_head.size = Vector2(25.0, 25.0)
+	_zombie_head.position = Vector2(BAR_RIGHT_X - 12.5, 1.0)
+	_zombie_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if parts_tex:
+		_zombie_head.texture = _make_atlas(parts_tex, Rect2(0, 0, 25, 25))
+	_bar_holder.add_child(_zombie_head)
+
+
+func _make_atlas(tex: Texture2D, region: Rect2) -> AtlasTexture:
+	var at := AtlasTexture.new()
+	at.atlas = tex
+	at.region = region
+	return at
+
+
+func bind_spawner(spawner: ZombieSpawner) -> void:
+	_spawner = spawner
+	_last_flag_version = -1
+	_forced_clear = false
+	_sync_from_spawner(true)
+
+
+func set_wave_info(wave_num: int, max_waves: int) -> void:
+	if _wave_label:
+		_wave_label.text = "第 %d / %d 波" % [wave_num, maxi(1, max_waves)]
+
+
+func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void:
+	_forced_clear = true
+	_display_progress = 1.0
+	if _wave_label:
+		_wave_label.text = "第 %d / %d 波 击退!" % [wave_num, maxi(1, max_waves)]
+	_apply_visual_progress(1.0)
+
+
+func get_progress_ratio() -> float:
+	return _display_progress
+
+
+func get_flag_count() -> int:
+	return _flags.size()
+
+
+func _process(delta: float) -> void:
+	if _spawner == null or not is_instance_valid(_spawner):
+		return
+	if _spawner.flag_version != _last_flag_version:
+		_sync_from_spawner(true)
+	var target := 1.0 if _forced_clear else _spawner.get_wave_progress()
+	_display_progress = lerpf(_display_progress, target, clampf(delta * 7.5, 0.0, 1.0))
+	if absf(_display_progress - target) < 0.002:
+		_display_progress = target
+	_apply_visual_progress(_display_progress)
+
+
+func _sync_from_spawner(immediate: bool = false) -> void:
+	if _spawner == null or not is_instance_valid(_spawner):
+		return
+	_last_flag_version = _spawner.flag_version
+	_rebuild_flags(_spawner.get_flag_ratios())
+	var target := 1.0 if _forced_clear else _spawner.get_wave_progress()
+	if immediate:
+		_display_progress = target
+	_apply_visual_progress(_display_progress)
+
+
+func _rebuild_flags(ratios: Array[float]) -> void:
+	for f in _flags:
+		var pole: Node = f.get("pole") as Node
+		var flag: Node = f.get("flag") as Node
+		if pole and is_instance_valid(pole): pole.queue_free()
+		if flag and is_instance_valid(flag): flag.queue_free()
+	_flags.clear()
+	if _bar_holder == null:
+		return
+	var parts_tex := VisualAssets.get_texture(PARTS_TEX_PATH)
+	for r in ratios:
+		var cr := clampf(r, 0.05, 0.98)
+		var fx := lerpf(BAR_RIGHT_X, BAR_LEFT_X, cr)
+		var pole := TextureRect.new()
+		pole.size = Vector2(25.0, 25.0)
+		pole.position = Vector2(fx - 12.0, -7.0)
+		pole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if parts_tex: pole.texture = _make_atlas(parts_tex, Rect2(25, 0, 25, 25))
+		_bar_holder.add_child(pole)
+
+		var flag := TextureRect.new()
+		flag.size = Vector2(25.0, 25.0)
+		var base_y := -1.0
+		flag.position = Vector2(fx - 12.0, base_y)
+		flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if parts_tex: flag.texture = _make_atlas(parts_tex, Rect2(50, 0, 25, 25))
+		_bar_holder.add_child(flag)
+		_flags.append({"ratio": cr, "pole": pole, "flag": flag, "base_y": base_y, "raised": false})
+	if _zombie_head and is_instance_valid(_zombie_head):
+		_bar_holder.move_child(_zombie_head, _bar_holder.get_child_count() - 1)
+
+
+func _apply_visual_progress(prog: float) -> void:
+	var p := clampf(prog, 0.0, 1.0)
+	if _progress_bar:
+		_progress_bar.value = p * 100.0
+	if _zombie_head:
+		_zombie_head.position = Vector2(lerpf(BAR_RIGHT_X, BAR_LEFT_X, p) - 12.5, 1.0)
+	for f in _flags:
+		var r := float(f["ratio"])
+		var reached := p >= r - 0.01
+		if reached != bool(f["raised"]):
+			f["raised"] = reached
+			var flag: TextureRect = f["flag"] as TextureRect
+			if flag and is_instance_valid(flag):
+				flag.position.y = float(f["base_y"]) - (5.0 if reached else 0.0)

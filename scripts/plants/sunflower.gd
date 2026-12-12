@@ -17,6 +17,10 @@ func _ready() -> void:
 		if plant_data.grow_time > 0.0:
 			var cd_m: float = float(StatPipeline.STAR_CD_MULT.get(clampi(star_level, 1, 4), 1.0))
 			grow_timer = plant_data.grow_time * cd_m
+			if star_level >= 4:
+				grow_timer = minf(grow_timer, 3.0)
+			elif star_level >= 3:
+				grow_timer *= 0.5
 
 
 func _attack_process(delta: float) -> void:
@@ -45,13 +49,21 @@ func _produce_sun() -> void:
 	var amount := int(round(get_effective_stat("sun_production")))
 	if is_grown and plant_data.grown_sun_production > 0:
 		var eff: float = 1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))
-		var star_m: float = float(StatPipeline.STAR_MULT.get(clampi(star_level, 1, 4), 1.0))
-		amount = maxi(10, int(round(float(plant_data.grown_sun_production) * eff * star_m)))
+		var tier_m: float = PlantGrowthService.get_tier_stat_mult(star_level, exp_level)
+		amount = maxi(10, int(round(float(plant_data.grown_sun_production) * eff * tier_m)))
+		if is_imitater_copy and imitater_bonus_mult > 1.0:
+			amount = int(round(float(amount) * imitater_bonus_mult))
 
 	if sun_scene == null:
 		sun_scene = load("res://scenes/effects/sun.tscn")
 	if sun_scene:
-		var sun := sun_scene.instantiate() as Sun
-		sun.position = position + Vector2(randf_range(-24, 24), randf_range(-36, -16))
-		sun.sun_amount = maxi(10, amount)
-		get_parent().add_child(sun)
+		var count := 1
+		if star_level >= 3:
+			var dbl_chance := 0.80 if (plant_data.plant_id == "sunflower" and star_level >= 4) else (0.45 if plant_data.plant_id == "sunflower" else (0.65 if (is_grown and star_level >= 4) else (0.35 if is_grown else 0.0)))
+			if randf() < dbl_chance:
+				count = 2
+		for _i in range(count):
+			var sun := sun_scene.instantiate() as Sun
+			sun.position = position + Vector2(randf_range(-24, 24), randf_range(-36, -16))
+			sun.sun_amount = maxi(10, amount)
+			get_parent().add_child(sun)
