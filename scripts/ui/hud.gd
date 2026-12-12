@@ -21,6 +21,8 @@ var pause_menu: PauseMenu = null
 var total_waves_count: int = 10
 var _toast_label: Label = null
 var _brain_exp_bar: ProgressBar = null
+var _gold_panel: Panel = null
+var _gold_label: Label = null
 var tactical_bar: TacticalHudBar = null
 var terrain_hint_panel: TerrainHintPanel = null
 var wave_meter: PvzWaveMeter = null
@@ -29,6 +31,7 @@ var wave_meter: PvzWaveMeter = null
 func _ready() -> void:
 	EventBus.sun_changed.connect(_on_sun_changed)
 	EventBus.brain_changed.connect(_on_brain_changed)
+	EventBus.gold_changed.connect(_on_gold_changed)
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
 	pause_button.pressed.connect(_toggle_pause)
@@ -67,6 +70,20 @@ func _ensure_feedback_widgets() -> void:
 		_brain_exp_bar.add_theme_stylebox_override("background", bs["background"])
 		_brain_exp_bar.add_theme_stylebox_override("fill", bs["fill"])
 		brain_hud_panel.add_child(_brain_exp_bar)
+	if _gold_panel == null:
+		_gold_panel = Panel.new()
+		_gold_panel.position = Vector2(794, 10); _gold_panel.size = Vector2(106, 62)
+		_gold_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gold_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.06, 0.90), Color(0.92, 0.72, 0.18, 1.0)))
+		var g_ico := TextureRect.new(); g_ico.position = Vector2(8, 16); g_ico.size = Vector2(28, 28)
+		g_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; g_ico.texture = GoldCoin.get_coin_texture()
+		g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_gold_panel.add_child(g_ico)
+		_gold_label = Label.new(); _gold_label.position = Vector2(36, 12); _gold_label.size = Vector2(64, 38)
+		_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_gold_label.add_theme_font_size_override("font_size", 19); _gold_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.30))
+		_gold_panel.add_child(_gold_label); add_child(_gold_panel)
+		_gold_label.text = str(RunData.gold)
 	if tactical_bar == null:
 		tactical_bar = TacticalHudBar.new()
 		tactical_bar.position = Vector2(532, 12)
@@ -145,9 +162,12 @@ func initialize(gm: GameManager) -> void:
 
 
 func show_new_terrain_hints(gm_grid: GridManager) -> Array[String]:
-	if terrain_hint_panel and gm_grid:
-		return terrain_hint_panel.show_first_time_hints(gm_grid)
+	if terrain_hint_panel and gm_grid: return terrain_hint_panel.show_first_time_hints(gm_grid)
 	return []
+func show_terrain_brief_info(terrain_type: int) -> bool:
+	return terrain_hint_panel.show_inspect_card(terrain_type) if terrain_hint_panel else false
+func release_terrain_brief_info() -> void:
+	if terrain_hint_panel: terrain_hint_panel.release_inspect_card(2.8)
 
 
 func update_wave_hud(wave_num: int, max_w: int, _theme: ThemeData, _wave_mod: Dictionary, _env_hazard: Dictionary = {}) -> void:
@@ -194,9 +214,16 @@ func _on_plant_card_pressed(slot_idx: int) -> void:
 	set_shovel_active(false)
 	if game_manager:
 		game_manager.set_shovel_mode(false)
+	if slot_idx >= 0 and slot_idx < plant_cards.size():
+		var card := plant_cards[slot_idx]
+		if card.is_on_cooldown:
+			card.play_reject_shake(); return
+		if not card.is_affordable:
+			card.play_reject_shake()
+			show_toast("阳光不足（需要 %d）" % card.get_effective_sun_cost(), Color(1.0, 0.42, 0.36))
+			return
 	if selected_slot == slot_idx:
-		clear_selection()
-		return
+		clear_selection(); return
 	selected_slot = slot_idx
 	_update_card_highlights()
 
@@ -227,10 +254,15 @@ func _on_sun_changed(current_sun: int, delta: int) -> void:
 	sun_label.text = str(current_sun)
 	for card in plant_cards:
 		if card.plant_data: card.set_affordable(current_sun >= card.get_effective_sun_cost())
+	if selected_slot >= 0 and selected_slot < plant_cards.size() and not plant_cards[selected_slot].is_affordable:
+		clear_selection()
 	if delta > 0: FeedbackFX.pulse_control(sun_label, 1.16)
 func _on_brain_changed(_cur: int, delta: int) -> void:
 	_refresh_brain_hud()
 	if delta > 0: FeedbackFX.pulse_control(brain_hud_panel, 1.08)
+func _on_gold_changed(cur: int, delta: int) -> void:
+	if _gold_label: _gold_label.text = str(cur)
+	if _gold_panel and delta > 0: FeedbackFX.pulse_control(_gold_panel, 1.12)
 func _refresh_brain_hud() -> void:
 	var need := RunData.get_xp_for_next_level()
 	brain_label.text = "大脑 Lv.%d" % RunData.player_level

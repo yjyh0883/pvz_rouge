@@ -10,121 +10,84 @@ static func _get_data_registry() -> Node:
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: RandomNumberGenerator, difficulty_id: String = "normal") -> void:
+static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: RandomNumberGenerator, difficulty_id: String = "normal", act_index: int = 1) -> void:
+	node.act_index = act_index
 	if not node.is_combat_node():
 		_populate_non_combat(node, rng)
 		return
 	var lv := node.col
-	node.wave_num = lv
-	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if lv <= 2 else 2))
-	var t_roll := rng.randf()
-	if node.node_type == MapNode.NodeType.BOSS:
-		node.time_of_day = "night" if t_roll < 0.65 else "dusk"
-	elif lv <= 1:
-		node.time_of_day = "day"
-	elif lv == 2:
-		node.time_of_day = "day" if t_roll < 0.75 else "dusk"
-	elif lv == 3:
-		node.time_of_day = "day" if t_roll < 0.45 else ("dusk" if t_roll < 0.75 else "night")
-	else:
-		node.time_of_day = "day" if t_roll < 0.30 else ("dusk" if t_roll < 0.54 else "night")
+	var act_cfg := TowerActConfig.get_act(act_index)
+	node.wave_num = (act_index - 1) * TowerActConfig.LAYERS_PER_ACT + lv
+	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if (act_index == 1 and lv <= 2) else 2))
+	node.time_of_day = TowerActConfig.pick_node_time_of_day(act_index, lv, node.node_type, rng)
+	node.terrain_preset = TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
+	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng)
+	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
+	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg)
 
-	var presets: Array = ["standard", "power_tiles"]
-	if node.node_type == MapNode.NodeType.BOSS:
-		presets = ["power_tiles", "graves", "ice_lanes"]
-	elif lv == 3:
-		presets = ["standard", "power_tiles", "graves"] if node.time_of_day == "night" else ["standard", "power_tiles", "graves", "ice_lanes"]
-	elif lv >= 4:
-		presets = ["standard", "power_tiles", "graves", "ice_lanes"] if node.node_type == MapNode.NodeType.ELITE else (["standard", "power_tiles", "graves"] if node.time_of_day == "night" else ["standard", "power_tiles", "graves", "ice_lanes"])
-	node.terrain_preset = str(presets[rng.randi() % presets.size()])
-	node.env_hazard = _roll_node_hazard(lv, node.node_type, node.time_of_day, node.terrain_preset, rng)
-	node.wave_mod = _roll_node_mod(lv, node.node_type, rng)
-	_build_zombie_blueprint(node, theme, rng, difficulty_id)
-
-	var tier_rew := "章节终局决战通关结算" if node.node_type == MapNode.NodeType.BOSS else ("高额脑细胞经验 · 战后 3 次整备" if node.node_type == MapNode.NodeType.ELITE else "标准脑细胞经验 · 战后免费整备（无伤+1次）")
-	node.reward_preview = "预期收益：%s" % tier_rew
+	var tier_rew := ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= TowerActConfig.TOTAL_ACTS) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币与脑细胞 · 精英评级奖" if node.node_type == MapNode.NodeType.ELITE else "战后表现金币与脑细胞结算"))
+	var has_yeti := node.zombie_preview.any(func(z: Dictionary) -> bool: return str(z.get("id", "")) == "yeti_treasure")
+	node.reward_preview = "预期收益：%s%s" % [tier_rew, " · 💰含宝藏雪人" if has_yeti else ""]
 	node.tactical_tip = _build_tactical_tip(node)
-	node.node_name = _build_node_title(node)
+	node.node_name = _build_node_title(node, act_cfg)
 
 
-static func _roll_node_hazard(lv: int, ntype: int, time_of_day: String, terrain_preset: String, rng: RandomNumberGenerator) -> Dictionary:
-	var candidates: Array = ["clear"]
+static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	if ntype == MapNode.NodeType.BOSS:
-		candidates = ["lightning_blackout", "fog_lightning"]
-	elif lv <= 1:
-		candidates = ["clear"]
-	elif lv == 2:
-		candidates = ["clear", "clear", "clear", "clear", "light_fog"]
-	elif ntype == MapNode.NodeType.BATTLE and (terrain_preset in ["ice_lanes", "graves"] or time_of_day == "night"):
-		candidates = ["clear", "clear", "light_fog"]
-	elif lv == 3:
-		candidates = ["clear", "light_fog", "rainstorm"] if ntype == MapNode.NodeType.BATTLE else ["fog", "rainstorm"]
-	else:
-		candidates = ["fog", "rainstorm", "lightning_blackout", "fog_lightning"] if ntype == MapNode.NodeType.ELITE else ["clear", "fog", "rainstorm", "lightning_blackout"]
-	var hid := str(candidates[rng.randi() % candidates.size()])
-	var hz := EnvironmentService.get_hazard_template(hid)
-	EnvironmentService._apply_wave_scaling(hz, lv + (2 if ntype == MapNode.NodeType.ELITE else 0))
-	if time_of_day == "night":
-		hz["exp_mult"] = maxf(1.15, float(hz.get("exp_mult", 1.0)) + 0.15)
-	return hz
-
-
-static func _roll_node_mod(lv: int, ntype: int, rng: RandomNumberGenerator) -> Dictionary:
-	if ntype == MapNode.NodeType.BOSS:
-		return {"id": "boss", "name": "终极尸潮", "desc": "终极 BOSS 领衔多波总攻！守住防线即可通关！", "count_mult": 1.10, "exp_mult": 2.0, "speed_mult": 1.06}
+		var is_final := int(act_cfg["act"]) >= TowerActConfig.TOTAL_ACTS
+		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 率军压境！守住防线即可晋升或通关！" % str(act_cfg["boss_name"]), "count_mult": 1.15 if is_final else 1.05, "exp_mult": 2.0, "speed_mult": 1.08 if is_final else 1.04}
 	if ntype == MapNode.NodeType.ELITE:
 		return {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报！", "count_mult": 1.18, "exp_mult": 1.55, "speed_mult": 1.04}
-	if lv <= 2:
+	if int(act_cfg["act"]) == 1 and lv <= 2:
 		var early := [ShopService.WAVE_MODS[0], ShopService.WAVE_MODS[2], ShopService.WAVE_MODS[3]]
 		return early[rng.randi() % early.size()].duplicate()
 	return ShopService.WAVE_MODS[rng.randi() % ShopService.WAVE_MODS.size()].duplicate()
 
 
-static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: RandomNumberGenerator, difficulty_id: String = "normal") -> void:
+static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: RandomNumberGenerator, difficulty_id: String, act_index: int, act_cfg: Dictionary) -> void:
 	const LAYER_BUDGETS := [0, 95, 130, 165, 210, 265, 285, 290]
 	var dr := _get_data_registry()
 	var d_cfg := DifficultyConfig.get_tier(difficulty_id)
-	var diff := theme.difficulty_scale if theme else 1.0
+	var diff := (theme.difficulty_scale if theme else 1.0) * float(act_cfg.get("budget_mult", 1.0))
 	var count_mult := float(node.wave_mod.get("count_mult", 1.0))
 	var tier_mult := 1.0 if node.node_type == MapNode.NodeType.BOSS else (1.15 if node.node_type == MapNode.NodeType.ELITE else 1.0)
 	var base_b := float(LAYER_BUDGETS[clampi(node.col, 1, LAYER_BUDGETS.size() - 1)])
 	var budget := int(round(base_b * diff * count_mult * tier_mult * float(d_cfg["budget_mult"])))
-	var max_threat := 22 if node.col <= 1 else (26 if node.col == 2 else (28 if (node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
+	var max_threat := 22 if (act_index == 1 and node.col <= 1) else (26 if (act_index == 1 and node.col == 2) else (28 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
-		max_threat = 34 if node.col == 3 else (999 if node.col >= 4 else 26)
+		max_threat = 34 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 26)
 
 	var fallback_tags: Array[String] = ["common"]
 	var pool_tags: Array[String] = theme.zombie_pool_tags if theme else fallback_tags
 	var raw_pool: Array = dr.call("query_zombies_by_tags", pool_tags, max_threat) if dr else []
 	if raw_pool.is_empty() and dr:
 		raw_pool = dr.call("query_zombies_by_tags", fallback_tags, max_threat)
-	var pool := _filter_pool_for_layer(raw_pool, node.col, node.time_of_day)
+	var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, act_index, node.col, node.time_of_day)
 
 	node.spawn_entries.clear()
-	if node.col <= 1:
-		var cone_cap := 2 if difficulty_id in ["hard", "nightmare"] else 1
-		_fill_early_budget(node, budget, cone_cap, rng)
-	elif node.col == 2:
-		var cone_cap := 3 if difficulty_id in ["hard", "nightmare"] else 2
+	if act_index == 1 and node.col <= 2:
+		var cone_cap := (2 if node.col <= 1 else 3) if difficulty_id in ["hard", "nightmare"] else (1 if node.col <= 1 else 2)
 		_fill_early_budget(node, budget, cone_cap, rng)
 	else:
 		_fill_three_pool_budget(node, pool, budget, rng)
 
 	node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
 
-	if node.time_of_day == "night" and node.col >= 3:
+	if node.time_of_day == "night" and (act_index >= 2 or node.col >= 3):
 		node.spawn_entries.append({"id": "night_sprinter", "golden": false})
-	if node.terrain_preset == "ice_lanes" and node.col >= 3:
-		node.spawn_entries.append({"id": "frost_bucket" if node.col >= 4 else "frost_cone", "golden": false})
+	if (node.terrain_preset in ["ice_lanes", "frost_basin"]) and (act_index >= 2 or node.col >= 3):
+		node.spawn_entries.append({"id": "frost_bucket" if (act_index >= 2 and node.col >= 3) else "frost_cone", "golden": false})
 	if node.node_type == MapNode.NodeType.ELITE:
-		var eid := "frost_bucket" if node.terrain_preset == "ice_lanes" else ("newspaper" if node.col <= 3 else "bucket")
+		var eid := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
 		node.spawn_entries.append({"id": eid, "golden": true})
 	if str(node.wave_mod.get("id", "")) == "treasure":
 		node.spawn_entries.append({"id": "flag", "golden": true})
+	var yeti_n := EconomyService.should_inject_yeti(node.col, node.node_type, str(node.wave_mod.get("id", "")), rng)
+	for _yi in range(yeti_n):
+		node.spawn_entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
 	if node.node_type == MapNode.NodeType.BOSS:
-		var bid := theme.boss_zombie_id if theme and theme.boss_zombie_id != "" else "frost_bucket"
-		node.spawn_entries.append({"id": bid, "golden": true, "boss": true})
-		node.spawn_entries.append({"id": "bucket", "golden": false})
+		node.spawn_entries.append({"id": str(act_cfg["boss_id"]), "golden": true, "boss": true})
+		node.spawn_entries.append({"id": str(act_cfg["boss_guard"]), "golden": false})
 	if node.spawn_entries.is_empty():
 		node.spawn_entries.append({"id": "basic", "golden": false})
 
@@ -168,6 +131,7 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"newspaper": return "破报狂暴"
 		"night_sprinter": return "暗夜疾跑"
 		"flag": return "疾行先锋"
+		"yeti_treasure": return "💰宝箱怪"
 		_: return "常规"
 
 
@@ -186,9 +150,10 @@ static func _build_tactical_tip(node: MapNode) -> String:
 	return "克制建议：利用能量砖增益格安置主力输出，稳健攒阳扩编阵容。"
 
 
-static func _build_node_title(node: MapNode) -> String:
+static func _build_node_title(node: MapNode, act_cfg: Dictionary = {}) -> String:
 	if node.node_type == MapNode.NodeType.BOSS:
-		return "终极BOSS决战"
+		var b_name := str(act_cfg.get("boss_name", "终极首领"))
+		return ("%s · 终极决战" if int(node.act_index) >= TowerActConfig.TOTAL_ACTS else "%s · 首领战") % b_name
 	var prefix := "暗夜" if node.time_of_day == "night" else ("黄昏" if node.time_of_day == "dusk" else "白昼")
 	var suffix := "精英战" if node.node_type == MapNode.NodeType.ELITE else "遭遇战"
 	return "%s%s·%s" % [prefix, node.get_short_env_tag(), suffix]
@@ -206,37 +171,23 @@ static func _populate_non_combat(node: MapNode, rng: RandomNumberGenerator) -> v
 		node.tactical_tip = "事件路线可快速获取饰品、升星卡或大量脑细胞，注意权衡风险代价。"
 		node.risk_level = 1
 	elif node.node_type == MapNode.NodeType.SHOP:
-		node.node_name = "戴夫补给站"
-		node.wave_summary = "零战斗自由整备站"
-		node.reward_preview = "免费 3 次植物/饰品选取 + 2 次免费刷新，支持同卡二合一升星与分解卡槽！"
-		node.tactical_tip = "全程免费整备！可在卡槽不足或冲刺 3★ 植物前优先走补给线。"
+		node.node_name = "黑市补给站"
+		node.wave_summary = "零战斗 8折黑市折扣站"
+		node.reward_preview = "全场植物/饰品 8 折特惠 + 5 格货架 + 1 次免费刷新，支持锁卡与修车！"
+		node.tactical_tip = "带足金币来此抄底！5 格货架与 8 折优惠可大幅加速主力升阶。"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.REST:
 		node.node_name = "花园休整营"
 		node.wave_summary = "三选一战前休整"
-		node.reward_preview = "可选：恢复+2生命并修满小推车 / +140 脑细胞 / 随机植物升 1 星"
-		node.tactical_tip = "残血防线急救或核心植物冲刺高星的最佳安全区。"
+		node.reward_preview = "可选：恢复+2生命并修满推车(全满转+45G/+30☀) / +140脑细胞 / 随机植物+1阶"
+		node.tactical_tip = "残血防线急救或核心植物冲刺高阶的最佳安全区。"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.TREASURE:
 		node.node_name = "秘藏宝箱"
 		node.wave_summary = "零战斗免费宝藏节点"
-		node.reward_preview = "免费三选一：稀有饰品 / +155 脑细胞结晶 / 永久开局阳光+60 & 效率+10%"
-		node.tactical_tip = "零消耗战力跃升锚点，助力中期构筑成型！"
+		node.reward_preview = "免费三选一：洗劫金库(+75G) / 稀有饰品(+25G) / +155 脑细胞结晶"
+		node.tactical_tip = "零消耗财富与战力跃升锚点，助力中期构筑成型！"
 		node.risk_level = 0
-
-
-static func _filter_pool_for_layer(raw_pool: Array, col: int, time_of_day: String) -> Array:
-	var out: Array = []
-	for item in raw_pool:
-		var zd: ZombieData = item
-		if col <= 1 and not (zd.zombie_id in ["basic", "cone"]):
-			continue
-		if col == 2 and not (zd.zombie_id in ["basic", "cone"]):
-			continue
-		if col == 3 and zd.zombie_id == "night_sprinter" and time_of_day != "night":
-			continue
-		out.append(zd)
-	return out if not out.is_empty() else raw_pool
 
 
 static func _fill_early_budget(node: MapNode, total_budget: int, cone_cap: int, rng: RandomNumberGenerator) -> void:

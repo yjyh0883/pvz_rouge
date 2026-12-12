@@ -15,6 +15,7 @@ const ZOMBIE_SPRITE_ALIAS := {
 	"frost_cone": "cone",
 	"frost_bucket": "bucket",
 	"night_sprinter": "flag",
+	"yeti_treasure": "basic",
 }
 
 

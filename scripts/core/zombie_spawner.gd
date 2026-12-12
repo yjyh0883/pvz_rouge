@@ -59,6 +59,10 @@ func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> vo
 		else:
 			entries.append({"id": zd.zombie_id, "golden": false}); budget -= maxi(8, zd.threat_cost)
 	entries.append({"id": "flag", "golden": false, "wave_lead": true})
+	var yeti_rng := RandomNumberGenerator.new(); yeti_rng.randomize()
+	var yeti_n := EconomyService.should_inject_yeti(wave, MapNode.NodeType.BATTLE, str(wave_mod.get("id", "")), yeti_rng)
+	for _yi in range(yeti_n):
+		entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
 	if wave >= RunData.max_waves and theme:
 		entries.append({"id": theme.boss_zombie_id, "golden": true, "boss": true})
 	start_node_wave(wave, theme, wave_mod, entries)
@@ -72,18 +76,27 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	var diff := theme.difficulty_scale if theme else 1.0
 	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
 	var is_elite := str(wave_mod.get("id", "")) == "elite"
-	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * (0.95 + float(wave - 1) * 0.025) * float(d_cfg["speed_mult"])
-	hp_mult = diff * (0.86 + float(wave - 1) * 0.085) * float(d_cfg["hp_mult"]) * (1.10 if is_elite else 1.0)
-	spawn_interval = maxf(1.55, (4.30 - float(wave - 1) * 0.30) * float(d_cfg["interval_mult"]))
+	var act_hp := 1.0; var act_spd := 1.0; var local_w := wave
+	if not RunData.current_map.is_empty():
+		var act_cfg := TowerActConfig.get_act(RunData.current_act)
+		act_hp = float(act_cfg.get("hp_mult", 1.0))
+		act_spd = float(act_cfg.get("speed_mult", 1.0))
+		local_w = maxi(1, ((wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
+	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.95 + float(local_w - 1) * 0.025) * float(d_cfg["speed_mult"])
+	hp_mult = diff * act_hp * (0.86 + float(local_w - 1) * 0.085) * float(d_cfg["hp_mult"]) * (1.10 if is_elite else 1.0)
+	spawn_interval = maxf(1.45, (4.30 - float(local_w - 1) * 0.28 - float(maxi(0, RunData.current_act - 1)) * 0.22) * float(d_cfg["interval_mult"]))
 
 	var light: Array[Dictionary] = []
 	var heavy: Array[Dictionary] = []
+	var yeti_list: Array[Dictionary] = []
 	var boss_list: Array[Dictionary] = []
 	var flag_lead: Dictionary = {}
 	for item in preset_entries:
 		var d: Dictionary = (item as Dictionary).duplicate()
 		if bool(d.get("boss", false)):
 			boss_list.append(d)
+		elif str(d.get("id", "")) == "yeti_treasure" or bool(d.get("yeti", false)):
+			yeti_list.append(d)
 		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty():
 			flag_lead = d
 		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper"]:
@@ -132,6 +145,10 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	main_pool.append_array(light)
 	main_pool.append_array(heavy)
 	main_pool.shuffle()
+	var y_idx := mini(main_pool.size(), maxi(1, main_pool.size() / 2))
+	for yt in yeti_list:
+		yt["delay"] = spawn_interval
+		main_pool.insert(y_idx, yt)
 	var mid_idx := main_pool.size() / 2
 	for i in range(main_pool.size()):
 		if wave >= 3 and i >= mid_idx and i < mid_idx + 3:

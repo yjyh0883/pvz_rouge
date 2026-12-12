@@ -1,8 +1,7 @@
 extends Control
 class_name GameOverUI
 
-## 游戏结束界面
-## 展示胜利或失败结果与本局流派/主题/波次战绩
+## 游戏终局总结界面（调用 GameOverRenderer 展示分层胜利凯旋/战败复盘面板，完全兼容暂停状态）
 
 var victory: bool = false
 
@@ -21,7 +20,9 @@ func _ready() -> void:
 	if RunData.last_run_victory:
 		victory = true
 		RunData.last_run_victory = false
-	stats_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.08, 0.92), Color(0.66, 0.48, 0.20, 1.0)))
+	stats_panel.visible = false
+	stats_label.visible = false
+	_layout_header_and_buttons()
 	VisualAssets.apply_cta_button_style(restart_button)
 	VisualAssets.apply_stone_button_style(main_menu_button)
 	VisualAssets.add_hover_pop(restart_button, 1.05)
@@ -32,29 +33,35 @@ func _ready() -> void:
 	_display_results()
 
 
+func _layout_header_and_buttons() -> void:
+	banner_icon.position = Vector2(236, 16); banner_icon.size = Vector2(88, 88)
+	title_label.position = Vector2(336, 22); title_label.size = Vector2(720, 76)
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title_label.add_theme_font_size_override("font_size", 42)
+	restart_button.position = Vector2(390, 640); restart_button.size = Vector2(230, 58)
+	main_menu_button.position = Vector2(660, 640); main_menu_button.size = Vector2(230, 58)
+
+
 func _display_results() -> void:
 	if victory:
 		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_day.jpg")
-		dim_overlay.color = Color(0.06, 0.05, 0.01, 0.42)
+		dim_overlay.color = Color(0.05, 0.04, 0.01, 0.56)
 		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
-		title_label.text = "★ 胜利！守卫家园成功！★"
+		title_label.text = "★ 胜利！三幕家园远征凯旋！★"
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.30))
 	else:
 		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_night.jpg")
-		dim_overlay.color = Color(0.08, 0.02, 0.02, 0.58)
+		dim_overlay.color = Color(0.06, 0.02, 0.02, 0.72)
 		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/grave.png")
-		title_label.text = "僵尸吃掉了你的脑子！"
-		title_label.add_theme_color_override("font_color", Color(0.58, 0.96, 0.32))
+		title_label.text = "防线失守 · 僵尸吃掉了你的脑子！"
+		title_label.add_theme_color_override("font_color", Color(0.62, 0.98, 0.36))
 
-	var th := DataRegistry.get_theme(RunData.selected_theme_id)
-	var hr := DataRegistry.get_hero(RunData.selected_hero_id)
-	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
-	stats_label.text = "难度: %s  |  世界: %s  |  流派: %s\n推进层数: 第 %d / %d 层  |  大脑等级: Lv.%d\n击杀僵尸: %d  |  脑细胞经验: %d\n放置植物: %d  |  收集阳光: %d" % [
-		d_name, th.display_name if th else "经典草坪", hr.hero_name if hr else "经典园丁",
-		RunData.current_wave, RunData.max_waves, RunData.player_level,
-		RunData.total_zombies_killed, RunData.total_brain_cells,
-		RunData.total_plants_placed, RunData.total_sun_collected
-	]
+	var float_tw := create_tween().set_loops()
+	float_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); float_tw.set_ignore_time_scale(true)
+	float_tw.tween_property(banner_icon, "position:y", 22.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	float_tw.tween_property(banner_icon, "position:y", 14.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	GameOverRenderer.build_summary(self, victory, RunData)
 
 
 func _on_restart_pressed() -> void:

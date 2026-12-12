@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://goldcoin01"]
+
+[ext_resource type="Script" path="res://scripts/effects/gold_coin.gd" id="1_script"]
+
+[node name="GoldCoin" type="Area2D"]
+script = ExtResource("1_script")

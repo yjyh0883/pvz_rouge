@@ -58,8 +58,8 @@ func _refresh_save_state() -> void:
 		var h_name := hr.hero_name if hr else "经典园丁"
 		var d_name := DifficultyConfig.get_tier_name(str(sm.get("difficulty_id", "normal")))
 		var place := "整备站" if "shop_ui" in str(sm.get("resume_scene", "")) else "路线图"
-		subtitle_label.text = "存档可恢复：【%s · %s】第 %d/%d 层 · ♥ %d/5（%s）" % [
-			h_name, d_name, int(sm.get("current_layer", 0)), int(sm.get("max_waves", 7)), int(sm.get("run_lives", 5)), place
+		subtitle_label.text = "存档可恢复：【%s · %s】第%d幕 · %d/%d层 · ♥%d/5（%s）" % [
+			h_name, d_name, int(sm.get("current_act", 1)), int(sm.get("global_floor", 0)), int(sm.get("total_floors", 21)), int(sm.get("run_lives", 5)), place
 		]
 		subtitle_label.add_theme_font_size_override("font_size", 16)
 	else:

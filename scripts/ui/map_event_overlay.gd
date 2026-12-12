@@ -9,6 +9,7 @@ var _current_event: Dictionary = {}
 var _panel: Panel
 var _title_lbl: Label
 var _icon_rect: TextureRect
+var _gold_lbl: Label
 var _desc_lbl: Label
 var _choices_box: VBoxContainer
 var _result_lbl: Label
@@ -46,9 +47,14 @@ func _ensure_ui() -> void:
 	_panel.add_child(_icon_rect)
 
 	_title_lbl = _make_lbl("", 26, Color(1.0, 0.92, 0.36))
-	_title_lbl.position = Vector2(110, 20); _title_lbl.size = Vector2(660, 36)
+	_title_lbl.position = Vector2(110, 20); _title_lbl.size = Vector2(490, 36)
 	_title_lbl.add_theme_constant_override("outline_size", 4)
 	_panel.add_child(_title_lbl)
+
+	_gold_lbl = _make_lbl("💰 0G", 18, Color(1.0, 0.90, 0.32))
+	_gold_lbl.position = Vector2(610, 22); _gold_lbl.size = Vector2(160, 32)
+	_gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel.add_child(_gold_lbl)
 
 	_desc_lbl = _make_lbl("", 15, Color(0.94, 0.93, 0.85), true)
 	_desc_lbl.position = Vector2(110, 58); _desc_lbl.size = Vector2(660, 68)
@@ -94,6 +100,7 @@ func open_event(event_data: Dictionary) -> void:
 	visible = true
 	_title_lbl.text = str(event_data.get("title", "神秘奇遇"))
 	_desc_lbl.text = str(event_data.get("desc", ""))
+	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
 	_icon_rect.texture = VisualAssets.get_texture(str(event_data.get("icon_path", "res://assets/ui/icon_gift.png")))
 
 	_choices_box.visible = true
@@ -107,14 +114,18 @@ func open_event(event_data: Dictionary) -> void:
 	var choices: Array = event_data.get("choices", [])
 	for i in range(choices.size()):
 		var ch: Dictionary = choices[i]
+		var g_cost := int(ch.get("gold_cost", 0))
+		var can_pay := g_cost <= 0 or RunData.can_afford_gold(g_cost)
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(740, 96)
 		btn.flat = false
+		btn.disabled = not can_pay
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.08, 0.96), Color(0.68, 0.50, 0.22, 0.95)))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.30, 0.22, 0.10, 0.98), Color(1.0, 0.88, 0.28, 1.0)))
 		VisualAssets.add_hover_pop(btn, 1.02)
 
-		var t := _make_lbl("【%s】%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", ""))], 18, Color(1.0, 0.92, 0.38))
+		var tag_t := "【%s】%s%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", "")), "" if can_pay else " (金币不足)"]
+		var t := _make_lbl(tag_t, 18, Color(1.0, 0.92, 0.38) if can_pay else Color(0.75, 0.45, 0.45))
 		t.position = Vector2(18, 12); t.size = Vector2(704, 28)
 		btn.add_child(t)
 
@@ -128,9 +139,13 @@ func open_event(event_data: Dictionary) -> void:
 
 func _on_choice_picked(idx: int) -> void:
 	var res := MapEventService.apply_choice(RunData, _current_event, idx)
+	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
 	_choices_box.visible = false
 	_result_lbl.visible = true
-	_result_lbl.text = str(res.get("summary", "探索完成。"))
+	var sum_txt := str(res.get("summary", "探索完成。"))
+	_result_lbl.text = sum_txt
+	RunData.record_buff_acquired(str(_current_event.get("title", "事件")), sum_txt.split("\n")[0], "event")
+	FeedbackFX.spawn_buff_banner(self, str(_current_event.get("title", "探索收获")), sum_txt.split("\n")[0], Color(0.86, 0.72, 1.0), VisualAssets.get_texture(str(_current_event.get("icon_path", "res://assets/ui/icon_gift.png"))))
 	_render_pending_level_ups()
 
 
@@ -172,6 +187,8 @@ func _render_pending_level_ups() -> void:
 		btn.pressed.connect(func() -> void:
 			RunData.apply_stat_deltas({str(ch["stat"]): float(ch["val"])})
 			RunData.pending_level_ups -= 1
+			RunData.record_buff_acquired(str(ch["title"]), str(ch["stat_label"]), "chip")
+			FeedbackFX.spawn_buff_banner(self, "大脑芯片：%s" % str(ch["title"]), str(ch["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
 			_render_pending_level_ups()
 		)
 		_lv_grid.add_child(btn)

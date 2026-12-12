@@ -48,7 +48,7 @@ func _grow_up() -> void:
 func _produce_sun() -> void:
 	var amount := int(round(get_effective_stat("sun_production")))
 	if is_grown and plant_data.grown_sun_production > 0:
-		var eff: float = 1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))
+		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(cell_terrain)
 		var tier_m: float = PlantGrowthService.get_tier_stat_mult(star_level, exp_level)
 		amount = maxi(10, int(round(float(plant_data.grown_sun_production) * eff * tier_m)))
 		if is_imitater_copy and imitater_bonus_mult > 1.0:

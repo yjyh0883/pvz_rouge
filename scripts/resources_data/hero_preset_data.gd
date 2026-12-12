@@ -20,3 +20,6 @@ class_name HeroPresetData
 
 ## 开局额外阳光加成
 @export var starting_sun_bonus: int = 0
+
+## 开局额外金币加成
+@export var starting_gold_bonus: int = 0

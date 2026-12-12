@@ -1,11 +1,15 @@
 extends Control
 class_name ShopUI
 
-## 波间大脑进化与整备中心
-## 展示关卡难度/完美无伤脑细胞经验结算、大脑等级经验条、免费整备选取与分解卡槽萃取
+## 波间大脑进化与金币整备中心
+## 展示战后评级/脑细胞/金币结算、金币购买与进阶、阶梯刷新、跨波锁卡、满槽替换与后勤维修
 
 var current_offers: Array[Dictionary] = []
 var _exp_bar: ProgressBar = null
+var _gold_pill_lbl: Label = null
+var _logistics_box: HBoxContainer = null
+var _buff_strip: HBoxContainer = null
+var _settlement_overlay: BattleSettlementOverlay = null
 var _pending_replace_offer_idx: int = -1
 var _pending_decompose_slot: int = -1
 
@@ -42,7 +46,7 @@ func _ready() -> void:
 	VisualAssets.add_hover_pop(save_exit_button, 1.04)
 	VisualAssets.add_hover_pop(next_wave_button, 1.04)
 
-	_ensure_exp_bar()
+	_ensure_dynamic_widgets()
 	reroll_button.pressed.connect(_on_reroll_pressed)
 	save_exit_button.pressed.connect(_on_save_exit_pressed)
 	next_wave_button.pressed.connect(_on_next_wave_pressed)
@@ -51,56 +55,106 @@ func _ready() -> void:
 		current_offers = RunData.saved_shop_offers.duplicate(true)
 		RunData.saved_shop_offers.clear()
 	else:
-		current_offers = ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, 4)
+		_init_shop_offers()
 	_refresh_all()
-	_check_level_up_popup()
+	var st := RunData.last_wave_settlement
+	if not st.is_empty() and not bool(st.get("overlay_dismissed", false)) and _settlement_overlay:
+		_settlement_overlay.open_settlement(st)
+	else:
+		_check_level_up_popup()
 
 
-func _ensure_exp_bar() -> void:
-	if _exp_bar != null:
-		return
-	_exp_bar = ProgressBar.new()
-	_exp_bar.position = Vector2(476, 42); _exp_bar.size = Vector2(282, 16)
-	_exp_bar.show_percentage = false; _exp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bs := VisualAssets.make_health_bar_styles(Color(0.95, 0.48, 0.72))
-	_exp_bar.add_theme_stylebox_override("background", bs["background"]); _exp_bar.add_theme_stylebox_override("fill", bs["fill"])
-	top_bar.add_child(_exp_bar)
+func _init_shop_offers() -> void:
+	var target_n := clampi(RunData.shop_offer_count, 4, 5)
+	var locked_keep: Array[Dictionary] = []
+	for lo in RunData.locked_shop_offers:
+		if not bool(lo.get("sold", false)):
+			var copy := lo.duplicate(true)
+			if str(copy.get("kind", "")) == "plant":
+				var pd := DataRegistry.get_plant(str(copy.get("plant_id", "")))
+				if pd:
+					copy["price"] = EconomyService.get_plant_offer_price(pd, int(copy.get("star", 1)), RunData.current_wave, RunData.shop_discount_mult)
+			else:
+				var it := DataRegistry.get_item(str(copy.get("item_id", "")))
+				if it:
+					copy["price"] = EconomyService.get_item_offer_price(it, RunData.current_wave, RunData.shop_discount_mult)
+			locked_keep.append(copy)
+	RunData.locked_shop_offers.clear()
+	var fresh := ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, target_n, RunData.shop_discount_mult)
+	current_offers.clear()
+	for i in range(target_n):
+		if i < locked_keep.size():
+			current_offers.append(locked_keep[i])
+		elif i < fresh.size():
+			current_offers.append(fresh[i])
+
+
+func _ensure_dynamic_widgets() -> void:
+	if _exp_bar == null:
+		_exp_bar = ProgressBar.new()
+		_exp_bar.position = Vector2(476, 42); _exp_bar.size = Vector2(282, 16)
+		_exp_bar.show_percentage = false; _exp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bs := VisualAssets.make_health_bar_styles(Color(0.95, 0.48, 0.72))
+		_exp_bar.add_theme_stylebox_override("background", bs["background"]); _exp_bar.add_theme_stylebox_override("fill", bs["fill"])
+		top_bar.add_child(_exp_bar)
+	if _gold_pill_lbl == null:
+		shop_title.offset_right = 496.0
+		var pill := Panel.new(); pill.position = Vector2(502, 8); pill.size = Vector2(174, 40)
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.06, 0.96), Color(0.96, 0.78, 0.20, 1.0)))
+		_gold_pill_lbl = _make_label("💰 35 金币", 17, Color(1.0, 0.92, 0.34))
+		_gold_pill_lbl.set_anchors_preset(Control.PRESET_FULL_RECT); _gold_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pill.add_child(_gold_pill_lbl); shop_panel.add_child(pill)
+	if _logistics_box == null:
+		_logistics_box = HBoxContainer.new()
+		_logistics_box.position = Vector2(20, 342); _logistics_box.size = Vector2(276, 46)
+		_logistics_box.add_theme_constant_override("separation", 8)
+		stats_panel.add_child(_logistics_box)
+	if _buff_strip == null:
+		stats_list_label.offset_bottom = 266.0
+		_buff_strip = HBoxContainer.new()
+		_buff_strip.position = Vector2(18, 272); _buff_strip.size = Vector2(280, 62)
+		_buff_strip.add_theme_constant_override("separation", 6)
+		stats_panel.add_child(_buff_strip)
+	if _settlement_overlay == null:
+		_settlement_overlay = BattleSettlementOverlay.new()
+		_settlement_overlay.settlement_closed.connect(func() -> void: _refresh_all(); _check_level_up_popup())
+		_settlement_overlay.act_advance_requested.connect(_on_act_advance_requested)
+		add_child(_settlement_overlay)
 
 
 func _refresh_all() -> void:
 	var cleared_wave := maxi(1, RunData.current_wave - 1)
 	var st := RunData.last_wave_settlement
 	if not st.is_empty():
-		var perf_tag := " ★无伤+40%" if bool(st.get("is_perfect", false)) else ""
-		var sun_tag := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
-		wave_status_label.text = "第 %d 波【%s】%s · +%d 脑细胞 · ♥%d%s" % [int(st.get("wave", cleared_wave)), str(st.get("difficulty_label", "普通关")), perf_tag, int(st.get("total_exp", 0)), RunData.run_lives, sun_tag]
+		wave_status_label.text = EconomyService.build_settlement_banner(st, RunData.carryover_sun, cleared_wave)
 	else:
-		wave_status_label.text = "补给整备中心 · 大脑生命 ♥ %d/%d" % [RunData.run_lives, RunData.MAX_RUN_LIVES]
+		var disc_txt := " · 黑市全场8折" if RunData.shop_discount_mult < 0.99 else ""
+		wave_status_label.text = "整备商店%s · 大脑生命 ♥ %d/%d" % [disc_txt, RunData.run_lives, RunData.MAX_RUN_LIVES]
 
 	var need := RunData.get_xp_for_next_level()
 	brain_label.text = "大脑 Lv.%d  (%d/%d 脑细胞)" % [RunData.player_level, RunData.brain_cells, need]
 	if _exp_bar:
-		_exp_bar.max_value = need
-		_exp_bar.value = clampi(RunData.brain_cells, 0, need)
+		_exp_bar.max_value = need; _exp_bar.value = clampi(RunData.brain_cells, 0, need)
 
-	var mod := RunData.next_wave_mod
-	var env_h := RunData.next_env_hazard
-	var env_name := str(env_h.get("name", "晴朗草坪"))
-	var env_tip := "" if str(env_h.get("id", "clear")) == "clear" else (" · 环境:【%s】%s" % [env_name, str(env_h.get("desc", ""))])
 	var has_map := not RunData.current_map.is_empty()
 	if has_map:
-		next_wave_banner.text = "整备完毕后返回分支路线图，依据僵尸情报与环境规划下一路径！"
+		next_wave_banner.text = "购买植物进阶或饰品强化，心仪商品可免费锁定保留至下波！"
 		next_wave_button.text = "返回路线图"
 	else:
-		next_wave_banner.text = "第 %d/%d 波预告: 【%s】%s" % [RunData.current_wave, RunData.max_waves, str(mod.get("name", "常规")), env_tip]
+		var mod := RunData.next_wave_mod
+		next_wave_banner.text = "第 %d/%d 波预告: 【%s】" % [RunData.current_wave, RunData.max_waves, str(mod.get("name", "常规"))]
 		next_wave_button.text = "进入第 %d 波" % RunData.current_wave
 
-	shop_title.text = "波间整备（剩余 %d 次选取 · 同卡加经验升阶 · 满槽可替换）" % RunData.shop_picks_remaining
-	reroll_button.text = "免费刷新 (%d 次)" % RunData.free_rerolls
-	reroll_button.disabled = (RunData.free_rerolls <= 0 or RunData.shop_picks_remaining <= 0)
-	_render_offers()
-	_render_deck()
-	_render_stats()
+	var disc_tag := "【黑市8折】" if RunData.shop_discount_mult < 0.99 else ""
+	shop_title.text = "波间商店%s（同卡加经验进阶 · 满槽可替换）" % disc_tag
+	if _gold_pill_lbl:
+		_gold_pill_lbl.text = "💰 %d 金币" % RunData.gold
+	var r_cost := EconomyService.get_reroll_cost(RunData.shop_reroll_count)
+	reroll_button.text = ("免费刷新 (%d次)" % RunData.free_rerolls) if RunData.free_rerolls > 0 else ("刷新货架 (💰%d)" % r_cost)
+	reroll_button.disabled = (RunData.free_rerolls <= 0 and not RunData.can_afford_gold(r_cost))
+	_render_offers(); _render_deck(); _render_stats()
+	ShopUIRenderer.render_logistics(self, _logistics_box)
 	if not RunData.current_map.is_empty():
 		RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 
@@ -110,143 +164,106 @@ func _check_level_up_popup() -> void:
 		level_up_overlay.visible = false
 		return
 	level_up_overlay.visible = true
-	var lv := RunData.player_level
-	level_up_title.text = "★ 大脑进化至 Lv.%d！全队潜能提升，选 1 项强化芯片 (剩 %d 次) ★" % [lv, RunData.pending_level_ups]
-	for child in level_up_cards.get_children():
-		child.queue_free()
-
-	for choice in ShopService.roll_level_up_choices(4):
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(226, 330)
-		var r := str(choice.get("rarity", "common"))
-		var is_epic := r == "epic"; var is_rare := r == "rare"
-		var bg_c := Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96))
-		var bd_c := Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0))
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg_c, bd_c))
-		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.22, 0.12, 0.98), Color(1.0, 0.90, 0.25, 1.0)))
-		VisualAssets.add_hover_pop(btn, 1.04)
-
-		var vb := VBoxContainer.new()
-		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 14; vb.offset_top = 28; vb.offset_right = -14; vb.offset_bottom = -18
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 20)
-		btn.add_child(vb)
-		var tag_t := "【★ 史诗芯片】" if is_epic else ("【稀有芯片】" if is_rare else "【基础芯片】")
-		var tag_c := Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55))
-		vb.add_child(_make_label(tag_t, 15, tag_c))
-		vb.add_child(_make_label(str(choice["title"]), 24, Color(1.0, 0.92, 0.38)))
-		vb.add_child(_make_label(str(choice["stat_label"]), 21, Color(0.98, 0.96, 0.88), true))
-
-		btn.pressed.connect(func() -> void:
-			RunData.apply_stat_deltas({str(choice["stat"]): float(choice["val"])})
-			RunData.pending_level_ups -= 1
-			_refresh_all()
-			_check_level_up_popup()
-		)
-		level_up_cards.add_child(btn)
+	level_up_title.text = "★ 大脑进化至 Lv.%d！全队潜能提升，选 1 项强化芯片 (剩 %d 次) ★" % [RunData.player_level, RunData.pending_level_ups]
+	ShopUIRenderer.render_level_up_cards(self, level_up_cards, _on_level_up_chip_picked)
 
 
-func _render_offers() -> void:
-	ShopUIRenderer.render_offers(self, offers_container, current_offers, _pending_replace_offer_idx)
+func _on_level_up_chip_picked(choice: Dictionary, bd_c: Color) -> void:
+	RunData.apply_stat_deltas({str(choice["stat"]): float(choice["val"])}); RunData.pending_level_ups -= 1
+	RunData.record_buff_acquired(str(choice["title"]), str(choice["stat_label"]), "chip")
+	FeedbackFX.spawn_buff_banner(self, "大脑芯片：%s" % str(choice["title"]), str(choice["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
+	FeedbackFX.pulse_control(stats_panel, 1.03)
+	_refresh_all(); _check_level_up_popup()
 
 
+func _render_offers() -> void: ShopUIRenderer.render_offers(self, offers_container, current_offers, _pending_replace_offer_idx)
+func _render_deck() -> void: ShopUIRenderer.render_deck(self, deck_container, deck_header_label, synergy_label, _pending_replace_offer_idx, _pending_decompose_slot)
+func _on_cycle_imitater(slot_idx: int) -> void: _pending_decompose_slot = -1; RunData.cycle_imitater_target(slot_idx); _render_deck()
 func _on_toggle_lock_offer(idx: int) -> void:
-	if idx < 0 or idx >= current_offers.size():
-		return
-	current_offers[idx]["locked"] = not bool(current_offers[idx].get("locked", false))
-	_render_offers()
+	if idx >= 0 and idx < current_offers.size():
+		current_offers[idx]["locked"] = not bool(current_offers[idx].get("locked", false)); _render_offers()
 
 
 func _on_pick_offer(idx: int) -> void:
-	if idx < 0 or idx >= current_offers.size():
-		return
+	if idx < 0 or idx >= current_offers.size(): return
 	var offer: Dictionary = current_offers[idx]
-	if bool(offer.get("sold", false)) or RunData.shop_picks_remaining <= 0:
+	var price := int(offer.get("price", 25))
+	if bool(offer.get("sold", false)) or not RunData.can_afford_gold(price):
 		return
 	_pending_decompose_slot = -1
 	if str(offer["kind"]) == "plant":
-		var pid := str(offer["plant_id"])
-		var star := int(offer["star"])
-		var res := RunData.add_plant_card(pid, star, true)
-		if res == "full":
+		var pid := str(offer["plant_id"]); var star := int(offer["star"])
+		if RunData.find_plant_slot(pid) < 0 and RunData.deck.size() >= RunData.MAX_DECK_SIZE:
 			_pending_replace_offer_idx = (-1 if _pending_replace_offer_idx == idx else idx)
-			_render_offers(); _render_deck()
-			return
+			_render_offers(); _render_deck(); return
+		if not RunData.spend_gold(price): return
+		RunData.add_plant_card(pid, star, true)
+		FeedbackFX.spawn_buff_banner(self, "购买植物：%s" % str(offer["name"]), "已加入/强化至卡槽", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
 	else:
+		if not RunData.spend_gold(price): return
 		var it := DataRegistry.get_item(str(offer["item_id"]))
 		if it:
-			RunData.owned_items.append(it.item_id)
-			RunData.apply_stat_deltas(it.stat_mods)
+			RunData.owned_items.append(it.item_id); RunData.apply_stat_deltas(it.stat_mods)
+			RunData.record_buff_acquired(it.item_name, it.description, "item")
+			FeedbackFX.spawn_buff_banner(self, "获得饰品：%s" % it.item_name, it.description, Color(0.45, 0.88, 1.0), VisualAssets.get_texture("res://assets/ui/icon_gift.png"))
+	FeedbackFX.pulse_control(stats_panel, 1.03)
 	_pending_replace_offer_idx = -1
-	RunData.shop_picks_remaining -= 1
-	offer["sold"] = true
-	offer["locked"] = false
-	_refresh_all()
-	_check_level_up_popup()
+	offer["sold"] = true; offer["locked"] = false
+	_refresh_all(); _check_level_up_popup()
 
 
 func _on_deck_slot_clicked(slot_idx: int) -> void:
 	if _pending_replace_offer_idx >= 0 and _pending_replace_offer_idx < current_offers.size():
 		var offer: Dictionary = current_offers[_pending_replace_offer_idx]
-		if not bool(offer.get("sold", false)) and RunData.shop_picks_remaining > 0:
-			var rep := RunData.replace_plant_slot(slot_idx, str(offer["plant_id"]), int(offer["star"]))
-			if bool(rep.get("ok", false)):
-				RunData.shop_picks_remaining -= 1
-				offer["sold"] = true
-				offer["locked"] = false
-				_pending_replace_offer_idx = -1
-				_refresh_all()
-				_check_level_up_popup()
+		var price := int(offer.get("price", 25))
+		if not bool(offer.get("sold", false)) and RunData.can_afford_gold(price):
+			if RunData.spend_gold(price):
+				var rep := RunData.replace_plant_slot(slot_idx, str(offer["plant_id"]), int(offer["star"]))
+				if bool(rep.get("ok", false)):
+					offer["sold"] = true; offer["locked"] = false; _pending_replace_offer_idx = -1
+					_refresh_all(); _check_level_up_popup()
 		return
 	if _pending_decompose_slot == slot_idx:
-		_pending_decompose_slot = -1
-		RunData.decompose_deck_slot(slot_idx)
-		_refresh_all()
-		_check_level_up_popup()
+		_pending_decompose_slot = -1; RunData.decompose_deck_slot(slot_idx); _refresh_all(); _check_level_up_popup()
 	else:
-		_pending_decompose_slot = slot_idx
-		_render_deck()
+		_pending_decompose_slot = slot_idx; _render_deck()
 
+func _on_repair_mower_pressed() -> void:
+	if RunData.damaged_mower_rows.is_empty(): return
+	if RunData.spend_gold(EconomyService.MOWER_REPAIR_COST): RunData.damaged_mower_rows.remove_at(0); _refresh_all()
 
-func _on_cycle_imitater(slot_idx: int) -> void:
-	_pending_decompose_slot = -1
-	RunData.cycle_imitater_target(slot_idx)
-	_render_deck()
+func _on_heal_life_pressed() -> void:
+	if RunData.shop_heal_used or RunData.run_lives >= RunData.MAX_RUN_LIVES: return
+	if RunData.spend_gold(EconomyService.HEAL_LIFE_COST): RunData.shop_heal_used = true; RunData.heal_run_lives(1); _refresh_all()
 
 
 func _on_reroll_pressed() -> void:
-	if RunData.free_rerolls <= 0:
-		return
-	_pending_replace_offer_idx = -1
-	_pending_decompose_slot = -1
-	RunData.free_rerolls = maxi(0, RunData.free_rerolls - 1)
-	var fresh := ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, 4)
-	for i in range(4):
+	if RunData.free_rerolls > 0:
+		RunData.free_rerolls -= 1
+	else:
+		var cost := EconomyService.get_reroll_cost(RunData.shop_reroll_count)
+		if not RunData.spend_gold(cost): return
+		RunData.shop_reroll_count += 1
+	_pending_replace_offer_idx = -1; _pending_decompose_slot = -1
+	var target_n := maxi(4, current_offers.size())
+	var fresh := ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, target_n, RunData.shop_discount_mult)
+	for i in range(target_n):
 		if i < current_offers.size() and bool(current_offers[i].get("locked", false)) and not bool(current_offers[i].get("sold", false)):
 			continue
 		if i < fresh.size():
-			if i < current_offers.size():
-				current_offers[i] = fresh[i]
-			else:
-				current_offers.append(fresh[i])
+			if i < current_offers.size(): current_offers[i] = fresh[i]
+			else: current_offers.append(fresh[i])
 	_refresh_all()
-
-
-func _render_deck() -> void:
-	ShopUIRenderer.render_deck(self, deck_container, deck_header_label, synergy_label, _pending_replace_offer_idx, _pending_decompose_slot)
 
 
 func _render_stats() -> void:
 	var totals := StatPipeline.get_total_stats(); var lines: Array[String] = []
 	for k in StatPipeline.STAT_KEYS:
 		lines.append("%s:  %s" % [StatPipeline.STAT_NAMES[k], StatPipeline.format_stat_value(k, float(totals[k]))])
-	stats_list_label.text = "\n\n".join(lines)
+	stats_list_label.text = "\n".join(lines)
+	if _buff_strip: TowerProgressBar.build_relic_and_buff_strip(_buff_strip, RunData, 3)
 	var lv_b := BrainExpService.get_level_stat_bonuses(RunData.player_level)
-	items_count_label.text = "难度: %s · 潜能 Lv.%d(伤+%d%% 血+%d%%)\n已购饰品: %d 件" % [
-		DifficultyConfig.get_tier_name(RunData.difficulty_id), RunData.player_level,
-		int(round(float(lv_b["damage_pct"]) * 100.0)), int(round(float(lv_b["plant_hp_pct"]) * 100.0)), RunData.owned_items.size()
-	]
+	items_count_label.text = "难度:%s · Lv.%d · 圣物:%d · 饰品:%d" % [DifficultyConfig.get_tier_name(RunData.difficulty_id), RunData.player_level, RunData.boss_relics.size(), RunData.owned_items.size()]
 
 
 func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:
@@ -255,17 +272,22 @@ func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> L
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not RunData.current_map.is_empty():
 		RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
-
 
 func _on_save_exit_pressed() -> void:
 	if not RunData.current_map.is_empty(): RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
-
+func _on_act_advance_requested() -> void:
+	if RunData.advance_to_next_act():
+		RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
 func _on_next_wave_pressed() -> void:
-	RunData.saved_shop_offers.clear()
+	RunData.locked_shop_offers.clear()
+	for o in current_offers:
+		if bool(o.get("locked", false)) and not bool(o.get("sold", false)):
+			RunData.locked_shop_offers.append(o.duplicate(true))
+	RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 4; RunData.saved_shop_offers.clear()
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn" if not RunData.current_map.is_empty() else "res://scenes/game.tscn")

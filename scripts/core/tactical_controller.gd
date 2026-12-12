@@ -161,8 +161,9 @@ func handle_glove_click(grid_pos: Vector2i) -> void:
 			return
 		picked_plant = target
 		picked_origin = grid_pos
-		picked_plant.modulate.a = 0.35
-		_toast("已抓起 %s，点击目标空格落位（点原格取消）" % target.plant_data.plant_name, Color(0.55, 0.96, 0.92))
+		picked_plant.modulate.a = 0.24
+		FeedbackFX.spawn_ring_burst(game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.55, 0.96, 0.92, 0.65), 34.0, 0.20)
+		_toast("已抓起 %s，拖放或点击目标格落位（点原格取消）" % target.plant_data.plant_name, Color(0.55, 0.96, 0.92))
 		queue_redraw()
 		return
 
@@ -175,10 +176,12 @@ func handle_glove_click(grid_pos: Vector2i) -> void:
 		_toast("目标格不可放置该植物！", Color(1.0, 0.42, 0.36))
 		return
 
+	var moved := picked_plant
 	grid.remove_plant(picked_origin.y, picked_origin.x)
-	picked_plant.cell_terrain = cell.terrain_type
-	cell.place_plant(picked_plant)
-	picked_plant.modulate.a = 1.0
+	moved.cell_terrain = cell.terrain_type
+	cell.place_plant(moved)
+	moved.modulate.a = 1.0
+	_play_zen_landing_pop(moved)
 	var wpos := grid.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(game_manager, wpos, Color(0.45, 0.96, 0.92, 0.9), 48.0, 0.28)
 	FeedbackFX.spawn_floating_text(game_manager, wpos + Vector2(0, -24), "移位!", Color(0.55, 0.98, 0.95), 16)
@@ -187,6 +190,18 @@ func handle_glove_click(grid_pos: Vector2i) -> void:
 	glove_mode = false
 	glove_cd = GLOVE_COOLDOWN
 	queue_redraw()
+
+
+func _play_zen_landing_pop(plant: PlantBase) -> void:
+	if plant == null or not is_instance_valid(plant) or plant.anim_sprite == null:
+		return
+	var base_s := 1.06 + float(plant.star_level - 1) * 0.04
+	var sp := plant.anim_sprite
+	sp.scale = Vector2(base_s * 1.22, base_s * 0.78)
+	var tw := plant.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(sp, "scale", Vector2(base_s * 0.92, base_s * 1.12), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sp, "scale", Vector2(base_s, base_s), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func place_focus_marker(world_pos: Vector2) -> void:
@@ -216,8 +231,11 @@ func _refresh_focus_target() -> void:
 func _find_nearest_zombie(center: Vector2, radius: float) -> Node:
 	var best: Node = null
 	var best_d := radius
+	var env := get_tree().get_first_node_in_group("environment_controller")
 	for z in get_tree().get_nodes_in_group("zombies"):
 		if is_instance_valid(z) and z.is_active:
+			if env != null and env.has_method("is_pos_hidden_in_fog") and bool(env.call("is_pos_hidden_in_fog", z.position)):
+				continue
 			var d := center.distance_to(z.position)
 			if d <= best_d:
 				best_d = d

@@ -74,6 +74,46 @@ static func pulse_control(ctrl: Control, peak: float = 1.12) -> void:
 	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.12)
 
 
+static func spawn_buff_banner(parent: Node, title: String, detail: String, accent: Color = Color(1.0, 0.88, 0.32), icon_tex: Texture2D = null) -> void:
+	if parent == null or not is_instance_valid(parent) or not parent.is_inside_tree():
+		return
+	var banner := Panel.new()
+	banner.position = Vector2(410.0, 76.0); banner.size = Vector2(460.0, 58.0)
+	banner.z_index = 90; banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.pivot_offset = banner.size * 0.5
+	var sb := VisualAssets.make_wood_panel_style(Color(0.14, 0.10, 0.06, 0.96), accent)
+	sb.set_border_width_all(2); sb.set_corner_radius_all(10)
+	banner.add_theme_stylebox_override("panel", sb)
+	if icon_tex != null:
+		var ico := TextureRect.new()
+		ico.position = Vector2(12.0, 11.0); ico.size = Vector2(36.0, 36.0)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = icon_tex
+		banner.add_child(ico)
+	var tx := 56.0 if icon_tex != null else 16.0
+	var t_lbl := Label.new()
+	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 24.0)
+	t_lbl.text = "✨ " + title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t_lbl.add_theme_font_size_override("font_size", 16); t_lbl.add_theme_color_override("font_color", accent)
+	banner.add_child(t_lbl)
+	var d_lbl := Label.new()
+	d_lbl.position = Vector2(tx, 30.0); d_lbl.size = Vector2(444.0 - tx, 22.0)
+	d_lbl.text = detail; d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d_lbl.add_theme_font_size_override("font_size", 12); d_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.88))
+	banner.add_child(d_lbl)
+	parent.add_child(banner)
+	banner.scale = Vector2(0.82, 0.82); banner.modulate.a = 0.0
+	var tw := banner.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(banner, "modulate:a", 1.0, 0.14)
+	tw.parallel().tween_property(banner, "scale", Vector2(1.03, 1.03), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(banner, "scale", Vector2.ONE, 0.08)
+	tw.tween_interval(1.15)
+	tw.tween_property(banner, "position:y", 52.0, 0.28)
+	tw.parallel().tween_property(banner, "modulate:a", 0.0, 0.28)
+	tw.tween_callback(banner.queue_free)
+
+
 static func create_toast_label(parent: Node) -> Label:
 	var lbl := Label.new()
 	lbl.position = Vector2(360, 636)

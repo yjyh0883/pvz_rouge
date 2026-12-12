@@ -26,11 +26,17 @@ static func get_saved_summary() -> Dictionary:
 		return {}
 	var d := parsed as Dictionary
 	var cmap: Dictionary = d.get("map", {})
+	var act_i := int(d.get("current_act", 1))
+	var max_a := int(d.get("max_acts", TowerActConfig.TOTAL_ACTS))
+	var per_act := int(d.get("max_waves", 7))
+	var cur_l := int(cmap.get("current_layer", 0))
 	return {
 		"hero_id": str(d.get("selected_hero_id", "gardener")),
 		"difficulty_id": str(d.get("difficulty_id", "normal")),
-		"current_layer": int(cmap.get("current_layer", 0)),
-		"max_waves": int(d.get("max_waves", 7)),
+		"current_act": act_i, "max_acts": max_a,
+		"current_layer": cur_l, "max_waves": per_act,
+		"global_floor": (act_i - 1) * per_act + cur_l, "total_floors": max_a * per_act,
+		"act_name": str(TowerActConfig.get_act(act_i)["name"]),
 		"run_lives": int(d.get("run_lives", 5)),
 		"player_level": int(d.get("player_level", 1)),
 		"resume_scene": str(d.get("resume_scene", "res://scenes/level_select.tscn")),
@@ -54,12 +60,24 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		if o is Dictionary:
 			serialized_offers.append((o as Dictionary).duplicate(true))
 
+	var serialized_locked: Array = []
+	if run_data.get("locked_shop_offers") is Array:
+		for lo in (run_data.get("locked_shop_offers") as Array):
+			if lo is Dictionary:
+				serialized_locked.append((lo as Dictionary).duplicate(true))
+
 	var data := {
 		"version": 1,
 		"resume_scene": resume_scene,
 		"selected_hero_id": str(run_data.get("selected_hero_id")),
 		"selected_theme_id": str(run_data.get("selected_theme_id")),
 		"difficulty_id": str(run_data.get("difficulty_id")),
+		"current_act": int(run_data.get("current_act")),
+		"max_acts": int(run_data.get("max_acts")),
+		"cleared_acts": (run_data.get("cleared_acts") as Array).duplicate(true),
+		"boss_relics": (run_data.get("boss_relics") as Array).duplicate(true),
+		"acquired_buff_log": (run_data.get("acquired_buff_log") as Array).duplicate(true),
+		"act_boss_pending_advance": bool(run_data.get("act_boss_pending_advance")),
 		"current_wave": int(run_data.get("current_wave")),
 		"max_waves": int(run_data.get("max_waves")),
 		"run_lives": int(run_data.get("run_lives")),
@@ -70,13 +88,20 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"pending_level_ups": int(run_data.get("pending_level_ups")),
 		"xp_mult": float(run_data.get("xp_mult")),
 		"starting_sun_bonus": int(run_data.get("starting_sun_bonus")),
+		"gold": int(run_data.get("gold")),
+		"total_gold_earned": int(run_data.get("total_gold_earned")),
+		"total_gold_spent": int(run_data.get("total_gold_spent")),
 		"deck": (run_data.get("deck") as Array).duplicate(true),
 		"owned_items": (run_data.get("owned_items") as Array).duplicate(true),
 		"damaged_mower_rows": (run_data.get("damaged_mower_rows") as Array).duplicate(true),
 		"stats": (run_data.get("stats") as Dictionary).duplicate(true),
 		"flat_plant_bonuses": (run_data.get("flat_plant_bonuses") as Dictionary).duplicate(true),
-		"shop_picks_remaining": int(run_data.get("shop_picks_remaining")),
 		"free_rerolls": int(run_data.get("free_rerolls")),
+		"shop_reroll_count": int(run_data.get("shop_reroll_count")),
+		"shop_discount_mult": float(run_data.get("shop_discount_mult")),
+		"shop_offer_count": int(run_data.get("shop_offer_count")),
+		"shop_heal_used": bool(run_data.get("shop_heal_used")),
+		"locked_shop_offers": serialized_locked,
 		"last_wave_settlement": (run_data.get("last_wave_settlement") as Dictionary).duplicate(true),
 		"next_wave_mod": (run_data.get("next_wave_mod") as Dictionary).duplicate(true),
 		"next_env_hazard": (run_data.get("next_env_hazard") as Dictionary).duplicate(true),
@@ -123,7 +148,7 @@ static func _serialize_node(n: MapNode) -> Dictionary:
 	return {
 		"node_type": int(n.node_type), "node_id": n.node_id, "node_name": n.node_name,
 		"description": n.description, "is_visited": n.is_visited, "is_available": n.is_available,
-		"row": n.row, "col": n.col, "wave_num": n.wave_num, "time_of_day": n.time_of_day,
+		"row": n.row, "col": n.col, "act_index": n.act_index, "wave_num": n.wave_num, "time_of_day": n.time_of_day,
 		"terrain_preset": n.terrain_preset, "env_hazard": n.env_hazard.duplicate(true),
 		"wave_mod": n.wave_mod.duplicate(true), "spawn_entries": n.spawn_entries.duplicate(true),
 		"zombie_preview": n.zombie_preview.duplicate(true), "sub_waves": n.sub_waves,
@@ -144,12 +169,29 @@ static func load_into_run_data(run_data: Node) -> String:
 	if int(d.get("version", 0)) != 1:
 		return ""
 
-	for k in ["selected_hero_id", "selected_theme_id", "difficulty_id", "current_wave", "max_waves",
-		"run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level",
-		"pending_level_ups", "xp_mult", "starting_sun_bonus", "shop_picks_remaining",
-		"free_rerolls", "total_zombies_killed", "total_sun_collected", "total_plants_placed", "total_brain_cells"]:
+	for k in ["selected_hero_id", "selected_theme_id", "difficulty_id", "current_act", "max_acts", "act_boss_pending_advance",
+		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level",
+		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent",
+		"free_rerolls", "shop_reroll_count", "shop_discount_mult", "shop_offer_count", "shop_heal_used",
+		"total_zombies_killed", "total_sun_collected", "total_plants_placed", "total_brain_cells"]:
 		if d.has(k):
 			run_data.set(k, d[k])
+	var ca_typed: Array[int] = []
+	for ca in d.get("cleared_acts", []): ca_typed.append(int(ca))
+	run_data.set("cleared_acts", ca_typed)
+	var br_typed: Array[String] = []
+	for br in d.get("boss_relics", []): br_typed.append(str(br))
+	run_data.set("boss_relics", br_typed)
+	var bl_typed: Array[Dictionary] = []
+	for bl in d.get("acquired_buff_log", []):
+		if bl is Dictionary: bl_typed.append((bl as Dictionary).duplicate(true))
+	run_data.set("acquired_buff_log", bl_typed)
+
+	var locked_typed: Array[Dictionary] = []
+	for lo in d.get("locked_shop_offers", []):
+		if lo is Dictionary:
+			locked_typed.append((lo as Dictionary).duplicate(true))
+	run_data.set("locked_shop_offers", locked_typed)
 
 	var deck_typed: Array[Dictionary] = []
 	for s in d.get("deck", []):
@@ -217,7 +259,7 @@ static func _restore_map(run_data: Node, map_d: Dictionary) -> void:
 static func _deserialize_node(nd: Dictionary) -> MapNode:
 	var n := MapNode.new()
 	n.node_type = int(nd.get("node_type", 0)) as MapNode.NodeType
-	for k in ["node_id", "node_name", "description", "is_visited", "is_available", "row", "col",
+	for k in ["node_id", "node_name", "description", "is_visited", "is_available", "row", "col", "act_index",
 		"wave_num", "time_of_day", "terrain_preset", "sub_waves", "wave_summary",
 		"reward_preview", "tactical_tip", "event_id", "risk_level"]:
 		n.set(k, nd.get(k, n.get(k)))

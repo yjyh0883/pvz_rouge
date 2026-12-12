@@ -2,7 +2,7 @@ extends Node2D
 class_name EnvironmentController
 
 ## 地图环境特效与干扰控制器（挂载于 Game 下，z_index=40，位于草坪之上、HUD 之下）
-## 渲染随波次递增的迷雾、狂风暴雨、雷暴黑屏与锯齿闪电，并与爆破驱散/僵尸阵风联动
+## 委托 FogRenderer 渲染浓雾墙与雾团，并同步遮蔽雾中僵尸与控制雷暴/暴雨特效
 
 const MAX_LIGHTS := 24
 const BLACKOUT_SHADER := """
@@ -35,11 +35,10 @@ var hazard_id: String = "clear"
 var intensity: float = 0.0
 var game_manager: GameManager = null
 
+var _fog_renderer: FogRenderer = null
 var _blackout_rect: ColorRect = null
 var _blackout_mat: ShaderMaterial = null
 var _rain_tint_rect: ColorRect = null
-var _fog_tex: Texture2D = null
-var _fog_puffs: Array[Dictionary] = []
 var _raindrops: Array[Dictionary] = []
 var _gust_lines: Array[Dictionary] = []
 var _bolt_segments: Array[Array] = []
@@ -60,7 +59,9 @@ func _ready() -> void:
 
 
 func _build_overlays() -> void:
-	_fog_tex = _create_soft_fog_texture()
+	_fog_renderer = FogRenderer.new()
+	add_child(_fog_renderer)
+
 	_rain_tint_rect = ColorRect.new()
 	_rain_tint_rect.size = Vector2(1280, 720)
 	_rain_tint_rect.color = Color(0.05, 0.11, 0.22, 0.28)
@@ -84,8 +85,7 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void:
 	game_manager = gm
 	active_hazard = hazard.duplicate(true)
 	hazard_id = str(active_hazard.get("id", "clear"))
-	intensity = clampf(float(active_hazard.get("intensity", 1.0)), 0.0, 1.5)
-	_fog_puffs.clear()
+	intensity = clampf(float(active_hazard.get("intensity", 1.0)), 0.0, 1.6)
 	_raindrops.clear()
 	_gust_lines.clear()
 	_bolt_segments.clear()
@@ -107,37 +107,38 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void:
 		_lightning_timer = randf_range(2.6, 4.2)
 		_update_blackout_lights()
 
-	if has_fog:
-		_init_fog(int(active_hazard.get("fog_cols", 4)))
+	if _fog_renderer:
+		if has_fog:
+			_fog_renderer.configure(int(active_hazard.get("fog_cols", 4)), intensity, hazard_id != "light_fog")
+		else:
+			_fog_renderer.clear_fog()
 	if has_rain:
 		_init_rain(int(round(110.0 * maxf(0.85, intensity))))
+	_sync_zombies_fog_visibility()
 	queue_redraw()
 
 
-func _create_soft_fog_texture() -> Texture2D:
-	var sz: int = 96
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	var half: float = float(sz) * 0.5
-	for y in range(sz):
-		for x in range(sz):
-			var d: float = Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
-			var a: float = pow(clampf(1.0 - d, 0.0, 1.0), 2.1)
-			img.set_pixel(x, y, Color(0.92, 0.96, 0.99, a))
-	return ImageTexture.create_from_image(img)
+func has_active_fog() -> bool:
+	return _fog_renderer != null and _fog_renderer.has_fog()
 
 
-func _init_fog(cols: int) -> void:
-	var c := clampi(cols, 2, 6)
-	var left_x: float = GridManager.GRID_START_X + float(GridManager.COLS - c) * GridManager.CELL_SIZE.x
-	var puff_count: int = c * 11
-	for i in range(puff_count):
-		_fog_puffs.append({
-			"base_pos": Vector2(randf_range(left_x + 30.0, 1265.0), randf_range(110.0, 665.0)),
-			"radius": randf_range(88.0, 148.0),
-			"phase": randf_range(0.0, TAU),
-			"speed": randf_range(0.8, 1.5),
-			"alpha": randf_range(0.36, 0.56) * clampf(intensity, 0.65, 1.18),
-		})
+func get_fog_visibility_at(world_pos: Vector2) -> float:
+	if _fog_renderer == null:
+		return 1.0
+	return _fog_renderer.get_visibility_at(world_pos)
+
+
+func is_pos_hidden_in_fog(world_pos: Vector2) -> bool:
+	return _fog_renderer != null and _fog_renderer.is_pos_hidden(world_pos)
+
+
+func _sync_zombies_fog_visibility() -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	for z in tree.get_nodes_in_group("zombies"):
+		if is_instance_valid(z) and z.has_method("set_fog_visibility"):
+			z.call("set_fog_visibility", get_fog_visibility_at(z.position))
 
 
 func _init_rain(count: int) -> void:
@@ -150,7 +151,7 @@ func _init_rain(count: int) -> void:
 
 
 func dispel_fog(duration: float = 3.5) -> void:
-	if _fog_puffs.is_empty():
+	if not has_active_fog():
 		return
 	_fog_dispel_timer = maxf(_fog_dispel_timer, duration)
 	if game_manager:
@@ -180,7 +181,6 @@ func trigger_lightning_now() -> void:
 	tw.tween_property(self, "_flash_alpha", 0.65, 0.07)
 	tw.tween_property(self, "_flash_alpha", 0.0, 0.34)
 	tw.tween_callback(func() -> void: _bolt_segments.clear())
-
 	if game_manager:
 		FeedbackFX.shake_node(game_manager, 5.5, 0.22)
 
@@ -198,15 +198,14 @@ func get_active_hazard() -> Dictionary:
 func _process(delta: float) -> void:
 	if hazard_id == "clear":
 		return
-
-	if not _fog_puffs.is_empty():
+	if has_active_fog():
 		if _fog_dispel_timer > 0.0:
 			_fog_dispel_timer -= delta
-			_fog_alpha_mult = lerpf(_fog_alpha_mult, 0.12, minf(1.0, delta * 9.0))
+			_fog_alpha_mult = lerpf(_fog_alpha_mult, 0.10, minf(1.0, delta * 9.0))
 		else:
 			_fog_alpha_mult = lerpf(_fog_alpha_mult, 1.0, minf(1.0, delta * 2.2))
-		for puff in _fog_puffs:
-			puff["phase"] = float(puff["phase"]) + delta * float(puff["speed"])
+		_fog_renderer.tick(delta, _fog_alpha_mult)
+		_sync_zombies_fog_visibility()
 
 	if _blackout_rect.visible:
 		_light_sample_timer -= delta
@@ -223,7 +222,6 @@ func _process(delta: float) -> void:
 
 	if hazard_id == "rainstorm":
 		_process_rain(delta)
-
 	queue_redraw()
 
 
@@ -257,14 +255,12 @@ func _update_blackout_lights() -> void:
 	var grid := game_manager.grid_manager
 	if grid:
 		for plant in grid.get_all_plants():
-			if packed.size() >= MAX_LIGHTS:
-				break
+			if packed.size() >= MAX_LIGHTS: break
 			if is_instance_valid(plant):
 				var rad: float = 115.0 if (plant is Sunflower) else 86.0
 				packed.append(Vector3(plant.position.x, plant.position.y, rad))
 	for child in game_manager.get_children():
-		if packed.size() >= MAX_LIGHTS:
-			break
+		if packed.size() >= MAX_LIGHTS: break
 		if child is Sun and is_instance_valid(child):
 			packed.append(Vector3(child.position.x, child.position.y, 82.0))
 	var cnt: int = packed.size()
@@ -275,14 +271,6 @@ func _update_blackout_lights() -> void:
 
 
 func _draw() -> void:
-	for puff in _fog_puffs:
-		if _fog_tex == null:
-			break
-		var ph: float = float(puff["phase"])
-		var pos: Vector2 = puff["base_pos"] + Vector2(sin(ph) * 18.0, cos(ph * 0.7) * 9.0)
-		var r: float = float(puff["radius"])
-		draw_texture_rect(_fog_tex, Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, Color(1, 1, 1, clampf(float(puff["alpha"]) * _fog_alpha_mult, 0.0, 0.92)))
-
 	if hazard_id == "rainstorm":
 		for drop in _raindrops:
 			var p: Vector2 = drop["pos"]
@@ -290,7 +278,6 @@ func _draw() -> void:
 			draw_line(p, p + Vector2(-l * 0.30, l), Color(0.78, 0.90, 1.0, 0.56), 1.9)
 		for g in _gust_lines:
 			draw_line(g["pos"], g["pos"] + Vector2(float(g["w"]), 0.0), Color(0.80, 0.96, 1.0, 0.45), 2.8)
-
 	if _bolt_segments.size() > 0 and _flash_alpha > 0.05:
 		for seg in _bolt_segments:
 			var arr: Array = seg

@@ -26,6 +26,7 @@ var _last_damage_type: String = "normal"
 var is_slowed: bool = false
 var slow_timer: float = 0.0
 var slow_amount: float = 0.0
+var lava_burn_timer: float = 0.0
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite_rect: ColorRect = $SpriteRect
@@ -40,6 +41,7 @@ func _ready() -> void:
 	add_to_group("zombies")
 	if zombie_data != null:
 		_setup_visuals()
+	set_fog_visibility(ZombieTraits.get_fog_visibility(self))
 
 
 func setup(z_data: ZombieData) -> void:
@@ -78,6 +80,17 @@ func _setup_visuals() -> void:
 	if zombie_data.is_armored:
 		current_armor_health = zombie_data.armor_health * custom_hp_mult
 	_update_health_bar()
+	set_fog_visibility(ZombieTraits.get_fog_visibility(self))
+
+
+func set_fog_visibility(vis: float) -> void:
+	var a := clampf(vis, 0.0, 1.0)
+	visible = a > 0.02
+	modulate.a = a
+
+
+func is_hidden_in_fog() -> bool:
+	return ZombieTraits.get_fog_visibility(self) <= 0.05
 
 
 func _get_base_tint() -> Color:
@@ -131,9 +144,11 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 		current_health -= amount
 		if not arm_dropped and current_health > 0 and zombie_data != null and current_health <= zombie_data.max_health * custom_hp_mult * 0.50:
 			arm_dropped = true
-			ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint())
+			if not is_hidden_in_fog():
+				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint())
 
-	_hit_flash()
+	if not is_hidden_in_fog():
+		_hit_flash()
 	_update_health_bar()
 	if current_health <= 0:
 		die()
@@ -141,7 +156,8 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 
 func _on_armor_broken() -> void:
 	ZombieTraits.on_armor_broken(self)
-	ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone")
+	if not is_hidden_in_fog():
+		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone")
 
 
 func _hit_flash() -> void:
@@ -157,13 +173,14 @@ func die() -> void:
 	if not is_active:
 		return
 	is_active = false
-	var frame_tex: Texture2D = null
-	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
-		frame_tex = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
-	if _last_damage_type == "burn":
-		ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale)
-	else:
-		ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice")
+	if not is_hidden_in_fog():
+		var frame_tex: Texture2D = null
+		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
+			frame_tex = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
+		if _last_damage_type == "burn":
+			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale)
+		else:
+			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice")
 	ZombieTraits.on_death(self, _get_grid_manager())
 	EventBus.zombie_died.emit(self)
 	queue_free()
@@ -183,7 +200,9 @@ func _process(delta: float) -> void:
 	if not is_active:
 		return
 	_process_slow(delta)
-	_process_movement(delta)
+	ZombieTraits.process_terrain_hazard(self, _get_grid_manager(), delta)
+	if is_active:
+		_process_movement(delta)
 
 
 func _process_slow(delta: float) -> void:

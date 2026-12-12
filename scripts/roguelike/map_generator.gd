@@ -13,7 +13,7 @@ static func _get_data_registry() -> Node:
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int = 0, difficulty_id: String = "normal") -> Array:
+static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int = 0, difficulty_id: String = "normal", act_index: int = 1) -> Array:
 	var rng := RandomNumberGenerator.new()
 	if seed_val != 0:
 		rng.seed = seed_val
@@ -23,38 +23,30 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	var skeleton := _build_planar_skeleton(rng)
 	var active_lanes: Array = skeleton["active_lanes"]
 	var edges_by_layer: Array = skeleton["edges"]
-
+	var act_cfg := TowerActConfig.get_act(act_index)
 	var map: Array = []
 	var lane_lookup: Dictionary = {}
 
 	var start := MapNode.new()
-	start.node_type = MapNode.NodeType.START
-	start.node_id = "start"
-	start.node_name = "出发营地"
-	start.col = 0
-	start.row = 1
-	start.is_visited = true
-	start.description = "远征起点：根据各分支的僵尸构成、昼夜地形与奖励规划前进路线。"
+	start.node_type = MapNode.NodeType.START; start.node_id = "start"
+	start.node_name = "%s · 起点" % str(act_cfg["short"])
+	start.col = 0; start.row = 1; start.act_index = act_index; start.is_visited = true
+	start.description = str(act_cfg["subtitle"])
 	map.append([start])
 
 	for layer in range(1, TOTAL_STEPS):
 		var layer_nodes: Array = []
-		var lanes: Array = active_lanes[layer]
-		for lane_v in lanes:
+		for lane_v in active_lanes[layer]:
 			var lane := int(lane_v)
 			var n := MapNode.new()
-			n.col = layer
-			n.row = lane
+			n.col = layer; n.row = lane; n.act_index = act_index
 			n.node_id = "node_%d_%d" % [layer, lane]
-			layer_nodes.append(n)
-			lane_lookup[Vector2i(layer, lane)] = n
+			layer_nodes.append(n); lane_lookup[Vector2i(layer, lane)] = n
 		map.append(layer_nodes)
 
 	var boss := MapNode.new()
-	boss.node_type = MapNode.NodeType.BOSS
-	boss.node_id = "boss"
-	boss.col = TOTAL_STEPS
-	boss.row = 1
+	boss.node_type = MapNode.NodeType.BOSS; boss.node_id = "boss"
+	boss.col = TOTAL_STEPS; boss.row = 1; boss.act_index = act_index
 	map.append([boss])
 
 	for n1 in map[1]:
@@ -77,7 +69,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	var theme: ThemeData = dr.call("get_theme", theme_id) as ThemeData if dr else null
 	for layer in range(1, map.size()):
 		for node in map[layer]:
-			MapEncounterBuilder.populate_node_blueprint(node, theme, rng, difficulty_id)
+			MapEncounterBuilder.populate_node_blueprint(node, theme, rng, difficulty_id, act_index)
 
 	return map
 
@@ -273,19 +265,18 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 
 static func apply_node_environment(node: MapNode, background: TextureRect, grid_manager: GridManager, theme: ThemeData) -> float:
 	if background != null:
-		var bg_path := theme.background_path if theme != null else "res://assets/backgrounds/lawn_day.jpg"
-		var tint := theme.ambient_tint if theme != null else Color.WHITE
+		var act_cfg := TowerActConfig.get_act(node.act_index)
+		var bg_path := str(act_cfg.get("bg_path", theme.background_path if theme != null else "res://assets/backgrounds/lawn_day.jpg"))
+		var tint: Color = act_cfg.get("ambient_tint", theme.ambient_tint if theme != null else Color.WHITE) as Color
 		if node.time_of_day == "night":
 			bg_path = "res://assets/backgrounds/lawn_night.jpg"
-			tint = Color(0.86, 0.90, 1.0, 1.0)
+			tint = Color(0.84, 0.88, 1.0, 1.0)
 		elif node.time_of_day == "dusk":
-			tint = Color(1.0, 0.80, 0.62, 1.0)
+			tint = tint * Color(1.0, 0.80, 0.64, 1.0)
 		background.texture = VisualAssets.get_texture(bg_path)
 		background.modulate = tint
 	if grid_manager != null:
 		grid_manager.apply_terrain_preset(node.terrain_preset, node.wave_mod)
-	if node.time_of_day == "night":
-		return 17.0
-	if node.time_of_day == "dusk":
-		return 12.5
+	if node.time_of_day == "night": return 17.0
+	if node.time_of_day == "dusk": return 12.5
 	return 10.5

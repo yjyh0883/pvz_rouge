@@ -102,9 +102,10 @@ func _hit_zombie(zombie: Node) -> void:
 	var final_dmg := damage * (2.0 if is_crit else 1.0)
 	var dtype := "ice" if slow_effect > 0.0 else "normal"
 	zombie.take_damage(final_dmg, dtype)
-	_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit)
-	var spark_col := Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if max_travel > 0.0 else Color(0.55, 1.0, 0.45))
-	FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
+	if not _is_pos_hidden_in_fog(zombie.position):
+		_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit)
+		var spark_col := Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if max_travel > 0.0 else Color(0.55, 1.0, 0.45))
+		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
 	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_slow(slow_effect, slow_duration)
 	if splash_radius > 0.0 and splash_damage_ratio > 0.0:
@@ -124,7 +125,16 @@ func _apply_splash(primary_zombie: Node, dtype: String) -> void:
 				z.take_damage(s_dmg, dtype)
 				if splash_slow > 0.0 and is_instance_valid(z) and z.is_active:
 					z.apply_slow(splash_slow, slow_duration)
-	FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.45, 0.85, 1.0, 0.75) if splash_slow > 0.0 else Color(0.65, 1.0, 0.45, 0.75), splash_radius * 0.65, 0.20)
+	if not _is_pos_hidden_in_fog(position):
+		FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.45, 0.85, 1.0, 0.75) if splash_slow > 0.0 else Color(0.65, 1.0, 0.45, 0.75), splash_radius * 0.65, 0.20)
+
+
+func _is_pos_hidden_in_fog(world_pos: Vector2) -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	var env := tree.get_first_node_in_group("environment_controller")
+	return env != null and env.has_method("is_pos_hidden_in_fog") and bool(env.call("is_pos_hidden_in_fog", world_pos))
 
 
 func _spawn_damage_popup(pos: Vector2, dmg_val: int, is_crit: bool) -> void:

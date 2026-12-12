@@ -5,6 +5,8 @@ class_name ZombieTraits
 
 
 static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) -> Color:
+	if zombie_id == "yeti_treasure":
+		return Color(0.92, 0.98, 1.25, 1.0)
 	if is_golden:
 		return Color(1.25, 1.05, 0.35, 1.0)
 	if is_enraged:
@@ -59,7 +61,34 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 				plant.attack_timer += 0.8
 
 
+static func get_fog_visibility(zb: ZombieBase) -> float:
+	if zb == null or zb.get_tree() == null:
+		return 1.0
+	var env := zb.get_tree().get_first_node_in_group("environment_controller")
+	if env != null and env.has_method("get_fog_visibility_at"):
+		return float(env.call("get_fog_visibility_at", zb.position))
+	return 1.0
+
+
+static func process_terrain_hazard(zb: ZombieBase, grid: GridManager, delta: float) -> void:
+	if zb == null or grid == null or not zb.is_active:
+		return
+	var col := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+	var dps := TerrainRule.get_zombie_burn_dps(grid.get_terrain_at(zb.row, col))
+	if dps <= 0.0:
+		zb.lava_burn_timer = 0.0
+		return
+	zb.lava_burn_timer += delta
+	if zb.lava_burn_timer >= 0.5:
+		zb.lava_burn_timer -= 0.5
+		zb.take_damage(dps * 0.5, "burn")
+		if zb.is_active and not zb.is_hidden_in_fog() and zb.get_parent():
+			FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(0, 12), Color(1.0, 0.45, 0.12))
+
+
 static func _spawn_rage_popup(zb: ZombieBase) -> void:
+	if zb.is_hidden_in_fog():
+		return
 	var p := zb.get_parent()
 	if p == null:
 		return

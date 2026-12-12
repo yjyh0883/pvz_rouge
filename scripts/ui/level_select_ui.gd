@@ -15,6 +15,7 @@ var _downstream_of_inspected: Dictionary = {}
 var _event_overlay: MapEventOverlay = null
 
 @onready var header_panel: Panel = $HeaderPanel
+@onready var title_label: Label = $HeaderPanel/TitleLabel
 @onready var layer_label: Label = $HeaderPanel/LayerLabel
 @onready var back_button: Button = $BackButton
 @onready var keybind_button: Button = $KeybindButton
@@ -24,6 +25,7 @@ var _event_overlay: MapEventOverlay = null
 @onready var nodes_layer: Control = $MapFrame/MapContainer/NodesLayer
 @onready var legend_bar: HBoxContainer = $MapFrame/LegendBar
 @onready var inspector_panel: MapNodeInspector = $InspectorPanel
+var _spire_bar: Panel = null
 
 
 func _ready() -> void:
@@ -58,14 +60,21 @@ func _reload_map_and_ui() -> void:
 	pinned_node = first_avail if first_avail != null else current_node
 	hovered_node = null
 
+	var act_cfg := TowerActConfig.get_act(RunData.current_act)
+	var act_col: Color = act_cfg["accent_color"] as Color
+	title_label.text = str(act_cfg["name"])
+	title_label.add_theme_color_override("font_color", act_col)
+	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.06, 0.88), act_col.darkened(0.18)))
+	if _spire_bar and is_instance_valid(_spire_bar): _spire_bar.queue_free()
+	map_container.offset_top = 50.0
+	_spire_bar = TowerProgressBar.build_spire_progress(map_frame, {"compact": true, "position": Vector2(10, 8), "size": Vector2(816, 38), "current_act": RunData.current_act, "current_layer": RunData.get_current_layer(), "cleared_acts": RunData.cleared_acts, "global_floor": RunData.get_global_floor(), "total_floors": RunData.get_total_floors()})
 	var hero := DataRegistry.get_hero(RunData.selected_hero_id)
 	var h_name := hero.hero_name if hero else "经典园丁"
 	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
 	var carry_txt := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
-	layer_label.text = "【%s·%s】· ♥ %d/%d · 推车%d/5%s · 脑Lv.%d(%d/%d) · 卡槽%d/%d" % [
+	layer_label.text = "【%s·%s】· ♥%d/%d · 车%d/5%s · 💰%dG · 圣物%d · 脑Lv.%d" % [
 		h_name, d_name, RunData.run_lives, RunData.MAX_RUN_LIVES, 5 - RunData.damaged_mower_rows.size(), carry_txt,
-		RunData.player_level, RunData.brain_cells, RunData.get_xp_for_next_level(),
-		RunData.deck.size(), RunData.MAX_DECK_SIZE
+		RunData.gold, RunData.boss_relics.size(), RunData.player_level
 	]
 	_build_legend_bar()
 	_refresh_map_and_inspector()
@@ -98,38 +107,27 @@ func _build_legend_bar() -> void:
 	legend_bar.add_child(_make_card_lbl("  点击图例高亮节点 · 绿已走 金可选 青预览", Vector2.ZERO, Vector2(236, 26), 11, HORIZONTAL_ALIGNMENT_RIGHT, Color(0.84, 0.82, 0.72)))
 
 
-func _get_inspected_node() -> MapNode:
-	return hovered_node if hovered_node != null else pinned_node
-
+func _get_inspected_node() -> MapNode: return hovered_node if hovered_node != null else pinned_node
 
 func _refresh_map_and_inspector() -> void:
-	var target := _get_inspected_node()
-	_downstream_of_inspected = _collect_reachable(target)
-	_render_map()
-	if target != null:
-		inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
-
+	var target := _get_inspected_node(); _downstream_of_inspected = _collect_reachable(target); _render_map()
+	if target != null: inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
 
 func _collect_reachable(root_node: MapNode) -> Dictionary:
 	var seen: Dictionary = {}
-	if root_node == null:
-		return seen
+	if root_node == null: return seen
 	var queue: Array[MapNode] = [root_node]
 	while not queue.is_empty():
 		var cur: MapNode = queue.pop_front()
-		if seen.has(cur):
-			continue
+		if seen.has(cur): continue
 		seen[cur] = true
 		for nxt in cur.connected_nodes:
-			if nxt is MapNode and not seen.has(nxt):
-				queue.append(nxt)
+			if nxt is MapNode and not seen.has(nxt): queue.append(nxt)
 	return seen
-
 
 func _is_traversed_edge(a: MapNode, b: MapNode) -> bool:
 	for i in range(RunData.path_history.size() - 1):
-		if RunData.path_history[i] == a and RunData.path_history[i + 1] == b:
-			return true
+		if RunData.path_history[i] == a and RunData.path_history[i + 1] == b: return true
 	return false
 
 
@@ -270,7 +268,8 @@ func _launch_node(node: MapNode) -> void:
 		MapNode.NodeType.BATTLE, MapNode.NodeType.ELITE, MapNode.NodeType.BOSS:
 			get_tree().change_scene_to_file("res://scenes/game.tscn")
 		MapNode.NodeType.SHOP:
-			RunData.complete_pending_node(); RunData.last_wave_settlement = {}; RunData.shop_picks_remaining = 3; RunData.free_rerolls = 2
+			RunData.complete_pending_node(); RunData.last_wave_settlement = {}
+			RunData.shop_discount_mult = 0.80; RunData.shop_offer_count = 5; RunData.free_rerolls = 1; RunData.shop_heal_used = false
 			get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
 		MapNode.NodeType.EVENT:
 			_event_overlay.open_event(MapEventService.get_event(node.event_id))

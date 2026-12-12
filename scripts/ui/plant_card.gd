@@ -3,6 +3,9 @@ class_name PlantCard
 
 ## 植物卡片 UI（支持快捷键角标、弹性上浮、抖动报错与冷却就绪闪光）
 
+const COLOR_PLANTABLE := Color(1.0, 1.0, 1.0, 1.0)
+const COLOR_UNAVAILABLE := Color(0.55, 0.55, 0.58, 0.82)
+
 var slot_index: int = 0
 var star_level: int = 1
 var exp_level: int = 0
@@ -18,6 +21,7 @@ var total_cooldown: float = 5.0
 var is_on_cooldown: bool = false
 var _hotkey_label: Label = null
 var _base_y: float = 0.0
+var _ready_tween: Tween = null
 
 signal card_pressed(slot_idx: int)
 
@@ -114,9 +118,24 @@ func refresh_hotkey() -> void:
 		tooltip_text = "[%s] %s (%s · %s · %d 阳光)\n%s%s" % [kl, plant_data.plant_name, tier_txt, PlantGrowthService.format_exp_text(star_level, exp_level), eff_cost, plant_data.description, extra]
 
 
+func is_plantable() -> bool:
+	return is_affordable and not is_on_cooldown
+
+
+func _cancel_ready_flash() -> void:
+	if _ready_tween != null and _ready_tween.is_valid():
+		_ready_tween.kill()
+	_ready_tween = null
+
+
+func _sync_plantable_visual() -> void:
+	_cancel_ready_flash()
+	modulate = COLOR_PLANTABLE if is_plantable() else COLOR_UNAVAILABLE
+
+
 func set_affordable(affordable: bool) -> void:
 	is_affordable = affordable
-	modulate = Color(1, 1, 1, 1) if (affordable and not is_on_cooldown) else Color(0.55, 0.55, 0.58, 0.82)
+	_sync_plantable_visual()
 
 
 func set_selected(selected: bool) -> void:
@@ -147,7 +166,7 @@ func set_cooldown(time: float) -> void:
 	cooldown_overlay.visible = is_on_cooldown
 	if is_on_cooldown:
 		cooldown_overlay.size.y = size.y
-	set_affordable(is_affordable)
+	_sync_plantable_visual()
 
 
 func _on_pressed() -> void:
@@ -164,10 +183,12 @@ func _process(delta: float) -> void:
 		cooldown_remaining -= cd_step
 		cooldown_overlay.size.y = maxf(0.0, (cooldown_remaining / total_cooldown) * size.y)
 		if cooldown_remaining <= 0.0:
+			cooldown_remaining = 0.0
 			is_on_cooldown = false
 			cooldown_overlay.visible = false
-			set_affordable(is_affordable)
-			if is_inside_tree():
-				var tw := create_tween()
-				tw.tween_property(self, "modulate", Color(1.35, 1.35, 1.0, 1.0), 0.08)
-				tw.tween_property(self, "modulate", Color.WHITE if is_affordable else Color(0.55, 0.55, 0.58, 0.82), 0.16)
+			_sync_plantable_visual()
+			if is_plantable() and is_inside_tree():
+				_ready_tween = create_tween()
+				_ready_tween.tween_property(self, "modulate", Color(1.32, 1.32, 1.0, 1.0), 0.08)
+				_ready_tween.tween_property(self, "modulate", COLOR_PLANTABLE, 0.16)
+				_ready_tween.tween_callback(func() -> void: _ready_tween = null)

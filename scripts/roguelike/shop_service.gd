@@ -38,11 +38,11 @@ static func roll_wave_mod(wave: int, _theme_id: String) -> Dictionary:
 	return WAVE_MODS[randi() % WAVE_MODS.size()].duplicate()
 
 
-static func get_reroll_cost(_reroll_count: int, _wave: int) -> int:
-	return 0
+static func get_reroll_cost(reroll_count: int, _wave: int = 1) -> int:
+	return EconomyService.get_reroll_cost(reroll_count)
 
 
-static func roll_shop_offers(wave: int, theme_id: String, count: int = 4) -> Array[Dictionary]:
+static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discount_mult: float = 1.0) -> Array[Dictionary]:
 	var theme := DataRegistry.get_theme(theme_id)
 	var tags: Array[String] = theme.plant_pool_tags if theme != null else ["common"]
 	var plants := DataRegistry.query_plants_by_tags(tags)
@@ -68,27 +68,27 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4) -> Arr
 
 	var offers: Array[Dictionary] = []
 	var offered_plants: Dictionary = {}
-	var counter_pick := _pick_counter_plant_offer(wave, plants)
+	var counter_pick := _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult)
 	if counter_pick.is_empty() and wave <= 2:
-		counter_pick = _pick_early_defense_offer(plants)
+		counter_pick = _pick_early_defense_offer(plants, wave, owned_tiers, discount_mult)
 	for i in range(count):
 		if i == 0 and not counter_pick.is_empty():
 			offers.append(counter_pick)
 			offered_plants[str(counter_pick.get("plant_id", ""))] = true
 			continue
 		var pick_plant := (i < 2) or (randf() < 0.55)
-		if pick_plant and plants.size() > 0:
-			var pd := _pick_weighted_plant(plants, wave, owned_tiers, offered_plants)
+		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants) if (pick_plant and plants.size() > 0) else null
+		if pd != null:
 			offered_plants[pd.plant_id] = true
 			var star := 1
 			if wave >= 6 and randf() < 0.25:
 				star = 2
 			elif wave >= 3 and randf() < 0.12:
 				star = 2
-			offers.append(_build_plant_offer(pd, star))
+			offers.append(_build_plant_offer(pd, star, wave, discount_mult))
 		elif items.size() > 0:
 			var it: ItemData = items[randi() % items.size()]
-			offers.append(_build_item_offer(it))
+			offers.append(_build_item_offer(it, wave, discount_mult))
 	return offers
 
 
@@ -104,21 +104,20 @@ static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictiona
 			continue
 		cands.append(pd)
 	if cands.is_empty():
-		for p_v in plants:
-			var pd2 := p_v as PlantData
-			if pd2 != null and not offered_plants.has(pd2.plant_id):
-				cands.append(pd2)
-	if cands.is_empty():
-		return plants[randi() % plants.size()] as PlantData
+		return null
 	return cands[randi() % cands.size()]
 
 
-static func _build_plant_offer(pd: PlantData, star: int, counter_tag: String = "") -> Dictionary:
+static func _build_plant_offer(pd: PlantData, star: int, wave: int, discount_mult: float = 1.0, counter_tag: String = "") -> Dictionary:
+	var price := EconomyService.get_plant_offer_price(pd, star, wave, discount_mult)
+	var orig := EconomyService.get_plant_offer_price(pd, star, wave, 1.0)
 	var d := {
 		"kind": "plant",
 		"plant_id": pd.plant_id,
 		"star": star,
 		"exp_gain": PlantGrowthService.get_card_exp_value(star),
+		"price": price,
+		"orig_price": orig,
 		"name": "%s (%s)" % [pd.plant_name, StatPipeline.get_star_text(star)],
 		"desc": _format_plant_shop_desc(pd),
 		"locked": false,
@@ -129,14 +128,18 @@ static func _build_plant_offer(pd: PlantData, star: int, counter_tag: String = "
 	return d
 
 
-static func _build_item_offer(it: ItemData) -> Dictionary:
+static func _build_item_offer(it: ItemData, wave: int, discount_mult: float = 1.0) -> Dictionary:
 	var tag_prefix := ""
 	for st in it.synergy_tags:
 		tag_prefix += "[%s]" % str(StatPipeline.TAG_NAMES.get(st, st))
 	var full_desc := ("%s · %s" % [tag_prefix, it.description]) if tag_prefix != "" else it.description
+	var price := EconomyService.get_item_offer_price(it, wave, discount_mult)
+	var orig := EconomyService.get_item_offer_price(it, wave, 1.0)
 	return {
 		"kind": "item",
 		"item_id": it.item_id,
+		"price": price,
+		"orig_price": orig,
 		"name": it.item_name,
 		"desc": full_desc,
 		"rarity": it.rarity,
@@ -146,7 +149,7 @@ static func _build_item_offer(it: ItemData) -> Dictionary:
 	}
 
 
-static func _pick_counter_plant_offer(wave: int, plants: Array) -> Dictionary:
+static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float) -> Dictionary:
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	if rd == null:
@@ -160,28 +163,24 @@ static func _pick_counter_plant_offer(wave: int, plants: Array) -> Dictionary:
 	var target_ids: Array = pref.get(chosen_tag, [])
 	var cands: Array[PlantData] = []
 	for item in plants:
-		if item is PlantData and (item as PlantData).plant_id in target_ids:
-			cands.append(item)
+		if item is PlantData:
+			var pd := item as PlantData
+			if pd.plant_id in target_ids and int(owned_tiers.get(pd.plant_id, 0)) < PlantGrowthService.MAX_TIER:
+				cands.append(pd)
 	if cands.is_empty():
 		return {}
 	var pd: PlantData = cands[randi() % cands.size()]
 	var star := 2 if (wave >= 5 and randf() < 0.25) else 1
-	return _build_plant_offer(pd, star, str(label_map.get(chosen_tag, "★ 环境对策")))
+	return _build_plant_offer(pd, star, wave, discount_mult, str(label_map.get(chosen_tag, "★ 环境对策")))
 
 
-static func _pick_early_defense_offer(plants: Array) -> Dictionary:
-	var loop := Engine.get_main_loop() as SceneTree
-	var rd := loop.root.get_node_or_null("RunData") if loop else null
-	var owned: Array = []
-	if rd != null and rd.get("deck") is Array:
-		for s in (rd.get("deck") as Array):
-			owned.append(str((s as Dictionary).get("plant_id", "")))
+static func _pick_early_defense_offer(plants: Array, wave: int, owned_tiers: Dictionary, discount_mult: float) -> Dictionary:
 	for pid in ["wallnut", "snow_pea", "spikeweed", "repeater", "cherry_bomb"]:
-		if pid in owned:
+		if owned_tiers.has(pid):
 			continue
 		for item in plants:
 			if item is PlantData and (item as PlantData).plant_id == pid:
-				return _build_plant_offer(item as PlantData, 1, "★ 防线补强")
+				return _build_plant_offer(item as PlantData, 1, wave, discount_mult, "★ 防线补强")
 	return {}
 
 

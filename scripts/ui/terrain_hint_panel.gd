@@ -1,16 +1,23 @@
 extends VBoxContainer
 class_name TerrainHintPanel
 
-## 首次遭遇特殊地形时在战斗画面左侧门廊区（x=6..154，不遮挡 5×9 草坪）展示说明卡片
+## 首次遭遇与长按特殊地形时在战斗画面左侧门廊区（x=6..154，不遮挡 5×9 草坪）展示说明卡片
 
 const PANEL_POS := Vector2(6.0, 110.0)
 const PANEL_WIDTH := 148.0
 const DISPLAY_ORDER := [
 	TerrainRule.TerrainType.POWER_TILE,
+	TerrainRule.TerrainType.SUN_TILE,
+	TerrainRule.TerrainType.LAVA_TILE,
 	TerrainRule.TerrainType.ICE,
 	TerrainRule.TerrainType.GRAVE,
 	TerrainRule.TerrainType.WATER,
 ]
+
+var _inspect_card: PanelContainer = null
+var _inspect_holding: bool = false
+var _inspect_release_timer: float = 0.0
+var _inspect_fade_tween: Tween = null
 
 
 func _init() -> void:
@@ -20,6 +27,17 @@ func _init() -> void:
 	custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 8)
+
+
+func _process(delta: float) -> void:
+	if _inspect_card == null or not is_instance_valid(_inspect_card):
+		return
+	if _inspect_holding or _inspect_release_timer <= 0.0:
+		return
+	var real_dt := delta / maxf(0.05, Engine.time_scale)
+	_inspect_release_timer -= real_dt
+	if _inspect_release_timer <= 0.0:
+		hide_inspect_card()
 
 
 func show_first_time_hints(grid_manager: GridManager) -> Array[String]:
@@ -46,9 +64,50 @@ func show_first_time_hints(grid_manager: GridManager) -> Array[String]:
 		if tid == "" or SaveService.has_seen_terrain(tid):
 			continue
 		SaveService.mark_terrain_seen(tid)
-		_add_hint_card(meta)
+		_add_hint_card(t, meta)
 		shown_ids.append(tid)
 	return shown_ids
+
+
+func show_inspect_card(terrain_type: int) -> bool:
+	var meta := TerrainRule.get_terrain_meta(terrain_type)
+	if meta.is_empty():
+		return false
+	if _inspect_fade_tween != null and _inspect_fade_tween.is_valid():
+		_inspect_fade_tween.kill()
+		_inspect_fade_tween = null
+	if _inspect_card != null and is_instance_valid(_inspect_card):
+		remove_child(_inspect_card)
+		_inspect_card.queue_free()
+		_inspect_card = null
+	_inspect_holding = true
+	_inspect_release_timer = 0.0
+	_inspect_card = _build_card(terrain_type, meta, true)
+	_inspect_card.modulate.a = 0.0
+	add_child(_inspect_card)
+	move_child(_inspect_card, 0)
+	var tw := _inspect_card.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(_inspect_card, "modulate:a", 1.0, 0.14)
+	return true
+
+
+func release_inspect_card(auto_hide_delay: float = 2.8) -> void:
+	_inspect_holding = false
+	_inspect_release_timer = maxf(0.1, auto_hide_delay)
+
+
+func hide_inspect_card() -> void:
+	_inspect_holding = false
+	_inspect_release_timer = 0.0
+	if _inspect_card != null and is_instance_valid(_inspect_card) and not _inspect_card.is_queued_for_deletion():
+		var target := _inspect_card
+		_inspect_card = null
+		_dismiss_card(target)
+
+
+func has_inspect_card() -> bool:
+	return _inspect_card != null and is_instance_valid(_inspect_card) and not _inspect_card.is_queued_for_deletion()
 
 
 func get_active_card_count() -> int:
@@ -60,20 +119,30 @@ func get_active_card_count() -> int:
 
 
 func dismiss_all() -> void:
+	_inspect_card = null
+	_inspect_holding = false
+	_inspect_release_timer = 0.0
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 
 
-func _add_hint_card(meta: Dictionary) -> void:
-	var accent: Color = meta.get("accent", Color(0.85, 0.72, 0.36)) as Color
-	var swatch_col: Color = meta.get("swatch", accent) as Color
+func _add_hint_card(terrain_type: int, meta: Dictionary) -> void:
+	var card := _build_card(terrain_type, meta, false)
+	card.modulate.a = 0.0
+	add_child(card)
+	var tw := card.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(card, "modulate:a", 1.0, 0.24)
 
+
+func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> PanelContainer:
+	var accent: Color = meta.get("accent", Color(0.85, 0.72, 0.36)) as Color
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 	card.size_flags_horizontal = Control.SIZE_FILL
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	var sb := VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.07, 0.94), accent)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE if is_inspect else Control.MOUSE_FILTER_STOP
+	var sb := VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.07, 0.95), accent)
 	sb.set_border_width_all(2)
 	sb.content_margin_left = 9.0
 	sb.content_margin_right = 9.0
@@ -82,29 +151,40 @@ func _add_hint_card(meta: Dictionary) -> void:
 	card.add_theme_stylebox_override("panel", sb)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 5)
+	vbox.add_theme_constant_override("separation", 4)
 	card.add_child(vbox)
 
 	var top_tag := Label.new()
-	top_tag.text = "★ 首次发现地形"
+	top_tag.text = "🔍 地形速览" if is_inspect else "★ 首次发现地形"
 	top_tag.add_theme_font_size_override("font_size", 10)
-	top_tag.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
+	top_tag.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0) if is_inspect else Color(1.0, 0.86, 0.42))
 	vbox.add_child(top_tag)
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 6)
 	vbox.add_child(header)
 
-	var swatch := Panel.new()
-	swatch.custom_minimum_size = Vector2(16.0, 16.0)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var sw_sb := StyleBoxFlat.new()
-	sw_sb.bg_color = swatch_col
-	sw_sb.border_color = accent
-	sw_sb.set_border_width_all(1)
-	sw_sb.set_corner_radius_all(3)
-	swatch.add_theme_stylebox_override("panel", sw_sb)
-	header.add_child(swatch)
+	var brick_tex := TerrainTileVisuals.get_tile_texture(terrain_type)
+	if brick_tex != null:
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(26.0, 30.0)
+		icon.texture = brick_tex
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		header.add_child(icon)
+	else:
+		var swatch := Panel.new()
+		swatch.custom_minimum_size = Vector2(18.0, 18.0)
+		var sw_sb := StyleBoxFlat.new()
+		sw_sb.bg_color = meta.get("swatch", accent) as Color
+		sw_sb.border_color = accent
+		sw_sb.set_border_width_all(1); sw_sb.set_corner_radius_all(3)
+		swatch.add_theme_stylebox_override("panel", sw_sb)
+		header.add_child(swatch)
+
+	var title_box := VBoxContainer.new()
+	title_box.add_theme_constant_override("separation", 0)
+	header.add_child(title_box)
 
 	var title_lbl := Label.new()
 	title_lbl.text = str(meta.get("name", ""))
@@ -112,43 +192,38 @@ func _add_hint_card(meta: Dictionary) -> void:
 	title_lbl.add_theme_color_override("font_color", accent)
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 	title_lbl.add_theme_constant_override("outline_size", 2)
-	header.add_child(title_lbl)
+	title_box.add_child(title_lbl)
 
 	var sub_lbl := Label.new()
 	sub_lbl.text = str(meta.get("tag", ""))
 	sub_lbl.add_theme_font_size_override("font_size", 10)
 	sub_lbl.add_theme_color_override("font_color", Color(0.80, 0.78, 0.70))
-	vbox.add_child(sub_lbl)
+	title_box.add_child(sub_lbl)
 
 	var desc_lbl := Label.new()
-	desc_lbl.text = str(meta.get("desc", ""))
+	desc_lbl.text = str(meta.get("brief", meta.get("desc", ""))) if is_inspect else str(meta.get("desc", ""))
 	desc_lbl.custom_minimum_size = Vector2(126.0, 0.0)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_lbl.add_theme_font_size_override("font_size", 11)
 	desc_lbl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.88))
 	vbox.add_child(desc_lbl)
 
-	var ok_btn := Button.new()
-	ok_btn.text = "知道了"
-	ok_btn.custom_minimum_size = Vector2(126.0, 24.0)
-	ok_btn.add_theme_font_size_override("font_size", 11)
-	_style_dismiss_button(ok_btn, accent)
-	ok_btn.pressed.connect(func() -> void: _dismiss_card(card))
-	vbox.add_child(ok_btn)
-
-	card.modulate.a = 0.0
-	add_child(card)
-	var tw := card.create_tween()
-	tw.set_ignore_time_scale(true)
-	tw.tween_property(card, "modulate:a", 1.0, 0.24)
+	if not is_inspect:
+		var ok_btn := Button.new()
+		ok_btn.text = "知道了"
+		ok_btn.custom_minimum_size = Vector2(126.0, 24.0)
+		ok_btn.add_theme_font_size_override("font_size", 11)
+		_style_dismiss_button(ok_btn, accent)
+		ok_btn.pressed.connect(func() -> void: _dismiss_card(card))
+		vbox.add_child(ok_btn)
+	return card
 
 
 func _style_dismiss_button(btn: Button, accent: Color) -> void:
 	var n_sb := StyleBoxFlat.new()
 	n_sb.bg_color = Color(0.26, 0.20, 0.12, 0.95)
 	n_sb.border_color = Color(accent.r, accent.g, accent.b, 0.75)
-	n_sb.set_border_width_all(1)
-	n_sb.set_corner_radius_all(5)
+	n_sb.set_border_width_all(1); n_sb.set_corner_radius_all(5)
 	var h_sb := n_sb.duplicate() as StyleBoxFlat
 	h_sb.bg_color = Color(0.36, 0.28, 0.16, 0.98)
 	btn.add_theme_stylebox_override("normal", n_sb)

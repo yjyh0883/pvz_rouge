@@ -1,22 +1,29 @@
 extends RefCounted
 class_name ShopUIRenderer
 
-## 商店货架与底部卡槽渲染器（拆分自 ShopUI 以保持脚本精简可读）
+## 商店货架、底部卡槽与后勤维修渲染器（支持金币定价、8折黑市、跨波锁定与防套利返金）
 
 
 static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Array[Dictionary], replace_idx: int) -> void:
 	for child in container.get_children():
 		child.queue_free()
 
+	var count := offers.size()
+	var card_w := 162.0 if count >= 5 else 206.0
+	container.add_theme_constant_override("separation", 10 if count >= 5 else 14)
 	var is_deck_full := RunData.deck.size() >= RunData.MAX_DECK_SIZE
-	for i in range(offers.size()):
+
+	for i in range(count):
 		var offer: Dictionary = offers[i]
 		var card := Panel.new()
-		card.custom_minimum_size = Vector2(206, 266)
+		card.custom_minimum_size = Vector2(card_w, 266)
 		var is_plant := str(offer.get("kind", "")) == "plant"
 		var pid := str(offer.get("plant_id", ""))
 		var star := int(offer.get("star", 1))
 		var exp_gain := int(offer.get("exp_gain", PlantGrowthService.get_card_exp_value(star)))
+		var price := int(offer.get("price", 25))
+		var orig_price := int(offer.get("orig_price", price))
+		var can_afford := RunData.can_afford_gold(price)
 		var owned_idx := RunData.find_plant_slot(pid) if is_plant else -1
 		var is_owned := owned_idx >= 0
 		var owned_tier := int(RunData.deck[owned_idx].get("star", 1)) if is_owned else 0
@@ -26,44 +33,45 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		var need_replace := is_plant and not is_owned and is_deck_full
 		var is_replacing_this := (replace_idx == i)
 
-		var bg_col := Color(0.28, 0.16, 0.08, 0.98) if is_replacing_this else (Color(0.24, 0.18, 0.08, 0.96) if can_upgrade else (Color(0.20, 0.14, 0.24, 0.96) if is_max_owned else Color(0.16, 0.11, 0.06, 0.95)))
-		var bd_col := Color(1.0, 0.62, 0.18, 1.0) if is_replacing_this else (Color(1.0, 0.85, 0.18, 1.0) if can_upgrade else (Color(0.84, 0.54, 1.0, 1.0) if is_max_owned else Color(0.55, 0.38, 0.16, 1.0)))
+		var bg_col := Color(0.28, 0.16, 0.08, 0.98) if is_replacing_this else (Color(0.24, 0.18, 0.08, 0.96) if can_upgrade else Color(0.16, 0.11, 0.06, 0.95))
+		var bd_col := Color(1.0, 0.62, 0.18, 1.0) if is_replacing_this else (Color(1.0, 0.85, 0.18, 1.0) if can_upgrade else Color(0.55, 0.38, 0.16, 1.0))
 		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg_col, bd_col))
 
 		var icon := TextureRect.new()
-		icon.position = Vector2(68, 18); icon.size = Vector2(70, 60)
+		icon.position = Vector2(card_w * 0.5 - 32.0, 20); icon.size = Vector2(64, 56)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture = VisualAssets.get_plant_portrait(pid) if is_plant else VisualAssets.get_texture(str(offer.get("icon_path", "res://assets/ui/icon_upgrade.png")))
 		card.add_child(icon)
 
 		var sold := bool(offer.get("sold", false))
-		var top_tag := _get_offer_top_tag(offer, is_plant, is_owned, owned_tier, owned_exp, exp_gain, need_replace, is_replacing_this)
+		var top_tag := _get_offer_top_tag(offer, is_plant, is_owned, owned_tier, owned_exp, exp_gain, need_replace, is_replacing_this, price < orig_price)
 		if top_tag != "" and not sold:
-			var tag_col := Color(1.0, 0.92, 0.25) if can_upgrade else (Color(0.92, 0.68, 1.0) if is_max_owned else (Color(1.0, 0.72, 0.32) if need_replace else Color(0.45, 0.94, 1.0)))
-			var m_lbl := _make_label(top_tag, 12, tag_col)
-			m_lbl.position = Vector2(6, 4); m_lbl.size = Vector2(194, 18); card.add_child(m_lbl)
+			var tag_col := Color(1.0, 0.92, 0.25) if can_upgrade else (Color(1.0, 0.72, 0.32) if need_replace else Color(0.45, 0.94, 1.0))
+			var m_lbl := _make_label(top_tag, 11, tag_col)
+			m_lbl.position = Vector2(4, 3); m_lbl.size = Vector2(card_w - 8, 18); card.add_child(m_lbl)
 
-		var name_l := _make_label(str(offer["name"]), 16, StatPipeline.get_star_color(star) if is_plant else Color(0.98, 0.92, 0.65))
-		name_l.position = Vector2(10, 80); name_l.size = Vector2(186, 26); card.add_child(name_l)
+		var name_l := _make_label(str(offer["name"]), 15 if count >= 5 else 16, StatPipeline.get_star_color(star) if is_plant else Color(0.98, 0.92, 0.65))
+		name_l.position = Vector2(6, 78); name_l.size = Vector2(card_w - 12, 24); card.add_child(name_l)
 
 		var desc_txt := str(offer["desc"])
 		if can_upgrade and not sold:
 			desc_txt = "%s\n%s" % [PlantGrowthService.format_upgrade_preview(pid, owned_tier, owned_exp, exp_gain), desc_txt]
-		var desc_l := _make_label(desc_txt, 12, Color(0.92, 0.90, 0.82), true)
-		desc_l.position = Vector2(10, 108); desc_l.size = Vector2(186, 98); card.add_child(desc_l)
+		var desc_l := _make_label(desc_txt, 11 if count >= 5 else 12, Color(0.92, 0.90, 0.82), true)
+		desc_l.position = Vector2(8, 104); desc_l.size = Vector2(card_w - 16, 102); card.add_child(desc_l)
 
+		var btn_w := card_w - 70.0
 		var pick_btn := Button.new()
-		pick_btn.position = Vector2(12, 214); pick_btn.size = Vector2(122, 40)
-		var no_picks := RunData.shop_picks_remaining <= 0
-		pick_btn.text = _get_pick_button_text(sold, no_picks, can_upgrade, is_max_owned, need_replace, is_replacing_this, exp_gain)
-		pick_btn.disabled = sold or no_picks
-		pick_btn.add_theme_font_size_override("font_size", 14); VisualAssets.apply_cta_button_style(pick_btn)
+		pick_btn.position = Vector2(10, 214); pick_btn.size = Vector2(btn_w, 40)
+		pick_btn.text = _get_pick_button_text(sold, can_afford, can_upgrade, is_max_owned, need_replace, is_replacing_this, price)
+		pick_btn.disabled = sold or (not can_afford and not is_replacing_this)
+		pick_btn.add_theme_font_size_override("font_size", 12 if count >= 5 else 14); VisualAssets.apply_cta_button_style(pick_btn)
 		pick_btn.pressed.connect(shop_ui._on_pick_offer.bind(i)); card.add_child(pick_btn)
 
 		var lock_btn := Button.new()
-		lock_btn.position = Vector2(140, 214); lock_btn.size = Vector2(54, 40)
+		lock_btn.position = Vector2(14.0 + btn_w, 214); lock_btn.size = Vector2(48, 40)
 		lock_btn.text = "已锁" if bool(offer.get("locked", false)) else "锁定"; lock_btn.disabled = sold
-		lock_btn.add_theme_font_size_override("font_size", 13); VisualAssets.apply_stone_button_style(lock_btn)
+		lock_btn.tooltip_text = "免费锁定：刷新或进入下波商店仍会保留此商品"
+		lock_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(lock_btn)
 		lock_btn.pressed.connect(shop_ui._on_toggle_lock_offer.bind(i))
 		card.add_child(lock_btn); container.add_child(card)
 
@@ -73,7 +81,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 		child.queue_free()
 
 	var is_replacing := replace_idx >= 0
-	header_lbl.text = "请选择要替换的卡槽（返还对应脑细胞）" if is_replacing else ("我的卡槽 (%d/%d) · 唯一槽位 · 点击两下分解萃取" % [RunData.deck.size(), RunData.MAX_DECK_SIZE])
+	header_lbl.text = "点击要替换的卡槽（返还金币+脑细胞）" if is_replacing else ("我的卡槽 (%d/%d) · 点击两下分解返金与脑细胞" % [RunData.deck.size(), RunData.MAX_DECK_SIZE])
 	var syn := StatPipeline.get_tag_synergy_bonuses(RunData.deck, RunData.owned_items)
 	var labels: Array = syn.get("labels", [])
 	syn_lbl.text = "激活羁绊(植物+饰品): " + " | ".join(labels) if labels.size() > 0 else "植物+饰品凑齐 2 个同标签激活套装"
@@ -104,10 +112,12 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 			var name_l := _make_label(name_txt, 14, Color(0.84, 0.80, 1.0) if is_im else Color(0.98, 0.96, 0.88))
 			name_l.position = Vector2(4, 124); name_l.size = Vector2(126, 22); slot_btn.add_child(name_l)
 
-			var refund := PlantGrowthService.get_decompose_exp(tier, exp)
-			var act_txt := ("⇄ 替换 (+%d脑)" % refund) if is_replacing else ("⚠ 再点确认分解" if is_confirm else ("+%d 脑细胞" % refund if RunData.deck.size() > 1 else "保底卡"))
-			var act_col := Color(1.0, 0.82, 0.30) if is_replacing else (Color(1.0, 0.45, 0.40) if is_confirm else Color(1.0, 0.72, 0.88))
-			var sell_l := _make_label(act_txt, 12, act_col); sell_l.position = Vector2(4, 152); sell_l.size = Vector2(126, 22); slot_btn.add_child(sell_l)
+			var base_p := pd.shop_price if pd != null else 28
+			var g_ref := EconomyService.get_plant_refund_gold(base_p, tier, exp)
+			var e_ref := PlantGrowthService.get_decompose_exp(tier, exp)
+			var act_txt := ("⇄ 替换(+%dG +%d脑)" % [g_ref, e_ref]) if is_replacing else ("⚠ 确认(+%dG)" % g_ref if is_confirm else ("+%dG +%d脑" % [g_ref, e_ref] if RunData.deck.size() > 1 else "保底卡"))
+			var act_col := Color(1.0, 0.82, 0.30) if is_replacing else (Color(1.0, 0.45, 0.40) if is_confirm else Color(1.0, 0.86, 0.36))
+			var sell_l := _make_label(act_txt, 11, act_col); sell_l.position = Vector2(4, 152); sell_l.size = Vector2(126, 22); slot_btn.add_child(sell_l)
 
 			if is_im and not is_replacing:
 				var cyc_btn := Button.new(); cyc_btn.position = Vector2(76, 4); cyc_btn.size = Vector2(54, 22)
@@ -126,6 +136,24 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 		container.add_child(slot_btn)
 
 
+static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void:
+	for c in box.get_children():
+		c.queue_free()
+	var dmg_mowers := RunData.damaged_mower_rows.size()
+	var m_btn := Button.new(); m_btn.custom_minimum_size = Vector2(134, 40); m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m_btn.text = "修推车(%d辆) 💰%d" % [dmg_mowers, EconomyService.MOWER_REPAIR_COST] if dmg_mowers > 0 else "推车完好(5/5)"
+	m_btn.disabled = dmg_mowers <= 0 or not RunData.can_afford_gold(EconomyService.MOWER_REPAIR_COST)
+	m_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(m_btn)
+	m_btn.pressed.connect(shop_ui._on_repair_mower_pressed); box.add_child(m_btn)
+
+	var need_heal := RunData.run_lives < RunData.MAX_RUN_LIVES
+	var h_btn := Button.new(); h_btn.custom_minimum_size = Vector2(134, 40); h_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h_btn.text = "已购回血" if RunData.shop_heal_used else ("回+1♥ 💰%d" % EconomyService.HEAL_LIFE_COST if need_heal else "生命满(%d/%d)" % [RunData.run_lives, RunData.MAX_RUN_LIVES])
+	h_btn.disabled = RunData.shop_heal_used or (not need_heal) or not RunData.can_afford_gold(EconomyService.HEAL_LIFE_COST)
+	h_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(h_btn)
+	h_btn.pressed.connect(shop_ui._on_heal_life_pressed); box.add_child(h_btn)
+
+
 static func _add_exp_bar(parent: Control, tier: int, exp: int) -> void:
 	var bar := ProgressBar.new()
 	bar.position = Vector2(14, 112); bar.size = Vector2(106, 8); bar.show_percentage = false
@@ -138,31 +166,57 @@ static func _add_exp_bar(parent: Control, tier: int, exp: int) -> void:
 	parent.add_child(bar)
 
 
-static func _get_offer_top_tag(offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, exp_gain: int, need_replace: bool, replacing_this: bool) -> String:
+static func _get_offer_top_tag(offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, exp_gain: int, need_replace: bool, replacing_this: bool, is_disc: bool) -> String:
+	var disc_pfx := "[8折] " if is_disc else ""
 	if not is_plant:
-		return str(offer.get("counter_tag", ""))
+		var ct := str(offer.get("counter_tag", ""))
+		return (disc_pfx + ct) if (is_disc or ct != "") else ""
 	if is_owned:
 		if cur_tier >= PlantGrowthService.MAX_TIER:
-			return "★ 已满阶 · 萃取 +%d脑" % PlantGrowthService.MAX_OVERFLOW_BRAIN_CELLS
+			return "%s★ 已满阶萃取" % disc_pfx
 		var sim := PlantGrowthService.simulate_exp_gain(cur_tier, cur_exp, exp_gain)
 		if int(sim["tier"]) > cur_tier:
-			return "★ 进阶 → %d阶!" % int(sim["tier"])
-		return "★ 经验 +%d (%d/%d)" % [exp_gain, int(sim["exp"]), PlantGrowthService.get_exp_to_next(cur_tier)]
+			return "%s★ 进阶→%d阶!" % [disc_pfx, int(sim["tier"])]
+		return "%s★ 经验+%d(%d/%d)" % [disc_pfx, exp_gain, int(sim["exp"]), PlantGrowthService.get_exp_to_next(cur_tier)]
 	if replacing_this:
 		return "⇄ 请点击下方要替换的卡槽"
 	if need_replace:
-		return "⇄ 满槽可点击替换入队"
-	return str(offer.get("counter_tag", ""))
+		return "%s⇄ 满槽可替换" % disc_pfx
+	return disc_pfx + str(offer.get("counter_tag", ""))
 
 
-static func _get_pick_button_text(sold: bool, no_picks: bool, can_upgrade: bool, is_max_owned: bool, need_replace: bool, replacing_this: bool, exp_gain: int) -> String:
-	if sold: return "已选"
-	if no_picks: return "次数耗尽"
-	if can_upgrade: return "★ 进阶 +%dEXP" % exp_gain
-	if is_max_owned: return "★ +%d脑细胞" % PlantGrowthService.MAX_OVERFLOW_BRAIN_CELLS
+static func _get_pick_button_text(sold: bool, can_afford: bool, can_upgrade: bool, is_max_owned: bool, need_replace: bool, replacing_this: bool, price: int) -> String:
+	if sold: return "已购买"
 	if replacing_this: return "取消替换"
-	if need_replace: return "⇄ 替换入队"
-	return "免费选取"
+	var p_str := "💰%d" % price if can_afford else "💰%d(缺)" % price
+	if can_upgrade: return "★进阶 %s" % p_str
+	if is_max_owned: return "★萃取 %s" % p_str
+	if need_replace: return "⇄替换 %s" % p_str
+	return "购买 %s" % p_str
+
+
+static func render_level_up_cards(shop_ui: Node, container: HBoxContainer, on_picked: Callable) -> void:
+	for child in container.get_children():
+		child.queue_free()
+	for choice in ShopService.roll_level_up_choices(4):
+		var btn := Button.new(); btn.custom_minimum_size = Vector2(226, 330)
+		var r := str(choice.get("rarity", "common"))
+		var is_epic := r == "epic"; var is_rare := r == "rare"
+		var bg_c := Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96))
+		var bd_c := Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0))
+		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg_c, bd_c))
+		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.22, 0.12, 0.98), Color(1.0, 0.90, 0.25, 1.0)))
+		VisualAssets.add_hover_pop(btn, 1.04)
+		var vb := VBoxContainer.new(); vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vb.offset_left = 14; vb.offset_top = 28; vb.offset_right = -14; vb.offset_bottom = -18
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 20); btn.add_child(vb)
+		var tag_t := "【★ 史诗芯片】" if is_epic else ("【稀有芯片】" if is_rare else "【基础芯片】")
+		var tag_c := Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55))
+		vb.add_child(_make_label(tag_t, 15, tag_c))
+		vb.add_child(_make_label(str(choice["title"]), 24, Color(1.0, 0.92, 0.38)))
+		vb.add_child(_make_label(str(choice["stat_label"]), 21, Color(0.98, 0.96, 0.88), true))
+		btn.pressed.connect(on_picked.bind(choice, bd_c))
+		container.add_child(btn)
 
 
 static func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:

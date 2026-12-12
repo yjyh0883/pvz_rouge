@@ -197,7 +197,7 @@ func _refresh_selection() -> void:
 
 	var hr := DataRegistry.get_hero(selected_hero_id)
 	var h_name := hr.hero_name if hr else selected_hero_id
-	summary_label.text = "【%s】 × 【%s难度】 · 经典草坪 7 层分支远征" % [h_name, str(cur_t["name"])]
+	summary_label.text = "【%s】 × 【%s难度】 · 三幕 21 层递进爬塔远征" % [h_name, str(cur_t["name"])]
 
 
 func _on_back_pressed() -> void:

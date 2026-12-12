@@ -20,6 +20,7 @@ var col: int = 0
 var rewards: Array = []
 
 ## 战前预览与关卡蓝图（由 MapGenerator 预生成并同步至战斗）
+var act_index: int = 1
 var wave_num: int = 1
 var time_of_day: String = "day"       # day / dusk / night
 var terrain_preset: String = "standard" # standard / power_tiles / graves / ice_lanes
@@ -91,6 +92,10 @@ func get_time_label() -> String:
 func get_terrain_label() -> String:
 	match terrain_preset:
 		"power_tiles": return "能量丰沛"
+		"sun_ruins": return "失落金砖"
+		"lava_rift": return "熔岩裂谷"
+		"frost_basin": return "冰火盆地"
+		"cursed_crypt": return "诅咒墓阵"
 		"graves": return "墓碑荒地"
 		"ice_lanes": return "寒霜滑道"
 		_: return "标准草坪"
@@ -101,8 +106,12 @@ func get_brief_env_key() -> String:
 	if time_of_day == "night": pts.append("黑夜少阳光(脑细胞+15%)")
 	elif time_of_day == "dusk": pts.append("黄昏降阳偏慢")
 	if terrain_preset == "ice_lanes": pts.append("2/4行冰面提速")
+	elif terrain_preset == "frost_basin": pts.append("边路冰道+中路岩浆")
+	elif terrain_preset == "cursed_crypt": pts.append("重墓碑阵+岩浆阻击")
 	elif terrain_preset == "graves": pts.append("右侧墓碑禁种")
 	elif terrain_preset == "power_tiles": pts.append("多格能量砖加成")
+	elif terrain_preset == "sun_ruins": pts.append("阳光砖产阳返阳")
+	elif terrain_preset == "lava_rift": pts.append("岩浆块灼烧僵尸")
 	var hid := str(env_hazard.get("id", "clear"))
 	if hid != "clear": pts.append("【%s】" % str(env_hazard.get("name", "")))
 	return " · ".join(pts) if not pts.is_empty() else "常规白昼草坪，稳步布阵"
@@ -120,12 +129,20 @@ func get_short_env_tag() -> String:
 		return "暴雨"
 	if hid == "lightning_blackout":
 		return "雷暴"
+	if terrain_preset == "frost_basin":
+		return "冰火"
+	if terrain_preset == "cursed_crypt":
+		return "墓阵"
 	if terrain_preset == "ice_lanes":
 		return "冰道"
 	if terrain_preset == "graves":
 		return "墓碑"
 	if terrain_preset == "power_tiles":
 		return "能量"
+	if terrain_preset == "sun_ruins":
+		return "金砖"
+	if terrain_preset == "lava_rift":
+		return "岩浆"
 	if time_of_day == "night":
 		return "黑夜"
 	if time_of_day == "dusk":

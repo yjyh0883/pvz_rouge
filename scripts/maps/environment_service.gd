@@ -10,14 +10,14 @@ const HAZARDS := {
 		"desc": "视野清晰，阳光充足，稳步发育。",
 	},
 	"light_fog": {
-		"id": "light_fog", "name": "轻薄晨雾", "tier": 1, "intensity": 0.72,
+		"id": "light_fog", "name": "轻薄晨雾", "tier": 1, "intensity": 0.95,
 		"fog_cols": 3, "exp_mult": 1.10,
-		"desc": "右侧 3 列笼罩薄雾，爆破植物可短暂驱散，脑细胞 +10%。",
+		"desc": "右侧 3 列笼罩迷雾，爆破植物可短暂驱散，脑细胞 +10%。",
 	},
 	"fog": {
-		"id": "fog", "name": "迷雾笼罩", "tier": 2, "intensity": 1.0,
+		"id": "fog", "name": "迷雾笼罩", "tier": 2, "intensity": 1.25,
 		"fog_cols": 4, "exp_mult": 1.18,
-		"desc": "浓雾遮蔽右侧防线，樱桃/辣椒可驱散迷雾 3.5 秒，脑细胞 +18%。",
+		"desc": "浓雾彻底遮蔽右侧防线与僵尸，樱桃/辣椒可驱散迷雾 3.5 秒，脑细胞 +18%。",
 	},
 	"rainstorm": {
 		"id": "rainstorm", "name": "狂风暴雨", "tier": 1, "intensity": 1.0,
@@ -30,9 +30,9 @@ const HAZARDS := {
 		"desc": "黑夜降临！仅植物与鼠标微光照明，闪电间歇照亮全场，脑细胞 +25%。",
 	},
 	"fog_lightning": {
-		"id": "fog_lightning", "name": "迷雾雷暴", "tier": 3, "intensity": 1.25,
-		"fog_cols": 3, "exp_mult": 1.30,
-		"desc": "高层极端气候：迷雾与黑夜闪电交织，高危高回报，脑细胞 +30%！",
+		"id": "fog_lightning", "name": "迷雾雷暴", "tier": 3, "intensity": 1.35,
+		"fog_cols": 4, "exp_mult": 1.30,
+		"desc": "高层极端气候：浓雾与黑夜闪电交织，高危高回报，脑细胞 +30%！",
 	},
 }
 
@@ -108,7 +108,7 @@ static func _apply_wave_scaling(hazard: Dictionary, wave: int) -> void:
 	if hid == "clear":
 		return
 	var base_int: float = float(hazard.get("intensity", 1.0))
-	if wave <= 4:
+	if wave <= 4 and not (hid in ["light_fog", "fog", "fog_lightning"]):
 		hazard["intensity"] = minf(base_int, 0.85)
 	elif wave >= 8:
 		hazard["intensity"] = maxf(base_int, 1.15)

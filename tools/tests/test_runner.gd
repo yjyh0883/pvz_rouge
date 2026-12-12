@@ -49,6 +49,8 @@ func _ready() -> void:
 	await _suite_shop()
 	await _suite_edges()
 	await _suite_terrain()
+	await _suite_polish()
+	await _suite_spire_and_settlement()
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -316,14 +318,39 @@ func _suite_roguelike() -> void:
 		mod_ids[mid] = true
 	_ok(mod_ids.size() >= 3, "波次词条有多种", "出现 %d 种" % mod_ids.size())
 
-	# 商店商品
+	# 商店商品（含金币定价）与 4 阶满阶不刷出
 	var offers: Array = ShopService.roll_shop_offers(3, "day_frontyard", 4)
 	_ok(offers.size() == 4, "商店生成 4 个商品", "实际 %d" % offers.size())
 	var offer_ok := true
 	for o in offers:
-		if str(o.get("kind", "")) == "" or str(o.get("name", "")) == "":
+		if str(o.get("kind", "")) == "" or str(o.get("name", "")) == "" or int(o.get("price", 0)) <= 0:
 			offer_ok = false
-	_ok(offer_ok, "商店商品字段完整")
+	_ok(offer_ok, "商店商品字段完整且金币定价 > 0")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	for _i in range(4):
+		RunData.add_plant_card("peashooter", 4, true)
+	var no_max_pea := true
+	for _t in range(15):
+		for o in ShopService.roll_shop_offers(5, "day_frontyard", 4):
+			if str(o.get("kind", "")) == "plant" and str(o.get("plant_id", "")) == "peashooter":
+				no_max_pea = false
+	_ok(no_max_pea, "4阶满阶植物不再刷入商店货架")
+
+	# 货币与战后表现结算（S/A/B评级 + 利息 + 余阳）
+	var y_zd := DataRegistry.get_zombie("yeti_treasure")
+	_ok(y_zd != null and not ("common" in y_zd.theme_tags), "宝藏雪人配置存在且不混入 common 常规池")
+	RunData.start_brotato_run("sun_tycoon", "day_frontyard")
+	var tycoon_g := RunData.gold
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	_ok(tycoon_g == RunData.gold + 20, "阳光大亨初始金币比园丁多 20G", "%d vs %d" % [tycoon_g, RunData.gold])
+	var s_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 0, 350, 120, "normal", 30)
+	var a_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 1, 350, 120, "normal", 0)
+	var b_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 4, 5, 0, 350, 120, "normal", 0)
+	_ok(str(s_set["grade"]) == "S" and str(a_set["grade"]) == "A" and str(b_set["grade"]) == "B", "战后防线评级 S/A/B 判定正确")
+	_ok(int(s_set["perf_gold"]) > int(a_set["perf_gold"]) and int(a_set["perf_gold"]) > int(b_set["perf_gold"]), "战后金币随评级递减")
+	_ok(int(s_set["interest_gold"]) == 10 and int(s_set["sun_gold"]) == 9, "利息与余阳折算精确")
+	var cap_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 0, 999, 999, "normal", 0)
+	_ok(int(cap_set["interest_gold"]) == 20 and int(cap_set["sun_gold"]) == 15, "利息(20G)与余阳折算(15G)封顶保护")
 
 	# 阶数降费、减冷却与下限
 	var pd1 = DataRegistry.get_plant("peashooter")
@@ -500,7 +527,7 @@ func _suite_battle() -> void:
 	if spawner != null:
 		_ok(spawner.spawn_queue.size() > 0, "波次已生成出怪队列", "queue=%d" % spawner.spawn_queue.size())
 
-	await _wait(7.5)
+	await _wait(8.8)
 	var zs: Array = get_tree().get_nodes_in_group("zombies")
 	_ok(zs.size() > 0, "僵尸按时间生成", "场上 %d 只" % zs.size())
 
@@ -629,7 +656,8 @@ func _suite_battle() -> void:
 		await get_tree().process_frame
 		_ok(int(gm.current_sun) == before + amount, "收集阳光增加资源", "%d + %d" % [before, amount])
 
-	# 击杀计数与波次脑细胞经验结算
+	# 击杀计数、普通僵尸 0 掉金、宝藏雪人掉金与逃脱不扣生命
+	var gold_before_basic := RunData.gold
 	var zps4: PackedScene = load("res://scenes/zombies/basic.tscn")
 	var kill_z = zps4.instantiate()
 	kill_z.setup(DataRegistry.get_zombie("basic"))
@@ -642,8 +670,40 @@ func _suite_battle() -> void:
 	await get_tree().process_frame
 	_ok(int(RunData.total_zombies_killed) == kills0 + 1, "击杀计数 +1",
 		"%d -> %d" % [kills0, int(RunData.total_zombies_killed)])
+	_ok(get_tree().get_nodes_in_group("gold_coins").is_empty() and RunData.gold == gold_before_basic, "普通僵尸击杀不掉落金币")
 	var settle_res: Dictionary = BrainExpService.settle_wave(1, {"id": "calm"}, {"id": "clear"}, 5, 5, 10.0, 0)
 	_ok(int(settle_res.get("total_exp", 0)) > 0 and bool(settle_res.get("is_perfect", false)), "无伤波次结算正脑细胞经验与完美标记")
+
+	# 宝藏雪人分段掉金、击杀爆金 & 逃脱不扣生命
+	var y_ps: PackedScene = load("res://scenes/zombies/yeti_treasure.tscn")
+	var yeti = y_ps.instantiate()
+	yeti.custom_speed_mult = 0.0
+	yeti.setup(DataRegistry.get_zombie("yeti_treasure"))
+	yeti.row = 2
+	yeti.position = Vector2(760, 104 + 2 * 114 + 57)
+	gm.add_child(yeti)
+	await get_tree().process_frame
+	yeti.take_damage(150.0)
+	await get_tree().process_frame
+	_ok(get_tree().get_nodes_in_group("gold_coins").size() >= 1, "宝藏雪人血量跌破 66% 掉落分段金币")
+	yeti.take_damage(9999.0)
+	await get_tree().process_frame
+	var coins_now := get_tree().get_nodes_in_group("gold_coins")
+	_ok(coins_now.size() >= 3, "击杀宝藏雪人爆出金币", "coins=%d" % coins_now.size())
+	var g_before_collect := RunData.gold
+	for c in coins_now:
+		if is_instance_valid(c): c.collect()
+	await get_tree().process_frame
+	_ok(RunData.gold > g_before_collect, "收集雪人金币入账", "%d -> %d" % [g_before_collect, RunData.gold])
+	var lives_before_flee: int = int(gm.lives)
+	var yeti_flee = y_ps.instantiate()
+	yeti_flee.setup(DataRegistry.get_zombie("yeti_treasure"))
+	yeti_flee.row = 1
+	yeti_flee.position = Vector2(1358, 104 + 1 * 114 + 57)
+	yeti_flee.is_fleeing = true
+	gm.add_child(yeti_flee)
+	await _wait(0.25)
+	_ok(int(gm.lives) == lives_before_flee and not is_instance_valid(yeti_flee), "宝藏雪人逃脱不扣大脑生命并平滑离场")
 
 	# 模仿者与 3阶质变（豌豆穿透 / 坚果反伤 / 樱桃返阳）
 	RunData.add_plant_card("peashooter", 3, true)
@@ -719,10 +779,10 @@ func _suite_flow() -> void:
 # =============================================================================
 
 func _suite_shop() -> void:
-	print("\n---------- I. 商店与成长交互 ----------")
+	print("\n---------- I. 商店与货币经济交互 ----------")
 	RunData.start_brotato_run("gardener", "day_frontyard")
-	RunData.shop_picks_remaining = 3
-	RunData.free_rerolls = 2
+	RunData.gold = 300
+	RunData.free_rerolls = 1
 	get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
 	await _wait(0.4)
 	var shop = get_tree().current_scene
@@ -733,39 +793,78 @@ func _suite_shop() -> void:
 	var offers: Array = shop.get("current_offers")
 	_ok(offers.size() == 4, "商店摆满 4 个货位", "实际 %d" % offers.size())
 
-	# 免费选取
-	var offer: Dictionary = offers[0]
-	var picks_before: int = RunData.shop_picks_remaining
-	var deck_before: int = RunData.deck.size()
-	var items_before: int = RunData.owned_items.size()
+	# 金币购买（取消免费次数限制，可连续买多件；余额不足拦截）
+	var price0 := int(offers[0].get("price", 25))
+	var price1 := int(offers[1].get("price", 25))
+	var gold_before: int = RunData.gold
 	shop.call("_on_pick_offer", 0)
-	_ok(bool(offers[0].get("sold", false)), "选取后标记已选")
-	_ok(RunData.shop_picks_remaining == picks_before - 1, "选取消耗 1 次选取次数")
-	if str(offer["kind"]) == "plant":
-		_ok(RunData.deck.size() >= deck_before, "选取植物已处理")
-	else:
-		_ok(RunData.owned_items.size() == items_before + 1, "选取饰品已入库")
+	shop.call("_on_pick_offer", 1)
+	_ok(bool(offers[0].get("sold", false)) and bool(offers[1].get("sold", false)), "金币充足可连续购买多件商品")
+	_ok(RunData.gold == gold_before - price0 - price1, "购买正确扣除对应金币", "%d -> %d" % [gold_before, RunData.gold])
+	RunData.gold = 0
+	var deck_no_g: int = RunData.deck.size()
+	shop.call("_on_pick_offer", 2)
+	_ok(not bool(offers[2].get("sold", false)) and RunData.deck.size() == deck_no_g, "金币不足时购买被拦截")
 
-	# 免费刷新
+	# 免费刷新优先 & 阶梯付费刷新 & 锁定跨波留存
+	RunData.gold = 100
 	RunData.free_rerolls = 1
-	RunData.shop_picks_remaining = 2
+	RunData.shop_reroll_count = 0
 	shop.call("_on_reroll_pressed")
-	_ok(RunData.free_rerolls == 0, "免费刷新次数 -1")
-	_ok(shop.get("current_offers").size() == 4, "刷新后货架仍为 4 件")
+	_ok(RunData.free_rerolls == 0 and RunData.gold == 100, "优先消耗免费刷新不扣金币")
+	var offers_now: Array = shop.get("current_offers")
+	offers_now[0]["locked"] = true
+	offers_now[0]["sold"] = false
+	var locked_name := str(offers_now[0]["name"])
+	shop.call("_on_reroll_pressed")
+	_ok(RunData.gold == 90 and RunData.shop_reroll_count == 1, "第 1 次付费刷新扣 10G")
+	shop.call("_on_reroll_pressed")
+	_ok(RunData.gold == 75 and RunData.shop_reroll_count == 2, "第 2 次付费刷新扣 15G")
+	_ok(str(shop.get("current_offers")[0]["name"]) == locked_name, "刷新保留已锁定商品")
+	shop.call("_on_next_wave_pressed")
+	await _wait(0.2)
+	_ok(RunData.locked_shop_offers.size() == 1 and str(RunData.locked_shop_offers[0]["name"]) == locked_name, "离店将锁定商品留存至下波")
 
-	# 满槽替换入队与返还脑细胞经验
+	# 重新进店恢复锁定商品 + 满槽替换返金防套利 + 后勤维修
+	RunData.gold = 300
+	get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
+	await _wait(0.3)
+	shop = get_tree().current_scene
+	_ok(str(shop.get("current_offers")[0]["name"]) == locked_name, "下波进店自动恢复锁定商品")
 	for pid_f in ["wallnut", "snow_pea", "repeater", "cherry_bomb"]:
 		RunData.add_plant_card(pid_f, 1, true)
 	_ok(RunData.deck.size() == RunData.MAX_DECK_SIZE, "商店测试前填满 6 格卡槽")
-	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": "threepeater", "star": 1, "exp_gain": 1, "name": "三线射手 (1阶)", "desc": "test", "locked": false, "sold": false}]
+	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": "threepeater", "star": 1, "exp_gain": 1, "price": 55, "orig_price": 55, "name": "三线射手 (1阶)", "desc": "test", "locked": false, "sold": false}]
 	shop.set("current_offers", rep_offers)
-	RunData.shop_picks_remaining = 2
+	var gold_b_rep := RunData.gold
 	var cells_before_rep: int = RunData.total_brain_cells
 	shop.call("_on_pick_offer", 0)
 	_ok(int(shop.get("_pending_replace_offer_idx")) == 0, "满槽选新植物进入替换模式")
 	shop.call("_on_deck_slot_clicked", 5)
 	_ok(RunData.find_plant_slot("threepeater") == 5, "点击卡槽完成替换入队")
 	_ok(RunData.total_brain_cells > cells_before_rep, "替换返还被替换卡的脑细胞经验")
+	var net_spent := gold_b_rep - RunData.gold
+	_ok(net_spent > 0 and net_spent < 55, "替换扣新卡价并返还旧卡金币（防套利）", "net_spent=%d" % net_spent)
+
+	# 后勤维修（修推车 25G + 回血 45G 限 1 次）
+	RunData.damaged_mower_rows = [1]
+	RunData.run_lives = 3
+	RunData.shop_heal_used = false
+	var g_log := RunData.gold
+	shop.call("_on_repair_mower_pressed")
+	_ok(RunData.damaged_mower_rows.is_empty() and RunData.gold == g_log - 25, "花 25G 修复受损小推车")
+	shop.call("_on_heal_life_pressed")
+	_ok(RunData.run_lives == 4 and RunData.gold == g_log - 70, "花 45G 恢复 1 点大脑生命")
+	shop.call("_on_heal_life_pressed")
+	_ok(RunData.run_lives == 4, "单次商店回血限购 1 次")
+
+	# 奇遇事件金币增减与余额不足拦截
+	var gambler := MapEventService.get_event("gold_gambler")
+	RunData.gold = 10
+	var fail_ev := MapEventService.apply_choice(RunData, gambler, 0)
+	_ok(str(fail_ev["summary"]).contains("不足") and RunData.gold == 10, "奇遇事件金币不足拦截")
+	var free_ev := MapEventService.apply_choice(RunData, gambler, 2)
+	_ok(RunData.gold == 45 and str(free_ev["summary"]).contains("35"), "奇遇事件正确发放金币")
 
 	# 二次确认分解与保底卡保护
 	RunData.brain_cells = 0
@@ -780,9 +879,12 @@ func _suite_shop() -> void:
 		RunData.decompose_deck_slot(0)
 	_ok(RunData.decompose_deck_slot(0).is_empty(), "最后一张保底卡不可分解")
 
-	# RunSaveService 存档读档保留 star / exp / mimic_id
+	# RunSaveService 存档读档保留 gold / locked_shop_offers / star / exp / mimic_id
 	RunData.start_brotato_run("gardener", "day_frontyard")
 	RunData.ensure_map_initialized()
+	RunData.gold = 188
+	RunData.shop_discount_mult = 0.80
+	RunData.locked_shop_offers = [{"kind": "item", "item_id": "sun_prism", "price": 20, "name": "聚光棱镜", "locked": true, "sold": false}]
 	RunData.add_plant_card("peashooter", 1, true)
 	RunData.add_plant_card("peashooter", 1, true)
 	RunData.add_plant_card("imitater", 1, true)
@@ -793,6 +895,7 @@ func _suite_shop() -> void:
 	RunSaveService.load_into_run_data(RunData)
 	var p_loaded := RunData.find_plant_slot("peashooter")
 	var im_loaded := RunData.find_plant_slot("imitater")
+	_ok(RunData.gold == 188 and is_equal_approx(RunData.shop_discount_mult, 0.80) and RunData.locked_shop_offers.size() == 1, "读档完整恢复金币、折扣与锁卡")
 	_ok(p_loaded >= 0 and int(RunData.deck[p_loaded].get("star", 1)) == 2 and int(RunData.deck[p_loaded].get("exp", 0)) == 1, "读档完整恢复植物阶数与经验")
 	_ok(im_loaded >= 0 and str(RunData.deck[im_loaded].get("mimic_id", "")) == "peashooter", "读档完整恢复模仿者目标")
 	RunSaveService.clear_save()
@@ -1225,6 +1328,8 @@ func _run_campaign(hero_id: String, theme_id: String) -> Dictionary:
 
 		# 快速收尾：清空待生成队列并击杀场上僵尸
 		if spawner != null:
+			spawner.is_waiting_for_wave = false
+			spawner.wave_delay_timer = 0.0
 			spawner.spawn_queue.clear()
 			spawner.is_spawning = false
 		for z in get_tree().get_nodes_in_group("zombies"):
@@ -1390,6 +1495,215 @@ func _suite_soak() -> void:
 	])
 	_ok(elapsed >= 29.0, "压测跑满 30 秒")
 	await _free_game(g)
+
+
+func _suite_polish() -> void:
+	print("\n---------- P. 交互手感和视觉修复专项 ----------")
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g = await _spawn_game()
+	if g == null:
+		_ok(false, "专项测试场景可实例化")
+		return
+	g.lives = 999
+	var grid = g.get("grid_manager")
+	var hud = g.get("hud")
+	var tac = g.get("tactical_controller")
+	var prev = g.get("placement_preview")
+	var env = g.get("environment_controller")
+
+	# 1. 植物卡冷却完成但阳光不足不闪烁亮起
+	if hud != null and hud.plant_cards.size() > 0:
+		var card: PlantCard = hud.plant_cards[0]
+		card.set_affordable(false)
+		card.set_cooldown(0.12)
+		await _wait(0.24)
+		_ok(not card.is_on_cooldown, "冷却计时结束标志清零")
+		_ok(card._ready_tween == null and card.modulate.r < 0.70, "阳光不足时冷却完成不闪亮保持变暗", "r=%.2f" % card.modulate.r)
+		card.set_affordable(true)
+		_ok(card.modulate.r >= 0.98, "阳光充足后立即恢复可种植高亮")
+
+	# 2. 手套工具鼠标跟随与禅境花园移位（且移位不触发阳光砖首次种植返还）
+	g.current_sun = 2000
+	hud.selected_slot = 0
+	g.try_place_selected_at(Vector2i(0, 0), 0)
+	await get_tree().process_frame
+	tac.toggle_glove_mode()
+	await get_tree().process_frame
+	var gsp: Sprite2D = prev.get("_glove_sprite")
+	var csp: Sprite2D = prev.get("_carried_sprite")
+	_ok(gsp != null and gsp.visible and gsp.texture == GloveVisuals.get_open_texture(), "开启手套显示张开手套跟随图标")
+	tac.handle_glove_click(Vector2i(0, 0))
+	await get_tree().process_frame
+	_ok(tac.picked_plant != null and csp != null and csp.visible and gsp.texture == GloveVisuals.get_grab_texture(), "拾取植物后切换抓握手套与手持植物")
+	grid.get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+	var sun_before_move: int = int(g.current_sun)
+	tac.handle_glove_click(Vector2i(1, 2))
+	await get_tree().process_frame
+	_ok(grid.get_plant_at(2, 1) != null and grid.get_plant_at(0, 0) == null, "手套成功移位植物到阳光砖")
+	_ok(int(g.current_sun) == sun_before_move, "手套移位不重复触发阳光砖首次返还")
+
+	# 3. PvZ2 特殊砖块纹理区分 + 阳光砖/岩浆块机制 + 左侧长按速览卡
+	var tex_set := {}
+	var all_bricks_ok := TerrainTileVisuals.get_tile_texture(TerrainRule.TerrainType.GRASS) == null
+	for tt in [
+		TerrainRule.TerrainType.POWER_TILE,
+		TerrainRule.TerrainType.SUN_TILE,
+		TerrainRule.TerrainType.LAVA_TILE,
+		TerrainRule.TerrainType.ICE,
+		TerrainRule.TerrainType.WATER,
+		TerrainRule.TerrainType.GRAVE,
+	]:
+		var tx := TerrainTileVisuals.get_tile_texture(tt)
+		if tx == null or tex_set.has(tx):
+			all_bricks_ok = false
+		tex_set[tx] = true
+	_ok(all_bricks_ok and tex_set.size() == 6, "6 种特殊地块均拥有独立 PvZ2 砖块贴图")
+
+	grid.get_cell(4, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+	var pea_pd = DataRegistry.get_plant("peashooter")
+	var sun_before_tile: int = int(g.current_sun)
+	var pea_cost: int = int(round(StatPipeline.get_plant_stat(pea_pd, "sun_cost", 1, TerrainRule.TerrainType.SUN_TILE)))
+	g.try_place_selected_at(Vector2i(1, 4), 0)
+	await get_tree().process_frame
+	_ok(int(g.current_sun) == sun_before_tile - pea_cost + 25, "阳光砖首次种植返还 +25☀")
+	var sf_pd = DataRegistry.get_plant("sunflower")
+	_ok(StatPipeline.get_plant_stat(sf_pd, "sun_production", 1, TerrainRule.TerrainType.SUN_TILE) > StatPipeline.get_plant_stat(sf_pd, "sun_production", 1, TerrainRule.TerrainType.GRASS) * 1.30, "阳光砖提升产阳植物 +35% 产量")
+	_ok(StatPipeline.get_plant_stat(pea_pd, "attack_damage", 1, TerrainRule.TerrainType.LAVA_TILE) > StatPipeline.get_plant_stat(pea_pd, "attack_damage", 1, TerrainRule.TerrainType.GRASS) * 1.10, "岩浆块提升伤害 +15%")
+	_ok(StatPipeline.get_plant_stat(pea_pd, "max_health", 1, TerrainRule.TerrainType.LAVA_TILE) < StatPipeline.get_plant_stat(pea_pd, "max_health", 1, TerrainRule.TerrainType.GRASS) * 0.85, "岩浆块降低植物生命 20%")
+
+	grid.get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+	var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+	var z_lava = zps.instantiate()
+	z_lava.setup(DataRegistry.get_zombie("basic"))
+	z_lava.row = 2
+	z_lava.custom_speed_mult = 0.0
+	z_lava.position = grid.grid_to_world(2, 6)
+	g.add_child(z_lava)
+	await get_tree().process_frame
+	var lava_hp0: float = z_lava.current_health
+	await _wait(0.75)
+	_ok(is_instance_valid(z_lava) and z_lava.current_health < lava_hp0, "岩浆块持续灼烧经过僵尸")
+	if is_instance_valid(z_lava):
+		z_lava.queue_free()
+
+	var inspected := bool(prev.trigger_terrain_inspect_at(Vector2i(6, 2)))
+	_ok(inspected and hud.terrain_hint_panel.has_inspect_card() and hud.terrain_hint_panel.position.x < 20.0, "特殊地块长按可在左侧门廊展示简短信息卡")
+	hud.release_terrain_brief_info()
+
+	# 4. 大雾浓雾严格隐藏雾中僵尸与驱动驱散恢复
+	env.apply_hazard(EnvironmentService.get_hazard_template("fog"), g)
+	var z_fog = zps.instantiate()
+	z_fog.setup(DataRegistry.get_zombie("basic"))
+	z_fog.row = 1
+	z_fog.custom_speed_mult = 0.0
+	z_fog.position = Vector2(1020.0, grid.grid_to_world(1, 7).y)
+	g.add_child(z_fog)
+	var z_clear = zps.instantiate()
+	z_clear.setup(DataRegistry.get_zombie("basic"))
+	z_clear.row = 1
+	z_clear.custom_speed_mult = 0.0
+	z_clear.position = Vector2(300.0, grid.grid_to_world(1, 1).y)
+	g.add_child(z_clear)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok(env.is_pos_hidden_in_fog(z_fog.position) and not z_fog.visible and z_fog.modulate.a <= 0.05, "大雾天气严格隐藏雾区内的僵尸")
+	_ok(not env.is_pos_hidden_in_fog(z_clear.position) and z_clear.visible and z_clear.modulate.a >= 0.95, "大雾左侧明区的僵尸保持正常可见")
+	env.dispel_fog(3.5)
+	await _wait(0.35)
+	_ok(z_fog.visible and z_fog.modulate.a > 0.5, "驱散迷雾后雾区僵尸恢复可见")
+
+	await _free_game(g)
+
+
+func _suite_spire_and_settlement() -> void:
+	print("\n---------- S. 三幕爬塔与分层结算系统 ----------")
+	# 1. 三幕配置递增曲线与独立布局
+	var a1 := TowerActConfig.get_act(1)
+	var a2 := TowerActConfig.get_act(2)
+	var a3 := TowerActConfig.get_act(3)
+	_ok(float(a1["hp_mult"]) < float(a2["hp_mult"]) and float(a2["hp_mult"]) < float(a3["hp_mult"]), "第 I->II->III 幕僵尸生命倍率递进")
+	_ok(float(a1["budget_mult"]) < float(a2["budget_mult"]) and float(a2["budget_mult"]) < float(a3["budget_mult"]), "第 I->II->III 幕出怪预算倍率递进")
+	_ok(str(a1["boss_id"]) == "bucket" and str(a2["boss_id"]) == "frost_bucket" and str(a3["boss_id"]) == "newspaper", "三幕配置各自独立的阶段/终极首领")
+
+	for act_i in [1, 2, 3]:
+		var m := MapGenerator.generate_run_map("day_frontyard", 100 + act_i, "normal", act_i)
+		_ok(m.size() == MapGenerator.TOTAL_STEPS + 1, "第 %d 幕路线图共 8 列" % act_i)
+		var boss_n: MapNode = m[m.size() - 1][0]
+		_ok(boss_n.act_index == act_i and boss_n.node_type == MapNode.NodeType.BOSS and boss_n.wave_num == act_i * MapGenerator.TOTAL_STEPS, "第 %d 幕首领节点层数与幕索引正确" % act_i)
+
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var g = await _spawn_game()
+	if g != null:
+		var grid = g.get("grid_manager")
+		grid.apply_terrain_preset("frost_basin", {"id": "calm"})
+		_ok(_count_terrain(grid, TerrainRule.TerrainType.ICE) >= 10 and _count_terrain(grid, TerrainRule.TerrainType.LAVA_TILE) >= 2, "Act2 冰火盆地布局生成冰面与岩浆块")
+		grid.apply_terrain_preset("cursed_crypt", {"id": "calm"})
+		_ok(_count_terrain(grid, TerrainRule.TerrainType.GRAVE) >= 4 and _count_terrain(grid, TerrainRule.TerrainType.LAVA_TILE) >= 2, "Act3 诅咒墓阵布局生成墓碑与岩浆块")
+		await _free_game(g)
+
+	# 2. 跨幕阶段首领结算、圣物 3 选 1、晋升 Act 2/3 与存档兼容
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.ensure_map_initialized()
+	var layers1: Array = RunData.current_map["layers"]
+	var boss1: MapNode = layers1[layers1.size() - 1][0]
+	RunData.select_pending_node(boss1)
+	var is_final1 := TowerActConfig.finalize_battle_settlement(RunData, 4, 150)
+	_ok(not is_final1 and RunData.act_boss_pending_advance and bool(RunData.last_wave_settlement.get("act_boss_cleared", false)), "击败 Act 1 阶段首领进入圣物3选1晋升流程而非直接结束")
+
+	var dmg_before := float(RunData.stats["damage_pct"])
+	get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
+	await _wait(0.35)
+	var shop = get_tree().current_scene
+	var overlay = shop.get("_settlement_overlay") as BattleSettlementOverlay
+	_ok(overlay != null and overlay.visible and overlay.is_act_boss_mode, "进入商店自动弹出阶段首领战后结算面板")
+	var relic_btns: Array = overlay.get("_relic_buttons")
+	_ok(relic_btns.size() == 3, "阶段首领战利品渲染 3 件可选传奇圣物", "实际 %d" % relic_btns.size())
+	if relic_btns.size() > 0:
+		(relic_btns[0] as Button).pressed.emit()
+		await get_tree().process_frame
+	_ok(RunData.boss_relics.size() == 1 and RunData.acquired_buff_log.size() >= 1, "点击圣物卡片写入圣物列表与增益轨迹")
+	var dmg_after := float(RunData.stats["damage_pct"])
+	_ok(dmg_after >= dmg_before, "首领圣物数值已应用")
+	shop.call("_on_act_advance_requested")
+	await _wait(0.35)
+	_ok(RunData.current_act == 2 and (1 in RunData.cleared_acts) and not RunData.act_boss_pending_advance, "晋升至第 II 幕并记录第 I 幕通关")
+	if get_tree().current_scene:
+		get_tree().current_scene.queue_free()
+		get_tree().current_scene = null
+		await get_tree().process_frame
+
+	# 存档读档恢复多幕状态与圣物
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	var r_id := str(RunData.boss_relics[0]) if RunData.boss_relics.size() > 0 else ""
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunSaveService.load_into_run_data(RunData)
+	_ok(RunData.current_act == 2 and (1 in RunData.cleared_acts) and (r_id == "" or r_id in RunData.boss_relics), "读档完整恢复 current_act、cleared_acts 与 boss_relics")
+	RunSaveService.clear_save()
+
+	# 3. 胜利与失败终局总结面板（含暂停态、爬塔进度条与战败复盘）
+	RunData.advance_to_next_act()
+	_ok(RunData.current_act == 3 and RunData.get_total_floors() == 21, "推进至第 III 幕且总层数显示 21 层")
+	RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
+	var go_ps: PackedScene = load("res://scenes/ui/game_over.tscn")
+	var go_win := go_ps.instantiate() as GameOverUI
+	go_win.victory = true
+	get_tree().root.add_child(go_win)
+	await get_tree().process_frame
+	var s_win := go_win.get_node_or_null("SummaryRoot")
+	_ok(s_win != null and s_win.get_node_or_null("SpireProgressHost") != null and s_win.get_node_or_null("DeckSummarySection") != null, "胜利终局界面构建分层总结与爬塔进度条")
+	go_win.queue_free()
+	await get_tree().process_frame
+
+	get_tree().paused = true
+	var go_lose := go_ps.instantiate() as GameOverUI
+	go_lose.victory = false
+	get_tree().root.add_child(go_lose)
+	await get_tree().process_frame
+	var s_lose := go_lose.get_node_or_null("SummaryRoot")
+	_ok(s_lose != null and s_lose.get_node_or_null("DefeatReviewSection") != null, "失败终局界面在暂停态下正常构建战败复盘与建议区")
+	get_tree().paused = false
+	go_lose.queue_free()
+	await get_tree().process_frame
 
 
 # =============================================================================

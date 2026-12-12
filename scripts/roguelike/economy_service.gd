@@ -1,0 +1,130 @@
+extends RefCounted
+class_name EconomyService
+
+## 金币经济服务：统一定价、战后表现结算、利息、宝藏雪人掉金与防套利返金（无 Autoload 依赖）
+
+const BASE_STARTING_GOLD := 35
+const INTEREST_STEP := 50
+const INTEREST_PER_STEP := 5
+const INTEREST_CAP := 20
+const MOWER_REPAIR_COST := 25
+const HEAL_LIFE_COST := 45
+const MAX_OVERFLOW_GOLD := 20
+
+
+static func round_to_5(val: float) -> int:
+	return maxi(5, int(round(val / 5.0)) * 5)
+
+
+static func get_starting_gold(hero: Resource, difficulty_id: String) -> int:
+	var h_bonus := int(hero.get("starting_gold_bonus")) if hero != null and hero.get("starting_gold_bonus") != null else 0
+	var d_bonus := int(DifficultyConfig.get_tier(difficulty_id).get("gold_bonus", 0))
+	return maxi(15, BASE_STARTING_GOLD + h_bonus + d_bonus)
+
+
+static func get_plant_offer_price(pd: PlantData, offer_tier: int, wave: int, discount_mult: float = 1.0) -> int:
+	if pd == null:
+		return 25
+	var tier_mult := 1.75 if offer_tier >= 2 else 1.0
+	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
+	return maxi(10, round_to_5(float(pd.shop_price) * tier_mult * wave_mult * discount_mult))
+
+
+static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float = 1.0) -> int:
+	if it == null:
+		return 25
+	var r_mult := 1.55 if it.rarity == "epic" else (1.25 if it.rarity == "rare" else 1.0)
+	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
+	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult))
+
+
+static func get_reroll_cost(reroll_count: int) -> int:
+	var n := maxi(0, reroll_count)
+	if n == 0:
+		return 10
+	if n == 1:
+		return 15
+	return 20 + (n - 2) * 10
+
+
+static func get_plant_refund_gold(base_shop_price: int, tier: int, exp: int = 0) -> int:
+	var p := float(maxi(15, base_shop_price))
+	match clampi(tier, 1, PlantGrowthService.MAX_TIER):
+		2: return int(round(p * 0.85)) + maxi(0, exp) * 10
+		3: return int(round(p * 1.50)) + maxi(0, exp) * 12
+		4: return int(round(p * 2.40))
+		_: return maxi(5, int(round(p * 0.45)))
+
+
+static func get_yeti_kill_gold(wave: int) -> int:
+	return 25 + maxi(1, wave) * 5
+
+
+static func should_inject_yeti(col: int, node_type: int, wave_mod_id: String, rng: RandomNumberGenerator) -> int:
+	if col <= 1:
+		return 0
+	if wave_mod_id == "treasure":
+		return 2 if (node_type == MapNode.NodeType.ELITE or col >= 4) else 1
+	if node_type == MapNode.NodeType.ELITE:
+		return 1 if rng.randf() < 0.60 else 0
+	if node_type == MapNode.NodeType.BATTLE:
+		return 1 if rng.randf() < 0.25 else 0
+	return 0
+
+
+static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictionary, lives: int, start_lives: int, mowers_used: int, rem_sun: int, cur_gold: int, difficulty_id: String, yeti_gold: int = 0) -> Dictionary:
+	var mod_id := str(wave_mod.get("id", "calm"))
+	var w := maxi(1, wave)
+	var raw_base := 28.0 + float(w - 1) * 6.0
+	if mod_id == "boss":
+		raw_base = 100.0
+	elif mod_id in ["elite", "horde"]:
+		raw_base = ceil(raw_base * 1.45)
+	var diff_mult := float(DifficultyConfig.get_tier(difficulty_id).get("gold_mult", 1.0))
+	var base_gold := int(round(raw_base * diff_mult))
+
+	var grade := "B"
+	var grade_label := "险胜破防"
+	var perf_gold := 0
+	if lives >= start_lives and start_lives > 0:
+		if mowers_used == 0:
+			grade = "S"; grade_label = "完美无伤"; perf_gold = int(round(float(base_gold) * 0.40))
+		else:
+			grade = "A"; grade_label = "稳健守线"; perf_gold = int(round(float(base_gold) * 0.15))
+
+	var haz_ratio := maxf(0.0, float(env_hazard.get("exp_mult", 1.0)) - 1.0)
+	if mod_id in ["rush", "horde", "grave_ambush"]:
+		haz_ratio += 0.15
+	haz_ratio = clampf(haz_ratio, 0.0, 0.30)
+	var hazard_gold := int(round(float(base_gold) * haz_ratio))
+
+	var sun_gold := mini(15, int(floor(float(maxi(0, rem_sun)) / 100.0)) * 3)
+	var interest_gold := mini(INTEREST_CAP, int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
+	var total_gold := base_gold + perf_gold + hazard_gold + sun_gold + interest_gold
+
+	return {
+		"base_gold": base_gold, "perf_gold": perf_gold, "hazard_gold": hazard_gold,
+		"sun_gold": sun_gold, "interest_gold": interest_gold,
+		"yeti_gold": yeti_gold, "total_gold": total_gold,
+		"grade": grade, "grade_label": grade_label,
+	}
+
+
+static func build_settlement_banner(st: Dictionary, carry_sun: int, cleared_wave: int) -> String:
+	var gs: Dictionary = st.get("gold_settlement", {})
+	var grade := str(gs.get("grade", "S" if bool(st.get("is_perfect", false)) else "B"))
+	var g_lbl := str(gs.get("grade_label", "完美无伤" if grade == "S" else "完胜"))
+	var total_g := int(gs.get("total_gold", 0))
+	var interest_g := int(gs.get("interest_gold", 0))
+	var yeti_g := int(gs.get("yeti_gold", 0))
+	var extra := ""
+	if interest_g > 0:
+		extra += " (含息+%dG)" % interest_g
+	if yeti_g > 0:
+		extra += " · 雪人+%dG" % yeti_g
+	if carry_sun > 0:
+		extra += " · 余阳+%d" % carry_sun
+	return "第%d波【%s】%s级·%s · +%d脑细胞 · +%dG%s" % [
+		int(st.get("wave", cleared_wave)), str(st.get("difficulty_label", "普通关")),
+		grade, g_lbl, int(st.get("total_exp", 0)), total_g, extra
+	]

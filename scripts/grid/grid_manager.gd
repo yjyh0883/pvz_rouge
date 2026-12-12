@@ -120,6 +120,33 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 		"power_tiles":
 			for pos in [Vector2i(2, 0), Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 4)]:
 				get_cell(pos.y, pos.x).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+		"sun_ruins":
+			for pos in [Vector2i(1, 1), Vector2i(3, 1), Vector2i(2, 2)]:
+				get_cell(pos.y, pos.x).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+			get_cell(0, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(4, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+		"lava_rift":
+			for pos in [Vector2i(5, 1), Vector2i(6, 2), Vector2i(5, 3)]:
+				get_cell(pos.y, pos.x).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+		"frost_basin":
+			for r in [0, 4]:
+				for c in range(3, 8):
+					get_cell(r, c).set_terrain_type(TerrainRule.TerrainType.ICE)
+			get_cell(2, 5).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+			get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+			get_cell(2, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+		"cursed_crypt":
+			for pos in [Vector2i(7, 0), Vector2i(7, 2), Vector2i(7, 4), Vector2i(6, 1)]:
+				get_cell(pos.y, pos.x).set_terrain_type(TerrainRule.TerrainType.GRAVE)
+			get_cell(1, 5).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+			get_cell(3, 5).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
 		"graves":
 			get_cell(2, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 4, 6, 8)
@@ -131,6 +158,8 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 		_:
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+			get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
 
 	var mod_id := str(wave_mod.get("id", ""))
 	if mod_id == "energy_surge":

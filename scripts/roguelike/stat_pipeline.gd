@@ -184,7 +184,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var cd_m: float = float(PlantGrowthService.TIER_ATK_CD_MULT.get(s, 1.0))
 			return clampf(base_cd * cd_m / spd_factor, 0.32, 10.0)
 		"max_health":
-			var hp_mult := (1.0 + float(totals["plant_hp_pct"])) * tier_m
+			var hp_mult := (1.0 + float(totals["plant_hp_pct"])) * tier_m * TerrainRule.get_plant_hp_mult(terrain)
 			return maxf(20.0, float(pd.max_health) * hp_mult)
 		"sun_cost":
 			var rd := _get_run_data()
@@ -192,7 +192,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var disc := PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s)
 			return clampf(float(pd.sun_cost - disc) + flat_delta, 25.0, 999.0)
 		"sun_production":
-			var eff := 1.0 + float(totals["sun_efficiency"])
+			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
 		"cooldown_time":
 			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)), 1.5, 60.0)
