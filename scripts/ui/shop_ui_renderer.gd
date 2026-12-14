@@ -81,7 +81,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 		child.queue_free()
 
 	var is_replacing := replace_idx >= 0
-	header_lbl.text = "点击要替换的卡槽（返还金币+脑细胞）" if is_replacing else ("我的卡槽 (%d/%d) · 点击两下分解返金与脑细胞" % [RunData.deck.size(), RunData.MAX_DECK_SIZE])
+	header_lbl.text = "点击要替换的卡槽（返还金币+脑细胞）" if is_replacing else ("我的卡槽 (%d/%d) · 点两下分解返金 · 模仿者点“换目标”轮换" % [RunData.deck.size(), RunData.MAX_DECK_SIZE])
 	var syn := StatPipeline.get_tag_synergy_bonuses(RunData.deck, RunData.owned_items)
 	var labels: Array = syn.get("labels", [])
 	syn_lbl.text = "激活羁绊(植物+饰品): " + " | ".join(labels) if labels.size() > 0 else "植物+饰品凑齐 2 个同标签激活套装"
@@ -102,15 +102,32 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 
 			var img := TextureRect.new(); img.position = Vector2(26, 12); img.size = Vector2(82, 74)
 			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			img.mouse_filter = Control.MOUSE_FILTER_IGNORE; img.texture = VisualAssets.get_plant_card_texture(pid); slot_btn.add_child(img)
+			img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# 模仿者显示被仿植物图，并压低饱和做出"复刻"观感
+			img.texture = VisualAssets.get_plant_card_texture(im_target if (is_im and im_target != "") else pid)
+			if is_im:
+				img.modulate = Color(0.74, 0.78, 0.94, 1.0)
+			slot_btn.add_child(img)
 
 			var tier_l := _make_label("%s · %s" % [StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp)], 12, tier_col)
 			tier_l.position = Vector2(4, 90); tier_l.size = Vector2(126, 20); slot_btn.add_child(tier_l)
 			_add_exp_bar(slot_btn, tier, exp)
 
 			var name_txt := ("模仿→%s" % (im_pd.plant_name if im_pd else im_target)) if is_im else (pd.plant_name if pd else pid)
-			var name_l := _make_label(name_txt, 14, Color(0.84, 0.80, 1.0) if is_im else Color(0.98, 0.96, 0.88))
-			name_l.position = Vector2(4, 124); name_l.size = Vector2(126, 22); slot_btn.add_child(name_l)
+			if is_im and not is_replacing:
+				# 模仿者：主按钮直接换仿制目标，避免藏在角落的小按钮没人发现
+				var cyc := Button.new()
+				cyc.position = Vector2(4, 120); cyc.size = Vector2(126, 28)
+				cyc.text = "换目标 → %s" % (im_pd.plant_name if im_pd else im_target)
+				cyc.add_theme_font_size_override("font_size", 12)
+				cyc.add_theme_constant_override("outline_size", 2)
+				cyc.tooltip_text = "点击切换模仿目标：轮换卡槽内全部植物"
+				VisualAssets.apply_small_button_style(cyc)
+				cyc.pressed.connect(shop_ui._on_cycle_imitater.bind(i))
+				slot_btn.add_child(cyc)
+			else:
+				var name_l := _make_label(name_txt, 14, Color(0.84, 0.80, 1.0) if is_im else Color(0.98, 0.96, 0.88))
+				name_l.position = Vector2(4, 124); name_l.size = Vector2(126, 22); slot_btn.add_child(name_l)
 
 			var base_p := pd.shop_price if pd != null else 28
 			var g_ref := EconomyService.get_plant_refund_gold(base_p, tier, exp)
@@ -118,12 +135,6 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 			var act_txt := ("⇄ 替换(+%dG +%d脑)" % [g_ref, e_ref]) if is_replacing else ("⚠ 确认(+%dG)" % g_ref if is_confirm else ("+%dG +%d脑" % [g_ref, e_ref] if RunData.deck.size() > 1 else "保底卡"))
 			var act_col := Color(1.0, 0.82, 0.30) if is_replacing else (Color(1.0, 0.45, 0.40) if is_confirm else Color(1.0, 0.86, 0.36))
 			var sell_l := _make_label(act_txt, 11, act_col); sell_l.position = Vector2(4, 152); sell_l.size = Vector2(126, 22); slot_btn.add_child(sell_l)
-
-			if is_im and not is_replacing:
-				var cyc_btn := Button.new(); cyc_btn.position = Vector2(76, 4); cyc_btn.size = Vector2(54, 22)
-				cyc_btn.text = "换目标"; cyc_btn.add_theme_font_size_override("font_size", 11)
-				VisualAssets.apply_small_button_style(cyc_btn)
-				cyc_btn.pressed.connect(shop_ui._on_cycle_imitater.bind(i)); slot_btn.add_child(cyc_btn)
 
 			var tr := PlantGrowthService.get_tier_trait(pid, maxi(3, tier))
 			var tr_hint := ("\n%s" % str(tr["desc"])) if not tr.is_empty() else ""
