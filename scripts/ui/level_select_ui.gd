@@ -4,6 +4,7 @@ class_name LevelSelectUI
 ## 《杀戮尖塔》式分支与汇合路线选择界面（含图例点击高亮筛选、跨关生命与余阳指示）
 
 const NODE_SIZE := Vector2(82, 84)
+const CurrentNodeMarker := preload("res://scripts/ui/current_node_marker.gd")
 
 var map_data: Array = []
 var node_buttons: Dictionary = {}
@@ -104,7 +105,7 @@ func _build_legend_bar() -> void:
 			_build_legend_bar(); _render_map()
 		)
 		legend_bar.add_child(btn)
-	legend_bar.add_child(_make_card_lbl("  点击图例高亮节点 · 绿已走 金可选 青预览", Vector2.ZERO, Vector2(236, 26), 11, HORIZONTAL_ALIGNMENT_RIGHT, Color(0.84, 0.82, 0.72)))
+	legend_bar.add_child(_make_card_lbl("  点击图例高亮节点 · 淡绿已走 亮绿当前 金可选", Vector2.ZERO, Vector2(236, 26), 11, HORIZONTAL_ALIGNMENT_RIGHT, Color(0.84, 0.82, 0.72)))
 
 
 func _get_inspected_node() -> MapNode: return hovered_node if hovered_node != null else pinned_node
@@ -157,7 +158,7 @@ func _render_map() -> void:
 			for nxt in src.connected_nodes:
 				if not centers.has(nxt): continue
 				var dst: MapNode = nxt; var line := _make_bezier_edge(centers[src], centers[dst])
-				if _is_traversed_edge(src, dst): line.default_color = Color(0.32, 0.96, 0.44, 0.96); line.width = 4.6
+				if _is_traversed_edge(src, dst): line.default_color = Color(0.40, 0.66, 0.42, 0.62); line.width = 3.0
 				elif src == current_node and dst.is_available: line.default_color = Color(1.0, 0.88, 0.24, 0.96); line.width = 4.2
 				elif _downstream_of_inspected.has(src) and _downstream_of_inspected.has(dst): line.default_color = Color(0.36, 0.90, 1.0, 0.85); line.width = 3.2
 				elif _reachable_from_current.has(src) and _reachable_from_current.has(dst): line.default_color = Color(0.88, 0.80, 0.62, 0.42); line.width = 2.2
@@ -166,6 +167,8 @@ func _render_map() -> void:
 
 	for layer in range(total_layers):
 		for node in map_data[layer]:
+			if node == current_node:
+				CurrentNodeMarker.add_to(nodes_layer, centers[node], NODE_SIZE)
 			var btn := _create_node_card(node, centers[node], node == current_node)
 			nodes_layer.add_child(btn); node_buttons[node] = btn
 
@@ -188,9 +191,9 @@ func _create_node_card(node: MapNode, center: Vector2, is_current: bool) -> Butt
 	var is_inspected := (node == _get_inspected_node()); var is_future := _reachable_from_current.has(node)
 	var filter_hit := (filter_node_type == -1 or int(node.node_type) == filter_node_type)
 	var bg := Color(0.18, 0.28, 0.14, 0.96) if is_current else (Color(0.24, 0.18, 0.08, 0.98) if node.is_available else (Color(0.14, 0.16, 0.13, 0.88) if node.is_visited else (Color(0.16, 0.12, 0.07, 0.92) if is_future else Color(0.11, 0.10, 0.09, 0.72))))
-	var border := Color(1.0, 0.96, 0.40, 1.0) if (filter_node_type != -1 and filter_hit) else (Color(0.42, 1.0, 0.48, 1.0) if is_current else (Color(1.0, 0.88, 0.22, 1.0) if (node.is_available or is_inspected) else (node.get_type_color() if is_future else Color(0.38, 0.34, 0.28, 0.65))))
+	var border := Color(1.0, 0.96, 0.40, 1.0) if (filter_node_type != -1 and filter_hit) else (Color(0.55, 1.0, 0.62, 1.0) if is_current else (Color(1.0, 0.88, 0.22, 1.0) if (node.is_available or is_inspected) else (node.get_type_color() if is_future else Color(0.38, 0.34, 0.28, 0.65))))
 	var sb := VisualAssets.make_wood_panel_style(bg, border)
-	sb.set_border_width_all(4 if (filter_node_type != -1 and filter_hit) else (3 if (is_current or node.is_available or is_inspected) else 2))
+	sb.set_border_width_all(4 if (filter_node_type != -1 and filter_hit) else (5 if is_current else (3 if (node.is_available or is_inspected) else 2)))
 	for st in ["normal", "pressed", "focus"]:
 		btn.add_theme_stylebox_override(st, sb)
 	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(bg.lightened(0.10), Color(1.0, 0.94, 0.38, 1.0)))
