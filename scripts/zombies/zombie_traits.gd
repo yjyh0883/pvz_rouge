@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ZombieTraits
 
-## 僵尸特性与变体染色辅助器（让新僵尸直接复用 ZombieBase）
+## 僵尸特性、特殊机制（撑杆跳/铁栅门/橄榄球/玩偶匣）与变体染色辅助器
 
 
 static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) -> Color:
@@ -22,6 +22,39 @@ static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) 
 			return Color.WHITE
 
 
+static func init_zombie(zb: ZombieBase) -> void:
+	if zb == null or zb.zombie_data == null:
+		return
+	if zb.zombie_data.trait_id == "jack_boom":
+		zb.trait_state["fuse"] = randf_range(5.0, 9.5)
+		zb.trait_state["opening"] = false
+
+
+static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
+	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
+		return {"armor_dmg": 0.0, "hp_dmg": amount}
+	var tr := zb.zombie_data.trait_id
+	if tr == "shield_front":
+		if damage_type in ["trap", "burn"]:
+			return {"armor_dmg": 0.0, "hp_dmg": amount}
+		return {"armor_dmg": amount * 0.80, "hp_dmg": 0.0}
+	return {"armor_dmg": amount, "hp_dmg": 0.0}
+
+
+static func get_walk_anim(zb: ZombieBase) -> String:
+	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
+		if (bool(zb.trait_state.get("vaulted", false)) or bool(zb.trait_state.get("helmet_lost", false))) and zb.anim_sprite.sprite_frames.has_animation("walk_alt"):
+			return "walk_alt"
+	return "walk"
+
+
+static func get_eat_anim(zb: ZombieBase) -> String:
+	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
+		if bool(zb.trait_state.get("helmet_lost", false)) and zb.anim_sprite.sprite_frames.has_animation("eat_alt"):
+			return "eat_alt"
+	return "eat"
+
+
 static func on_armor_broken(zb: ZombieBase) -> void:
 	if zb == null or zb.anim_sprite == null:
 		return
@@ -29,27 +62,136 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 	if trait_id == "enrage_on_break":
 		zb.is_enraged = true
 		zb.speed *= 2.15
-		zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("newspaper_angry")
-		zb.anim_sprite.speed_scale = 1.55
-		zb.anim_sprite.modulate = get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true)
-		zb.anim_sprite.play("eat" if zb.is_eating else "walk")
-		_spawn_rage_popup(zb)
+		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("lost_paper"):
+			zb.trait_state["lost_paper_timer"] = 0.55
+			zb.anim_sprite.play("lost_paper")
+		else:
+			_apply_newspaper_angry(zb)
+		_spawn_rage_popup(zb, "怒!")
+		return
+	if trait_id == "heavy_charge":
+		zb.trait_state["helmet_lost"] = true
+		zb.anim_sprite.play(get_eat_anim(zb) if zb.is_eating else get_walk_anim(zb))
 		return
 	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("basic")
 	zb.anim_sprite.play("eat" if zb.is_eating else "walk")
 
 
+static func _apply_newspaper_angry(zb: ZombieBase) -> void:
+	if zb == null or zb.anim_sprite == null:
+		return
+	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("newspaper_angry")
+	zb.anim_sprite.speed_scale = 1.55
+	zb.anim_sprite.modulate = get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true)
+	zb.anim_sprite.play("eat" if zb.is_eating else "walk")
+
+
+static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
+	if zb == null or zb.zombie_data == null or plant == null:
+		return false
+	if zb.zombie_data.trait_id == "pole_vault" and not bool(zb.trait_state.get("vaulted", false)):
+		zb.trait_state["vaulted"] = true
+		zb.trait_state["vaulting"] = true
+		zb.trait_state["vault_timer"] = 0.65
+		zb.trait_state["vault_dur"] = 0.65
+		zb.trait_state["vault_start_x"] = zb.position.x
+		zb.trait_state["vault_end_x"] = maxf(90.0, plant.position.x - 62.0)
+		if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("jump"):
+			zb.anim_sprite.play("jump")
+		return true
+	return false
+
+
+static func process_special_state(zb: ZombieBase, delta: float) -> bool:
+	if zb == null or zb.zombie_data == null or not zb.is_active:
+		return false
+	if float(zb.trait_state.get("lost_paper_timer", 0.0)) > 0.0:
+		var lt := float(zb.trait_state["lost_paper_timer"]) - delta
+		zb.trait_state["lost_paper_timer"] = lt
+		if lt <= 0.0:
+			_apply_newspaper_angry(zb)
+		return true
+
+	if bool(zb.trait_state.get("vaulting", false)):
+		var dur := maxf(0.1, float(zb.trait_state.get("vault_dur", 0.65)))
+		var rem := float(zb.trait_state.get("vault_timer", 0.0)) - delta
+		zb.trait_state["vault_timer"] = rem
+		var t := clampf(1.0 - rem / dur, 0.0, 1.0)
+		zb.position.x = lerpf(float(zb.trait_state["vault_start_x"]), float(zb.trait_state["vault_end_x"]), t)
+		if zb.anim_sprite:
+			zb.anim_sprite.position.y = zb._base_sprite_pos.y - sin(t * PI) * 38.0
+		if rem <= 0.0:
+			zb.trait_state["vaulting"] = false
+			zb.speed = 42.0 * zb.custom_speed_mult
+			if zb.anim_sprite:
+				zb.anim_sprite.position = zb._base_sprite_pos
+				zb.anim_sprite.play(get_walk_anim(zb))
+		return true
+
+	if zb.zombie_data.trait_id == "jack_boom":
+		return _process_jack_boom(zb, delta)
+	return false
+
+
+static func _process_jack_boom(zb: ZombieBase, delta: float) -> bool:
+	if bool(zb.trait_state.get("opening", false)):
+		var ot := float(zb.trait_state.get("open_timer", 0.0)) - delta
+		zb.trait_state["open_timer"] = ot
+		if ot <= 0.0:
+			_detonate_jack_box(zb)
+		return true
+	if zb.position.x < 1060.0 and zb.position.x > 250.0:
+		var rate := (1.0 - zb.slow_amount * 0.65) if zb.is_slowed else 1.0
+		var fuse := float(zb.trait_state.get("fuse", 6.0)) - delta * rate
+		zb.trait_state["fuse"] = fuse
+		var low_hp := zb.current_health <= zb.zombie_data.max_health * zb.custom_hp_mult * 0.35 and zb.position.x < 960.0
+		if fuse <= 0.0 or low_hp:
+			zb.trait_state["opening"] = true
+			zb.trait_state["open_timer"] = 0.85
+			zb.is_eating = false
+			if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("open"):
+				zb.anim_sprite.play("open")
+			_spawn_rage_popup(zb, "!")
+			return true
+	return false
+
+
+static func _detonate_jack_box(zb: ZombieBase) -> void:
+	if not zb.is_active:
+		return
+	zb.is_active = false
+	var dmg := 260.0 * zb.custom_dmg_mult
+	var grid := zb._get_grid_manager()
+	if grid != null:
+		for plant in grid.get_all_plants():
+			if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= 155.0:
+				plant.take_damage(dmg, zb)
+	if not zb.is_hidden_in_fog() and zb.get_parent():
+		ZombieDeathFX.spawn_jack_explosion(zb.get_parent(), zb.position)
+		FeedbackFX.shake_node(zb.get_parent(), 5.5, 0.22)
+	EventBus.zombie_died.emit(zb)
+	zb.queue_free()
+
+
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
-	if zb != null and zb.zombie_data != null and zb.zombie_data.trait_id == "night_haste":
-		return amount * 0.5
-	return amount
+	if zb == null or zb.zombie_data == null:
+		return amount
+	var tr := zb.zombie_data.trait_id
+	if tr == "shield_front" and zb.current_armor_health > 0.0:
+		return 0.0
+	var out := amount
+	if tr in ["night_haste", "heavy_charge"]:
+		out *= 0.50
+	var resist := float(zb.trait_state.get("affix_slow_resist", 0.0))
+	return out * maxf(0.0, 1.0 - resist)
 
 
 static func get_bite_cooldown(zb: ZombieBase) -> float:
 	if zb == null or zb.zombie_data == null:
 		return 1.0
 	var base := zb.zombie_data.attack_cooldown
-	return base * 0.62 if zb.is_enraged else base
+	var cd := base * 0.62 if zb.is_enraged else base
+	return cd * float(zb.trait_state.get("affix_bite_mult", 1.0))
 
 
 static func on_death(zb: ZombieBase, grid: GridManager) -> void:
@@ -86,7 +228,7 @@ static func process_terrain_hazard(zb: ZombieBase, grid: GridManager, delta: flo
 			FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(0, 12), Color(1.0, 0.45, 0.12))
 
 
-static func _spawn_rage_popup(zb: ZombieBase) -> void:
+static func _spawn_rage_popup(zb: ZombieBase, txt: String = "怒!") -> void:
 	if zb.is_hidden_in_fog():
 		return
 	var p := zb.get_parent()
@@ -94,7 +236,7 @@ static func _spawn_rage_popup(zb: ZombieBase) -> void:
 		return
 	var lbl := Label.new()
 	lbl.position = zb.position + Vector2(-12, -72)
-	lbl.text = "怒!"
+	lbl.text = txt
 	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.25, 0.22))
 	lbl.add_theme_color_override("font_outline_color", Color(0.18, 0.02, 0.02))

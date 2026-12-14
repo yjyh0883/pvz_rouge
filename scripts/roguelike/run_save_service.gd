@@ -91,6 +91,8 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"gold": int(run_data.get("gold")),
 		"total_gold_earned": int(run_data.get("total_gold_earned")),
 		"total_gold_spent": int(run_data.get("total_gold_spent")),
+		"card_slots": int(run_data.get("card_slots")),
+		"battle_loadout": (run_data.get("battle_loadout") as Array).duplicate(true),
 		"deck": (run_data.get("deck") as Array).duplicate(true),
 		"owned_items": (run_data.get("owned_items") as Array).duplicate(true),
 		"damaged_mower_rows": (run_data.get("damaged_mower_rows") as Array).duplicate(true),
@@ -171,11 +173,13 @@ static func load_into_run_data(run_data: Node) -> String:
 
 	for k in ["selected_hero_id", "selected_theme_id", "difficulty_id", "current_act", "max_acts", "act_boss_pending_advance",
 		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level",
-		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent",
+		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent", "card_slots",
 		"free_rerolls", "shop_reroll_count", "shop_discount_mult", "shop_offer_count", "shop_heal_used",
 		"total_zombies_killed", "total_sun_collected", "total_plants_placed", "total_brain_cells"]:
 		if d.has(k):
 			run_data.set(k, d[k])
+	if not d.has("card_slots"):
+		run_data.set("card_slots", LoadoutService.BASE_CARD_SLOTS)
 	var ca_typed: Array[int] = []
 	for ca in d.get("cleared_acts", []): ca_typed.append(int(ca))
 	run_data.set("cleared_acts", ca_typed)
@@ -198,11 +202,13 @@ static func load_into_run_data(run_data: Node) -> String:
 		var ns := PlantGrowthService.normalize_slot(s as Dictionary)
 		var existing_idx := PlantGrowthService.find_plant_slot(deck_typed, str(ns["plant_id"]))
 		if existing_idx >= 0:
-			PlantGrowthService.apply_card_to_deck(deck_typed, str(ns["plant_id"]), int(ns["star"]), RunData.MAX_DECK_SIZE)
+			PlantGrowthService.apply_card_to_deck(deck_typed, str(ns["plant_id"]), int(ns["star"]), LoadoutService.MAX_ROSTER_SIZE)
 		else:
 			deck_typed.append(ns)
 	PlantGrowthService.sanitize_imitater_targets(deck_typed)
 	run_data.set("deck", deck_typed)
+	var lo_raw: Array = d.get("battle_loadout", []) if d.get("battle_loadout") is Array else []
+	run_data.set("battle_loadout", LoadoutService.sanitize_loadout(deck_typed, lo_raw, int(run_data.get("card_slots"))))
 	var items_typed: Array[String] = []
 	for it in d.get("owned_items", []):
 		items_typed.append(str(it))

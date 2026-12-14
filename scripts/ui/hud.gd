@@ -140,9 +140,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _match_card_hotkey(kc: int) -> int:
-	for i in range(6):
+	for i in range(12):
 		if kc == SaveService.get_action_keycode("card_%d" % (i + 1)): return i
-	return (kc - KEY_KP_1) if (kc >= KEY_KP_1 and kc <= KEY_KP_6) else -1
+	return (kc - KEY_KP_1) if (kc >= KEY_KP_1 and kc <= KEY_KP_9) else -1
 
 
 func shake_card(slot_idx: int) -> void:
@@ -183,12 +183,12 @@ func _create_plant_cards() -> void:
 	var plant_card_scene: PackedScene = load("res://scenes/ui/plant_card.tscn")
 	if plant_card_scene == null:
 		return
-	var deck_list := RunData.deck
+	var deck_list := RunData.get_battle_deck()
 	if deck_list.is_empty():
 		RunData.reset_run()
-		deck_list = RunData.deck
+		deck_list = RunData.get_battle_deck()
 	for i in range(deck_list.size()):
-		var eff := RunData.resolve_deck_slot(i)
+		var eff := RunData.resolve_battle_slot(i)
 		var pid := str(eff.get("plant_id", "peashooter"))
 		var card := plant_card_scene.instantiate() as PlantCard
 		card.plant_id = pid
@@ -198,14 +198,7 @@ func _create_plant_cards() -> void:
 		var pd := DataRegistry.get_plant(pid)
 		if pd:
 			card.set_plant_data(pd, int(eff.get("star", 1)), i, int(eff.get("exp", 0)), eff)
-	var count := maxi(1, plant_cards.size())
-	var cards_w := float(count) * 58.0 + float(maxi(0, count - 1)) * 3.0
-	plant_cards_container.offset_right = 82.0 + cards_w
-	seed_bank_panel.offset_right = seed_bank_panel.offset_left + 82.0 + cards_w + 10.0
-	shovel_button.offset_left = seed_bank_panel.offset_right + 8.0
-	shovel_button.offset_right = shovel_button.offset_left + 56.0
-	if tactical_bar:
-		tactical_bar.position = Vector2(shovel_button.offset_right + 8.0, 12.0)
+	HudLayoutHelper.apply_top_bar_layout(self)
 
 
 func _on_plant_card_pressed(slot_idx: int) -> void:

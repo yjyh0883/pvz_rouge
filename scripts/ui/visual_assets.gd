@@ -6,17 +6,9 @@ class_name VisualAssets
 
 static var active_theme_id: String = "day_frontyard"
 static var _plant_frames_cache: Dictionary = {}
-static var _zombie_frames_cache: Dictionary = {}
 static var _effect_frames_cache: Dictionary = {}
 static var _sun_frames_cache: SpriteFrames = null
 static var _texture_cache: Dictionary = {}
-
-const ZOMBIE_SPRITE_ALIAS := {
-	"frost_cone": "cone",
-	"frost_bucket": "bucket",
-	"night_sprinter": "flag",
-	"yeti_treasure": "basic",
-}
 
 
 static func set_active_theme(theme_id: String) -> void:
@@ -67,11 +59,7 @@ static func get_plant_portrait(plant_id: String) -> Texture2D:
 
 
 static func get_zombie_portrait(zombie_id: String) -> Texture2D:
-	var base_id: String = str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
-	var tex := get_texture("res://assets/zombies/%s/walk/frame_00.png" % base_id)
-	if tex != null:
-		return tex
-	return get_texture("res://assets/zombies/basic/walk/frame_00.png")
+	return ZombieVisualAssets.get_zombie_portrait(zombie_id)
 
 
 static func get_plant_frames(plant_id: String) -> SpriteFrames:
@@ -99,26 +87,7 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 
 
 static func get_zombie_frames(zombie_id: String) -> SpriteFrames:
-	var cache_key := "%s:%s" % [active_theme_id, zombie_id]
-	if _zombie_frames_cache.has(cache_key):
-		return _zombie_frames_cache[cache_key]
-
-	var sf := SpriteFrames.new()
-	if sf.has_animation("default"):
-		sf.remove_animation("default")
-
-	var base_id: String = str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
-	if not DirAccess.dir_exists_absolute("res://assets/zombies/%s/walk" % base_id):
-		base_id = "basic"
-	var theme_walk := "res://assets/themes/%s/zombies/%s/walk" % [active_theme_id, zombie_id]
-	var theme_eat := "res://assets/themes/%s/zombies/%s/eat" % [active_theme_id, zombie_id]
-	var walk_dir := theme_walk if DirAccess.dir_exists_absolute(theme_walk) else ("res://assets/zombies/%s/walk" % base_id)
-	var eat_dir := theme_eat if DirAccess.dir_exists_absolute(theme_eat) else ("res://assets/zombies/%s/eat" % base_id)
-	_add_dir_frames(sf, "walk", walk_dir, 12.0, true)
-	_add_dir_frames(sf, "eat", eat_dir, 12.0, true)
-
-	_zombie_frames_cache[cache_key] = sf
-	return sf
+	return ZombieVisualAssets.get_zombie_frames(zombie_id, active_theme_id)
 
 
 static func get_effect_frames(effect_id: String, fps: float = 14.0, loop: bool = false) -> SpriteFrames:

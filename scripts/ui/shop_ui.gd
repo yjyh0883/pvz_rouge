@@ -179,6 +179,11 @@ func _on_level_up_chip_picked(choice: Dictionary, bd_c: Color) -> void:
 func _render_offers() -> void: ShopUIRenderer.render_offers(self, offers_container, current_offers, _pending_replace_offer_idx)
 func _render_deck() -> void: ShopUIRenderer.render_deck(self, deck_container, deck_header_label, synergy_label, _pending_replace_offer_idx, _pending_decompose_slot)
 func _on_cycle_imitater(slot_idx: int) -> void: _pending_decompose_slot = -1; RunData.cycle_imitater_target(slot_idx); _render_deck()
+func _on_open_loadout_chooser() -> void:
+	SeedChooserOverlay.open_for_node(self, null, func(lo: Array[String]) -> void:
+		RunData.set_battle_loadout(lo)
+		_refresh_all()
+	, true)
 func _on_toggle_lock_offer(idx: int) -> void:
 	if idx >= 0 and idx < current_offers.size():
 		current_offers[idx]["locked"] = not bool(current_offers[idx].get("locked", false)); _render_offers()
@@ -193,19 +198,19 @@ func _on_pick_offer(idx: int) -> void:
 	_pending_decompose_slot = -1
 	if str(offer["kind"]) == "plant":
 		var pid := str(offer["plant_id"]); var star := int(offer["star"])
-		if RunData.find_plant_slot(pid) < 0 and RunData.deck.size() >= RunData.MAX_DECK_SIZE:
+		if RunData.find_plant_slot(pid) < 0 and RunData.deck.size() >= RunData.MAX_ROSTER_SIZE:
 			_pending_replace_offer_idx = (-1 if _pending_replace_offer_idx == idx else idx)
 			_render_offers(); _render_deck(); return
 		if not RunData.spend_gold(price): return
 		RunData.add_plant_card(pid, star, true)
-		FeedbackFX.spawn_buff_banner(self, "购买植物：%s" % str(offer["name"]), "已加入/强化至卡槽", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
+		FeedbackFX.spawn_buff_banner(self, "购买植物：%s" % str(offer["name"]), "已加入植物库/进阶", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
 	else:
 		if not RunData.spend_gold(price): return
 		var it := DataRegistry.get_item(str(offer["item_id"]))
 		if it:
-			RunData.owned_items.append(it.item_id); RunData.apply_stat_deltas(it.stat_mods)
-			RunData.record_buff_acquired(it.item_name, it.description, "item")
-			FeedbackFX.spawn_buff_banner(self, "获得饰品：%s" % it.item_name, it.description, Color(0.45, 0.88, 1.0), VisualAssets.get_texture("res://assets/ui/icon_gift.png"))
+			var gained_slots := RunData.acquire_item(it)
+			var extra := "（卡槽上限 +%d → %d/12）" % [gained_slots, RunData.card_slots] if gained_slots > 0 else ""
+			FeedbackFX.spawn_buff_banner(self, "获得饰品：%s" % it.item_name, it.description + extra, Color(0.45, 0.88, 1.0), VisualAssets.get_texture(it.icon_path))
 	FeedbackFX.pulse_control(stats_panel, 1.03)
 	_pending_replace_offer_idx = -1
 	offer["sold"] = true; offer["locked"] = false
@@ -263,7 +268,7 @@ func _render_stats() -> void:
 	stats_list_label.text = "\n".join(lines)
 	if _buff_strip: TowerProgressBar.build_relic_and_buff_strip(_buff_strip, RunData, 3)
 	var lv_b := BrainExpService.get_level_stat_bonuses(RunData.player_level)
-	items_count_label.text = "难度:%s · Lv.%d · 圣物:%d · 饰品:%d" % [DifficultyConfig.get_tier_name(RunData.difficulty_id), RunData.player_level, RunData.boss_relics.size(), RunData.owned_items.size()]
+	items_count_label.text = "难度:%s · Lv.%d · 卡槽:%d/12 · 饰品:%d" % [DifficultyConfig.get_tier_name(RunData.difficulty_id), RunData.player_level, RunData.card_slots, RunData.owned_items.size()]
 
 
 func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:
@@ -275,14 +280,11 @@ func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> L
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and not RunData.current_map.is_empty():
 		RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
-
 func _on_save_exit_pressed() -> void:
 	if not RunData.current_map.is_empty(): RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
-
 func _on_act_advance_requested() -> void:
-	if RunData.advance_to_next_act():
-		RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+	if RunData.advance_to_next_act(): RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
 func _on_next_wave_pressed() -> void:
 	RunData.locked_shop_offers.clear()

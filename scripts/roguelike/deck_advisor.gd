@@ -50,7 +50,7 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 
 	var has_heavy := (node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS)
 	for z in node.zombie_preview:
-		if str(z.get("id", "")) in ["bucket", "frost_bucket", "newspaper"]:
+		if str(z.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "football", "screendoor"]:
 			has_heavy = true
 			break
 	if has_heavy:
@@ -91,6 +91,10 @@ static func _get_weakness_hint(zid: String) -> String:
 		"newspaper": return "破报后狂暴 · 弱点：寒冰减速+爆发集火"
 		"night_sprinter": return "黑夜高速突进 · 弱点：坚果阻挡/地刺"
 		"frost_cone": return "附带减速寒气 · 弱点：远程点杀"
+		"polevault": return "撑杆跃过首株植物 · 弱点：坚果诱跳/地刺"
+		"screendoor": return "铁栅门抵挡正面减速 · 弱点：地刺穿盾/爆破"
+		"football": return "超高重甲冲锋抗减速 · 弱点：樱桃/辣椒/高星集火"
+		"jackinthebox": return "进场倒计时范围自爆 · 弱点：集火秒杀/寒冰菇打断"
 		"cone": return "路障护甲 · 弱点：双发/寒冰稳定压制"
 		"flag": return "疾行先锋 · 注意提前铺好前排输出"
 		_: return "基础僵尸 · 稳步清理即可"

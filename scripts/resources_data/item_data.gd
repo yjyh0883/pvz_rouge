@@ -9,6 +9,7 @@ class_name ItemData
 @export_multiline var description: String = ""
 @export var price: int = 24
 @export var rarity: String = "common" # common / rare / epic
+@export var slot_bonus: int = 0
 
 ## 6 维属性增减: {"attack_speed_pct": 0.18, "plant_hp_pct": -0.10}
 @export var stat_mods: Dictionary = {}

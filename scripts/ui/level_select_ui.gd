@@ -14,6 +14,7 @@ var filter_node_type: int = -1
 var _reachable_from_current: Dictionary = {}
 var _downstream_of_inspected: Dictionary = {}
 var _event_overlay: MapEventOverlay = null
+var _seed_chooser: SeedChooserOverlay = null
 
 @onready var header_panel: Panel = $HeaderPanel
 @onready var title_label: Label = $HeaderPanel/TitleLabel
@@ -73,9 +74,9 @@ func _reload_map_and_ui() -> void:
 	var h_name := hero.hero_name if hero else "经典园丁"
 	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
 	var carry_txt := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
-	layer_label.text = "【%s·%s】· ♥%d/%d · 车%d/5%s · 💰%dG · 圣物%d · 脑Lv.%d" % [
+	layer_label.text = "【%s·%s】· ♥%d/%d · 车%d/5%s · 卡槽%d/12 · 💰%dG · 脑Lv.%d" % [
 		h_name, d_name, RunData.run_lives, RunData.MAX_RUN_LIVES, 5 - RunData.damaged_mower_rows.size(), carry_txt,
-		RunData.gold, RunData.boss_relics.size(), RunData.player_level
+		RunData.card_slots, RunData.gold, RunData.player_level
 	]
 	_build_legend_bar()
 	_refresh_map_and_inspector()
@@ -109,11 +110,9 @@ func _build_legend_bar() -> void:
 
 
 func _get_inspected_node() -> MapNode: return hovered_node if hovered_node != null else pinned_node
-
 func _refresh_map_and_inspector() -> void:
 	var target := _get_inspected_node(); _downstream_of_inspected = _collect_reachable(target); _render_map()
 	if target != null: inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
-
 func _collect_reachable(root_node: MapNode) -> Dictionary:
 	var seen: Dictionary = {}
 	if root_node == null: return seen
@@ -125,7 +124,6 @@ func _collect_reachable(root_node: MapNode) -> Dictionary:
 		for nxt in cur.connected_nodes:
 			if nxt is MapNode and not seen.has(nxt): queue.append(nxt)
 	return seen
-
 func _is_traversed_edge(a: MapNode, b: MapNode) -> bool:
 	for i in range(RunData.path_history.size() - 1):
 		if RunData.path_history[i] == a and RunData.path_history[i + 1] == b: return true
@@ -269,7 +267,11 @@ func _launch_node(node: MapNode) -> void:
 	RunData.select_pending_node(node)
 	match node.node_type:
 		MapNode.NodeType.BATTLE, MapNode.NodeType.ELITE, MapNode.NodeType.BOSS:
-			get_tree().change_scene_to_file("res://scenes/game.tscn")
+			if _seed_chooser != null and is_instance_valid(_seed_chooser): return
+			_seed_chooser = SeedChooserOverlay.open_for_node(self, node, func(lo: Array[String]) -> void:
+				RunData.set_battle_loadout(lo)
+				get_tree().change_scene_to_file("res://scenes/game.tscn")
+			)
 		MapNode.NodeType.SHOP:
 			RunData.complete_pending_node(); RunData.last_wave_settlement = {}
 			RunData.shop_discount_mult = 0.80; RunData.shop_offer_count = 5; RunData.free_rerolls = 1; RunData.shop_heal_used = false
@@ -282,16 +284,8 @@ func _launch_node(node: MapNode) -> void:
 			_event_overlay.open_event(MapEventService.get_rest_event(RunData))
 
 
-func _on_event_resolved() -> void:
-	RunData.complete_pending_node()
-	_reload_map_and_ui()
-
-
+func _on_event_resolved() -> void: RunData.complete_pending_node(); _reload_map_and_ui()
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
-
-
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 func _on_back_pressed() -> void:
-	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
-	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn"); get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

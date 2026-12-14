@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_seed_pouch"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "seed_pouch"
+item_name = "扩展种子袋"
+description = "出战卡槽上限 +1（最高12格），阳光效率 +6%"
+price = 42
+rarity = "rare"
+slot_bonus = 1
+stat_mods = {"sun_efficiency": 0.06}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["producer", "shooter"])
+icon_path = "res://assets/ui/seed_bank.png"

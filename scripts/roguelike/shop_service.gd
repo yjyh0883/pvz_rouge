@@ -51,16 +51,19 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		plants = DataRegistry.query_plants_by_tags(["common"])
 	if items.is_empty():
 		items = DataRegistry.get_all_items()
+	var loop := Engine.get_main_loop() as SceneTree
+	var rd := loop.root.get_node_or_null("RunData") if loop else null
+	var cur_slots := int(rd.get("card_slots")) if rd else LoadoutService.BASE_CARD_SLOTS
 	var filtered_items: Array[ItemData] = []
 	for it_v in items:
 		var it: ItemData = it_v
-		if it.rarity == "common" or (it.rarity == "rare" and wave >= 3) or (it.rarity == "epic" and wave >= 5):
+		if it.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS:
+			continue
+		if it.rarity == "common" or (it.rarity == "rare" and (wave >= 3 or (it.slot_bonus > 0 and wave >= 2))) or (it.rarity == "epic" and wave >= 5):
 			filtered_items.append(it)
 	if not filtered_items.is_empty():
 		items = filtered_items
 
-	var loop := Engine.get_main_loop() as SceneTree
-	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	var owned_tiers: Dictionary = {}
 	if rd != null and rd.get("deck") is Array:
 		for s in (rd.get("deck") as Array):

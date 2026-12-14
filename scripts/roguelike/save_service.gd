@@ -17,6 +17,12 @@ const KEYBIND_ACTIONS := [
 	{"id": "card_4", "label": "选中卡槽 4", "default": KEY_4, "group": "cards"},
 	{"id": "card_5", "label": "选中卡槽 5", "default": KEY_5, "group": "cards"},
 	{"id": "card_6", "label": "选中卡槽 6", "default": KEY_6, "group": "cards"},
+	{"id": "card_7", "label": "选中卡槽 7", "default": KEY_7, "group": "cards"},
+	{"id": "card_8", "label": "选中卡槽 8", "default": KEY_8, "group": "cards"},
+	{"id": "card_9", "label": "选中卡槽 9", "default": KEY_9, "group": "cards"},
+	{"id": "card_10", "label": "选中卡槽 10", "default": KEY_0, "group": "cards"},
+	{"id": "card_11", "label": "选中卡槽 11", "default": KEY_MINUS, "group": "cards"},
+	{"id": "card_12", "label": "选中卡槽 12", "default": KEY_EQUAL, "group": "cards"},
 ]
 
 static var _keybind_cache: Dictionary = {}
