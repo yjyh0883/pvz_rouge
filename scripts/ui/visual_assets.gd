@@ -238,8 +238,10 @@ static func apply_stone_button_style(btn: Button) -> void:
 static func apply_small_button_style(btn: Button) -> void:
 	if btn == null:
 		return
-	var normal := make_style_texture("res://assets/ui/small_btn_normal.png", 14, 6, 14, 6, 12, 4, 12, 4)
-	var hover := make_style_texture("res://assets/ui/small_btn_hover.png", 14, 6, 14, 6, 12, 4, 12, 4)
+	# 注意：small_btn_*.png 原图右侧自带一个大红叉（关闭按钮美术），
+	# 直接九宫格拉伸会把叉号铺到按钮上，故改用镜像过的纯净底图。
+	var normal := make_style_texture("res://assets/ui/small_btn_plain_normal.png", 14, 6, 14, 6, 12, 4, 12, 4)
+	var hover := make_style_texture("res://assets/ui/small_btn_plain_hover.png", 14, 6, 14, 6, 12, 4, 12, 4)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", normal)
