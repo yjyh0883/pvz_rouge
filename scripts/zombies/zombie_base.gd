@@ -181,6 +181,9 @@ func die() -> void:
 			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale)
 		else:
 			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice")
+			# 护甲未被击碎就死亡时，让路障/铁桶跟着弹出，避免装备凭空消失
+			if current_armor_health > 0 and zombie_data != null and zombie_data.is_armored:
+				ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id)
 	ZombieTraits.on_death(self, _get_grid_manager())
 	EventBus.zombie_died.emit(self)
 	queue_free()

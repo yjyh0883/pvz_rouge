@@ -3,6 +3,22 @@ class_name ZombieDeathFX
 
 ## 原版 PVZ 风格僵尸受损与死亡视觉特效工厂
 ## 包含：半血掉臂、护甲击碎飞落、普通/寒霜死亡掉头倒地、爆破烈焰焦黑化灰
+## 掉臂与掉头均使用原版解包部件素材（assets/zombies/parts/），不再程序化绘制
+
+const PARTS_DIR := "res://assets/zombies/parts/"
+
+static var _part_cache: Dictionary = {}
+
+
+static func _load_part(file_name: String) -> Texture2D:
+	if _part_cache.has(file_name):
+		return _part_cache[file_name]
+	var path := PARTS_DIR + file_name
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_part_cache[file_name] = tex
+	return tex
 
 
 class _PhysicsDebris extends Node2D:
@@ -17,6 +33,8 @@ class _PhysicsDebris extends Node2D:
 	var sprite_scale: Vector2 = Vector2.ONE
 	var kind: String = "arm"
 	var armor_id: String = "cone"
+	## 原版部件叠合：[{tex, offset, rot, scale}]，优先级高于程序化图形
+	var parts: Array = []
 
 	func _ready() -> void:
 		z_index = 6
@@ -40,10 +58,20 @@ class _PhysicsDebris extends Node2D:
 			modulate.a = clampf(1.0 - (age - max_age * 0.62) / (max_age * 0.38), 0.0, 1.0)
 		if age >= max_age:
 			queue_free()
-		elif tex == null:
+		elif tex == null and parts.is_empty():
 			queue_redraw()
 
 	func _draw() -> void:
+		if not parts.is_empty():
+			for p in parts:
+				var pt: Texture2D = p.get("tex", null)
+				if pt == null:
+					continue
+				var sc := float(p.get("scale", 1.0))
+				draw_set_transform(p.get("offset", Vector2.ZERO), float(p.get("rot", 0.0)), Vector2(sc, sc))
+				draw_texture(pt, -pt.get_size() * 0.5, tint)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
 		if tex != null:
 			var sz := tex.get_size() * sprite_scale
 			draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, tint)
@@ -159,10 +187,24 @@ class _AshDeathNode extends Node2D:
 static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color.WHITE) -> void:
 	if parent == null: return
 	var d := _PhysicsDebris.new()
-	d.kind = "arm"; d.tint = tint; d.position = world_pos + Vector2(-6, -18)
+	d.kind = "arm"; d.tint = tint
+	d.parts = _build_arm_parts()
+	d.position = world_pos + Vector2(-6, -18)
 	d.ground_y = world_pos.y + 36.0; d.vel = Vector2(randf_range(44.0, 82.0), randf_range(-170.0, -135.0))
 	d.rot_spd = randf_range(6.0, 10.0); d.max_age = 0.92
 	parent.add_child(d)
+
+
+## 原版手臂：上臂（袖子）+ 手掌叠合，整条手臂一起飞出
+static func _build_arm_parts() -> Array:
+	var arr: Array = []
+	var arm := _load_part("zombie_arm_upper.png")
+	var hand := _load_part("zombie_hand.png")
+	if arm != null:
+		arr.append({"tex": arm, "offset": Vector2(-1, -10), "rot": -0.16, "scale": 0.86})
+	if hand != null:
+		arr.append({"tex": hand, "offset": Vector2(1, 9), "rot": 0.10, "scale": 0.82})
+	return arr
 
 
 static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String) -> void:
@@ -177,17 +219,20 @@ static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String) 
 static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, tint: Color, z_scale: Vector2, is_ice: bool = false) -> void:
 	if parent == null: return
 	var eff_scale := z_scale * 0.76
-	var head_tex: Texture2D = null
+	# 优先用原版解包的完整头部素材（干净、不带路障/铁桶/手臂残影）
+	var head_tex: Texture2D = _load_part("zombie_head.png")
 	var body_tex: Texture2D = null
 	if frame_tex != null:
 		var fw := frame_tex.get_width(); var fh := frame_tex.get_height()
 		var split_y := int(round(float(fh) * 0.42))
-		var h_atl := AtlasTexture.new(); h_atl.atlas = frame_tex; h_atl.region = Rect2(0, 0, fw, split_y)
+		if head_tex == null:
+			var h_atl := AtlasTexture.new(); h_atl.atlas = frame_tex; h_atl.region = Rect2(0, 0, fw, split_y)
+			head_tex = h_atl
 		var b_atl := AtlasTexture.new(); b_atl.atlas = frame_tex; b_atl.region = Rect2(0, split_y, fw, fh - split_y)
-		head_tex = h_atl; body_tex = b_atl
+		body_tex = b_atl
 
 	var head := _PhysicsDebris.new()
-	head.kind = "head"; head.tex = head_tex; head.tint = tint; head.sprite_scale = eff_scale
+	head.kind = "head"; head.tex = head_tex; head.tint = tint; head.sprite_scale = eff_scale * 0.96
 	head.position = world_pos + Vector2(-8, -46); head.ground_y = world_pos.y + 34.0
 	head.vel = Vector2(randf_range(42.0, 88.0), randf_range(-195.0, -155.0))
 	head.rot_spd = randf_range(7.0, 11.5); head.bounces_left = 2; head.max_age = 1.15
