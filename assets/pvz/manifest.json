@@ -1,0 +1,523 @@
+{
+  "plants": {
+    "peashooter": {
+      "kind": "植物",
+      "name": "Peashooter",
+      "frames": 13,
+      "frame_size": [
+        84,
+        85
+      ],
+      "animations": {
+        "idle": 13
+      },
+      "sheet": "assets/pvz/plants/peashooter/sheet.png",
+      "frames_res": "res://assets/pvz/plants/peashooter/frames.tres",
+      "card_res": "res://assets/pvz/plants/peashooter/card.png",
+      "card": "assets/pvz/plants/peashooter/card.png",
+      "card_gray": "assets/pvz/plants/peashooter/card_gray.png"
+    },
+    "sunflower": {
+      "kind": "植物",
+      "name": "SunFlower",
+      "frames": 18,
+      "frame_size": [
+        88,
+        89
+      ],
+      "animations": {
+        "idle": 18
+      },
+      "sheet": "assets/pvz/plants/sunflower/sheet.png",
+      "frames_res": "res://assets/pvz/plants/sunflower/frames.tres",
+      "card_res": "res://assets/pvz/plants/sunflower/card.png",
+      "card": "assets/pvz/plants/sunflower/card.png",
+      "card_gray": "assets/pvz/plants/sunflower/card_gray.png"
+    },
+    "wallnut": {
+      "kind": "植物",
+      "name": "WallNut",
+      "frames": 16,
+      "frame_size": [
+        77,
+        86
+      ],
+      "animations": {
+        "idle": 16
+      },
+      "sheet": "assets/pvz/plants/wallnut/sheet.png",
+      "frames_res": "res://assets/pvz/plants/wallnut/frames.tres",
+      "card_res": "res://assets/pvz/plants/wallnut/card.png",
+      "card": "assets/pvz/plants/wallnut/card.png",
+      "card_gray": "assets/pvz/plants/wallnut/card_gray.png"
+    },
+    "snow_pea": {
+      "kind": "植物",
+      "name": "SnowPea",
+      "frames": 15,
+      "frame_size": [
+        85,
+        85
+      ],
+      "animations": {
+        "idle": 15
+      },
+      "sheet": "assets/pvz/plants/snow_pea/sheet.png",
+      "frames_res": "res://assets/pvz/plants/snow_pea/frames.tres",
+      "card_res": "res://assets/pvz/plants/snow_pea/card.png",
+      "card": "assets/pvz/plants/snow_pea/card.png",
+      "card_gray": "assets/pvz/plants/snow_pea/card_gray.png"
+    },
+    "cherry_bomb": {
+      "kind": "植物",
+      "name": "CherryBomb",
+      "frames": 7,
+      "frame_size": [
+        134,
+        97
+      ],
+      "animations": {
+        "idle": 7
+      },
+      "sheet": "assets/pvz/plants/cherry_bomb/sheet.png",
+      "frames_res": "res://assets/pvz/plants/cherry_bomb/frames.tres",
+      "card_res": "res://assets/pvz/plants/cherry_bomb/card.png",
+      "card": "assets/pvz/plants/cherry_bomb/card.png",
+      "card_gray": "assets/pvz/plants/cherry_bomb/card_gray.png"
+    },
+    "repeater": {
+      "kind": "植物",
+      "name": "Repeater",
+      "frames": 15,
+      "frame_size": [
+        88,
+        85
+      ],
+      "animations": {
+        "idle": 15
+      },
+      "sheet": "assets/pvz/plants/repeater/sheet.png",
+      "frames_res": "res://assets/pvz/plants/repeater/frames.tres",
+      "card_res": "res://assets/pvz/plants/repeater/card.png",
+      "card": "assets/pvz/plants/repeater/card.png",
+      "card_gray": "assets/pvz/plants/repeater/card_gray.png"
+    },
+    "jalapeno": {
+      "kind": "植物",
+      "name": "Jalapeno",
+      "frames": 8,
+      "frame_size": [
+        82,
+        107
+      ],
+      "animations": {
+        "idle": 8
+      },
+      "sheet": "assets/pvz/plants/jalapeno/sheet.png",
+      "frames_res": "res://assets/pvz/plants/jalapeno/frames.tres",
+      "card_res": "res://assets/pvz/plants/jalapeno/card.png",
+      "card": "assets/pvz/plants/jalapeno/card.png",
+      "card_gray": "assets/pvz/plants/jalapeno/card_gray.png"
+    },
+    "spikeweed": {
+      "kind": "植物",
+      "name": "Spikeweed",
+      "frames": 19,
+      "frame_size": [
+        98,
+        41
+      ],
+      "animations": {
+        "idle": 19
+      },
+      "sheet": "assets/pvz/plants/spikeweed/sheet.png",
+      "frames_res": "res://assets/pvz/plants/spikeweed/frames.tres",
+      "card_res": "res://assets/pvz/plants/spikeweed/card.png",
+      "card": "assets/pvz/plants/spikeweed/card.png",
+      "card_gray": "assets/pvz/plants/spikeweed/card_gray.png"
+    },
+    "cabbage_pult": {
+      "kind": "植物",
+      "name": "Cabbagepult",
+      "frames": 7,
+      "frame_size": [
+        73,
+        48
+      ],
+      "animations": {
+        "idle": 7
+      },
+      "sheet": "assets/pvz/plants/cabbage_pult/sheet.png",
+      "frames_res": "res://assets/pvz/plants/cabbage_pult/frames.tres",
+      "card_res": "res://assets/pvz/plants/cabbage_pult/card.png",
+      "card": "assets/pvz/plants/cabbage_pult/card.png",
+      "card_gray": "assets/pvz/plants/cabbage_pult/card_gray.png"
+    },
+    "potato_mine": {
+      "kind": "植物",
+      "name": "PotatoMine",
+      "frames": 8,
+      "frame_size": [
+        89,
+        66
+      ],
+      "animations": {
+        "idle": 8
+      },
+      "sheet": "assets/pvz/plants/potato_mine/sheet.png",
+      "frames_res": "res://assets/pvz/plants/potato_mine/frames.tres",
+      "card_res": "res://assets/pvz/plants/potato_mine/card.png",
+      "card": "assets/pvz/plants/potato_mine/card.png",
+      "card_gray": "assets/pvz/plants/potato_mine/card_gray.png"
+    },
+    "puff_shroom": {
+      "kind": "植物",
+      "name": "PuffShroom",
+      "frames": 14,
+      "frame_size": [
+        43,
+        46
+      ],
+      "animations": {
+        "idle": 14
+      },
+      "sheet": "assets/pvz/plants/puff_shroom/sheet.png",
+      "frames_res": "res://assets/pvz/plants/puff_shroom/frames.tres",
+      "card_res": "res://assets/pvz/plants/puff_shroom/card.png",
+      "card": "assets/pvz/plants/puff_shroom/card.png",
+      "card_gray": "assets/pvz/plants/puff_shroom/card_gray.png"
+    },
+    "threepeater": {
+      "kind": "植物",
+      "name": "Threepeater",
+      "frames": 16,
+      "frame_size": [
+        86,
+        96
+      ],
+      "animations": {
+        "idle": 16
+      },
+      "sheet": "assets/pvz/plants/threepeater/sheet.png",
+      "frames_res": "res://assets/pvz/plants/threepeater/frames.tres",
+      "card_res": "res://assets/pvz/plants/threepeater/card.png",
+      "card": "assets/pvz/plants/threepeater/card.png",
+      "card_gray": "assets/pvz/plants/threepeater/card_gray.png"
+    },
+    "twin_sunflower": {
+      "kind": "植物",
+      "name": "TwinSunflower",
+      "frames": 20,
+      "frame_size": [
+        100,
+        101
+      ],
+      "animations": {
+        "idle": 20
+      },
+      "sheet": "assets/pvz/plants/twin_sunflower/sheet.png",
+      "frames_res": "res://assets/pvz/plants/twin_sunflower/frames.tres",
+      "card_res": "res://assets/pvz/plants/twin_sunflower/card.png",
+      "card": "assets/pvz/plants/twin_sunflower/card.png",
+      "card_gray": "assets/pvz/plants/twin_sunflower/card_gray.png"
+    },
+    "starfruit": {
+      "kind": "植物",
+      "name": "Starfruit",
+      "frames": 13,
+      "frame_size": [
+        92,
+        84
+      ],
+      "animations": {
+        "idle": 13
+      },
+      "sheet": "assets/pvz/plants/starfruit/sheet.png",
+      "frames_res": "res://assets/pvz/plants/starfruit/frames.tres",
+      "card_res": "res://assets/pvz/plants/starfruit/card.png",
+      "card": "assets/pvz/plants/starfruit/card.png",
+      "card_gray": "assets/pvz/plants/starfruit/card_gray.png"
+    }
+  },
+  "zombies": {
+    "basic": {
+      "kind": "僵尸",
+      "name": "Zombie",
+      "frames": 43,
+      "frame_size": [
+        83,
+        118
+      ],
+      "animations": {
+        "walk": 22,
+        "attack": 21
+      },
+      "sheet": "assets/pvz/zombies/basic/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/basic/frames.tres",
+      "card_res": "res://assets/pvz/zombies/basic/card.png",
+      "card": "assets/pvz/zombies/basic/card.png",
+      "card_gray": "assets/pvz/zombies/basic/card_gray.png"
+    },
+    "cone": {
+      "kind": "僵尸",
+      "name": "ConeheadZombie",
+      "frames": 32,
+      "frame_size": [
+        83,
+        137
+      ],
+      "animations": {
+        "walk": 21,
+        "attack": 11
+      },
+      "sheet": "assets/pvz/zombies/cone/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/cone/frames.tres",
+      "card_res": "res://assets/pvz/zombies/cone/card.png",
+      "card": "assets/pvz/zombies/cone/card.png",
+      "card_gray": "assets/pvz/zombies/cone/card_gray.png"
+    },
+    "flag": {
+      "kind": "僵尸",
+      "name": "FlagZombie",
+      "frames": 23,
+      "frame_size": [
+        105,
+        136
+      ],
+      "animations": {
+        "walk": 12,
+        "attack": 11
+      },
+      "sheet": "assets/pvz/zombies/flag/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/flag/frames.tres",
+      "card_res": "res://assets/pvz/zombies/flag/card.png",
+      "card": "assets/pvz/zombies/flag/card.png",
+      "card_gray": "assets/pvz/zombies/flag/card_gray.png"
+    },
+    "bucket": {
+      "kind": "僵尸",
+      "name": "BucketheadZombie",
+      "frames": 26,
+      "frame_size": [
+        99,
+        135
+      ],
+      "animations": {
+        "walk": 15,
+        "attack": 11
+      },
+      "sheet": "assets/pvz/zombies/bucket/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/bucket/frames.tres",
+      "card_res": "res://assets/pvz/zombies/bucket/card.png",
+      "card": "assets/pvz/zombies/bucket/card.png",
+      "card_gray": "assets/pvz/zombies/bucket/card_gray.png"
+    },
+    "newspaper": {
+      "kind": "僵尸",
+      "name": "NewspaperZombie",
+      "frames": 48,
+      "frame_size": [
+        106,
+        135
+      ],
+      "animations": {
+        "walk": 33,
+        "attack": 15
+      },
+      "sheet": "assets/pvz/zombies/newspaper/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/newspaper/frames.tres",
+      "card_res": "res://assets/pvz/zombies/newspaper/card.png",
+      "card": "assets/pvz/zombies/newspaper/card.png",
+      "card_gray": "assets/pvz/zombies/newspaper/card_gray.png",
+      "alt_frames_res": "res://assets/pvz/zombies/newspaper/alt/frames.tres"
+    },
+    "polevault": {
+      "kind": "僵尸",
+      "name": "PoleVaultingZombie",
+      "frames": 24,
+      "frame_size": [
+        195,
+        145
+      ],
+      "animations": {
+        "walk": 10,
+        "attack": 14
+      },
+      "sheet": "assets/pvz/zombies/polevault/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/polevault/frames.tres",
+      "card_res": "res://assets/pvz/zombies/polevault/card.png",
+      "card": "assets/pvz/zombies/polevault/card.png",
+      "card_gray": "assets/pvz/zombies/polevault/card_gray.png",
+      "alt_frames_res": "res://assets/pvz/zombies/polevault/alt/frames.tres",
+      "solo_anims": {
+        "jump": "res://assets/pvz/zombies/polevault/jump/sheet.png"
+      }
+    },
+    "screendoor": {
+      "kind": "僵尸",
+      "name": "ScreenDoorZombie",
+      "frames": 35,
+      "frame_size": [
+        99,
+        137
+      ],
+      "animations": {
+        "walk": 23,
+        "attack": 12
+      },
+      "sheet": "assets/pvz/zombies/screendoor/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/screendoor/frames.tres",
+      "card_res": "res://assets/pvz/zombies/screendoor/card.png",
+      "card": "assets/pvz/zombies/screendoor/card.png",
+      "card_gray": "assets/pvz/zombies/screendoor/card_gray.png"
+    },
+    "football": {
+      "kind": "僵尸",
+      "name": "FootballZombie",
+      "frames": 21,
+      "frame_size": [
+        146,
+        152
+      ],
+      "animations": {
+        "walk": 11,
+        "attack": 10
+      },
+      "sheet": "assets/pvz/zombies/football/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/football/frames.tres",
+      "card_res": "res://assets/pvz/zombies/football/card.png",
+      "card": "assets/pvz/zombies/football/card.png",
+      "card_gray": "assets/pvz/zombies/football/card_gray.png",
+      "alt_frames_res": "res://assets/pvz/zombies/football/alt/frames.tres"
+    },
+    "jackinthebox": {
+      "kind": "僵尸",
+      "name": "JackinTheBoxZombie",
+      "frames": 15,
+      "frame_size": [
+        96,
+        140
+      ],
+      "animations": {
+        "walk": 8,
+        "attack": 7
+      },
+      "sheet": "assets/pvz/zombies/jackinthebox/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/jackinthebox/frames.tres",
+      "card_res": "res://assets/pvz/zombies/jackinthebox/card.png",
+      "card": "assets/pvz/zombies/jackinthebox/card.png",
+      "card_gray": "assets/pvz/zombies/jackinthebox/card_gray.png",
+      "solo_anims": {
+        "open": "res://assets/pvz/zombies/jackinthebox/open/sheet.png",
+        "boom": "res://assets/pvz/zombies/jackinthebox/boom/sheet.png"
+      }
+    },
+    "zomboni": {
+      "kind": "僵尸",
+      "name": "Zomboni",
+      "frames": 12,
+      "frame_size": [
+        164,
+        160
+      ],
+      "animations": {
+        "walk": 12
+      },
+      "sheet": "assets/pvz/zombies/zomboni/sheet.png",
+      "frames_res": "res://assets/pvz/zombies/zomboni/frames.tres",
+      "card_res": "res://assets/pvz/zombies/zomboni/card.png",
+      "card": "assets/pvz/zombies/zomboni/card.png",
+      "card_gray": "assets/pvz/zombies/zomboni/card_gray.png",
+      "solo_anims": {
+        "boom": "res://assets/pvz/zombies/zomboni/boom/sheet.png"
+      }
+    }
+  },
+  "effects": {
+    "cherry_bomb_boom": {
+      "frames": 13,
+      "frame_size": [
+        256,
+        235
+      ],
+      "sheet": "res://assets/pvz/plants/cherry_bomb/boom/sheet.png"
+    },
+    "jalapeno_fire": {
+      "frames": 8,
+      "frame_size": [
+        906,
+        154
+      ],
+      "sheet": "res://assets/pvz/plants/jalapeno/boom/sheet.png"
+    },
+    "pea": {
+      "frames": 2,
+      "frame_size": [
+        62,
+        31
+      ],
+      "sheet": "res://assets/pvz/projectiles/pea/sheet.png"
+    },
+    "ice_pea": {
+      "frames": 1,
+      "frame_size": [
+        34,
+        34
+      ],
+      "sheet": "res://assets/pvz/projectiles/ice_pea/sheet.png"
+    },
+    "star": {
+      "frames": 3,
+      "frame_size": [
+        39,
+        39
+      ],
+      "sheet": "res://assets/pvz/projectiles/star/sheet.png"
+    },
+    "sun": {
+      "frames": 29,
+      "frame_size": [
+        61,
+        61
+      ],
+      "sheet": "res://assets/pvz/effects/sun/sheet.png"
+    }
+  },
+  "audio": {
+    "plant_place": "assets/pvz/audio/plant_place.ogg",
+    "shoot": "assets/pvz/audio/shoot.ogg",
+    "zombie_hit": "assets/pvz/audio/zombie_hit.ogg",
+    "zombie_die": "assets/pvz/audio/zombie_die.ogg",
+    "sun_collect": "assets/pvz/audio/sun_collect.ogg",
+    "explode": "assets/pvz/audio/explode.ogg",
+    "wave_start": "assets/pvz/audio/wave_start.ogg",
+    "house_hit": "assets/pvz/audio/house_hit.ogg",
+    "music_title": "assets/pvz/audio/music_title.ogg",
+    "music_battle": "assets/pvz/audio/music_battle.ogg"
+  },
+  "scene": {
+    "lawn_bg": {
+      "scale": 2.2901,
+      "offset": [
+        -151.5,
+        -22.7
+      ]
+    }
+  },
+  "ui": {
+    "menu_bg": "res://assets/pvz/ui/menu_bg.png",
+    "logo_word": "res://assets/pvz/ui/logo_word.png",
+    "sun_back": "res://assets/pvz/ui/sun_back.png",
+    "seed_bank": "res://assets/pvz/ui/seed_bank.png",
+    "button": "res://assets/pvz/ui/button.png",
+    "small_logo": "res://assets/pvz/ui/small_logo.png",
+    "flag_meter_empty": "res://assets/pvz/ui/flag_meter_empty.png",
+    "flag_meter_full": "res://assets/pvz/ui/flag_meter_full.png",
+    "dave": "res://assets/pvz/ui/dave.png",
+    "coin": "res://assets/pvz/ui/coin.png",
+    "dialog_header": "res://assets/pvz/ui/dialog_header.png",
+    "plant_shadow": "res://assets/pvz/ui/plant_shadow.png",
+    "dialog_panel": "res://assets/pvz/ui/dialog_panel.png",
+    "lawn_cleaner": "res://assets/pvz/ui/lawn_cleaner.png"
+  }
+}
