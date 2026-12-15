@@ -31,7 +31,7 @@ static func get_saved_summary() -> Dictionary:
 	var per_act := int(d.get("max_waves", 7))
 	var cur_l := int(cmap.get("current_layer", 0))
 	return {
-		"hero_id": str(d.get("selected_hero_id", "gardener")),
+		"hero_id": str(d.get("selected_hero_id", "gardener")), "brain_id": str(d.get("selected_brain_id", "")),
 		"difficulty_id": str(d.get("difficulty_id", "normal")),
 		"current_act": act_i, "max_acts": max_a,
 		"current_layer": cur_l, "max_waves": per_act,
@@ -70,6 +70,8 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"version": 1,
 		"resume_scene": resume_scene,
 		"selected_hero_id": str(run_data.get("selected_hero_id")),
+		"selected_brain_id": str(run_data.get("selected_brain_id")),
+		"brain_state": (run_data.get("brain_state") as Dictionary).duplicate(true),
 		"selected_theme_id": str(run_data.get("selected_theme_id")),
 		"difficulty_id": str(run_data.get("difficulty_id")),
 		"current_act": int(run_data.get("current_act")),
@@ -172,13 +174,15 @@ static func load_into_run_data(run_data: Node) -> String:
 	if int(d.get("version", 0)) != 1:
 		return ""
 
-	for k in ["selected_hero_id", "selected_theme_id", "difficulty_id", "current_act", "max_acts", "act_boss_pending_advance",
+	for k in ["selected_hero_id", "selected_brain_id", "selected_theme_id", "difficulty_id", "current_act", "max_acts", "act_boss_pending_advance",
 		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level",
 		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent", "card_slots",
 		"free_rerolls", "shop_reroll_count", "shop_discount_mult", "shop_offer_count", "shop_heal_used",
 		"total_zombies_killed", "total_sun_collected", "total_plants_placed", "total_brain_cells"]:
 		if d.has(k):
 			run_data.set(k, d[k])
+	if not d.has("selected_brain_id"): run_data.set("selected_brain_id", "")
+	if not d.has("brain_state"): run_data.set("brain_state", {})
 	if not d.has("card_slots"):
 		run_data.set("card_slots", LoadoutService.BASE_CARD_SLOTS)
 	var ca_typed: Array[int] = []
@@ -218,7 +222,7 @@ static func load_into_run_data(run_data: Node) -> String:
 	for mr in d.get("damaged_mower_rows", []):
 		mowers_typed.append(int(mr))
 	run_data.set("damaged_mower_rows", mowers_typed)
-	for k in ["stats", "flat_plant_bonuses", "run_upgrades", "last_wave_settlement", "next_wave_mod", "next_env_hazard"]:
+	for k in ["stats", "flat_plant_bonuses", "run_upgrades", "brain_state", "last_wave_settlement", "next_wave_mod", "next_env_hazard"]:
 		if d.has(k) and d[k] is Dictionary:
 			run_data.set(k, (d[k] as Dictionary).duplicate(true))
 

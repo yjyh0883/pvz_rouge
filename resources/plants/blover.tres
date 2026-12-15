@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_blover"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "blover"
+plant_name = "三叶草"
+description = "瞬发顺风清场：吹散全图迷雾 8 秒、击退僵尸并激活 6 秒顺风（全队弹速 +25%、水坑蒸发 ×3）！"
+max_health = 120.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 75
+cooldown_time = 14.0
+plant_type = "bomber"
+projectile_scene = ""
+color = Color(0.45, 0.96, 0.56, 1)
+tags = Array[String](["bomber", "support"])
+theme_tags = Array[String](["common", "mist_night"])
+shop_price = 34
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+bomber_mode = "wind"

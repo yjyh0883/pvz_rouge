@@ -1,19 +1,53 @@
 extends Node2D
 class_name LawnMower
 
-## 原版 PvZ 草坪小推车（单路容错兜底：首破横扫清线，受损后需于休整营修复）
+## 原版 PvZ 草坪小推车（单路容错兜底：原版待机/行驶动画，受损后需于休整营修复）
 
 signal mower_triggered(row_index: int)
 
-const REST_X := 134.0
+const REST_X := 130.0
 const TRIGGER_X := 156.0
 const DRIVE_SPEED := 620.0
 const EXIT_X := 1340.0
+const IDLE_TEX_PATH := "res://assets/ui/lawn_mower.png"
+const RUN_DIR := "res://assets/ui/lawn_mower_run"
+
+static var _mower_frames: SpriteFrames = null
 
 var row: int = 0
 var is_running: bool = false
 var _exhaust_timer: float = 0.0
 var _smoke_offset: float = 0.0
+var _anim: AnimatedSprite2D = null
+var _shadow: Sprite2D = null
+
+
+static func _get_mower_frames() -> SpriteFrames:
+	if _mower_frames != null:
+		return _mower_frames
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	sf.add_animation("idle")
+	sf.set_animation_loop("idle", false)
+	var idle_tex := VisualAssets.get_texture(IDLE_TEX_PATH)
+	if idle_tex != null:
+		sf.add_frame("idle", idle_tex)
+	sf.add_animation("run")
+	sf.set_animation_speed("run", 24.0)
+	sf.set_animation_loop("run", true)
+	var run_added := 0
+	for i in range(17):
+		var fp := "%s/frame_%02d.png" % [RUN_DIR, i]
+		if ResourceLoader.exists(fp):
+			var tex := VisualAssets.get_texture(fp)
+			if tex != null:
+				sf.add_frame("run", tex)
+				run_added += 1
+	if run_added == 0 and idle_tex != null:
+		sf.add_frame("run", idle_tex)
+	_mower_frames = sf
+	return _mower_frames
 
 
 static func spawn_row_mowers(parent: Node, damaged_rows: Array, on_triggered: Callable) -> Array[LawnMower]:
@@ -28,7 +62,7 @@ static func spawn_row_mowers(parent: Node, damaged_rows: Array, on_triggered: Ca
 			continue
 		var mower := LawnMower.new()
 		mower.row = r
-		var cy := GridManager.GRID_START_Y + float(r) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5 + 14.0
+		var cy := GridManager.GRID_START_Y + float(r) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5 + 8.0
 		mower.position = Vector2(REST_X, cy)
 		mower.z_index = 4
 		if on_triggered.is_valid():
@@ -38,17 +72,35 @@ static func spawn_row_mowers(parent: Node, damaged_rows: Array, on_triggered: Ca
 	return spawned
 
 
+func _ready() -> void:
+	_shadow = Sprite2D.new()
+	_shadow.name = "Shadow"
+	_shadow.texture = VisualAssets.get_texture("res://assets/ui/plant_shadow.png")
+	_shadow.position = Vector2(0.0, 22.0)
+	_shadow.scale = Vector2(0.95, 0.72)
+	_shadow.modulate.a = 0.65
+	add_child(_shadow)
+
+	_anim = AnimatedSprite2D.new()
+	_anim.name = "AnimSprite"
+	_anim.sprite_frames = _get_mower_frames()
+	_anim.scale = Vector2(1.16, 1.16)
+	_anim.play("idle")
+	add_child(_anim)
+
+
 func _process(delta: float) -> void:
 	if not is_running:
 		_check_trigger()
 		return
 	position.x += DRIVE_SPEED * delta
 	_smoke_offset += delta * 28.0
+	if _anim != null:
+		_anim.position.y = sin(_smoke_offset) * 1.3
 	_exhaust_timer -= delta
 	if _exhaust_timer <= 0.0:
 		_exhaust_timer = 0.08
-		FeedbackFX.spawn_ring_burst(get_parent(), position + Vector2(-24, -6), Color(0.85, 0.85, 0.82, 0.45), 14.0, 0.22)
-	queue_redraw()
+		FeedbackFX.spawn_ring_burst(get_parent(), position + Vector2(-30, -4), Color(0.88, 0.88, 0.85, 0.45), 14.0, 0.22)
 	_sweep_row_zombies()
 	if position.x >= EXIT_X:
 		queue_free()
@@ -68,6 +120,8 @@ func _activate() -> void:
 	if is_running:
 		return
 	is_running = true
+	if _anim != null:
+		_anim.play("run")
 	Sfx.play("mower_start", 0.03)
 	mower_triggered.emit(row)
 	FeedbackFX.shake_node(get_parent() as Node2D, 5.5, 0.24)
@@ -83,24 +137,3 @@ func _sweep_row_zombies() -> void:
 			if z.position.x <= position.x + 38.0 and z.position.x >= position.x - 160.0:
 				if z.has_method("take_damage"):
 					z.call("take_damage", 99999.0, "normal")
-
-
-func _draw() -> void:
-	var jiggle := sin(_smoke_offset) * 1.4 if is_running else 0.0
-	var base := Vector2(0.0, jiggle)
-	# 阴影
-	draw_circle(base + Vector2(0, 14), 16.0, Color(0, 0, 0, 0.28))
-	# 推车手把
-	draw_line(base + Vector2(-14, -4), base + Vector2(-26, -24), Color(0.75, 0.78, 0.82), 3.0)
-	draw_line(base + Vector2(-29, -24), base + Vector2(-22, -26), Color(0.25, 0.25, 0.28), 4.0)
-	# 红色底盘机壳
-	draw_rect(Rect2(base + Vector2(-18, -6), Vector2(36, 15)), Color(0.84, 0.16, 0.14), true)
-	draw_rect(Rect2(base + Vector2(-18, -6), Vector2(36, 15)), Color(0.45, 0.06, 0.06), false, 1.5)
-	# 银色引擎顶盖与条纹
-	draw_rect(Rect2(base + Vector2(-8, -14), Vector2(20, 9)), Color(0.78, 0.82, 0.88), true)
-	draw_rect(Rect2(base + Vector2(2, -12), Vector2(8, 4)), Color(0.22, 0.24, 0.28), true)
-	# 前后轮
-	for wx in [-12.0, 11.0]:
-		var wc := base + Vector2(wx, 10.0)
-		draw_circle(wc, 7.0, Color(0.14, 0.14, 0.16))
-		draw_circle(wc, 3.2, Color(0.75, 0.78, 0.82))

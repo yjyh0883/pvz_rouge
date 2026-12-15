@@ -4,6 +4,10 @@ class_name TacticalHudBar
 ## 战斗顶部战术技能栏（子弹时间 / 手套移位 / 集火攻击）
 ## 实时显示激活态、自定义快捷键角标与倒计时遮罩
 
+const BT_ICON_PATH := "res://assets/ui/icon_bullet_time.png"
+const GLOVE_ICON_PATH := "res://assets/ui/zen_glove.png"
+const FOCUS_ICON_PATH := "res://assets/ui/cob_target.png"
+
 var tactical: TacticalController = null
 var _slots: Dictionary = {}
 var _compact: bool = false
@@ -31,10 +35,10 @@ func set_compact(compact: bool) -> void:
 		title_l.add_theme_font_size_override("font_size", 10 if compact else 11)
 		cd_mask.size = sz
 		active_bar.position.y = sz.y - 6.0
-		var icon_l: Label = btn.get_child(0) as Label
-		if icon_l:
-			icon_l.size.x = sz.x
-			icon_l.add_theme_font_size_override("font_size", 18 if compact else 21)
+		var icon_r: TextureRect = s.get("icon") as TextureRect
+		if icon_r != null:
+			icon_r.position = Vector2(10.0, 4.0) if compact else Vector2(13.0, 3.0)
+			icon_r.size = Vector2(30.0, 30.0) if compact else Vector2(36.0, 36.0)
 	reset_size()
 
 
@@ -70,27 +74,27 @@ func _build_buttons() -> void:
 	var bt_key := SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
 	var gl_key := SaveService.get_key_label(SaveService.get_action_keycode("glove"))
 	var fc_key := SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
-	_add_skill_btn("bt", "缓时[%s]" % bt_key, "⏱", Color(0.28, 0.72, 1.0),
+	_add_skill_btn("bt", "缓时[%s]" % bt_key, BT_ICON_PATH, Color(0.28, 0.72, 1.0),
 		"子弹时间 [%s]：世界减速 30%%（植物专注 +50%%，无冷却随时开关）" % bt_key,
 		func() -> void:
 			if tactical:
 				tactical.activate_or_toggle_bullet_time()
 	)
-	_add_skill_btn("glove", "手套[%s]" % gl_key, "🧤", Color(0.25, 0.90, 0.85),
+	_add_skill_btn("glove", "手套[%s]" % gl_key, GLOVE_ICON_PATH, Color(0.25, 0.90, 0.85),
 		"园艺手套 [%s]：拾取场上非爆破植物移动到新格子，保留星级与血量\n冷却 10 秒（放回原格不消耗冷却）" % gl_key,
 		func() -> void:
 			if tactical:
 				tactical.toggle_glove_mode()
 	)
-	_add_skill_btn("focus", "集火[%s]" % fc_key, "🎯", Color(1.0, 0.40, 0.30),
-		"集中火力 [%s]：标记目标/区域，所有射手转为斜向追踪齐射（伤害 +15%%）\n持续 6 秒 · 冷却 12 秒" % fc_key,
+	_add_skill_btn("focus", "集火[%s]" % fc_key, FOCUS_ICON_PATH, Color(1.0, 0.40, 0.30),
+		"集中火力 [%s]：缓时选敌锁定目标，本行越障直击 + 相邻行平射弧线支援（伤害 +15%%）\n持续 6 秒 · 冷却 12 秒 · 击破提前或再按/右键取消可返还部分冷却" % fc_key,
 		func() -> void:
 			if tactical:
 				tactical.toggle_focus_mode()
 	)
 
 
-func _add_skill_btn(key: String, title_txt: String, glyph: String, accent: Color, tip: String, on_click: Callable) -> void:
+func _add_skill_btn(key: String, title_txt: String, icon_path: String, accent: Color, tip: String, on_click: Callable) -> void:
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(62, 62)
 	btn.tooltip_text = tip
@@ -100,14 +104,14 @@ func _add_skill_btn(key: String, title_txt: String, glyph: String, accent: Color
 	btn.pressed.connect(on_click)
 	VisualAssets.add_hover_pop(btn, 1.05)
 
-	var icon_l := Label.new()
-	icon_l.position = Vector2(0, 2)
-	icon_l.size = Vector2(62, 32)
-	icon_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_l.text = glyph
-	icon_l.add_theme_font_size_override("font_size", 21)
-	btn.add_child(icon_l)
+	var icon_r := TextureRect.new()
+	icon_r.position = Vector2(13.0, 3.0)
+	icon_r.size = Vector2(36.0, 36.0)
+	icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_r.texture = VisualAssets.get_texture(icon_path)
+	btn.add_child(icon_r)
 
 	var title_l := Label.new()
 	title_l.position = Vector2(2, 38)
@@ -147,7 +151,7 @@ func _add_skill_btn(key: String, title_txt: String, glyph: String, accent: Color
 
 	add_child(btn)
 	_slots[key] = {
-		"btn": btn, "title": title_l, "cd_mask": cd_mask, "cd_lbl": cd_lbl,
+		"btn": btn, "icon": icon_r, "title": title_l, "cd_mask": cd_mask, "cd_lbl": cd_lbl,
 		"active_bar": active_bar, "accent": accent,
 	}
 
@@ -188,7 +192,7 @@ func _sync_slot(key: String, is_on: bool, dur: float, max_dur: float, cd: float,
 
 	active_bar.visible = is_on
 	if is_on and max_dur > 0.0:
-		active_bar.size.x = 56.0 * clampf(dur / max_dur, 0.0, 1.0)
+		active_bar.size.x = (btn.size.x - 6.0) * clampf(dur / max_dur, 0.0, 1.0)
 	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(
 		Color(0.24, 0.24, 0.32, 0.96) if is_on else Color(0.16, 0.12, 0.08, 0.92),
 		Color(1.0, 0.94, 0.35, 1.0) if is_on else (accent * Color(0.75, 0.75, 0.75, 0.9))

@@ -28,6 +28,12 @@ static func init_zombie(zb: ZombieBase) -> void:
 	if zb.zombie_data.trait_id == "jack_boom":
 		zb.trait_state["fuse"] = randf_range(5.0, 9.5)
 		zb.trait_state["opening"] = false
+	elif zb.zombie_data.trait_id == "dance_summon":
+		zb.trait_state["summon_cd"] = 2.4
+		zb.trait_state["summons_done"] = 0
+		zb.trait_state["dancer_refs"] = []
+		zb.trait_state["moonwalk_timer"] = 1.8
+		zb.speed *= 1.45
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
@@ -35,7 +41,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
 	var tr := zb.zombie_data.trait_id
 	if tr == "shield_front":
-		if damage_type in ["trap", "burn"]:
+		if damage_type in ["trap", "burn", "fume"]:
 			return {"armor_dmg": 0.0, "hp_dmg": amount}
 		return {"armor_dmg": amount * 0.80, "hp_dmg": 0.0}
 	return {"armor_dmg": amount, "hp_dmg": 0.0}
@@ -94,6 +100,9 @@ static func _apply_newspaper_angry(zb: ZombieBase) -> void:
 static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 	if zb == null or zb.zombie_data == null or plant == null:
 		return false
+	var special: Variant = ZombieSpecialTraits.on_before_bite(zb, plant)
+	if special != null:
+		return bool(special)
 	if zb.zombie_data.trait_id == "pole_vault" and not bool(zb.trait_state.get("vaulted", false)):
 		zb.trait_state["vaulted"] = true
 		zb.trait_state["vaulting"] = true
@@ -135,6 +144,9 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 
 	if zb.zombie_data.trait_id == "jack_boom":
 		return _process_jack_boom(zb, delta)
+	var sp_res: Variant = ZombieSpecialTraits.process_special_state(zb, delta)
+	if sp_res != null:
+		return bool(sp_res)
 	return false
 
 
@@ -182,10 +194,12 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	if zb == null or zb.zombie_data == null:
 		return amount
 	var tr := zb.zombie_data.trait_id
-	if tr == "shield_front" and zb.current_armor_health > 0.0:
+	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0):
 		return 0.0
 	var out := amount
-	if tr in ["night_haste", "heavy_charge"]:
+	if tr == "agile_imp":
+		out *= 0.70
+	elif tr in ["night_haste", "heavy_charge"]:
 		out *= 0.50
 	var resist := float(zb.trait_state.get("affix_slow_resist", 0.0))
 	return out * maxf(0.0, 1.0 - resist)

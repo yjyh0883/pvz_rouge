@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://flowerpot01"]
+
+[ext_resource type="Script" path="res://scripts/plants/flower_pot.gd" id="1_script"]
+
+[node name="FlowerPot" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(60, 48)
+color = Color(0.75, 0.42, 0.20, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(60, 48)
+text = "花盆"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(60, 10)
+value = 220.0
+show_percentage = false

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_starfruit"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "starfruit"
+plant_name = "杨桃"
+description = "同时朝上下左与右前上下五个方向发射高速自旋星弹，覆盖多路战场。"
+max_health = 100.0
+attack_damage = 18.0
+attack_cooldown = 1.55
+attack_range = 1200.0
+sun_cost = 125
+cooldown_time = 7.5
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/star.tscn"
+color = Color(0.98, 0.85, 0.25, 1)
+tags = Array[String](["shooter"])
+theme_tags = Array[String](["common"])
+shop_price = 40
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

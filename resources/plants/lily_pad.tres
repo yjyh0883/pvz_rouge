@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_lily_pad"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "lily_pad"
+plant_name = "睡莲"
+description = "种于水面或水坑，托举上方陆生植物免疫水涝沤根；支持直接“套底托举”已种植在积水中的植物！"
+max_health = 200.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 25
+cooldown_time = 6.0
+plant_type = "carrier"
+projectile_scene = ""
+color = Color(0.28, 0.78, 0.36, 1)
+tags = Array[String](["aquatic", "carrier"])
+theme_tags = Array[String](["common"])
+shop_price = 22
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

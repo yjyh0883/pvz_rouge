@@ -56,11 +56,17 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void:
 	var hover_valid: bool = bool(state.get("hover_valid", false))
 	var mouse_pos: Vector2 = state.get("mouse_pos", Vector2.ZERO)
 
-	if bool(state.get("is_focus", false)) and hover_in_grid:
-		canvas.draw_circle(mouse_pos, 110.0, Color(1.0, 0.25, 0.20, 0.10))
-		canvas.draw_arc(mouse_pos, 32.0, 0.0, TAU, 28, Color(1.0, 0.30, 0.24, 0.95), 2.5)
-		canvas.draw_line(mouse_pos + Vector2(-42, 0), mouse_pos + Vector2(42, 0), Color(1.0, 0.30, 0.24, 0.85), 2.0)
-		canvas.draw_line(mouse_pos + Vector2(0, -42), mouse_pos + Vector2(0, 42), Color(1.0, 0.30, 0.24, 0.85), 2.0)
+	if bool(state.get("is_focus", false)):
+		var tree := state.get("tree", null) as SceneTree
+		var pulse := float(state.get("pulse_time", 0.0))
+		var snapped := FocusFireHelper.find_best_focus_zombie(tree, mouse_pos, 115.0, false) if hover_in_grid else null
+		FocusFireHelper.draw_high_threat_highlights(canvas, tree, pulse, snapped)
+		if hover_in_grid:
+			var fpos := (snapped as Node2D).position if snapped != null else mouse_pos
+			var frow := FocusFireHelper.get_target_row(snapped, fpos)
+			if snapped != null:
+				FocusFireHelper.draw_support_preview(canvas, tree, fpos, frow, pulse, true, 0.72)
+			FocusFireHelper.draw_focus_target_marker(canvas, fpos, pulse, 1.0, true, snapped != null)
 		return
 
 	var is_glove: bool = bool(state.get("is_glove", false))
@@ -83,11 +89,33 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void:
 		canvas.draw_rect(cell_rect, Color(1.0, 0.38, 0.25, 0.92) if hover_valid else Color(0.7, 0.7, 0.7, 0.45), false, 2.5)
 		return
 
-	canvas.draw_rect(cell_rect, Color(0.35, 1.0, 0.38, 0.22) if hover_valid else Color(1.0, 0.25, 0.25, 0.24))
-	canvas.draw_rect(cell_rect, Color(0.45, 1.0, 0.45, 0.92) if hover_valid else Color(1.0, 0.32, 0.32, 0.92), false, 2.5)
+	var under_lift: bool = bool(state.get("hover_under_lift", false)) and hover_valid
+	canvas.draw_rect(cell_rect, (Color(0.28, 0.96, 0.90, 0.28) if under_lift else Color(0.35, 1.0, 0.38, 0.22)) if hover_valid else Color(1.0, 0.25, 0.25, 0.24))
+	canvas.draw_rect(cell_rect, (Color(0.35, 1.0, 0.96, 0.95) if under_lift else Color(0.45, 1.0, 0.45, 0.92)) if hover_valid else Color(1.0, 0.32, 0.32, 0.92), false, 3.0 if under_lift else 2.5)
+	var a_star: int = int(state.get("active_star", 1))
+	if active_plant.plant_id in ["torchwood", "plantern", "umbrella_leaf"]:
+		var half_w := 2 if (active_plant.plant_id == "umbrella_leaf" and a_star >= 4) else 1
+		var fc := Color(1.0, 0.58, 0.16, 0.16) if active_plant.plant_id == "torchwood" else (Color(1.0, 0.88, 0.28, 0.15) if active_plant.plant_id == "plantern" else Color(0.35, 0.95, 0.56, 0.16))
+		var bc := Color(1.0, 0.72, 0.25, 0.55) if active_plant.plant_id == "torchwood" else (Color(1.0, 0.92, 0.40, 0.55) if active_plant.plant_id == "plantern" else Color(0.45, 1.0, 0.65, 0.55))
+		for dr: int in [-1, 0, 1]:
+			for dc: int in range(-half_w, half_w + 1):
+				var rr := hover_grid.y + dr
+				var cc := hover_grid.x + dc
+				if rr >= 0 and rr < GridManager.ROWS and cc >= 0 and cc < GridManager.COLS:
+					var wc := Vector2(GridManager.GRID_START_X + (float(cc) + 0.5) * GridManager.CELL_SIZE.x, GridManager.GRID_START_Y + (float(rr) + 0.5) * GridManager.CELL_SIZE.y)
+					canvas.draw_rect(Rect2(wc - GridManager.CELL_SIZE * 0.5 + Vector2(5, 5), GridManager.CELL_SIZE - Vector2(10, 10)), fc)
+					canvas.draw_rect(Rect2(wc - GridManager.CELL_SIZE * 0.5 + Vector2(5, 5), GridManager.CELL_SIZE - Vector2(10, 10)), bc, false, 1.5)
+	if active_plant.plant_id == "plantern":
+		var pr := 320.0 if a_star >= 3 else 250.0
+		canvas.draw_arc(hover_world, pr, 0.0, TAU, 40, Color(1.0, 0.90, 0.35, 0.65), 2.0)
+	elif active_plant.plant_id == "magnet_shroom":
+		canvas.draw_arc(hover_world, 300.0, 0.0, TAU, 40, Color(0.42, 0.88, 1.0, 0.58), 2.0)
+		canvas.draw_arc(hover_world, 320.0, 0.0, TAU, 40, Color(0.75, 0.62, 1.0, 0.42), 1.5)
+	elif active_plant.plant_id == "blover":
+		canvas.draw_rect(Rect2(GridManager.GRID_START_X, GridManager.GRID_START_Y, float(GridManager.COLS) * GridManager.CELL_SIZE.x, float(GridManager.ROWS) * GridManager.CELL_SIZE.y), Color(0.45, 1.0, 0.72, 0.09))
 	if active_plant.bomber_mode == "row_flame":
 		canvas.draw_rect(Rect2(GridManager.GRID_START_X, GridManager.GRID_START_Y + float(hover_grid.y) * GridManager.CELL_SIZE.y + 6.0, float(GridManager.COLS) * GridManager.CELL_SIZE.x, GridManager.CELL_SIZE.y - 12.0), Color(1.0, 0.35, 0.18, 0.16))
-	elif active_plant.bomber_mode == "area" and active_plant.explosion_range > 0.0:
+	elif active_plant.bomber_mode in ["area", "mine"] and active_plant.explosion_range > 0.0:
 		canvas.draw_circle(hover_world, active_plant.explosion_range, Color(1.0, 0.45, 0.25, 0.13))
 		canvas.draw_arc(hover_world, active_plant.explosion_range, 0.0, TAU, 36, Color(1.0, 0.55, 0.25, 0.55), 2.0)
 	elif active_plant.multi_lane:

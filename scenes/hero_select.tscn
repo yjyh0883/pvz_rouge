@@ -26,14 +26,14 @@ layout_mode = 0
 offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 2
-color = Color(0.05, 0.05, 0.03, 0.34)
+color = Color(0.05, 0.05, 0.03, 0.40)
 
 [node name="HeaderPanel" type="Panel" parent="."]
 layout_mode = 0
 offset_left = 220.0
-offset_top = 10.0
+offset_top = 6.0
 offset_right = 1060.0
-offset_bottom = 76.0
+offset_bottom = 66.0
 mouse_filter = 2
 
 [node name="TitleLabel" type="Label" parent="HeaderPanel"]
@@ -41,89 +41,89 @@ layout_mode = 0
 offset_left = 16.0
 offset_top = 2.0
 offset_right = 824.0
-offset_bottom = 42.0
+offset_bottom = 36.0
 theme_override_colors/font_color = Color(1, 0.92, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.18, 0.1, 0.03, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 28
-text = "选择初始流派与挑战难度"
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "选择大脑倾向与 3 株初始植物"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="SubLabel" type="Label" parent="HeaderPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 38.0
+offset_top = 34.0
 offset_right = 824.0
-offset_bottom = 64.0
+offset_bottom = 58.0
 theme_override_colors/font_color = Color(0.95, 0.94, 0.84, 1)
-theme_override_font_sizes/font_size = 14
-text = "路线图与波间整备支持随时保存退出并从主菜单继续冒险"
+theme_override_font_sizes/font_size = 13
+text = "大脑决定全局规则与利弊 · 5 点种子预算自由挑选开局卡组（省点返利阳光与金币）"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="DifficultyPanel" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 56.0
-offset_top = 84.0
-offset_right = 1224.0
-offset_bottom = 136.0
+offset_left = 28.0
+offset_top = 72.0
+offset_right = 1252.0
+offset_bottom = 120.0
 
 [node name="DiffTitle" type="Label" parent="DifficultyPanel"]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 8.0
-offset_right = 126.0
-offset_bottom = 44.0
+offset_top = 6.0
+offset_right = 120.0
+offset_bottom = 42.0
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "挑战难度:"
 vertical_alignment = 1
 
 [node name="DiffButtons" type="HBoxContainer" parent="DifficultyPanel"]
 layout_mode = 0
-offset_left = 126.0
-offset_top = 8.0
-offset_right = 566.0
-offset_bottom = 44.0
+offset_left = 122.0
+offset_top = 6.0
+offset_right = 562.0
+offset_bottom = 42.0
 theme_override_constants/separation = 10
 
 [node name="DiffDesc" type="Label" parent="DifficultyPanel"]
 layout_mode = 0
-offset_left = 580.0
-offset_top = 8.0
-offset_right = 1152.0
-offset_bottom = 44.0
+offset_left = 576.0
+offset_top = 6.0
+offset_right = 1206.0
+offset_bottom = 42.0
 theme_override_colors/font_color = Color(0.84, 0.96, 0.82, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "标准平衡推荐"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="HeroesContainer" type="GridContainer" parent="."]
 layout_mode = 0
-offset_left = 56.0
-offset_top = 146.0
-offset_right = 1224.0
-offset_bottom = 602.0
-theme_override_constants/h_separation = 22
-theme_override_constants/v_separation = 14
-columns = 3
+offset_left = 28.0
+offset_top = 128.0
+offset_right = 648.0
+offset_bottom = 604.0
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 6
+columns = 2
 
 [node name="BackButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 48.0
-offset_top = 622.0
-offset_right = 218.0
+offset_left = 28.0
+offset_top = 620.0
+offset_right = 198.0
 offset_bottom = 684.0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 19
 text = "返回主菜单"
 
 [node name="SummaryPanel" type="Panel" parent="."]
 layout_mode = 0
-offset_left = 236.0
-offset_top = 618.0
-offset_right = 948.0
+offset_left = 214.0
+offset_top = 616.0
+offset_right = 986.0
 offset_bottom = 688.0
 mouse_filter = 2
 
@@ -132,23 +132,23 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 18.0
+offset_left = 16.0
 offset_top = 6.0
-offset_right = -18.0
+offset_right = -16.0
 offset_bottom = -6.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 1)
-theme_override_font_sizes/font_size = 17
-text = "已选: 阳光前院 × 经典园丁"
+theme_override_font_sizes/font_size = 15
+text = "已选: 强迫症大脑"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="StartRunButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 968.0
+offset_left = 1002.0
 offset_top = 616.0
-offset_right = 1232.0
+offset_right = 1252.0
 offset_bottom = 688.0
 theme_override_font_sizes/font_size = 24
 text = "开始出战"

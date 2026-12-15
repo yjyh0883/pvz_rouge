@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_chomper"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "chomper"
+plant_name = "大嘴花"
+description = "一口吞噬前方普通或重甲僵尸并进入咀嚼消化期；面对首领/冰车则咬伤并定身。"
+max_health = 240.0
+attack_damage = 180.0
+attack_cooldown = 14.0
+attack_range = 135.0
+sun_cost = 150
+cooldown_time = 7.5
+plant_type = "defender"
+projectile_scene = ""
+color = Color(0.56, 0.24, 0.68, 1)
+tags = Array[String](["defender"])
+theme_tags = Array[String](["common"])
+shop_price = 38
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

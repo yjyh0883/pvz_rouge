@@ -10,6 +10,7 @@ class_name MainMenu
 @onready var menu_panel: TextureRect = $MenuPanel
 @onready var continue_button: Button = $MenuPanel/ContinueButton
 @onready var start_button: Button = $MenuPanel/StartButton
+@onready var almanac_button: Button = $MenuPanel/AlmanacButton
 @onready var keybind_button: Button = $MenuPanel/KeybindButton
 @onready var quit_button: Button = $MenuPanel/QuitButton
 @onready var peashooter_decor: AnimatedSprite2D = $DecorLayer/PeashooterDecor
@@ -22,6 +23,7 @@ class_name MainMenu
 func _ready() -> void:
 	continue_button.pressed.connect(_on_continue_pressed)
 	start_button.pressed.connect(_on_start_pressed)
+	almanac_button.pressed.connect(_on_almanac_pressed)
 	keybind_button.pressed.connect(_on_keybind_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 	title_label.text = "植物大战僵尸 · 肉鸽模式"
@@ -35,8 +37,10 @@ func _ready() -> void:
 
 func _setup_styles() -> void:
 	subtitle_badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style())
+	VisualAssets.apply_stone_button_style(almanac_button)
 	VisualAssets.apply_stone_button_style(keybind_button)
 	VisualAssets.apply_stone_button_style(quit_button)
+	VisualAssets.add_hover_pop(almanac_button, 1.05)
 	VisualAssets.add_hover_pop(keybind_button, 1.05)
 	VisualAssets.add_hover_pop(quit_button, 1.05)
 
@@ -50,13 +54,13 @@ func _refresh_save_state() -> void:
 		VisualAssets.add_hover_pop(continue_button, 1.06)
 		VisualAssets.add_hover_pop(start_button, 1.05)
 		start_button.text = "新的冒险"
-		continue_button.offset_top = 114.0; continue_button.offset_bottom = 166.0
-		start_button.offset_top = 176.0; start_button.offset_bottom = 222.0
-		keybind_button.offset_top = 232.0; keybind_button.offset_bottom = 278.0
-		quit_button.offset_top = 288.0; quit_button.offset_bottom = 334.0
+		continue_button.offset_top = 104.0; continue_button.offset_bottom = 148.0
+		start_button.offset_top = 154.0; start_button.offset_bottom = 196.0
+		almanac_button.offset_top = 202.0; almanac_button.offset_bottom = 244.0
+		keybind_button.offset_top = 250.0; keybind_button.offset_bottom = 292.0
+		quit_button.offset_top = 298.0; quit_button.offset_bottom = 340.0
 		var sm := RunSaveService.get_saved_summary()
-		var hr := DataRegistry.get_hero(str(sm.get("hero_id", "gardener")))
-		var h_name := hr.hero_name if hr else "经典园丁"
+		var h_name := BrainTraitCatalog.resolve_display_name(str(sm.get("brain_id", "")), str(sm.get("hero_id", "gardener")), DataRegistry)
 		var d_name := DifficultyConfig.get_tier_name(str(sm.get("difficulty_id", "normal")))
 		var place := "整备站" if "shop_ui" in str(sm.get("resume_scene", "")) else "路线图"
 		subtitle_label.text = "存档可恢复：【%s · %s】第%d幕 · %d/%d层 · ♥%d/5（%s）" % [
@@ -67,9 +71,10 @@ func _refresh_save_state() -> void:
 		VisualAssets.apply_cta_button_style(start_button)
 		VisualAssets.add_hover_pop(start_button, 1.06)
 		start_button.text = "开始冒险"
-		start_button.offset_top = 128.0; start_button.offset_bottom = 186.0
-		keybind_button.offset_top = 198.0; keybind_button.offset_bottom = 250.0
-		quit_button.offset_top = 262.0; quit_button.offset_bottom = 314.0
+		start_button.offset_top = 116.0; start_button.offset_bottom = 168.0
+		almanac_button.offset_top = 178.0; almanac_button.offset_bottom = 224.0
+		keybind_button.offset_top = 234.0; keybind_button.offset_bottom = 280.0
+		quit_button.offset_top = 290.0; quit_button.offset_bottom = 336.0
 		subtitle_label.text = "选择路线 · 强化植物 · 对抗僵尸狂潮！"
 		subtitle_label.add_theme_font_size_override("font_size", 20)
 
@@ -106,6 +111,11 @@ func _on_start_pressed() -> void:
 	Sfx.play("ui_click", 0.04)
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
+
+
+func _on_almanac_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
+	add_child(PlantAlmanacOverlay.new())
 
 
 func _on_keybind_pressed() -> void:

@@ -251,12 +251,14 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 		seen[cur] = true
 		if d >= 1 and cur.is_combat_node():
 			var hid := str(cur.env_hazard.get("id", "clear"))
-			if hid in ["fog", "light_fog", "fog_lightning"] and not ("fog" in tags):
-				tags.append("fog")
-			if cur.terrain_preset == "ice_lanes" and not ("ice" in tags):
-				tags.append("ice")
-			if cur.time_of_day == "night" and not ("night" in tags):
-				tags.append("night")
+			var fc := str(cur.env_hazard.get("forecast_short", ""))
+			if (hid in ["fog", "light_fog", "fog_lightning", "haze_fog", "dense_fog"] or "雾" in fc) and not ("fog" in tags): tags.append("fog")
+			if (hid in ["rain", "thunderstorm"] or "雨" in fc or "雷" in fc) and not ("rain" in tags): tags.append("rain")
+			if (hid == "thunderstorm" or "雷" in fc) and not ("thunder" in tags): tags.append("thunder")
+			if (hid == "hail" or "雹" in fc) and not ("hail" in tags): tags.append("hail")
+			if (hid == "heatwave" or "酷暑" in fc) and not ("heat" in tags): tags.append("heat")
+			if cur.terrain_preset == "ice_lanes" and not ("ice" in tags): tags.append("ice")
+			if cur.time_of_day == "night" and not ("night" in tags): tags.append("night")
 		for nxt in cur.connected_nodes:
 			if nxt is MapNode:
 				queue.append({"node": nxt, "d": d + 1})

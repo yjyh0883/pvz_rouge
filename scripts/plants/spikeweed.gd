@@ -23,6 +23,8 @@ func _setup_visuals() -> void:
 
 
 func _attack_process(delta: float) -> void:
+	if eco_status == "submerged":
+		return
 	attack_timer -= delta
 	if attack_timer > 0.0:
 		return
@@ -38,8 +40,9 @@ func _attack_process(delta: float) -> void:
 		var armor_mult := 1.0
 		if star_level >= 3 and float(zombie.get("current_armor_health")) > 0.0:
 			armor_mult = 1.75 if star_level >= 4 else 1.40
-		var final_dmg := base_dmg * armor_mult * (2.0 if is_crit else 1.0)
+		var final_dmg := base_dmg * armor_mult * BrainTraitService.get_crit_dmg_mult(is_crit)
 		zombie.take_damage(final_dmg, "trap")
+		if is_crit: BrainTraitService.on_crit_hit(self, zombie)
 		if is_instance_valid(zombie) and zombie.is_active:
 			if star_level >= 3 and zombie.has_method("apply_slow"):
 				zombie.apply_slow(0.35 if star_level >= 4 else 0.25, 2.0 if star_level >= 4 else 1.5)

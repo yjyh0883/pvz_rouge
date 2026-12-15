@@ -68,9 +68,11 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		pick_btn.pressed.connect(shop_ui._on_pick_offer.bind(i)); card.add_child(pick_btn)
 
 		var lock_btn := Button.new()
+		var lock_ban := BrainTraitService.is_shop_lock_disabled(RunData)
 		lock_btn.position = Vector2(14.0 + btn_w, 214); lock_btn.size = Vector2(48, 40)
-		lock_btn.text = "已锁" if bool(offer.get("locked", false)) else "锁定"; lock_btn.disabled = sold
-		lock_btn.tooltip_text = "免费锁定：刷新或进入下波商店仍会保留此商品"
+		lock_btn.text = "禁锁" if lock_ban else ("已锁" if bool(offer.get("locked", false)) else "锁定")
+		lock_btn.disabled = sold or lock_ban
+		lock_btn.tooltip_text = "偏执赌徒大脑禁用商品锁定" if lock_ban else "免费锁定：刷新或进入下波商店仍会保留此商品"
 		lock_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(lock_btn)
 		lock_btn.pressed.connect(shop_ui._on_toggle_lock_offer.bind(i))
 		card.add_child(lock_btn); container.add_child(card)

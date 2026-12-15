@@ -113,7 +113,11 @@ func get_brief_env_key() -> String:
 	elif terrain_preset == "sun_ruins": pts.append("阳光砖产阳返阳")
 	elif terrain_preset == "lava_rift": pts.append("岩浆块灼烧僵尸")
 	var hid := str(env_hazard.get("id", "clear"))
-	if hid != "clear": pts.append("【%s】" % str(env_hazard.get("name", "")))
+	var fc := str(env_hazard.get("forecast_short", ""))
+	if fc != "" and (hid != "clear" or "→" in fc):
+		pts.append("🌦 %s" % fc)
+	elif hid != "clear":
+		pts.append("【%s】" % str(env_hazard.get("name", "")))
 	return " · ".join(pts) if not pts.is_empty() else "常规白昼草坪，稳步布阵"
 
 
@@ -121,13 +125,22 @@ func get_short_env_tag() -> String:
 	if not is_combat_node():
 		return get_type_name()
 	var hid := str(env_hazard.get("id", "clear"))
+	var fc := str(env_hazard.get("forecast_short", ""))
+	if "暴雪" in fc or hid == "blizzard":
+		return "暴雪"
+	if "降雪" in fc or hid == "snow":
+		return "降雪"
+	if "冰雹" in fc or hid == "hail":
+		return "冰雹"
+	if "酷暑" in fc or hid == "heatwave":
+		return "酷暑"
 	if time_of_day == "night" and (hid == "lightning_blackout" or hid == "fog_lightning"):
 		return "夜·雷"
 	if hid == "fog" or hid == "light_fog" or hid == "fog_lightning":
 		return "迷雾"
-	if hid == "rainstorm":
+	if hid == "rainstorm" or "暴雨" in fc:
 		return "暴雨"
-	if hid == "lightning_blackout":
+	if hid == "lightning_blackout" or "雷暴" in fc:
 		return "雷暴"
 	if terrain_preset == "frost_basin":
 		return "冰火"

@@ -15,17 +15,30 @@ var is_focused: bool = false
 var focus_target_node: Node = null
 var focus_target_pos: Vector2 = Vector2.ZERO
 var _move_dir: Vector2 = Vector2.RIGHT
+var _use_bezier: bool = false
+var _curve_start: Vector2 = Vector2.ZERO
+var _curve_launch_dir: Vector2 = Vector2.RIGHT
+var _curve_row_diff: int = 0
+var _curve_t: float = 0.0
+var _post_curve_dist: float = 0.0
+var _trail_pts: Array[Vector2] = []
 
 var pierce_remaining: int = 0
+var pierce_damage_mult: float = 0.75
+var armor_damage_mult: float = 1.0
 var splash_radius: float = 0.0
 var splash_damage_ratio: float = 0.0
 var splash_slow: float = 0.0
+var custom_dir: Vector2 = Vector2.ZERO
+var damage_type_override: String = ""
+var spin_speed: float = 0.0
 var _hit_ids: Array[int] = []
 
 @onready var sprite_rect: ColorRect = get_node_or_null("SpriteRect") as ColorRect
 
 
 func _ready() -> void:
+	add_to_group("projectiles")
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
 	_setup_visual()
@@ -35,60 +48,154 @@ func _setup_visual() -> void:
 	pass
 
 
-func set_focus_target(target_node: Node, target_pos: Vector2) -> void:
+func set_focus_curve(target_node: Node, target_pos: Vector2, row_diff: int = 0, launch_dir: Vector2 = Vector2.RIGHT) -> void:
 	is_focused = true
+	_use_bezier = true
 	focus_target_node = target_node
 	focus_target_pos = target_pos
-	var delta_v := focus_target_pos - position
-	if delta_v.length_squared() > 4.0:
-		_move_dir = delta_v.normalized()
-	rotation = _move_dir.angle()
-	modulate = Color(1.35, 0.92, 0.72, 1.0)
+	_curve_start = position
+	_curve_row_diff = row_diff
+	_curve_launch_dir = launch_dir.normalized() if launch_dir.length_squared() > 0.001 else Vector2.RIGHT
+	_curve_t = 0.0
+	_post_curve_dist = 0.0
+	_move_dir = _curve_launch_dir
+	_trail_pts.clear()
+	_trail_pts.append(position)
+	if spin_speed == 0.0:
+		rotation = _curve_launch_dir.angle()
+	modulate = Color(1.28, 0.96, 0.78, 1.0)
+
+
+func set_focus_target(target_node: Node, target_pos: Vector2) -> void:
+	set_focus_curve(target_node, target_pos, 0, Vector2.RIGHT)
+
+
+func _can_hit_focus_zombie(zombie: Node) -> bool:
+	if not is_focused:
+		return true
+	if focus_target_node != null and is_instance_valid(focus_target_node) and bool(focus_target_node.get("is_active")):
+		if _use_bezier and _curve_t < 0.82 and zombie != focus_target_node:
+			return false
+	return true
+
+
+func play_muzzle_pop(aim_dir: Vector2) -> void:
+	z_index = 3
+	if spin_speed == 0.0 and aim_dir.length_squared() > 0.001:
+		rotation = aim_dir.angle()
+	var base_scale := scale
+	scale = base_scale * 0.45
+	var tw := create_tween()
+	tw.tween_property(self, "scale", base_scale * 1.08, 0.045).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", base_scale, 0.05)
 
 
 func _process(delta: float) -> void:
 	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
 	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0)
+	var env_w := get_tree().get_first_node_in_group("environment_controller")
+	var wind_m := float(env_w.call("get_projectile_wind_mult", damage_type_override == "fume" or is_focused)) if (env_w != null and env_w.has_method("get_projectile_wind_mult")) else 1.0
+	if is_focused: wind_m = maxf(1.0, wind_m)
+	if spin_speed != 0.0:
+		rotation += spin_speed * eff_delta
 	if is_focused:
 		if focus_target_node != null and is_instance_valid(focus_target_node) and focus_target_node.is_active:
 			focus_target_pos = focus_target_node.position
-			var to_t := focus_target_pos - position
-			if to_t.length_squared() > 4.0:
-				_move_dir = _move_dir.lerp(to_t.normalized(), minf(1.0, eff_delta * 10.0)).normalized()
-				rotation = _move_dir.angle()
-		var step_v := _move_dir * (speed * 1.25 * eff_delta)
-		position += step_v
+		var step_v := Vector2.ZERO
+		if _use_bezier and _curve_t < 1.0:
+			var arc_len: float = maxf(80.0, _curve_start.distance_to(focus_target_pos) * 1.12)
+			_curve_t = minf(1.0, _curve_t + (speed * 1.25 * eff_delta * wind_m) / arc_len)
+			var ctrl := FocusFireHelper.build_curve_controls(_curve_start, focus_target_pos, _curve_row_diff, _curve_launch_dir)
+			var next_pos := FocusFireHelper.eval_cubic_bezier(ctrl["p0"], ctrl["p1"], ctrl["p2"], ctrl["p3"], _curve_t)
+			step_v = next_pos - position
+			if step_v.length_squared() > 0.01:
+				_move_dir = step_v.normalized()
+				if spin_speed == 0.0:
+					rotation = _move_dir.angle()
+			position = next_pos
+		else:
+			if focus_target_node != null and is_instance_valid(focus_target_node) and focus_target_node.is_active:
+				var to_t := focus_target_pos - position
+				if to_t.length_squared() > 4.0:
+					_move_dir = _move_dir.lerp(to_t.normalized(), minf(1.0, eff_delta * 10.0)).normalized()
+					if spin_speed == 0.0:
+						rotation = _move_dir.angle()
+			step_v = _move_dir * (speed * 1.25 * eff_delta * wind_m)
+			position += step_v
+			_post_curve_dist += step_v.length()
 		_traveled += step_v.length()
+		if _trail_pts.is_empty() or _trail_pts[_trail_pts.size() - 1].distance_to(position) >= 7.0:
+			_trail_pts.append(position)
+			if _trail_pts.size() > 6:
+				_trail_pts.remove_at(0)
+		queue_redraw()
 		for zombie in get_tree().get_nodes_in_group("zombies"):
 			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids):
-				if zombie == focus_target_node and zombie.position.distance_to(position) < 34.0:
+				if zombie == focus_target_node and zombie.position.distance_to(position) < 36.0:
 					_hit_zombie(zombie)
-					return
-				if zombie.position.distance_to(position) < 26.0:
+					if pierce_remaining <= 0:
+						return
+				elif _can_hit_focus_zombie(zombie) and zombie.position.distance_to(position) < 26.0:
 					_hit_zombie(zombie)
-					return
+					if pierce_remaining <= 0:
+						return
+		if _use_bezier and _curve_t >= 1.0 and _post_curve_dist > 180.0:
+			queue_free()
+			return
+	elif custom_dir != Vector2.ZERO:
+		var step_d := custom_dir.normalized() * (speed * eff_delta * wind_m)
+		position += step_d
+		_traveled += step_d.length()
+		for zombie in get_tree().get_nodes_in_group("zombies"):
+			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids):
+				if zombie.position.distance_to(position) < 28.0:
+					_hit_zombie(zombie)
+					if pierce_remaining <= 0:
+						return
 	else:
-		var step := speed * eff_delta
+		var step := speed * eff_delta * wind_m
 		position.x += step
 		_traveled += absf(step)
 		for zombie in get_tree().get_nodes_in_group("zombies"):
 			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids):
 				if absf(zombie.position.x - position.x) < 28.0:
 					_hit_zombie(zombie)
-					return
+					if pierce_remaining <= 0:
+						return
 
 	if (max_travel > 0.0 and _traveled >= max_travel) or position.x > 1400 or position.x < -100 or position.y < -80 or position.y > 800:
 		queue_free()
 
 
 func _on_body_entered(body: Node) -> void:
-	if body.is_in_group("zombies"):
+	if body.is_in_group("zombies") and _can_hit_focus_zombie(body):
 		_hit_zombie(body)
 
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("zombies"):
+	if area.is_in_group("zombies") and _can_hit_focus_zombie(area):
 		_hit_zombie(area)
+
+
+func _draw() -> void:
+	if not is_focused:
+		return
+	var col := Color(1.0, 0.56, 0.18) if damage_type_override == "burn" else (Color(0.45, 0.88, 1.0) if slow_effect > 0.0 else Color(1.0, 0.84, 0.34))
+	for i in range(_trail_pts.size()):
+		var t: float = float(i + 1) / float(maxi(1, _trail_pts.size()))
+		var lp := to_local(_trail_pts[i])
+		draw_circle(lp, lerpf(2.2, 5.4, t), Color(col.r, col.g, col.b, t * 0.48))
+	if _use_bezier:
+		var ground_world := (_curve_start + Vector2(0.0, 32.0)).lerp(focus_target_pos + Vector2(0.0, 26.0), _curve_t)
+		var g_local := to_local(ground_world)
+		var height_d := clampf(absf(ground_world.y - position.y), 0.0, 90.0)
+		var sh_rx: float = lerpf(8.5, 4.5, height_d / 90.0)
+		var sh_ry: float = sh_rx * 0.44
+		var sh_pts := PackedVector2Array()
+		for i in range(14):
+			var a: float = float(i) * TAU / 14.0
+			sh_pts.append(g_local + Vector2(cos(a) * sh_rx, sin(a) * sh_ry).rotated(-rotation))
+		draw_colored_polygon(sh_pts, Color(0.04, 0.06, 0.04, lerpf(0.32, 0.14, height_d / 90.0)))
 
 
 func _hit_zombie(zombie: Node) -> void:
@@ -99,12 +206,15 @@ func _hit_zombie(zombie: Node) -> void:
 		return
 	_hit_ids.append(zid)
 	var is_crit := StatPipeline.roll_crit()
-	var final_dmg := damage * (2.0 if is_crit else 1.0)
-	var dtype := "ice" if slow_effect > 0.0 else "normal"
+	var final_dmg := damage * BrainTraitService.get_crit_dmg_mult(is_crit)
+	if armor_damage_mult > 1.0 and float(zombie.get("current_armor_health")) > 0.0:
+		final_dmg *= armor_damage_mult
+	var dtype := damage_type_override if damage_type_override != "" else ("ice" if slow_effect > 0.0 else "normal")
 	zombie.take_damage(final_dmg, dtype)
+	if is_crit: BrainTraitService.on_crit_hit(self, zombie)
 	if not _is_pos_hidden_in_fog(zombie.position):
 		_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit)
-		var spark_col := Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if max_travel > 0.0 else Color(0.55, 1.0, 0.45))
+		var spark_col := Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if (max_travel > 0.0 or dtype == "fume") else Color(0.55, 1.0, 0.45))
 		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
 	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_slow(slow_effect, slow_duration)
@@ -113,7 +223,7 @@ func _hit_zombie(zombie: Node) -> void:
 		_apply_splash(zombie, dtype)
 	if pierce_remaining > 0:
 		pierce_remaining -= 1
-		damage *= 0.75
+		damage *= pierce_damage_mult
 		return
 	queue_free()
 

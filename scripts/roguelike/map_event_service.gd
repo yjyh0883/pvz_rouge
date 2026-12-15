@@ -83,7 +83,7 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 				run_data.call("add_gold", 60)
 				summary = "卡槽已满 12 格！改为获得 +60G（植物生命 -10%）！"
 		"buy_tier2_card":
-			var bpool := ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb"]
+			var bpool := ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood", "potato_mine"]
 			var bpid := str(bpool[randi() % bpool.size()])
 			summary = "花费 %dG 购入 2 阶幼苗：%s" % [g_cost, _try_give_card(run_data, bpid, 2)]
 		"blood_for_gold":
@@ -120,7 +120,15 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var notes: Array[String] = []
 			for pid in ids:
 				notes.append(_try_give_card(run_data, str(pid)))
-			summary = "地下秘窖收获：" + "；".join(notes)
+			summary = "秘境收获：" + "；".join(notes)
+		"grant_cards_and_gold":
+			var cg_ids: Array = ch.get("cards", [])
+			var cg_notes: Array[String] = []
+			for pid in cg_ids:
+				cg_notes.append(_try_give_card(run_data, str(pid)))
+			var g_ext := int(ch.get("gold", 35))
+			run_data.call("add_gold", g_ext)
+			summary = "%s；额外获得 +%dG！" % ["；".join(cg_notes), g_ext]
 		"grave_gamble":
 			var gres: Dictionary = run_data.call("add_brain_cells", 120)
 			gained_levels = int(gres.get("gained_levels", 0))
@@ -128,7 +136,7 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			run_data.call("apply_stat_deltas", {"plant_hp_pct": -0.10})
 			summary = "破译禁术成功！获得 +120 脑细胞与 +65G（植物生命 -10%）。"
 		"card_plus_cells":
-			var pool := ["repeater", "snow_pea", "threepeater", "spikeweed", "jalapeno", "cherry_bomb", "sun_shroom"]
+			var pool := ["repeater", "snow_pea", "threepeater", "spikeweed", "jalapeno", "cherry_bomb", "sun_shroom", "potato_mine", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood"]
 			var picked := str(pool[randi() % pool.size()])
 			var c_note := _try_give_card(run_data, picked)
 			var cres: Dictionary = run_data.call("add_brain_cells", 65)

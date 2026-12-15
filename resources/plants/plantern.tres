@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_plantern"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "plantern"
+plant_name = "路灯花"
+description = "照亮 2.5 格范围破除浓雾与黑屏，并使周围 3×3 产阳植物产量 +25%、间隔缩短！"
+max_health = 260.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 250.0
+sun_cost = 50
+cooldown_time = 12.0
+plant_type = "defender"
+projectile_scene = ""
+color = Color(1.0, 0.85, 0.30, 1)
+tags = Array[String](["defender", "support"])
+theme_tags = Array[String](["common", "mist_night"])
+shop_price = 30
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

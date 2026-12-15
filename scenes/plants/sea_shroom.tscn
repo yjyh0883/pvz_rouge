@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://seashroom01"]
+
+[ext_resource type="Script" path="res://scripts/plants/sea_shroom.gd" id="1_script"]
+
+[node name="SeaShroom" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(54, 62)
+color = Color(0.32, 0.78, 0.64, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(54, 62)
+text = "水兵菇"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(60, 10)
+value = 110.0
+show_percentage = false

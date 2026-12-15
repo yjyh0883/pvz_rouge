@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_potato_mine"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "potato_mine"
+plant_name = "土豆地雷"
+description = "埋地蓄力后破土待命，僵尸踩中即刻引爆造成巨额单体/小范围毁灭伤害。"
+max_health = 80.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 115.0
+sun_cost = 25
+cooldown_time = 14.0
+plant_type = "bomber"
+projectile_scene = ""
+color = Color(0.72, 0.50, 0.25, 1)
+tags = Array[String](["bomber"])
+theme_tags = Array[String](["common"])
+shop_price = 26
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 680.0
+explosion_range = 115.0
+slow_effect = 0.0
+bomber_mode = "mine"

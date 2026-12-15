@@ -115,8 +115,8 @@ static func spawn_bite_debris(plant: Node) -> void:
 		return
 	var pd: Resource = plant.get("plant_data") as Resource
 	var pid := str(pd.get("plant_id")) if pd != null else ""
-	var kind := "nut_debris" if pid == "wallnut" else "leaf_debris"
-	var tint := Color(0.84, 0.66, 0.38) if pid == "wallnut" else (Color(0.68, 0.85, 0.96) if pid == "snow_pea" else (Color(1.0, 0.86, 0.32) if pid == "sunflower" else Color(0.45, 0.88, 0.36)))
+	var kind := "nut_debris" if pid in ["wallnut", "tall_nut"] else "leaf_debris"
+	var tint := Color(0.84, 0.66, 0.38) if pid in ["wallnut", "tall_nut"] else (Color(0.68, 0.85, 0.96) if pid == "snow_pea" else (Color(1.0, 0.86, 0.32) if pid == "sunflower" else Color(0.45, 0.88, 0.36)))
 	var tex := get_overlay_texture(kind)
 	var pnode := plant.get_parent()
 	for i: int in range(3):

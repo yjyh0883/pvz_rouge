@@ -12,7 +12,7 @@ const ACTS := {
 		"subtitle": "防线初建：平衡阳光与火力，迎战铁桶督军",
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(1.0, 1.0, 1.0, 1.0),
 		"accent_color": Color(0.42, 0.92, 0.36, 1.0), "hp_mult": 1.00, "speed_mult": 1.00,
-		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 3.4, "gold_mult": 1.00, "exp_mult": 1.00,
+		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 5.0, "gold_mult": 1.00, "exp_mult": 1.00,
 		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift"],
 		"boss_id": "bucket", "boss_name": "铁桶督军", "boss_guard": "cone", "boss_escorts": ["polevault"],
 	},
@@ -20,19 +20,19 @@ const ACTS := {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原",
 		"subtitle": "极寒冰道加速突袭，善用岩浆与减速压制极寒领主",
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(0.70, 0.88, 1.18, 1.0),
-		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.75, "speed_mult": 1.12,
-		"budget_mult": 1.55, "dmg_mult": 1.35, "boss_hp_mult": 4.5, "gold_mult": 1.25, "exp_mult": 1.25,
+		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.16, "speed_mult": 1.02,
+		"budget_mult": 1.12, "dmg_mult": 1.35, "boss_hp_mult": 6.5, "gold_mult": 1.25, "exp_mult": 1.25,
 		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles"],
-		"boss_id": "frost_bucket", "boss_name": "极寒铁桶领主", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor"],
+		"boss_id": "frost_bucket", "boss_name": "极寒铁桶领主", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "zomboni"],
 	},
 	3: {
 		"act": 3, "id": "act_3_eternal_night", "short": "第III幕", "name": "第 III 幕 · 永夜荒墓",
 		"subtitle": "终焉黑夜与诅咒墓阵交错，直面永夜狂潮统帅",
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.90, 1.04, 1.0),
-		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 2.85, "speed_mult": 1.22,
-		"budget_mult": 2.25, "dmg_mult": 1.80, "boss_hp_mult": 5.8, "gold_mult": 1.50, "exp_mult": 1.55,
+		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.34, "speed_mult": 1.04,
+		"budget_mult": 1.24, "dmg_mult": 1.80, "boss_hp_mult": 16.0, "gold_mult": 1.50, "exp_mult": 1.55,
 		"presets": ["graves", "cursed_crypt", "lava_rift", "frost_basin"],
-		"boss_id": "newspaper", "boss_name": "永夜狂潮统帅", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor"],
+		"boss_id": "newspaper", "boss_name": "永夜狂潮统帅", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor", "dancing"],
 	},
 }
 
@@ -48,6 +48,8 @@ const BOSS_RELICS := [
 	{"id": "relic_ash_core", "name": "涅槃灰烬核", "desc": "灰烬流核：灰烬CD-28% / 击杀+16☀ / 50%二次余震", "rarity": "legend", "accent": Color(1.0, 0.45, 0.22), "icon_path": "res://assets/plants/cherry_bomb/frame_00.png", "stat_mods": {"damage_pct": 0.12}},
 	{"id": "relic_bastion_heart", "name": "不朽铁壁心", "desc": "堡垒流核：反伤+10%生命 / 承伤160震荡击退并回血10%", "rarity": "legend", "accent": Color(0.95, 0.74, 0.28), "icon_path": "res://assets/plants/wallnut/idle/frame_00.png", "stat_mods": {"plant_hp_pct": 0.25}},
 	{"id": "relic_barrage_storm", "name": "狂风弹幕枢", "desc": "弹幕/菌潮核：齐射+25% / 暴击弹射70% / 铺场共鸣+2%/株", "rarity": "legend", "accent": Color(0.50, 0.98, 0.44), "icon_path": "res://assets/effects/pea.png", "stat_mods": {"attack_speed_pct": 0.15}},
+	{"id": "relic_star_emblem", "name": "星轨圣徽", "desc": "射手暴击 +12% / 攻速 +16% / 额外齐射 +16% / 暴击弹射 45%", "rarity": "legend", "accent": Color(1.0, 0.88, 0.30), "icon_path": "res://assets/items/relic_star_emblem.svg", "stat_mods": {"crit_chance": 0.12, "attack_speed_pct": 0.16}},
+	{"id": "relic_sun_vault", "name": "曜阳圣库", "desc": "阳能核心：效率+24% / 每100☀伤+8% / 每2拾阳天罚70伤", "rarity": "legend", "accent": Color(1.0, 0.76, 0.18), "icon_path": "res://assets/items/relic_sun_vault.svg", "stat_mods": {"sun_efficiency": 0.24}, "sun_bonus": 50},
 ]
 
 
@@ -132,29 +134,7 @@ static func pick_node_terrain_preset(act_index: int, _lv: int, ntype: int, time_
 
 
 static func pick_node_hazard(act_index: int, lv: int, ntype: int, terrain_preset: String, time_of_day: String, rng: RandomNumberGenerator) -> Dictionary:
-	var candidates: Array = ["clear"]
-	if act_index == 1:
-		if ntype == MapNode.NodeType.BOSS: candidates = ["light_fog", "rainstorm"]
-		elif lv <= 2: candidates = ["clear"]
-		elif lv <= 4: candidates = ["clear", "clear", "light_fog", "rainstorm"]
-		else: candidates = ["clear", "light_fog", "rainstorm", "fog"] if ntype == MapNode.NodeType.ELITE else ["clear", "clear", "light_fog", "rainstorm"]
-	elif act_index == 2:
-		if ntype == MapNode.NodeType.BOSS: candidates = ["fog", "rainstorm", "lightning_blackout"]
-		elif lv <= 1: candidates = ["clear", "light_fog"]
-		elif terrain_preset in ["ice_lanes", "frost_basin"]: candidates = ["clear", "light_fog", "rainstorm"]
-		else: candidates = ["fog", "rainstorm", "lightning_blackout"] if ntype == MapNode.NodeType.ELITE else ["clear", "light_fog", "fog", "rainstorm"]
-	else:
-		if ntype == MapNode.NodeType.BOSS: candidates = ["lightning_blackout", "fog_lightning"]
-		elif lv <= 1: candidates = ["clear", "light_fog"]
-		elif time_of_day == "night": candidates = ["fog", "lightning_blackout", "fog_lightning"] if ntype == MapNode.NodeType.ELITE else ["clear", "fog", "lightning_blackout"]
-		else: candidates = ["fog", "rainstorm", "fog_lightning"]
-	var hid := str(candidates[rng.randi() % candidates.size()])
-	var hz := EnvironmentService.get_hazard_template(hid)
-	var global_w := (act_index - 1) * LAYERS_PER_ACT + lv + (2 if ntype == MapNode.NodeType.ELITE else 0)
-	EnvironmentService._apply_wave_scaling(hz, global_w)
-	if time_of_day == "night":
-		hz["exp_mult"] = maxf(1.15, float(hz.get("exp_mult", 1.0)) + 0.15)
-	return hz
+	return WeatherCatalog.build_node_weather_plan(act_index, lv, ntype, terrain_preset, time_of_day, rng)
 
 
 static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, time_of_day: String) -> Array:
@@ -163,8 +143,9 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		var zd := item as ZombieData
 		if zd == null: continue
 		if act_index == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]): continue
-		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox"]): continue
-		if act_index == 1 and zd.zombie_id == "frost_bucket": continue
+		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing"]): continue
+		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer"]: continue
+		if act_index == 1 and col <= 2 and zd.zombie_id == "imp": continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)
 	return out if not out.is_empty() else raw_pool

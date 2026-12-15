@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://lilypad0001"]
+
+[ext_resource type="Script" path="res://scripts/plants/lily_pad.gd" id="1_script"]
+
+[node name="LilyPad" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(60, 40)
+color = Color(0.28, 0.78, 0.36, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(60, 40)
+text = "睡莲"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(60, 10)
+value = 200.0
+show_percentage = false

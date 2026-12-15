@@ -26,6 +26,7 @@ var _gold_label: Label = null
 var tactical_bar: TacticalHudBar = null
 var terrain_hint_panel: TerrainHintPanel = null
 var wave_meter: PvzWaveMeter = null
+var weather_pill: WeatherHudPill = null
 
 
 func _ready() -> void:
@@ -94,6 +95,9 @@ func _ensure_feedback_widgets() -> void:
 	if wave_meter == null:
 		wave_meter = PvzWaveMeter.new()
 		add_child(wave_meter)
+	if weather_pill == null:
+		weather_pill = WeatherHudPill.new()
+		add_child(weather_pill)
 
 
 func show_toast(msg: String, col: Color = Color(1.0, 0.90, 0.35)) -> void:
@@ -109,6 +113,11 @@ func show_toast(msg: String, col: Color = Color(1.0, 0.90, 0.35)) -> void:
 
 func show_env_banner(_hazard: Dictionary) -> void:
 	pass
+
+
+func show_wave_banner(kind: String = "huge") -> void:
+	WaveBannerFX.show_banner(self, kind)
+	Sfx.play("wave_horn", 0.05)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -157,6 +166,8 @@ func initialize(gm: GameManager) -> void:
 		tactical_bar.bind_tactical(gm.tactical_controller)
 	if wave_meter and gm and gm.zombie_spawner:
 		wave_meter.bind_spawner(gm.zombie_spawner)
+	if weather_pill and gm and gm.environment_controller:
+		weather_pill.bind_env(gm.environment_controller)
 	_refresh_brain_hud()
 	show_new_terrain_hints(gm.grid_manager if gm else null)
 

@@ -6,7 +6,7 @@ class_name LoadoutService
 
 const BASE_CARD_SLOTS := 6
 const MAX_CARD_SLOTS := 12
-const MAX_ROSTER_SIZE := 20
+const MAX_ROSTER_SIZE := 24
 
 
 static func sanitize_loadout(deck: Array, loadout: Array, card_slots: int, allow_empty: bool = false) -> Array[String]:

@@ -65,6 +65,17 @@ static func spawn_hit_spark(parent: Node, pos: Vector2, col: Color) -> void:
 	parent.add_child(spark)
 
 
+static func spawn_muzzle_puff(parent: Node, pos: Vector2, dir: Vector2, col: Color) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var puff := _MuzzlePuffNode.new()
+	puff.position = pos
+	puff.aim_dir = dir.normalized() if dir.length_squared() > 0.001 else Vector2.RIGHT
+	puff.puff_color = col
+	puff.z_index = 4
+	parent.add_child(puff)
+
+
 static func pulse_control(ctrl: Control, peak: float = 1.12) -> void:
 	if ctrl == null or not is_instance_valid(ctrl) or not ctrl.is_inside_tree():
 		return
@@ -191,3 +202,30 @@ class _HitSparkNode extends Node2D:
 			var dir := Vector2(cos(ang), sin(ang))
 			draw_line(dir * (r * 0.3), dir * r, c, 2.2)
 		draw_circle(Vector2.ZERO, lerpf(6.0, 1.5, t), Color(1.0, 1.0, 1.0, 1.0 - t))
+
+
+class _MuzzlePuffNode extends Node2D:
+	var aim_dir: Vector2 = Vector2.RIGHT
+	var puff_color: Color = Color(0.55, 1.0, 0.45, 1.0)
+	var elapsed: float = 0.0
+	var duration: float = 0.14
+
+	func _process(delta: float) -> void:
+		elapsed += delta
+		if elapsed >= duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t: float = clampf(elapsed / duration, 0.0, 1.0)
+		var alpha: float = (1.0 - t) * 0.85
+		var ring_c := Color(puff_color.r, puff_color.g, puff_color.b, alpha * 0.65)
+		var ring_r: float = lerpf(3.0, 11.0, t)
+		draw_arc(aim_dir * (3.0 + t * 5.0), ring_r, 0.0, TAU, 16, ring_c, maxf(1.0, 2.2 * (1.0 - t)))
+		var perp := Vector2(-aim_dir.y, aim_dir.x)
+		for offset_y in [-0.28, 0.0, 0.28]:
+			var shot_v: Vector2 = (aim_dir + perp * offset_y).normalized()
+			var p: Vector2 = shot_v * lerpf(2.0, 16.0 if offset_y == 0.0 else 12.0, t)
+			var dot_c := Color(1.0, 1.0, 1.0, alpha) if offset_y == 0.0 else Color(puff_color.r, puff_color.g, puff_color.b, alpha)
+			draw_circle(p, lerpf(3.2, 1.0, t), dot_c)

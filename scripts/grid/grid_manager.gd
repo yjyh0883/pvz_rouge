@@ -181,17 +181,31 @@ func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int)
 
 func place_plant(plant: Node, row: int, col: int) -> bool:
 	var cell := get_cell(row, col)
-	if cell == null or not cell.can_place_plant():
+	var pd := plant.get("plant_data") as PlantData if plant != null else null
+	if cell == null or not cell.can_place_plant(pd):
 		return false
-	cell.place_plant(plant)
+	if CarrierHelper.is_carrier_plant(plant):
+		cell.place_carrier(plant)
+	else:
+		cell.place_plant(plant)
 	EventBus.plant_placed.emit(plant, Vector2i(col, row))
 	return true
 
 
-func remove_plant(row: int, col: int) -> void:
+func remove_plant(row: int, col: int, specific_plant: Node = null) -> void:
 	var cell := get_cell(row, col)
-	if cell != null and cell.is_occupied:
+	if cell == null:
+		return
+	if specific_plant != null:
+		if specific_plant == cell.carrier_plant:
+			cell.remove_carrier()
+		elif specific_plant == cell.current_plant:
+			cell.remove_plant()
+		return
+	if cell.is_occupied:
 		cell.remove_plant()
+	elif cell.has_carrier():
+		cell.remove_carrier()
 
 # =============================================================================
 # 植物查询
@@ -202,6 +216,8 @@ func get_all_plants() -> Array:
 	for cell in cells:
 		if cell.is_occupied and is_instance_valid(cell.current_plant):
 			plants.append(cell.current_plant)
+		if cell.has_carrier():
+			plants.append(cell.carrier_plant)
 	return plants
 
 
@@ -211,20 +227,26 @@ func get_plants_in_row(row: int) -> Array:
 		var cell: Cell = cells[_idx(row, c)]
 		if cell.is_occupied and is_instance_valid(cell.current_plant):
 			plants.append(cell.current_plant)
+		if cell.has_carrier():
+			plants.append(cell.carrier_plant)
 	return plants
 
 
 func get_plant_at(row: int, col: int) -> Node:
 	var cell := get_cell(row, col)
-	if cell != null and cell.is_occupied:
+	if cell == null:
+		return null
+	if cell.is_occupied and is_instance_valid(cell.current_plant):
 		return cell.current_plant
+	if cell.has_carrier():
+		return cell.carrier_plant
 	return null
 
 
 func get_occupied_cells() -> Array:
 	var occupied: Array = []
 	for cell in cells:
-		if cell.is_occupied:
+		if cell.is_occupied or cell.has_carrier():
 			occupied.append(cell)
 	return occupied
 
@@ -242,3 +264,7 @@ func clear_all() -> void:
 			if is_instance_valid(cell.current_plant):
 				cell.current_plant.queue_free()
 			cell.remove_plant()
+		if cell.carrier_plant != null:
+			if is_instance_valid(cell.carrier_plant):
+				cell.carrier_plant.queue_free()
+			cell.remove_carrier()

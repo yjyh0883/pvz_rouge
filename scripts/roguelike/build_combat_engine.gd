@@ -29,7 +29,7 @@ static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "b
 	if float(zb.get("stun_immune_timer")) > 0.0:
 		return false
 	var boss := bool(zb.get("is_boss"))
-	var eff_dur := duration * (0.45 if boss else 1.0)
+	var eff_dur := duration * (0.45 if boss else 1.0) * BrainTraitService.get_zombie_cc_dur_mult()
 	zb.set("is_stunned", true)
 	zb.set("stun_timer", maxf(float(zb.get("stun_timer")), eff_dur))
 	zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))

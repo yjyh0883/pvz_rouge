@@ -6,6 +6,7 @@ class_name PvzWaveMeter
 
 const METER_TEX_PATH := "res://assets/ui/flag_meter.png"
 const PARTS_TEX_PATH := "res://assets/ui/flag_meter_parts.png"
+const LABEL_TEX_PATH := "res://assets/ui/flag_meter_label.png"
 const BAR_RIGHT_X := 144.0
 const BAR_LEFT_X := 10.0
 
@@ -13,6 +14,7 @@ var _spawner: ZombieSpawner = null
 var _wave_label: Label = null
 var _bar_holder: Control = null
 var _progress_bar: TextureProgressBar = null
+var _meter_title_rect: TextureRect = null
 var _zombie_head: TextureRect = null
 var _flags: Array[Dictionary] = []
 var _last_flag_version: int = -1
@@ -22,9 +24,9 @@ var _forced_clear: bool = false
 
 func _init() -> void:
 	name = "PvzWaveMeter"
-	position = Vector2(908.0, 678.0)
-	size = Vector2(360.0, 38.0)
-	custom_minimum_size = Vector2(360.0, 38.0)
+	position = Vector2(908.0, 662.0)
+	size = Vector2(360.0, 52.0)
+	custom_minimum_size = Vector2(360.0, 52.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -49,7 +51,7 @@ func _build_ui() -> void:
 	add_child(_wave_label)
 
 	_bar_holder = Control.new()
-	_bar_holder.position = Vector2(170.0, 5.0)
+	_bar_holder.position = Vector2(170.0, 8.0)
 	_bar_holder.size = Vector2(158.0, 27.0)
 	_bar_holder.scale = Vector2(1.16, 1.16)
 	_bar_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,6 +71,15 @@ func _build_ui() -> void:
 		_progress_bar.texture_under = _make_atlas(meter_tex, Rect2(0, 0, 158, 27))
 		_progress_bar.texture_progress = _make_atlas(meter_tex, Rect2(0, 27, 158, 27))
 	_bar_holder.add_child(_progress_bar)
+
+	var label_tex := VisualAssets.get_texture(LABEL_TEX_PATH)
+	_meter_title_rect = TextureRect.new()
+	_meter_title_rect.name = "LevelProgressLabel"
+	_meter_title_rect.texture = label_tex
+	_meter_title_rect.position = Vector2(37.0, 23.0)
+	_meter_title_rect.size = Vector2(84.0, 13.0)
+	_meter_title_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar_holder.add_child(_meter_title_rect)
 
 	var parts_tex := VisualAssets.get_texture(PARTS_TEX_PATH)
 	_zombie_head = TextureRect.new()
@@ -153,14 +164,14 @@ func _rebuild_flags(ratios: Array[float]) -> void:
 		var fx := lerpf(BAR_RIGHT_X, BAR_LEFT_X, cr)
 		var pole := TextureRect.new()
 		pole.size = Vector2(25.0, 25.0)
-		pole.position = Vector2(fx - 12.0, -7.0)
+		pole.position = Vector2(fx - 12.0, -9.0)
 		pole.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if parts_tex: pole.texture = _make_atlas(parts_tex, Rect2(25, 0, 25, 25))
 		_bar_holder.add_child(pole)
 
 		var flag := TextureRect.new()
 		flag.size = Vector2(25.0, 25.0)
-		var base_y := -1.0
+		var base_y := -6.0
 		flag.position = Vector2(fx - 12.0, base_y)
 		flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if parts_tex: flag.texture = _make_atlas(parts_tex, Rect2(50, 0, 25, 25))
@@ -183,4 +194,4 @@ func _apply_visual_progress(prog: float) -> void:
 			f["raised"] = reached
 			var flag: TextureRect = f["flag"] as TextureRect
 			if flag and is_instance_valid(flag):
-				flag.position.y = float(f["base_y"]) - (5.0 if reached else 0.0)
+				flag.position.y = float(f["base_y"]) - (6.0 if reached else 0.0)

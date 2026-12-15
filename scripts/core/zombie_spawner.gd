@@ -79,18 +79,20 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	var diff := theme.difficulty_scale if theme else 1.0
 	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
 	var is_elite := str(wave_mod.get("id", "")) == "elite"
-	var act_hp := 1.0; var act_spd := 1.0; var local_w := wave
-	dmg_mult = 1.0; boss_hp_mult = 3.4
+	var is_boss_mod := str(wave_mod.get("id", "")) == "boss"
+	var act_hp := 1.0; var act_spd := 1.0; var g := maxi(1, wave)
+	dmg_mult = 1.0; boss_hp_mult = 5.0
 	if not RunData.current_map.is_empty():
 		var act_cfg := TowerActConfig.get_act(RunData.current_act)
 		act_hp = float(act_cfg.get("hp_mult", 1.0))
 		act_spd = float(act_cfg.get("speed_mult", 1.0))
 		dmg_mult = float(act_cfg.get("dmg_mult", 1.0))
-		boss_hp_mult = float(act_cfg.get("boss_hp_mult", 3.4))
-		local_w = maxi(1, ((wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
-	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.95 + float(local_w - 1) * 0.03) * float(d_cfg["speed_mult"])
-	hp_mult = diff * act_hp * (0.92 + float(local_w - 1) * 0.14) * float(d_cfg["hp_mult"]) * (1.15 if is_elite else 1.0) * hp_boost
-	spawn_interval = maxf(1.30, (4.10 - float(local_w - 1) * 0.28 - float(maxi(0, RunData.current_act - 1)) * 0.24) * float(d_cfg["interval_mult"]))
+		boss_hp_mult = float(act_cfg.get("boss_hp_mult", 5.0))
+	var gf := float(g - 1)
+	var node_hp_m := 1.20 if is_elite else (1.18 if is_boss_mod else 1.0)
+	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.96 + gf * 0.014) * float(d_cfg["speed_mult"])
+	hp_mult = diff * act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0085) * node_hp_m * float(d_cfg["hp_mult"]) * hp_boost
+	spawn_interval = maxf(0.85, (3.60 - gf * 0.115) * float(d_cfg["interval_mult"]))
 
 	var light: Array[Dictionary] = []
 	var heavy: Array[Dictionary] = []
@@ -105,7 +107,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 			yeti_list.append(d)
 		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty():
 			flag_lead = d
-		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox"]:
+		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox", "zomboni", "dancing"]:
 			heavy.append(d)
 		else:
 			light.append(d)
@@ -113,7 +115,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	heavy.shuffle()
 	var is_boss_wave := str(wave_mod.get("id", "")) == "boss" or not boss_list.is_empty()
 	if is_boss_wave:
-		spawn_interval = maxf(spawn_interval, 3.1 * float(d_cfg["interval_mult"]))
+		spawn_interval = maxf(spawn_interval, (2.2 - float(maxi(0, RunData.current_act - 1)) * 0.35) * float(d_cfg["interval_mult"]))
 
 	# 组装原版三段式波次节奏：pop_back() 出队（倒序压入）
 	var opener_target := 4 if (wave <= 3 or is_boss_wave) else 3
@@ -126,7 +128,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 			light.remove_at(idx)
 	while openers.size() < opener_target and light.size() > 0:
 		openers.append(light.pop_back())
-	var opener_delay := maxf(4.2, (6.8 - float(wave - 1) * 0.45) * float(d_cfg["interval_mult"]))
+	var opener_delay := maxf(2.6, (5.8 - gf * 0.22) * float(d_cfg["interval_mult"]))
 	if is_boss_wave:
 		opener_delay = maxf(opener_delay, 4.6 * float(d_cfg["interval_mult"]))
 	for op in openers:
@@ -145,7 +147,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	if flag_lead.is_empty():
 		flag_lead = {"id": "flag", "golden": false}
 	flag_lead["delay"] = 6.0 if is_boss_wave else 3.0
-	flag_lead["banner"] = "🚩 最后一波僵尸总攻！"
+	flag_lead["banner"] = "final"
 
 	var main_pool: Array[Dictionary] = []
 	main_pool.append_array(light)
@@ -160,7 +162,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		if wave >= 3 and i >= mid_idx and i < mid_idx + 3:
 			main_pool[i]["delay"] = maxf(0.78, spawn_interval * 0.52)
 			if i == mid_idx:
-				main_pool[i]["banner"] = "🚩 一大波僵尸正在接近！"
+				main_pool[i]["banner"] = "huge"
 				main_pool[i]["delay"] = 4.5 if is_boss_wave else 2.2
 		else:
 			main_pool[i]["delay"] = spawn_interval
@@ -207,8 +209,12 @@ func _process(delta: float) -> void:
 				var entry: Dictionary = spawn_queue.pop_back()
 				if entry.has("banner"):
 					var gm := get_parent()
-					if gm and gm.get("hud") != null and gm.get("hud").has_method("show_toast"):
-						gm.get("hud").show_toast(str(entry["banner"]), Color(1.0, 0.36, 0.32))
+					var hud_n := gm.get("hud") as Node if gm else null
+					if hud_n != null and hud_n.has_method("show_wave_banner"):
+						var b_val := str(entry["banner"])
+						hud_n.call("show_wave_banner", "final" if (b_val == "final" or ("最后" in b_val)) else "huge")
+					elif hud_n != null and hud_n.has_method("show_toast"):
+						hud_n.call("show_toast", str(entry["banner"]), Color(1.0, 0.36, 0.32))
 				_spawn_from_entry(entry)
 				spawn_timer = float(entry.get("delay", spawn_interval))
 			if spawn_queue.is_empty():

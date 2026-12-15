@@ -27,7 +27,7 @@ var _seed_chooser: SeedChooserOverlay = null
 @onready var nodes_layer: Control = $MapFrame/MapContainer/NodesLayer
 @onready var legend_bar: HBoxContainer = $MapFrame/LegendBar
 @onready var inspector_panel: MapNodeInspector = $InspectorPanel
-var _spire_bar: Panel = null
+var _spire_bar: Panel = null; var _brain_bar: Panel = null
 
 
 func _ready() -> void:
@@ -68,10 +68,11 @@ func _reload_map_and_ui() -> void:
 	title_label.add_theme_color_override("font_color", act_col)
 	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.06, 0.88), act_col.darkened(0.18)))
 	if _spire_bar and is_instance_valid(_spire_bar): _spire_bar.queue_free()
-	map_container.offset_top = 50.0
+	if _brain_bar and is_instance_valid(_brain_bar): _brain_bar.queue_free()
+	map_container.offset_top = 88.0
 	_spire_bar = TowerProgressBar.build_spire_progress(map_frame, {"compact": true, "position": Vector2(10, 8), "size": Vector2(816, 38), "current_act": RunData.current_act, "current_layer": RunData.get_current_layer(), "cleared_acts": RunData.cleared_acts, "global_floor": RunData.get_global_floor(), "total_floors": RunData.get_total_floors()})
-	var hero := DataRegistry.get_hero(RunData.selected_hero_id)
-	var h_name := hero.hero_name if hero else "经典园丁"
+	_brain_bar = MapBrainBanner.build_brain_banner(map_frame, {"position": Vector2(10, 50), "size": Vector2(816, 34), "brain_id": RunData.selected_brain_id, "hero_id": RunData.selected_hero_id, "brain_state": RunData.brain_state, "data_registry": DataRegistry})
+	var h_name := BrainTraitCatalog.resolve_display_name(RunData.selected_brain_id, RunData.selected_hero_id, DataRegistry)
 	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
 	var carry_txt := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
 	layer_label.text = "【%s·%s】· ♥%d/%d · 车%d/5%s · 卡槽%d/12 · 💰%dG · 脑Lv.%d" % [

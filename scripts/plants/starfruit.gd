@@ -1,0 +1,91 @@
+extends PlantBase
+class_name Starfruit
+
+## 杨桃：五向发射高速星弹；3阶穿透与提速，4阶爆裂溅射并概率双齐射
+
+const STAR_DIRS: Array[Vector2] = [
+	Vector2(0.0, -1.0),
+	Vector2(0.0, 1.0),
+	Vector2(-1.0, 0.0),
+	Vector2(0.88, -0.47),
+	Vector2(0.88, 0.47),
+]
+
+var projectile_scene: PackedScene = null
+
+
+func _ready() -> void:
+	super._ready()
+	if plant_data != null and plant_data.projectile_scene != "":
+		projectile_scene = load(plant_data.projectile_scene)
+		attack_timer = get_effective_stat("attack_cooldown")
+
+
+func _get_tactical() -> TacticalController:
+	return get_tree().get_first_node_in_group("tactical_controller") as TacticalController
+
+
+func _attack_process(delta: float) -> void:
+	var tac := _get_tactical()
+	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager())
+	if not _has_any_target(tac):
+		attack_timer = minf(attack_timer, 0.20)
+		return
+	attack_timer -= eff_delta
+	if attack_timer <= 0.0:
+		var volleys := 1 + BuildCombatEngine.roll_extra_shots()
+		if star_level >= 4 and randf() < 0.30:
+			volleys += 1
+		_fire_star_volley(tac)
+		for i in range(1, volleys):
+			var tw := create_tween()
+			tw.tween_interval(0.14 * float(i))
+			tw.tween_callback(_fire_star_volley.bind(tac))
+		attack_timer = get_effective_stat("attack_cooldown")
+
+
+func _has_any_target(tac: TacticalController) -> bool:
+	if tac != null and tac.has_focus_enemies() and FocusFireHelper.can_plant_support_focus(self, tac.get_focus_position(), tac.get_focus_row()):
+		return true
+	for z in get_tree().get_nodes_in_group("zombies"):
+		if is_instance_valid(z) and z.is_active and z.position.distance_to(position) <= 1100.0:
+			return true
+	return false
+
+
+func _fire_star_volley(tac: TacticalController = null) -> void:
+	if not is_active or projectile_scene == null or not is_inside_tree():
+		return
+	var parent_node := get_parent()
+	if parent_node == null:
+		return
+	Sfx.play("shoot_pea", 0.12, -5.0)
+	var dmg := get_effective_stat("attack_damage")
+	var use_focus := tac != null and tac.has_focus_enemies() and FocusFireHelper.can_plant_support_focus(self, tac.get_focus_position(), tac.get_focus_row())
+	var focus_dir_idx: int = -1
+	var fpos := tac.get_focus_position() if use_focus else Vector2.ZERO
+	if use_focus:
+		var fdir := (fpos - position).normalized() if (fpos - position).length_squared() > 1.0 else Vector2.RIGHT
+		var best_dot := -2.0
+		for j in range(STAR_DIRS.size()):
+			var d := STAR_DIRS[j].normalized().dot(fdir)
+			if d > best_dot:
+				best_dot = d
+				focus_dir_idx = j
+	for i in range(STAR_DIRS.size()):
+		var star := projectile_scene.instantiate() as ProjectileBase
+		star.position = position + STAR_DIRS[i] * 18.0
+		star.damage = dmg
+		star.row = grid_pos.y
+		star.custom_dir = STAR_DIRS[i].normalized()
+		star.max_travel = 1100.0
+		if star_level >= 3:
+			star.pierce_remaining = 1
+			star.speed = 430.0
+		if star_level >= 4:
+			star.splash_radius = 65.0
+			star.splash_damage_ratio = 0.45
+		if use_focus and i == focus_dir_idx:
+			star.damage = dmg * BrainTraitService.get_focus_dmg_mult()
+			star.set_focus_curve(tac.get_focus_target_node(), fpos, 0, STAR_DIRS[i])
+		parent_node.add_child(star)

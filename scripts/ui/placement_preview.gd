@@ -21,9 +21,12 @@ var _pulse_time: float = 0.0
 var _glove_pressed_to_pick: bool = false
 var _glove_drag_origin_px: Vector2 = Vector2.ZERO
 var _active_plant: PlantData = null
+var _active_star: int = 1
+var _hover_under_lift: bool = false
 var _is_shovel: bool = false
 var _is_glove: bool = false
 var _is_focus: bool = false
+var _focus_cancel_guard_ms: int = 0
 var _lp: Dictionary = {"active": false, "triggered": false, "timer": 0.0, "terrain": 0, "world": Vector2.ZERO, "press_px": Vector2.ZERO}
 
 
@@ -76,7 +79,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if game_manager.is_shovel_mode or slot_idx >= 0 or has_tac_mode:
 			game_manager.cancel_active_tool()
 			get_viewport().set_input_as_handled()
-		elif in_lawn and game_manager.grid_manager:
+		elif tac != null and tac.focus_active:
+			tac.cancel_active_focus(true)
+			_focus_cancel_guard_ms = Time.get_ticks_msec()
+			get_viewport().set_input_as_handled()
+		elif in_lawn and game_manager.grid_manager and (Time.get_ticks_msec() - _focus_cancel_guard_ms) >= 280:
 			game_manager.shovel_plant_at(game_manager.grid_manager.world_to_grid(mouse_pos))
 			get_viewport().set_input_as_handled()
 	elif mb.button_index == MOUSE_BUTTON_LEFT and in_lawn and game_manager.grid_manager:
@@ -147,7 +154,7 @@ func _update_preview_state() -> void:
 	var tac := game_manager.tactical_controller
 	_is_glove = tac != null and tac.glove_mode
 	_is_focus = tac != null and tac.focus_mode
-	_active_plant = null
+	_active_plant = null; _active_star = 1; _hover_under_lift = false
 	_refund_label.visible = false
 	if not _is_glove:
 		if _carried_sprite: _carried_sprite.visible = false
@@ -177,6 +184,7 @@ func _update_preview_state() -> void:
 	var exp := int(eff.get("exp", 0))
 	var is_im := bool(eff.get("is_imitater", false))
 	_active_plant = DataRegistry.get_plant(pid)
+	_active_star = star
 	if _active_plant == null:
 		_hide_all()
 		return
@@ -189,11 +197,20 @@ func _update_preview_state() -> void:
 		_hover_grid = game_manager.grid_manager.world_to_grid(_mouse_pos)
 		_hover_world = game_manager.grid_manager.grid_to_world(_hover_grid.y, _hover_grid.x)
 		var terrain := game_manager.grid_manager.get_terrain_at(_hover_grid.y, _hover_grid.x)
-		var can_place := game_manager.grid_manager.can_place_at(_hover_grid.y, _hover_grid.x, _active_plant)
+		var eco_ok := true
+		if game_manager.environment_controller != null:
+			eco_ok = bool(game_manager.environment_controller.can_place_plant_eco(_hover_grid.y, _hover_grid.x, _active_plant).get("ok", true))
+		var can_place := eco_ok and game_manager.grid_manager.can_place_at(_hover_grid.y, _hover_grid.x, _active_plant) and bool(BrainTraitService.can_place_more_plants(game_manager, _active_plant)["ok"])
+		_hover_under_lift = CarrierHelper.is_under_lift_hover(game_manager.grid_manager, _hover_grid, _active_plant)
 		var base_cost := int(round(StatPipeline.get_plant_stat(_active_plant, "sun_cost", star, terrain, exp)))
-		var cost := maxi(25, base_cost - int(eff.get("cost_discount", 0)))
+		var disc_b := BrainTraitService.get_placement_sun_discount(game_manager)
+		var cost := maxi(0 if disc_b > 0 else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 		_hover_valid = can_place and game_manager.can_afford_plant(cost)
-		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else Vector2.ZERO)
+		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else (Vector2(0, 10) if _hover_under_lift else Vector2.ZERO))
+		if _hover_under_lift and _hover_valid:
+			_refund_label.text = "↑套底托举"
+			_refund_label.position = _hover_world + Vector2(-32, -56)
+			_refund_label.visible = true
 		var valid_col := Color(0.84, 0.86, 1.0, 0.80) if is_im else Color(0.85, 1.0, 0.85, 0.78)
 		_ghost_sprite.modulate = valid_col if _hover_valid else Color(1.0, 0.42, 0.42, 0.65)
 	else:
@@ -209,7 +226,8 @@ func _update_glove_preview(tac: TacticalController) -> void:
 		_hover_world = game_manager.grid_manager.grid_to_world(_hover_grid.y, _hover_grid.x)
 		if tac.picked_plant != null and is_instance_valid(tac.picked_plant) and tac.picked_plant.plant_data:
 			var cell := game_manager.grid_manager.get_cell(_hover_grid.y, _hover_grid.x)
-			_hover_valid = (_hover_grid == tac.picked_origin) or (cell != null and cell.can_place_plant(tac.picked_plant.plant_data))
+			var g_eco := true if game_manager.environment_controller == null else bool(game_manager.environment_controller.can_place_plant_eco(_hover_grid.y, _hover_grid.x, tac.picked_plant.plant_data).get("ok", true))
+			_hover_valid = (_hover_grid == tac.picked_origin) or (g_eco and cell != null and cell.can_place_plant(tac.picked_plant.plant_data))
 		else:
 			var tp := game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x) as PlantBase
 			_hover_valid = tp != null and is_instance_valid(tp) and tp.plant_data != null and tp.plant_data.plant_type != "bomber"
@@ -229,7 +247,7 @@ func _update_shovel_preview() -> void:
 		_hover_valid = target_plant != null and is_instance_valid(target_plant)
 		_ghost_sprite.modulate = Color(1.0, 0.55, 0.45, 0.92) if _hover_valid else Color(1, 1, 1, 0.68)
 		if _hover_valid and target_plant is PlantBase and target_plant.plant_data:
-			var refund := maxi(10, int(round(StatPipeline.get_plant_stat(target_plant.plant_data, "sun_cost", target_plant.star_level, target_plant.cell_terrain, target_plant.exp_level) * 0.5)))
+			var refund := maxi(10, int(round(StatPipeline.get_plant_stat(target_plant.plant_data, "sun_cost", target_plant.star_level, target_plant.cell_terrain, target_plant.exp_level) * BrainTraitService.get_shovel_refund_ratio(RunData))))
 			_refund_label.text = "+%d☀" % refund
 			_refund_label.position = _hover_world + Vector2(-24, -56)
 			_refund_label.visible = true
@@ -269,6 +287,7 @@ func _draw() -> void:
 		"is_focus": _is_focus, "is_glove": _is_glove, "is_shovel": _is_shovel,
 		"hover_in_grid": _hover_in_grid, "hover_world": _hover_world,
 		"hover_grid": _hover_grid, "hover_valid": _hover_valid,
-		"mouse_pos": _mouse_pos, "active_plant": _active_plant,
+		"mouse_pos": _mouse_pos, "active_plant": _active_plant, "active_star": _active_star, "hover_under_lift": _hover_under_lift,
 		"has_picked_plant": has_picked, "picked_origin_world": orig_w,
+		"tree": get_tree(), "pulse_time": _pulse_time * 4.5,
 	})

@@ -145,28 +145,37 @@ text = "继续冒险"
 [node name="StartButton" type="Button" parent="MenuPanel"]
 layout_mode = 0
 offset_left = 75.0
-offset_top = 128.0
+offset_top = 116.0
 offset_right = 335.0
-offset_bottom = 186.0
-theme_override_font_sizes/font_size = 26
+offset_bottom = 168.0
+theme_override_font_sizes/font_size = 25
 text = "开始冒险"
+
+[node name="AlmanacButton" type="Button" parent="MenuPanel"]
+layout_mode = 0
+offset_left = 75.0
+offset_top = 178.0
+offset_right = 335.0
+offset_bottom = 224.0
+theme_override_font_sizes/font_size = 20
+text = "植物图鉴"
 
 [node name="KeybindButton" type="Button" parent="MenuPanel"]
 layout_mode = 0
 offset_left = 75.0
-offset_top = 198.0
+offset_top = 234.0
 offset_right = 335.0
-offset_bottom = 250.0
-theme_override_font_sizes/font_size = 21
+offset_bottom = 280.0
+theme_override_font_sizes/font_size = 20
 text = "按键设置"
 
 [node name="QuitButton" type="Button" parent="MenuPanel"]
 layout_mode = 0
 offset_left = 75.0
-offset_top = 262.0
+offset_top = 290.0
 offset_right = 335.0
-offset_bottom = 314.0
-theme_override_font_sizes/font_size = 21
+offset_bottom = 336.0
+theme_override_font_sizes/font_size = 20
 text = "退出游戏"
 
 [node name="VersionLabel" type="Label" parent="."]

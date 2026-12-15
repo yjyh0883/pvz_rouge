@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_tall_nut"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "tall_nut"
+plant_name = "高坚果"
+description = "超高血量的重装防线，并能直接拦截撑杆跳僵尸的跃过动作。"
+max_health = 900.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 125
+cooldown_time = 18.0
+plant_type = "defender"
+projectile_scene = ""
+color = Color(0.58, 0.38, 0.18, 1)
+tags = Array[String](["defender"])
+theme_tags = Array[String](["common"])
+shop_price = 36
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

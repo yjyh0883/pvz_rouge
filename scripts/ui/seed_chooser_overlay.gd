@@ -69,10 +69,14 @@ func _build_ui() -> void:
 	board_title.position = Vector2(20, 12); board_title.size = Vector2(746, 28)
 	board_title.add_theme_constant_override("outline_size", 3); board_bg.add_child(board_title)
 
+	var board_scroll := ScrollContainer.new()
+	board_scroll.position = Vector2(26, 48); board_scroll.size = Vector2(734, 448)
+	board_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	board_bg.add_child(board_scroll)
+
 	_board_grid = GridContainer.new(); _board_grid.columns = 6
-	_board_grid.position = Vector2(26, 48); _board_grid.size = Vector2(734, 456)
 	_board_grid.add_theme_constant_override("h_separation", 12); _board_grid.add_theme_constant_override("v_separation", 10)
-	board_bg.add_child(_board_grid)
+	board_scroll.add_child(_board_grid)
 
 	_status_lbl = SeedChooserRenderer.make_lbl("", 13, Color(1.0, 0.86, 0.35), HORIZONTAL_ALIGNMENT_CENTER)
 	_status_lbl.position = Vector2(26, 502); _status_lbl.size = Vector2(734, 22); board_bg.add_child(_status_lbl)

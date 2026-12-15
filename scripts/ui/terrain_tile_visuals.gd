@@ -5,7 +5,35 @@ class_name TerrainTileVisuals
 
 const W := 96
 const H := 110
+const TILE_TEXTURE_PATHS := {
+	TerrainRule.TerrainType.POWER_TILE: "res://assets/tiles/tile_power.png",
+	TerrainRule.TerrainType.SUN_TILE: "res://assets/tiles/tile_sun.png",
+	TerrainRule.TerrainType.LAVA_TILE: "res://assets/tiles/tile_lava.png",
+	TerrainRule.TerrainType.ICE: "res://assets/tiles/tile_ice.png",
+	TerrainRule.TerrainType.WATER: "res://assets/tiles/tile_water.png",
+	TerrainRule.TerrainType.GRAVE: "res://assets/tiles/tile_grave_base.png",
+}
+const GRAVE_VARIANT_COUNT := 6
 static var _cache: Dictionary = {}
+static var _grave_cache: Array[Texture2D] = []
+
+
+static func get_grave_texture(grid_pos: Vector2i) -> Texture2D:
+	if _grave_cache.is_empty():
+		for i in range(GRAVE_VARIANT_COUNT):
+			var gp := "res://assets/tiles/grave_var_%d.png" % i
+			if ResourceLoader.exists(gp):
+				var tx := load(gp) as Texture2D
+				if tx != null:
+					_grave_cache.append(tx)
+		if _grave_cache.is_empty() and ResourceLoader.exists("res://assets/ui/grave.png"):
+			var fb := load("res://assets/ui/grave.png") as Texture2D
+			if fb != null:
+				_grave_cache.append(fb)
+	if _grave_cache.is_empty():
+		return null
+	var idx := absi(grid_pos.x * 7 + grid_pos.y * 13) % _grave_cache.size()
+	return _grave_cache[idx]
 
 
 static func get_tile_texture(terrain_type: int) -> Texture2D:
@@ -13,6 +41,13 @@ static func get_tile_texture(terrain_type: int) -> Texture2D:
 		return null
 	if _cache.has(terrain_type):
 		return _cache[terrain_type] as Texture2D
+	if TILE_TEXTURE_PATHS.has(terrain_type):
+		var path := str(TILE_TEXTURE_PATHS[terrain_type])
+		if ResourceLoader.exists(path):
+			var ext_tex := load(path) as Texture2D
+			if ext_tex != null:
+				_cache[terrain_type] = ext_tex
+				return ext_tex
 	var tex := _build_texture(terrain_type)
 	_cache[terrain_type] = tex
 	return tex

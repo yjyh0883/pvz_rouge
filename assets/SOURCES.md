@@ -82,3 +82,46 @@
 - `assets/zombies/newspaper/eat/frame_00..07.png` (8 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombieAttack/
 - `assets/zombies/newspaper_angry/walk/frame_00..13.png` (14 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombieNoPaper/
 - `assets/zombies/newspaper_angry/eat/frame_00..06.png` (7 frames) <- https://raw.githubusercontent.com/limuy2022/PlantsVsZombies/main/resources/graphics/Zombies/NewspaperZombie/NewspaperZombieNoPaperAttack/
+
+## 4. 社区扩充植物与冰车僵尸素材 (wszqkzqk/pypvz)
+- `assets/cards/card_potato_mine.png` <- https://github.com/wszqkzqk/pypvz/blob/master/resources/graphics/Cards/card_potatomine.png
+- `assets/cards/card_fume_shroom.png` <- https://github.com/wszqkzqk/pypvz/blob/master/resources/graphics/Cards/card_fumeshroom.png
+- `assets/cards/card_tall_nut.png` <- https://github.com/wszqkzqk/pypvz/blob/master/resources/graphics/Cards/card_tallnut.png
+- `assets/cards/card_starfruit.png` <- https://github.com/wszqkzqk/pypvz/blob/master/resources/graphics/Cards/card_starfruit.png
+- `assets/cards/card_chomper.png` <- https://github.com/wszqkzqk/pypvz/blob/master/resources/graphics/Cards/card_chomper.png
+- `assets/cards/card_torchwood.png` <- https://github.com/wszqkzqk/pypvz/blob/master/resources/graphics/Cards/card_torchwood.png
+- `assets/plants/potato_mine/{frame_XX.png, init/}` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Plants/PotatoMine
+- `assets/plants/fume_shroom/{frame_XX.png, attack/}` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Plants/FumeShroom
+- `assets/plants/tall_nut/{idle, cracked1, cracked2}/` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Plants/TallNut
+- `assets/plants/starfruit/frame_XX.png` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Plants/StarFruit
+- `assets/plants/chomper/{frame_XX.png, attack/, digest/}` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Plants/Chomper
+- `assets/plants/torchwood/frame_XX.png` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Plants/TorchWood
+- `assets/effects/{fume/, star.png, fireball.png, fireball_anim/, potato_mine_explode/}` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Bullets
+- `assets/zombies/zomboni/{walk, eat, damaged1, damaged2, die, boom_die}/` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Zombies/Zomboni
+
+## 5. 社区扩充僵尸动画素材 (i-Eureka/NewPvzJs-v1.6)
+- `assets/zombies/dancing/{walk, eat, summon, lost_head_walk, lost_head_eat, die, head_drop, boom_die}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/DancingZombie
+- `assets/zombies/backup_dancer/{walk, eat, lost_head_walk, lost_head_eat, die, head_drop, boom_die}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/BackupDancer
+- `assets/zombies/imp/{walk, eat, lost_head_walk, lost_head_eat, die, head_drop}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/Imp
+
+## 6. 饰品与圣物开源图标 (game-icons/icons, CC-BY 3.0)
+- `assets/items/star_compass.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/shuriken.svg (Lorc, CC-BY 3.0)
+- `assets/items/blaze_brazier.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/lantern-flame.svg (Lorc, CC-BY 3.0)
+- `assets/items/bastion_plate.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/delapouite/spiked-wall.svg (Delapouite, CC-BY 3.0)
+- `assets/items/spore_censer.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/mushroom-cloud.svg (Lorc, CC-BY 3.0)
+- `assets/items/blast_detonator.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/mine-explosion.svg (Lorc, CC-BY 3.0)
+- `assets/items/cryo_crystal.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/snowflake-1.svg (Lorc, CC-BY 3.0)
+- `assets/items/relic_star_emblem.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/crystal-shine.svg (Lorc, CC-BY 3.0)
+- `assets/items/relic_sun_vault.svg` <- https://raw.githubusercontent.com/game-icons/icons/master/lorc/sunbeams.svg (Lorc, CC-BY 3.0)
+
+
+## 7. 原版小推车、手套、波次旗帜与金币替换素材
+- `assets/ui/lawn_mower.png` <- https://raw.githubusercontent.com/i-Eureka/NewPvzJs-v1.6/master/images/interface/LawnCleaner.png
+- `assets/ui/lawn_mower_run/frame_00..16.png` <- https://raw.githubusercontent.com/i-Eureka/NewPvzJs-v1.6/master/images/interface/LawnCleaner1.png
+- `assets/ui/zen_glove.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Zen_GardenGlove.png
+- `assets/ui/huge_wave_banner.png` <- https://raw.githubusercontent.com/i-Eureka/NewPvzJs-v1.6/master/images/interface/LargeWave.gif
+- `assets/ui/final_wave_banner.png` <- https://raw.githubusercontent.com/i-Eureka/NewPvzJs-v1.6/master/images/interface/FinalWave.gif
+- `assets/ui/flag_wave_icon.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/reanim/Zombie_boss_flagpole.png + Zombie_boss_flag.png + brain.png
+- `assets/ui/flag_meter_label.png` <- https://raw.githubusercontent.com/i-Eureka/NewPvzJs-v1.6/master/images/interface/FlagMeterLevelProgress.png
+- `assets/ui/cob_target.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/CobCannon_target.png
+- `assets/ui/coin_gold.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/reanim/coin_gold_dollar.png

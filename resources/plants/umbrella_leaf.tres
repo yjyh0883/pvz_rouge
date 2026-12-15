@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_umbrella_leaf"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "umbrella_leaf"
+plant_name = "叶子保护伞"
+description = "庇护 3×3 范围：100% 格挡冰雹、暴雨积水速率 -80%、酷暑遮阴 -8°C 防烧根，友方被啃减伤 10%。"
+max_health = 280.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 150.0
+sun_cost = 75
+cooldown_time = 10.0
+plant_type = "defender"
+projectile_scene = ""
+color = Color(0.32, 0.88, 0.34, 1)
+tags = Array[String](["defender", "support"])
+theme_tags = Array[String](["common", "frostbite_cave"])
+shop_price = 34
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0

@@ -6,7 +6,7 @@
 script = ExtResource("1_zombie_data")
 zombie_id = "jackinthebox"
 zombie_name = "玩偶匣僵尸"
-max_health = 260.0
+max_health = 380.0
 speed = 64.0
 attack_damage = 14.0
 attack_cooldown = 0.95

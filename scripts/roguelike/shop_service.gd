@@ -53,6 +53,11 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		items = DataRegistry.get_all_items()
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
+	var allowed_plants: Array[PlantData] = []
+	for pv in plants:
+		if pv is PlantData and not BrainTraitService.is_plant_banned(rd, pv as PlantData):
+			allowed_plants.append(pv as PlantData)
+	plants = allowed_plants
 	var cur_slots := int(rd.get("card_slots")) if rd else LoadoutService.BASE_CARD_SLOTS
 	var filtered_items: Array[ItemData] = []
 	for it_v in items:
@@ -189,8 +194,19 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 	var tags: Array = MapGenerator.get_upcoming_counter_tags(rd.call("get_current_map_node") as MapNode, 3)
 	if tags.is_empty():
 		return {}
-	var pref: Dictionary = {"fog": ["cherry_bomb", "jalapeno", "ice_shroom"], "ice": ["jalapeno", "snow_pea", "spikeweed"], "night": ["sun_shroom", "puff_shroom", "sunflower"]}
-	var label_map: Dictionary = {"fog": "★ 驱雾对策", "ice": "★ 融冰对策", "night": "★ 夜战对策"}
+	var pref: Dictionary = {
+		"fog": ["plantern", "blover", "torchwood", "fume_shroom"],
+		"rain": ["lily_pad", "cattail", "sea_shroom", "umbrella_leaf"],
+		"thunder": ["magnet_shroom", "plantern", "lily_pad"],
+		"hail": ["umbrella_leaf", "flower_pot", "wallnut"],
+		"heat": ["umbrella_leaf", "flower_pot", "sunflower"],
+		"ice": ["jalapeno", "flower_pot", "torchwood", "snow_pea"],
+		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern"],
+	}
+	var label_map: Dictionary = {
+		"fog": "★ 破雾对策", "rain": "★ 治涝水生", "thunder": "★ 引雷对策",
+		"hail": "★ 防雹护伞", "heat": "★ 隔热遮阴", "ice": "★ 融冰对策", "night": "★ 夜战对策",
+	}
 	var chosen_tag := str(tags[randi() % tags.size()])
 	var target_ids: Array = pref.get(chosen_tag, [])
 	var cands: Array[PlantData] = []

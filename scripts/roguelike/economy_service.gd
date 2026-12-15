@@ -27,7 +27,7 @@ static func get_plant_offer_price(pd: PlantData, offer_tier: int, wave: int, dis
 		return 25
 	var tier_mult := 1.75 if offer_tier >= 2 else 1.0
 	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
-	return maxi(10, round_to_5(float(pd.shop_price) * tier_mult * wave_mult * discount_mult))
+	return maxi(10, round_to_5(float(pd.shop_price) * tier_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult()))
 
 
 static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float = 1.0) -> int:
@@ -35,16 +35,13 @@ static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float =
 		return 25
 	var r_mult := 1.55 if it.rarity == "epic" else (1.25 if it.rarity == "rare" else 1.0)
 	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
-	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult))
+	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult()))
 
 
 static func get_reroll_cost(reroll_count: int) -> int:
 	var n := maxi(0, reroll_count)
-	if n == 0:
-		return 10
-	if n == 1:
-		return 15
-	return 20 + (n - 2) * 10
+	var base := 10 if n == 0 else (15 if n == 1 else (20 + (n - 2) * 10))
+	return maxi(5, int(round(float(base) * BrainTraitService.get_shop_reroll_mult())))
 
 
 static func get_plant_refund_gold(base_shop_price: int, tier: int, exp: int = 0) -> int:
@@ -98,7 +95,8 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 	haz_ratio = clampf(haz_ratio, 0.0, 0.30)
 	var hazard_gold := int(round(float(base_gold) * haz_ratio))
 
-	var sun_gold := mini(15, int(floor(float(maxi(0, rem_sun)) / 100.0)) * 3)
+	var sg := BrainTraitService.get_sun_gold_params()
+	var sun_gold := mini(int(sg["cap"]), int(floor(float(maxi(0, rem_sun)) / float(sg["step"]))) * int(sg["rate"]))
 	var interest_gold := mini(INTEREST_CAP, int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
 	var total_gold := base_gold + perf_gold + hazard_gold + sun_gold + interest_gold
 

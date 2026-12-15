@@ -63,7 +63,12 @@ func on_cleared() -> bool:
 	_timer = INTERMISSION_FINAL if sub_index == total_waves - 1 else INTERMISSION
 	_pending = true
 	set_process(true)
-	_toast("第 %d/%d 波僵尸来袭！" % [sub_index + 1, total_waves], Color(1.0, 0.72, 0.30))
+	if sub_index == total_waves - 1:
+		var hud: Node = _gm.get("hud") as Node if _gm else null
+		if hud != null and hud.has_method("show_wave_banner"):
+			hud.call("show_wave_banner", "huge")
+	else:
+		_toast("第 %d/%d 波僵尸来袭！" % [sub_index + 1, total_waves], Color(1.0, 0.72, 0.30))
 	return true
 
 

@@ -34,9 +34,23 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 
 	var warnings: Array[String] = []
 	var hid := str(node.env_hazard.get("id", "clear"))
-	if hid in ["fog", "light_fog", "fog_lightning"]:
-		if not (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("ice_shroom")):
-			warnings.append("⚠ 卡组缺驱雾植物（建议补樱桃/辣椒/寒冰菇）")
+	var fc := str(node.env_hazard.get("forecast_short", ""))
+	if hid in ["fog", "light_fog", "fog_lightning", "haze_fog", "dense_fog"] or "雾" in fc:
+		if not (owned_ids.has("plantern") or owned_ids.has("blover") or owned_ids.has("torchwood") or owned_ids.has("fume_shroom") or owned_ids.has("cattail")):
+			warnings.append("⚠ 雾霾削弱远距视野（推荐补路灯花破雾/三叶草吹雾/猫尾草）")
+	if hid in ["rain", "thunderstorm"] or "雨" in fc or "雷" in fc:
+		if not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom") or owned_ids.has("umbrella_leaf")):
+			warnings.append("⚠ 暴雨易生水坑沤根（建议补睡莲套底托举/水兵菇/猫尾草/保护伞）")
+	if (hid == "thunderstorm" or "雷" in fc) and not (owned_ids.has("magnet_shroom") or owned_ids.has("plantern")):
+		warnings.append("⚠ 雷暴含黑屏与高压落雷（推荐补磁力菇引雷感电、路灯花照明）")
+	if (hid == "hail" or "雹" in fc) and not owned_ids.has("umbrella_leaf"):
+		warnings.append("⚠ 冰雹高频砸击植物（建议补叶子保护伞 3×3 全额格挡）")
+	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
+		if not (owned_ids.has("torchwood") or owned_ids.has("jalapeno") or owned_ids.has("flower_pot") or owned_tags.has("frost")):
+			warnings.append("⚠ 极寒削弱无热源植物（建议补火炬3×3供暖或寒冰射手）")
+	elif "酷暑" in fc or hid == "heatwave":
+		if not (owned_ids.has("umbrella_leaf") or owned_ids.has("flower_pot")):
+			warnings.append("⚠ 酷暑易触发高温烧根（建议补叶子保护伞遮阴或花盆套底隔热）")
 
 	if node.time_of_day == "night":
 		if not has_any_producer and not owned_ids.has("puff_shroom"):
@@ -50,15 +64,15 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 
 	var has_heavy := (node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS)
 	for z in node.zombie_preview:
-		if str(z.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "football", "screendoor"]:
+		if str(z.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing"]:
 			has_heavy = true
 			break
 	if has_heavy:
-		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("spikeweed") or max_star >= 2)
+		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("potato_mine") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("starfruit") or owned_ids.has("fume_shroom") or owned_ids.has("chomper") or owned_ids.has("spikeweed") or max_star >= 2)
 		if not has_dps:
 			warnings.append("⚠ 含重甲/狂暴僵尸，当前缺高星输出或爆破清场")
 
-	if node.terrain_preset == "graves" and not (owned_ids.has("threepeater") or owned_ids.has("spikeweed") or owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno")):
+	if node.terrain_preset == "graves" and not (owned_ids.has("threepeater") or owned_ids.has("fume_shroom") or owned_ids.has("starfruit") or owned_ids.has("spikeweed") or owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno")):
 		warnings.append("⚠ 右侧墓碑占据格位，注意前排集中与穿透火力")
 
 	if warnings.is_empty():
@@ -86,15 +100,19 @@ static func format_zombie_hover_detail(z_entry: Dictionary, wave_num: int) -> St
 
 static func _get_weakness_hint(zid: String) -> String:
 	match zid:
-		"bucket": return "超厚铁桶 · 弱点：爆破/地刺/高星连发"
-		"frost_bucket": return "寒霜光环降攻速 · 弱点：辣椒/远距集火"
+		"bucket": return "超厚铁桶 · 弱点：磁力菇吸桶/爆破/地刺"
+		"frost_bucket": return "寒霜光环 · 弱点：磁力菇吸桶/辣椒/远距集火"
 		"newspaper": return "破报后狂暴 · 弱点：寒冰减速+爆发集火"
 		"night_sprinter": return "黑夜高速突进 · 弱点：坚果阻挡/地刺"
 		"frost_cone": return "附带减速寒气 · 弱点：远程点杀"
 		"polevault": return "撑杆跃过首株植物 · 弱点：坚果诱跳/地刺"
-		"screendoor": return "铁栅门抵挡正面减速 · 弱点：地刺穿盾/爆破"
-		"football": return "超高重甲冲锋抗减速 · 弱点：樱桃/辣椒/高星集火"
+		"screendoor": return "铁栅门抵挡正面减速 · 弱点：磁力菇吸门/地刺穿盾"
+		"football": return "超高重甲冲锋抗减速 · 弱点：磁力菇卸甲/樱桃/辣椒"
 		"jackinthebox": return "进场倒计时范围自爆 · 弱点：集火秒杀/寒冰菇打断"
+		"zomboni": return "免疫减速并碾压植物留冰道 · 弱点：地刺扎胎秒杀/土豆雷/大嘴花"
+		"dancing": return "进场滑步并召唤 4 名伴舞 · 弱点：杨桃多路清场/大喷菇穿透"
+		"backup_dancer": return "伴舞协攻 · 弱点：穿透或溅射顺带清理"
+		"imp": return "疾速突袭且抗寒 · 弱点：高坚果/大嘴花/寒冰控场"
 		"cone": return "路障护甲 · 弱点：双发/寒冰稳定压制"
 		"flag": return "疾行先锋 · 注意提前铺好前排输出"
 		_: return "基础僵尸 · 稳步清理即可"

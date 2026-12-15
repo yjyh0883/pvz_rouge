@@ -27,6 +27,12 @@ const TAG_NAMES := {
 	"defender": "防御",
 	"frost": "寒冰",
 	"bomber": "爆破",
+	"aquatic": "水生",
+	"carrier": "承载",
+	"support": "生态",
+	"homing": "追踪",
+	"mushroom": "菌菇",
+	"hardy": "耐候",
 }
 
 const STAR_MULT := PlantGrowthService.TIER_MULT
@@ -154,10 +160,15 @@ static func get_total_stats() -> Dictionary:
 	for k in lv_bonuses:
 		raw[k] = float(raw.get(k, 0.0)) + float(lv_bonuses[k])
 
+	var crit_raw := float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd)
+	var loop := Engine.get_main_loop() as SceneTree
+	var env := loop.get_first_node_in_group("environment_controller") if loop else null
+	if env != null and env.has_method("has_tailwind_crit") and bool(env.call("has_tailwind_crit")):
+		crit_raw += 0.12
 	return {
 		"damage_pct": clampf(float(raw.get("damage_pct", 0.0)), -0.50, 5.0),
 		"attack_speed_pct": clampf(float(raw.get("attack_speed_pct", 0.0)), -0.40, 2.0),
-		"crit_chance": clampf(float(raw.get("crit_chance", 0.0)), 0.0, 0.75),
+		"crit_chance": clampf(crit_raw, 0.0, BrainTraitService.get_crit_cap(rd)),
 		"plant_hp_pct": clampf(float(raw.get("plant_hp_pct", 0.0)), -0.40, 4.0),
 		"sun_efficiency": clampf(float(raw.get("sun_efficiency", 0.0)), -0.50, 2.0),
 		"harvesting": clampf(float(raw.get("harvesting", 0.0)), 0.0, 200.0),
@@ -174,13 +185,13 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 	match stat:
 		"attack_damage", "explosion_damage":
 			var base := float(pd.get(stat))
-			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * BuildCombatEngine.get_live_damage_mult(null)
+			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * BuildCombatEngine.get_live_damage_mult(null) * BrainTraitService.get_global_damage_mult(null)
 			return maxf(1.0, base * mult)
 		"attack_cooldown":
 			var base_cd := float(pd.attack_cooldown)
 			if base_cd <= 0.0:
 				return 0.0
-			var spd_factor: float = maxf(0.5, (1.0 + float(totals["attack_speed_pct"])) * TerrainRule.get_plant_speed_mult(terrain) * BuildCombatEngine.get_live_attack_speed_mult(null))
+			var spd_factor: float = maxf(0.5, (1.0 + float(totals["attack_speed_pct"])) * TerrainRule.get_plant_speed_mult(terrain) * BuildCombatEngine.get_live_attack_speed_mult(null) * BrainTraitService.get_global_speed_mult(null))
 			var cd_m: float = float(PlantGrowthService.TIER_ATK_CD_MULT.get(s, 1.0))
 			return clampf(base_cd * cd_m / spd_factor, 0.32, 10.0)
 		"max_health":
@@ -192,12 +203,12 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var disc := PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s)
 			return clampf(float(pd.sun_cost - disc) + flat_delta, 25.0, 999.0)
 		"sun_production":
-			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain)
+			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
 		"cooldown_time":
 			var ash_m := (1.0 - float(BuildArchetypeService.get_active_profile(null).get("ash_cdr_pct", 0.0))) if ("bomber" in pd.tags) else 1.0
 			var min_cd := 4.0 if ("bomber" in pd.tags) else 1.5
-			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m, min_cd, 60.0)
+			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd), min_cd, 60.0)
 		_:
 			return float(pd.get(stat))
 

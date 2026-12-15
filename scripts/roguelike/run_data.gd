@@ -6,11 +6,11 @@ extends Node
 const BASE_CARD_SLOTS := 6
 const MAX_CARD_SLOTS := 12
 const MAX_DECK_SIZE := 12
-const MAX_ROSTER_SIZE := 20
+const MAX_ROSTER_SIZE := 24
 const MAX_RUN_LIVES := 5
 const DEFAULT_PLANTS := ["peashooter", "sunflower", "wallnut", "snow_pea"]
 
-var selected_theme_id: String = "day_frontyard"; var selected_hero_id: String = "gardener"; var difficulty_id: String = "normal"
+var selected_theme_id: String = "day_frontyard"; var selected_hero_id: String = "gardener"; var selected_brain_id: String = ""; var brain_state: Dictionary = {}; var difficulty_id: String = "normal"
 var saved_shop_offers: Array[Dictionary] = []; var current_act: int = 1; var max_acts: int = TowerActConfig.TOTAL_ACTS
 var current_wave: int = 1; var max_waves: int = 10
 var run_lives: int = MAX_RUN_LIVES; var wave_start_lives: int = MAX_RUN_LIVES; var carryover_sun: int = 0
@@ -48,7 +48,7 @@ func reset_run() -> void: start_brotato_run("gardener", "day_frontyard", "normal
 
 
 func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "normal") -> void:
-	selected_hero_id = hero_id
+	selected_hero_id = hero_id; selected_brain_id = ""; brain_state = {}
 	selected_theme_id = theme_id
 	difficulty_id = diff_id
 	saved_shop_offers.clear(); locked_shop_offers.clear()
@@ -56,7 +56,7 @@ func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "nor
 	cleared_acts.clear(); boss_relics.clear(); acquired_buff_log.clear()
 	last_defeat_context = {}; act_boss_pending_advance = false
 	current_wave = 1; max_waves = MapGenerator.TOTAL_STEPS
-	run_lives = MAX_RUN_LIVES; wave_start_lives = MAX_RUN_LIVES; carryover_sun = 0
+	run_lives = clampi(int(DifficultyConfig.get_tier(diff_id).get("starting_lives", MAX_RUN_LIVES)), 1, MAX_RUN_LIVES); wave_start_lives = run_lives; carryover_sun = 0
 	damaged_mower_rows.clear(); wave_mowers_used = 0
 	brain_cells = 0; player_level = 1; pending_level_ups = 0; xp_mult = 1.0; starting_sun_bonus = 0
 	card_slots = BASE_CARD_SLOTS; battle_loadout.clear()
@@ -79,6 +79,8 @@ func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "nor
 	current_map = {}; current_node_index = 0; visited_nodes = []; path_history = []
 	run_upgrades = {}; inventory = []; run_depth = 0; apply_difficulty(0)
 	total_zombies_killed = 0; total_sun_collected = 0; total_plants_placed = 0; total_brain_cells = 0; last_run_victory = false
+
+func start_brain_run(brain_id: String, plant_ids: Array, theme_id: String, diff_id: String = "normal") -> void: BrainTraitService.init_run(self, brain_id, plant_ids, theme_id, diff_id)
 
 
 func get_xp_for_next_level() -> int:
@@ -283,7 +285,7 @@ func consume_carryover_sun() -> int:
 	var v := carryover_sun; carryover_sun = 0; return v
 func record_battle_outcome(rem_lives: int, rem_sun: int) -> void:
 	run_lives = clampi(rem_lives, 0, MAX_RUN_LIVES)
-	carryover_sun = mini(BuildArchetypeService.get_carryover_sun_cap(self), int(floor(float(maxi(0, rem_sun)) * 0.15)))
+	carryover_sun = mini(BrainTraitService.get_carryover_sun_cap(self), int(floor(float(maxi(0, rem_sun)) * 0.15)))
 func heal_run_lives(amount: int) -> int:
 	var before := run_lives; run_lives = clampi(run_lives + amount, 0, MAX_RUN_LIVES); return run_lives - before
 func mark_mower_damaged(row: int) -> void:

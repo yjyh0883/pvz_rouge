@@ -1,0 +1,106 @@
+extends Panel
+class_name WeatherHudPill
+
+## 战斗右上角紧凑气象与预告胶囊（显示当前主/副天气与5s变天预告，严守 <=145 行）
+
+var _env_ctrl: Node = null
+var _icon: TextureRect = null
+var _title_lbl: Label = null
+var _next_lbl: Label = null
+var _refresh_timer: float = 0.0
+var _last_sig: String = ""
+
+
+func _init() -> void:
+	name = "WeatherHudPill"
+	position = Vector2(1070.0, 76.0)
+	size = Vector2(202.0, 26.0)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.12, 0.09, 0.88), Color(0.56, 0.44, 0.24, 0.95)))
+	_icon = TextureRect.new()
+	_icon.position = Vector2(6.0, 4.0)
+	_icon.size = Vector2(18.0, 18.0)
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_icon)
+
+	_title_lbl = Label.new()
+	_title_lbl.clip_text = true
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title_lbl.position = Vector2(28.0, 2.0)
+	_title_lbl.size = Vector2(104.0, 22.0)
+	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_lbl.add_theme_font_size_override("font_size", 12)
+	_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_title_lbl)
+
+	_next_lbl = Label.new()
+	_next_lbl.clip_text = true
+	_next_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_next_lbl.position = Vector2(130.0, 2.0)
+	_next_lbl.size = Vector2(66.0, 22.0)
+	_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_next_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_next_lbl.add_theme_font_size_override("font_size", 11)
+	_next_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
+	_next_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_next_lbl)
+
+
+func bind_env(env_ctrl: Node) -> void:
+	_env_ctrl = env_ctrl
+	_last_sig = ""
+	_sync()
+
+
+func _process(delta: float) -> void:
+	_refresh_timer -= delta
+	if _refresh_timer <= 0.0:
+		_refresh_timer = 0.25
+		_sync()
+
+
+func _sync() -> void:
+	if _env_ctrl == null or not is_instance_valid(_env_ctrl) or not _env_ctrl.has_method("get_weather_state"):
+		return
+	var st: Dictionary = _env_ctrl.call("get_weather_state") as Dictionary
+	var primary := str(st.get("primary", "clear"))
+	var overlay := str(st.get("overlay", "none"))
+	var tod := str(st.get("time_of_day", "day"))
+	var title := str(st.get("title", "晴朗草坪"))
+	var sec := float(st.get("seconds_to_next", -1.0))
+	var next_t := str(st.get("next_title", ""))
+	var show_next := sec > 0.0 and sec <= 5.5 and next_t != ""
+	var sig := "%s|%s|%s|%s|%d" % [primary, overlay, tod, next_t if show_next else "", int(ceilf(sec)) if show_next else -1]
+	if sig == _last_sig:
+		return
+	_last_sig = sig
+
+	var tod_tag := "夜·" if tod == "night" else ("暮·" if tod == "dusk" else "")
+	_title_lbl.text = "%s%s" % [tod_tag, title]
+	_next_lbl.visible = show_next
+	if show_next:
+		_next_lbl.text = "→%s%ds" % [next_t.left(2), maxi(1, int(ceilf(sec)))]
+		_title_lbl.size.x = 100.0
+	else:
+		_title_lbl.size.x = 166.0
+
+	var def := WeatherCatalog.get_primary_def(primary)
+	var ipath := str(def.get("icon", ""))
+	if ipath == "" and overlay != "none":
+		ipath = "res://assets/weather/cloud_1.png"
+	if ipath == "":
+		ipath = "res://assets/effects/sun/frame_00.png"
+	var tx := VisualAssets.get_texture(ipath)
+	_icon.texture = tx
+	_icon.visible = tx != null
+
+	var temp := int(round(float(st.get("ambient_temp", 22.0))))
+	var ov_txt := (" · 附加：%s" % str(WeatherCatalog.get_overlay_def(overlay).get("name", ""))) if overlay != "none" else ""
+	var nxt_txt := ("\n即将转变为：%s（约 %d 秒）" % [next_t, maxi(1, int(ceilf(sec)))]) if (sec > 0.0 and next_t != "") else ""
+	tooltip_text = "【%s%s】气温 %d°C%s\n%s%s" % [tod_tag, title, temp, ov_txt, str(def.get("desc", "")), nxt_txt]

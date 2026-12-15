@@ -41,9 +41,8 @@ static func build_summary(root: Control, victory: bool, run_data: Node) -> Panel
 static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rating: Dictionary) -> void:
 	var loop := Engine.get_main_loop() as SceneTree
 	var dr := loop.root.get_node_or_null("DataRegistry") if loop else null
-	var hr: Resource = dr.call("get_hero", str(run_data.get("selected_hero_id"))) as Resource if dr else null
 	var d_name := DifficultyConfig.get_tier_name(str(run_data.get("difficulty_id")))
-	var h_name := str(hr.get("hero_name")) if hr else "经典园丁"
+	var h_name := BrainTraitCatalog.resolve_display_name(str(run_data.get("selected_brain_id")), str(run_data.get("selected_hero_id")), dr)
 	var defeat: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
 	var status_line := "三幕 21 层远征全破！完美守护家园防线" if victory else ("止步于【%s】· 第 %d/%d 层（%s · %s）" % [
 		str(defeat.get("act_name", TowerActConfig.get_act(int(run_data.get("current_act")))["name"])),

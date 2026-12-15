@@ -1,13 +1,19 @@
 extends Control
 class_name HeroSelectUI
 
-## 初始流派选择界面（3×2 高对比度大卡片展示；世界主题已预留 DLC 扩展接口）
+## 初始选择界面：左侧 10 套大脑倾向 + 右侧 5 点种子预算自选 3 株初始植物
 
 var selected_theme_id: String = "day_frontyard"
-var selected_hero_id: String = "gardener"
+var selected_brain_id: String = "ocd"
+var selected_plants: Array[String] = ["sunflower", "snow_pea", "ice_shroom"]
 var selected_difficulty_id: String = "normal"
-var hero_cards: Dictionary = {}
+var brain_cards: Dictionary = {}
 var diff_buttons: Dictionary = {}
+
+var _detail_panel: Panel = null
+var _slots_panel: Panel = null
+var _pool_panel: Panel = null
+var _pool_grid: GridContainer = null
 
 @onready var header_panel: Panel = $HeaderPanel
 @onready var difficulty_panel: Panel = $DifficultyPanel
@@ -35,11 +41,54 @@ func _ready() -> void:
 
 	back_button.pressed.connect(_on_back_pressed)
 	start_run_button.pressed.connect(_on_start_pressed)
+	_add_almanac_button()
 
+	_ensure_right_panels()
 	_build_difficulty_buttons()
-	_build_hero_cards()
+	_build_brain_cards()
+	_apply_recommended_for_brain(selected_brain_id)
 	_refresh_selection()
 	Sfx.bgm("menu")
+
+
+func _ensure_right_panels() -> void:
+	_detail_panel = Panel.new(); _detail_panel.position = Vector2(662, 128); _detail_panel.size = Vector2(590, 144)
+	_detail_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.68, 0.48, 0.20, 1.0)))
+	add_child(_detail_panel)
+
+	_slots_panel = Panel.new(); _slots_panel.position = Vector2(662, 278); _slots_panel.size = Vector2(590, 116)
+	_slots_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.06, 0.94), Color(0.58, 0.42, 0.18, 0.95)))
+	add_child(_slots_panel)
+
+	_pool_panel = Panel.new(); _pool_panel.position = Vector2(662, 400); _pool_panel.size = Vector2(590, 204)
+	_pool_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.10, 0.06, 0.94), Color(0.54, 0.38, 0.16, 0.95)))
+	add_child(_pool_panel)
+
+	var pool_scroll := ScrollContainer.new()
+	pool_scroll.position = Vector2(10, 10); pool_scroll.size = Vector2(570, 184)
+	pool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pool_panel.add_child(pool_scroll)
+
+	_pool_grid = GridContainer.new()
+	_pool_grid.columns = 5
+	_pool_grid.add_theme_constant_override("h_separation", 7)
+	_pool_grid.add_theme_constant_override("v_separation", 6)
+	pool_scroll.add_child(_pool_grid)
+
+
+func _add_almanac_button() -> void:
+	back_button.size.x = 128.0
+	summary_panel.position.x = 268.0
+	summary_panel.size.x = 718.0
+	var btn := Button.new()
+	btn.position = Vector2(164.0, 620.0)
+	btn.size = Vector2(94.0, 64.0)
+	btn.text = "📖 图鉴"
+	btn.add_theme_font_size_override("font_size", 17)
+	VisualAssets.apply_stone_button_style(btn)
+	VisualAssets.add_hover_pop(btn, 1.05)
+	btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); add_child(PlantAlmanacOverlay.new()))
+	add_child(btn)
 
 
 func _build_difficulty_buttons() -> void:
@@ -49,8 +98,8 @@ func _build_difficulty_buttons() -> void:
 	for tier in DifficultyConfig.get_all_tiers():
 		var did := str(tier["id"])
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(98, 36); btn.flat = false
-		btn.text = str(tier["name"]); btn.add_theme_font_size_override("font_size", 16)
+		btn.custom_minimum_size = Vector2(98, 34); btn.flat = false
+		btn.text = str(tier["name"]); btn.add_theme_font_size_override("font_size", 15)
 		btn.pressed.connect(func() -> void:
 			selected_difficulty_id = did
 			Sfx.play("ui_click", 0.04)
@@ -60,129 +109,105 @@ func _build_difficulty_buttons() -> void:
 		diff_buttons[did] = btn
 
 
-func _build_hero_cards() -> void:
+func _build_brain_cards() -> void:
 	for child in heroes_container.get_children():
 		child.queue_free()
-	hero_cards.clear()
-
-	for hero in DataRegistry.get_all_heroes():
-		var card_size := Vector2(374, 218)
-		var btn := _make_selectable_card(card_size)
-
-		var win_bg := Panel.new()
-		win_bg.position = Vector2(18, 22)
-		win_bg.size = Vector2(106, 106)
-		win_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		win_bg.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.46, 0.18, 0.98), Color(0.56, 0.85, 0.38, 0.95)))
-		btn.add_child(win_bg)
-
-		var icon := TextureRect.new()
-		icon.position = Vector2(24, 28)
-		icon.size = Vector2(94, 94)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = VisualAssets.get_plant_portrait(hero.icon_plant_id)
-		btn.add_child(icon)
-
-		var badge := Panel.new()
-		badge.position = Vector2(18, 142)
-		badge.size = Vector2(106, 28)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.visible = false
-		badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.56, 0.14, 0.98), Color(0.98, 0.88, 0.24, 1.0)))
-		var badge_lbl := Label.new()
-		badge_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge_lbl.text = "✓ 已选中"
-		badge_lbl.add_theme_font_size_override("font_size", 14)
-		badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
-		badge_lbl.add_theme_constant_override("outline_size", 2)
-		badge.add_child(badge_lbl)
-		btn.add_child(badge)
-
-		var title := Label.new()
-		title.position = Vector2(138, 16)
-		title.size = Vector2(220, 32)
-		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.text = hero.hero_name + (" ★" if SaveService.is_hero_cleared(hero.hero_id) else "")
-		title.add_theme_font_size_override("font_size", 22)
-		title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
-		btn.add_child(title)
-
-		var cards_txt := ""
-		for i in range(hero.initial_cards.size()):
-			var c_info: Dictionary = hero.initial_cards[i]
-			var pd := DataRegistry.get_plant(str(c_info.get("plant_id", "")))
-			var t_lv := int(c_info.get("star", 1))
-			if pd:
-				var p_lbl := ("%d阶%s" % [t_lv, pd.plant_name]) if t_lv >= 2 else pd.plant_name
-				cards_txt += ("%s%s" % [" / " if cards_txt != "" else "初始: ", p_lbl])
-		var cards_pill := Panel.new()
-		cards_pill.position = Vector2(138, 54)
-		cards_pill.size = Vector2(220, 36)
-		cards_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cards_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.10, 0.22, 0.12, 0.92), Color(0.42, 0.78, 0.42, 0.85)))
-		var cards_lbl := Label.new()
-		cards_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		cards_lbl.offset_left = 6; cards_lbl.offset_right = -6
-		cards_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cards_lbl.text = cards_txt
-		cards_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cards_lbl.add_theme_font_size_override("font_size", 12)
-		cards_lbl.add_theme_color_override("font_color", Color(0.72, 1.0, 0.68))
-		cards_pill.add_child(cards_lbl)
-		btn.add_child(cards_pill)
-
-		var desc := Label.new()
-		desc.position = Vector2(138, 98)
-		desc.size = Vector2(220, 108)
-		desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		desc.text = hero.description
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.add_theme_font_size_override("font_size", 14)
-		desc.add_theme_color_override("font_color", Color(0.95, 0.93, 0.85))
-		btn.add_child(desc)
-
-		btn.pressed.connect(func() -> void:
-			selected_hero_id = hero.hero_id
-			Sfx.play("ui_click", 0.04)
-			_refresh_selection()
-		)
-		heroes_container.add_child(btn)
-		hero_cards[hero.hero_id] = {"btn": btn, "badge": badge}
+	brain_cards.clear()
+	for trait_d in BrainTraitCatalog.get_all_traits():
+		var bid := str(trait_d["id"])
+		var entry := BrainDraftRenderer.build_brain_card(trait_d, _on_pick_brain)
+		heroes_container.add_child(entry["btn"] as Control)
+		brain_cards[bid] = entry
 
 
-func _make_selectable_card(card_size: Vector2) -> Button:
-	var btn := Button.new()
-	btn.custom_minimum_size = card_size
-	btn.size = card_size
-	btn.flat = false
-	var normal_sb := VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.54, 0.38, 0.18, 0.92))
-	var hover_sb := VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.09, 0.98), Color(0.98, 0.84, 0.30, 1.0))
-	btn.add_theme_stylebox_override("normal", normal_sb)
-	btn.add_theme_stylebox_override("hover", hover_sb)
-	btn.add_theme_stylebox_override("pressed", hover_sb)
-	btn.add_theme_stylebox_override("focus", hover_sb)
-	VisualAssets.add_hover_pop(btn, 1.03)
-	return btn
+func _on_pick_brain(bid: String) -> void:
+	selected_brain_id = bid
+	Sfx.play("ui_click", 0.04)
+	_sanitize_selected_plants()
+	_refresh_selection()
+
+
+func _sanitize_selected_plants() -> void:
+	var cleaned: Array[String] = []
+	for pid in selected_plants:
+		var pd := DataRegistry.get_plant(pid)
+		if pd == null:
+			continue
+		var check := BrainTraitCatalog.can_add_draft_plant(selected_brain_id, cleaned, pid, pd)
+		if bool(check["ok"]):
+			cleaned.append(pid)
+	selected_plants = cleaned
+
+
+func _apply_recommended_for_brain(bid: String) -> void:
+	var t := BrainTraitCatalog.get_trait(bid)
+	var rec: Array = t.get("recommended", ["sunflower", "peashooter", "wallnut"]) as Array
+	selected_plants.clear()
+	for pid_v in rec:
+		selected_plants.append(str(pid_v))
+
+
+func _on_use_recommended() -> void:
+	Sfx.play("ui_click", 0.04)
+	_apply_recommended_for_brain(selected_brain_id)
+	_refresh_selection()
+
+
+func _on_randomize_all() -> void:
+	Sfx.play("ui_click", 0.04)
+	var traits := BrainTraitCatalog.get_all_traits()
+	selected_brain_id = str(traits[randi() % traits.size()]["id"])
+	var cands := BrainTraitCatalog.PLANT_POOL_ORDER.duplicate()
+	selected_plants.clear()
+	var attempts := 0
+	while selected_plants.size() < BrainTraitCatalog.DRAFT_PICK_COUNT and attempts < 80:
+		attempts += 1
+		var pid := str(cands[randi() % cands.size()])
+		var pd := DataRegistry.get_plant(pid)
+		if bool(BrainTraitCatalog.can_add_draft_plant(selected_brain_id, selected_plants, pid, pd)["ok"]):
+			selected_plants.append(pid)
+	if selected_plants.size() < BrainTraitCatalog.DRAFT_PICK_COUNT:
+		_apply_recommended_for_brain(selected_brain_id)
+	_refresh_selection()
+
+
+func _on_add_plant(pid: String) -> void:
+	var pd := DataRegistry.get_plant(pid)
+	var res := BrainTraitCatalog.can_add_draft_plant(selected_brain_id, selected_plants, pid, pd)
+	if not bool(res["ok"]):
+		Sfx.play("ui_error", 0.04)
+		return
+	Sfx.play("ui_click", 0.04)
+	selected_plants.append(pid)
+	_refresh_selection()
+
+
+func _on_remove_plant(idx: int) -> void:
+	if idx >= 0 and idx < selected_plants.size():
+		Sfx.play("ui_click", 0.04)
+		selected_plants.remove_at(idx)
+		_refresh_selection()
 
 
 func _refresh_selection() -> void:
-	for hid in hero_cards:
-		var is_sel: bool = (hid == selected_hero_id)
-		var entry: Dictionary = hero_cards[hid]
+	for bid in brain_cards:
+		var is_sel: bool = (bid == selected_brain_id)
+		var entry: Dictionary = brain_cards[bid]
 		var b: Button = entry["btn"]
 		var badge: Panel = entry["badge"]
+		var acc: Color = entry["accent"] as Color
 		badge.visible = is_sel
-		var sb := VisualAssets.make_wood_panel_style(
-			Color(0.30, 0.22, 0.10, 0.98) if is_sel else Color(0.16, 0.11, 0.06, 0.94),
-			Color(1.0, 0.88, 0.22, 1.0) if is_sel else Color(0.54, 0.38, 0.18, 0.92)
+		var n_sb := VisualAssets.make_wood_panel_style(
+			Color(0.28, 0.21, 0.10, 0.98) if is_sel else Color(0.15, 0.10, 0.06, 0.94),
+			acc if is_sel else Color(0.50, 0.36, 0.16, 0.88)
 		)
+		var h_sb := VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.09, 0.98), Color(0.98, 0.84, 0.30, 1.0))
 		if is_sel:
-			sb.set_border_width_all(4)
-		b.add_theme_stylebox_override("normal", sb)
+			n_sb.set_border_width_all(3)
+		b.add_theme_stylebox_override("normal", n_sb)
+		b.add_theme_stylebox_override("hover", h_sb)
+		b.add_theme_stylebox_override("pressed", h_sb)
+		b.add_theme_stylebox_override("focus", h_sb)
 
 	for tier in DifficultyConfig.get_all_tiers():
 		var did := str(tier["id"])
@@ -198,9 +223,22 @@ func _refresh_selection() -> void:
 	diff_desc_label.text = str(cur_t["desc"])
 	diff_desc_label.add_theme_color_override("font_color", cur_t["color"])
 
-	var hr := DataRegistry.get_hero(selected_hero_id)
-	var h_name := hr.hero_name if hr else selected_hero_id
-	summary_label.text = "【%s · %s】 | %s" % [h_name, str(cur_t["name"]), BuildArchetypeService.get_hero_archetype_summary(selected_hero_id)]
+	BrainDraftRenderer.render_right_detail(_detail_panel, selected_brain_id, _on_use_recommended, _on_randomize_all)
+	BrainDraftRenderer.render_selected_slots(_slots_panel, selected_brain_id, selected_plants, selected_difficulty_id, _on_remove_plant)
+	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_plants, _on_add_plant)
+
+	var t := BrainTraitCatalog.get_trait(selected_brain_id)
+	var p_names: Array[String] = []
+	for pid in selected_plants:
+		var pd := DataRegistry.get_plant(pid)
+		p_names.append(pd.plant_name if pd else pid)
+	var rebate := BrainTraitCatalog.calc_draft_rebate(selected_plants)
+	var reb_s := " | 省点返利:+%d☀ +%dG" % [int(rebate["sun_bonus"]), int(rebate["gold_bonus"])] if int(rebate["left"]) > 0 else ""
+	summary_label.text = "【%s · %s】 | 卡组: %s%s" % [str(t.get("name", "")), str(cur_t["name"]), " + ".join(p_names) if not p_names.is_empty() else "未选", reb_s]
+
+	var ready_go := selected_plants.size() == BrainTraitCatalog.DRAFT_PICK_COUNT
+	start_run_button.disabled = not ready_go
+	start_run_button.text = "开始出战" if ready_go else "还需选 %d 株" % (BrainTraitCatalog.DRAFT_PICK_COUNT - selected_plants.size())
 
 
 func _on_back_pressed() -> void:
@@ -209,8 +247,11 @@ func _on_back_pressed() -> void:
 
 
 func _on_start_pressed() -> void:
+	if selected_plants.size() != BrainTraitCatalog.DRAFT_PICK_COUNT:
+		Sfx.play("ui_error", 0.04)
+		return
 	Sfx.play("ui_click", 0.04)
-	RunData.start_brotato_run(selected_hero_id, selected_theme_id, selected_difficulty_id)
+	RunData.start_brain_run(selected_brain_id, selected_plants, selected_theme_id, selected_difficulty_id)
 	RunData.ensure_map_initialized()
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_cryo_crystal"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "cryo_crystal"
+item_name = "凝霜晶簇"
+description = "伤害 +16%、暴击 +10%，阳光效率 -10% · 受控易伤 +20%，碎冰 +55 伤"
+price = 40
+rarity = "epic"
+stat_mods = {"crit_chance": 0.10, "damage_pct": 0.16, "sun_efficiency": -0.10}
+theme_tags = Array[String](["common", "frostbite_cave"])
+synergy_tags = Array[String](["frost", "defender"])
+icon_path = "res://assets/items/cryo_crystal.svg"

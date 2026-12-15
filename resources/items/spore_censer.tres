@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_spore_censer"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "spore_censer"
+item_name = "毒雾香炉"
+description = "植物攻速 +12%、脑收益 +8，植物生命 -10% · 菌潮铺场每株 +1.5%攻速"
+price = 28
+rarity = "common"
+stat_mods = {"attack_speed_pct": 0.12, "harvesting": 8.0, "plant_hp_pct": -0.10}
+theme_tags = Array[String](["common", "mist_night"])
+synergy_tags = Array[String](["shooter", "producer"])
+icon_path = "res://assets/items/spore_censer.svg"

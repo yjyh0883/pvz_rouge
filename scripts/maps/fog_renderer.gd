@@ -1,14 +1,24 @@
 extends Node2D
 class_name FogRenderer
 
-## 高浓度翻涌雾墙与多层次飘雾渲染器（配合 EnvironmentController 严格遮蔽雾中目标）
+## 距离渐变雾霾渲染器（近清远浓连续衰减 + 火炬/太阳花局部破雾光圈，严格同步僵尸信息分级）
 
+const MAX_FOG_LIGHTS := 16
 const FOG_SHADER := """
 shader_type canvas_item;
-uniform float fog_left_x = 660.0;
+uniform float grid_x0 = 160.0;
+uniform float grid_w = 900.0;
+uniform float d_start = 0.18;
+uniform float d_end = 0.94;
+uniform float rho = 1.0;
+uniform float decay_power = 1.15;
+uniform float v_min = 0.0;
 uniform float fog_alpha_mult : hint_range(0.0, 1.0) = 1.0;
-uniform float core_opacity : hint_range(0.0, 1.0) = 0.995;
+uniform float overlay_blend : hint_range(0.0, 1.0) = 1.0;
 uniform float time_sec = 0.0;
+uniform vec3 fog_tint = vec3(0.84, 0.90, 0.95);
+uniform int light_count = 0;
+uniform vec3 lights[16];
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -20,41 +30,64 @@ float value_noise(vec2 p) {
 	vec2 i = floor(p);
 	vec2 f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 void fragment() {
 	vec2 px = UV * vec2(1280.0, 720.0);
-	float wave = sin(px.y * 0.022 + time_sec * 0.95) * 14.0 + cos(px.y * 0.048 - time_sec * 0.62) * 7.0;
-	float edge_x = fog_left_x + wave;
-	float edge_mask = smoothstep(edge_x - 30.0, edge_x + 26.0, px.x);
-	float n1 = value_noise(px * 0.011 + vec2(-time_sec * 0.24, time_sec * 0.09));
-	float n2 = value_noise(px * 0.024 + vec2(-time_sec * 0.42, -time_sec * 0.14));
+	float wave = sin(px.y * 0.020 + time_sec * 0.85) * 12.0;
+	float d = clamp((px.x + wave - grid_x0) / grid_w, 0.0, 1.0);
+	float g = pow(smoothstep(d_start, d_end, d), decay_power);
+	float vis = clamp(1.0 - rho * g, v_min, 1.0);
+	float light_boost = 0.0;
+	for (int i = 0; i < 16; i++) {
+		if (i >= light_count) { break; }
+		float rad = max(10.0, lights[i].z);
+		float dist = distance(px, lights[i].xy);
+		float pwr = (rad >= 240.0) ? 0.90 : ((rad >= 180.0) ? 0.68 : 0.32);
+		light_boost = max(light_boost, smoothstep(rad, rad * 0.25, dist) * pwr);
+	}
+	vis = clamp(vis + light_boost, 0.0, 1.0);
+	float n1 = value_noise(px * 0.011 + vec2(-time_sec * 0.22, time_sec * 0.08));
+	float n2 = value_noise(px * 0.025 + vec2(-time_sec * 0.38, -time_sec * 0.12));
 	float billow = clamp(n1 * 0.65 + n2 * 0.35, 0.0, 1.0);
-	vec3 col_deep = vec3(0.76, 0.84, 0.90);
-	vec3 col_bright = vec3(0.92, 0.96, 0.99);
-	vec3 fog_col = mix(col_deep, col_bright, billow);
-	float out_a = edge_mask * core_opacity * fog_alpha_mult;
-	COLOR = vec4(fog_col, clamp(out_a, 0.0, 1.0));
+	vec3 col = mix(fog_tint * 0.90, fog_tint * 1.08, billow);
+	float out_a = clamp((1.0 - vis) * fog_alpha_mult * overlay_blend * (0.94 + 0.06 * billow), 0.0, 0.995);
+	COLOR = vec4(col, out_a);
 }
 """
 
 var _wall_rect: ColorRect = null
 var _wall_mat: ShaderMaterial = null
-var _fog_tex: Texture2D = null
+var _wall_tex: Texture2D = null
+var _puff_textures: Array[Texture2D] = []
 var _fog_puffs: Array[Dictionary] = []
+var _light_sources: Array[Vector3] = []
+
 var _active: bool = false
-var _fog_left_x: float = 660.0
+var _overlay_id: String = "none"
+var _d_start: float = 0.18
+var _d_end: float = 0.94
+var _rho: float = 1.0
+var _power: float = 1.15
+var _v_min: float = 0.0
 var _alpha_mult: float = 1.0
+var _overlay_blend: float = 0.0
+var _target_blend: float = 0.0
 var _time_sec: float = 0.0
+var _scroll_y: float = 0.0
 
 
 func _ready() -> void:
-	_fog_tex = _create_dense_fog_texture()
+	if ResourceLoader.exists("res://assets/weather/fog_wall.png"):
+		_wall_tex = load("res://assets/weather/fog_wall.png") as Texture2D
+	for i in range(8):
+		var p := "res://assets/weather/fog_puff_%d.png" % i
+		if ResourceLoader.exists(p):
+			var tx := load(p) as Texture2D
+			if tx != null:
+				_puff_textures.append(tx)
 	_wall_rect = ColorRect.new()
 	_wall_rect.position = Vector2(0.0, 84.0)
 	_wall_rect.size = Vector2(1280.0, 636.0)
@@ -69,47 +102,57 @@ func _ready() -> void:
 	add_child(_wall_rect)
 
 
-func _create_dense_fog_texture() -> Texture2D:
-	var sz: int = 96
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	var half: float = float(sz) * 0.5
-	for y in range(sz):
-		for x in range(sz):
-			var d: float = Vector2(float(x) + 0.5 - half, float(y) + 0.5 - half).length() / half
-			var a: float = pow(clampf(1.0 - d, 0.0, 1.0), 1.35)
-			img.set_pixel(x, y, Color(0.91, 0.96, 0.99, a))
-	return ImageTexture.create_from_image(img)
-
-
 func configure(cols: int, intensity: float, heavy: bool) -> void:
-	_fog_puffs.clear()
-	var c := clampi(cols, 2, 6)
-	_fog_left_x = GridManager.GRID_START_X + float(GridManager.COLS - c) * GridManager.CELL_SIZE.x
+	configure_gradient("dense_fog" if heavy else "haze_fog", intensity, cols, true)
+
+
+func configure_gradient(overlay_id: String, intensity: float = 1.0, _fog_cols: int = 4, instant: bool = false) -> void:
+	if overlay_id == "" or overlay_id == "none":
+		_target_blend = 0.0
+		if instant:
+			clear_fog()
+		return
+	var same := _active and _overlay_id == overlay_id
+	_overlay_id = overlay_id
+	var odef := WeatherCatalog.get_overlay_def(overlay_id)
+	_d_start = float(odef.get("d_start", 0.22))
+	_d_end = float(odef.get("d_end", 1.0))
+	_rho = clampf(float(odef.get("rho", 0.72)) * lerpf(0.92, 1.05, clampf(intensity, 0.7, 1.4)), 0.45, 1.0)
+	_power = float(odef.get("power", 1.25))
+	_v_min = float(odef.get("v_min", 0.28))
 	_active = true
 	_alpha_mult = 1.0
-	if _wall_rect and _wall_mat:
-		_wall_rect.visible = true
-		_wall_mat.set_shader_parameter("fog_left_x", _fog_left_x)
-		_wall_mat.set_shader_parameter("fog_alpha_mult", 1.0)
-		_wall_mat.set_shader_parameter("core_opacity", 0.995 if heavy else 0.93)
-	var rows := 6
-	var col_steps := c * 4 + 2
-	for r in range(rows):
-		for ci in range(col_steps):
-			var fx := lerpf(_fog_left_x + 12.0, 1270.0, float(ci) / float(maxi(1, col_steps - 1))) + randf_range(-24.0, 24.0)
-			var fy := lerpf(115.0, 675.0, float(r) / float(rows - 1)) + randf_range(-28.0, 28.0)
+	_target_blend = 1.0
+	if instant or not same:
+		if instant:
+			_overlay_blend = 1.0
+		if _fog_puffs.is_empty():
+			_rebuild_puffs()
+	_sync_shader_params()
+	queue_redraw()
+
+
+func _rebuild_puffs() -> void:
+	_fog_puffs.clear()
+	for r in range(5):
+		for ci in range(7):
+			var fx := lerpf(360.0, 1230.0, float(ci) / 6.0) + randf_range(-24.0, 24.0)
+			var fy := lerpf(125.0, 675.0, float(r) / 4.0) + randf_range(-24.0, 24.0)
 			_fog_puffs.append({
 				"base_pos": Vector2(fx, fy),
-				"radius": randf_range(98.0, 166.0),
+				"tex_idx": randi() % maxi(1, _puff_textures.size()),
+				"scale": randf_range(0.75, 1.18),
 				"phase": randf_range(0.0, TAU),
-				"speed": randf_range(0.85, 1.65),
-				"alpha": clampf(randf_range(0.72, 0.95) * maxf(0.95, intensity), 0.72, 0.98),
+				"speed": randf_range(0.75, 1.45),
+				"alpha": randf_range(0.32, 0.54),
 			})
-	queue_redraw()
 
 
 func clear_fog() -> void:
 	_active = false
+	_overlay_id = "none"
+	_overlay_blend = 0.0
+	_target_blend = 0.0
 	_fog_puffs.clear()
 	if _wall_rect:
 		_wall_rect.visible = false
@@ -117,31 +160,80 @@ func clear_fog() -> void:
 
 
 func has_fog() -> bool:
-	return _active
+	return _active and _overlay_blend > 0.05
+
+
+func set_light_sources(lights: Array[Vector3]) -> void:
+	_light_sources = lights.duplicate()
+	if _wall_mat == null:
+		return
+	var packed: Array[Vector3] = []
+	for lp in lights:
+		if packed.size() >= MAX_FOG_LIGHTS:
+			break
+		packed.append(lp)
+	var cnt := packed.size()
+	while packed.size() < MAX_FOG_LIGHTS:
+		packed.append(Vector3.ZERO)
+	_wall_mat.set_shader_parameter("light_count", cnt)
+	_wall_mat.set_shader_parameter("lights", packed)
+
+
+func _sync_shader_params() -> void:
+	if _wall_rect == null or _wall_mat == null:
+		return
+	_wall_rect.visible = _active and _overlay_blend > 0.01
+	_wall_mat.set_shader_parameter("d_start", _d_start)
+	_wall_mat.set_shader_parameter("d_end", _d_end)
+	_wall_mat.set_shader_parameter("rho", _rho)
+	_wall_mat.set_shader_parameter("decay_power", _power)
+	_wall_mat.set_shader_parameter("v_min", _v_min)
+	_wall_mat.set_shader_parameter("fog_alpha_mult", _alpha_mult)
+	_wall_mat.set_shader_parameter("overlay_blend", _overlay_blend)
+	_wall_mat.set_shader_parameter("time_sec", _time_sec)
 
 
 func tick(delta: float, alpha_mult: float) -> void:
+	_alpha_mult = alpha_mult
+	if not is_equal_approx(_overlay_blend, _target_blend):
+		_overlay_blend = move_toward(_overlay_blend, _target_blend, delta / 4.0)
+		if _target_blend <= 0.0 and _overlay_blend <= 0.01:
+			clear_fog()
+			return
 	if not _active:
 		return
-	_alpha_mult = alpha_mult
 	_time_sec += delta
-	if _wall_mat:
-		_wall_mat.set_shader_parameter("fog_alpha_mult", _alpha_mult)
-		_wall_mat.set_shader_parameter("time_sec", _time_sec)
+	_scroll_y = fposmod(_scroll_y + delta * 22.0, 640.0)
+	_sync_shader_params()
 	for puff in _fog_puffs:
 		puff["phase"] = float(puff["phase"]) + delta * float(puff["speed"])
 	queue_redraw()
 
 
+func _base_vis_at_x(x_pos: float) -> float:
+	var grid_w := float(GridManager.COLS) * GridManager.CELL_SIZE.x
+	var d := clampf((x_pos - GridManager.GRID_START_X) / grid_w, 0.0, 1.0)
+	var t := clampf((d - _d_start) / maxf(0.01, _d_end - _d_start), 0.0, 1.0)
+	var ss := t * t * (3.0 - 2.0 * t)
+	var g := pow(ss, _power)
+	return clampf(1.0 - _rho * g, _v_min, 1.0)
+
+
 func get_visibility_at(world_pos: Vector2) -> float:
-	if not _active or _alpha_mult <= 0.45:
+	if not _active or _alpha_mult <= 0.15 or _overlay_blend <= 0.15:
 		return 1.0
-	if world_pos.x <= _fog_left_x - 14.0:
-		return 1.0
-	if world_pos.x >= _fog_left_x + 24.0:
-		return 0.0
-	var t := (world_pos.x - (_fog_left_x - 14.0)) / 38.0
-	return clampf(1.0 - t, 0.0, 1.0)
+	var vis := _base_vis_at_x(world_pos.x)
+	var light_boost := 0.0
+	for lp in _light_sources:
+		var rad := maxf(10.0, lp.z)
+		var dist := world_pos.distance_to(Vector2(lp.x, lp.y))
+		if dist < rad:
+			var lt := clampf((rad - dist) / (rad * 0.75), 0.0, 1.0)
+			var ss := lt * lt * (3.0 - 2.0 * lt)
+			var pwr := 0.90 if rad >= 240.0 else (0.68 if rad >= 180.0 else 0.32)
+			light_boost = maxf(light_boost, ss * pwr)
+	vis = clampf(vis + light_boost, 0.0, 1.0)
+	return clampf(lerpf(1.0, vis, _alpha_mult * _overlay_blend), 0.0, 1.0)
 
 
 func is_pos_hidden(world_pos: Vector2) -> bool:
@@ -149,11 +241,28 @@ func is_pos_hidden(world_pos: Vector2) -> bool:
 
 
 func _draw() -> void:
-	if not _active or _fog_tex == null:
+	if not _active or _overlay_blend <= 0.02:
 		return
+	var eff := _alpha_mult * _overlay_blend
+	if _wall_tex != null:
+		for col_step in range(3):
+			var band_x := lerpf(520.0, 920.0, float(col_step) / 2.0)
+			var band_a := clampf((1.0 - _base_vis_at_x(band_x + 110.0)) * 0.28 * eff, 0.0, 0.42)
+			if band_a <= 0.02:
+				continue
+			for k in range(-1, 2):
+				var sy := 84.0 + _scroll_y + float(k) * 640.0
+				var y0 := maxf(84.0, sy)
+				var y1 := minf(720.0, sy + 640.0)
+				if y1 > y0:
+					draw_texture_rect_region(_wall_tex, Rect2(band_x, y0, 210.0, y1 - y0), Rect2(0.0, y0 - sy, 256.0, y1 - y0), Color(0.95, 0.98, 1.0, band_a))
 	for puff in _fog_puffs:
-		var ph: float = float(puff["phase"])
-		var pos: Vector2 = (puff["base_pos"] as Vector2) + Vector2(sin(ph) * 20.0, cos(ph * 0.75) * 10.0)
-		var r: float = float(puff["radius"])
-		var a := clampf(float(puff["alpha"]) * _alpha_mult, 0.0, 0.96)
-		draw_texture_rect(_fog_tex, Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, Color(1, 1, 1, a))
+		var ph := float(puff["phase"])
+		var pos := (puff["base_pos"] as Vector2) + Vector2(sin(ph) * 20.0, cos(ph * 0.75) * 10.0)
+		var local_density := clampf(1.0 - _base_vis_at_x(pos.x), 0.0, 1.0)
+		var a := clampf(float(puff["alpha"]) * local_density * eff, 0.0, 0.65)
+		if a <= 0.02 or _puff_textures.is_empty():
+			continue
+		var ptex := _puff_textures[int(puff["tex_idx"]) % _puff_textures.size()]
+		var sz := ptex.get_size() * float(puff["scale"])
+		draw_texture_rect(ptex, Rect2(pos - sz * 0.5, sz), false, Color(0.95, 0.98, 1.0, a))

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_blast_detonator"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "blast_detonator"
+item_name = "地雷引信盒"
+description = "暴击 +10%、伤害 +10%，植物生命 -10% · 灰烬冷却 -14%，击杀 +8☀"
+price = 28
+rarity = "common"
+stat_mods = {"crit_chance": 0.10, "damage_pct": 0.10, "plant_hp_pct": -0.10}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["bomber"])
+icon_path = "res://assets/items/blast_detonator.svg"

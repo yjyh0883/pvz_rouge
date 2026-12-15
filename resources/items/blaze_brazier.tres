@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_blaze_brazier"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "blaze_brazier"
+item_name = "烈焰火盆"
+description = "植物伤害 +18%，阳光效率 -8% · 灰烬 30% 二次余震，暴击弹射 +30%"
+price = 36
+rarity = "rare"
+stat_mods = {"damage_pct": 0.18, "sun_efficiency": -0.08}
+theme_tags = Array[String](["common", "frostbite_cave"])
+synergy_tags = Array[String](["shooter", "bomber"])
+icon_path = "res://assets/items/blaze_brazier.svg"

@@ -25,14 +25,16 @@ func _ready() -> void:
 
 func _attack_process(delta: float) -> void:
 	if plant_data.grow_time > 0.0 and not is_grown:
-		grow_timer -= delta
+		grow_timer -= delta * WeatherAdaptability.get_grow_speed_mult(self)
 		if grow_timer <= 0.0:
 			_grow_up()
 
+	if BrainTraitService.is_sun_production_paused():
+		return
 	sun_timer -= delta
 	if sun_timer <= 0.0:
 		_produce_sun()
-		sun_timer = plant_data.sun_production_interval
+		sun_timer = plant_data.sun_production_interval * WeatherAdaptability.get_sun_interval_mult(self)
 
 
 func _grow_up() -> void:
@@ -48,7 +50,7 @@ func _grow_up() -> void:
 func _produce_sun() -> void:
 	var amount := int(round(get_effective_stat("sun_production")))
 	if is_grown and plant_data.grown_sun_production > 0:
-		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(cell_terrain)
+		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(cell_terrain) * BrainTraitService.get_sun_production_mult() * WeatherAdaptability.get_plant_stat_mult(self, "sun_production")
 		var tier_m: float = PlantGrowthService.get_tier_stat_mult(star_level, exp_level)
 		amount = maxi(10, int(round(float(plant_data.grown_sun_production) * eff * tier_m)))
 		if is_imitater_copy and imitater_bonus_mult > 1.0:

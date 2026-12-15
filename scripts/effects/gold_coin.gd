@@ -12,31 +12,19 @@ var _ground_y: float = 0.0
 var _hover_delay: float = 0.14
 var _sprite: Sprite2D = null
 
-static var _coin_tex: ImageTexture = null
+const COIN_TEX_PATH := "res://assets/ui/coin_gold.png"
+static var _fallback_tex: ImageTexture = null
 
 
 static func get_coin_texture() -> Texture2D:
-	if _coin_tex != null:
-		return _coin_tex
-	var img := Image.create(28, 28, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for yy in range(28):
-		for xx in range(28):
-			var d := Vector2(xx - 13.5, yy - 13.5).length()
-			if d <= 12.5:
-				var col := Color(0.85, 0.56, 0.08, 1.0)
-				if d <= 10.2:
-					col = Color(1.0, 0.86, 0.22, 1.0)
-				if d <= 7.2:
-					col = Color(1.0, 0.94, 0.42, 1.0)
-				if Vector2(xx - 10.0, yy - 10.0).length() <= 2.6:
-					col = Color(1.0, 1.0, 0.88, 1.0)
-				img.set_pixel(xx, yy, col)
-	for yy in range(8, 20):
-		img.set_pixel(13, yy, Color(0.82, 0.48, 0.06, 1.0))
-		img.set_pixel(14, yy, Color(0.82, 0.48, 0.06, 1.0))
-	_coin_tex = ImageTexture.create_from_image(img)
-	return _coin_tex
+	var tex := VisualAssets.get_texture(COIN_TEX_PATH)
+	if tex != null:
+		return tex
+	if _fallback_tex == null:
+		var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		img.fill(Color(1.0, 0.86, 0.22, 1.0))
+		_fallback_tex = ImageTexture.create_from_image(img)
+	return _fallback_tex
 
 
 func _ready() -> void:
@@ -47,7 +35,7 @@ func _ready() -> void:
 	cs.shape = sh; add_child(cs)
 	_sprite = Sprite2D.new()
 	_sprite.texture = get_coin_texture()
-	_sprite.scale = Vector2(1.15, 1.15)
+	_sprite.scale = Vector2(0.82, 0.82)
 	add_child(_sprite)
 	_ground_y = minf(635.0, position.y + randf_range(12.0, 32.0))
 	_vel = Vector2(randf_range(-52.0, 52.0), randf_range(-165.0, -110.0))

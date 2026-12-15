@@ -55,6 +55,34 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 				"arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0),
 				"arm_part": "jackbox_arm.png", "head_part": "zombie_head.png",
 			}
+		"zomboni":
+			return {
+				"pos": Vector2(-18.0, -22.0), "scale": Vector2(0.76, 0.76),
+				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
+				"arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO,
+				"arm_part": "", "head_part": "",
+			}
+		"dancing":
+			return {
+				"pos": Vector2(-14.0, -22.0), "scale": Vector2(0.78, 0.78),
+				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
+				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO,
+				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
+			}
+		"backup_dancer":
+			return {
+				"pos": Vector2(-12.0, -18.0), "scale": Vector2(0.76, 0.76),
+				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
+				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO,
+				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
+			}
+		"imp":
+			return {
+				"pos": Vector2(-6.0, -4.0), "scale": Vector2(0.74, 0.74),
+				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
+				"arm_offset": Vector2(-4.0, -6.0), "armor_offset": Vector2.ZERO,
+				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
+			}
 		_:
 			return {
 				"pos": Vector2(-12.0, -16.0), "scale": Vector2(0.78, 0.78),
@@ -95,6 +123,7 @@ static func get_zombie_frames(zombie_id: String, active_theme_id: String = "day_
 		["walk_alt", 12.0, true], ["eat_alt", 12.0, true],
 		["jump", 15.0, false], ["open", 11.0, false],
 		["boom", 12.0, false], ["lost_paper", 14.0, false],
+		["summon", 12.0, false], ["damaged1", 12.0, true], ["damaged2", 12.0, true],
 	]:
 		var ename := str(extra[0])
 		_add_if_exists(sf, ename, "res://assets/zombies/%s/%s" % [base_id, ename], float(extra[1]), bool(extra[2]))
@@ -114,10 +143,10 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 		sf.remove_animation("default")
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
-	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true)
-	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true)
+	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, d_id == "zomboni")
+	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, d_id == "zomboni")
 	_add_with_fallback(sf, "die", d_id, fallback, 12.0, false)
-	_add_with_fallback(sf, "head_drop", d_id, fallback, 13.0, false, d_id in ["football", "jackinthebox"])
+	_add_with_fallback(sf, "head_drop", d_id, fallback, 13.0, false, d_id in ["football", "jackinthebox", "zomboni"])
 	_add_with_fallback(sf, "boom_die", d_id, fallback, 13.0, false)
 
 	_death_cache[d_id] = sf

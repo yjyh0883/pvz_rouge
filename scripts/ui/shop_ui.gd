@@ -186,6 +186,8 @@ func _on_open_loadout_chooser() -> void:
 		_refresh_all()
 	, true)
 func _on_toggle_lock_offer(idx: int) -> void:
+	if BrainTraitService.is_shop_lock_disabled(RunData):
+		Sfx.play("ui_error", 0.03); return
 	if idx >= 0 and idx < current_offers.size():
 		current_offers[idx]["locked"] = not bool(current_offers[idx].get("locked", false)); _render_offers()
 

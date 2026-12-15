@@ -7,32 +7,32 @@ const ARCHETYPES := {
 	"control": {
 		"id": "control", "name": "控制流", "title": "寒霜黄油控场",
 		"hero_id": "frost_gunner", "color": Color(0.42, 0.88, 1.0, 1.0),
-		"core_plants": ["snow_pea", "ice_shroom", "spikeweed", "wallnut"],
-		"core_items": ["butter_jar", "shatter_prism", "frost_core"],
+		"core_plants": ["snow_pea", "ice_shroom", "spikeweed", "tall_nut", "wallnut"],
+		"core_items": ["butter_jar", "shatter_prism", "frost_core", "cryo_crystal"],
 		"core_tags": ["frost", "defender"],
 		"loop_desc": "冰冻减速 + 黄油定身 + 地刺易伤 + 碎冰连锁",
 	},
 	"ash": {
 		"id": "ash", "name": "灰烬流", "title": "高频爆破永动",
 		"hero_id": "pyro_trapper", "color": Color(1.0, 0.45, 0.24, 1.0),
-		"core_plants": ["cherry_bomb", "jalapeno", "ice_shroom", "imitater"],
-		"core_items": ["ash_hourglass", "phoenix_fuse", "lucky_clover"],
+		"core_plants": ["cherry_bomb", "jalapeno", "potato_mine", "ice_shroom", "imitater"],
+		"core_items": ["ash_hourglass", "phoenix_fuse", "blast_detonator", "lucky_clover"],
 		"core_tags": ["bomber"],
 		"loop_desc": "灰烬冷却压缩 + 击杀返阳 + 击杀缩冷 + 二次余震",
 	},
 	"fortress": {
 		"id": "fortress", "name": "堡垒流", "title": "钢铁反伤震荡",
 		"hero_id": "iron_fort", "color": Color(0.92, 0.72, 0.28, 1.0),
-		"core_plants": ["wallnut", "spikeweed", "imitater", "sunflower"],
-		"core_items": ["aegis_resonator", "spiky_bark", "iron_pot"],
+		"core_plants": ["wallnut", "tall_nut", "chomper", "spikeweed", "torchwood"],
+		"core_items": ["aegis_resonator", "spiky_bark", "bastion_plate", "iron_pot"],
 		"core_tags": ["defender"],
 		"loop_desc": "高血荆棘反伤 + 承伤震荡自愈 + 掩护后排加速",
 	},
 	"barrage": {
 		"id": "barrage", "name": "弹幕流", "title": "狂风齐射弹射",
 		"hero_id": "gardener", "color": Color(0.50, 0.96, 0.44, 1.0),
-		"core_plants": ["peashooter", "repeater", "threepeater", "snow_pea"],
-		"core_items": ["ricochet_pod", "pressure_nozzle", "heavy_pea"],
+		"core_plants": ["peashooter", "repeater", "threepeater", "starfruit", "torchwood"],
+		"core_items": ["ricochet_pod", "star_compass", "blaze_brazier", "pressure_nozzle"],
 		"core_tags": ["shooter"],
 		"loop_desc": "概率额外齐射 + 暴击追踪弹射 + 满屏高速压制",
 	},
@@ -47,8 +47,8 @@ const ARCHETYPES := {
 	"swarm": {
 		"id": "swarm", "name": "菌潮流", "title": "暗夜菌丝斩杀",
 		"hero_id": "night_shroomer", "color": Color(0.76, 0.54, 1.0, 1.0),
-		"core_plants": ["puff_shroom", "sun_shroom", "ice_shroom", "imitater"],
-		"core_items": ["mycelium_network", "night_dew", "fast_roots"],
+		"core_plants": ["puff_shroom", "fume_shroom", "sun_shroom", "ice_shroom", "imitater"],
+		"core_items": ["mycelium_network", "spore_censer", "night_dew", "fast_roots"],
 		"core_tags": ["shooter", "producer"],
 		"loop_desc": "铺场共鸣叠攻速 + 低血孢子斩杀并刷短卡槽冷却",
 	},
@@ -82,6 +82,12 @@ const ITEM_MECHANICS := {
 	"sun_prism": {"sun_to_dmg_per_100": 0.04},
 	"mycelium_network": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.25},
 	"night_dew": {"swarm_spd_per_plant": 0.015},
+	"star_compass": {"extra_shot_chance": 0.10},
+	"blaze_brazier": {"ash_aftershock": 0.30, "crit_ricochet": 0.30},
+	"bastion_plate": {"bastion_back_spd": 0.16, "thorns_hp_pct": 0.06},
+	"spore_censer": {"swarm_spd_per_plant": 0.015},
+	"blast_detonator": {"ash_cdr_pct": 0.14, "ash_kill_sun": 8.0},
+	"cryo_crystal": {"cc_vuln_pct": 0.20, "shatter_dmg": 55.0},
 }
 
 const RELIC_MECHANICS := {
@@ -89,6 +95,8 @@ const RELIC_MECHANICS := {
 	"relic_ash_core": {"ash_cdr_pct": 0.28, "ash_kill_sun": 16.0, "ash_aftershock": 0.50},
 	"relic_bastion_heart": {"thorns_hp_pct": 0.10, "fortress_wave_thresh": 160.0, "fortress_heal_pct": 0.10},
 	"relic_barrage_storm": {"extra_shot_chance": 0.25, "crit_ricochet": 0.70, "swarm_spd_per_plant": 0.02},
+	"relic_star_emblem": {"extra_shot_chance": 0.16, "crit_ricochet": 0.45},
+	"relic_sun_vault": {"sun_to_dmg_per_100": 0.08, "sun_beam_every": 2.0, "sun_beam_dmg": 70.0},
 }
 
 const BUILD_CHIPS := [
@@ -102,6 +110,8 @@ const BUILD_CHIPS := [
 	{"id": "chip_crit_bounce", "arch": "barrage", "rarity": "rare", "title": "暴击弹射", "stat_label": "暴击近敌弹射 65% · 暴击 +5%", "mods": {"crit_ricochet": 0.65}, "stat_bonus": {"crit_chance": 0.05}},
 	{"id": "chip_solar_beam", "arch": "solar", "rarity": "rare", "title": "阳能天罚", "stat_label": "每100☀伤+6% · 拾阳天罚 60 · 产阳 +8%", "mods": {"sun_to_dmg_per_100": 0.06, "sun_beam_every": 2.0, "sun_beam_dmg": 60.0}, "stat_bonus": {"sun_efficiency": 0.08}},
 	{"id": "chip_mycelium_exec", "arch": "swarm", "rarity": "rare", "title": "菌丝斩杀", "stat_label": "每株+2%攻速 · 24%斩杀 · 脑收益 +6", "mods": {"swarm_spd_per_plant": 0.02, "swarm_exec_pct": 0.24}, "stat_bonus": {"harvesting": 6.0}},
+	{"id": "chip_star_volley", "arch": "barrage", "rarity": "rare", "title": "星芒齐射", "stat_label": "额外齐射 +14% · 暴击 +6% · 攻速 +5%", "mods": {"extra_shot_chance": 0.14}, "stat_bonus": {"crit_chance": 0.06, "attack_speed_pct": 0.05}},
+	{"id": "chip_iron_aegis", "arch": "fortress", "rarity": "rare", "title": "高垒铁壁", "stat_label": "掩护后排攻速 +18% · 反伤 +5% · 生命 +14%", "mods": {"bastion_back_spd": 0.18, "thorns_hp_pct": 0.05}, "stat_bonus": {"plant_hp_pct": 0.14}},
 ]
 
 

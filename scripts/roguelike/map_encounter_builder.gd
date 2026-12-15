@@ -35,9 +35,9 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	if ntype == MapNode.NodeType.BOSS:
 		var is_final := int(act_cfg["act"]) >= TowerActConfig.TOTAL_ACTS
-		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 率军压境！守住防线即可晋升或通关！" % str(act_cfg["boss_name"]), "count_mult": 1.15 if is_final else 1.05, "exp_mult": 2.0, "speed_mult": 1.08 if is_final else 1.04}
+		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 率军压境！守住防线即可晋升或通关！" % str(act_cfg["boss_name"]), "count_mult": 1.30 if is_final else 1.25, "exp_mult": 2.0, "speed_mult": 1.08 if is_final else 1.06}
 	if ntype == MapNode.NodeType.ELITE:
-		return {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报！", "count_mult": 1.18, "exp_mult": 1.55, "speed_mult": 1.04}
+		return {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报！", "count_mult": 1.25, "exp_mult": 1.55, "speed_mult": 1.06}
 	if int(act_cfg["act"]) == 1 and lv <= 2:
 		var early := [ShopService.WAVE_MODS[0], ShopService.WAVE_MODS[2], ShopService.WAVE_MODS[3]]
 		return early[rng.randi() % early.size()].duplicate()
@@ -45,17 +45,17 @@ static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: Random
 
 
 static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: RandomNumberGenerator, difficulty_id: String, act_index: int, act_cfg: Dictionary) -> void:
-	const LAYER_BUDGETS := [0, 160, 225, 300, 390, 480, 560, 640]
+	var g := maxi(1, (act_index - 1) * TowerActConfig.LAYERS_PER_ACT + node.col)
+	var gf := float(g - 1)
 	var dr := _get_data_registry()
 	var d_cfg := DifficultyConfig.get_tier(difficulty_id)
 	var diff := (theme.difficulty_scale if theme else 1.0) * float(act_cfg.get("budget_mult", 1.0))
 	var count_mult := float(node.wave_mod.get("count_mult", 1.0))
-	var tier_mult := 1.0 if node.node_type == MapNode.NodeType.BOSS else (1.18 if node.node_type == MapNode.NodeType.ELITE else 1.0)
-	var base_b := float(LAYER_BUDGETS[clampi(node.col, 1, LAYER_BUDGETS.size() - 1)])
-	var budget := int(round(base_b * diff * count_mult * tier_mult * float(d_cfg["budget_mult"])))
-	var max_threat := 22 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (42 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
+	var base_b := 130.0 + gf * 38.0 + gf * gf * 4.4
+	var budget := int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"])))
+	var max_threat := 22 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (36 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
-		max_threat = 45 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 30)
+		max_threat = 46 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 30)
 
 	var fallback_tags: Array[String] = ["common"]
 	var pool_tags: Array[String] = theme.zombie_pool_tags if theme else fallback_tags
@@ -118,9 +118,9 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			return bool(a["is_boss"])
 		return int(a["threat"]) > int(b["threat"])
 	)
-	# 单关小波数：每关更耐打（第 1 层 3 波 → 第 6/7 层 7-8 波），精英 +1 封顶 8
-	var sub_tbl := [0, 3, 3, 4, 5, 6, 7, 8, 8]
-	node.sub_waves = clampi(int(sub_tbl[clampi(node.col, 0, sub_tbl.size() - 1)]) + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 1, 8)
+	# 单关小波数：按全局楼层单调递增（第1层 3 波 → 后期 7-8 波），精英 +1 封顶 8
+	var base_sub := clampi(3 + floori(float(g - 1) / 4.0), 3, 7)
+	node.sub_waves = clampi(base_sub + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 3, 8)
 	if node.node_type == MapNode.NodeType.BOSS:
 		node.sub_waves = clampi(5 + act_index, 6, 8)
 	if node.sub_waves >= 5:
@@ -143,6 +143,10 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"screendoor": return "铁门抗冰"
 		"football": return "疾冲重甲"
 		"jackinthebox": return "自爆范围"
+		"zomboni": return "碾压铺冰"
+		"dancing": return "召唤伴舞"
+		"backup_dancer": return "伴舞协攻"
+		"imp": return "疾速突袭"
 		"flag": return "疾行先锋"
 		"yeti_treasure": return "💰宝箱怪"
 		_: return "常规"
@@ -150,12 +154,21 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 
 static func _build_tactical_tip(node: MapNode) -> String:
 	var hid := str(node.env_hazard.get("id", "clear"))
-	if hid in ["fog", "light_fog", "fog_lightning"]:
-		return "克制建议：迷雾遮蔽右侧视野，推荐携带樱桃炸弹/火爆辣椒/寒冰菇驱雾！"
+	var fc := str(node.env_hazard.get("forecast_short", ""))
+	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
+		return "克制建议：严寒气候强化寒冰射手并削弱无热源植物，建议火炬 3×3 供暖或寒冰主场！"
+	if "冰雹" in fc or hid == "hail":
+		return "克制建议：冰雹砸击无防植物，坚果耐砸且地下地刺/土豆雷免疫。"
+	if "酷暑" in fc or hid == "heatwave":
+		return "克制建议：酷暑加速向日葵并引发菌菇/脆皮植物烧根，注意保护伞/站位或用太阳砖。"
+	if hid in ["fog", "light_fog", "fog_lightning"] or "雾" in fc:
+		return "克制建议：渐变雾霾削弱远端可见度，推荐火炬破雾、大喷菇/杨桃或樱桃/辣椒驱雾！"
+	if hid == "rainstorm" or "暴雨" in fc:
+		return "克制建议：暴雨渐生水坑令陆生植物沤根，避免在低洼长时间滞留脆皮植物。"
 	if node.terrain_preset == "ice_lanes":
 		return "克制建议：2/4行冰面会大幅加速僵尸，建议火爆辣椒融冰或地刺/寒冰压制。"
 	if node.time_of_day == "night":
-		return "克制建议：黑夜天降阳光极慢，推荐阳光菇、小喷菇或开局带足产阳植物！"
+		return "克制建议：黑夜天降阳光极慢但菌菇全面增强，推荐阳光菇/小喷菇/大喷菇！"
 	if node.terrain_preset == "graves":
 		return "克制建议：右侧墓碑占据种植格，前中排布置穿透/集火火力优先压线。"
 	if node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS:
@@ -223,7 +236,7 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 		var zd: ZombieData = item
 		if zd.zombie_id in ["basic", "cone", "flag"]:
 			fodder.append(zd)
-		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football"]:
+		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "zomboni", "dancing"]:
 			pressure.append(zd)
 		else:
 			disrupt.append(zd)
@@ -234,9 +247,8 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 	for _bi in range(3):
 		node.spawn_entries.append({"id": "basic", "golden": false})
 	var rem_total := maxi(20, total_budget - 30)
-	var late := node.act_index >= 2 or node.col >= 5
-	var p_fod := 0.32 if late else (0.50 if node.col == 3 else 0.42)
-	var p_prs := 0.42 if late else (0.28 if node.col == 3 else 0.35)
+	var p_fod := 0.15 if node.act_index >= 3 else (0.28 if node.act_index == 2 else (0.36 if node.col >= 5 else (0.42 if node.col == 4 else 0.50)))
+	var p_prs := 0.55 if node.act_index >= 3 else (0.44 if node.act_index == 2 else (0.38 if node.col >= 5 else (0.34 if node.col == 4 else 0.25)))
 	var p_dis := 1.0 - p_fod - p_prs
 	var quotas := [
 		{"arr": fodder, "b": int(round(float(rem_total) * p_fod))},

@@ -49,8 +49,8 @@ static func get_plant_card_texture(plant_id: String) -> Texture2D:
 static func get_plant_portrait(plant_id: String) -> Texture2D:
 	if plant_id == "imitater":
 		return ImitaterVisuals.get_portrait_texture()
-	if plant_id == "wallnut":
-		return get_texture("res://assets/plants/wallnut/idle/frame_00.png")
+	if plant_id in ["wallnut", "tall_nut"]:
+		return get_texture("res://assets/plants/%s/idle/frame_00.png" % plant_id)
 	var frame0 := "res://assets/plants/%s/frame_00.png" % plant_id
 	var tex := get_texture(frame0)
 	if tex != null:
@@ -72,15 +72,19 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
 
-	if plant_id == "wallnut":
-		_add_dir_frames(sf, "idle", "res://assets/plants/wallnut/idle", 10.0, true)
-		_add_dir_frames(sf, "cracked1", "res://assets/plants/wallnut/cracked1", 10.0, true)
-		_add_dir_frames(sf, "cracked2", "res://assets/plants/wallnut/cracked2", 10.0, true)
+	if plant_id in ["wallnut", "tall_nut"]:
+		_add_dir_frames(sf, "idle", "res://assets/plants/%s/idle" % plant_id, 10.0, true)
+		_add_dir_frames(sf, "cracked1", "res://assets/plants/%s/cracked1" % plant_id, 10.0, true)
+		_add_dir_frames(sf, "cracked2", "res://assets/plants/%s/cracked2" % plant_id, 10.0, true)
 	else:
 		var fps := 10.0 if plant_id in ["cherry_bomb", "jalapeno", "ice_shroom"] else 12.0
 		_add_dir_frames(sf, "idle", "res://assets/plants/%s" % plant_id, fps, true)
 		if plant_id == "sun_shroom":
 			_add_dir_frames(sf, "big", "res://assets/plants/sun_shroom/big", 12.0, true)
+		for opt_anim in [["init", 10.0, true], ["attack", 14.0, false], ["digest", 10.0, true]]:
+			var o_dir := "res://assets/plants/%s/%s" % [plant_id, str(opt_anim[0])]
+			if DirAccess.dir_exists_absolute(o_dir):
+				_add_dir_frames(sf, str(opt_anim[0]), o_dir, float(opt_anim[1]), bool(opt_anim[2]))
 		for dmg_anim: String in ["cracked1", "cracked2"]:
 			var d_dir := "res://assets/plants/%s/%s" % [plant_id, dmg_anim]
 			if DirAccess.dir_exists_absolute(d_dir):

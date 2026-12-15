@@ -96,6 +96,18 @@ const EVENTS: Array[Dictionary] = [
 			{"label": "拿走备用工具箱（+40G）", "effect_desc": "稳妥收下维修工具与金币，立即获得 +40 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 40},
 		],
 	},
+	{
+		"id": "star_greenhouse",
+		"title": "群星温室秘境",
+		"teaser": "温室中培育着大喷菇、杨桃与火炬树桩等稀有植株，可招募新援或锻造重装。",
+		"desc": "推开覆满星尘的玻璃花房门，温热湿润的空气中浮着孢子与火光。挑选最契合你防线的增援吧！",
+		"icon_path": "res://assets/plants/starfruit/frame_00.png",
+		"choices": [
+			{"label": "招募星焰火力组", "effect_desc": "获得【杨桃】与【火炬树桩】（同卡转为经验进阶）", "risk_tag": "扩充输出", "effect_type": "grant_cards", "cards": ["starfruit", "torchwood"]},
+			{"label": "招募夜堡重装组", "effect_desc": "获得【大喷菇】与【高坚果】（同卡转为经验进阶）", "risk_tag": "攻守兼备", "effect_type": "grant_cards", "cards": ["fume_shroom", "tall_nut"]},
+			{"label": "带走温室地雷匣（+35G）", "effect_desc": "获得【土豆地雷】与 +35 金币", "risk_tag": "性价比", "effect_type": "grant_cards_and_gold", "cards": ["potato_mine"], "gold": 35},
+		],
+	},
 ]
 
 
