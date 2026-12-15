@@ -78,7 +78,7 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var r_gained := int(run_data.call("add_card_slots", r_amt))
 			run_data.call("apply_stat_deltas", {"plant_hp_pct": float(ch.get("hp_penalty", -0.10))})
 			if r_gained > 0:
-				summary = "改装完成！出战卡槽上限 +%d（当前 %d/%d 格，植物生命 -10%）！" % [r_gained, int(run_data.get("card_slots")), LoadoutService.MAX_CARD_SLOTS]
+				summary = "改装完成！出战卡槽上限 +%d（当前 %d/%d 格，植物生命 -10%%）！" % [r_gained, int(run_data.get("card_slots")), LoadoutService.MAX_CARD_SLOTS]
 			else:
 				run_data.call("add_gold", 60)
 				summary = "卡槽已满 12 格！改为获得 +60G（植物生命 -10%）！"
