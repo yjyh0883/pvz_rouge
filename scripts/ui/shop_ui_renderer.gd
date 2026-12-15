@@ -11,7 +11,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 	var count := offers.size()
 	var card_w := 162.0 if count >= 5 else 206.0
 	container.add_theme_constant_override("separation", 10 if count >= 5 else 14)
-	var is_deck_full := RunData.deck.size() >= RunData.MAX_DECK_SIZE
+	var is_deck_full := RunData.deck.size() >= RunData.MAX_ROSTER_SIZE
 
 	for i in range(count):
 		var offer: Dictionary = offers[i]
@@ -81,16 +81,42 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 		child.queue_free()
 
 	var is_replacing := replace_idx >= 0
-	header_lbl.text = "点击要替换的卡槽（返还金币+脑细胞）" if is_replacing else ("我的卡槽 (%d/%d) · 点击两下分解返金与脑细胞" % [RunData.deck.size(), RunData.MAX_DECK_SIZE])
-	var syn := StatPipeline.get_tag_synergy_bonuses(RunData.deck, RunData.owned_items)
-	var labels: Array = syn.get("labels", [])
-	syn_lbl.text = "激活羁绊(植物+饰品): " + " | ".join(labels) if labels.size() > 0 else "植物+饰品凑齐 2 个同标签激活套装"
+	header_lbl.offset_right = 356.0
+	syn_lbl.offset_left = 508.0
+	var loadout_ids := LoadoutService.sanitize_loadout(RunData.deck, RunData.battle_loadout, RunData.card_slots)
+	header_lbl.text = "点击要替换的植物（返金+脑细胞）" if is_replacing else ("植物库 (%d种) · 卡槽 %d/%d" % [RunData.deck.size(), loadout_ids.size(), RunData.card_slots])
+	var deck_panel := header_lbl.get_parent()
+	if deck_panel != null:
+		var cfg_btn := deck_panel.get_node_or_null("LoadoutCfgBtn") as Button
+		if cfg_btn == null:
+			cfg_btn = Button.new(); cfg_btn.name = "LoadoutCfgBtn"
+			cfg_btn.position = Vector2(364, 7); cfg_btn.size = Vector2(138, 28)
+			cfg_btn.add_theme_font_size_override("font_size", 12)
+			VisualAssets.apply_small_button_style(cfg_btn)
+			cfg_btn.pressed.connect(shop_ui._on_open_loadout_chooser)
+			deck_panel.add_child(cfg_btn)
+		cfg_btn.text = "配置出战 (%d/%d)" % [loadout_ids.size(), RunData.card_slots]
 
-	for i in range(RunData.MAX_DECK_SIZE):
+	var syn := StatPipeline.get_tag_synergy_bonuses(RunData.get_battle_deck(), RunData.owned_items)
+	var labels: Array = syn.get("labels", [])
+	syn_lbl.text = "激活羁绊: " + " | ".join(labels) if labels.size() > 0 else "出战植物+饰品凑齐 2 个同标签激活套装"
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(872, 196)
+	scroll.size = Vector2(872, 196)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	container.add_child(scroll)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	scroll.add_child(row)
+
+	var total_slots := maxi(RunData.card_slots, RunData.deck.size())
+	for i in range(total_slots):
 		var slot_btn := Button.new(); slot_btn.custom_minimum_size = Vector2(134, 186)
 		if i < RunData.deck.size():
 			var slot: Dictionary = PlantGrowthService.normalize_slot(RunData.deck[i])
 			var pid := str(slot["plant_id"]); var tier := int(slot["star"]); var exp := int(slot["exp"])
+			var in_battle := pid in loadout_ids
 			var pd := DataRegistry.get_plant(pid); var tier_col := StatPipeline.get_star_color(tier)
 			var is_im := (pid == "imitater")
 			var im_target := PlantGrowthService.get_imitater_target_id(RunData.deck, i) if is_im else ""
@@ -102,15 +128,32 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 
 			var img := TextureRect.new(); img.position = Vector2(26, 12); img.size = Vector2(82, 74)
 			img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			img.mouse_filter = Control.MOUSE_FILTER_IGNORE; img.texture = VisualAssets.get_plant_card_texture(pid); slot_btn.add_child(img)
+			img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# 模仿者显示被仿植物图，并压低饱和做出"复刻"观感
+			img.texture = VisualAssets.get_plant_card_texture(im_target if (is_im and im_target != "") else pid)
+			if is_im:
+				img.modulate = Color(0.74, 0.78, 0.94, 1.0)
+			slot_btn.add_child(img)
 
 			var tier_l := _make_label("%s · %s" % [StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp)], 12, tier_col)
 			tier_l.position = Vector2(4, 90); tier_l.size = Vector2(126, 20); slot_btn.add_child(tier_l)
 			_add_exp_bar(slot_btn, tier, exp)
 
 			var name_txt := ("模仿→%s" % (im_pd.plant_name if im_pd else im_target)) if is_im else (pd.plant_name if pd else pid)
-			var name_l := _make_label(name_txt, 14, Color(0.84, 0.80, 1.0) if is_im else Color(0.98, 0.96, 0.88))
-			name_l.position = Vector2(4, 124); name_l.size = Vector2(126, 22); slot_btn.add_child(name_l)
+			if is_im and not is_replacing:
+				# 模仿者：主按钮直接换仿制目标，避免藏在角落的小按钮没人发现
+				var cyc := Button.new()
+				cyc.position = Vector2(4, 120); cyc.size = Vector2(126, 28)
+				cyc.text = "换目标 → %s" % (im_pd.plant_name if im_pd else im_target)
+				cyc.add_theme_font_size_override("font_size", 12)
+				cyc.add_theme_constant_override("outline_size", 2)
+				cyc.tooltip_text = "点击切换模仿目标：轮换卡槽内全部植物"
+				VisualAssets.apply_small_button_style(cyc)
+				cyc.pressed.connect(shop_ui._on_cycle_imitater.bind(i))
+				slot_btn.add_child(cyc)
+			else:
+				var name_l := _make_label(name_txt, 14, Color(0.84, 0.80, 1.0) if is_im else Color(0.98, 0.96, 0.88))
+				name_l.position = Vector2(4, 124); name_l.size = Vector2(126, 22); slot_btn.add_child(name_l)
 
 			var base_p := pd.shop_price if pd != null else 28
 			var g_ref := EconomyService.get_plant_refund_gold(base_p, tier, exp)
@@ -119,21 +162,19 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 			var act_col := Color(1.0, 0.82, 0.30) if is_replacing else (Color(1.0, 0.45, 0.40) if is_confirm else Color(1.0, 0.86, 0.36))
 			var sell_l := _make_label(act_txt, 11, act_col); sell_l.position = Vector2(4, 152); sell_l.size = Vector2(126, 22); slot_btn.add_child(sell_l)
 
-			if is_im and not is_replacing:
-				var cyc_btn := Button.new(); cyc_btn.position = Vector2(76, 4); cyc_btn.size = Vector2(54, 22)
-				cyc_btn.text = "换目标"; cyc_btn.add_theme_font_size_override("font_size", 11)
-				VisualAssets.apply_small_button_style(cyc_btn)
-				cyc_btn.pressed.connect(shop_ui._on_cycle_imitater.bind(i)); slot_btn.add_child(cyc_btn)
-
 			var tr := PlantGrowthService.get_tier_trait(pid, maxi(3, tier))
 			var tr_hint := ("\n%s" % str(tr["desc"])) if not tr.is_empty() else ""
+			if in_battle:
+				var eq := _make_label("出战", 10, Color(0.55, 1.0, 0.55))
+				eq.position = Vector2(4, 3); eq.size = Vector2(34, 16); eq.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				slot_btn.add_child(eq)
 			slot_btn.tooltip_text = "%s (%s · %s)%s" % [name_txt, StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp), tr_hint]
 			slot_btn.disabled = (not is_replacing) and (RunData.deck.size() <= 1)
 			slot_btn.pressed.connect(shop_ui._on_deck_slot_clicked.bind(i))
 		else:
 			slot_btn.disabled = true; slot_btn.text = "空卡槽"
 			slot_btn.add_theme_stylebox_override("disabled", VisualAssets.make_wood_panel_style(Color(0.10, 0.08, 0.05, 0.55), Color(0.35, 0.25, 0.14, 0.6)))
-		container.add_child(slot_btn)
+		row.add_child(slot_btn)
 
 
 static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void:

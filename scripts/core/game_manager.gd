@@ -18,6 +18,7 @@ var _plant_scene_cache: Dictionary = {}
 var environment_controller: EnvironmentController = null
 var tactical_controller: TacticalController = null
 var placement_preview: PlacementPreview = null
+var wave_director: NodeWaveDirector = null
 
 @onready var background: TextureRect = $Background
 @onready var grid_manager: GridManager = $GridManager
@@ -36,16 +37,13 @@ func _ready() -> void:
 
 func _ensure_fx_layers() -> void:
 	if environment_controller == null:
-		environment_controller = EnvironmentController.new()
-		add_child(environment_controller)
+		environment_controller = EnvironmentController.new(); add_child(environment_controller)
 	if tactical_controller == null:
-		tactical_controller = TacticalController.new()
-		tactical_controller.game_manager = self
-		add_child(tactical_controller)
+		tactical_controller = TacticalController.new(); tactical_controller.game_manager = self; add_child(tactical_controller)
 	if placement_preview == null:
-		placement_preview = PlacementPreview.new()
-		placement_preview.game_manager = self
-		add_child(placement_preview)
+		placement_preview = PlacementPreview.new(); placement_preview.game_manager = self; add_child(placement_preview)
+	if wave_director == null:
+		wave_director = NodeWaveDirector.new(); add_child(wave_director)
 
 
 func _build_plant_scene_cache() -> void:
@@ -101,37 +99,35 @@ func _start_wave_battle() -> void:
 
 	if hud and hud.has_method("initialize"):
 		hud.initialize(self); hud.update_lives(lives)
-		hud.update_wave_hud(RunData.current_wave, RunData.max_waves, theme, wave_mod, env_hazard)
+		hud.update_wave_hud(1, _node_wave_count(active_node), theme, wave_mod, env_hazard)
 
 	EventBus.sun_changed.emit(current_sun, 0)
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
-	EventBus.wave_started.emit(RunData.current_wave)
 	var is_boss := active_node != null and active_node.node_type == MapNode.NodeType.BOSS
 	Sfx.bgm("boss" if is_boss else ("act_%d" % clampi(RunData.current_act, 1, 3)))
 	zombie_spawner.level_manager = level_manager
 	if active_node != null and not active_node.spawn_entries.is_empty():
-		zombie_spawner.start_node_wave(RunData.current_wave, theme, wave_mod, active_node.spawn_entries)
+		wave_director.begin(self, active_node.spawn_entries, _node_wave_count(active_node), theme, wave_mod)
 	else:
+		wave_director.reset()
+		EventBus.wave_started.emit(RunData.current_wave)
 		zombie_spawner.start_brotato_wave(RunData.current_wave, theme, wave_mod)
+
+
+func _node_wave_count(active_node: MapNode) -> int:
+	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
 
 
 func cancel_active_tool() -> void:
 	is_shovel_mode = false
-	if tactical_controller:
-		tactical_controller.cancel_modes()
-	if hud:
-		hud.set_shovel_active(false)
-		hud.clear_selection()
-
+	if tactical_controller: tactical_controller.cancel_modes()
+	if hud: hud.set_shovel_active(false); hud.clear_selection()
 
 func _process(delta: float) -> void:
-	if game_state != GameState.PLAYING or sky_sun_interval <= 0.0:
-		return
+	if game_state != GameState.PLAYING or sky_sun_interval <= 0.0: return
 	sky_sun_timer -= delta
-	if sky_sun_timer <= 0.0:
-		sky_sun_timer = sky_sun_interval
-		_spawn_sky_sun()
+	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval; _spawn_sky_sun()
 
 
 func _spawn_sky_sun() -> void:
@@ -170,6 +166,9 @@ func _on_all_zombies_defeated() -> void:
 		return
 	game_state = GameState.WAVE_CLEAR
 	EventBus.wave_cleared.emit(RunData.current_wave)
+	# 单关多小波：本波清场但还有后续波，交给编排器续喷，暂不结算
+	if wave_director != null and wave_director.on_cleared():
+		return
 	_finish_wave_and_transition()
 
 
@@ -245,9 +244,10 @@ func spend_sun(amount: int) -> bool:
 
 
 func try_place_selected_at(grid_pos: Vector2i, slot_idx: int) -> void:
-	if slot_idx < 0 or slot_idx >= RunData.deck.size():
+	var bdeck := RunData.get_battle_deck()
+	if slot_idx < 0 or slot_idx >= bdeck.size():
 		return
-	var eff := RunData.resolve_deck_slot(slot_idx)
+	var eff := RunData.resolve_battle_slot(slot_idx)
 	var selected_id := str(eff.get("plant_id", ""))
 	var star := int(eff.get("star", 1))
 	var exp := int(eff.get("exp", 0))

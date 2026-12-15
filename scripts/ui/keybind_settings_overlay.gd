@@ -45,8 +45,13 @@ func _build_ui() -> void:
 	right_h.position = Vector2(416, 96); right_h.size = Vector2(350, 24); _panel.add_child(right_h)
 
 	var left_vb := _make_col_box(Vector2(34, 126), Vector2(350, 310))
-	var right_vb := _make_col_box(Vector2(416, 126), Vector2(350, 340))
-	_panel.add_child(left_vb); _panel.add_child(right_vb)
+	var right_scroll := ScrollContainer.new()
+	right_scroll.position = Vector2(416, 126); right_scroll.size = Vector2(358, 330)
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var right_vb := _make_col_box(Vector2.ZERO, Vector2(344, 330))
+	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.add_child(right_vb)
+	_panel.add_child(left_vb); _panel.add_child(right_scroll)
 
 	for entry in SaveService.KEYBIND_ACTIONS:
 		var aid := str(entry["id"])

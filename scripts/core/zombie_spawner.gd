@@ -14,6 +14,9 @@ var wave_delay_timer: float = 0.0
 var is_waiting_for_wave: bool = false
 var speed_mult: float = 1.0
 var hp_mult: float = 1.0
+var dmg_mult: float = 1.0
+var boss_hp_mult: float = 3.4
+var _sub_wave_idx: int = 0
 
 ## 本波是否处于"进行中"（已开波、尚未收口）
 var wave_active: bool = false
@@ -33,7 +36,6 @@ func _ready() -> void:
 	_build_zombie_scene_cache()
 	EventBus.zombie_died.connect(_on_zombie_removed)
 	EventBus.zombie_reached_house.connect(_on_zombie_removed)
-
 
 func _build_zombie_scene_cache() -> void:
 	zombie_scenes.clear()
@@ -68,8 +70,9 @@ func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> vo
 	start_node_wave(wave, theme, wave_mod, entries)
 
 
-func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_entries: Array) -> void:
+func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_entries: Array, prepare_delay: float = -1.0, hp_boost: float = 1.0, sub_wave_idx: int = 0) -> void:
 	current_wave = wave
+	_sub_wave_idx = sub_wave_idx
 	clear_emitted = false
 	wave_active = true
 	spawn_queue.clear()
@@ -77,14 +80,17 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
 	var is_elite := str(wave_mod.get("id", "")) == "elite"
 	var act_hp := 1.0; var act_spd := 1.0; var local_w := wave
+	dmg_mult = 1.0; boss_hp_mult = 3.4
 	if not RunData.current_map.is_empty():
 		var act_cfg := TowerActConfig.get_act(RunData.current_act)
 		act_hp = float(act_cfg.get("hp_mult", 1.0))
 		act_spd = float(act_cfg.get("speed_mult", 1.0))
+		dmg_mult = float(act_cfg.get("dmg_mult", 1.0))
+		boss_hp_mult = float(act_cfg.get("boss_hp_mult", 3.4))
 		local_w = maxi(1, ((wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
-	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.95 + float(local_w - 1) * 0.025) * float(d_cfg["speed_mult"])
-	hp_mult = diff * act_hp * (0.86 + float(local_w - 1) * 0.085) * float(d_cfg["hp_mult"]) * (1.10 if is_elite else 1.0)
-	spawn_interval = maxf(1.45, (4.30 - float(local_w - 1) * 0.28 - float(maxi(0, RunData.current_act - 1)) * 0.22) * float(d_cfg["interval_mult"]))
+	speed_mult = float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.95 + float(local_w - 1) * 0.03) * float(d_cfg["speed_mult"])
+	hp_mult = diff * act_hp * (0.92 + float(local_w - 1) * 0.14) * float(d_cfg["hp_mult"]) * (1.15 if is_elite else 1.0) * hp_boost
+	spawn_interval = maxf(1.30, (4.10 - float(local_w - 1) * 0.28 - float(maxi(0, RunData.current_act - 1)) * 0.24) * float(d_cfg["interval_mult"]))
 
 	var light: Array[Dictionary] = []
 	var heavy: Array[Dictionary] = []
@@ -99,7 +105,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 			yeti_list.append(d)
 		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty():
 			flag_lead = d
-		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper"]:
+		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox"]:
 			heavy.append(d)
 		else:
 			light.append(d)
@@ -160,40 +166,24 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 			main_pool[i]["delay"] = spawn_interval
 
 	# 倒序压入 spawn_queue（先 surge -> flag -> main -> openers）
-	for i in range(surge_batch.size() - 1, -1, -1):
-		spawn_queue.append(surge_batch[i])
+	for i in range(surge_batch.size() - 1, -1, -1): spawn_queue.append(surge_batch[i])
 	spawn_queue.append(flag_lead)
-	for i in range(main_pool.size() - 1, -1, -1):
-		spawn_queue.append(main_pool[i])
-	for i in range(openers.size() - 1, -1, -1):
-		spawn_queue.append(openers[i])
-
-	if spawn_queue.is_empty():
-		spawn_queue.append({"id": "basic", "golden": false, "delay": 1.5})
-
-	total_spawn_count = maxi(1, spawn_queue.size())
-	spawned_count = 0
-	defeated_count = 0
+	for i in range(main_pool.size() - 1, -1, -1): spawn_queue.append(main_pool[i])
+	for i in range(openers.size() - 1, -1, -1): spawn_queue.append(openers[i])
+	if spawn_queue.is_empty(): spawn_queue.append({"id": "basic", "golden": false, "delay": 1.5})
+	total_spawn_count = maxi(1, spawn_queue.size()); spawned_count = 0; defeated_count = 0
 	flag_ratios.clear()
 	for idx in range(spawn_queue.size() - 1, -1, -1):
 		var q_entry: Dictionary = spawn_queue[idx]
 		if q_entry.has("banner"):
-			var ratio := clampf(float(spawn_queue.size() - 1 - idx) / float(total_spawn_count), 0.14, 0.96) * 0.94
-			flag_ratios.append(ratio)
-	if flag_ratios.is_empty():
-		flag_ratios.append(0.94)
+			flag_ratios.append(clampf(float(spawn_queue.size() - 1 - idx) / float(total_spawn_count), 0.14, 0.96) * 0.94)
+	if flag_ratios.is_empty(): flag_ratios.append(0.94)
 	flag_version += 1
-
-	# 首波固定留出 8 秒布阵时间，避免难度倍率压缩准备时间
-	if wave == 1:
-		wave_delay_timer = 8.0
-	elif is_boss_wave:
-		wave_delay_timer = clampf(6.0 * float(d_cfg["interval_mult"]), 4.0, 8.5)
-	else:
-		wave_delay_timer = clampf((6.5 if wave <= 2 else (5.0 if wave <= 4 else 3.8)) * float(d_cfg["interval_mult"]), 3.0, 9.0)
-	spawn_timer = 0.0
-	is_waiting_for_wave = true
-	is_spawning = true
+	if wave == 1: wave_delay_timer = 8.0
+	elif is_boss_wave: wave_delay_timer = clampf(6.0 * float(d_cfg["interval_mult"]), 4.0, 8.5)
+	else: wave_delay_timer = clampf((6.5 if wave <= 2 else (5.0 if wave <= 4 else 3.8)) * float(d_cfg["interval_mult"]), 3.0, 9.0)
+	if prepare_delay >= 0.0: wave_delay_timer = prepare_delay
+	spawn_timer = 0.0; is_waiting_for_wave = true; is_spawning = true
 
 
 func spawn_wave(wave_index: int) -> void:
@@ -240,8 +230,13 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 	var z_data := DataRegistry.get_zombie(type_id)
 	zombie.is_golden = bool(entry.get("golden", false))
 	zombie.is_boss = bool(entry.get("boss", false))
-	zombie.custom_hp_mult = hp_mult * (2.6 if zombie.is_boss else 1.0)
+	zombie.custom_hp_mult = hp_mult * (boss_hp_mult if zombie.is_boss else 1.0)
 	zombie.custom_speed_mult = speed_mult
+	zombie.custom_dmg_mult = dmg_mult
+	var local_w := maxi(1, ((current_wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
+	var is_el := str(RunData.next_wave_mod.get("id", "")) == "elite"
+	if type_id != "yeti_treasure":
+		zombie.affix_id = str(entry.get("affix", ZombieAffix.roll_affix(RunData.current_act, local_w, is_el, zombie.is_boss, _sub_wave_idx)))
 	if z_data:
 		zombie.setup(z_data)
 

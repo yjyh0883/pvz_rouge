@@ -27,6 +27,7 @@ signal card_pressed(slot_idx: int)
 
 @onready var card_texture: TextureRect = $CardTexture
 @onready var star_label: Label = $StarLabel
+@onready var cost_pill: ColorRect = $CostPill
 @onready var cost_label: Label = $CostLabel
 @onready var cooldown_overlay: ColorRect = $CooldownOverlay
 @onready var selected_border: Panel = $SelectedBorder
@@ -99,6 +100,21 @@ func get_effective_sun_cost() -> int:
 		return 0
 	var base := int(round(StatPipeline.get_plant_stat(plant_data, "sun_cost", star_level, 0, exp_level)))
 	return maxi(25, base - cost_discount)
+
+
+func apply_card_width(w: float) -> void:
+	custom_minimum_size = Vector2(w, 76.0)
+	size = Vector2(w, 76.0)
+	if star_label:
+		star_label.offset_right = w - 2.0
+	if cost_pill:
+		cost_pill.offset_left = clampf(w * 0.12, 4.0, 8.0)
+		cost_pill.offset_right = w - clampf(w * 0.22, 6.0, 18.0)
+	if cost_label:
+		cost_label.offset_left = clampf(w * 0.08, 2.0, 6.0)
+		cost_label.offset_right = w - clampf(w * 0.18, 4.0, 16.0)
+	if cooldown_overlay:
+		cooldown_overlay.size.x = w
 
 
 func refresh_hotkey() -> void:

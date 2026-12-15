@@ -65,7 +65,7 @@ static func init_zombie_visuals(zb: Node) -> void:
 	var zd: Resource = zb.get("zombie_data") as Resource
 	var zid := str(zd.get("zombie_id")) if zd != null else ""
 	var crest := zb.get_node_or_null("YetiCrest") as Sprite2D
-	if zid == "yeti_treasure" and not DirAccess.dir_exists_absolute("res://assets/zombies/yeti_treasure/walk"):
+	if zid == "yeti_treasure" and not DirAccess.dir_exists_absolute("res://assets/zombies/yeti_treasure/walk") and not ResourceLoader.exists("res://assets/pvz/zombies/yeti/frames.tres"):
 		if crest == null:
 			crest = Sprite2D.new()
 			crest.name = "YetiCrest"
@@ -94,8 +94,9 @@ static func sync_damage_state(zb: Node) -> void:
 			ov.name = "DamageOverlay"
 			ov.z_index = 1
 			zb.add_child(ov)
-		ov.texture = get_part_texture(_overlay_id_for(zid, new_stage))
-		ov.position = Vector2(-24, -14) if "newspaper" in zid else Vector2(-10, -48)
+		var off_tex: Texture2D = ZombieDeathFX.get_armor_damage_part(zid, new_stage)
+		ov.texture = off_tex if off_tex != null else get_part_texture(_overlay_id_for(zid, new_stage))
+		ov.position = Vector2(-24, -14) if ("newspaper" in zid or "screendoor" in zid) else Vector2(-10, -48)
 		ov.scale = Vector2(0.82, 0.82)
 		ov.visible = true
 		if new_stage > prev_stage and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):

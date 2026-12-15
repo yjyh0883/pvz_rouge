@@ -45,17 +45,17 @@ static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: Random
 
 
 static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: RandomNumberGenerator, difficulty_id: String, act_index: int, act_cfg: Dictionary) -> void:
-	const LAYER_BUDGETS := [0, 95, 130, 165, 210, 265, 285, 290]
+	const LAYER_BUDGETS := [0, 160, 225, 300, 390, 480, 560, 640]
 	var dr := _get_data_registry()
 	var d_cfg := DifficultyConfig.get_tier(difficulty_id)
 	var diff := (theme.difficulty_scale if theme else 1.0) * float(act_cfg.get("budget_mult", 1.0))
 	var count_mult := float(node.wave_mod.get("count_mult", 1.0))
-	var tier_mult := 1.0 if node.node_type == MapNode.NodeType.BOSS else (1.15 if node.node_type == MapNode.NodeType.ELITE else 1.0)
+	var tier_mult := 1.0 if node.node_type == MapNode.NodeType.BOSS else (1.18 if node.node_type == MapNode.NodeType.ELITE else 1.0)
 	var base_b := float(LAYER_BUDGETS[clampi(node.col, 1, LAYER_BUDGETS.size() - 1)])
 	var budget := int(round(base_b * diff * count_mult * tier_mult * float(d_cfg["budget_mult"])))
-	var max_threat := 22 if (act_index == 1 and node.col <= 1) else (26 if (act_index == 1 and node.col == 2) else (28 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
+	var max_threat := 22 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (42 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
-		max_threat = 34 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 26)
+		max_threat = 45 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 30)
 
 	var fallback_tags: Array[String] = ["common"]
 	var pool_tags: Array[String] = theme.zombie_pool_tags if theme else fallback_tags
@@ -88,6 +88,9 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if node.node_type == MapNode.NodeType.BOSS:
 		node.spawn_entries.append({"id": str(act_cfg["boss_id"]), "golden": true, "boss": true})
 		node.spawn_entries.append({"id": str(act_cfg["boss_guard"]), "golden": false})
+		node.spawn_entries.append({"id": str(act_cfg["boss_guard"]), "golden": false})
+		for esc in act_cfg.get("boss_escorts", []):
+			node.spawn_entries.append({"id": str(esc), "golden": act_index >= 2})
 	if node.spawn_entries.is_empty():
 		node.spawn_entries.append({"id": "basic", "golden": false})
 
@@ -115,7 +118,13 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			return bool(a["is_boss"])
 		return int(a["threat"]) > int(b["threat"])
 	)
-	node.sub_waves = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.col >= 3 else 2)
+	# 单关小波数：每关更耐打（第 1 层 3 波 → 第 6/7 层 7-8 波），精英 +1 封顶 8
+	var sub_tbl := [0, 3, 3, 4, 5, 6, 7, 8, 8]
+	node.sub_waves = clampi(int(sub_tbl[clampi(node.col, 0, sub_tbl.size() - 1)]) + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 1, 8)
+	if node.node_type == MapNode.NodeType.BOSS:
+		node.sub_waves = clampi(5 + act_index, 6, 8)
+	if node.sub_waves >= 5:
+		node.spawn_entries.append({"id": "flag", "golden": false, "mid_lead": true})
 	var threat_str := "终极决战" if node.node_type == MapNode.NodeType.BOSS else ("极高" if node.node_type == MapNode.NodeType.ELITE else ("较高" if node.col >= 3 else "中等偏高"))
 	node.wave_summary = "强度：%s · 词条【%s】" % [threat_str, str(node.wave_mod.get("name", "常规"))]
 
@@ -130,6 +139,10 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"frost_bucket": return "寒霜光环"
 		"newspaper": return "破报狂暴"
 		"night_sprinter": return "暗夜疾跑"
+		"polevault": return "撑杆跃植物"
+		"screendoor": return "铁门抗冰"
+		"football": return "疾冲重甲"
+		"jackinthebox": return "自爆范围"
 		"flag": return "疾行先锋"
 		"yeti_treasure": return "💰宝箱怪"
 		_: return "常规"
@@ -210,7 +223,7 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 		var zd: ZombieData = item
 		if zd.zombie_id in ["basic", "cone", "flag"]:
 			fodder.append(zd)
-		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper"]:
+		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football"]:
 			pressure.append(zd)
 		else:
 			disrupt.append(zd)
@@ -221,12 +234,14 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 	for _bi in range(3):
 		node.spawn_entries.append({"id": "basic", "golden": false})
 	var rem_total := maxi(20, total_budget - 30)
-	var p_fod := 0.55 if node.col == 3 else (0.48 if node.col == 4 else 0.42)
-	var p_prs := 0.25 if node.col == 3 else (0.32 if node.col == 4 else 0.38)
+	var late := node.act_index >= 2 or node.col >= 5
+	var p_fod := 0.32 if late else (0.50 if node.col == 3 else 0.42)
+	var p_prs := 0.42 if late else (0.28 if node.col == 3 else 0.35)
+	var p_dis := 1.0 - p_fod - p_prs
 	var quotas := [
 		{"arr": fodder, "b": int(round(float(rem_total) * p_fod))},
 		{"arr": pressure, "b": int(round(float(rem_total) * p_prs))},
-		{"arr": disrupt, "b": int(round(float(rem_total) * 0.20))},
+		{"arr": disrupt, "b": int(round(float(rem_total) * p_dis))},
 	]
 	for q in quotas:
 		var arr: Array = q["arr"]

@@ -3,55 +3,36 @@ extends Node
 ## 肉鸽局内数据 (RunData) - 自动加载单例
 ## 管理土豆兄弟式 10 波制局内状态：流派、主题、6维属性、6格二合一卡槽与大脑经验进化
 
-const MAX_DECK_SIZE := 6
+const BASE_CARD_SLOTS := 6
+const MAX_CARD_SLOTS := 12
+const MAX_DECK_SIZE := 12
+const MAX_ROSTER_SIZE := 20
 const MAX_RUN_LIVES := 5
 const DEFAULT_PLANTS := ["peashooter", "sunflower", "wallnut", "snow_pea"]
 
-var selected_theme_id: String = "day_frontyard"
-var selected_hero_id: String = "gardener"
-var difficulty_id: String = "normal"
-var saved_shop_offers: Array[Dictionary] = []
-var current_act: int = 1
-var max_acts: int = TowerActConfig.TOTAL_ACTS
-var current_wave: int = 1
-var max_waves: int = 10
+var selected_theme_id: String = "day_frontyard"; var selected_hero_id: String = "gardener"; var difficulty_id: String = "normal"
+var saved_shop_offers: Array[Dictionary] = []; var current_act: int = 1; var max_acts: int = TowerActConfig.TOTAL_ACTS
+var current_wave: int = 1; var max_waves: int = 10
 var run_lives: int = MAX_RUN_LIVES; var wave_start_lives: int = MAX_RUN_LIVES; var carryover_sun: int = 0
 var damaged_mower_rows: Array[int] = []; var wave_mowers_used: int = 0
 var cleared_acts: Array[int] = []; var boss_relics: Array[String] = []
 var acquired_buff_log: Array[Dictionary] = []; var last_defeat_context: Dictionary = {}
 var act_boss_pending_advance: bool = false
-
 var brain_cells: int = 0; var player_level: int = 1; var pending_level_ups: int = 0
 var xp_mult: float = 1.0; var starting_sun_bonus: int = 0
 var gold: int = 35; var total_gold_earned: int = 0; var total_gold_spent: int = 0; var wave_yeti_gold: int = 0
-
-## 6 格唯一卡槽: [{"plant_id": "peashooter", "star": 1, "exp": 0, "mimic_id": ""}]
-var deck: Array[Dictionary] = []
-var owned_items: Array[String] = []
-var stats: Dictionary = {}
-var flat_plant_bonuses: Dictionary = {}
-var next_wave_mod: Dictionary = {}
-var next_env_hazard: Dictionary = {}
-var last_wave_settlement: Dictionary = {}
+var card_slots: int = BASE_CARD_SLOTS; var battle_loadout: Array[String] = []
+var deck: Array[Dictionary] = []; var owned_items: Array[String] = []
+var stats: Dictionary = {}; var flat_plant_bonuses: Dictionary = {}
+var next_wave_mod: Dictionary = {}; var next_env_hazard: Dictionary = {}; var last_wave_settlement: Dictionary = {}
 var locked_shop_offers: Array[Dictionary] = []
 var free_rerolls: int = 0; var shop_reroll_count: int = 0
 var shop_discount_mult: float = 1.0; var shop_offer_count: int = 4; var shop_heal_used: bool = false
-
-## 兼容旧路线/统计字段
-var current_map: Dictionary = {}
-var current_node_index: int = 0
-var visited_nodes: Array = []
-var path_history: Array = []
-var permanent_upgrades: Dictionary = {}
-var run_upgrades: Dictionary = {}
-var unlocked_plants: Array = []
-var inventory: Array = []
-var zombie_hp_multiplier: float = 1.0
-var zombie_speed_multiplier: float = 1.0
-var environment_modifiers: Array = []
+var current_map: Dictionary = {}; var current_node_index: int = 0; var visited_nodes: Array = []; var path_history: Array = []
+var permanent_upgrades: Dictionary = {}; var run_upgrades: Dictionary = {}; var unlocked_plants: Array = []; var inventory: Array = []
+var zombie_hp_multiplier: float = 1.0; var zombie_speed_multiplier: float = 1.0; var environment_modifiers: Array = []
 var total_zombies_killed: int = 0; var total_sun_collected: int = 0
-var total_plants_placed: int = 0; var total_brain_cells: int = 0
-var run_depth: int = 0; var last_run_victory: bool = false
+var total_plants_placed: int = 0; var total_brain_cells: int = 0; var run_depth: int = 0; var last_run_victory: bool = false
 
 const DIFFICULTY_TABLE := [
 	{"waves": 2, "total_count": 8,  "hp_mult": 1.0,  "spd_mult": 1.0,  "weights": {"basic": 100}, "env": []},
@@ -78,6 +59,7 @@ func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "nor
 	run_lives = MAX_RUN_LIVES; wave_start_lives = MAX_RUN_LIVES; carryover_sun = 0
 	damaged_mower_rows.clear(); wave_mowers_used = 0
 	brain_cells = 0; player_level = 1; pending_level_ups = 0; xp_mult = 1.0; starting_sun_bonus = 0
+	card_slots = BASE_CARD_SLOTS; battle_loadout.clear()
 	deck.clear(); owned_items.clear(); flat_plant_bonuses.clear(); last_wave_settlement = {}
 	free_rerolls = 0; shop_reroll_count = 0; shop_discount_mult = 1.0; shop_offer_count = 4; shop_heal_used = false
 	stats = {"damage_pct": 0.0, "attack_speed_pct": 0.0, "crit_chance": 0.0, "plant_hp_pct": 0.0, "sun_efficiency": 0.0, "harvesting": 0.0}
@@ -153,15 +135,36 @@ func can_upgrade_plant(plant_id: String) -> int:
 	var idx := find_plant_slot(plant_id)
 	return idx if (idx >= 0 and int(deck[idx].get("star", 1)) < PlantGrowthService.MAX_TIER) else -1
 
+func add_card_slots(delta: int) -> int:
+	if delta <= 0: return 0
+	var before := card_slots
+	card_slots = clampi(card_slots + delta, BASE_CARD_SLOTS, MAX_CARD_SLOTS)
+	var gained := card_slots - before
+	if gained > 0:
+		battle_loadout = LoadoutService.sanitize_loadout(deck, battle_loadout, card_slots)
+		record_buff_acquired("卡槽扩容 +%d" % gained, "出战卡槽上限提升至 %d/%d" % [card_slots, MAX_CARD_SLOTS], "slot")
+	return gained
+func get_battle_deck() -> Array[Dictionary]: return LoadoutService.resolve_battle_deck(deck, battle_loadout, card_slots)
+func resolve_battle_slot(slot_idx: int) -> Dictionary: return LoadoutService.resolve_battle_slot(deck, battle_loadout, card_slots, slot_idx)
+func set_battle_loadout(ids: Array) -> void: battle_loadout = LoadoutService.sanitize_loadout(deck, ids, card_slots)
+func acquire_item(it: ItemData) -> int:
+	if it == null: return 0
+	owned_items.append(it.item_id)
+	apply_stat_deltas(it.stat_mods)
+	var gained := add_card_slots(it.slot_bonus)
+	record_buff_acquired(it.item_name, it.description, "item")
+	return gained
+
 func add_plant_card(plant_id: String, star: int = 1, _allow_merge: bool = true) -> String:
-	var res := PlantGrowthService.apply_card_to_deck(deck, plant_id, star, MAX_DECK_SIZE)
+	var res := PlantGrowthService.apply_card_to_deck(deck, plant_id, star, MAX_ROSTER_SIZE)
 	var cells := int(res.get("brain_cells", 0))
 	if cells > 0: add_brain_cells(cells)
 	var st := str(res.get("status", "full"))
 	if st == "max_overflow": add_gold(EconomyService.MAX_OVERFLOW_GOLD)
 	elif st in ["added", "upgraded", "exp_added"]:
 		var pd := DataRegistry.get_plant(plant_id)
-		record_buff_acquired(pd.plant_name if pd else plant_id, "卡槽入队/经验进阶", "plant")
+		record_buff_acquired(pd.plant_name if pd else plant_id, "植物收集/进阶", "plant")
+	battle_loadout = LoadoutService.on_plant_added(deck, battle_loadout, plant_id, card_slots)
 	_sync_unlocked_plants()
 	return st
 
@@ -176,6 +179,7 @@ func replace_plant_slot(replace_idx: int, plant_id: String, star: int = 1) -> Di
 	var res := PlantGrowthService.replace_slot_in_deck(deck, replace_idx, plant_id, star)
 	if not bool(res.get("ok", false)): return res
 	var refund := int(res.get("refund", 0))
+	battle_loadout = LoadoutService.sanitize_loadout(deck, battle_loadout, card_slots)
 	_sync_unlocked_plants()
 	if old_gold > 0: add_gold(old_gold)
 	res["gold_refund"] = old_gold; res["exp_refund"] = refund
@@ -189,6 +193,7 @@ func decompose_deck_slot(idx: int) -> Dictionary:
 	var gold_gain := _calc_slot_refund_gold(slot)
 	deck.remove_at(idx)
 	PlantGrowthService.sanitize_imitater_targets(deck)
+	battle_loadout = LoadoutService.sanitize_loadout(deck, battle_loadout, card_slots)
 	_sync_unlocked_plants()
 	if gold_gain > 0: add_gold(gold_gain)
 	var res := add_brain_cells(gain)
@@ -205,16 +210,10 @@ func get_flat_plant_bonus(plant_id: String, stat: String) -> float:
 	return float(flat_plant_bonuses[plant_id].get(stat, 0.0)) if flat_plant_bonuses.has(plant_id) else 0.0
 
 
-## 兼容旧接口（供旧测试场景与难度调用）
-
 func apply_difficulty(depth: int) -> void:
-	var idx := clampi(depth, 0, DIFFICULTY_TABLE.size() - 1)
-	var cfg: Dictionary = DIFFICULTY_TABLE[idx]
-	zombie_hp_multiplier = cfg.get("hp_mult", 1.0)
-	zombie_speed_multiplier = cfg.get("spd_mult", 1.0)
+	var cfg: Dictionary = DIFFICULTY_TABLE[clampi(depth, 0, DIFFICULTY_TABLE.size() - 1)]
+	zombie_hp_multiplier = cfg.get("hp_mult", 1.0); zombie_speed_multiplier = cfg.get("spd_mult", 1.0)
 	environment_modifiers = cfg.get("env", []).duplicate()
-
-
 func get_difficulty_config() -> Dictionary: return DIFFICULTY_TABLE[clampi(run_depth, 0, DIFFICULTY_TABLE.size() - 1)]
 func has_environment(modifier: String) -> bool: return modifier in environment_modifiers
 func get_upgrade_value(_plant_id: String, _stat: String) -> float: return 1.0

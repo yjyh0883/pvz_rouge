@@ -53,6 +53,7 @@ func _ready() -> void:
 	await _suite_spire_and_settlement()
 	await _suite_audio_and_damage_visuals()
 	await _suite_build_archetypes()
+	await _suite_new_features()
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -261,12 +262,24 @@ func _suite_roguelike() -> void:
 	_ok(RunData.add_plant_card("peashooter", 1, true) == "max_overflow", "4阶满阶溢出返回 max_overflow")
 	_ok(RunData.brain_cells >= cells_before_ov + PlantGrowthService.MAX_OVERFLOW_BRAIN_CELLS or RunData.pending_level_ups > 0, "满阶溢出转化脑细胞")
 
-	# 唯一卡槽上限 6（不同植物）
+	# 植物库支持 > 6 种收集，出战卡槽基础 6 格、可通过饰品/事件扩至 12 格
 	RunData.start_brotato_run("gardener", "day_frontyard")
-	for pid_fill in ["wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed"]:
+	for pid_fill in ["wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed", "threepeater"]:
 		RunData.add_plant_card(pid_fill, 1, true)
-	_ok(RunData.deck.size() == RunData.MAX_DECK_SIZE, "卡槽上限 %d" % RunData.MAX_DECK_SIZE, "实际 %d" % RunData.deck.size())
-	_ok(RunData.add_plant_card("threepeater", 1, true) == "full", "未拥有新植物超出上限时返回 full")
+	_ok(RunData.deck.size() == 9, "植物库支持自由收集超过 6 种植物", "实际 %d" % RunData.deck.size())
+	_ok(RunData.card_slots == 6 and RunData.get_battle_deck().size() == 6, "初始出战卡槽为 6 格", "slots=%d bdeck=%d" % [RunData.card_slots, RunData.get_battle_deck().size()])
+	RunData.acquire_item(DataRegistry.get_item("seed_pouch"))
+	RunData.acquire_item(DataRegistry.get_item("dave_toolbox"))
+	_ok(RunData.card_slots == 9, "饰品扩展出战卡槽 6->9", "实际 %d" % RunData.card_slots)
+	var ws_ev := MapEventService.get_event("seed_slot_workshop")
+	RunData.gold = 100
+	MapEventService.apply_choice(RunData, ws_ev, 0)
+	MapEventService.apply_choice(RunData, ws_ev, 1)
+	_ok(RunData.card_slots == 12, "事件与饰品叠加卡槽上限封顶 12", "实际 %d" % RunData.card_slots)
+	RunData.add_card_slots(5)
+	_ok(RunData.card_slots == 12, "卡槽严格封顶 12 格")
+	RunData.set_battle_loadout(["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed", "threepeater"])
+	_ok(RunData.get_battle_deck().size() == 9, "选卡阵容写入 get_battle_deck 生效")
 
 	# 脑细胞经验 / 升级
 	RunData.start_brotato_run("gardener", "day_frontyard")
@@ -383,7 +396,7 @@ func _suite_roguelike() -> void:
 	for it_check in DataRegistry.get_all_items():
 		if it_check.synergy_tags.is_empty():
 			all_items_tagged = false
-	_ok(all_items_tagged, "全部 12 件饰品已配置 synergy_tags")
+	_ok(all_items_tagged, "全部 %d 件饰品已配置 synergy_tags" % DataRegistry.get_all_items().size())
 
 
 # =============================================================================
@@ -833,17 +846,17 @@ func _suite_shop() -> void:
 	await _wait(0.3)
 	shop = get_tree().current_scene
 	_ok(str(shop.get("current_offers")[0]["name"]) == locked_name, "下波进店自动恢复锁定商品")
-	for pid_f in ["wallnut", "snow_pea", "repeater", "cherry_bomb"]:
+	for pid_f in ["wallnut", "snow_pea", "repeater", "cherry_bomb", "threepeater"]:
 		RunData.add_plant_card(pid_f, 1, true)
-	_ok(RunData.deck.size() == RunData.MAX_DECK_SIZE, "商店测试前填满 6 格卡槽")
-	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": "threepeater", "star": 1, "exp_gain": 1, "price": 55, "orig_price": 55, "name": "三线射手 (1阶)", "desc": "test", "locked": false, "sold": false}]
+	_ok(RunData.deck.size() >= 7, "商店购买新植物直接入植物库不受 6 格限制", "deck=%d" % RunData.deck.size())
+	# 测试主动替换植物槽位返金防套利（当植物库满 MAX_ROSTER_SIZE 或显式替换）
+	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": "ice_shroom", "star": 1, "exp_gain": 1, "price": 55, "orig_price": 55, "name": "寒冰菇 (1阶)", "desc": "test", "locked": false, "sold": false}]
 	shop.set("current_offers", rep_offers)
 	var gold_b_rep := RunData.gold
 	var cells_before_rep: int = RunData.total_brain_cells
-	shop.call("_on_pick_offer", 0)
-	_ok(int(shop.get("_pending_replace_offer_idx")) == 0, "满槽选新植物进入替换模式")
+	shop.set("_pending_replace_offer_idx", 0)
 	shop.call("_on_deck_slot_clicked", 5)
-	_ok(RunData.find_plant_slot("threepeater") == 5, "点击卡槽完成替换入队")
+	_ok(RunData.find_plant_slot("ice_shroom") == 5, "点击卡槽完成替换入队")
 	_ok(RunData.total_brain_cells > cells_before_rep, "替换返还被替换卡的脑细胞经验")
 	var net_spent := gold_b_rep - RunData.gold
 	_ok(net_spent > 0 and net_spent < 55, "替换扣新卡价并返还旧卡金币（防套利）", "net_spent=%d" % net_spent)
@@ -885,11 +898,13 @@ func _suite_shop() -> void:
 	RunData.start_brotato_run("gardener", "day_frontyard")
 	RunData.ensure_map_initialized()
 	RunData.gold = 188
+	RunData.card_slots = 9
 	RunData.shop_discount_mult = 0.80
 	RunData.locked_shop_offers = [{"kind": "item", "item_id": "sun_prism", "price": 20, "name": "聚光棱镜", "locked": true, "sold": false}]
 	RunData.add_plant_card("peashooter", 1, true)
 	RunData.add_plant_card("peashooter", 1, true)
 	RunData.add_plant_card("imitater", 1, true)
+	RunData.set_battle_loadout(["imitater", "peashooter"])
 	var im_s := RunData.find_plant_slot("imitater")
 	RunData.deck[im_s]["mimic_id"] = "peashooter"
 	RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", [])
@@ -897,7 +912,8 @@ func _suite_shop() -> void:
 	RunSaveService.load_into_run_data(RunData)
 	var p_loaded := RunData.find_plant_slot("peashooter")
 	var im_loaded := RunData.find_plant_slot("imitater")
-	_ok(RunData.gold == 188 and is_equal_approx(RunData.shop_discount_mult, 0.80) and RunData.locked_shop_offers.size() == 1, "读档完整恢复金币、折扣与锁卡")
+	_ok(RunData.gold == 188 and RunData.card_slots == 9 and RunData.battle_loadout == ["imitater", "peashooter"], "读档完整恢复卡槽上限与出战顺序")
+	_ok(is_equal_approx(RunData.shop_discount_mult, 0.80) and RunData.locked_shop_offers.size() == 1, "读档完整恢复金币、折扣与锁卡")
 	_ok(p_loaded >= 0 and int(RunData.deck[p_loaded].get("star", 1)) == 2 and int(RunData.deck[p_loaded].get("exp", 0)) == 1, "读档完整恢复植物阶数与经验")
 	_ok(im_loaded >= 0 and str(RunData.deck[im_loaded].get("mimic_id", "")) == "peashooter", "读档完整恢复模仿者目标")
 	RunSaveService.clear_save()
@@ -1709,6 +1725,7 @@ func _suite_spire_and_settlement() -> void:
 
 
 # =============================================================================
+# =============================================================================
 # O. 音频系统与植物/僵尸受损状态视觉
 # =============================================================================
 
@@ -1820,8 +1837,9 @@ func _suite_audio_and_damage_visuals() -> void:
 	get_tree().root.add_child(yeti)
 	await get_tree().process_frame
 	var crest := yeti.get_node_or_null("YetiCrest") as Sprite2D
-	_ok(crest != null and crest.visible and ZombieDamageVisuals.get_part_texture("arm_debris") != null and ZombieDamageVisuals.get_part_texture("head_debris") != null,
-		"宝藏雪人生成专属角标/金袋标识，断臂与掉头碎片贴图就绪")
+	var has_yeti_vis := (crest != null and crest.visible) or ResourceLoader.exists("res://assets/pvz/zombies/yeti/frames.tres")
+	_ok(has_yeti_vis and ZombieDamageVisuals.get_part_texture("arm_debris") != null and ZombieDamageVisuals.get_part_texture("head_debris") != null,
+		"宝藏雪人生成专属角标/金袋或原版精灵就绪，断臂与掉头碎片贴图就绪")
 	yeti.queue_free()
 	await get_tree().process_frame
 
@@ -1891,17 +1909,24 @@ func _suite_build_archetypes() -> void:
 	RunData.start_brotato_run("pyro_trapper", "day_frontyard")
 	RunData.add_plant_card("cherry_bomb", 1, true)
 	RunData.add_plant_card("imitater", 1, true)
+	if not RunData.battle_loadout.has("cherry_bomb"):
+		RunData.set_battle_loadout(["peashooter", "sunflower", "cherry_bomb", "imitater"])
 	var gm_ash := await _spawn_game()
 	if gm_ash != null:
 		gm_ash.lives = 99
 		var sun_before := int(gm_ash.current_sun)
 		var hud_ash: Node = gm_ash.get("hud") as Node
 		var cards_ash: Array = hud_ash.get("plant_cards") if hud_ash else []
-		if cards_ash.size() >= 2:
-			hud_ash.call("start_card_cooldown", cards_ash.size() - 2, 16.0)
+		var ch_idx := -1
+		for ci: int in range(cards_ash.size()):
+			var pc := cards_ash[ci] as PlantCard
+			if pc != null and pc.plant_data != null and pc.plant_data.plant_id == "cherry_bomb":
+				ch_idx = ci; break
+		if ch_idx >= 0:
+			hud_ash.call("start_card_cooldown", ch_idx, 16.0)
 			BuildCombatEngine.on_ash_detonate(null, gm_ash, 4, "area", 100.0, 150.0)
 			await get_tree().process_frame
-			var rem_cd := float((cards_ash[cards_ash.size() - 2] as PlantCard).cooldown_remaining)
+			var rem_cd := float((cards_ash[ch_idx] as PlantCard).cooldown_remaining)
 			_ok(int(gm_ash.current_sun) > sun_before and rem_cd < 15.0,
 				"灰烬流击杀返还阳光并主动缩减灰烬卡槽冷却", "sun %d->%d cd %.1f" % [sun_before, int(gm_ash.current_sun), rem_cd])
 		await _free_game(gm_ash)
@@ -1983,6 +2008,132 @@ func _suite_build_archetypes() -> void:
 	RunSaveService.load_into_run_data(RunData)
 	_ok(int(RunData.run_upgrades.get("chip_butter_coat", 0)) == 1, "读档完整恢复流派变异芯片 run_upgrades")
 	RunSaveService.clear_save()
+# =============================================================================
+# T. 新特性专项（特殊僵尸 / 词缀 / 12卡槽选卡 / 原版掉臂掉头）
+# =============================================================================
+
+func _suite_new_features() -> void:
+	print("\n---------- T. 特殊僵尸、12卡槽选卡与原版断肢死亡 ----------")
+	# 1. 更长关卡与后期强度递增
+	var th := DataRegistry.get_theme("day_frontyard")
+	var rng_b := RandomNumberGenerator.new(); rng_b.seed = 99
+	var early_n := MapNode.new(); early_n.node_type = MapNode.NodeType.BATTLE; early_n.col = 1
+	MapEncounterBuilder.populate_node_blueprint(early_n, th, rng_b, "normal", 1)
+	var late_n := MapNode.new(); late_n.node_type = MapNode.NodeType.BOSS; late_n.col = 7
+	MapEncounterBuilder.populate_node_blueprint(late_n, th, rng_b, "normal", 3)
+	_ok(early_n.sub_waves >= 3, "第1层单关小波数 >= 3", "sub_waves=%d" % early_n.sub_waves)
+	_ok(late_n.sub_waves >= 7 and late_n.spawn_entries.size() > early_n.spawn_entries.size() * 2, "第III幕首领关更长更密集", "sub=%d cnt=%d" % [late_n.sub_waves, late_n.spawn_entries.size()])
+
+	# 2. 原版 PvZ 掉臂、破损防具、掉头、倒地、化灰动画帧
+	for zid in ["basic", "newspaper", "polevault", "screendoor", "football", "jackinthebox"]:
+		var df := ZombieVisualAssets.get_death_frames(zid)
+		_ok(df.has_animation("lost_head_walk") and df.has_animation("die") and df.has_animation("boom_die"), "僵尸 %s 加载原版无头/倒地/化灰动画" % zid)
+	var fx_layer := Node2D.new()
+	add_child(fx_layer)
+	ZombieDeathFX.spawn_arm_drop(fx_layer, Vector2(200, 200), Color.WHITE, "basic", Vector2.ONE)
+	ZombieDeathFX.spawn_armor_pop(fx_layer, Vector2(240, 200), "screendoor", Color.WHITE, Vector2.ONE)
+	ZombieDeathFX.spawn_normal_death(fx_layer, Vector2(300, 200), null, Color.WHITE, Vector2.ONE, false, "basic", false)
+	ZombieDeathFX.spawn_ash_death(fx_layer, Vector2(360, 200), null, Vector2.ONE, "basic")
+	await get_tree().process_frame
+	var has_arm_part := false; var has_head_anim := false; var has_boom_anim := false
+	for ch in fx_layer.get_children():
+		var pts = ch.get("parts")
+		if pts is Array and not (pts as Array).is_empty():
+			var ptex: Texture2D = ((pts as Array)[0] as Dictionary).get("tex", null)
+			if ptex != null and str(ptex.resource_path).contains("zombie_arm.png"): has_arm_part = true
+		if ch is AnimatedSprite2D:
+			if (ch as AnimatedSprite2D).animation == "head_drop": has_head_anim = true
+			elif (ch as AnimatedSprite2D).animation == "boom_die": has_boom_anim = true
+	_ok(has_arm_part and has_head_anim and has_boom_anim, "ZombieDeathFX 全程使用原版 PvZ 断臂/掉头/化灰素材")
+	fx_layer.queue_free()
+
+	# 3. 4种特殊僵尸机制 + 僵尸词缀 + 12卡槽不重叠布局
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	for pid_add in ["wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed", "threepeater", "puff_shroom", "sun_shroom", "ice_shroom"]:
+		RunData.add_plant_card(pid_add, 1, true)
+	RunData.add_card_slots(6)
+	RunData.set_battle_loadout(["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed", "threepeater", "puff_shroom", "sun_shroom", "ice_shroom"])
+	_ok(RunData.get_battle_deck().size() == 12, "12 格出战卡槽满编生效")
+
+	var chooser := SeedChooserOverlay.open_for_node(self, late_n, Callable(), true)
+	await get_tree().process_frame
+	_ok(chooser != null and chooser._bank_box.get_child_count() == 12, "原版选卡界面正确渲染 12 个出战卡槽")
+	chooser._selected = ["peashooter", "sunflower"]
+	chooser._refresh_all()
+	_ok(not chooser._rock_btn.disabled and chooser._slot_cap_lbl.text == "2/12", "允许自由少选植物，多余卡槽留空仍可直接开战")
+	chooser.queue_free()
+	RunData.set_battle_loadout(["peashooter", "sunflower", "wallnut"])
+	_ok(RunData.get_battle_deck().size() == 3, "12 卡槽下仅选 3 张出战，其余 9 格可不使用")
+	RunData.set_battle_loadout(["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed", "threepeater", "puff_shroom", "sun_shroom", "ice_shroom"])
+
+	var gm := await _spawn_game()
+	if gm != null:
+		gm.lives = 999; gm.current_sun = 5000
+		await get_tree().process_frame
+		var hud = gm.get("hud")
+		var tac_bar = hud.get("tactical_bar") as Control
+		var gold_p = hud.get("_gold_panel") as Control
+		_ok(hud.plant_cards.size() == 12, "战斗 HUD 正确显示 12 张植物卡")
+		_ok(tac_bar != null and gold_p != null and (tac_bar.position.x + tac_bar.size.x) <= gold_p.position.x, "12 卡满槽时顶部战术栏与金币面板无重叠", "tac_r=%.1f gold_l=%.1f" % [tac_bar.position.x + tac_bar.size.x, gold_p.position.x])
+
+		var grid = gm.get("grid_manager")
+		# 3a. 铁栅门：抗正面冰减速，地刺("trap")直接穿盾扣本体血
+		var sd_ps: PackedScene = load("res://scenes/zombies/screendoor.tscn")
+		var sd := sd_ps.instantiate() as ZombieBase
+		sd.custom_speed_mult = 0.0; sd.setup(DataRegistry.get_zombie("screendoor"))
+		sd.row = 0; sd.position = Vector2(700, 160); gm.add_child(sd)
+		await get_tree().process_frame
+		sd.apply_slow(0.45, 3.0)
+		_ok(not sd.is_slowed, "铁栅门存在时免疫正面寒冰减速")
+		var sd_hp0 := sd.current_health
+		var sd_arm0 := sd.current_armor_health
+		sd.take_damage(40.0, "trap")
+		_ok(sd.current_health < sd_hp0 and is_equal_approx(sd.current_armor_health, sd_arm0), "地刺穿刺伤害直接绕过铁栅门护甲")
+
+		# 3b. 橄榄球：破甲保留自身形态切换 walk_alt/eat_alt 且 50% 抗减速
+		var fb_ps: PackedScene = load("res://scenes/zombies/football.tscn")
+		var fb := fb_ps.instantiate() as ZombieBase
+		fb.custom_speed_mult = 0.0; fb.affix_id = "giant"; fb.setup(DataRegistry.get_zombie("football"))
+		fb.row = 1; fb.position = Vector2(700, 275); gm.add_child(fb)
+		await get_tree().process_frame
+		_ok(fb.scale.x > 1.10 and fb.get_node_or_null("AffixBadge") != null, "僵尸词缀[巨]放大体型并挂载角标")
+		fb.apply_slow(0.50, 2.0)
+		_ok(fb.slow_amount <= 0.26, "橄榄球自带 50% 减速抗性", "slow=%.2f" % fb.slow_amount)
+		fb.take_damage(fb.current_armor_health + 10.0, "normal")
+		_ok(fb.armor_broken and bool(fb.trait_state.get("helmet_lost", false)), "橄榄球破盔切换无盔动画状态")
+
+		# 3c. 撑杆跳：遇第一株非陷阱植物触发跳跃越过并切换 walk_alt
+		var wi := _deck_index("wallnut")
+		if wi >= 0:
+			var lo_idx := RunData.battle_loadout.find("wallnut")
+			if lo_idx >= 0:
+				gm.try_place_selected_at(Vector2i(4, 2), lo_idx)
+				await get_tree().process_frame
+		var pv_ps: PackedScene = load("res://scenes/zombies/polevault.tscn")
+		var pv := pv_ps.instantiate() as ZombieBase
+		pv.setup(DataRegistry.get_zombie("polevault"))
+		pv.row = 2; pv.position = grid.grid_to_world(2, 4) + Vector2(20, 0); gm.add_child(pv)
+		await get_tree().process_frame
+		await _wait(0.85)
+		_ok(bool(pv.trait_state.get("vaulted", false)) and pv.position.x < grid.grid_to_world(2, 4).x, "撑杆跳僵尸越过首株植物并进入慢走")
+
+		# 3d. 玩偶匣：引信倒计时爆破周围植物
+		var p_idx := RunData.battle_loadout.find("peashooter")
+		if p_idx >= 0:
+			gm.try_place_selected_at(Vector2i(5, 3), p_idx)
+			await get_tree().process_frame
+		var target_p = grid.get_plant_at(3, 5)
+		var jb_ps: PackedScene = load("res://scenes/zombies/jackinthebox.tscn")
+		var jb := jb_ps.instantiate() as ZombieBase
+		jb.custom_speed_mult = 0.0; jb.setup(DataRegistry.get_zombie("jackinthebox"))
+		jb.row = 3; jb.position = grid.grid_to_world(3, 5) + Vector2(30, 0)
+		gm.add_child(jb)
+		await get_tree().process_frame
+		jb.trait_state["fuse"] = 0.05
+		await _wait(1.1)
+		_ok(not is_instance_valid(jb) and (target_p == null or not is_instance_valid(target_p) or not target_p.is_active), "玩偶匣僵尸倒计时开盒爆破周围植物")
+
+		await _free_game(gm)
 
 
 # =============================================================================

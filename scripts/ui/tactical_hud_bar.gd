@@ -6,6 +6,36 @@ class_name TacticalHudBar
 
 var tactical: TacticalController = null
 var _slots: Dictionary = {}
+var _compact: bool = false
+
+
+func set_compact(compact: bool) -> void:
+	if _compact == compact:
+		return
+	_compact = compact
+	add_theme_constant_override("separation", 4 if compact else 6)
+	var sz := Vector2(50, 58) if compact else Vector2(62, 62)
+	var total_sz := Vector2(158, 58) if compact else Vector2(198, 62)
+	custom_minimum_size = total_sz
+	size = total_sz
+	for key in _slots:
+		var s: Dictionary = _slots[key]
+		var btn: Button = s["btn"]
+		var title_l: Label = s["title"]
+		var cd_mask: ColorRect = s["cd_mask"]
+		var active_bar: ColorRect = s["active_bar"]
+		btn.custom_minimum_size = sz
+		btn.size = sz
+		title_l.size.x = sz.x - 4.0
+		title_l.position.y = 36.0 if compact else 38.0
+		title_l.add_theme_font_size_override("font_size", 10 if compact else 11)
+		cd_mask.size = sz
+		active_bar.position.y = sz.y - 6.0
+		var icon_l: Label = btn.get_child(0) as Label
+		if icon_l:
+			icon_l.size.x = sz.x
+			icon_l.add_theme_font_size_override("font_size", 18 if compact else 21)
+	reset_size()
 
 
 func _ready() -> void:
@@ -168,5 +198,5 @@ func _sync_slot(key: String, is_on: bool, dur: float, max_dur: float, cd: float,
 	cd_mask.visible = on_cd
 	cd_lbl.visible = on_cd
 	if on_cd:
-		cd_mask.size.y = 62.0 * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
+		cd_mask.size.y = btn.size.y * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
 		cd_lbl.text = "%.0fs" % ceilf(cd)

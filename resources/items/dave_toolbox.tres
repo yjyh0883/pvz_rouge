@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_dave_toolbox"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "dave_toolbox"
+item_name = "戴夫的战备腰带"
+description = "出战卡槽上限 +2（最高12格），全队攻速 +8%"
+price = 68
+rarity = "epic"
+slot_bonus = 2
+stat_mods = {"attack_speed_pct": 0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender", "bomber"])
+icon_path = "res://assets/ui/icon_gift.png"

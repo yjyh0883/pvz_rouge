@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_jackinthebox"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "jackinthebox"
+zombie_name = "玩偶匣僵尸"
+max_health = 260.0
+speed = 64.0
+attack_damage = 14.0
+attack_cooldown = 0.95
+color = Color(0.76, 0.35, 0.85, 1)
+min_difficulty = 3
+is_armored = false
+armor_health = 0.0
+threat_cost = 50
+brain_drop = 44
+theme_tags = Array[String](["common", "mist_night", "frostbite_cave"])
+trait_id = "jack_boom"

@@ -138,7 +138,7 @@ static func get_active_profile(run_data: Node = null) -> Dictionary:
 	if HERO_PASSIVES.has(hid):
 		_merge_mods(p, HERO_PASSIVES[hid] as Dictionary)
 
-	var deck: Array = rd.get("deck") if rd.get("deck") is Array else []
+	var deck: Array = rd.call("get_battle_deck") if rd.has_method("get_battle_deck") else (rd.get("deck") if rd.get("deck") is Array else [])
 	var items: Array = rd.get("owned_items") if rd.get("owned_items") is Array else []
 	var tags := StatPipeline.get_tag_counts(deck, items)
 	if int(tags.get("frost", 0)) >= 2: _merge_mods(p, {"cc_vuln_pct": 0.16, "butter_chance": 0.08})
@@ -194,7 +194,7 @@ static func detect_archetype(run_data: Node = null) -> Dictionary:
 	var rd := _resolve_rd(run_data)
 	var hid := str(rd.get("selected_hero_id")) if rd else "gardener"
 	var base_arch := str(HERO_TO_ARCHETYPE.get(hid, "barrage"))
-	var deck: Array = rd.get("deck") if (rd and rd.get("deck") is Array) else []
+	var deck: Array = rd.call("get_battle_deck") if (rd and rd.has_method("get_battle_deck")) else (rd.get("deck") if (rd and rd.get("deck") is Array) else [])
 	var items: Array = rd.get("owned_items") if (rd and rd.get("owned_items") is Array) else []
 	var ups: Dictionary = rd.get("run_upgrades") if (rd and rd.get("run_upgrades") is Dictionary) else {}
 	var owned_p := {}

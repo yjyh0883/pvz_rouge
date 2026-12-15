@@ -166,11 +166,12 @@ func _update_preview_state() -> void:
 
 	var hud := game_manager.hud
 	var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
-	if slot_idx < 0 or slot_idx >= RunData.deck.size():
+	var bdeck := RunData.get_battle_deck()
+	if slot_idx < 0 or slot_idx >= bdeck.size():
 		_hide_all()
 		return
 
-	var eff := RunData.resolve_deck_slot(slot_idx)
+	var eff := RunData.resolve_battle_slot(slot_idx)
 	var pid := str(eff.get("plant_id", ""))
 	var star := int(eff.get("star", 1))
 	var exp := int(eff.get("exp", 0))

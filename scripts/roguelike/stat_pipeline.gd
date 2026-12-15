@@ -144,7 +144,7 @@ static func _get_run_data() -> Node:
 static func get_total_stats() -> Dictionary:
 	var rd := _get_run_data()
 	var raw: Dictionary = rd.get("stats").duplicate() if rd and rd.get("stats") != null else {}
-	var syn_deck: Array = rd.get("deck") if rd and rd.get("deck") != null else []
+	var syn_deck: Array = (rd.call("get_battle_deck") if rd and rd.has_method("get_battle_deck") else (rd.get("deck") if rd and rd.get("deck") != null else []))
 	var syn_items: Array = rd.get("owned_items") if rd and rd.get("owned_items") != null else []
 	var syn: Dictionary = get_tag_synergy_bonuses(syn_deck, syn_items).get("bonuses", {})
 	for k in syn:

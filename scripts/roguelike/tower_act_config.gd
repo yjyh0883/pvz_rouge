@@ -12,27 +12,27 @@ const ACTS := {
 		"subtitle": "防线初建：平衡阳光与火力，迎战铁桶督军",
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(1.0, 1.0, 1.0, 1.0),
 		"accent_color": Color(0.42, 0.92, 0.36, 1.0), "hp_mult": 1.00, "speed_mult": 1.00,
-		"budget_mult": 1.00, "gold_mult": 1.00, "exp_mult": 1.00,
+		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 3.4, "gold_mult": 1.00, "exp_mult": 1.00,
 		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift"],
-		"boss_id": "bucket", "boss_name": "铁桶督军", "boss_guard": "cone",
+		"boss_id": "bucket", "boss_name": "铁桶督军", "boss_guard": "cone", "boss_escorts": ["polevault"],
 	},
 	2: {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原",
 		"subtitle": "极寒冰道加速突袭，善用岩浆与减速压制极寒领主",
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(0.70, 0.88, 1.18, 1.0),
-		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.34, "speed_mult": 1.08,
-		"budget_mult": 1.28, "gold_mult": 1.22, "exp_mult": 1.25,
+		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.75, "speed_mult": 1.12,
+		"budget_mult": 1.55, "dmg_mult": 1.35, "boss_hp_mult": 4.5, "gold_mult": 1.25, "exp_mult": 1.25,
 		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles"],
-		"boss_id": "frost_bucket", "boss_name": "极寒铁桶领主", "boss_guard": "frost_cone",
+		"boss_id": "frost_bucket", "boss_name": "极寒铁桶领主", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor"],
 	},
 	3: {
 		"act": 3, "id": "act_3_eternal_night", "short": "第III幕", "name": "第 III 幕 · 永夜荒墓",
 		"subtitle": "终焉黑夜与诅咒墓阵交错，直面永夜狂潮统帅",
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.90, 1.04, 1.0),
-		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.70, "speed_mult": 1.14,
-		"budget_mult": 1.58, "gold_mult": 1.45, "exp_mult": 1.50,
+		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 2.85, "speed_mult": 1.22,
+		"budget_mult": 2.25, "dmg_mult": 1.80, "boss_hp_mult": 5.8, "gold_mult": 1.50, "exp_mult": 1.55,
 		"presets": ["graves", "cursed_crypt", "lava_rift", "frost_basin"],
-		"boss_id": "newspaper", "boss_name": "永夜狂潮统帅", "boss_guard": "night_sprinter",
+		"boss_id": "newspaper", "boss_name": "永夜狂潮统帅", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor"],
 	},
 }
 
@@ -43,6 +43,7 @@ const BOSS_RELICS := [
 	{"id": "relic_crimson_fuse", "name": "赤焰引信", "desc": "植物伤害 +24%，全队暴击率 +12%", "rarity": "legend", "accent": Color(1.0, 0.44, 0.28), "icon_path": "res://assets/ui/icon_trophy.png", "stat_mods": {"damage_pct": 0.24, "crit_chance": 0.12}},
 	{"id": "relic_greed_chalice", "name": "贪婪金杯", "desc": "立刻获得 +80G 金币，脑细胞收益 +25", "rarity": "legend", "accent": Color(1.0, 0.78, 0.18), "icon_path": "res://assets/ui/icon_shop.png", "stat_mods": {"harvesting": 25.0}, "gold_bonus": 80},
 	{"id": "relic_chrono_petal", "name": "时序花瓣", "desc": "全维均衡成长：攻速+14% / 伤害+14% / 血+18%", "rarity": "legend", "accent": Color(0.84, 0.58, 1.0), "icon_path": "res://assets/ui/icon_gift.png", "stat_mods": {"attack_speed_pct": 0.14, "damage_pct": 0.14, "plant_hp_pct": 0.18}},
+	{"id": "relic_botanical_belt", "name": "百草战术腰带", "desc": "出战卡槽上限 +2（最高 12 格），开局阳光 +30", "rarity": "legend", "accent": Color(0.42, 0.95, 0.62), "icon_path": "res://assets/ui/seed_bank.png", "slot_bonus": 2, "sun_bonus": 30},
 	{"id": "relic_butter_crown", "name": "黄油霜冠", "desc": "控制流核：黄油定身+18% / 受控易伤+35% / 死亡碎冰+95伤", "rarity": "legend", "accent": Color(0.42, 0.90, 1.0), "icon_path": "res://assets/plants/snow_pea/frame_00.png", "stat_mods": {"crit_chance": 0.08}},
 	{"id": "relic_ash_core", "name": "涅槃灰烬核", "desc": "灰烬流核：灰烬CD-28% / 击杀+16☀ / 50%二次余震", "rarity": "legend", "accent": Color(1.0, 0.45, 0.22), "icon_path": "res://assets/plants/cherry_bomb/frame_00.png", "stat_mods": {"damage_pct": 0.12}},
 	{"id": "relic_bastion_heart", "name": "不朽铁壁心", "desc": "堡垒流核：反伤+10%生命 / 承伤160震荡击退并回血10%", "rarity": "legend", "accent": Color(0.95, 0.74, 0.28), "icon_path": "res://assets/plants/wallnut/idle/frame_00.png", "stat_mods": {"plant_hp_pct": 0.25}},
@@ -98,6 +99,9 @@ static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
 	var heal_b := int(relic.get("heal_lives", 0))
 	if heal_b > 0 and run_data.has_method("heal_run_lives"):
 		run_data.call("heal_run_lives", heal_b)
+	var slot_b := int(relic.get("slot_bonus", 0))
+	if slot_b > 0 and run_data.has_method("add_card_slots"):
+		run_data.call("add_card_slots", slot_b)
 	if run_data.has_method("record_buff_acquired"):
 		run_data.call("record_buff_acquired", str(relic["name"]), str(relic["desc"]), "relic")
 	return relic
@@ -159,6 +163,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		var zd := item as ZombieData
 		if zd == null: continue
 		if act_index == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]): continue
+		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox"]): continue
 		if act_index == 1 and zd.zombie_id == "frost_bucket": continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)
