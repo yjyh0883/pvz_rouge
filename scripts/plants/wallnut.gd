@@ -41,17 +41,7 @@ func _update_damage_appearance() -> void:
 	"""根据血量更新受损外观"""
 	if max_effective_health <= 0.0:
 		return
-	var ratio := current_health / max_effective_health
-	if ratio >= 0.66 and (damage_stage_1 or damage_stage_2):
-		damage_stage_1 = false
-		damage_stage_2 = false
-		if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
-			anim_sprite.play("idle")
-	elif ratio < 0.33 and not damage_stage_2:
-		damage_stage_2 = true
-		if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("cracked2"):
-			anim_sprite.play("cracked2")
-	elif ratio < 0.66 and not damage_stage_1:
-		damage_stage_1 = true
-		if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("cracked1"):
-			anim_sprite.play("cracked1")
+	var stage := PlantDamageVisuals.sync_damage_state(self)
+	damage_stage = stage
+	damage_stage_1 = stage == 1
+	damage_stage_2 = stage >= 2

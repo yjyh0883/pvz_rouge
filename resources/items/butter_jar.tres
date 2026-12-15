@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_butter_jar"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "butter_jar"
+item_name = "黄油罐"
+description = "植物暴击 +6%、攻速 +6% · 攻击 16% 概率黄油定身僵尸，受控僵尸易伤 +15%"
+price = 28
+rarity = "common"
+stat_mods = {"attack_speed_pct": 0.06, "crit_chance": 0.06}
+theme_tags = Array[String](["common", "frostbite_cave"])
+synergy_tags = Array[String](["frost", "defender"])
+icon_path = "res://assets/effects/sun/frame_00.png"

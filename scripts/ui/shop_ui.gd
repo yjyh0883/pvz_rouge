@@ -47,6 +47,7 @@ func _ready() -> void:
 	VisualAssets.add_hover_pop(next_wave_button, 1.04)
 
 	_ensure_dynamic_widgets()
+	Sfx.bgm("shop")
 	reroll_button.pressed.connect(_on_reroll_pressed)
 	save_exit_button.pressed.connect(_on_save_exit_pressed)
 	next_wave_button.pressed.connect(_on_next_wave_pressed)
@@ -147,7 +148,7 @@ func _refresh_all() -> void:
 		next_wave_button.text = "进入第 %d 波" % RunData.current_wave
 
 	var disc_tag := "【黑市8折】" if RunData.shop_discount_mult < 0.99 else ""
-	shop_title.text = "波间商店%s（同卡加经验进阶 · 满槽可替换）" % disc_tag
+	shop_title.text = "波间商店%s · %s" % [disc_tag, BuildArchetypeService.format_shop_build_header(RunData)]
 	if _gold_pill_lbl:
 		_gold_pill_lbl.text = "💰 %d 金币" % RunData.gold
 	var r_cost := EconomyService.get_reroll_cost(RunData.shop_reroll_count)
@@ -169,10 +170,11 @@ func _check_level_up_popup() -> void:
 
 
 func _on_level_up_chip_picked(choice: Dictionary, bd_c: Color) -> void:
-	RunData.apply_stat_deltas({str(choice["stat"]): float(choice["val"])}); RunData.pending_level_ups -= 1
-	RunData.record_buff_acquired(str(choice["title"]), str(choice["stat_label"]), "chip")
+	if str(choice.get("kind", "")) == "mutator": BuildArchetypeService.apply_mutator_chip(RunData, choice)
+	else: RunData.apply_stat_deltas({str(choice["stat"]): float(choice["val"])}); RunData.record_buff_acquired(str(choice["title"]), str(choice["stat_label"]), "chip")
+	RunData.pending_level_ups -= 1
 	FeedbackFX.spawn_buff_banner(self, "大脑芯片：%s" % str(choice["title"]), str(choice["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
-	FeedbackFX.pulse_control(stats_panel, 1.03)
+	FeedbackFX.pulse_control(stats_panel, 1.03); Sfx.play("shop_buy", 0.04)
 	_refresh_all(); _check_level_up_popup()
 
 
@@ -189,7 +191,7 @@ func _on_pick_offer(idx: int) -> void:
 	var offer: Dictionary = current_offers[idx]
 	var price := int(offer.get("price", 25))
 	if bool(offer.get("sold", false)) or not RunData.can_afford_gold(price):
-		return
+		Sfx.play("ui_error", 0.03); return
 	_pending_decompose_slot = -1
 	if str(offer["kind"]) == "plant":
 		var pid := str(offer["plant_id"]); var star := int(offer["star"])
@@ -206,7 +208,7 @@ func _on_pick_offer(idx: int) -> void:
 			RunData.owned_items.append(it.item_id); RunData.apply_stat_deltas(it.stat_mods)
 			RunData.record_buff_acquired(it.item_name, it.description, "item")
 			FeedbackFX.spawn_buff_banner(self, "获得饰品：%s" % it.item_name, it.description, Color(0.45, 0.88, 1.0), VisualAssets.get_texture("res://assets/ui/icon_gift.png"))
-	FeedbackFX.pulse_control(stats_panel, 1.03)
+	FeedbackFX.pulse_control(stats_panel, 1.03); Sfx.play("shop_buy", 0.04)
 	_pending_replace_offer_idx = -1
 	offer["sold"] = true; offer["locked"] = false
 	_refresh_all(); _check_level_up_popup()
@@ -242,9 +244,9 @@ func _on_reroll_pressed() -> void:
 		RunData.free_rerolls -= 1
 	else:
 		var cost := EconomyService.get_reroll_cost(RunData.shop_reroll_count)
-		if not RunData.spend_gold(cost): return
+		if not RunData.spend_gold(cost): Sfx.play("ui_error", 0.03); return
 		RunData.shop_reroll_count += 1
-	_pending_replace_offer_idx = -1; _pending_decompose_slot = -1
+	Sfx.play("shop_reroll", 0.05); _pending_replace_offer_idx = -1; _pending_decompose_slot = -1
 	var target_n := maxi(4, current_offers.size())
 	var fresh := ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, target_n, RunData.shop_discount_mult)
 	for i in range(target_n):

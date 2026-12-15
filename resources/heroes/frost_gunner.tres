@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_hero")
 hero_id = "frost_gunner"
-hero_name = "极速冰炮"
-description = "寒冰射手开局，攻速 +25%、暴击 +10%，代价是植物生命 -25%。"
+hero_name = "极速冰炮【控制流】"
+description = "寒冰射手开局，攻速+25%/暴击+10%/生命-25%。被动：攻击14%黄油定身，受控僵尸易伤+20%、地刺伤害额外+35%。"
 icon_plant_id = "snow_pea"
 initial_cards = Array[Dictionary]([{"plant_id": "snow_pea", "star": 1}, {"plant_id": "sunflower", "star": 1}])
 stat_bonuses = {"attack_speed_pct": 0.25, "crit_chance": 0.1, "plant_hp_pct": -0.25}

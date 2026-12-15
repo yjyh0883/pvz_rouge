@@ -42,7 +42,7 @@ func _ready() -> void:
 	_event_overlay = MapEventOverlay.new()
 	add_child(_event_overlay)
 	_event_overlay.event_resolved.connect(_on_event_resolved)
-	_reload_map_and_ui()
+	Sfx.bgm("map"); _reload_map_and_ui()
 
 
 func _reload_map_and_ui() -> void:
@@ -263,7 +263,7 @@ func _on_node_clicked(node: MapNode) -> void:
 func _launch_node(node: MapNode) -> void:
 	if node == null or not node.is_available:
 		return
-	RunData.select_pending_node(node)
+	Sfx.play("ui_click", 0.04); RunData.select_pending_node(node)
 	match node.node_type:
 		MapNode.NodeType.BATTLE, MapNode.NodeType.ELITE, MapNode.NodeType.BOSS:
 			get_tree().change_scene_to_file("res://scenes/game.tscn")

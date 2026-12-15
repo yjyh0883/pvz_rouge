@@ -30,6 +30,7 @@ func _setup_visuals() -> void:
 	var gm := get_tree().get_first_node_in_group("game_manager")
 	if gm and gm.get("hud") != null and gm.get("hud").has_method("show_toast"):
 		gm.get("hud").show_toast("❄ 宝藏雪人出没！趁它逃跑前集火抢夺金币！", Color(1.0, 0.88, 0.25))
+	Sfx.play("yeti_alert", 0.03)
 
 
 func _check_plant_collision() -> void:
@@ -65,6 +66,7 @@ func _start_fleeing() -> void:
 		anim_sprite.flip_h = true
 	if _tag_lbl:
 		_tag_lbl.text = "💰逃跑中!"
+	Sfx.play("yeti_flee", 0.04)
 	if get_parent() and not is_hidden_in_fog():
 		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -64), "雪人逃跑了!", Color(1.0, 0.72, 0.25), 15)
 
@@ -122,3 +124,4 @@ func _spawn_gold_coin(amount: int) -> void:
 		c.is_from_yeti = true
 		c.position = position + Vector2(randf_range(-16, 16), -28.0)
 		get_parent().add_child(c)
+		Sfx.play("gold_drop", 0.10, -2.0)

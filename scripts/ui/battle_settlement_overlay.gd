@@ -204,6 +204,7 @@ func _on_pick_relic(rid: String, picked_btn: Button, relic: Dictionary, next_act
 		b.disabled = true
 		b.modulate = Color.WHITE if b == picked_btn else Color(0.55, 0.55, 0.58, 0.72)
 	FeedbackFX.spawn_buff_banner(self, "获得传奇圣物：%s" % str(relic["name"]), str(relic["desc"]), relic["accent"] as Color, VisualAssets.get_texture(str(relic["icon_path"])))
+	Sfx.play("relic_gain", 0.03)
 	_continue_btn.disabled = false
 	_continue_btn.text = "踏入【%s】→" % next_act_name
 
@@ -214,6 +215,7 @@ func _play_entrance_rhythm(target_g: int, target_exp: int) -> void:
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.16)
 	tw.parallel().tween_property(_panel, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_stamp_lbl, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_callback(func() -> void: Sfx.play("stamp_hit", 0.03))
 	tw.parallel().tween_method(func(v: float) -> void: _gold_total_lbl.text = "+%d G" % int(round(v)), 0.0, float(target_g), 0.42)
 	tw.parallel().tween_method(func(v: float) -> void: _exp_total_lbl.text = "+%d 脑细胞" % int(round(v)), 0.0, float(target_exp), 0.42)
 

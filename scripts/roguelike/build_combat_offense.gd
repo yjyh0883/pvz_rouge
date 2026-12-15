@@ -1,0 +1,130 @@
+extends RefCounted
+class_name BuildCombatOffense
+
+## 流派攻击/资源循环实时协同（弹幕额外齐射、暴击弹射、阳能增伤/天罚、菌潮铺场攻速与斩杀）
+
+static var wave_sun_pickups: int = 0
+
+
+static func _tree() -> SceneTree:
+	var ml := Engine.get_main_loop()
+	return ml as SceneTree if ml is SceneTree else null
+
+
+static func _rd() -> Node:
+	var t := _tree()
+	return t.root.get_node_or_null("RunData") if t else null
+
+
+static func _gm() -> Node:
+	var t := _tree()
+	return t.get_first_node_in_group("game_manager") if t else null
+
+
+static func roll_extra_shots(run_data: Node = null) -> int:
+	var prof := BuildArchetypeService.get_active_profile(run_data if run_data != null else _rd())
+	var ch := float(prof["extra_shot_chance"])
+	if ch <= 0.0:
+		return 0
+	var extra := 1 if randf() < ch else 0
+	if ch > 0.45 and randf() < (ch - 0.45) * 0.6:
+		extra += 1
+	return extra
+
+
+static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_crit: bool) -> void:
+	if proj == null or zombie == null or not is_instance_valid(zombie):
+		return
+	BuildCombatEngine.try_proc_butter(zombie, float(proj.get("slow_effect")) > 0.0, proj.get_parent())
+	var prof := BuildArchetypeService.get_active_profile(_rd())
+	var ric := float(prof["crit_ricochet"])
+	var z2d := zombie as Node2D
+	if is_crit and ric > 0.0 and z2d != null and _tree() != null:
+		var nearest: Node2D = null
+		var best_d := 185.0
+		for z_v in _tree().get_nodes_in_group("zombies"):
+			var z := z_v as Node2D
+			if z != null and is_instance_valid(z) and z != zombie and bool(z.get("is_active")):
+				var d: float = z.position.distance_to(z2d.position)
+				if d <= best_d:
+					best_d = d
+					nearest = z
+		if nearest != null:
+			nearest.call("take_damage", final_dmg * ric, "normal")
+			if proj.get_parent() and not (nearest.has_method("is_hidden_in_fog") and bool(nearest.call("is_hidden_in_fog"))):
+				FeedbackFX.spawn_hit_spark(proj.get_parent(), nearest.position + Vector2(0, -14), Color(1.0, 0.90, 0.25))
+			Sfx.play("focus_fire", 0.14, -7.0)
+	try_spore_execute(zombie, proj.get_parent())
+
+
+static func try_spore_execute(zb: Node, parent: Node) -> void:
+	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
+		return
+	if float(zb.get("current_armor_health")) > 0.0 or zb.get("zombie_data") == null:
+		return
+	var prof := BuildArchetypeService.get_active_profile(_rd())
+	var thr := float(prof["swarm_exec_pct"])
+	if thr <= 0.0:
+		return
+	var zd: Resource = zb.get("zombie_data") as Resource
+	var max_hp := maxf(1.0, float(zd.get("max_health")) * float(zb.get("custom_hp_mult")))
+	if float(zb.get("current_health")) / max_hp > thr:
+		return
+	if bool(zb.get("is_boss")):
+		var now_ms := Time.get_ticks_msec()
+		if now_ms - int(zb.get_meta("exec_icd_ms", -9999)) < 1500:
+			return
+		zb.set_meta("exec_icd_ms", now_ms)
+		zb.call("take_damage", 65.0, "normal")
+		return
+	zb.call("take_damage", float(zb.get("current_health")) + 999.0, "normal")
+	var z2d := zb as Node2D
+	if z2d != null and parent != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
+		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -52), "🍄斩杀!", Color(0.82, 0.55, 1.0), 14)
+
+
+static func get_live_damage_mult(run_data: Node = null) -> float:
+	var prof := BuildArchetypeService.get_active_profile(run_data if run_data != null else _rd())
+	var per_100 := float(prof["sun_to_dmg_per_100"])
+	if per_100 <= 0.0:
+		return 1.0
+	var gm := _gm()
+	if gm == null:
+		return 1.0
+	return 1.0 + minf(0.60, floor(float(int(gm.get("current_sun"))) / 100.0) * per_100)
+
+
+static func get_live_attack_speed_mult(run_data: Node = null) -> float:
+	var prof := BuildArchetypeService.get_active_profile(run_data if run_data != null else _rd())
+	var per_p := float(prof["swarm_spd_per_plant"])
+	if per_p <= 0.0:
+		return 1.0
+	var gm := _gm()
+	if gm == null or gm.get("grid_manager") == null:
+		return 1.0
+	var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
+	return 1.0 + float(mini(18, plants.size())) * per_p
+
+
+static func on_sun_collected(gm: Node, _amount: int) -> void:
+	var prof := BuildArchetypeService.get_active_profile(_rd())
+	var every := float(prof["sun_beam_every"])
+	if every <= 0.0 or _tree() == null:
+		return
+	wave_sun_pickups += 1
+	if wave_sun_pickups % maxi(1, int(round(every))) != 0:
+		return
+	var target: Node2D = null
+	var min_x := 99999.0
+	for z_v in _tree().get_nodes_in_group("zombies"):
+		var z := z_v as Node2D
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not (z.has_method("is_hidden_in_fog") and bool(z.call("is_hidden_in_fog"))):
+			if z.position.x < min_x:
+				min_x = z.position.x
+				target = z
+	if target != null and gm != null:
+		var sun_eff := float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))
+		target.call("take_damage", float(prof["sun_beam_dmg"]) * (1.0 + sun_eff), "burn")
+		FeedbackFX.spawn_ring_burst(gm, target.position, Color(1.0, 0.92, 0.30, 0.92), 62.0, 0.28)
+		FeedbackFX.spawn_floating_text(gm, target.position + Vector2(0, -64), "☀天罚!", Color(1.0, 0.94, 0.35), 16)
+		Sfx.play("imitater_morph", 0.10, -5.0)

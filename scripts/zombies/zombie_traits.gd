@@ -32,11 +32,15 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("newspaper_angry")
 		zb.anim_sprite.speed_scale = 1.55
 		zb.anim_sprite.modulate = get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true)
-		zb.anim_sprite.play("eat" if zb.is_eating else "walk")
+		zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk"))
+		Sfx.play("newspaper_rip", 0.04)
+		ZombieDamageVisuals.sync_damage_state(zb)
 		_spawn_rage_popup(zb)
 		return
+	Sfx.play("armor_break", 0.08)
 	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("basic")
-	zb.anim_sprite.play("eat" if zb.is_eating else "walk")
+	zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk"))
+	ZombieDamageVisuals.sync_damage_state(zb)
 
 
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:

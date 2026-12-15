@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_phoenix_fuse"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "phoenix_fuse"
+item_name = "余烬导火索"
+description = "伤害 +16%，阳光效率 -8% · 灰烬击杀每只缩短灰烬冷却 0.8s，引爆后触发 45% 二次余震"
+price = 38
+rarity = "rare"
+stat_mods = {"damage_pct": 0.16, "sun_efficiency": -0.08}
+theme_tags = Array[String](["common", "frostbite_cave"])
+synergy_tags = Array[String](["bomber"])
+icon_path = "res://assets/effects/boom.png"

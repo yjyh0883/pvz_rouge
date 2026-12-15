@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_solar_capacitor"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "solar_capacitor"
+item_name = "阳能电容"
+description = "阳光效率 +20%，植物生命 -10% · 每 100 当前阳光全队增伤 +7%，每 2 颗阳光劈落天罚光束"
+price = 35
+rarity = "rare"
+stat_mods = {"plant_hp_pct": -0.1, "sun_efficiency": 0.2}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["producer"])
+icon_path = "res://assets/plants/sunflower/frame_00.png"

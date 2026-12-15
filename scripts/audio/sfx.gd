@@ -1,0 +1,35 @@
+extends RefCounted
+class_name Sfx
+
+## 音频门面工具（供任意脚本与 RefCounted 辅助器安全调用 AudioManager，不直接引用 Autoload）
+
+
+static func get_manager() -> Node:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("AudioManager")
+	return null
+
+
+static func play(sfx_id: String, pitch_jitter: float = 0.06, volume_db: float = 0.0) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("play_sfx"):
+		mgr.call("play_sfx", sfx_id, pitch_jitter, volume_db)
+
+
+static func bgm(bgm_id: String, fade_sec: float = 0.45) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("play_bgm"):
+		mgr.call("play_bgm", bgm_id, fade_sec)
+
+
+static func jingle(jingle_id: String) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("play_jingle"):
+		mgr.call("play_jingle", jingle_id)
+
+
+static func set_volumes(bgm_vol: float, sfx_vol: float, muted: bool) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("set_volumes"):
+		mgr.call("set_volumes", bgm_vol, sfx_vol, muted)

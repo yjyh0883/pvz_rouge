@@ -96,6 +96,7 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"damaged_mower_rows": (run_data.get("damaged_mower_rows") as Array).duplicate(true),
 		"stats": (run_data.get("stats") as Dictionary).duplicate(true),
 		"flat_plant_bonuses": (run_data.get("flat_plant_bonuses") as Dictionary).duplicate(true),
+		"run_upgrades": (run_data.get("run_upgrades") as Dictionary).duplicate(true),
 		"free_rerolls": int(run_data.get("free_rerolls")),
 		"shop_reroll_count": int(run_data.get("shop_reroll_count")),
 		"shop_discount_mult": float(run_data.get("shop_discount_mult")),
@@ -211,7 +212,7 @@ static func load_into_run_data(run_data: Node) -> String:
 	for mr in d.get("damaged_mower_rows", []):
 		mowers_typed.append(int(mr))
 	run_data.set("damaged_mower_rows", mowers_typed)
-	for k in ["stats", "flat_plant_bonuses", "last_wave_settlement", "next_wave_mod", "next_env_hazard"]:
+	for k in ["stats", "flat_plant_bonuses", "run_upgrades", "last_wave_settlement", "next_wave_mod", "next_env_hazard"]:
 		if d.has(k) and d[k] is Dictionary:
 			run_data.set(k, (d[k] as Dictionary).duplicate(true))
 

@@ -22,6 +22,8 @@ const KEYBIND_ACTIONS := [
 static var _keybind_cache: Dictionary = {}
 static var _seen_terrains_loaded: bool = false
 static var _seen_terrains_cache: Array[String] = []
+static var _audio_loaded: bool = false
+static var _audio_cache: Dictionary = {"bgm": 0.72, "sfx": 0.85, "muted": false}
 
 
 static func _load_cfg() -> ConfigFile:
@@ -183,4 +185,41 @@ static func reset_seen_terrains() -> void:
 	_seen_terrains_cache.clear()
 	var cfg := _load_cfg()
 	cfg.set_value("tutorial", "seen_terrains", [])
+	cfg.save(SAVE_PATH)
+
+
+static func _ensure_audio_cache() -> void:
+	if _audio_loaded:
+		return
+	_audio_loaded = true
+	var cfg := _load_cfg()
+	_audio_cache["bgm"] = clampf(float(cfg.get_value("audio", "bgm_volume", 0.72)), 0.0, 1.0)
+	_audio_cache["sfx"] = clampf(float(cfg.get_value("audio", "sfx_volume", 0.85)), 0.0, 1.0)
+	_audio_cache["muted"] = bool(cfg.get_value("audio", "muted", false))
+
+
+static func get_audio_bgm_volume() -> float:
+	_ensure_audio_cache()
+	return float(_audio_cache.get("bgm", 0.72))
+
+
+static func get_audio_sfx_volume() -> float:
+	_ensure_audio_cache()
+	return float(_audio_cache.get("sfx", 0.85))
+
+
+static func is_audio_muted() -> bool:
+	_ensure_audio_cache()
+	return bool(_audio_cache.get("muted", false))
+
+
+static func set_audio_settings(bgm_vol: float, sfx_vol: float, muted: bool) -> void:
+	_audio_loaded = true
+	_audio_cache["bgm"] = clampf(bgm_vol, 0.0, 1.0)
+	_audio_cache["sfx"] = clampf(sfx_vol, 0.0, 1.0)
+	_audio_cache["muted"] = muted
+	var cfg := _load_cfg()
+	cfg.set_value("audio", "bgm_volume", _audio_cache["bgm"])
+	cfg.set_value("audio", "sfx_volume", _audio_cache["sfx"])
+	cfg.set_value("audio", "muted", muted)
 	cfg.save(SAVE_PATH)

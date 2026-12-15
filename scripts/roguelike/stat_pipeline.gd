@@ -99,7 +99,7 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 		bonuses["attack_speed_pct"] = float(bonuses.get("attack_speed_pct", 0.0)) + spd
 		if shooter_n >= 5:
 			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.12
-		active_labels.append("射手(%d): 攻速+%d%%%s" % [shooter_n, int(round(spd * 100.0)), " 伤+12%" if shooter_n >= 5 else ""])
+		active_labels.append("射手(%d): 攻速+%d%%%s%s" % [shooter_n, int(round(spd * 100.0)), " 伤+12%" if shooter_n >= 5 else "", " +齐射/弹射" if shooter_n >= 3 else ""])
 
 	var prod_n := int(counts.get("producer", 0))
 	if prod_n >= 2:
@@ -107,7 +107,7 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 		var harv := 14.0 if prod_n >= 3 else 6.0
 		bonuses["sun_efficiency"] = float(bonuses.get("sun_efficiency", 0.0)) + eff
 		bonuses["harvesting"] = float(bonuses.get("harvesting", 0.0)) + harv
-		active_labels.append("产阳(%d): 阳光+%d%% 脑+%d" % [prod_n, int(round(eff * 100.0)), int(harv)])
+		active_labels.append("产阳(%d): 阳光+%d%% 脑+%d%s" % [prod_n, int(round(eff * 100.0)), int(harv), " +阳能光束" if prod_n >= 3 else " +存阳增伤"])
 
 	var def_n := int(counts.get("defender", 0))
 	if def_n >= 2:
@@ -115,7 +115,7 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 		bonuses["plant_hp_pct"] = float(bonuses.get("plant_hp_pct", 0.0)) + hp
 		if def_n >= 3:
 			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.10
-		active_labels.append("防御(%d): 生命+%d%%%s" % [def_n, int(round(hp * 100.0)), " 伤+10%" if def_n >= 3 else ""])
+		active_labels.append("防御(%d): 生命+%d%%%s +反伤%s" % [def_n, int(round(hp * 100.0)), " 伤+10%" if def_n >= 3 else "", "/震荡" if def_n >= 3 else ""])
 
 	var frost_n := int(counts.get("frost", 0))
 	if frost_n >= 2:
@@ -123,7 +123,7 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 		bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + fdmg
 		if frost_n >= 3:
 			bonuses["attack_speed_pct"] = float(bonuses.get("attack_speed_pct", 0.0)) + 0.12
-		active_labels.append("寒冰(%d): 伤害+%d%%%s" % [frost_n, int(round(fdmg * 100.0)), " 速+12%" if frost_n >= 3 else ""])
+		active_labels.append("寒冰(%d): 伤+%d%%%s +黄油%s" % [frost_n, int(round(fdmg * 100.0)), " 速+12%" if frost_n >= 3 else "", "/碎冰" if frost_n >= 3 else ""])
 
 	var bomb_n := int(counts.get("bomber", 0))
 	if bomb_n >= 2:
@@ -131,7 +131,7 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 		bonuses["crit_chance"] = float(bonuses.get("crit_chance", 0.0)) + crit_b
 		if bomb_n >= 3:
 			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.18
-		active_labels.append("爆破(%d): 暴击+%d%%%s" % [bomb_n, int(round(crit_b * 100.0)), " 伤+18%" if bomb_n >= 3 else ""])
+		active_labels.append("爆破(%d): 暴+%d%%%s +灰烬循环" % [bomb_n, int(round(crit_b * 100.0)), " 伤+18%" if bomb_n >= 3 else ""])
 
 	return {"bonuses": bonuses, "labels": active_labels}
 
@@ -174,13 +174,13 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 	match stat:
 		"attack_damage", "explosion_damage":
 			var base := float(pd.get(stat))
-			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain)
+			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * BuildCombatEngine.get_live_damage_mult(null)
 			return maxf(1.0, base * mult)
 		"attack_cooldown":
 			var base_cd := float(pd.attack_cooldown)
 			if base_cd <= 0.0:
 				return 0.0
-			var spd_factor: float = maxf(0.5, (1.0 + float(totals["attack_speed_pct"])) * TerrainRule.get_plant_speed_mult(terrain))
+			var spd_factor: float = maxf(0.5, (1.0 + float(totals["attack_speed_pct"])) * TerrainRule.get_plant_speed_mult(terrain) * BuildCombatEngine.get_live_attack_speed_mult(null))
 			var cd_m: float = float(PlantGrowthService.TIER_ATK_CD_MULT.get(s, 1.0))
 			return clampf(base_cd * cd_m / spd_factor, 0.32, 10.0)
 		"max_health":
@@ -195,7 +195,9 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
 		"cooldown_time":
-			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)), 1.5, 60.0)
+			var ash_m := (1.0 - float(BuildArchetypeService.get_active_profile(null).get("ash_cdr_pct", 0.0))) if ("bomber" in pd.tags) else 1.0
+			var min_cd := 4.0 if ("bomber" in pd.tags) else 1.5
+			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m, min_cd, 60.0)
 		_:
 			return float(pd.get(stat))
 

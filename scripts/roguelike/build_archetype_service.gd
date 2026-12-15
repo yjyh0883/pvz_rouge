@@ -1,0 +1,269 @@
+extends RefCounted
+class_name BuildArchetypeService
+
+## 六大肉鸽流派定义、机制参数聚合、动态流派识别与商店/芯片引导（无裸 Autoload 引用）
+
+const ARCHETYPES := {
+	"control": {
+		"id": "control", "name": "控制流", "title": "寒霜黄油控场",
+		"hero_id": "frost_gunner", "color": Color(0.42, 0.88, 1.0, 1.0),
+		"core_plants": ["snow_pea", "ice_shroom", "spikeweed", "wallnut"],
+		"core_items": ["butter_jar", "shatter_prism", "frost_core"],
+		"core_tags": ["frost", "defender"],
+		"loop_desc": "冰冻减速 + 黄油定身 + 地刺易伤 + 碎冰连锁",
+	},
+	"ash": {
+		"id": "ash", "name": "灰烬流", "title": "高频爆破永动",
+		"hero_id": "pyro_trapper", "color": Color(1.0, 0.45, 0.24, 1.0),
+		"core_plants": ["cherry_bomb", "jalapeno", "ice_shroom", "imitater"],
+		"core_items": ["ash_hourglass", "phoenix_fuse", "lucky_clover"],
+		"core_tags": ["bomber"],
+		"loop_desc": "灰烬冷却压缩 + 击杀返阳 + 击杀缩冷 + 二次余震",
+	},
+	"fortress": {
+		"id": "fortress", "name": "堡垒流", "title": "钢铁反伤震荡",
+		"hero_id": "iron_fort", "color": Color(0.92, 0.72, 0.28, 1.0),
+		"core_plants": ["wallnut", "spikeweed", "imitater", "sunflower"],
+		"core_items": ["aegis_resonator", "spiky_bark", "iron_pot"],
+		"core_tags": ["defender"],
+		"loop_desc": "高血荆棘反伤 + 承伤震荡自愈 + 掩护后排加速",
+	},
+	"barrage": {
+		"id": "barrage", "name": "弹幕流", "title": "狂风齐射弹射",
+		"hero_id": "gardener", "color": Color(0.50, 0.96, 0.44, 1.0),
+		"core_plants": ["peashooter", "repeater", "threepeater", "snow_pea"],
+		"core_items": ["ricochet_pod", "pressure_nozzle", "heavy_pea"],
+		"core_tags": ["shooter"],
+		"loop_desc": "概率额外齐射 + 暴击追踪弹射 + 满屏高速压制",
+	},
+	"solar": {
+		"id": "solar", "name": "阳能流", "title": "富贵过载天罚",
+		"hero_id": "sun_tycoon", "color": Color(1.0, 0.88, 0.22, 1.0),
+		"core_plants": ["sunflower", "sun_shroom", "threepeater", "cherry_bomb"],
+		"core_items": ["solar_capacitor", "sun_prism", "golden_fertilizer"],
+		"core_tags": ["producer"],
+		"loop_desc": "余阳转化全队增伤 + 拾阳劈落天罚 + 高额余阳结转",
+	},
+	"swarm": {
+		"id": "swarm", "name": "菌潮流", "title": "暗夜菌丝斩杀",
+		"hero_id": "night_shroomer", "color": Color(0.76, 0.54, 1.0, 1.0),
+		"core_plants": ["puff_shroom", "sun_shroom", "ice_shroom", "imitater"],
+		"core_items": ["mycelium_network", "night_dew", "fast_roots"],
+		"core_tags": ["shooter", "producer"],
+		"loop_desc": "铺场共鸣叠攻速 + 低血孢子斩杀并刷短卡槽冷却",
+	},
+}
+
+const HERO_TO_ARCHETYPE := {
+	"frost_gunner": "control", "pyro_trapper": "ash", "iron_fort": "fortress",
+	"gardener": "barrage", "sun_tycoon": "solar", "night_shroomer": "swarm",
+}
+
+const HERO_PASSIVES := {
+	"frost_gunner": {"butter_chance": 0.14, "cc_vuln_pct": 0.20, "spike_cc_mult": 0.35},
+	"pyro_trapper": {"ash_cdr_pct": 0.20, "ash_kill_sun": 12.0, "ash_kill_cd": 0.45},
+	"iron_fort": {"thorns_hp_pct": 0.08, "fortress_wave_thresh": 220.0, "bastion_back_spd": 0.20},
+	"gardener": {"extra_shot_chance": 0.16},
+	"sun_tycoon": {"sun_to_dmg_per_100": 0.05, "sun_beam_every": 3.0, "sun_beam_dmg": 55.0},
+	"night_shroomer": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.22},
+}
+
+const ITEM_MECHANICS := {
+	"butter_jar": {"butter_chance": 0.16, "cc_vuln_pct": 0.15},
+	"shatter_prism": {"shatter_dmg": 75.0, "cc_vuln_pct": 0.18},
+	"frost_core": {"cc_vuln_pct": 0.22},
+	"ash_hourglass": {"ash_cdr_pct": 0.22, "ash_kill_sun": 12.0},
+	"phoenix_fuse": {"ash_kill_cd": 0.80, "ash_aftershock": 0.45},
+	"aegis_resonator": {"thorns_hp_pct": 0.08, "fortress_wave_thresh": 180.0, "fortress_heal_pct": 0.08},
+	"spiky_bark": {"thorns_hp_pct": 0.06},
+	"iron_pot": {"fortress_heal_pct": 0.05},
+	"ricochet_pod": {"extra_shot_chance": 0.15, "crit_ricochet": 0.65},
+	"solar_capacitor": {"sun_to_dmg_per_100": 0.07, "sun_beam_every": 2.0, "sun_beam_dmg": 65.0},
+	"sun_prism": {"sun_to_dmg_per_100": 0.04},
+	"mycelium_network": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.25},
+	"night_dew": {"swarm_spd_per_plant": 0.015},
+}
+
+const RELIC_MECHANICS := {
+	"relic_butter_crown": {"butter_chance": 0.18, "cc_vuln_pct": 0.35, "shatter_dmg": 95.0},
+	"relic_ash_core": {"ash_cdr_pct": 0.28, "ash_kill_sun": 16.0, "ash_aftershock": 0.50},
+	"relic_bastion_heart": {"thorns_hp_pct": 0.10, "fortress_wave_thresh": 160.0, "fortress_heal_pct": 0.10},
+	"relic_barrage_storm": {"extra_shot_chance": 0.25, "crit_ricochet": 0.70, "swarm_spd_per_plant": 0.02},
+}
+
+const BUILD_CHIPS := [
+	{"id": "chip_butter_coat", "arch": "control", "rarity": "rare", "title": "黄油涂抹", "stat_label": "定身概率 +12% · 受控易伤 +12% · 暴击 +4%", "mods": {"butter_chance": 0.12, "cc_vuln_pct": 0.12}, "stat_bonus": {"crit_chance": 0.04}},
+	{"id": "chip_brittle_ice", "arch": "control", "rarity": "common", "title": "脆冰地刺", "stat_label": "受控易伤 +22% · 地刺对控场 +35% · 伤害 +5%", "mods": {"cc_vuln_pct": 0.22, "spike_cc_mult": 0.35}, "stat_bonus": {"damage_pct": 0.05}},
+	{"id": "chip_frost_shatter", "arch": "control", "rarity": "epic", "title": "极寒碎裂", "stat_label": "受控爆裂 +85 冰伤 · 定身 +8% · 攻速 +6%", "mods": {"shatter_dmg": 85.0, "butter_chance": 0.08}, "stat_bonus": {"attack_speed_pct": 0.06}},
+	{"id": "chip_ash_reload", "arch": "ash", "rarity": "common", "title": "余烬装填", "stat_label": "灰烬冷却 -18% · 击杀 +10☀ · 伤害 +6%", "mods": {"ash_cdr_pct": 0.18, "ash_kill_sun": 10.0}, "stat_bonus": {"damage_pct": 0.06}},
+	{"id": "chip_ash_chain", "arch": "ash", "rarity": "epic", "title": "连锁殉爆", "stat_label": "灰烬 45% 余震 · 击杀缩冷 0.7s · 暴击 +5%", "mods": {"ash_aftershock": 0.45, "ash_kill_cd": 0.70}, "stat_bonus": {"crit_chance": 0.05}},
+	{"id": "chip_bastion_wave", "arch": "fortress", "rarity": "rare", "title": "铁壁反震", "stat_label": "生命反伤 +7% · 震荡自愈 +6% · 生命 +10%", "mods": {"thorns_hp_pct": 0.07, "fortress_wave_thresh": 200.0, "fortress_heal_pct": 0.06}, "stat_bonus": {"plant_hp_pct": 0.10}},
+	{"id": "chip_volley_storm", "arch": "barrage", "rarity": "common", "title": "狂风齐射", "stat_label": "射手额外齐射 +18% · 攻速 +6%", "mods": {"extra_shot_chance": 0.18}, "stat_bonus": {"attack_speed_pct": 0.06}},
+	{"id": "chip_crit_bounce", "arch": "barrage", "rarity": "rare", "title": "暴击弹射", "stat_label": "暴击近敌弹射 65% · 暴击 +5%", "mods": {"crit_ricochet": 0.65}, "stat_bonus": {"crit_chance": 0.05}},
+	{"id": "chip_solar_beam", "arch": "solar", "rarity": "rare", "title": "阳能天罚", "stat_label": "每100☀伤+6% · 拾阳天罚 60 · 产阳 +8%", "mods": {"sun_to_dmg_per_100": 0.06, "sun_beam_every": 2.0, "sun_beam_dmg": 60.0}, "stat_bonus": {"sun_efficiency": 0.08}},
+	{"id": "chip_mycelium_exec", "arch": "swarm", "rarity": "rare", "title": "菌丝斩杀", "stat_label": "每株+2%攻速 · 24%斩杀 · 脑收益 +6", "mods": {"swarm_spd_per_plant": 0.02, "swarm_exec_pct": 0.24}, "stat_bonus": {"harvesting": 6.0}},
+]
+
+
+static func _resolve_rd(run_data: Node) -> Node:
+	if run_data != null:
+		return run_data
+	var ml := Engine.get_main_loop()
+	return (ml as SceneTree).root.get_node_or_null("RunData") if ml is SceneTree else null
+
+
+static func _merge_mods(out: Dictionary, mods: Dictionary) -> void:
+	for k: String in mods:
+		var v := float(mods[k])
+		if k in ["fortress_wave_thresh", "sun_beam_every"]:
+			var cur := float(out.get(k, 0.0))
+			out[k] = v if cur <= 0.0 else minf(cur, v)
+		else:
+			out[k] = float(out.get(k, 0.0)) + v
+
+
+static func get_active_profile(run_data: Node = null) -> Dictionary:
+	var rd := _resolve_rd(run_data)
+	var p := {
+		"butter_chance": 0.0, "cc_vuln_pct": 0.0, "spike_cc_mult": 0.0, "shatter_dmg": 0.0,
+		"ash_cdr_pct": 0.0, "ash_kill_sun": 0.0, "ash_kill_cd": 0.0, "ash_aftershock": 0.0,
+		"thorns_hp_pct": 0.0, "fortress_wave_thresh": 0.0, "fortress_heal_pct": 0.0, "bastion_back_spd": 0.0,
+		"extra_shot_chance": 0.0, "crit_ricochet": 0.0,
+		"sun_to_dmg_per_100": 0.0, "sun_beam_every": 0.0, "sun_beam_dmg": 0.0,
+		"swarm_spd_per_plant": 0.0, "swarm_exec_pct": 0.0,
+	}
+	if rd == null:
+		return p
+	var hid := str(rd.get("selected_hero_id"))
+	if HERO_PASSIVES.has(hid):
+		_merge_mods(p, HERO_PASSIVES[hid] as Dictionary)
+
+	var deck: Array = rd.get("deck") if rd.get("deck") is Array else []
+	var items: Array = rd.get("owned_items") if rd.get("owned_items") is Array else []
+	var tags := StatPipeline.get_tag_counts(deck, items)
+	if int(tags.get("frost", 0)) >= 2: _merge_mods(p, {"cc_vuln_pct": 0.16, "butter_chance": 0.08})
+	if int(tags.get("frost", 0)) >= 3: _merge_mods(p, {"shatter_dmg": 65.0})
+	if int(tags.get("bomber", 0)) >= 2: _merge_mods(p, {"ash_cdr_pct": 0.15, "ash_kill_sun": 8.0})
+	if int(tags.get("bomber", 0)) >= 3: _merge_mods(p, {"ash_kill_cd": 0.45, "ash_aftershock": 0.35})
+	if int(tags.get("defender", 0)) >= 2: _merge_mods(p, {"thorns_hp_pct": 0.05})
+	if int(tags.get("defender", 0)) >= 3: _merge_mods(p, {"bastion_back_spd": 0.15, "fortress_wave_thresh": 220.0})
+	if int(tags.get("shooter", 0)) >= 3: _merge_mods(p, {"extra_shot_chance": 0.12})
+	if int(tags.get("shooter", 0)) >= 5: _merge_mods(p, {"crit_ricochet": 0.55})
+	if int(tags.get("producer", 0)) >= 2: _merge_mods(p, {"sun_to_dmg_per_100": 0.04})
+	if int(tags.get("producer", 0)) >= 3: _merge_mods(p, {"sun_beam_every": 3.0, "sun_beam_dmg": 50.0})
+
+	for iid_v in items:
+		var iid := str(iid_v)
+		if ITEM_MECHANICS.has(iid): _merge_mods(p, ITEM_MECHANICS[iid] as Dictionary)
+	var relics: Array = rd.get("boss_relics") if rd.get("boss_relics") is Array else []
+	for rid_v in relics:
+		var rid := str(rid_v)
+		if RELIC_MECHANICS.has(rid): _merge_mods(p, RELIC_MECHANICS[rid] as Dictionary)
+	var ups: Dictionary = rd.get("run_upgrades") if rd.get("run_upgrades") is Dictionary else {}
+	for ch: Dictionary in BUILD_CHIPS:
+		var cnt := int(ups.get(str(ch["id"]), 0))
+		for _i: int in range(cnt):
+			_merge_mods(p, ch["mods"] as Dictionary)
+
+	p["butter_chance"] = clampf(float(p["butter_chance"]), 0.0, 0.55)
+	p["cc_vuln_pct"] = clampf(float(p["cc_vuln_pct"]), 0.0, 1.40)
+	p["ash_cdr_pct"] = clampf(float(p["ash_cdr_pct"]), 0.0, 0.65)
+	p["ash_aftershock"] = clampf(float(p["ash_aftershock"]), 0.0, 1.0)
+	p["extra_shot_chance"] = clampf(float(p["extra_shot_chance"]), 0.0, 0.75)
+	p["crit_ricochet"] = clampf(float(p["crit_ricochet"]), 0.0, 1.0)
+	p["swarm_exec_pct"] = clampf(float(p["swarm_exec_pct"]), 0.0, 0.45)
+	return p
+
+
+static func apply_mutator_chip(run_data: Node, chip: Dictionary) -> void:
+	var rd := _resolve_rd(run_data)
+	if rd == null or chip.is_empty():
+		return
+	var ups: Dictionary = rd.get("run_upgrades") if rd.get("run_upgrades") is Dictionary else {}
+	var cid := str(chip.get("id", ""))
+	ups[cid] = int(ups.get(cid, 0)) + 1
+	rd.set("run_upgrades", ups)
+	var sb: Dictionary = chip.get("stat_bonus", {}) as Dictionary
+	if not sb.is_empty() and rd.has_method("apply_stat_deltas"):
+		rd.call("apply_stat_deltas", sb)
+	if rd.has_method("record_buff_acquired"):
+		rd.call("record_buff_acquired", str(chip.get("title", cid)), str(chip.get("stat_label", "")), "chip")
+
+
+static func detect_archetype(run_data: Node = null) -> Dictionary:
+	var rd := _resolve_rd(run_data)
+	var hid := str(rd.get("selected_hero_id")) if rd else "gardener"
+	var base_arch := str(HERO_TO_ARCHETYPE.get(hid, "barrage"))
+	var deck: Array = rd.get("deck") if (rd and rd.get("deck") is Array) else []
+	var items: Array = rd.get("owned_items") if (rd and rd.get("owned_items") is Array) else []
+	var ups: Dictionary = rd.get("run_upgrades") if (rd and rd.get("run_upgrades") is Dictionary) else {}
+	var owned_p := {}
+	for s in deck: owned_p[str((s as Dictionary).get("plant_id", ""))] = int((s as Dictionary).get("star", 1))
+	var tags := StatPipeline.get_tag_counts(deck, items)
+
+	var best_id := base_arch; var best_score := -1.0
+	for aid: String in ARCHETYPES:
+		var a: Dictionary = ARCHETYPES[aid]
+		var sc := 2.2 if aid == base_arch else 0.0
+		for pid: String in (a["core_plants"] as Array):
+			if owned_p.has(pid): sc += 1.8 + float(int(owned_p[pid]) - 1) * 0.5
+		for iid: String in (a["core_items"] as Array):
+			if iid in items: sc += 2.2
+		for tg: String in (a["core_tags"] as Array):
+			sc += float(int(tags.get(tg, 0))) * 0.9
+		for ch: Dictionary in BUILD_CHIPS:
+			if str(ch["arch"]) == aid and ups.has(str(ch["id"])): sc += 2.0 * float(int(ups[str(ch["id"])]))
+		if sc > best_score:
+			best_score = sc; best_id = aid
+
+	var arch: Dictionary = ARCHETYPES[best_id]
+	var stage_lbl := "核心成型" if best_score >= 9.0 else ("构筑推进" if best_score >= 5.0 else "流派雏形")
+	var missing := ""
+	for pid: String in (arch["core_plants"] as Array):
+		if not owned_p.has(pid):
+			missing = pid; break
+	return {"primary_id": best_id, "primary_name": "%s·%s" % [str(arch["name"]), str(arch["title"])], "short_name": str(arch["name"]), "color": arch["color"], "stage_label": stage_lbl, "score": best_score, "missing_plant_id": missing, "core_plants": arch["core_plants"], "core_items": arch["core_items"], "loop_desc": str(arch["loop_desc"])}
+
+
+static func pick_level_up_chips(run_data: Node, count: int = 2) -> Array[Dictionary]:
+	var det := detect_archetype(run_data)
+	var pid := str(det["primary_id"])
+	var pri: Array[Dictionary] = []; var other: Array[Dictionary] = []
+	for ch: Dictionary in BUILD_CHIPS:
+		var c := ch.duplicate(true)
+		var aname := str((ARCHETYPES[str(c["arch"])] as Dictionary)["name"])
+		c["kind"] = "mutator"; c["arch_name"] = aname; c["stat"] = "mutator"; c["val"] = 1.0
+		if str(c["arch"]) == pid: pri.append(c)
+		else: other.append(c)
+	pri.shuffle(); other.shuffle()
+	var out: Array[Dictionary] = []
+	if not pri.is_empty(): out.append(pri[0])
+	if out.size() < count and not other.is_empty(): out.append(other[0])
+	return out
+
+
+static func get_carryover_sun_cap(run_data: Node = null) -> int:
+	var prof := get_active_profile(run_data)
+	return 95 if float(prof.get("sun_to_dmg_per_100", 0.0)) > 0.0 else 50
+
+
+static func get_hero_archetype_summary(hero_id: String) -> String:
+	var aid := str(HERO_TO_ARCHETYPE.get(hero_id, "barrage"))
+	var a: Dictionary = ARCHETYPES.get(aid, ARCHETYPES["barrage"])
+	return "流派核心【%s·%s】：%s" % [str(a["name"]), str(a["title"]), str(a["loop_desc"])]
+
+
+static func format_shop_build_header(run_data: Node = null) -> String:
+	var det := detect_archetype(run_data)
+	var prof := get_active_profile(run_data)
+	var badges: Array[String] = []
+	if float(prof["butter_chance"]) > 0.0: badges.append("黄油%d%%" % int(round(float(prof["butter_chance"]) * 100.0)))
+	if float(prof["cc_vuln_pct"]) > 0.0: badges.append("控伤+%d%%" % int(round(float(prof["cc_vuln_pct"]) * 100.0)))
+	if float(prof["ash_cdr_pct"]) > 0.0: badges.append("灰烬CD-%d%%" % int(round(float(prof["ash_cdr_pct"]) * 100.0)))
+	if float(prof["ash_kill_sun"]) > 0.0: badges.append("杀+%d☀" % int(round(float(prof["ash_kill_sun"]))))
+	if float(prof["thorns_hp_pct"]) > 0.0: badges.append("反伤%d%%HP" % int(round(float(prof["thorns_hp_pct"]) * 100.0)))
+	if float(prof["extra_shot_chance"]) > 0.0: badges.append("齐射%d%%" % int(round(float(prof["extra_shot_chance"]) * 100.0)))
+	if float(prof["sun_to_dmg_per_100"]) > 0.0: badges.append("阳能增伤")
+	if float(prof["swarm_exec_pct"]) > 0.0: badges.append("斩杀%d%%" % int(round(float(prof["swarm_exec_pct"]) * 100.0)))
+	var b_str := " | ".join(badges.slice(0, 3)) if not badges.is_empty() else str(det["loop_desc"])
+	return "【%s · %s】%s" % [str(det["short_name"]), str(det["stage_label"]), b_str]

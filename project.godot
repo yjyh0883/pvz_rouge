@@ -21,6 +21,7 @@ EventBus="*res://scripts/core/event_bus.gd"
 DataRegistry="*res://scripts/core/data_registry.gd"
 RunData="*res://scripts/roguelike/run_data.gd"
 CheatPanel="*res://scripts/debug/cheat_panel.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
 
 [display]
 

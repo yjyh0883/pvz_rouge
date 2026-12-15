@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_hero")
 hero_id = "pyro_trapper"
-hero_name = "烈焰刺客"
-description = "地刺+火爆辣椒+豌豆开局，伤害 +20%、暴击 +15%，代价是阳光效率 -15%。"
+hero_name = "烈焰刺客【灰烬流】"
+description = "地刺+火爆辣椒+豌豆开局，伤害+20%/暴击+15%/产阳-15%。被动：灰烬冷却-20%，击杀每只返还12阳光并缩短灰烬冷却0.45s。"
 icon_plant_id = "jalapeno"
 initial_cards = Array[Dictionary]([{"plant_id": "spikeweed", "star": 1}, {"plant_id": "jalapeno", "star": 1}, {"plant_id": "peashooter", "star": 1}])
 stat_bonuses = {"damage_pct": 0.2, "crit_chance": 0.15, "sun_efficiency": -0.15}

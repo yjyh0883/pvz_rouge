@@ -20,7 +20,7 @@ func _get_tactical() -> TacticalController:
 
 func _attack_process(delta: float) -> void:
 	var tac := _get_tactical()
-	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0)
+	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager())
 	if not _has_zombies_in_row(tac):
 		attack_timer = minf(attack_timer, 0.22)
 		return
@@ -35,6 +35,7 @@ func _attack_process(delta: float) -> void:
 				burst += 1
 		elif star_level >= 4 and randf() < 0.25:
 			burst += 1
+		burst += BuildCombatEngine.roll_extra_shots()
 		_shoot()
 		for i in range(1, burst):
 			_shoot_delayed_burst(0.14 * float(i))
@@ -84,6 +85,8 @@ func _shoot() -> void:
 	var parent_node := get_parent()
 	if parent_node == null:
 		return
+	var shot_sfx := "shoot_ice" if slow > 0.0 else ("shoot_spore" if (plant_data != null and plant_data.plant_id == "puff_shroom") else "shoot_pea")
+	Sfx.play(shot_sfx, 0.10, -6.0)
 
 	var tac := _get_tactical()
 	var use_focus: bool = tac != null and tac.has_focus_enemies() and (max_range <= 0.0 or max_range >= 900.0 or position.distance_to(tac.get_focus_position()) <= max_range + 120.0)

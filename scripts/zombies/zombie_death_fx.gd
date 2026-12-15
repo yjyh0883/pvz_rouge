@@ -159,7 +159,8 @@ class _AshDeathNode extends Node2D:
 static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color.WHITE) -> void:
 	if parent == null: return
 	var d := _PhysicsDebris.new()
-	d.kind = "arm"; d.tint = tint; d.position = world_pos + Vector2(-6, -18)
+	d.kind = "arm"; d.tex = ZombieDamageVisuals.get_part_texture("arm_debris"); d.sprite_scale = Vector2(0.85, 0.85)
+	d.tint = tint; d.position = world_pos + Vector2(-6, -18)
 	d.ground_y = world_pos.y + 36.0; d.vel = Vector2(randf_range(44.0, 82.0), randf_range(-170.0, -135.0))
 	d.rot_spd = randf_range(6.0, 10.0); d.max_age = 0.92
 	parent.add_child(d)
@@ -168,14 +169,26 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String) -> void:
 	if parent == null: return
 	var d := _PhysicsDebris.new()
-	d.kind = "armor"; d.armor_id = armor_id; d.position = world_pos + Vector2(0, -48)
+	d.kind = "armor"; d.armor_id = armor_id; d.tex = ZombieDamageVisuals.get_broken_armor_texture(armor_id); d.sprite_scale = Vector2(0.95, 0.95)
+	d.position = world_pos + Vector2(0, -48)
 	d.ground_y = world_pos.y + 36.0; d.vel = Vector2(randf_range(35.0, 95.0), randf_range(-210.0, -165.0))
 	d.rot_spd = randf_range(-11.0, 11.0); d.max_age = 0.88
 	parent.add_child(d)
 
 
-static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, tint: Color, z_scale: Vector2, is_ice: bool = false) -> void:
+static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, tint: Color, z_scale: Vector2, is_ice: bool = false, zombie_frames: SpriteFrames = null) -> void:
 	if parent == null: return
+	if zombie_frames != null and zombie_frames.has_animation("die"):
+		var sp := AnimatedSprite2D.new()
+		sp.sprite_frames = zombie_frames; sp.position = world_pos + Vector2(-12, -16); sp.scale = z_scale * 0.78; sp.modulate = tint; sp.z_index = 4
+		parent.add_child(sp); sp.play("die")
+		sp.animation_finished.connect(func() -> void:
+			if is_instance_valid(sp):
+				var tw := sp.create_tween(); tw.tween_property(sp, "modulate:a", 0.0, 0.35); tw.tween_callback(sp.queue_free)
+		)
+		if is_ice:
+			FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
+		return
 	var eff_scale := z_scale * 0.76
 	var head_tex: Texture2D = null
 	var body_tex: Texture2D = null
@@ -185,9 +198,11 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 		var h_atl := AtlasTexture.new(); h_atl.atlas = frame_tex; h_atl.region = Rect2(0, 0, fw, split_y)
 		var b_atl := AtlasTexture.new(); b_atl.atlas = frame_tex; b_atl.region = Rect2(0, split_y, fw, fh - split_y)
 		head_tex = h_atl; body_tex = b_atl
+	else:
+		head_tex = ZombieDamageVisuals.get_part_texture("head_debris")
 
 	var head := _PhysicsDebris.new()
-	head.kind = "head"; head.tex = head_tex; head.tint = tint; head.sprite_scale = eff_scale
+	head.kind = "head"; head.tex = head_tex; head.tint = tint; head.sprite_scale = eff_scale if frame_tex != null else Vector2(0.85, 0.85)
 	head.position = world_pos + Vector2(-8, -46); head.ground_y = world_pos.y + 34.0
 	head.vel = Vector2(randf_range(42.0, 88.0), randf_range(-195.0, -155.0))
 	head.rot_spd = randf_range(7.0, 11.5); head.bounces_left = 2; head.max_age = 1.15
@@ -202,8 +217,18 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 		FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
 
 
-static func spawn_ash_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, z_scale: Vector2) -> void:
+static func spawn_ash_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, z_scale: Vector2, zombie_frames: SpriteFrames = null) -> void:
 	if parent == null: return
+	Sfx.play("zombie_ash", 0.08, -3.0)
+	if zombie_frames != null and zombie_frames.has_animation("boom_die"):
+		var sp := AnimatedSprite2D.new()
+		sp.sprite_frames = zombie_frames; sp.position = world_pos + Vector2(-12, -16); sp.scale = z_scale * 0.78; sp.z_index = 6
+		parent.add_child(sp); sp.play("boom_die")
+		sp.animation_finished.connect(func() -> void:
+			if is_instance_valid(sp):
+				var tw := sp.create_tween(); tw.tween_property(sp, "modulate:a", 0.0, 0.35); tw.tween_callback(sp.queue_free)
+		)
+		return
 	var ash := _AshDeathNode.new()
 	ash.tex = frame_tex; ash.sprite_scale = z_scale * 0.78
 	ash.position = world_pos + Vector2(-10, 36)

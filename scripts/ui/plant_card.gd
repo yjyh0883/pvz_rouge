@@ -171,8 +171,10 @@ func set_cooldown(time: float) -> void:
 
 func _on_pressed() -> void:
 	if is_on_cooldown:
+		Sfx.play("ui_error", 0.03, -4.0)
 		play_reject_shake()
 		return
+	Sfx.play("ui_click", 0.05, -5.0)
 	card_pressed.emit(slot_index)
 
 
@@ -188,6 +190,7 @@ func _process(delta: float) -> void:
 			cooldown_overlay.visible = false
 			_sync_plantable_visual()
 			if is_plantable() and is_inside_tree():
+				Sfx.play("card_ready", 0.04, -8.0)
 				_ready_tween = create_tween()
 				_ready_tween.tween_property(self, "modulate", Color(1.32, 1.32, 1.0, 1.0), 0.08)
 				_ready_tween.tween_property(self, "modulate", COLOR_PLANTABLE, 0.16)

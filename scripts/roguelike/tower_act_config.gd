@@ -43,6 +43,10 @@ const BOSS_RELICS := [
 	{"id": "relic_crimson_fuse", "name": "赤焰引信", "desc": "植物伤害 +24%，全队暴击率 +12%", "rarity": "legend", "accent": Color(1.0, 0.44, 0.28), "icon_path": "res://assets/ui/icon_trophy.png", "stat_mods": {"damage_pct": 0.24, "crit_chance": 0.12}},
 	{"id": "relic_greed_chalice", "name": "贪婪金杯", "desc": "立刻获得 +80G 金币，脑细胞收益 +25", "rarity": "legend", "accent": Color(1.0, 0.78, 0.18), "icon_path": "res://assets/ui/icon_shop.png", "stat_mods": {"harvesting": 25.0}, "gold_bonus": 80},
 	{"id": "relic_chrono_petal", "name": "时序花瓣", "desc": "全维均衡成长：攻速+14% / 伤害+14% / 血+18%", "rarity": "legend", "accent": Color(0.84, 0.58, 1.0), "icon_path": "res://assets/ui/icon_gift.png", "stat_mods": {"attack_speed_pct": 0.14, "damage_pct": 0.14, "plant_hp_pct": 0.18}},
+	{"id": "relic_butter_crown", "name": "黄油霜冠", "desc": "控制流核：黄油定身+18% / 受控易伤+35% / 死亡碎冰+95伤", "rarity": "legend", "accent": Color(0.42, 0.90, 1.0), "icon_path": "res://assets/plants/snow_pea/frame_00.png", "stat_mods": {"crit_chance": 0.08}},
+	{"id": "relic_ash_core", "name": "涅槃灰烬核", "desc": "灰烬流核：灰烬CD-28% / 击杀+16☀ / 50%二次余震", "rarity": "legend", "accent": Color(1.0, 0.45, 0.22), "icon_path": "res://assets/plants/cherry_bomb/frame_00.png", "stat_mods": {"damage_pct": 0.12}},
+	{"id": "relic_bastion_heart", "name": "不朽铁壁心", "desc": "堡垒流核：反伤+10%生命 / 承伤160震荡击退并回血10%", "rarity": "legend", "accent": Color(0.95, 0.74, 0.28), "icon_path": "res://assets/plants/wallnut/idle/frame_00.png", "stat_mods": {"plant_hp_pct": 0.25}},
+	{"id": "relic_barrage_storm", "name": "狂风弹幕枢", "desc": "弹幕/菌潮核：齐射+25% / 暴击弹射70% / 铺场共鸣+2%/株", "rarity": "legend", "accent": Color(0.50, 0.98, 0.44), "icon_path": "res://assets/effects/pea.png", "stat_mods": {"attack_speed_pct": 0.15}},
 ]
 
 

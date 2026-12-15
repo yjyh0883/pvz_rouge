@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_hero")
 hero_id = "iron_fort"
-hero_name = "钢铁堡垒"
-description = "2阶坚果墙与豌豆射手开局，植物生命 +45%、伤害 +10%，代价是开局阳光 -25。"
+hero_name = "钢铁堡垒【堡垒流】"
+description = "2阶坚果+豌豆开局，生命+45%/伤害+10%/初阳-25。被动：防御植物反伤8%生命，每承伤220释放反震击退，掩护身后植物攻速+20%。"
 icon_plant_id = "wallnut"
 initial_cards = Array[Dictionary]([{"plant_id": "wallnut", "star": 2}, {"plant_id": "peashooter", "star": 1}])
 stat_bonuses = {"damage_pct": 0.1, "plant_hp_pct": 0.45}

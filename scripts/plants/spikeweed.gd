@@ -39,12 +39,16 @@ func _attack_process(delta: float) -> void:
 		if star_level >= 3 and float(zombie.get("current_armor_health")) > 0.0:
 			armor_mult = 1.75 if star_level >= 4 else 1.40
 		var final_dmg := base_dmg * armor_mult * (2.0 if is_crit else 1.0)
-		zombie.take_damage(final_dmg)
-		if star_level >= 3 and is_instance_valid(zombie) and zombie.is_active and zombie.has_method("apply_slow"):
-			zombie.apply_slow(0.35 if star_level >= 4 else 0.25, 2.0 if star_level >= 4 else 1.5)
+		zombie.take_damage(final_dmg, "spike")
+		if is_instance_valid(zombie) and zombie.is_active:
+			if star_level >= 3 and zombie.has_method("apply_slow"):
+				zombie.apply_slow(0.35 if star_level >= 4 else 0.25, 2.0 if star_level >= 4 else 1.5)
+			if bool(zombie.get("is_slowed")) or bool(zombie.get("is_stunned")):
+				BuildCombatEngine.try_proc_butter(zombie, true, get_parent())
 		_spawn_damage_popup(zombie.position + Vector2(0, -40), int(round(final_dmg)), is_crit)
 
 	_hit_flash()
+	Sfx.play("spike_stab", 0.10, -4.0)
 	attack_timer = get_effective_stat("attack_cooldown")
 
 

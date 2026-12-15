@@ -62,9 +62,11 @@ func _display_results() -> void:
 	float_tw.tween_property(banner_icon, "position:y", 14.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	GameOverRenderer.build_summary(self, victory, RunData)
+	Sfx.jingle("victory" if victory else "defeat")
 
 
 func _on_restart_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	get_tree().paused = false
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
@@ -72,6 +74,7 @@ func _on_restart_pressed() -> void:
 
 
 func _on_main_menu_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	get_tree().paused = false
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

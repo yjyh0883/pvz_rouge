@@ -51,6 +51,8 @@ func _ready() -> void:
 	await _suite_terrain()
 	await _suite_polish()
 	await _suite_spire_and_settlement()
+	await _suite_audio_and_damage_visuals()
+	await _suite_build_archetypes()
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -1704,6 +1706,283 @@ func _suite_spire_and_settlement() -> void:
 	get_tree().paused = false
 	go_lose.queue_free()
 	await get_tree().process_frame
+
+
+# =============================================================================
+# O. 音频系统与植物/僵尸受损状态视觉
+# =============================================================================
+
+func _suite_audio_and_damage_visuals() -> void:
+	print("\n--- [O] 音频系统与植物/僵尸受损视觉 ---")
+	var am := Sfx.get_manager()
+	_ok(am != null and am.process_mode == Node.PROCESS_MODE_ALWAYS, "AudioManager 自动加载就绪且暂停期间保持运行")
+
+	var all_sfx_ok := true
+	for sid: String in AudioSynth.get_all_sfx_ids():
+		var w := AudioSynth.get_sfx(sid)
+		if w == null or w.data.is_empty():
+			all_sfx_ok = false
+			break
+	_ok(all_sfx_ok, "AudioSynth 为全部 %d 种音效生成有效 16-bit PCM WAV" % AudioSynth.get_all_sfx_ids().size())
+
+	var all_bgm_ok := true
+	for bid: String in AudioBgmSynth.get_all_bgm_ids():
+		var bw := AudioBgmSynth.get_bgm(bid)
+		if bw == null or bw.data.is_empty() or bw.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+			all_bgm_ok = false
+			break
+	var j_win := AudioBgmSynth.get_jingle("victory")
+	var j_lose := AudioBgmSynth.get_jingle("defeat")
+	_ok(all_bgm_ok and j_win != null and j_win.loop_mode == AudioStreamWAV.LOOP_DISABLED and j_lose != null and j_lose.loop_mode == AudioStreamWAV.LOOP_DISABLED,
+		"AudioBgmSynth 生成全部循环 BGM 与非循环胜负提示乐段")
+
+	var orig_bgm := SaveService.get_audio_bgm_volume()
+	var orig_sfx := SaveService.get_audio_sfx_volume()
+	var orig_mute := SaveService.is_audio_muted()
+	Sfx.set_volumes(0.45, 0.65, true)
+	_ok(is_equal_approx(SaveService.get_audio_bgm_volume(), 0.45) and is_equal_approx(SaveService.get_audio_sfx_volume(), 0.65) and SaveService.is_audio_muted(),
+		"音频音量与静音配置可持久化写入 SaveService")
+	Sfx.set_volumes(orig_bgm, orig_sfx, orig_mute)
+
+	if am != null:
+		_ok(str(am.call("resolve_sfx_source", "shoot_pea")) == "synth" and str(am.call("resolve_bgm_source", "act_1")) == "synth",
+			"无外部音频文件时安全解析为内置合成音轨 (synth)")
+	Sfx.bgm("act_1", 0.0)
+	Sfx.play("shoot_pea", 0.05)
+	Sfx.jingle("victory")
+	_ok(am != null and str(am.get("current_bgm_id")) == "act_1", "Sfx 门面播放 BGM/SFX/Jingle 无报错")
+
+	# 测试普通植物三段受损叠加层与治疗回退
+	var pea_ps: PackedScene = load("res://scenes/plants/peashooter.tscn")
+	var pea := pea_ps.instantiate() as PlantBase
+	pea.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
+	get_tree().root.add_child(pea)
+	await get_tree().process_frame
+	_ok(pea.damage_stage == 0, "豌豆射手满血初始 damage_stage == 0")
+	pea.take_damage(pea.max_effective_health * 0.45)
+	var pea_ov := pea.get_node_or_null("DamageOverlay") as Sprite2D
+	_ok(pea.damage_stage == 1 and pea_ov != null and pea_ov.visible and pea_ov.texture != null,
+		"豌豆射手血量 <66%% 时切换至轻伤咬痕叠加层")
+	pea.take_damage(pea.max_effective_health * 0.30)
+	_ok(pea.damage_stage == 2 and pea_ov != null and pea_ov.visible,
+		"豌豆射手血量 <33%% 时切换至重伤咬痕叠加层")
+	pea.current_health = pea.max_effective_health
+	pea.refresh_damage_visuals()
+	_ok(pea.damage_stage == 0 and (pea_ov == null or not pea_ov.visible),
+		"豌豆射手恢复满血后受损叠加层自动隐藏")
+	pea.queue_free()
+	await get_tree().process_frame
+
+	# 测试坚果墙三段受损帧 + 回血恢复 idle
+	var nut_ps: PackedScene = load("res://scenes/plants/wallnut.tscn")
+	var nut := nut_ps.instantiate() as WallNut
+	nut.setup(DataRegistry.get_plant("wallnut"), 4, 0, 0)
+	get_tree().root.add_child(nut)
+	await get_tree().process_frame
+	nut.take_damage(nut.max_effective_health * 0.45)
+	_ok(nut.damage_stage == 1 and nut.anim_sprite.animation == "cracked1", "坚果墙 <66%% 血量切换 cracked1")
+	nut.take_damage(nut.max_effective_health * 0.30)
+	_ok(nut.damage_stage == 2 and nut.anim_sprite.animation == "cracked2", "坚果墙 <33%% 血量切换 cracked2")
+	nut.current_health = nut.max_effective_health
+	nut._update_damage_appearance()
+	_ok(nut.damage_stage == 0 and not nut.damage_stage_1 and not nut.damage_stage_2 and nut.anim_sprite.animation == "idle",
+		"坚果墙回血后恢复 idle 完好帧")
+	nut.queue_free()
+	await get_tree().process_frame
+
+	# 测试僵尸护甲分级破损、材质命中音与半血断臂
+	var b_ps: PackedScene = load("res://scenes/zombies/bucket.tscn")
+	var zb := b_ps.instantiate() as ZombieBase
+	zb.position = Vector2(900, 300)
+	zb.setup(DataRegistry.get_zombie("bucket"))
+	get_tree().root.add_child(zb)
+	await get_tree().process_frame
+	_ok(ZombieDamageVisuals.get_hit_sfx_id(zb, "normal") == "hit_metal", "铁桶僵尸有甲时判定金属敲击音 hit_metal")
+	zb.take_damage(zb.zombie_data.armor_health * 0.45)
+	var z_ov := zb.get_node_or_null("DamageOverlay") as Sprite2D
+	_ok(zb.armor_damage_stage == 1 and z_ov != null and z_ov.visible, "铁桶僵尸护甲 <66%% 显示凹陷阶段 1 叠加层")
+	zb.take_damage(zb.zombie_data.armor_health * 0.35)
+	_ok(zb.armor_damage_stage == 2 and z_ov != null and z_ov.visible, "铁桶僵尸护甲 <33%% 显示严重变形阶段 2 叠加层")
+	zb.take_damage(zb.zombie_data.armor_health * 0.205)
+	_ok(zb.armor_broken and zb.armor_damage_stage == 3 and (z_ov == null or not z_ov.visible) and ZombieDamageVisuals.get_hit_sfx_id(zb, "normal") == "hit_flesh",
+		"铁桶击碎后隐藏护甲叠加层并切换肉体命中音")
+	zb.take_damage(zb.current_health * 0.55)
+	var wound := zb.get_node_or_null("ArmWoundMark") as Sprite2D
+	_ok(zb.arm_dropped and wound != null and wound.visible, "僵尸半血触发断臂并展示断臂伤口标识")
+	zb.queue_free()
+	await get_tree().process_frame
+
+	# 测试宝藏雪人标识与碎片贴图生成
+	var y_ps: PackedScene = load("res://scenes/zombies/yeti_treasure.tscn")
+	var yeti := y_ps.instantiate() as YetiTreasure
+	yeti.position = Vector2(900, 300)
+	yeti.setup(DataRegistry.get_zombie("yeti_treasure"))
+	get_tree().root.add_child(yeti)
+	await get_tree().process_frame
+	var crest := yeti.get_node_or_null("YetiCrest") as Sprite2D
+	_ok(crest != null and crest.visible and ZombieDamageVisuals.get_part_texture("arm_debris") != null and ZombieDamageVisuals.get_part_texture("head_debris") != null,
+		"宝藏雪人生成专属角标/金袋标识，断臂与掉头碎片贴图就绪")
+	yeti.queue_free()
+	await get_tree().process_frame
+
+
+# =============================================================================
+# P. 六大流派核心循环、协同联动、RNG 引导与平衡性
+# =============================================================================
+
+func _suite_build_archetypes() -> void:
+	print("\n--- [P] 六大肉鸽流派循环与协同联动 ---")
+	_ok(BuildArchetypeService.ARCHETYPES.size() == 6 and DataRegistry.get_all_items().size() >= 20,
+		"已配置 6 大独立肉鸽流派及 >=20 件饰品", "items=%d" % DataRegistry.get_all_items().size())
+
+	# 1. 控制流：黄油定身、Boss 抗连晕、受控易伤、地刺协同与死亡碎冰爆裂
+	RunData.start_brotato_run("frost_gunner", "day_frontyard")
+	RunData.add_item("butter_jar")
+	RunData.add_item("shatter_prism")
+	BuildCombatEngine.reset_wave_counters()
+	var c_prof := BuildArchetypeService.get_active_profile(RunData)
+	_ok(float(c_prof["butter_chance"]) >= 0.30 and float(c_prof["shatter_dmg"]) >= 75.0,
+		"控制流聚合黄油定身概率与碎冰爆裂伤害")
+
+	var z_ps: PackedScene = load("res://scenes/zombies/basic.tscn")
+	var z_ctrl := z_ps.instantiate() as ZombieBase
+	z_ctrl.position = Vector2(900, 300)
+	z_ctrl.setup(DataRegistry.get_zombie("basic"))
+	var z_adj := z_ps.instantiate() as ZombieBase
+	z_adj.position = Vector2(945, 300); z_adj.custom_hp_mult = 2.0
+	z_adj.setup(DataRegistry.get_zombie("basic"))
+	get_tree().root.add_child(z_ctrl)
+	get_tree().root.add_child(z_adj)
+	await get_tree().process_frame
+
+	var x_before := z_ctrl.position.x
+	var stunned := z_ctrl.apply_stun(1.8, "butter")
+	var butter_ov := z_ctrl.get_node_or_null("ButterOverlay") as Sprite2D
+	_ok(stunned and z_ctrl.is_stunned and butter_ov != null and butter_ov.visible, "黄油定身激活 is_stunned 与 ButterOverlay")
+	await _wait(0.25)
+	_ok(absf(z_ctrl.position.x - x_before) < 1.0, "定身期间僵尸完全停止前进", "dx=%.2f" % absf(z_ctrl.position.x - x_before))
+	_ok(not z_ctrl.apply_stun(1.5, "butter"), "定身保护窗阻止对同一目标无限连晕")
+	_ok(BuildCombatEngine.get_cc_damage_mult(z_ctrl, true) > BuildCombatEngine.get_cc_damage_mult(z_ctrl, false) and BuildCombatEngine.get_cc_damage_mult(z_ctrl, false) > 1.35,
+		"受控僵尸触发易伤且地刺获得额外联动增伤")
+
+	var adj_hp0 := z_adj.current_health
+	z_ctrl.take_damage(z_ctrl.current_health + 50.0, "ice")
+	_ok(z_adj.current_health < adj_hp0 and z_adj.is_slowed, "受控僵尸死亡触发碎冰棱镜溅射伤害与减速")
+	z_adj.queue_free()
+
+	var z_boss := z_ps.instantiate() as ZombieBase
+	z_boss.position = Vector2(900, 300); z_boss.is_boss = true
+	z_boss.setup(DataRegistry.get_zombie("basic"))
+	get_tree().root.add_child(z_boss)
+	await get_tree().process_frame
+	z_boss.apply_stun(2.0, "butter")
+	_ok(z_boss.stun_timer < 1.2 and z_boss.stun_immune_timer > 3.5, "Boss 享有定身缩时与长免疫保护")
+	z_boss.queue_free()
+	await get_tree().process_frame
+
+	# 2. 灰烬流：灰烬冷却压缩(>=4s保底)、击杀返阳、主动缩减冷却与模仿者继承
+	RunData.start_brotato_run("pyro_trapper", "day_frontyard")
+	RunData.add_plant_card("cherry_bomb", 1, true)
+	RunData.add_item("ash_hourglass")
+	RunData.add_item("phoenix_fuse")
+	var ch_pd := DataRegistry.get_plant("cherry_bomb")
+	var ash_cd := StatPipeline.get_plant_stat(ch_pd, "cooldown_time", 1)
+	_ok(ash_cd < ch_pd.cooldown_time * 0.70 and ash_cd >= 4.0, "灰烬流显著压缩灰烬冷却并遵守 4s 下限", "cd=%.1f" % ash_cd)
+	RunData.start_brotato_run("pyro_trapper", "day_frontyard")
+	RunData.add_plant_card("cherry_bomb", 1, true)
+	RunData.add_plant_card("imitater", 1, true)
+	var gm_ash := await _spawn_game()
+	if gm_ash != null:
+		gm_ash.lives = 99
+		var sun_before := int(gm_ash.current_sun)
+		var hud_ash: Node = gm_ash.get("hud") as Node
+		var cards_ash: Array = hud_ash.get("plant_cards") if hud_ash else []
+		if cards_ash.size() >= 2:
+			hud_ash.call("start_card_cooldown", cards_ash.size() - 2, 16.0)
+			BuildCombatEngine.on_ash_detonate(null, gm_ash, 4, "area", 100.0, 150.0)
+			await get_tree().process_frame
+			var rem_cd := float((cards_ash[cards_ash.size() - 2] as PlantCard).cooldown_remaining)
+			_ok(int(gm_ash.current_sun) > sun_before and rem_cd < 15.0,
+				"灰烬流击杀返还阳光并主动缩减灰烬卡槽冷却", "sun %d->%d cd %.1f" % [sun_before, int(gm_ash.current_sun), rem_cd])
+		await _free_game(gm_ash)
+
+	# 3. 堡垒流：荆棘生命反伤 + 蓄能震荡自愈
+	RunData.start_brotato_run("iron_fort", "day_frontyard")
+	RunData.add_item("aegis_resonator")
+	var nut_ps: PackedScene = load("res://scenes/plants/wallnut.tscn")
+	var nut := nut_ps.instantiate() as WallNut
+	nut.setup(DataRegistry.get_plant("wallnut"), 1, 0, 0)
+	nut.position = Vector2(500, 300)
+	var z_att := z_ps.instantiate() as ZombieBase
+	z_att.position = Vector2(540, 300); z_att.setup(DataRegistry.get_zombie("basic"))
+	get_tree().root.add_child(nut); get_tree().root.add_child(z_att)
+	await get_tree().process_frame
+	var att_hp0 := z_att.current_health
+	nut.take_damage(240.0, z_att)
+	_ok(z_att.current_health < att_hp0 and nut.current_health > nut.max_effective_health - 240.0,
+		"堡垒流受击触发百分比生命反伤与铁壁震荡自愈")
+	nut.queue_free(); z_att.queue_free()
+	await get_tree().process_frame
+
+	# 4. 弹幕流：额外齐射与暴击弹射聚合
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.add_item("ricochet_pod")
+	var b_prof := BuildArchetypeService.get_active_profile(RunData)
+	_ok(float(b_prof["extra_shot_chance"]) >= 0.30 and float(b_prof["crit_ricochet"]) >= 0.60,
+		"弹幕流激活额外齐射概率与暴击弹射系数")
+
+	# 5. 阳能流：结转上限提高、存阳实时增伤与拾阳天罚
+	RunData.start_brotato_run("sun_tycoon", "day_frontyard")
+	RunData.add_item("solar_capacitor")
+	_ok(BuildArchetypeService.get_carryover_sun_cap(RunData) >= 95, "阳能流余阳结转上限提升至 95")
+	var gm_sol := await _spawn_game()
+	if gm_sol != null:
+		gm_sol.lives = 99
+		gm_sol.current_sun = 500
+		var live_m := BuildCombatEngine.get_live_damage_mult(RunData)
+		var z_sol := z_ps.instantiate() as ZombieBase
+		z_sol.position = Vector2(900, 300); z_sol.setup(DataRegistry.get_zombie("basic"))
+		gm_sol.add_child(z_sol)
+		await get_tree().process_frame
+		var sh0 := z_sol.current_health
+		for _i: int in range(3):
+			BuildCombatEngine.on_sun_collected(gm_sol, 25)
+		_ok(live_m > 1.25 and z_sol.current_health < sh0, "阳能流高阳光实时增伤且拾阳劈落天罚光束")
+		await _free_game(gm_sol)
+
+	# 6. 菌潮流：孢子斩杀低血普通僵尸且不秒杀 Boss
+	RunData.start_brotato_run("night_shroomer", "day_frontyard")
+	RunData.add_item("mycelium_network")
+	var z_low := z_ps.instantiate() as ZombieBase
+	z_low.position = Vector2(900, 300); z_low.setup(DataRegistry.get_zombie("basic"))
+	get_tree().root.add_child(z_low)
+	await get_tree().process_frame
+	z_low.current_health = z_low.zombie_data.max_health * 0.15
+	BuildCombatEngine.try_spore_execute(z_low, get_tree().root)
+	_ok(not z_low.is_active, "菌潮流孢子斩杀直接处决残血普通僵尸")
+	if is_instance_valid(z_low): z_low.queue_free()
+
+	# 7. 随机成型引导、流派切换识别与变异芯片存档持久化
+	var lv_choices := ShopService.roll_level_up_choices(4, 3, 2)
+	var mut_cnt := 0
+	for lc: Dictionary in lv_choices:
+		if str(lc.get("kind", "")) == "mutator": mut_cnt += 1
+	_ok(mut_cnt >= 2, "大脑升级 4 选 1 稳定包含流派变异芯片", "mut=%d" % mut_cnt)
+
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.add_plant_card("cherry_bomb", 2, true)
+	RunData.add_plant_card("jalapeno", 2, true)
+	RunData.add_item("ash_hourglass")
+	var det := BuildArchetypeService.detect_archetype(RunData)
+	_ok(str(det["primary_id"]) == "ash", "局内抓取灰烬核心卡与饰品可动态转型识别为灰烬流", str(det["primary_id"]))
+
+	BuildArchetypeService.apply_mutator_chip(RunData, BuildArchetypeService.BUILD_CHIPS[0])
+	RunData.ensure_map_initialized()
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunSaveService.load_into_run_data(RunData)
+	_ok(int(RunData.run_upgrades.get("chip_butter_coat", 0)) == 1, "读档完整恢复流派变异芯片 run_upgrades")
+	RunSaveService.clear_save()
 
 
 # =============================================================================

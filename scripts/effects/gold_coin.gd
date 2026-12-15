@@ -90,6 +90,7 @@ func collect() -> void:
 	if collected:
 		return
 	collected = true
+	Sfx.play("gold_collect", 0.08, -2.0)
 	RunData.add_gold(gold_amount)
 	if is_from_yeti:
 		RunData.wave_yeti_gold += gold_amount

@@ -69,7 +69,7 @@ func _start_wave_battle() -> void:
 	RunData.wave_start_lives = lives
 	RunData.wave_mowers_used = 0
 	RunData.wave_yeti_gold = 0
-	is_shovel_mode = false
+	is_shovel_mode = false; BuildCombatEngine.reset_wave_counters()
 	LawnMower.spawn_row_mowers(self, RunData.damaged_mower_rows, _on_mower_triggered)
 
 	var theme := DataRegistry.get_theme(RunData.selected_theme_id)
@@ -107,6 +107,8 @@ func _start_wave_battle() -> void:
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
 	EventBus.wave_started.emit(RunData.current_wave)
+	var is_boss := active_node != null and active_node.node_type == MapNode.NodeType.BOSS
+	Sfx.bgm("boss" if is_boss else ("act_%d" % clampi(RunData.current_act, 1, 3)))
 	zombie_spawner.level_manager = level_manager
 	if active_node != null and not active_node.spawn_entries.is_empty():
 		zombie_spawner.start_node_wave(RunData.current_wave, theme, wave_mod, active_node.spawn_entries)
@@ -144,7 +146,7 @@ func _spawn_sky_sun() -> void:
 
 
 func _on_sun_collected(amount: int) -> void:
-	current_sun = mini(current_sun + amount, max_sun); RunData.total_sun_collected += amount; EventBus.sun_changed.emit(current_sun, amount)
+	current_sun = mini(current_sun + amount, max_sun); RunData.total_sun_collected += amount; EventBus.sun_changed.emit(current_sun, amount); BuildCombatEngine.on_sun_collected(self, amount)
 
 func _on_zombie_died(_zombie: Node) -> void: RunData.total_zombies_killed += 1
 
@@ -198,6 +200,7 @@ func _game_over(victory: bool) -> void:
 		return
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if not victory: RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
+	Sfx.jingle("victory" if victory else "defeat")
 	game_state = GameState.GAME_OVER; RunSaveService.clear_save(); SaveService.record_run(victory)
 	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:
@@ -223,7 +226,7 @@ func shovel_plant_at(grid_pos: Vector2i) -> void:
 		refund = maxi(10, int(round(StatPipeline.get_plant_stat(plant.plant_data, "sun_cost", plant.star_level, plant.cell_terrain, plant.exp_level) * 0.5)))
 	var wpos := grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	grid_manager.remove_plant(grid_pos.y, grid_pos.x)
-	plant.queue_free()
+	plant.queue_free(); Sfx.play("shovel_dig", 0.06)
 	current_sun = mini(current_sun + refund, max_sun)
 	EventBus.sun_changed.emit(current_sun, refund)
 	FeedbackFX.spawn_ring_burst(self, wpos, Color(1.0, 0.78, 0.35, 0.85), 42.0, 0.24)
@@ -274,12 +277,14 @@ func try_place_selected_at(grid_pos: Vector2i, slot_idx: int) -> void:
 	if not grid_manager.place_plant(plant, grid_pos.y, grid_pos.x):
 		_on_sun_collected(eff_cost); plant.queue_free(); return
 	add_child(plant); RunData.total_plants_placed += 1
+	if is_im: Sfx.play("imitater_morph", 0.04)
 	cell.on_plant_freshly_placed(self)
 	var wpos := grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(self, wpos, Color(0.76, 0.72, 1.0, 0.90) if is_im else Color(0.55, 1.0, 0.45, 0.85), 46.0, 0.26)
 	FeedbackFX.spawn_floating_text(self, wpos + Vector2(0, -24), ("变身! -%d☀" if is_im else "-%d☀") % eff_cost, Color(0.84, 0.82, 1.0) if is_im else Color(1.0, 0.86, 0.35), 15)
 	if hud:
-		var cd := clampf(pd.cooldown_time * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
+		var cd := clampf(StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp) * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
 		hud.start_card_cooldown(slot_idx, cd); hud.clear_selection()
 func _reject_feedback(slot_idx: int, reason: String) -> void:
+	Sfx.play("ui_error", 0.03)
 	if hud: hud.shake_card(slot_idx); hud.show_toast(reason, Color(1.0, 0.42, 0.36))

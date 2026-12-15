@@ -62,50 +62,84 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	var owned_tiers: Dictionary = {}
+	var owned_items: Array = []
 	if rd != null and rd.get("deck") is Array:
 		for s in (rd.get("deck") as Array):
 			owned_tiers[str((s as Dictionary).get("plant_id", ""))] = int((s as Dictionary).get("star", 1))
+	if rd != null and rd.get("owned_items") is Array:
+		owned_items = rd.get("owned_items") as Array
+	var arch_det := BuildArchetypeService.detect_archetype(rd)
+	var core_plants: Array = arch_det.get("core_plants", [])
+	var core_items: Array = arch_det.get("core_items", [])
 
 	var offers: Array[Dictionary] = []
 	var offered_plants: Dictionary = {}
 	var counter_pick := _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult)
+	if counter_pick.is_empty():
+		counter_pick = _pick_archetype_starter_offer(plants, items, core_plants, core_items, owned_tiers, owned_items, wave, discount_mult)
 	if counter_pick.is_empty() and wave <= 2:
 		counter_pick = _pick_early_defense_offer(plants, wave, owned_tiers, discount_mult)
 	for i in range(count):
 		if i == 0 and not counter_pick.is_empty():
 			offers.append(counter_pick)
-			offered_plants[str(counter_pick.get("plant_id", ""))] = true
+			if str(counter_pick.get("kind", "")) == "plant": offered_plants[str(counter_pick.get("plant_id", ""))] = true
 			continue
 		var pick_plant := (i < 2) or (randf() < 0.55)
-		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants) if (pick_plant and plants.size() > 0) else null
+		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants) if (pick_plant and plants.size() > 0) else null
 		if pd != null:
 			offered_plants[pd.plant_id] = true
-			var star := 1
-			if wave >= 6 and randf() < 0.25:
-				star = 2
-			elif wave >= 3 and randf() < 0.12:
-				star = 2
-			offers.append(_build_plant_offer(pd, star, wave, discount_mult))
+			var star := 2 if ((wave >= 6 and randf() < 0.25) or (wave >= 3 and randf() < 0.12)) else 1
+			var c_tag := "★ 流派核心" if (pd.plant_id in core_plants) else ""
+			offers.append(_build_plant_offer(pd, star, wave, discount_mult, c_tag))
 		elif items.size() > 0:
-			var it: ItemData = items[randi() % items.size()]
-			offers.append(_build_item_offer(it, wave, discount_mult))
+			var it := _pick_weighted_item(items, core_items, owned_items)
+			offers.append(_build_item_offer(it, wave, discount_mult, "★ 流派核心" if (it.item_id in core_items) else ""))
 	return offers
 
 
-static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictionary, offered_plants: Dictionary) -> PlantData:
-	var cands: Array[PlantData] = []
+static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictionary, offered_plants: Dictionary, core_plants: Array = []) -> PlantData:
+	var cands: Array[PlantData] = []; var weights: Array[float] = []; var total_w := 0.0
 	for p_v in plants:
 		var pd := p_v as PlantData
-		if pd == null or offered_plants.has(pd.plant_id):
-			continue
-		if wave <= 1 and pd.plant_id == "imitater":
-			continue
-		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER:
-			continue
-		cands.append(pd)
-	if cands.is_empty():
-		return null
-	return cands[randi() % cands.size()]
+		if pd == null or offered_plants.has(pd.plant_id): continue
+		if wave <= 1 and pd.plant_id == "imitater": continue
+		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER: continue
+		var w := 2.4 if (pd.plant_id in core_plants) else (1.6 if owned_tiers.has(pd.plant_id) else 1.0)
+		cands.append(pd); weights.append(w); total_w += w
+	if cands.is_empty(): return null
+	var roll := randf() * total_w; var acc := 0.0
+	for i: int in range(cands.size()):
+		acc += weights[i]
+		if roll <= acc: return cands[i]
+	return cands[cands.size() - 1]
+
+
+static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array) -> ItemData:
+	var weights: Array[float] = []; var total_w := 0.0
+	for it_v in items:
+		var it := it_v as ItemData
+		var w := 2.6 if (it.item_id in core_items and not (it.item_id in owned_items)) else (0.35 if (it.item_id in owned_items) else 1.0)
+		weights.append(w); total_w += w
+	var roll := randf() * total_w; var acc := 0.0
+	for i: int in range(items.size()):
+		acc += weights[i]
+		if roll <= acc: return items[i] as ItemData
+	return items[items.size() - 1] as ItemData
+
+
+static func _pick_archetype_starter_offer(plants: Array, items: Array, core_plants: Array, core_items: Array, owned_tiers: Dictionary, owned_items: Array, wave: int, discount_mult: float) -> Dictionary:
+	if wave > 3: return {}
+	for pid in core_plants:
+		if not owned_tiers.has(str(pid)):
+			for p_v in plants:
+				if p_v is PlantData and (p_v as PlantData).plant_id == str(pid):
+					return _build_plant_offer(p_v as PlantData, 1, wave, discount_mult, "★ 流派核心")
+	for iid in core_items:
+		if not (str(iid) in owned_items):
+			for it_v in items:
+				if it_v is ItemData and (it_v as ItemData).item_id == str(iid):
+					return _build_item_offer(it_v as ItemData, wave, discount_mult, "★ 流派核心")
+	return {}
 
 
 static func _build_plant_offer(pd: PlantData, star: int, wave: int, discount_mult: float = 1.0, counter_tag: String = "") -> Dictionary:
@@ -128,25 +162,20 @@ static func _build_plant_offer(pd: PlantData, star: int, wave: int, discount_mul
 	return d
 
 
-static func _build_item_offer(it: ItemData, wave: int, discount_mult: float = 1.0) -> Dictionary:
+static func _build_item_offer(it: ItemData, wave: int, discount_mult: float = 1.0, counter_tag: String = "") -> Dictionary:
 	var tag_prefix := ""
 	for st in it.synergy_tags:
 		tag_prefix += "[%s]" % str(StatPipeline.TAG_NAMES.get(st, st))
 	var full_desc := ("%s · %s" % [tag_prefix, it.description]) if tag_prefix != "" else it.description
 	var price := EconomyService.get_item_offer_price(it, wave, discount_mult)
 	var orig := EconomyService.get_item_offer_price(it, wave, 1.0)
-	return {
-		"kind": "item",
-		"item_id": it.item_id,
-		"price": price,
-		"orig_price": orig,
-		"name": it.item_name,
-		"desc": full_desc,
-		"rarity": it.rarity,
-		"icon_path": it.icon_path,
-		"locked": false,
-		"sold": false,
+	var d := {
+		"kind": "item", "item_id": it.item_id, "price": price, "orig_price": orig,
+		"name": it.item_name, "desc": full_desc, "rarity": it.rarity, "icon_path": it.icon_path,
+		"locked": false, "sold": false,
 	}
+	if counter_tag != "": d["counter_tag"] = counter_tag
+	return d
 
 
 static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float) -> Dictionary:
@@ -224,10 +253,15 @@ static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int
 		picked_pool.append(c_item)
 	picked_pool.shuffle()
 
+	var muts: Array[Dictionary] = BuildArchetypeService.pick_level_up_chips(rd, mini(2, count))
 	var choices: Array[Dictionary] = []
+	for m: Dictionary in muts:
+		choices.append(m)
 	for entry_src in picked_pool:
+		if choices.size() >= count: break
 		var entry: Dictionary = entry_src.duplicate()
 		var k := str(entry["stat"]); var v := float(entry["val"])
 		entry["stat_label"] = ("全属性 +%d%%" % int(round(v * 100.0))) if k == "all" else ("%s %s" % [StatPipeline.STAT_NAMES.get(k, k), StatPipeline.format_stat_value(k, v)])
 		choices.append(entry)
+	choices.shuffle()
 	return choices

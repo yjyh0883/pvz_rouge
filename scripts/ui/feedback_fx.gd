@@ -103,6 +103,7 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	banner.add_child(d_lbl)
 	parent.add_child(banner)
 	banner.scale = Vector2(0.82, 0.82); banner.modulate.a = 0.0
+	Sfx.play("relic_gain", 0.04, -4.0)
 	var tw := banner.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(banner, "modulate:a", 1.0, 0.14)

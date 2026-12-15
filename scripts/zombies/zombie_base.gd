@@ -21,12 +21,11 @@ var is_enraged: bool = false
 var custom_hp_mult: float = 1.0
 var custom_speed_mult: float = 1.0
 var arm_dropped: bool = false
+var armor_damage_stage: int = 0
 var _last_damage_type: String = "normal"
 
-var is_slowed: bool = false
-var slow_timer: float = 0.0
-var slow_amount: float = 0.0
-var lava_burn_timer: float = 0.0
+var is_slowed: bool = false; var slow_timer: float = 0.0; var slow_amount: float = 0.0; var lava_burn_timer: float = 0.0
+var is_stunned: bool = false; var stun_timer: float = 0.0; var stun_immune_timer: float = 0.0
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite_rect: ColorRect = $SpriteRect
@@ -79,6 +78,7 @@ func _setup_visuals() -> void:
 
 	if zombie_data.is_armored:
 		current_armor_health = zombie_data.armor_health * custom_hp_mult
+	ZombieDamageVisuals.init_zombie_visuals(self)
 	_update_health_bar()
 	set_fog_visibility(ZombieTraits.get_fog_visibility(self))
 
@@ -131,6 +131,8 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 	if not is_active:
 		return
 	_last_damage_type = damage_type
+	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type == "spike")
+	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	if current_armor_health > 0:
 		current_armor_health -= amount
 		if current_armor_health <= 0:
@@ -146,7 +148,7 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 			arm_dropped = true
 			if not is_hidden_in_fog():
 				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint())
-
+	ZombieDamageVisuals.sync_damage_state(self)
 	if not is_hidden_in_fog():
 		_hit_flash()
 	_update_health_bar()
@@ -177,32 +179,29 @@ func die() -> void:
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
 			frame_tex = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
+		var z_frames: SpriteFrames = anim_sprite.sprite_frames if anim_sprite != null else null
 		if _last_damage_type == "burn":
-			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale)
+			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, z_frames)
 		else:
-			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice")
-	ZombieTraits.on_death(self, _get_grid_manager())
+			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice", z_frames)
+	ZombieTraits.on_death(self, _get_grid_manager()); BuildCombatEngine.on_zombie_died(self, get_parent())
 	EventBus.zombie_died.emit(self)
 	queue_free()
 
-
 func apply_slow(amount: float, duration: float) -> void:
-	is_slowed = true
-	slow_amount = ZombieTraits.adjust_slow_amount(self, amount)
-	slow_timer = duration
+	is_slowed = true; slow_amount = ZombieTraits.adjust_slow_amount(self, amount); slow_timer = duration
 
+func apply_stun(duration: float, source: String = "butter") -> bool:
+	return BuildCombatEngine.apply_stun_to_zombie(self, duration, source)
 
-func get_row() -> int:
-	return row
-
+func get_row() -> int: return row
 
 func _process(delta: float) -> void:
-	if not is_active:
-		return
+	if not is_active: return
 	_process_slow(delta)
+	var stunned_now := BuildCombatEngine.tick_zombie_stun(self, delta)
 	ZombieTraits.process_terrain_hazard(self, _get_grid_manager(), delta)
-	if is_active:
-		_process_movement(delta)
+	if is_active and not stunned_now: _process_movement(delta)
 
 
 func _process_slow(delta: float) -> void:
@@ -253,12 +252,9 @@ func _check_plant_collision() -> void:
 		if plant.plant_data != null and plant.plant_data.plant_type == "trap":
 			return
 		if position.distance_to(plant.position) < 50:
-			is_eating = true
-			current_target = plant
-			attack_timer = ZombieTraits.get_bite_cooldown(self)
-			if anim_sprite and anim_sprite.animation != "eat":
-				anim_sprite.play("eat")
-
+			is_eating = true; current_target = plant; attack_timer = ZombieTraits.get_bite_cooldown(self)
+			var eat_anim := ZombieDamageVisuals.get_anim_name(self, "eat")
+			if anim_sprite and anim_sprite.animation != eat_anim: anim_sprite.play(eat_anim)
 
 func _attack_plant(delta: float) -> void:
 	if current_target == null or not is_instance_valid(current_target) or not current_target.is_active or position.distance_to(current_target.position) > 72.0:
@@ -267,16 +263,14 @@ func _attack_plant(delta: float) -> void:
 	attack_timer -= delta
 	if attack_timer <= 0:
 		attack_timer = ZombieTraits.get_bite_cooldown(self)
-		current_target.take_damage(zombie_data.attack_damage, self)
+		Sfx.play("zombie_chomp", 0.12, -3.0); current_target.take_damage(zombie_data.attack_damage, self)
 		if not is_instance_valid(current_target) or not current_target.is_active:
 			_stop_eating()
 
-
 func _stop_eating() -> void:
-	is_eating = false
-	current_target = null
-	if anim_sprite and anim_sprite.animation != "walk":
-		anim_sprite.play("walk")
+	is_eating = false; current_target = null
+	var walk_anim := ZombieDamageVisuals.get_anim_name(self, "walk")
+	if anim_sprite and anim_sprite.animation != walk_anim: anim_sprite.play(walk_anim)
 
 
 func _reach_house() -> void:

@@ -1,0 +1,222 @@
+extends RefCounted
+class_name BuildCombatEngine
+
+## 六大流派实时战斗协同引擎（控制联动 / 灰烬循环 / 堡垒反震 + 统一委派弹幕/阳能/菌潮）
+
+static var wave_cc_procs: int = 0
+static var wave_ash_kills: int = 0
+
+
+static func _tree() -> SceneTree:
+	var ml := Engine.get_main_loop()
+	return ml as SceneTree if ml is SceneTree else null
+
+
+static func _rd() -> Node:
+	var t := _tree()
+	return t.root.get_node_or_null("RunData") if t else null
+
+
+static func reset_wave_counters() -> void:
+	wave_cc_procs = 0
+	wave_ash_kills = 0
+	BuildCombatOffense.wave_sun_pickups = 0
+
+
+static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "butter") -> bool:
+	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
+		return false
+	if float(zb.get("stun_immune_timer")) > 0.0:
+		return false
+	var boss := bool(zb.get("is_boss"))
+	var eff_dur := duration * (0.45 if boss else 1.0)
+	zb.set("is_stunned", true)
+	zb.set("stun_timer", maxf(float(zb.get("stun_timer")), eff_dur))
+	zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))
+	ZombieCCVisuals.sync_stun_visual(zb)
+	wave_cc_procs += 1
+	var z2d := zb as Node2D
+	if z2d != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))) and zb.get_parent() != null:
+		FeedbackFX.spawn_floating_text(zb.get_parent(), z2d.position + Vector2(0, -64), "🧈定身!", Color(1.0, 0.90, 0.30), 14)
+	Sfx.play("hit_plastic", 0.08, -3.0)
+	return true
+
+
+static func tick_zombie_stun(zb: Node, delta: float) -> bool:
+	if zb == null:
+		return false
+	var imm := float(zb.get("stun_immune_timer"))
+	if imm > 0.0:
+		zb.set("stun_immune_timer", maxf(0.0, imm - delta))
+	if not bool(zb.get("is_stunned")):
+		return false
+	var st := float(zb.get("stun_timer")) - delta
+	zb.set("stun_timer", st)
+	if st <= 0.0:
+		zb.set("is_stunned", false); zb.set("stun_timer", 0.0)
+		ZombieCCVisuals.sync_stun_visual(zb)
+		return false
+	return true
+
+
+static func get_cc_damage_mult(zb: Node, is_spike: bool = false) -> float:
+	if zb == null or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))):
+		return 1.0
+	var prof := BuildArchetypeService.get_active_profile(_rd())
+	var bonus := float(prof["cc_vuln_pct"]) + minf(0.40, float(wave_cc_procs / 5) * 0.04)
+	if is_spike:
+		bonus += float(prof["spike_cc_mult"])
+	return 1.0 + bonus
+
+
+static func try_proc_butter(zb: Node, boost_if_slowed: bool, _parent: Node) -> bool:
+	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
+		return false
+	var chance := float(BuildArchetypeService.get_active_profile(_rd())["butter_chance"])
+	if chance <= 0.0:
+		return false
+	if boost_if_slowed or bool(zb.get("is_slowed")):
+		chance = minf(0.75, chance * 1.65)
+	return apply_stun_to_zombie(zb, 1.75, "butter") if randf() < chance else false
+
+
+static func on_zombie_died(zb: Node, parent: Node) -> void:
+	var z2d := zb as Node2D
+	if z2d == null or parent == null:
+		return
+	var shatter := float(BuildArchetypeService.get_active_profile(_rd())["shatter_dmg"])
+	if shatter <= 0.0 or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))) or _tree() == null:
+		return
+	var final_s := shatter * (1.0 + float(StatPipeline.get_total_stats().get("damage_pct", 0.0)))
+	for other_v in _tree().get_nodes_in_group("zombies"):
+		var other := other_v as Node2D
+		if other != null and is_instance_valid(other) and other != zb and bool(other.get("is_active")) and other.position.distance_to(z2d.position) <= 115.0:
+			other.call("take_damage", final_s, "ice")
+			if is_instance_valid(other) and bool(other.get("is_active")) and other.has_method("apply_slow"):
+				other.call("apply_slow", 0.45, 2.5)
+	if not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
+		FeedbackFX.spawn_ring_burst(parent, z2d.position, Color(0.45, 0.90, 1.0, 0.88), 96.0, 0.28)
+		Sfx.play("ice_freeze", 0.12, -5.0)
+
+
+static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float) -> void:
+	var prof := BuildArchetypeService.get_active_profile(_rd())
+	wave_ash_kills += killed_count
+	var sun_per := float(prof["ash_kill_sun"])
+	var p2d := plant as Node2D
+	var pnode := plant.get_parent() if plant != null else gm
+	if sun_per > 0.0 and killed_count > 0:
+		var refund := mini(200, int(round(float(killed_count) * sun_per)))
+		var eb := _tree().root.get_node_or_null("EventBus") if _tree() else null
+		if eb != null:
+			eb.sun_collected.emit(refund)
+		if pnode != null and p2d != null:
+			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -44), "+%d☀ 灰烬回流" % refund, Color(1.0, 0.90, 0.30), 15)
+
+	var cd_per := float(prof["ash_kill_cd"])
+	if cd_per > 0.0 and killed_count > 0 and gm != null and gm.get("hud") != null:
+		reduce_bomber_cooldowns(gm.get("hud") as Node, minf(6.0, float(killed_count) * cd_per))
+
+	var aftershock := float(prof["ash_aftershock"])
+	if aftershock > 0.0 and gm != null and is_instance_valid(gm) and p2d != null:
+		var wpos := p2d.position
+		var row_i := int((plant.get("grid_pos") as Vector2i).y) if plant.get("grid_pos") is Vector2i else 0
+		var tw := gm.create_tween()
+		tw.tween_interval(0.52)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(gm):
+				_trigger_aftershock(gm, wpos, row_i, mode, base_dmg * aftershock, base_range)
+		)
+
+
+static func reduce_bomber_cooldowns(hud: Node, sec: float) -> void:
+	var dr := _tree().root.get_node_or_null("DataRegistry") if _tree() else null
+	var cards: Variant = hud.get("plant_cards") if hud else null
+	if dr == null or not (cards is Array):
+		return
+	for c_v in (cards as Array):
+		var c := c_v as Node
+		if c == null or not is_instance_valid(c) or not bool(c.get("is_on_cooldown")):
+			continue
+		var pd := dr.call("get_plant", str(c.get("plant_id"))) as PlantData
+		if pd != null and ("bomber" in pd.tags or str(c.get("plant_id")) == "imitater"):
+			c.set("cooldown_remaining", maxf(0.05, float(c.get("cooldown_remaining")) - sec))
+
+
+static func _trigger_aftershock(gm: Node, wpos: Vector2, row_i: int, mode: String, dmg: float, rng_px: float) -> void:
+	if _tree() == null:
+		return
+	for z_v in _tree().get_nodes_in_group("zombies"):
+		var z := z_v as Node2D
+		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
+			continue
+		if mode == "row_flame" and z.has_method("get_row") and int(z.call("get_row")) == row_i:
+			z.call("take_damage", dmg, "burn")
+		elif mode == "global_freeze":
+			z.call("take_damage", dmg, "ice")
+			if is_instance_valid(z) and bool(z.get("is_active")):
+				apply_stun_to_zombie(z, 1.4, "ice_aftershock")
+		elif z.position.distance_to(wpos) <= rng_px:
+			z.call("take_damage", dmg, "burn")
+	FeedbackFX.spawn_ring_burst(gm, wpos, Color(1.0, 0.56, 0.20, 0.90), 105.0, 0.30)
+	Sfx.play("cherry_boom", 0.10, -4.0)
+
+
+static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
+	if plant == null or not is_instance_valid(plant):
+		return
+	var prof := BuildArchetypeService.get_active_profile(_rd())
+	var pd: Resource = plant.get("plant_data") as Resource
+	var is_def := pd != null and ("defender" in (pd.get("tags") as Array))
+	var max_hp := float(plant.get("max_effective_health"))
+	var thorns_pct := float(prof["thorns_hp_pct"])
+	if thorns_pct > 0.0 and attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")):
+		attacker.call("take_damage", max_hp * thorns_pct * (1.0 if is_def else 0.45), "normal")
+
+	var thresh := float(prof["fortress_wave_thresh"])
+	if is_def and thresh > 0.0 and bool(plant.get("is_active")):
+		var acc := float(plant.get_meta("absorbed_dmg", 0.0)) + amount
+		if acc >= thresh:
+			plant.set_meta("absorbed_dmg", acc - thresh)
+			_trigger_bastion_shockwave(plant as Node2D, max_hp, float(prof["fortress_heal_pct"]))
+		else:
+			plant.set_meta("absorbed_dmg", acc)
+
+
+static func _trigger_bastion_shockwave(plant: Node2D, max_hp: float, heal_pct: float) -> void:
+	if plant == null or _tree() == null:
+		return
+	plant.set("current_health", minf(max_hp, float(plant.get("current_health")) + max_hp * maxf(0.05, heal_pct)))
+	if plant.has_method("refresh_damage_visuals"): plant.call("refresh_damage_visuals")
+	if plant.has_method("_update_health_bar"): plant.call("_update_health_bar")
+	for z_v in _tree().get_nodes_in_group("zombies"):
+		var z := z_v as Node2D
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(plant.position) <= 140.0:
+			z.position.x = minf(1220.0, z.position.x + 28.0)
+			z.call("take_damage", max_hp * 0.12, "normal")
+	if plant.get_parent():
+		FeedbackFX.spawn_ring_burst(plant.get_parent(), plant.position, Color(1.0, 0.80, 0.25, 0.92), 125.0, 0.30)
+		FeedbackFX.spawn_floating_text(plant.get_parent(), plant.position + Vector2(0, -40), "铁壁反震!", Color(1.0, 0.88, 0.32), 15)
+	Sfx.play("stamp_hit", 0.08, -2.0)
+
+
+static func get_bastion_back_speed_mult(plant: Node, grid: Node) -> float:
+	if plant == null or grid == null or not (plant.get("grid_pos") is Vector2i):
+		return 1.0
+	var bonus := float(BuildArchetypeService.get_active_profile(_rd())["bastion_back_spd"])
+	if bonus <= 0.0:
+		return 1.0
+	var gp: Vector2i = plant.get("grid_pos")
+	var front := grid.call("get_plant_at", gp.y, gp.x + 1) as Node
+	if front != null and is_instance_valid(front) and front.get("plant_data") != null:
+		if "defender" in ((front.get("plant_data") as Resource).get("tags") as Array):
+			return 1.0 + bonus
+	return 1.0
+
+
+static func roll_extra_shots(run_data: Node = null) -> int: return BuildCombatOffense.roll_extra_shots(run_data)
+static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_crit: bool) -> void: BuildCombatOffense.on_projectile_hit(proj, zombie, final_dmg, is_crit)
+static func try_spore_execute(zb: Node, parent: Node) -> void: BuildCombatOffense.try_spore_execute(zb, parent)
+static func get_live_damage_mult(run_data: Node = null) -> float: return BuildCombatOffense.get_live_damage_mult(run_data)
+static func get_live_attack_speed_mult(run_data: Node = null) -> float: return BuildCombatOffense.get_live_attack_speed_mult(run_data)
+static func on_sun_collected(gm: Node, amount: int) -> void: BuildCombatOffense.on_sun_collected(gm, amount)

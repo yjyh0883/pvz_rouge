@@ -15,6 +15,7 @@ var attack_timer: float = 0.0
 var is_active: bool = true
 var is_imitater_copy: bool = false
 var imitater_bonus_mult: float = 1.0
+var damage_stage: int = 0
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite_rect: ColorRect = $SpriteRect
@@ -68,6 +69,7 @@ func _setup_visuals() -> void:
 		health_bar.add_theme_stylebox_override("background", styles["background"])
 		health_bar.add_theme_stylebox_override("fill", styles["fill"])
 	_update_health_bar()
+	refresh_damage_visuals()
 
 
 func _ensure_sprite_nodes() -> void:
@@ -113,10 +115,14 @@ func _hit_flash() -> void:
 	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
 	if target == null:
 		return
-	var base_col := Color(0.84, 0.86, 0.95, 1.0) if is_imitater_copy else Color.WHITE
+	var base_col := PlantDamageVisuals.get_rest_tint(self)
 	var tween := create_tween()
 	tween.tween_property(target, "modulate", Color(1.8, 1.8, 1.8, 1.0), 0.05)
 	tween.tween_property(target, "modulate", base_col, 0.14)
+
+
+func refresh_damage_visuals() -> void:
+	damage_stage = PlantDamageVisuals.sync_damage_state(self)
 
 
 func _update_health_bar() -> void:
@@ -126,14 +132,18 @@ func _update_health_bar() -> void:
 		health_bar.visible = current_health < max_effective_health
 
 
-func take_damage(amount: float, _attacker: Node = null) -> void:
+func take_damage(amount: float, attacker: Node = null) -> void:
 	current_health -= amount
+	refresh_damage_visuals()
+	PlantDamageVisuals.spawn_bite_debris(self)
 	_hit_flash()
 	if health_bar:
 		health_bar.position = Vector2(-28, -50)
 	_update_health_bar()
 	if current_health <= 0:
 		die()
+	elif attacker != null and is_instance_valid(attacker) and is_active:
+		BuildCombatEngine.on_plant_bitten(self, amount, attacker)
 
 
 func die() -> void:

@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1_hero")
 hero_id = "night_shroomer"
-hero_name = "暗夜菇农"
-description = "小喷菇+阳光菇+寒冰菇开局，攻速与产阳 +15%，代价是植物生命 -20%、初始阳光 -25。"
+hero_name = "暗夜菇农【菌潮流】"
+description = "小喷菇+阳光菇+寒冰菇开局，攻速与产阳+15%/生命-20%。被动：每株在场植物+2.5%攻速，弹丸可直接斩杀<22%血普通僵尸。"
 icon_plant_id = "puff_shroom"
 initial_cards = Array[Dictionary]([{"plant_id": "puff_shroom", "star": 1}, {"plant_id": "sun_shroom", "star": 1}, {"plant_id": "ice_shroom", "star": 1}])
 stat_bonuses = {"attack_speed_pct": 0.15, "sun_efficiency": 0.15, "plant_hp_pct": -0.2}

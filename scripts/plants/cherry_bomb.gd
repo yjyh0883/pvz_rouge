@@ -40,9 +40,12 @@ func _explode() -> void:
 
 	var refund_sun := 0
 	var fog_dur := 3.5
+	var killed_count := 0
+	var dmg_range := plant_data.explosion_range if plant_data != null else 150.0
 
 	match mode:
 		"row_flame":
+			Sfx.play("jalapeno_flame", 0.04)
 			var flame_mult := 1.50 if star_level >= 4 else (1.25 if star_level >= 3 else 1.0)
 			if star_level >= 3:
 				fog_dur = 7.0
@@ -51,11 +54,14 @@ func _explode() -> void:
 				if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
 					if zombie.get_row() == grid_pos.y:
 						zombie.take_damage(explosion_damage * flame_mult, "burn")
+						if not is_instance_valid(zombie) or not zombie.is_active:
+							killed_count += 1
 			var grid_ref := _get_grid_manager()
 			if grid_ref:
 				grid_ref.melt_ice_in_row(grid_pos.y)
 			_show_row_flame_effect()
 		"global_freeze":
+			Sfx.play("ice_freeze", 0.04)
 			var freeze_dur := 4.5 + float(star_level - 1) * 0.6 + (2.0 if star_level == 3 else (3.2 if star_level >= 4 else 0.0))
 			var ice_mult := 2.8 if star_level >= 4 else (2.0 if star_level >= 3 else 1.0)
 			var slow_amt := plant_data.slow_effect if plant_data != null else 0.85
@@ -64,16 +70,21 @@ func _explode() -> void:
 					zombie.take_damage(explosion_damage * ice_mult, "ice")
 					if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("apply_slow"):
 						zombie.apply_slow(slow_amt, freeze_dur)
+					else:
+						killed_count += 1
 			_show_freeze_flash_effect()
 		_:
+			Sfx.play("cherry_boom", 0.05)
 			var base_range := plant_data.explosion_range if plant_data != null else 150.0
-			var explosion_range := base_range * (1.55 if star_level >= 4 else (1.35 if star_level >= 3 else 1.0))
+			dmg_range = base_range * (1.55 if star_level >= 4 else (1.35 if star_level >= 3 else 1.0))
 			if star_level >= 3:
 				refund_sun = 75 if star_level >= 4 else 50
 			for zombie in zombies:
-				if is_instance_valid(zombie) and position.distance_to(zombie.position) <= explosion_range:
+				if is_instance_valid(zombie) and position.distance_to(zombie.position) <= dmg_range:
 					zombie.take_damage(explosion_damage, "burn")
-			_show_explosion_effect(explosion_range)
+					if not is_instance_valid(zombie) or not zombie.is_active:
+						killed_count += 1
+			_show_explosion_effect(dmg_range)
 
 	if refund_sun > 0:
 		EventBus.sun_collected.emit(refund_sun)
@@ -83,6 +94,7 @@ func _explode() -> void:
 	if env_ctrl and env_ctrl.has_method("dispel_fog"):
 		env_ctrl.call("dispel_fog", fog_dur)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
+	BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range)
 	if gm:
 		FeedbackFX.shake_node(gm, 6.0, 0.22)
 		FeedbackFX.spawn_ring_burst(gm, position, Color(0.55, 0.90, 1.0, 0.85) if mode == "global_freeze" else Color(1.0, 0.65, 0.25, 0.9), 115.0, 0.34)

@@ -26,11 +26,11 @@ func _build_ui() -> void:
 	add_child(bg)
 
 	_panel = Panel.new()
-	_panel.position = Vector2(240, 74); _panel.size = Vector2(800, 572)
+	_panel.position = Vector2(240, 40); _panel.size = Vector2(800, 640)
 	_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.98), Color(0.84, 0.64, 0.24, 1.0)))
 	add_child(_panel)
 
-	var title := _make_lbl("快捷键与操作配置", 28, Color(1.0, 0.92, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
+	var title := _make_lbl("快捷键与音频配置", 28, Color(1.0, 0.92, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
 	title.position = Vector2(40, 18); title.size = Vector2(720, 38)
 	title.add_theme_constant_override("outline_size", 5)
 	_panel.add_child(title)
@@ -56,12 +56,14 @@ func _build_ui() -> void:
 		else:
 			right_vb.add_child(row)
 
+	_build_audio_bar()
+
 	_status_lbl = _make_lbl("提示：支持键盘字母、数字、Space、Tab 等常见按键。", 14, Color(0.95, 0.88, 0.55), HORIZONTAL_ALIGNMENT_CENTER, true)
-	_status_lbl.position = Vector2(36, 464); _status_lbl.size = Vector2(728, 30)
+	_status_lbl.position = Vector2(36, 520); _status_lbl.size = Vector2(728, 28)
 	_panel.add_child(_status_lbl)
 
 	var reset_btn := Button.new()
-	reset_btn.position = Vector2(166, 506); reset_btn.size = Vector2(210, 44)
+	reset_btn.position = Vector2(166, 560); reset_btn.size = Vector2(210, 44)
 	reset_btn.text = "恢复默认按键"; reset_btn.add_theme_font_size_override("font_size", 18)
 	VisualAssets.apply_stone_button_style(reset_btn)
 	VisualAssets.add_hover_pop(reset_btn, 1.04)
@@ -75,12 +77,55 @@ func _build_ui() -> void:
 	_panel.add_child(reset_btn)
 
 	var done_btn := Button.new()
-	done_btn.position = Vector2(424, 506); done_btn.size = Vector2(210, 44)
+	done_btn.position = Vector2(424, 560); done_btn.size = Vector2(210, 44)
 	done_btn.text = "完成并关闭"; done_btn.add_theme_font_size_override("font_size", 18)
 	VisualAssets.apply_cta_button_style(done_btn)
 	VisualAssets.add_hover_pop(done_btn, 1.04)
 	done_btn.pressed.connect(_close_overlay)
 	_panel.add_child(done_btn)
+
+
+func _build_audio_bar() -> void:
+	var bar := Panel.new()
+	bar.position = Vector2(34, 460); bar.size = Vector2(732, 50)
+	bar.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.05, 0.92), Color(0.54, 0.40, 0.18, 0.92)))
+	_panel.add_child(bar)
+
+	var bgm_v := SaveService.get_audio_bgm_volume()
+	var sfx_v := SaveService.get_audio_sfx_volume()
+	var muted := SaveService.is_audio_muted()
+
+	var bgm_lbl := _make_lbl("音乐 %d%%" % int(round(bgm_v * 100.0)), 14, Color(0.95, 0.90, 0.65))
+	bgm_lbl.position = Vector2(14, 13); bgm_lbl.size = Vector2(88, 24); bar.add_child(bgm_lbl)
+	var bgm_sl := HSlider.new()
+	bgm_sl.position = Vector2(104, 15); bgm_sl.size = Vector2(160, 20); bgm_sl.min_value = 0.0; bgm_sl.max_value = 1.0; bgm_sl.step = 0.05; bgm_sl.value = bgm_v
+	bar.add_child(bgm_sl)
+
+	var sfx_lbl := _make_lbl("音效 %d%%" % int(round(sfx_v * 100.0)), 14, Color(0.78, 0.96, 0.72))
+	sfx_lbl.position = Vector2(288, 13); sfx_lbl.size = Vector2(88, 24); bar.add_child(sfx_lbl)
+	var sfx_sl := HSlider.new()
+	sfx_sl.position = Vector2(378, 15); sfx_sl.size = Vector2(160, 20); sfx_sl.min_value = 0.0; sfx_sl.max_value = 1.0; sfx_sl.step = 0.05; sfx_sl.value = sfx_v
+	bar.add_child(sfx_sl)
+
+	var mute_btn := Button.new()
+	mute_btn.position = Vector2(566, 8); mute_btn.size = Vector2(150, 34); mute_btn.toggle_mode = true; mute_btn.button_pressed = muted
+	mute_btn.text = "静音：开" if muted else "静音：关"
+	mute_btn.add_theme_font_size_override("font_size", 14)
+	VisualAssets.apply_small_button_style(mute_btn)
+	bar.add_child(mute_btn)
+
+	var sync_audio := func() -> void:
+		bgm_lbl.text = "音乐 %d%%" % int(round(bgm_sl.value * 100.0))
+		sfx_lbl.text = "音效 %d%%" % int(round(sfx_sl.value * 100.0))
+		mute_btn.text = "静音：开" if mute_btn.button_pressed else "静音：关"
+		Sfx.set_volumes(bgm_sl.value, sfx_sl.value, mute_btn.button_pressed)
+	bgm_sl.value_changed.connect(func(_v: float) -> void: sync_audio.call())
+	sfx_sl.value_changed.connect(func(_v: float) -> void: sync_audio.call())
+	sfx_sl.drag_ended.connect(func(_changed: bool) -> void: Sfx.play("ui_click", 0.03, -2.0))
+	mute_btn.toggled.connect(func(_on: bool) -> void:
+		sync_audio.call()
+		Sfx.play("ui_click", 0.03, -2.0)
+	)
 
 
 func _make_col_box(pos: Vector2, sz: Vector2) -> VBoxContainer:

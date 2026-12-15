@@ -87,6 +87,7 @@ func activate_or_toggle_bullet_time() -> void:
 	bt_timer = 0.0
 	bt_cd = 0.0
 	Engine.time_scale = BT_SCALE
+	Sfx.play("bullet_time_on", 0.03)
 	_toast("⏱ 子弹时间开启！（无冷却 · 再按切换恢复）", Color(0.45, 0.88, 1.0))
 	queue_redraw()
 
@@ -96,6 +97,7 @@ func _end_bullet_time(msg: String) -> void:
 	bt_timer = 0.0
 	bt_cd = 0.0
 	Engine.time_scale = 1.0
+	Sfx.play("bullet_time_off", 0.03)
 	_toast(msg, Color(0.82, 0.90, 1.0))
 	queue_redraw()
 
@@ -161,7 +163,7 @@ func handle_glove_click(grid_pos: Vector2i) -> void:
 			return
 		picked_plant = target
 		picked_origin = grid_pos
-		picked_plant.modulate.a = 0.24
+		picked_plant.modulate.a = 0.24; Sfx.play("glove_pick", 0.05)
 		FeedbackFX.spawn_ring_burst(game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.55, 0.96, 0.92, 0.65), 34.0, 0.20)
 		_toast("已抓起 %s，拖放或点击目标格落位（点原格取消）" % target.plant_data.plant_name, Color(0.55, 0.96, 0.92))
 		queue_redraw()
@@ -180,7 +182,7 @@ func handle_glove_click(grid_pos: Vector2i) -> void:
 	grid.remove_plant(picked_origin.y, picked_origin.x)
 	moved.cell_terrain = cell.terrain_type
 	cell.place_plant(moved)
-	moved.modulate.a = 1.0
+	moved.modulate.a = 1.0; Sfx.play("glove_drop", 0.05)
 	_play_zen_landing_pop(moved)
 	var wpos := grid.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(game_manager, wpos, Color(0.45, 0.96, 0.92, 0.9), 48.0, 0.28)
@@ -215,6 +217,7 @@ func place_focus_marker(world_pos: Vector2) -> void:
 		focus_pos = focus_target_node.position
 	if game_manager:
 		FeedbackFX.spawn_ring_burst(game_manager, focus_pos, Color(1.0, 0.32, 0.25, 0.95), 68.0, 0.32)
+	Sfx.play("focus_fire", 0.04)
 	_toast("🎯 全员集火！(持续 %.0fs · 集火伤害 +15%%)" % FOCUS_DURATION, Color(1.0, 0.48, 0.38))
 	queue_redraw()
 

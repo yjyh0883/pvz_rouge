@@ -93,6 +93,10 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 		_add_dir_frames(sf, "idle", "res://assets/plants/%s" % plant_id, fps, true)
 		if plant_id == "sun_shroom":
 			_add_dir_frames(sf, "big", "res://assets/plants/sun_shroom/big", 12.0, true)
+		for dmg_anim: String in ["cracked1", "cracked2"]:
+			var d_dir := "res://assets/plants/%s/%s" % [plant_id, dmg_anim]
+			if DirAccess.dir_exists_absolute(d_dir):
+				_add_dir_frames(sf, dmg_anim, d_dir, fps, true)
 
 	_plant_frames_cache[plant_id] = sf
 	return sf
@@ -107,7 +111,8 @@ static func get_zombie_frames(zombie_id: String) -> SpriteFrames:
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
 
-	var base_id: String = str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var own_walk := "res://assets/zombies/%s/walk" % zombie_id
+	var base_id: String = zombie_id if DirAccess.dir_exists_absolute(own_walk) else str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
 	if not DirAccess.dir_exists_absolute("res://assets/zombies/%s/walk" % base_id):
 		base_id = "basic"
 	var theme_walk := "res://assets/themes/%s/zombies/%s/walk" % [active_theme_id, zombie_id]
@@ -116,6 +121,10 @@ static func get_zombie_frames(zombie_id: String) -> SpriteFrames:
 	var eat_dir := theme_eat if DirAccess.dir_exists_absolute(theme_eat) else ("res://assets/zombies/%s/eat" % base_id)
 	_add_dir_frames(sf, "walk", walk_dir, 12.0, true)
 	_add_dir_frames(sf, "eat", eat_dir, 12.0, true)
+	for extra: Array in [["walk_armless", true], ["eat_armless", true], ["die", false], ["boom_die", false]]:
+		var ex_dir := "res://assets/zombies/%s/%s" % [base_id, str(extra[0])]
+		if DirAccess.dir_exists_absolute(ex_dir):
+			_add_dir_frames(sf, str(extra[0]), ex_dir, 12.0, bool(extra[1]))
 
 	_zombie_frames_cache[cache_key] = sf
 	return sf

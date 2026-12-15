@@ -39,6 +39,7 @@ func _ready() -> void:
 	_build_difficulty_buttons()
 	_build_hero_cards()
 	_refresh_selection()
+	Sfx.bgm("menu")
 
 
 func _build_difficulty_buttons() -> void:
@@ -52,6 +53,7 @@ func _build_difficulty_buttons() -> void:
 		btn.text = str(tier["name"]); btn.add_theme_font_size_override("font_size", 16)
 		btn.pressed.connect(func() -> void:
 			selected_difficulty_id = did
+			Sfx.play("ui_click", 0.04)
 			_refresh_selection()
 		)
 		diff_buttons_box.add_child(btn)
@@ -145,6 +147,7 @@ func _build_hero_cards() -> void:
 
 		btn.pressed.connect(func() -> void:
 			selected_hero_id = hero.hero_id
+			Sfx.play("ui_click", 0.04)
 			_refresh_selection()
 		)
 		heroes_container.add_child(btn)
@@ -197,14 +200,16 @@ func _refresh_selection() -> void:
 
 	var hr := DataRegistry.get_hero(selected_hero_id)
 	var h_name := hr.hero_name if hr else selected_hero_id
-	summary_label.text = "【%s】 × 【%s难度】 · 三幕 21 层递进爬塔远征" % [h_name, str(cur_t["name"])]
+	summary_label.text = "【%s · %s】 | %s" % [h_name, str(cur_t["name"]), BuildArchetypeService.get_hero_archetype_summary(selected_hero_id)]
 
 
 func _on_back_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 func _on_start_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	RunData.start_brotato_run(selected_hero_id, selected_theme_id, selected_difficulty_id)
 	RunData.ensure_map_initialized()
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")

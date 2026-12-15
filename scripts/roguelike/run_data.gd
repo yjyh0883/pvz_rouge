@@ -284,7 +284,7 @@ func consume_carryover_sun() -> int:
 	var v := carryover_sun; carryover_sun = 0; return v
 func record_battle_outcome(rem_lives: int, rem_sun: int) -> void:
 	run_lives = clampi(rem_lives, 0, MAX_RUN_LIVES)
-	carryover_sun = mini(50, int(floor(float(maxi(0, rem_sun)) * 0.15)))
+	carryover_sun = mini(BuildArchetypeService.get_carryover_sun_cap(self), int(floor(float(maxi(0, rem_sun)) * 0.15)))
 func heal_run_lives(amount: int) -> int:
 	var before := run_lives; run_lives = clampi(run_lives + amount, 0, MAX_RUN_LIVES); return run_lives - before
 func mark_mower_damaged(row: int) -> void:

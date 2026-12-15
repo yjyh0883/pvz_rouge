@@ -30,6 +30,7 @@ func _ready() -> void:
 	_refresh_save_state()
 	_setup_decor_animations()
 	_play_intro_animation()
+	Sfx.bgm("menu")
 
 
 func _setup_styles() -> void:
@@ -96,16 +97,19 @@ func _play_intro_animation() -> void:
 
 
 func _on_continue_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	var target := RunSaveService.load_into_run_data(RunData)
 	get_tree().change_scene_to_file(target if target != "" else "res://scenes/level_select.tscn")
 
 
 func _on_start_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
 
 
 func _on_keybind_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
 	add_child(KeybindSettingsOverlay.new())
 
 

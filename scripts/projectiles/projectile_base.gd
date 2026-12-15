@@ -108,6 +108,7 @@ func _hit_zombie(zombie: Node) -> void:
 		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
 	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_slow(slow_effect, slow_duration)
+	BuildCombatEngine.on_projectile_hit(self, zombie, final_dmg, is_crit)
 	if splash_radius > 0.0 and splash_damage_ratio > 0.0:
 		_apply_splash(zombie, dtype)
 	if pierce_remaining > 0:

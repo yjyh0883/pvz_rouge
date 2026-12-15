@@ -46,7 +46,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		var sold := bool(offer.get("sold", false))
 		var top_tag := _get_offer_top_tag(offer, is_plant, is_owned, owned_tier, owned_exp, exp_gain, need_replace, is_replacing_this, price < orig_price)
 		if top_tag != "" and not sold:
-			var tag_col := Color(1.0, 0.92, 0.25) if can_upgrade else (Color(1.0, 0.72, 0.32) if need_replace else Color(0.45, 0.94, 1.0))
+			var tag_col := Color(0.55, 0.98, 0.48) if "流派核心" in top_tag else (Color(1.0, 0.92, 0.25) if can_upgrade else (Color(1.0, 0.72, 0.32) if need_replace else Color(0.45, 0.94, 1.0)))
 			var m_lbl := _make_label(top_tag, 11, tag_col)
 			m_lbl.position = Vector2(4, 3); m_lbl.size = Vector2(card_w - 8, 18); card.add_child(m_lbl)
 
@@ -200,18 +200,19 @@ static func render_level_up_cards(shop_ui: Node, container: HBoxContainer, on_pi
 		child.queue_free()
 	for choice in ShopService.roll_level_up_choices(4):
 		var btn := Button.new(); btn.custom_minimum_size = Vector2(226, 330)
+		var is_mut := str(choice.get("kind", "")) == "mutator"
 		var r := str(choice.get("rarity", "common"))
 		var is_epic := r == "epic"; var is_rare := r == "rare"
-		var bg_c := Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96))
-		var bd_c := Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0))
+		var bg_c := Color(0.14, 0.20, 0.28, 0.98) if is_mut else (Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96)))
+		var bd_c := Color(0.42, 0.92, 0.98, 1.0) if is_mut else (Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0)))
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg_c, bd_c))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.22, 0.12, 0.98), Color(1.0, 0.90, 0.25, 1.0)))
 		VisualAssets.add_hover_pop(btn, 1.04)
 		var vb := VBoxContainer.new(); vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 14; vb.offset_top = 28; vb.offset_right = -14; vb.offset_bottom = -18
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 20); btn.add_child(vb)
-		var tag_t := "【★ 史诗芯片】" if is_epic else ("【稀有芯片】" if is_rare else "【基础芯片】")
-		var tag_c := Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55))
+		var tag_t := ("【流派机制 · %s】" % str(choice.get("arch_name", ""))) if is_mut else ("【★ 史诗芯片】" if is_epic else ("【稀有芯片】" if is_rare else "【基础芯片】"))
+		var tag_c := Color(0.48, 0.96, 1.0) if is_mut else (Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55)))
 		vb.add_child(_make_label(tag_t, 15, tag_c))
 		vb.add_child(_make_label(str(choice["title"]), 24, Color(1.0, 0.92, 0.38)))
 		vb.add_child(_make_label(str(choice["stat_label"]), 21, Color(0.98, 0.96, 0.88), true))

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_ricochet_pod"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "ricochet_pod"
+item_name = "弹射豆荚"
+description = "攻速 +12%、暴击 +6% · 15% 概率额外齐射，暴击可向 185px 内近敌弹射 65% 伤害"
+price = 36
+rarity = "rare"
+stat_mods = {"attack_speed_pct": 0.12, "crit_chance": 0.06}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter"])
+icon_path = "res://assets/effects/pea.png"
