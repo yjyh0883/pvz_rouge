@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "wallnut"
 plant_name = "坚果墙"
-description = "高血量防御型植物，阻挡僵尸前进。放在前排为后排植物争取输出时间。"
+description = "高生命前排护盾，阻挡僵尸"
 max_health = 400.0
 attack_damage = 0.0
 attack_cooldown = 0.0

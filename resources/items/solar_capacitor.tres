@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "solar_capacitor"
 item_name = "阳能电容"
-description = "阳光效率 +20%，植物生命 -10% · 每 100 当前阳光全队增伤 +7%，每 2 颗阳光劈落天罚光束"
+description = "产阳+20%/血-10% · 每100☀伤+7%，每2拾阳天罚"
 price = 35
 rarity = "rare"
 stat_mods = {"plant_hp_pct": -0.1, "sun_efficiency": 0.2}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer"])
-icon_path = "res://assets/plants/sunflower/frame_00.png"
+icon_path = "res://assets/items/pvz/sunflower_trophy.png"

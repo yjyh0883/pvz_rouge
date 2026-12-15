@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "fume_shroom"
 plant_name = "大喷菇"
-description = "喷射可穿透一整排目标并无视铁栅门防具的孢子烟雾，克制密集阵与盾牌僵尸。"
+description = "穿透整排喷雾，无视铁栅门"
 max_health = 110.0
 attack_damage = 22.0
 attack_cooldown = 1.65

@@ -91,6 +91,7 @@ func add_brain_cells(amount: int) -> Dictionary:
 	var old_lv := player_level
 	var old_cells := brain_cells
 	if amount > 0:
+		if "tree_wisdom_food" in owned_items: amount = int(round(float(amount) * 1.35))
 		brain_cells += amount
 		total_brain_cells += amount
 		while brain_cells >= get_xp_for_next_level():

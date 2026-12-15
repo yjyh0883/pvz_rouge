@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "ricochet_pod"
 item_name = "弹射豆荚"
-description = "攻速 +12%、暴击 +6% · 15% 概率额外齐射，暴击可向 185px 内近敌弹射 65% 伤害"
+description = "攻速+12%/暴击+6% · 15%额外齐射，暴击近敌弹射65%"
 price = 36
 rarity = "rare"
 stat_mods = {"attack_speed_pct": 0.12, "crit_chance": 0.06}

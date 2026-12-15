@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "star_compass"
 item_name = "星轨罗盘"
-description = "植物攻速 +14%、暴击 +8%，植物生命 -8% · 射手额外齐射 +10%"
+description = "攻速+14%/暴击+8%/血-8% · 射手齐射+10%"
 price = 34
 rarity = "rare"
 stat_mods = {"attack_speed_pct": 0.14, "crit_chance": 0.08, "plant_hp_pct": -0.08}

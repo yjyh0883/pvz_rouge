@@ -201,6 +201,8 @@ func _process(delta: float) -> void:
 			if wave_delay_timer <= 0.0:
 				is_waiting_for_wave = false
 				spawn_timer = 0.0
+				if _sub_wave_idx == 0:
+					Sfx.play("wave_horn", 0.02, -1.0)
 			return
 
 		spawn_timer -= delta

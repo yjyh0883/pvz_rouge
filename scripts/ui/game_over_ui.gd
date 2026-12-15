@@ -62,7 +62,7 @@ func _display_results() -> void:
 	float_tw.tween_property(banner_icon, "position:y", 14.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	GameOverRenderer.build_summary(self, victory, RunData)
-	Sfx.jingle("victory" if victory else "defeat")
+	Sfx.jingle("final_victory" if victory else "defeat")
 
 
 func _on_restart_pressed() -> void:

@@ -31,16 +31,14 @@ static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictiona
 
 	var cleared := SaveService.is_hero_cleared(bid)
 	var title := _lbl(str(trait_d["name"]) + (" ★" if cleared else ""), 16, Color(1.0, 0.92, 0.36))
-	title.position = Vector2(66, 6); title.size = Vector2(174, 24); btn.add_child(title)
+	title.position = Vector2(66, 16); title.size = Vector2(174, 24); btn.add_child(title)
 
 	var badge := Panel.new(); badge.position = Vector2(242, 7); badge.size = Vector2(54, 22); badge.mouse_filter = Control.MOUSE_FILTER_IGNORE; badge.visible = false
 	badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.56, 0.14, 0.98), Color(0.98, 0.88, 0.24, 1.0)))
 	var bl := _lbl("✓已选", 11, Color(1.0, 0.96, 0.72), HORIZONTAL_ALIGNMENT_CENTER); bl.set_anchors_preset(Control.PRESET_FULL_RECT); badge.add_child(bl); btn.add_child(badge)
 
-	var sum_l := _lbl(str(trait_d["summary"]), 12, Color(0.84, 0.98, 0.80))
-	sum_l.position = Vector2(66, 32); sum_l.size = Vector2(230, 20); btn.add_child(sum_l)
-	var hint_l := _lbl("点击查看详细利弊与推荐卡组", 11, Color(0.78, 0.76, 0.68))
-	hint_l.position = Vector2(66, 54); hint_l.size = Vector2(230, 24); btn.add_child(hint_l)
+	var sum_l := _lbl(str(trait_d["summary"]), 13, Color(0.84, 0.98, 0.80))
+	sum_l.position = Vector2(66, 46); sum_l.size = Vector2(230, 24); btn.add_child(sum_l)
 
 	btn.pressed.connect(on_pick.bind(bid))
 	return {"btn": btn, "badge": badge, "accent": accent}
@@ -68,11 +66,11 @@ static func render_right_detail(detail_panel: Panel, brain_id: String, on_rec: C
 	rand_btn.add_theme_font_size_override("font_size", 13); VisualAssets.apply_stone_button_style(rand_btn)
 	rand_btn.pressed.connect(on_rand); detail_panel.add_child(rand_btn)
 
-	var pros := _lbl("＋ 倾向优势：" + str(t["pros"]), 12, Color(0.62, 0.98, 0.56), HORIZONTAL_ALIGNMENT_LEFT, true)
-	pros.position = Vector2(14, 52); pros.size = Vector2(562, 42); detail_panel.add_child(pros)
+	var pros := _lbl("＋ 优势：" + str(t["pros"]), 13, Color(0.62, 0.98, 0.56), HORIZONTAL_ALIGNMENT_LEFT, true)
+	pros.position = Vector2(14, 52); pros.size = Vector2(562, 40); detail_panel.add_child(pros)
 
-	var cons := _lbl("－ 规则代价：" + str(t["cons"]), 12, Color(1.0, 0.58, 0.50), HORIZONTAL_ALIGNMENT_LEFT, true)
-	cons.position = Vector2(14, 96); cons.size = Vector2(562, 42); detail_panel.add_child(cons)
+	var cons := _lbl("－ 代价：" + str(t["cons"]), 13, Color(1.0, 0.58, 0.50), HORIZONTAL_ALIGNMENT_LEFT, true)
+	cons.position = Vector2(14, 96); cons.size = Vector2(562, 40); detail_panel.add_child(cons)
 
 
 static func render_selected_slots(slots_panel: Panel, brain_id: String, selected: Array[String], diff_id: String, on_remove: Callable) -> void:
@@ -81,11 +79,11 @@ static func render_selected_slots(slots_panel: Panel, brain_id: String, selected
 	var rebate := BrainTraitCatalog.calc_draft_rebate(selected)
 	var spent := int(rebate["spent"])
 	var left := int(rebate["left"])
-	var reb_txt := ("省%d点→开局+%d☀ +%dG" % [left, int(rebate["sun_bonus"]), int(rebate["gold_bonus"])]) if left > 0 else "预算已满配"
+	var reb_txt := ("余%d点 +%d☀/+%dG" % [left, int(rebate["sun_bonus"]), int(rebate["gold_bonus"])]) if left > 0 else "已满配"
 	var hdr := _lbl("初始卡组 (%d/%d)" % [selected.size(), BrainTraitCatalog.DRAFT_PICK_COUNT], 15, Color(1.0, 0.92, 0.42))
 	hdr.position = Vector2(14, 6); hdr.size = Vector2(180, 22); slots_panel.add_child(hdr)
 
-	var bud := _lbl("种子预算: %d/%d 点  (%s)" % [spent, BrainTraitCatalog.DRAFT_BUDGET, reb_txt], 13, Color(0.65, 0.98, 0.72) if left > 0 else Color(0.95, 0.85, 0.45), HORIZONTAL_ALIGNMENT_RIGHT)
+	var bud := _lbl("预算 %d/%d 点（%s）" % [spent, BrainTraitCatalog.DRAFT_BUDGET, reb_txt], 13, Color(0.65, 0.98, 0.72) if left > 0 else Color(0.95, 0.85, 0.45), HORIZONTAL_ALIGNMENT_RIGHT)
 	bud.position = Vector2(198, 6); bud.size = Vector2(378, 22); slots_panel.add_child(bud)
 
 	for i in range(BrainTraitCatalog.DRAFT_PICK_COUNT):
@@ -103,13 +101,13 @@ static func render_selected_slots(slots_panel: Panel, brain_id: String, selected
 			ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid); slot_btn.add_child(ico)
 			var nl := _lbl("%s (%d点)" % [pd.plant_name if pd else pid, cost], 13, Color(0.98, 0.96, 0.88))
 			nl.position = Vector2(52, 6); nl.size = Vector2(122, 22); slot_btn.add_child(nl)
-			var rl := _lbl("点击移除 · %d☀" % (pd.sun_cost if pd else 0), 11, Color(0.86, 0.82, 0.68))
+			var rl := _lbl("%d☀ · 移除" % (pd.sun_cost if pd else 0), 11, Color(0.86, 0.82, 0.68))
 			rl.position = Vector2(52, 28); rl.size = Vector2(122, 18); slot_btn.add_child(rl)
 			slot_btn.pressed.connect(on_remove.bind(i))
 		else:
 			slot_btn.disabled = true
 			slot_btn.add_theme_stylebox_override("disabled", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.06, 0.72), Color(0.42, 0.32, 0.18, 0.70)))
-			var el := _lbl("空卡槽 (点下方选卡)", 12, Color(0.68, 0.64, 0.56), HORIZONTAL_ALIGNMENT_CENTER)
+			var el := _lbl("空卡槽", 12, Color(0.68, 0.64, 0.56), HORIZONTAL_ALIGNMENT_CENTER)
 			el.set_anchors_preset(Control.PRESET_FULL_RECT); slot_btn.add_child(el)
 		slots_panel.add_child(slot_btn)
 

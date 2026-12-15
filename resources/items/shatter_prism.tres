@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "shatter_prism"
 item_name = "碎冰棱镜"
-description = "植物伤害 +12%，植物生命 -8% · 减速/定身僵尸受击 +18%，死亡爆裂 75 寒霜溅射"
+description = "伤害+12%/血-8% · 受控易伤+18%，死亡75寒霜溅射"
 price = 36
 rarity = "rare"
 stat_mods = {"damage_pct": 0.12, "plant_hp_pct": -0.08}

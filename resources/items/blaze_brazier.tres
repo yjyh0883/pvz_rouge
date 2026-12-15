@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "blaze_brazier"
 item_name = "烈焰火盆"
-description = "植物伤害 +18%，阳光效率 -8% · 灰烬 30% 二次余震，暴击弹射 +30%"
+description = "伤害+18%/产阳-8% · 灰烬30%余震，暴击弹射+30%"
 price = 36
 rarity = "rare"
 stat_mods = {"damage_pct": 0.18, "sun_efficiency": -0.08}

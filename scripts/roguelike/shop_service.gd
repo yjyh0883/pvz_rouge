@@ -4,12 +4,12 @@ class_name ShopService
 ## 土豆兄弟式波间进化整备、波次词条与大脑强化 4 选 1 生成器
 
 const WAVE_MODS := [
-	{"id": "calm", "name": "常规进攻", "desc": "标准僵尸波次，稳步布阵发育。", "count_mult": 1.0, "exp_mult": 1.0, "speed_mult": 1.0},
-	{"id": "horde", "name": "双倍狂潮", "desc": "精英双倍狂潮，僵尸数量 +35%，脑细胞经验 +50%！", "count_mult": 1.35, "exp_mult": 1.50, "speed_mult": 1.0},
-	{"id": "energy_surge", "name": "能量涌动", "desc": "本波随机生成 2 格能量瓷砖（伤+25%/速+20%）。", "count_mult": 1.05, "exp_mult": 1.10, "speed_mult": 1.0},
-	{"id": "treasure", "name": "黄金突袭", "desc": "额外出现金光精英僵尸，战后脑细胞经验 +35%！", "count_mult": 1.0, "exp_mult": 1.35, "speed_mult": 1.0},
-	{"id": "grave_ambush", "name": "墓碑突袭", "desc": "右侧临时冒出 2 座墓碑，清波后送 1 次免费刷新！", "count_mult": 1.10, "exp_mult": 1.25, "speed_mult": 1.0},
-	{"id": "rush", "name": "急速先锋", "desc": "僵尸移速 +20%，战后脑细胞经验 +30%。", "count_mult": 1.0, "exp_mult": 1.30, "speed_mult": 1.20},
+	{"id": "calm", "name": "常规进攻", "desc": "标准波次，无额外词条", "count_mult": 1.0, "exp_mult": 1.0, "speed_mult": 1.0},
+	{"id": "horde", "name": "双倍狂潮", "desc": "僵尸数量+35%，脑细胞+50%", "count_mult": 1.35, "exp_mult": 1.50, "speed_mult": 1.0},
+	{"id": "energy_surge", "name": "能量涌动", "desc": "随机生成2格能量砖(伤+25%/速+20%)", "count_mult": 1.05, "exp_mult": 1.10, "speed_mult": 1.0},
+	{"id": "treasure", "name": "黄金突袭", "desc": "额外出现金光精英，脑细胞+35%", "count_mult": 1.0, "exp_mult": 1.35, "speed_mult": 1.0},
+	{"id": "grave_ambush", "name": "墓碑突袭", "desc": "右侧临时冒出2座墓碑，战后送1次刷新", "count_mult": 1.10, "exp_mult": 1.25, "speed_mult": 1.0},
+	{"id": "rush", "name": "急速先锋", "desc": "僵尸移速+20%，脑细胞+30%", "count_mult": 1.0, "exp_mult": 1.30, "speed_mult": 1.20},
 ]
 
 const LEVEL_UP_POOL := [
@@ -32,9 +32,9 @@ static func roll_wave_mod(wave: int, _theme_id: String) -> Dictionary:
 	if wave == 1:
 		return WAVE_MODS[0].duplicate()
 	if wave == 5:
-		return {"id": "elite", "name": "精英围城", "desc": "第 5 波精英大潮来袭！高额脑细胞经验回报！", "count_mult": 1.45, "exp_mult": 1.60, "speed_mult": 1.08}
+		return {"id": "elite", "name": "精英围城", "desc": "第5波精英大潮，高额脑细胞回报", "count_mult": 1.45, "exp_mult": 1.60, "speed_mult": 1.08}
 	if wave >= RunData.max_waves:
-		return {"id": "boss", "name": "终极尸潮", "desc": "第 10 波最终决战！守住防线即刻通关！", "count_mult": 1.70, "exp_mult": 2.0, "speed_mult": 1.12}
+		return {"id": "boss", "name": "终极尸潮", "desc": "最终决战，守住防线即可通关", "count_mult": 1.70, "exp_mult": 2.0, "speed_mult": 1.12}
 	return WAVE_MODS[randi() % WAVE_MODS.size()].duplicate()
 
 

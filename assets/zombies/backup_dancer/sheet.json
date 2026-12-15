@@ -1,0 +1,43 @@
+{
+	"animations": [
+		{
+			"count": 21,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 17,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 1
+		},
+		{
+			"count": 21,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_armless",
+			"row": 2
+		},
+		{
+			"count": 17,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 3
+		}
+	],
+	"cell_h": 176,
+	"cell_w": 132,
+	"pos": [
+		-7.0,
+		-21.5
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "backup_dancer"
+}

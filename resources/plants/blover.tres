@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "blover"
 plant_name = "三叶草"
-description = "瞬发顺风清场：吹散全图迷雾 8 秒、击退僵尸并激活 6 秒顺风（全队弹速 +25%、水坑蒸发 ×3）！"
+description = "吹散迷雾8s、击退僵尸，6s顺风(弹速+25%/蒸发×3)"
 max_health = 120.0
 attack_damage = 0.0
 attack_cooldown = 0.0

@@ -146,6 +146,10 @@ func _cancel_ready_flash() -> void:
 
 func _sync_plantable_visual() -> void:
 	_cancel_ready_flash()
+	if plant_id == "imitater" and not is_imitater and card_texture != null:
+		card_texture.texture = ImitaterVisuals.get_card_texture() if is_plantable() else ImitaterVisuals.get_disabled_card_texture()
+		modulate = COLOR_PLANTABLE
+		return
 	modulate = COLOR_PLANTABLE if is_plantable() else COLOR_UNAVAILABLE
 
 

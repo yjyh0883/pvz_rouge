@@ -125,3 +125,26 @@
 - `assets/ui/flag_meter_label.png` <- https://raw.githubusercontent.com/i-Eureka/NewPvzJs-v1.6/master/images/interface/FlagMeterLevelProgress.png
 - `assets/ui/cob_target.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/CobCannon_target.png
 - `assets/ui/coin_gold.png` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/reanim/coin_gold_dollar.png
+
+
+## 8. 原版 PvZ 背景音乐与胜负乐段 (`assets/audio/bgm/`，本地原版归档素材)
+- `assets/audio/bgm/menu.ogg` <- 原版 **Graze the Roof**（主菜单/流派选择，`UraniwaNi.ogg`）
+- `assets/audio/bgm/map.ogg` <- 原版 **Choose Your Seeds**（爬塔路线图，`Look up at the Sky.ogg`）
+- `assets/audio/bgm/act_1.ogg` <- 原版 **Grasswalk**（第 I 幕 · 阳光前院，`Ultimate Battle.ogg`）
+- `assets/audio/bgm/act_2.ogg` <- 原版 **Watery Graves**（第 II 幕 · 霜裂冰原，`Kitanai Sekai.ogg`）
+- `assets/audio/bgm/act_3.ogg` <- 原版 **Moongrains**（第 III 幕 · 永夜荒墓，`Faster.ogg`）
+- `assets/audio/bgm/boss.ogg` <- 原版 **Brainiac Maniac**（阶段首领战，`2.75.ogg`）
+- `assets/audio/bgm/shop.ogg` <- 原版 **Zen Garden**（波间商店，`plantsgarden.ogg`）
+- `assets/audio/bgm/victory.ogg` <- 原版过关短乐段（`winmusic.ogg`）
+- `assets/audio/bgm/final_victory.ogg` <- 原版终局凯旋乐段（`finalfanfare.ogg`）
+- `assets/audio/bgm/defeat.ogg` <- 原版失败短乐段（`losemusic.ogg`）
+- `assets/audio/sfx/*.ogg`（88 份多变体音效） <- 来自 `素材\pvz1.0汉化\sounds\` 原版 `.ogg`（覆盖植物攻击/爆破/承载、僵尸受击/啃食/呻吟/断臂/特殊机制、波次提示与 UI 反馈）
+
+
+## 9. 原版 Reanim 烘焙僵尸多状态精灵图 (`assets/zombies/<id>/sheet.{png,json}`)
+- 由 `tools/bake_zombie_reanim_manifest.py` + `tools/bake_zombie_sheets_godot.gd` 基于原版 PopCap `.reanim.compiled` 骨骼与原版 `reanim/*.png` 部件离线烘焙生成，包含 `walk` / `eat` / `_dmg1` / `_dmg2` / `_armless` 等原生动画序列。
+- 覆盖僵尸：`basic`、`cone`、`bucket`、`screendoor`、`flag`、`football`、`newspaper`、`newspaper_angry`、`polevault`、`jackinthebox`、`dancing`、`backup_dancer`、`imp`、`yeti_treasure`（及 `assets/zombies/parts/yeti_head.png`）。
+
+## 10. 模仿者原版卡片与动画帧 (`assets/cards/card_imitater*.png`, `assets/plants/imitater/`)
+- `assets/cards/card_imitater.png`、`assets/cards/card_imitater_disabled.png` <- 原版 PvZ 1.0 模仿者亮/暗态种子包（用户提供原图）。
+- `assets/plants/imitater/frame_00..11.png` <- 由原版 `Imitater.reanim.compiled`（`anim_idle`）+ `Imitater_*.png` 部件离线烘焙生成。

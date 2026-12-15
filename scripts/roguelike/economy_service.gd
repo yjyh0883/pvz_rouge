@@ -22,12 +22,23 @@ static func get_starting_gold(hero: Resource, difficulty_id: String) -> int:
 	return maxi(15, BASE_STARTING_GOLD + h_bonus + d_bonus)
 
 
+static func get_item_discount_mult(run_data: Node = null) -> float:
+	var rd := run_data
+	if rd == null:
+		var loop := Engine.get_main_loop() as SceneTree
+		rd = loop.root.get_node_or_null("RunData") if loop else null
+	var items: Variant = rd.get("owned_items") if rd else null
+	if items is Array and "dave_taco" in items:
+		return 0.85
+	return 1.0
+
+
 static func get_plant_offer_price(pd: PlantData, offer_tier: int, wave: int, discount_mult: float = 1.0) -> int:
 	if pd == null:
 		return 25
 	var tier_mult := 1.75 if offer_tier >= 2 else 1.0
 	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
-	return maxi(10, round_to_5(float(pd.shop_price) * tier_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult()))
+	return maxi(10, round_to_5(float(pd.shop_price) * tier_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult() * get_item_discount_mult()))
 
 
 static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float = 1.0) -> int:
@@ -35,7 +46,7 @@ static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float =
 		return 25
 	var r_mult := 1.55 if it.rarity == "epic" else (1.25 if it.rarity == "rare" else 1.0)
 	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
-	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult()))
+	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult() * get_item_discount_mult()))
 
 
 static func get_reroll_cost(reroll_count: int) -> int:

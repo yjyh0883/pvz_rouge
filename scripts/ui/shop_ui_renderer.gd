@@ -75,6 +75,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		lock_btn.tooltip_text = "偏执赌徒大脑禁用商品锁定" if lock_ban else "免费锁定：刷新或进入下波商店仍会保留此商品"
 		lock_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(lock_btn)
 		lock_btn.pressed.connect(shop_ui._on_toggle_lock_offer.bind(i))
+		ShopThemeHelper.decorate_offer_card(card, lock_btn, offer, price, sold, card_w)
 		card.add_child(lock_btn); container.add_child(card)
 
 
@@ -195,6 +196,7 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void:
 	h_btn.disabled = RunData.shop_heal_used or (not need_heal) or not RunData.can_afford_gold(EconomyService.HEAL_LIFE_COST)
 	h_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(h_btn)
 	h_btn.pressed.connect(shop_ui._on_heal_life_pressed); box.add_child(h_btn)
+	ShopThemeHelper.decorate_logistics_buttons(m_btn, h_btn)
 
 
 static func _add_exp_bar(parent: Control, tier: int, exp: int) -> void:

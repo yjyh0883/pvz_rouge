@@ -117,7 +117,7 @@ func show_env_banner(_hazard: Dictionary) -> void:
 
 func show_wave_banner(kind: String = "huge") -> void:
 	WaveBannerFX.show_banner(self, kind)
-	Sfx.play("wave_horn", 0.05)
+	Sfx.play("final_wave" if kind == "final" else "huge_wave", 0.02, -1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:

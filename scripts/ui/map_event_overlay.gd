@@ -16,6 +16,8 @@ var _result_lbl: Label
 var _lv_title: Label
 var _lv_grid: HBoxContainer
 var _done_btn: Button
+var _custom_host: Control
+var active_interactive_view: Control = null
 var _ui_built: bool = false
 
 
@@ -65,6 +67,11 @@ func _ensure_ui() -> void:
 	_choices_box.add_theme_constant_override("separation", 14)
 	_panel.add_child(_choices_box)
 
+	_custom_host = Control.new()
+	_custom_host.position = Vector2(30, 126); _custom_host.size = Vector2(740, 404)
+	_custom_host.visible = false
+	_panel.add_child(_custom_host)
+
 	_result_lbl = _make_lbl("", 18, Color(0.75, 1.0, 0.68), true)
 	_result_lbl.position = Vector2(36, 148); _result_lbl.size = Vector2(728, 92)
 	_result_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -103,13 +110,31 @@ func open_event(event_data: Dictionary) -> void:
 	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
 	_icon_rect.texture = VisualAssets.get_texture(str(event_data.get("icon_path", "res://assets/ui/icon_gift.png")))
 
-	_choices_box.visible = true
+	_choices_box.visible = false
+	_custom_host.visible = false
+	active_interactive_view = null
+	for cc in _custom_host.get_children():
+		cc.queue_free()
 	_result_lbl.visible = false
 	_lv_title.visible = false
 	_lv_grid.visible = false
 	_done_btn.visible = false
 	for c in _choices_box.get_children():
 		c.queue_free()
+
+	var ikind := str(event_data.get("interactive_kind", ""))
+	if ikind in ["slot_machine", "vase_breaker"]:
+		_custom_host.visible = true
+		var view: Control = SlotMachineEventView.new() if ikind == "slot_machine" else VaseBreakerEventView.new()
+		view.size = _custom_host.size
+		_custom_host.add_child(view)
+		active_interactive_view = view
+		view.connect("gold_updated", func() -> void:
+			if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+		)
+		view.connect("finished", _on_interactive_finished)
+		return
+	_choices_box.visible = true
 
 	var choices: Array = event_data.get("choices", [])
 	for i in range(choices.size()):
@@ -139,10 +164,19 @@ func open_event(event_data: Dictionary) -> void:
 
 func _on_choice_picked(idx: int) -> void:
 	var res := MapEventService.apply_choice(RunData, _current_event, idx)
+	_show_outcome_summary(str(res.get("summary", "探索完成。")))
+
+
+func _on_interactive_finished(sum_txt: String) -> void:
+	_custom_host.visible = false
+	active_interactive_view = null
+	_show_outcome_summary(sum_txt)
+
+
+func _show_outcome_summary(sum_txt: String) -> void:
 	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
 	_choices_box.visible = false
 	_result_lbl.visible = true
-	var sum_txt := str(res.get("summary", "探索完成。"))
 	_result_lbl.text = sum_txt
 	RunData.record_buff_acquired(str(_current_event.get("title", "事件")), sum_txt.split("\n")[0], "event")
 	FeedbackFX.spawn_buff_banner(self, str(_current_event.get("title", "探索收获")), sum_txt.split("\n")[0], Color(0.86, 0.72, 1.0), VisualAssets.get_texture(str(_current_event.get("icon_path", "res://assets/ui/icon_gift.png"))))

@@ -1,0 +1,43 @@
+{
+	"animations": [
+		{
+			"count": 19,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 1
+		},
+		{
+			"count": 19,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_armless",
+			"row": 2
+		},
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 3
+		}
+	],
+	"cell_h": 166,
+	"cell_w": 123,
+	"pos": [
+		-6.3,
+		-17.9
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "jackinthebox"
+}

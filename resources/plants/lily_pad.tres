@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "lily_pad"
 plant_name = "睡莲"
-description = "种于水面或水坑，托举上方陆生植物免疫水涝沤根；支持直接“套底托举”已种植在积水中的植物！"
+description = "种于水面/水坑托举陆生植物，免沤根，可套底"
 max_health = 200.0
 attack_damage = 0.0
 attack_cooldown = 0.0

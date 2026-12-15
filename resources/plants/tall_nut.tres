@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "tall_nut"
 plant_name = "高坚果"
-description = "超高血量的重装防线，并能直接拦截撑杆跳僵尸的跃过动作。"
+description = "超高生命重盾，拦截撑杆跳"
 max_health = 900.0
 attack_damage = 0.0
 attack_cooldown = 0.0

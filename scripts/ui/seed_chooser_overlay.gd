@@ -129,15 +129,19 @@ func _refresh_all() -> void:
 
 func _on_remove_slot(idx: int) -> void:
 	if idx >= 0 and idx < _selected.size():
+		Sfx.play("seed_lift", 0.04, -3.0)
 		_selected.remove_at(idx); _status_lbl.text = ""; _refresh_all()
 
 
 func _toggle_plant(pid: String) -> void:
 	if pid in _selected:
+		Sfx.play("seed_lift", 0.04, -3.0)
 		_selected.erase(pid); _status_lbl.text = ""
 	elif _selected.size() < _card_slots:
+		Sfx.play("seed_lift", 0.04, -3.0)
 		_selected.append(pid); _status_lbl.text = ""
 	else:
+		Sfx.play("ui_error", 0.03)
 		_status_lbl.text = "卡槽已满（%d/%d），请先移出一张植物卡！" % [_selected.size(), _card_slots]
 		return
 	_refresh_all()
@@ -161,6 +165,7 @@ func _refresh_advisor() -> void:
 
 func _on_confirm_pressed() -> void:
 	if _selected.is_empty(): return
+	Sfx.play("ui_click" if _configure_only else "ready_set_plant", 0.0, -2.0)
 	var out: Array[String] = _selected.duplicate()
 	battle_confirmed.emit(out); queue_free()
 

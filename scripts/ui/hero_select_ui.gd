@@ -233,8 +233,8 @@ func _refresh_selection() -> void:
 		var pd := DataRegistry.get_plant(pid)
 		p_names.append(pd.plant_name if pd else pid)
 	var rebate := BrainTraitCatalog.calc_draft_rebate(selected_plants)
-	var reb_s := " | 省点返利:+%d☀ +%dG" % [int(rebate["sun_bonus"]), int(rebate["gold_bonus"])] if int(rebate["left"]) > 0 else ""
-	summary_label.text = "【%s · %s】 | 卡组: %s%s" % [str(t.get("name", "")), str(cur_t["name"]), " + ".join(p_names) if not p_names.is_empty() else "未选", reb_s]
+	var reb_s := " | 返利 +%d☀/+%dG" % [int(rebate["sun_bonus"]), int(rebate["gold_bonus"])] if int(rebate["left"]) > 0 else ""
+	summary_label.text = "%s · %s | %s%s" % [str(t.get("name", "")), str(cur_t["name"]), " + ".join(p_names) if not p_names.is_empty() else "未选", reb_s]
 
 	var ready_go := selected_plants.size() == BrainTraitCatalog.DRAFT_PICK_COUNT
 	start_run_button.disabled = not ready_go

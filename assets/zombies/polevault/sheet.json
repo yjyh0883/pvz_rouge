@@ -1,0 +1,50 @@
+{
+	"animations": [
+		{
+			"count": 13,
+			"fps": 10.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 15,
+			"fps": 10.0,
+			"loop": true,
+			"name": "walk_alt",
+			"row": 1
+		},
+		{
+			"count": 15,
+			"fps": 10.0,
+			"loop": true,
+			"name": "walk_alt_armless",
+			"row": 2
+		},
+		{
+			"count": 14,
+			"fps": 10.0,
+			"loop": true,
+			"name": "eat",
+			"row": 3
+		},
+		{
+			"count": 14,
+			"fps": 10.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 4
+		}
+	],
+	"cell_h": 175,
+	"cell_w": 254,
+	"pos": [
+		-24.2,
+		-21.6
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "polevault"
+}

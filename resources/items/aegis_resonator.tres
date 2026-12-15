@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "aegis_resonator"
 item_name = "铁壁共振核"
-description = "植物生命 +32%，攻速 -6% · 附加 8% 最大生命反伤，每承伤 180 释放击退震荡波并回血 8%"
+description = "生命+32%/速-6% · 反伤8%HP，承伤180震退回血8%"
 price = 34
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.06, "plant_hp_pct": 0.32}

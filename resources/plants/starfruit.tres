@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "starfruit"
 plant_name = "杨桃"
-description = "同时朝上下左与右前上下五个方向发射高速自旋星弹，覆盖多路战场。"
+description = "向五方向发射高速星弹"
 max_health = 100.0
 attack_damage = 18.0
 attack_cooldown = 1.55

@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "ice_shroom"
 plant_name = "寒冰菇"
-description = "放置后爆发全屏寒霜冲击，冻结并大幅减速场上所有僵尸（同时激活寒冰/爆破标签）。"
+description = "全屏冻结并减速所有僵尸"
 max_health = 100.0
 attack_damage = 0.0
 attack_cooldown = 0.0

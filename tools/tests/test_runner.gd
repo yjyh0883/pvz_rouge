@@ -60,6 +60,7 @@ func _ready() -> void:
 	await _suite_p0_visual_assets()
 	await _suite_weather_ecology_phase1()
 	await _suite_eco_plants_phase2()
+	await _suite_phase1_pvz_port()
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -1749,15 +1750,25 @@ func _suite_audio_and_damage_visuals() -> void:
 	_ok(all_sfx_ok, "AudioSynth 为全部 %d 种音效生成有效 16-bit PCM WAV" % AudioSynth.get_all_sfx_ids().size())
 
 	var all_bgm_ok := true
-	for bid: String in AudioBgmSynth.get_all_bgm_ids():
-		var bw := AudioBgmSynth.get_bgm(bid)
-		if bw == null or bw.data.is_empty() or bw.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+	var bgm_ids: Array = am.call("get_all_bgm_ids") if am != null else []
+	for bid: String in bgm_ids:
+		var src := str(am.call("resolve_bgm_source", bid))
+		var st := am.call("_load_bgm_stream", bid) as AudioStream
+		var is_loop := (st is AudioStreamWAV and (st as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD) or ("loop" in st and bool(st.get("loop")))
+		if not src.begins_with("external:res://assets/audio/bgm/") or st == null or st.get_length() <= 5.0 or not is_loop:
 			all_bgm_ok = false
 			break
-	var j_win := AudioBgmSynth.get_jingle("victory")
-	var j_lose := AudioBgmSynth.get_jingle("defeat")
-	_ok(all_bgm_ok and j_win != null and j_win.loop_mode == AudioStreamWAV.LOOP_DISABLED and j_lose != null and j_lose.loop_mode == AudioStreamWAV.LOOP_DISABLED,
-		"AudioBgmSynth 生成全部循环 BGM 与非循环胜负提示乐段")
+	var all_jingle_ok := true
+	var jingle_ids: Array = am.call("get_all_jingle_ids") if am != null else []
+	for jid: String in jingle_ids:
+		var jsrc := str(am.call("resolve_bgm_source", jid))
+		var jst := am.call("_load_jingle_stream", jid) as AudioStream
+		var j_noloop := (jst is AudioStreamWAV and (jst as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED) or ("loop" in jst and not bool(jst.get("loop")))
+		if not jsrc.begins_with("external:res://assets/audio/bgm/") or jst == null or jst.get_length() <= 1.0 or not j_noloop:
+			all_jingle_ok = false
+			break
+	_ok(not bgm_ids.is_empty() and all_bgm_ok and not jingle_ids.is_empty() and all_jingle_ok,
+		"AudioManager 加载全部 %d 首原版循环 BGM 与 %d 段非循环胜负乐段" % [bgm_ids.size(), jingle_ids.size()])
 
 	var orig_bgm := SaveService.get_audio_bgm_volume()
 	var orig_sfx := SaveService.get_audio_sfx_volume()
@@ -1768,12 +1779,31 @@ func _suite_audio_and_damage_visuals() -> void:
 	Sfx.set_volumes(orig_bgm, orig_sfx, orig_mute)
 
 	if am != null:
-		_ok(str(am.call("resolve_sfx_source", "shoot_pea")) == "synth" and str(am.call("resolve_bgm_source", "act_1")) == "synth",
-			"无外部音频文件时安全解析为内置合成音轨 (synth)")
+		var all_ext_sfx := true
+		for sid: String in AudioSynth.get_all_sfx_ids():
+			if not str(am.call("resolve_sfx_source", sid)).begins_with("external:res://assets/audio/sfx/"):
+				all_ext_sfx = false
+				break
+		var extra_sfx_ids := ["huge_wave", "final_wave", "fume_shoot", "chomper_bite", "potato_boom", "blover_wind", "magnet_pull", "pole_vault", "dancer_summon", "thunder_strike"]
+		for esid: String in extra_sfx_ids:
+			if not str(am.call("resolve_sfx_source", esid)).begins_with("external:res://assets/audio/sfx/"):
+				all_ext_sfx = false
+				break
+		_ok(all_ext_sfx and str(am.call("resolve_sfx_source", "__unknown_sfx__")) == "synth" and str(am.call("resolve_bgm_source", "act_1")) == "external:res://assets/audio/bgm/act_1.ogg",
+			"全部 %d+10 项游戏音效解析为原版外部 .ogg（未知回退 synth）" % AudioSynth.get_all_sfx_ids().size())
 	Sfx.bgm("act_1", 0.0)
 	Sfx.play("shoot_pea", 0.05)
+	var wd := NodeWaveDirector.new()
+	wd.batches = [[{"id": "basic"}], [{"id": "basic"}]]
+	wd.total_waves = 2
+	wd.sub_index = 0
+	var jp := am.get("_jingle_player") as AudioStreamPlayer if am != null else null
+	var has_next_wave := wd.on_cleared()
+	_ok(has_next_wave and (jp == null or not jp.playing) and am != null and str(am.get("current_bgm_id")) == "act_1",
+		"中间小波清场继续下一波，不误播结算胜利乐段且保持战斗 BGM")
+	wd.free()
 	Sfx.jingle("victory")
-	_ok(am != null and str(am.get("current_bgm_id")) == "act_1", "Sfx 门面播放 BGM/SFX/Jingle 无报错")
+	_ok(am != null and str(am.get("current_bgm_id")) == "act_1" and jp != null and jp.playing, "Sfx 门面播放 BGM/SFX/Jingle 无报错")
 
 	# 测试普通植物三段受损叠加层与治疗回退
 	var pea_ps: PackedScene = load("res://scenes/plants/peashooter.tscn")
@@ -1813,7 +1843,27 @@ func _suite_audio_and_damage_visuals() -> void:
 	nut.queue_free()
 	await get_tree().process_frame
 
-	# 测试僵尸护甲分级破损、材质命中音与半血断臂
+	# 测试路障/铁桶护甲原生帧动画破损、材质命中音与原生断臂
+	var c_ps: PackedScene = load("res://scenes/zombies/cone.tscn")
+	var zc := c_ps.instantiate() as ZombieBase
+	zc.position = Vector2(900, 300)
+	zc.setup(DataRegistry.get_zombie("cone"))
+	get_tree().root.add_child(zc)
+	await get_tree().process_frame
+	_ok(zc.anim_sprite != null and zc.anim_sprite.animation == "walk", "路障僵尸初始播放完好 walk 动画")
+	zc.take_damage(zc.zombie_data.armor_health * 0.45)
+	var c_ov := zc.get_node_or_null("DamageOverlay") as Sprite2D
+	_ok(zc.armor_damage_stage == 1 and zc.anim_sprite.animation == "walk_dmg1" and (c_ov == null or not c_ov.visible),
+		"路障僵尸护甲 <66%% 切换原生 walk_dmg1 且无错位叠加层")
+	zc.take_damage(zc.zombie_data.armor_health * 0.35)
+	_ok(zc.armor_damage_stage == 2 and zc.anim_sprite.animation == "walk_dmg2" and (c_ov == null or not c_ov.visible),
+		"路障僵尸护甲 <33%% 切换原生 walk_dmg2 且无错位叠加层")
+	zc.take_damage(zc.zombie_data.armor_health * 0.25)
+	_ok(zc.armor_broken and zc.armor_damage_stage == 3 and zc.anim_sprite.animation == "walk",
+		"路障击碎后无缝切回普通僵尸 walk 动画")
+	zc.queue_free()
+	await get_tree().process_frame
+
 	var b_ps: PackedScene = load("res://scenes/zombies/bucket.tscn")
 	var zb := b_ps.instantiate() as ZombieBase
 	zb.position = Vector2(900, 300)
@@ -1823,19 +1873,22 @@ func _suite_audio_and_damage_visuals() -> void:
 	_ok(ZombieDamageVisuals.get_hit_sfx_id(zb, "normal") == "hit_metal", "铁桶僵尸有甲时判定金属敲击音 hit_metal")
 	zb.take_damage(zb.zombie_data.armor_health * 0.45)
 	var z_ov := zb.get_node_or_null("DamageOverlay") as Sprite2D
-	_ok(zb.armor_damage_stage == 1 and z_ov != null and z_ov.visible, "铁桶僵尸护甲 <66%% 显示凹陷阶段 1 叠加层")
+	_ok(zb.armor_damage_stage == 1 and zb.anim_sprite.animation == "walk_dmg1" and (z_ov == null or not z_ov.visible),
+		"铁桶僵尸护甲 <66%% 切换原生 walk_dmg1 且无错位叠加层")
 	zb.take_damage(zb.zombie_data.armor_health * 0.35)
-	_ok(zb.armor_damage_stage == 2 and z_ov != null and z_ov.visible, "铁桶僵尸护甲 <33%% 显示严重变形阶段 2 叠加层")
+	_ok(zb.armor_damage_stage == 2 and zb.anim_sprite.animation == "walk_dmg2" and (z_ov == null or not z_ov.visible),
+		"铁桶僵尸护甲 <33%% 切换原生 walk_dmg2 且无错位叠加层")
 	zb.take_damage(zb.zombie_data.armor_health * 0.205)
 	_ok(zb.armor_broken and zb.armor_damage_stage == 3 and (z_ov == null or not z_ov.visible) and ZombieDamageVisuals.get_hit_sfx_id(zb, "normal") == "hit_flesh",
-		"铁桶击碎后隐藏护甲叠加层并切换肉体命中音")
+		"铁桶击碎后无残留叠加层并切换肉体命中音")
 	zb.take_damage(zb.current_health * 0.55)
 	var wound := zb.get_node_or_null("ArmWoundMark") as Sprite2D
-	_ok(zb.arm_dropped and wound != null and wound.visible, "僵尸半血触发断臂并展示断臂伤口标识")
+	_ok(zb.arm_dropped and zb.anim_sprite.animation == "walk_armless" and (wound == null or not wound.visible),
+		"僵尸半血切换原生 walk_armless 断臂动画且无代码红块叠加")
 	zb.queue_free()
 	await get_tree().process_frame
 
-	# 测试宝藏雪人标识与碎片贴图生成
+	# 测试宝藏雪人原版精灵图与断肢原生贴图
 	var y_ps: PackedScene = load("res://scenes/zombies/yeti_treasure.tscn")
 	var yeti := y_ps.instantiate() as YetiTreasure
 	yeti.position = Vector2(900, 300)
@@ -1843,9 +1896,9 @@ func _suite_audio_and_damage_visuals() -> void:
 	get_tree().root.add_child(yeti)
 	await get_tree().process_frame
 	var crest := yeti.get_node_or_null("YetiCrest") as Sprite2D
-	var has_yeti_vis := (crest != null and crest.visible) or ResourceLoader.exists("res://assets/pvz/zombies/yeti/frames.tres")
+	var has_yeti_vis := yeti.anim_sprite != null and yeti.anim_sprite.sprite_frames != null and yeti.anim_sprite.sprite_frames.has_animation("walk_armless") and (crest == null or not crest.visible)
 	_ok(has_yeti_vis and ZombieDamageVisuals.get_part_texture("arm_debris") != null and ZombieDamageVisuals.get_part_texture("head_debris") != null,
-		"宝藏雪人生成专属角标/金袋或原版精灵就绪，断臂与掉头碎片贴图就绪")
+		"宝藏雪人使用原版精灵图集且断臂/掉头原生贴图就绪")
 	yeti.queue_free()
 	await get_tree().process_frame
 
@@ -2920,6 +2973,158 @@ func _suite_eco_plants_phase2() -> void:
 	_ok(alm._card_btns.has("lily_pad") and alm._card_btns.has("umbrella_leaf") and alm._card_btns.has("blover"), "植物图鉴支持生态/承载筛选与 27 株展示")
 	alm.queue_free(); await get_tree().process_frame
 
+	await _free_game(g)
+	RunData.reset_run()
+
+
+# =============================================================================
+# Phase 1 原版素材移植（戴夫商店 / 节点图标 / 经典饰品 / 摇奖机 / 砸罐子）
+# =============================================================================
+
+func _suite_phase1_pvz_port() -> void:
+	print("\n---------- Phase 1 原版素材移植 ----------")
+	RunData.reset_run()
+
+	# 1. 原版提取素材纹理存在与可加载校验
+	var tex_paths := [
+		"res://assets/ui/store/store_bg_day.jpg",
+		"res://assets/ui/store/store_bg_night.jpg",
+		"res://assets/ui/store/dave_car_open.png",
+		"res://assets/ui/store/dave_car_closed.png",
+		"res://assets/ui/store/dave_car_node.png",
+		"res://assets/ui/store/store_sign.png",
+		"res://assets/ui/store/store_price_tag.png",
+		"res://assets/ui/store/store_speech_bubble.png",
+		"res://assets/ui/store/coin_bank.png",
+		"res://assets/ui/store/lock.png",
+		"res://assets/ui/store/lock_open.png",
+		"res://assets/ui/store/first_aid_wallnut.png",
+		"res://assets/ui/map_nodes/node_rest_garden.png",
+		"res://assets/ui/map_nodes/node_treasure_present.png",
+		"res://assets/ui/map_nodes/node_event_note.png",
+		"res://assets/ui/map_nodes/node_boss_trophy.png",
+		"res://assets/ui/events/slot_machine_overlay.png",
+		"res://assets/ui/events/vase_mystery.png",
+		"res://assets/ui/events/vase_mystery_open.png",
+		"res://assets/ui/events/vase_plant.png",
+		"res://assets/ui/events/vase_plant_open.png",
+		"res://assets/ui/events/moneybag.png",
+		"res://assets/items/pvz/taco.png",
+		"res://assets/items/pvz/rake.png",
+		"res://assets/items/pvz/tree_food.png",
+		"res://assets/items/pvz/big_brain.png",
+	]
+	var all_tex_ok := true
+	for p in tex_paths:
+		if VisualAssets.get_texture(p) == null:
+			all_tex_ok = false
+			break
+	_ok(all_tex_ok, "Phase 1 全部 %d 张原版 UI/事件/饰品纹理可正常加载" % tex_paths.size())
+
+	# 2. 新饰品与原版图标替换校验
+	for iid in ["dave_taco", "garden_rake", "tree_wisdom_food", "golden_fertilizer", "dave_toolbox", "brain_magnet"]:
+		var it := DataRegistry.get_item(iid)
+		_ok(it != null and it.price > 0 and not it.synergy_tags.is_empty() and VisualAssets.get_texture(it.icon_path) != null, "饰品配置与原版图标有效: " + iid)
+
+	# 3. 卷饼85折与智慧树养料+35%经验
+	var sample_pd := DataRegistry.get_plant("repeater")
+	var base_price := EconomyService.get_plant_offer_price(sample_pd, 1, 1, 1.0)
+	RunData.acquire_item(DataRegistry.get_item("dave_taco"))
+	var taco_price := EconomyService.get_plant_offer_price(sample_pd, 1, 1, 1.0)
+	_ok(taco_price < base_price, "戴夫卷饼提供商店永久 85 折 (%d -> %d)" % [base_price, taco_price])
+	RunData.acquire_item(DataRegistry.get_item("tree_wisdom_food"))
+	var bc_res := RunData.add_brain_cells(100)
+	_ok(int(bc_res.get("added", 0)) == 135 and RunData.total_brain_cells >= 135, "智慧树养料将脑细胞经验提升至 135%% (累计=%d)" % RunData.total_brain_cells)
+
+	# 4. 商店戴夫后备箱UI与进店回血/全满返金
+	RunData.run_lives = 4
+	RunData.gold = 50
+	RunData.saved_shop_offers.clear()
+	var shop := (load("res://scenes/ui/shop_ui.tscn") as PackedScene).instantiate() as ShopUI
+	get_tree().root.add_child(shop)
+	await get_tree().process_frame
+	_ok(RunData.run_lives == 5, "持卷饼首次进店恢复 +1 生命")
+	_ok(shop.shop_panel.get_node_or_null("DaveTrunkBg") != null and shop.shop_panel.get_node_or_null("DaveSignIcon") != null, "商店渲染戴夫后备箱背景与木牌招牌")
+	var first_card := shop.offers_container.get_child(0) if shop.offers_container.get_child_count() > 0 else null
+	_ok(first_card != null and first_card.get_node_or_null("PriceTagBg") != null, "商品卡挂载原版黄色报价标签")
+	for o in shop.current_offers:
+		o["sold"] = true
+	ShopThemeHelper.update_shop_visuals(shop, shop.current_offers)
+	var trunk_sp := shop.shop_panel.get_node("DaveTrunkBg") as TextureRect
+	_ok(trunk_sp.texture == VisualAssets.get_texture("res://assets/ui/store/dave_car_closed.png"), "货架售罄后戴夫车切换为关门贴图")
+	shop.queue_free()
+	await get_tree().process_frame
+
+	# 5. 地图节点图标校验
+	var lsel := (load("res://scenes/level_select.tscn") as PackedScene).instantiate() as LevelSelectUI
+	get_tree().root.add_child(lsel)
+	await get_tree().process_frame
+	var mn_shop := MapNode.new(); mn_shop.node_type = MapNode.NodeType.SHOP
+	var mn_rest := MapNode.new(); mn_rest.node_type = MapNode.NodeType.REST
+	var mn_slot := MapNode.new(); mn_slot.node_type = MapNode.NodeType.EVENT; mn_slot.event_id = "dave_slot_machine"
+	var mn_vase := MapNode.new(); mn_vase.node_type = MapNode.NodeType.EVENT; mn_vase.event_id = "vase_breaker"
+	_ok(lsel._get_node_icon(mn_shop) == VisualAssets.get_texture("res://assets/ui/store/dave_car_node.png"), "商店节点显示戴夫皮卡图标")
+	_ok(lsel._get_node_icon(mn_rest) == VisualAssets.get_texture("res://assets/ui/map_nodes/node_rest_garden.png"), "休整节点显示禅境花园图标")
+	_ok(lsel._get_node_icon(mn_slot) == VisualAssets.get_texture("res://assets/ui/events/slot_machine_overlay.png"), "摇奖机事件节点显示老虎机图标")
+	_ok(lsel._get_node_icon(mn_vase) == VisualAssets.get_texture("res://assets/ui/events/vase_mystery.png"), "砸罐子事件节点显示陶罐图标")
+	lsel.queue_free()
+	await get_tree().process_frame
+
+	# 6. 摇奖机 & 砸罐子互动奇遇事件校验
+	var ev_ov := MapEventOverlay.new()
+	get_tree().root.add_child(ev_ov)
+	await get_tree().process_frame
+	RunData.gold = 60
+	RunData.pending_level_ups = 0
+	ev_ov.open_event(MapEventService.get_event("dave_slot_machine"))
+	var sm_view := ev_ov.active_interactive_view as SlotMachineEventView
+	_ok(sm_view != null, "MapEventOverlay 挂载摇奖机视图")
+	var g_before := RunData.gold
+	var sp1 := sm_view.spin_once(true, ["gold", "gold", "gold"])
+	_ok(int(sp1.get("match_count", 0)) == 3 and RunData.gold == g_before + 120, "摇奖机首摇免费且三连金币 +120G (%d -> %d)" % [g_before, RunData.gold])
+	var sp2 := sm_view.spin_once(true, ["sun", "gold", "plant"])
+	_ok(int(sp2.get("match_count", 0)) == 1 and RunData.gold == g_before + 95, "摇奖机次摇扣除 25G (%d -> %d)" % [g_before + 120, RunData.gold])
+	sm_view.finish_now()
+	_ok(ev_ov._result_lbl.visible and (ev_ov._done_btn.visible or ev_ov._lv_grid.visible), "摇奖机离开后展示总结并允许返回路线图")
+
+	RunData.run_lives = 4
+	ev_ov.open_event(MapEventService.get_event("vase_breaker"))
+	var vb_view := ev_ov.active_interactive_view as VaseBreakerEventView
+	_ok(vb_view != null, "MapEventOverlay 挂载砸罐子视图")
+	vb_view.setup_vases([
+		{"kind": "plant", "payload": "plant", "label": "植物绿罐", "smashed": false},
+		{"kind": "relic", "payload": "relic", "label": "金边秘罐", "smashed": false},
+		{"kind": "mystery", "payload": "ambush", "label": "神秘陶罐", "smashed": false},
+		{"kind": "mystery", "payload": "gold", "label": "神秘陶罐", "smashed": false},
+		{"kind": "mystery", "payload": "cells", "label": "神秘陶罐", "smashed": false},
+		{"kind": "mystery", "payload": "gift", "label": "神秘陶罐", "smashed": false},
+	])
+	var r_plant := vb_view.smash_vase(0)
+	var r_ambush := vb_view.smash_vase(2)
+	var r_blocked := vb_view.smash_vase(3)
+	_ok(bool(r_plant.get("ok", false)) and str(r_plant.get("payload", "")) == "plant", "砸开植物绿罐正常发卡")
+	_ok(bool(r_ambush.get("locked", false)) and RunData.run_lives == 3 and not bool(r_blocked.get("ok", true)), "砸中僵尸突袭扣1血并锁定剩余陶罐")
+	vb_view.finish_now()
+	_ok(ev_ov._result_lbl.visible, "砸罐子结算离开正确回调")
+	ev_ov.queue_free()
+	await get_tree().process_frame
+
+	# 7. 防盗钉耙战场部署与打击僵尸校验
+	RunData.reset_run()
+	RunData.acquire_item(DataRegistry.get_item("garden_rake"))
+	var g := await _enter_game_scene()
+	var z_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
+	var z_intruder := z_ps.instantiate() as ZombieBase
+	z_intruder.setup(DataRegistry.get_zombie("basic"))
+	z_intruder.row = 2; z_intruder.custom_speed_mult = 0.0
+	var rake := get_tree().get_first_node_in_group("garden_rake") as GardenRake
+	_ok(rake != null, "持防盗钉耙开战自动生成钉耙")
+	if rake != null:
+		z_intruder.position = Vector2(rake.position.x + 12.0, GridManager.GRID_START_Y + 2.5 * GridManager.CELL_SIZE.y)
+		g.add_child(z_intruder)
+		await _wait(0.20)
+		_ok(rake.triggered and (not is_instance_valid(z_intruder) or not z_intruder.is_active or z_intruder.current_health <= 0.0), "防盗钉耙自动迎击并秒杀首只入场普通僵尸")
+	if is_instance_valid(z_intruder): z_intruder.queue_free()
 	await _free_game(g)
 	RunData.reset_run()
 

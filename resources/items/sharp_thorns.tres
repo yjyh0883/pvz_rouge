@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "sharp_thorns"
 item_name = "锐利尖刺"
-description = "伤害 +15% 与暴击 +10%，收获 -5"
+description = "伤害+15% / 暴击+10% / 收获-5"
 price = 34
 rarity = "rare"
 stat_mods = {"crit_chance": 0.1, "damage_pct": 0.15, "harvesting": -5.0}

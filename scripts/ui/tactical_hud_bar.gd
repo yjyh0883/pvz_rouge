@@ -63,7 +63,7 @@ func refresh_hotkey_labels() -> void:
 			(_slots[item["k"]]["title"] as Label).text = "%s[%s]" % [str(item["pfx"]), kl]
 	if _slots.has("bt"):
 		var bk := SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
-		(_slots["bt"]["btn"] as Button).tooltip_text = "子弹时间 [%s]：世界减速 30%%（植物专注 +50%%，无冷却随时开关）" % bk
+		(_slots["bt"]["btn"] as Button).tooltip_text = "子弹时间 [%s]：世界减速30%%、植物专注+50%%，随时开关" % bk
 
 
 func _build_buttons() -> void:
@@ -75,19 +75,19 @@ func _build_buttons() -> void:
 	var gl_key := SaveService.get_key_label(SaveService.get_action_keycode("glove"))
 	var fc_key := SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
 	_add_skill_btn("bt", "缓时[%s]" % bt_key, BT_ICON_PATH, Color(0.28, 0.72, 1.0),
-		"子弹时间 [%s]：世界减速 30%%（植物专注 +50%%，无冷却随时开关）" % bt_key,
+		"子弹时间 [%s]：世界减速30%%、植物专注+50%%，随时开关" % bt_key,
 		func() -> void:
 			if tactical:
 				tactical.activate_or_toggle_bullet_time()
 	)
 	_add_skill_btn("glove", "手套[%s]" % gl_key, GLOVE_ICON_PATH, Color(0.25, 0.90, 0.85),
-		"园艺手套 [%s]：拾取场上非爆破植物移动到新格子，保留星级与血量\n冷却 10 秒（放回原格不消耗冷却）" % gl_key,
+		"园艺手套 [%s]：移动场上非爆破植物(保星级血量)\n冷却 10s（放回原格不耗冷却）" % gl_key,
 		func() -> void:
 			if tactical:
 				tactical.toggle_glove_mode()
 	)
 	_add_skill_btn("focus", "集火[%s]" % fc_key, FOCUS_ICON_PATH, Color(1.0, 0.40, 0.30),
-		"集中火力 [%s]：缓时选敌锁定目标，本行越障直击 + 相邻行平射弧线支援（伤害 +15%%）\n持续 6 秒 · 冷却 12 秒 · 击破提前或再按/右键取消可返还部分冷却" % fc_key,
+		"集中火力 [%s]：锁敌全队直击+邻行弧线支援(伤+15%%)\n持续 6s · 冷却 12s · 提前击破/取消返还部分冷却" % fc_key,
 		func() -> void:
 			if tactical:
 				tactical.toggle_focus_mode()

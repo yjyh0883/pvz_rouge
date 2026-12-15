@@ -23,7 +23,7 @@ func on_hail_intercepted(impact_pos: Vector2) -> void:
 	if parent_node != null:
 		FeedbackFX.spawn_ring_burst(parent_node, position + Vector2(0, -14), Color(0.45, 0.98, 0.56, 0.85), 54.0, 0.24)
 		FeedbackFX.spawn_floating_text(parent_node, position + Vector2(0, -40), "☂ 格挡冰雹!", Color(0.55, 1.0, 0.62), 14)
-	Sfx.play("ui_click", 0.06, -4.0)
+	Sfx.play("umbrella_boing", 0.06, -3.0)
 	if star_level >= 3:
 		for zv in get_tree().get_nodes_in_group("zombies"):
 			var z := zv as Node2D

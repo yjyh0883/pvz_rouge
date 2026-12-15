@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "spikeweed"
 plant_name = "地刺"
-description = "铺设于地面的尖刺陷阱，不会被僵尸啃食，持续扎伤经过的僵尸并可暴击。"
+description = "地面尖刺，不被啃食，持续扎伤可暴击"
 max_health = 150.0
 attack_damage = 22.0
 attack_cooldown = 0.65

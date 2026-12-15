@@ -67,6 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func show_menu() -> void:
 	_refresh_keybind_summary()
+	Sfx.play("ui_pause", 0.02, -2.0)
 	show()
 	get_tree().paused = true
 

@@ -57,6 +57,7 @@ static func build_lightning_strike(tree: SceneTree, gm: GameManager, soil: SoilE
 			segs.append(chain)
 	elif target_z != null and is_instance_valid(target_z) and bool(target_z.get("is_active")):
 		_apply_lightning_damage(tree, gm, soil, target_z as Node2D)
+	Sfx.play("thunder_strike", 0.06, -3.0)
 	return segs
 
 

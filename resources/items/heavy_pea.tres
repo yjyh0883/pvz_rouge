@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "heavy_pea"
 item_name = "重型豆弹"
-description = "植物伤害 +24%，攻速 -10%"
+description = "伤害+24% / 攻速-10%"
 price = 30
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.1, "damage_pct": 0.24}

@@ -38,7 +38,7 @@ func _find_closest_target() -> Node2D:
 
 
 func _chomp(target: Node2D) -> void:
-	Sfx.play("zombie_chomp", 0.06, 0.0)
+	Sfx.play("chomper_bite", 0.06, 0.0)
 	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("attack"):
 		anim_sprite.play("attack")
 	var base_cd := get_effective_stat("attack_cooldown")

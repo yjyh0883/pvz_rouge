@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "phoenix_fuse"
 item_name = "余烬导火索"
-description = "伤害 +16%，阳光效率 -8% · 灰烬击杀每只缩短灰烬冷却 0.8s，引爆后触发 45% 二次余震"
+description = "伤害+16%/产阳-8% · 灰烬击杀缩冷0.8s，引爆45%余震"
 price = 38
 rarity = "rare"
 stat_mods = {"damage_pct": 0.16, "sun_efficiency": -0.08}

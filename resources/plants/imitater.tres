@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "imitater"
 plant_name = "模仿者"
-description = "复制卡组内指定植物并提供独立冷却位！在整备站可点击切换模仿目标，高阶可降费减冷却或额外提升复制阶数。"
+description = "复制指定植物享独立冷却，整备站可换目标"
 max_health = 100.0
 attack_damage = 0.0
 attack_cooldown = 0.0

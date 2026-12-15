@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "umbrella_leaf"
 plant_name = "叶子保护伞"
-description = "庇护 3×3 范围：100% 格挡冰雹、暴雨积水速率 -80%、酷暑遮阴 -8°C 防烧根，友方被啃减伤 10%。"
+description = "庇护3×3：挡冰雹、减积水80%、遮阴防烧根、被啃减伤10%"
 max_health = 280.0
 attack_damage = 0.0
 attack_cooldown = 0.0

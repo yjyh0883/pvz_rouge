@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "sea_shroom"
 plant_name = "水兵菇"
-description = "超低费水生夜战菌菇，仅可种于水面或水坑，同时享受黑夜与积水双加成；水坑干涸后 15 秒脱水枯萎。"
+description = "低费水生菌菇，享黑夜/积水加成，干涸15s枯萎"
 max_health = 110.0
 attack_damage = 22.0
 attack_cooldown = 1.45

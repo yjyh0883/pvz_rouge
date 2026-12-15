@@ -6,11 +6,11 @@
 script = ExtResource("1_item")
 item_id = "dave_toolbox"
 item_name = "戴夫的战备腰带"
-description = "出战卡槽上限 +2（最高12格），全队攻速 +8%"
+description = "卡槽上限+2（最高12格），全队速+8%"
 price = 68
 rarity = "epic"
 slot_bonus = 2
 stat_mods = {"attack_speed_pct": 0.08}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["defender", "bomber"])
-icon_path = "res://assets/ui/icon_gift.png"
+icon_path = "res://assets/items/pvz/car_keys.png"

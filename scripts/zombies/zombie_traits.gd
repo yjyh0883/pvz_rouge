@@ -69,6 +69,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		zb.is_enraged = true
 		zb.speed *= 2.15
 		Sfx.play("newspaper_rip", 0.04)
+		Sfx.play("newspaper_rage", 0.05, -2.0)
 		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("lost_paper"):
 			zb.trait_state["lost_paper_timer"] = 0.55
 			zb.anim_sprite.play("lost_paper")
@@ -80,11 +81,18 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 	Sfx.play("armor_break", 0.08)
 	if trait_id == "heavy_charge":
 		zb.trait_state["helmet_lost"] = true
-		zb.anim_sprite.play(get_eat_anim(zb) if zb.is_eating else get_walk_anim(zb))
+		var h_anim := ZombieDamageVisuals.get_anim_name(zb, get_eat_anim(zb) if zb.is_eating else get_walk_anim(zb))
+		ZombieDamageVisuals.play_preserve_progress(zb.anim_sprite, h_anim)
 		ZombieDamageVisuals.sync_damage_state(zb)
 		return
+	var prev_f := zb.anim_sprite.frame
+	var prev_p := zb.anim_sprite.frame_progress
 	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("basic")
-	zb.anim_sprite.play("eat" if zb.is_eating else "walk")
+	var b_anim := ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk")
+	zb.anim_sprite.play(b_anim)
+	var b_cnt := zb.anim_sprite.sprite_frames.get_frame_count(b_anim) if zb.anim_sprite.sprite_frames != null else 0
+	if b_cnt > 0:
+		zb.anim_sprite.set_frame_and_progress(prev_f % b_cnt, prev_p)
 	ZombieDamageVisuals.sync_damage_state(zb)
 
 
@@ -94,7 +102,7 @@ static func _apply_newspaper_angry(zb: ZombieBase) -> void:
 	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("newspaper_angry")
 	zb.anim_sprite.speed_scale = 1.55
 	zb.anim_sprite.modulate = get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true)
-	zb.anim_sprite.play("eat" if zb.is_eating else "walk")
+	zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk"))
 
 
 static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
@@ -112,6 +120,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 		zb.trait_state["vault_end_x"] = maxf(90.0, plant.position.x - 62.0)
 		if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("jump"):
 			zb.anim_sprite.play("jump")
+		Sfx.play("pole_vault", 0.05, -2.0)
 		return true
 	return false
 
@@ -139,7 +148,7 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 			zb.speed = 42.0 * zb.custom_speed_mult
 			if zb.anim_sprite:
 				zb.anim_sprite.position = zb._base_sprite_pos
-				zb.anim_sprite.play(get_walk_anim(zb))
+				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb)))
 		return true
 
 	if zb.zombie_data.trait_id == "jack_boom":
@@ -168,6 +177,7 @@ static func _process_jack_boom(zb: ZombieBase, delta: float) -> bool:
 			zb.is_eating = false
 			if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("open"):
 				zb.anim_sprite.play("open")
+			Sfx.play("jack_open", 0.05, -2.0)
 			_spawn_rage_popup(zb, "!")
 			return true
 	return false

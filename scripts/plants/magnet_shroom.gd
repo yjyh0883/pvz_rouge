@@ -70,7 +70,7 @@ func _strip_target(target: Node2D, cap: int) -> void:
 	if get_parent() != null:
 		FeedbackFX.spawn_ring_burst(get_parent(), target.position, Color(0.55, 0.85, 1.0, 0.85), 38.0, 0.22)
 		FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -48), "🧲 吸除铁甲!", Color(0.65, 0.90, 1.0), 14)
-	Sfx.play("ui_click", 0.06, 2.0)
+	Sfx.play("magnet_pull", 0.06, 0.0)
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("attack"):
 		anim_sprite.play("attack")
 		_revert_timer = 0.42

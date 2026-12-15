@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "snow_pea"
 plant_name = "寒冰射手"
-description = "发射冰豌豆，命中后减速僵尸50%。减速效果持续3秒，适合对付快速僵尸。"
+description = "发射冰豌豆，命中减速50%(3s)"
 max_health = 100.0
 attack_damage = 20.0
 attack_cooldown = 1.5

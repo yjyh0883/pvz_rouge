@@ -46,21 +46,21 @@ func _ready() -> void:
 	VisualAssets.add_hover_pop(save_exit_button, 1.04)
 	VisualAssets.add_hover_pop(next_wave_button, 1.04)
 
-	_ensure_dynamic_widgets(); Sfx.bgm("shop")
+	_ensure_dynamic_widgets(); ShopThemeHelper.decorate_shop(self)
 	reroll_button.pressed.connect(_on_reroll_pressed)
 	save_exit_button.pressed.connect(_on_save_exit_pressed)
 	next_wave_button.pressed.connect(_on_next_wave_pressed)
 	RunData.shop_reroll_count = 0
-	if not RunData.saved_shop_offers.is_empty():
-		current_offers = RunData.saved_shop_offers.duplicate(true)
-		RunData.saved_shop_offers.clear()
-	else:
-		_init_shop_offers()
+	var fresh_entry := RunData.saved_shop_offers.is_empty()
+	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true); RunData.saved_shop_offers.clear()
+	else: _init_shop_offers()
+	if fresh_entry: ShopThemeHelper.apply_enter_shop_relics(self)
 	_refresh_all()
 	var st := RunData.last_wave_settlement
 	if not st.is_empty() and not bool(st.get("overlay_dismissed", false)) and _settlement_overlay:
 		_settlement_overlay.open_settlement(st)
 	else:
+		Sfx.bgm("shop")
 		_check_level_up_popup()
 
 
@@ -118,7 +118,7 @@ func _ensure_dynamic_widgets() -> void:
 		stats_panel.add_child(_buff_strip)
 	if _settlement_overlay == null:
 		_settlement_overlay = BattleSettlementOverlay.new()
-		_settlement_overlay.settlement_closed.connect(func() -> void: _refresh_all(); _check_level_up_popup())
+		_settlement_overlay.settlement_closed.connect(func() -> void: Sfx.bgm("shop"); _refresh_all(); _check_level_up_popup())
 		_settlement_overlay.act_advance_requested.connect(_on_act_advance_requested)
 		add_child(_settlement_overlay)
 
@@ -146,15 +146,15 @@ func _refresh_all() -> void:
 		next_wave_banner.text = "第 %d/%d 波预告: 【%s】" % [RunData.current_wave, RunData.max_waves, str(mod.get("name", "常规"))]
 		next_wave_button.text = "进入第 %d 波" % RunData.current_wave
 
-	var disc_tag := "【黑市8折】" if RunData.shop_discount_mult < 0.99 else ""
-	shop_title.text = "波间商店%s · %s" % [disc_tag, BuildArchetypeService.format_shop_build_header(RunData)]
+	var disc_tag := ("【黑市8折】" if RunData.shop_discount_mult < 0.99 else "") + ("【卷饼85折】" if EconomyService.get_item_discount_mult() < 0.99 else "")
+	shop_title.text = "戴夫后备箱%s · %s" % [disc_tag, BuildArchetypeService.format_shop_build_header(RunData)]
 	if _gold_pill_lbl:
 		_gold_pill_lbl.text = "💰 %d 金币" % RunData.gold
 	var r_cost := EconomyService.get_reroll_cost(RunData.shop_reroll_count)
 	reroll_button.text = ("免费刷新 (%d次)" % RunData.free_rerolls) if RunData.free_rerolls > 0 else ("刷新货架 (💰%d)" % r_cost)
 	reroll_button.disabled = (RunData.free_rerolls <= 0 and not RunData.can_afford_gold(r_cost))
 	_render_offers(); _render_deck(); _render_stats()
-	ShopUIRenderer.render_logistics(self, _logistics_box)
+	ShopUIRenderer.render_logistics(self, _logistics_box); ShopThemeHelper.update_shop_visuals(self, current_offers)
 	if not RunData.current_map.is_empty():
 		RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 

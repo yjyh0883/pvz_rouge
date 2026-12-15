@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "puff_shroom"
 plant_name = "小喷菇"
-description = "仅需25阳光！攻速极快、近距喷射紫色孢子，前中期最佳过渡射手。"
+description = "25☀低费近距高速喷射孢子"
 max_health = 80.0
 attack_damage = 16.0
 attack_cooldown = 1.15

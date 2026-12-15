@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "cryo_crystal"
 item_name = "凝霜晶簇"
-description = "伤害 +16%、暴击 +10%，阳光效率 -10% · 受控易伤 +20%，碎冰 +55 伤"
+description = "伤害+16%/暴击+10%/产阳-10% · 受控易伤+20%，碎冰+55伤"
 price = 40
 rarity = "epic"
 stat_mods = {"crit_chance": 0.10, "damage_pct": 0.16, "sun_efficiency": -0.10}

@@ -54,7 +54,7 @@ func _detonate() -> void:
 	if not is_active:
 		return
 	is_active = false
-	Sfx.play("cherry_boom", 0.05)
+	Sfx.play("potato_boom", 0.05)
 	var base_r := plant_data.explosion_range if plant_data != null else 115.0
 	var dmg_range := base_r * (1.50 if star_level >= 4 else (1.35 if star_level >= 3 else 1.0))
 	var dmg := get_effective_stat("explosion_damage")

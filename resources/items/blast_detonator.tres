@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "blast_detonator"
 item_name = "地雷引信盒"
-description = "暴击 +10%、伤害 +10%，植物生命 -10% · 灰烬冷却 -14%，击杀 +8☀"
+description = "暴击+10%/伤+10%/血-10% · 灰烬冷却-14%，击杀+8☀"
 price = 28
 rarity = "common"
 stat_mods = {"crit_chance": 0.10, "damage_pct": 0.10, "plant_hp_pct": -0.10}

@@ -28,9 +28,9 @@ static func build_brain_banner(parent: Control, opts: Dictionary) -> Panel:
 		var stack_suffix := _format_persistent_stacks(brain_id, bs)
 		title_txt = "%s · %s" % [b_name, b_tag] if not b_tag.is_empty() else b_name
 		intro_txt = "%s%s｜%s" % [b_sum, stack_suffix, b_pros]
-		tip_txt = "%s\n核心：%s\n增益：%s\n代价：%s" % [title_txt, b_sum, b_pros, b_cons]
+		tip_txt = "%s\n＋ %s\n－ %s" % [title_txt, b_pros, b_cons]
 		if not stack_suffix.is_empty():
-			tip_txt += "\n当前局内积累：%s" % stack_suffix.strip_edges()
+			tip_txt += "\n局内积累：%s" % stack_suffix.strip_edges()
 	else:
 		var h_name := "经典园丁"
 		var h_desc := "均衡常规流派配置"

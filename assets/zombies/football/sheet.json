@@ -1,0 +1,85 @@
+{
+	"animations": [
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_dmg1",
+			"row": 1
+		},
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_dmg2",
+			"row": 2
+		},
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_alt",
+			"row": 3
+		},
+		{
+			"count": 15,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_alt_armless",
+			"row": 4
+		},
+		{
+			"count": 18,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 5
+		},
+		{
+			"count": 18,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_dmg1",
+			"row": 6
+		},
+		{
+			"count": 18,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_dmg2",
+			"row": 7
+		},
+		{
+			"count": 18,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_alt",
+			"row": 8
+		},
+		{
+			"count": 18,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_alt_armless",
+			"row": 9
+		}
+	],
+	"cell_h": 184,
+	"cell_w": 177,
+	"pos": [
+		-12.0,
+		-25.4
+	],
+	"scale": [
+		0.78,
+		0.78
+	],
+	"zombie_id": "football"
+}

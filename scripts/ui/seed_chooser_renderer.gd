@@ -67,8 +67,8 @@ static func render_board_plants(grid: GridContainer, selected: Array[String], by
 		var tex_r := TextureRect.new(); tex_r.position = Vector2(18, 8); tex_r.size = Vector2(72, 86)
 		tex_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tex_r.texture = VisualAssets.get_plant_card_texture(pid)
-		if not is_owned: tex_r.modulate = Color(0.38, 0.38, 0.42, 0.55)
+		tex_r.texture = ImitaterVisuals.get_disabled_card_texture() if (pid == "imitater" and not is_owned) else VisualAssets.get_plant_card_texture(pid)
+		if not is_owned and pid != "imitater": tex_r.modulate = Color(0.38, 0.38, 0.42, 0.55)
 		elif is_picked: tex_r.modulate = Color(0.65, 0.78, 0.65, 0.82)
 		card.add_child(tex_r)
 

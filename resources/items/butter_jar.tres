@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "butter_jar"
 item_name = "黄油罐"
-description = "植物暴击 +6%、攻速 +6% · 攻击 16% 概率黄油定身僵尸，受控僵尸易伤 +15%"
+description = "暴击+6%/速+6% · 16%黄油定身，受控易伤+15%"
 price = 28
 rarity = "common"
 stat_mods = {"attack_speed_pct": 0.06, "crit_chance": 0.06}

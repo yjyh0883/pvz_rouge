@@ -176,6 +176,14 @@ static func _upgrade_random_deck_card(run_data: Node) -> String:
 	return "进阶成功！【%s】晋升至 %d阶！" % [pname, new_tier]
 
 
+static func grant_plant_card(run_data: Node, plant_id: String, tier: int = 1) -> String:
+	return _try_give_card(run_data, plant_id, tier)
+
+
+static func grant_random_relic(run_data: Node) -> String:
+	return _grant_random_item(run_data)
+
+
 static func _try_give_card(run_data: Node, plant_id: String, tier: int = 1) -> String:
 	var dr := _get_data_registry()
 	var pd: PlantData = dr.call("get_plant", plant_id) as PlantData if dr else null

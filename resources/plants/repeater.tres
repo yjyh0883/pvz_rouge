@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "repeater"
 plant_name = "双发射手"
-description = "每次连续发射两颗豌豆！4★金卡概率连发三颗，火力翻倍。"
+description = "每次连发2颗豌豆"
 max_health = 110.0
 attack_damage = 20.0
 attack_cooldown = 1.5

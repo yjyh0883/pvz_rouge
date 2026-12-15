@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "jalapeno"
 plant_name = "火爆辣椒"
-description = "短暂蓄力后喷涌整行烈焰，秒杀该路僵尸并融化整条冰面滑道！"
+description = "引燃整行秒杀僵尸并融化冰道"
 max_health = 100.0
 attack_damage = 0.0
 attack_cooldown = 0.0

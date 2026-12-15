@@ -1,0 +1,43 @@
+{
+	"animations": [
+		{
+			"count": 17,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 14,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 1
+		},
+		{
+			"count": 17,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_armless",
+			"row": 2
+		},
+		{
+			"count": 14,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 3
+		}
+	],
+	"cell_h": 106,
+	"cell_w": 83,
+	"pos": [
+		1.7,
+		6.5
+	],
+	"scale": [
+		0.74,
+		0.74
+	],
+	"zombie_id": "imp"
+}

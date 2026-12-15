@@ -6,11 +6,11 @@
 script = ExtResource("1_item")
 item_id = "seed_pouch"
 item_name = "扩展种子袋"
-description = "出战卡槽上限 +1（最高12格），阳光效率 +6%"
+description = "卡槽上限+1（最高12格），产阳+6%"
 price = 42
 rarity = "rare"
 slot_bonus = 1
 stat_mods = {"sun_efficiency": 0.06}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer", "shooter"])
-icon_path = "res://assets/ui/seed_bank.png"
+icon_path = "res://assets/items/pvz/seed_packet_larger.png"

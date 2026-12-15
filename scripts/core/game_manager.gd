@@ -64,7 +64,7 @@ func _start_wave_battle() -> void:
 	RunData.wave_mowers_used = 0
 	RunData.wave_yeti_gold = 0
 	is_shovel_mode = false; BuildCombatEngine.reset_wave_counters()
-	LawnMower.spawn_row_mowers(self, RunData.damaged_mower_rows, _on_mower_triggered)
+	LawnMower.spawn_row_mowers(self, RunData.damaged_mower_rows, _on_mower_triggered); GardenRake.spawn_if_owned(self)
 
 	var theme := DataRegistry.get_theme(RunData.selected_theme_id)
 	var active_node := RunData.get_pending_map_node()
@@ -164,13 +164,16 @@ func _on_mower_triggered(row: int) -> void:
 
 func _on_all_zombies_defeated() -> void:
 	if game_state != GameState.PLAYING: return
+	if wave_director != null and wave_director.on_cleared(): return
 	game_state = GameState.WAVE_CLEAR
 	EventBus.wave_cleared.emit(RunData.current_wave)
-	if wave_director != null and wave_director.on_cleared(): return
 	_finish_wave_and_transition()
 
 
 func _finish_wave_and_transition() -> void:
+	var p_node := RunData.get_pending_map_node()
+	var will_final := (p_node != null and p_node.node_type == MapNode.NodeType.BOSS and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
+	Sfx.jingle("final_victory" if will_final else "victory")
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if brain_runtime: brain_runtime.on_wave_finished()
 	for child in get_children():
@@ -198,7 +201,7 @@ func _game_over(victory: bool) -> void:
 		return
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if not victory: RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
-	Sfx.jingle("victory" if victory else "defeat")
+	Sfx.jingle("final_victory" if victory else "defeat")
 	game_state = GameState.GAME_OVER; RunSaveService.clear_save(); SaveService.record_run(victory)
 	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:

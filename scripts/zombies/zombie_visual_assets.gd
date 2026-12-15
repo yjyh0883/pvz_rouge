@@ -2,13 +2,12 @@ extends RefCounted
 class_name ZombieVisualAssets
 
 ## 原版 PvZ 僵尸动画与断肢/死亡特效资产工厂
-## 集中管理各僵尸帧动画、死亡/掉头/焦黑序列与贴图锚点对齐参数
+## 优先加载由 .reanim.compiled 烘焙的多状态精灵图 (sheet.png + sheet.json)，与原版断肢/死亡序列无缝衔接
 
 const ZOMBIE_SPRITE_ALIAS := {
 	"frost_cone": "cone",
 	"frost_bucket": "bucket",
 	"night_sprinter": "flag",
-	"yeti_treasure": "basic",
 }
 
 const DEATH_BASE_ALIAS := {
@@ -22,82 +21,114 @@ const DEATH_BASE_ALIAS := {
 
 static var _frames_cache: Dictionary = {}
 static var _death_cache: Dictionary = {}
+static var _sheet_meta_cache: Dictionary = {}
+
+
+static func _get_sheet_meta(base_id: String) -> Dictionary:
+	if _sheet_meta_cache.has(base_id):
+		return _sheet_meta_cache[base_id] as Dictionary
+	var json_path := "res://assets/zombies/%s/sheet.json" % base_id
+	var out: Dictionary = {}
+	if ResourceLoader.exists(json_path) or FileAccess.file_exists(json_path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+		if parsed is Dictionary:
+			out = parsed as Dictionary
+	_sheet_meta_cache[base_id] = out
+	return out
 
 
 static func get_sprite_layout(zombie_id: String) -> Dictionary:
 	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var layout: Dictionary
 	match base_id:
 		"newspaper", "newspaper_angry":
-			return {
-				"pos": Vector2(-4.0, -20.0), "scale": Vector2(0.76, 0.76),
+			layout = {
+				"pos": Vector2(-19.8, -12.4), "scale": Vector2(0.76, 0.76),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-10.0, -14.0), "armor_offset": Vector2(-10.0, -24.0),
+				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-12.0, -18.0),
 				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 			}
 		"polevault":
-			return {
-				"pos": Vector2(-46.0, -32.0), "scale": Vector2(0.76, 0.76),
+			layout = {
+				"pos": Vector2(-24.2, -21.6), "scale": Vector2(0.76, 0.76),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
 				"arm_offset": Vector2(-4.0, -14.0), "armor_offset": Vector2(0.0, -44.0),
 				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 			}
 		"football":
-			return {
-				"pos": Vector2(-8.0, -20.0), "scale": Vector2(0.78, 0.78),
+			layout = {
+				"pos": Vector2(-12.0, -25.4), "scale": Vector2(0.78, 0.78),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2(28.0, -12.0),
 				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-4.0, -52.0),
 				"arm_part": "zombie_arm.png", "head_part": "football_head.png",
 			}
 		"jackinthebox":
-			return {
-				"pos": Vector2(-22.0, -22.0), "scale": Vector2(0.76, 0.76),
+			layout = {
+				"pos": Vector2(-6.3, -17.9), "scale": Vector2(0.76, 0.76),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
 				"arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0),
 				"arm_part": "jackbox_arm.png", "head_part": "zombie_head.png",
 			}
 		"zomboni":
-			return {
+			layout = {
 				"pos": Vector2(-18.0, -22.0), "scale": Vector2(0.76, 0.76),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
 				"arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO,
 				"arm_part": "", "head_part": "",
 			}
 		"dancing":
-			return {
-				"pos": Vector2(-14.0, -22.0), "scale": Vector2(0.78, 0.78),
+			layout = {
+				"pos": Vector2(-7.2, -18.8), "scale": Vector2(0.78, 0.78),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
 				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO,
 				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 			}
 		"backup_dancer":
-			return {
-				"pos": Vector2(-12.0, -18.0), "scale": Vector2(0.76, 0.76),
+			layout = {
+				"pos": Vector2(-7.0, -21.5), "scale": Vector2(0.76, 0.76),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
 				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO,
 				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 			}
 		"imp":
-			return {
-				"pos": Vector2(-6.0, -4.0), "scale": Vector2(0.74, 0.74),
+			layout = {
+				"pos": Vector2(1.7, 6.5), "scale": Vector2(0.74, 0.74),
 				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
 				"arm_offset": Vector2(-4.0, -6.0), "armor_offset": Vector2.ZERO,
 				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 			}
+		"yeti_treasure":
+			layout = {
+				"pos": Vector2(4.4, -26.6), "scale": Vector2(0.76, 0.76),
+				"head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO,
+				"arm_offset": Vector2(-6.0, -18.0), "armor_offset": Vector2.ZERO,
+				"arm_part": "zombie_arm.png", "head_part": "yeti_head.png",
+			}
 		_:
-			return {
-				"pos": Vector2(-12.0, -16.0), "scale": Vector2(0.78, 0.78),
+			layout = {
+				"pos": Vector2(-12.1, -13.0), "scale": Vector2(0.78, 0.78),
 				"head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(0.0, -46.0),
+				"arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0),
 				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 			}
+	var meta := _get_sheet_meta(base_id)
+	if not meta.is_empty():
+		var p_arr: Array = meta.get("pos", []) as Array
+		var s_arr: Array = meta.get("scale", []) as Array
+		if p_arr.size() >= 2:
+			layout["pos"] = Vector2(float(p_arr[0]), float(p_arr[1]))
+		if s_arr.size() >= 2:
+			layout["scale"] = Vector2(float(s_arr[0]), float(s_arr[1]))
+	return layout
 
 
 static func get_zombie_portrait(zombie_id: String) -> Texture2D:
+	var sf := get_zombie_frames(zombie_id)
+	if sf != null and sf.has_animation("walk") and sf.get_frame_count("walk") > 0:
+		return sf.get_frame_texture("walk", 0)
 	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
 	var tex := VisualAssets.get_texture("res://assets/zombies/%s/walk/frame_00.png" % base_id)
-	if tex != null:
-		return tex
-	return VisualAssets.get_texture("res://assets/zombies/basic/walk/frame_00.png")
+	return tex if tex != null else VisualAssets.get_texture("res://assets/zombies/basic/walk/frame_00.png")
 
 
 static func get_zombie_frames(zombie_id: String, active_theme_id: String = "day_frontyard") -> SpriteFrames:
@@ -110,14 +141,18 @@ static func get_zombie_frames(zombie_id: String, active_theme_id: String = "day_
 		sf.remove_animation("default")
 
 	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
-	if not DirAccess.dir_exists_absolute("res://assets/zombies/%s/walk" % base_id):
-		base_id = "basic"
 	var theme_walk := "res://assets/themes/%s/zombies/%s/walk" % [active_theme_id, zombie_id]
 	var theme_eat := "res://assets/themes/%s/zombies/%s/eat" % [active_theme_id, zombie_id]
-	var walk_dir := theme_walk if DirAccess.dir_exists_absolute(theme_walk) else ("res://assets/zombies/%s/walk" % base_id)
-	var eat_dir := theme_eat if DirAccess.dir_exists_absolute(theme_eat) else ("res://assets/zombies/%s/eat" % base_id)
-	_add_if_exists(sf, "walk", walk_dir, 12.0, true)
-	_add_if_exists(sf, "eat", eat_dir, 12.0, true)
+	var use_theme := DirAccess.dir_exists_absolute(theme_walk)
+	if not use_theme and _load_sheet_frames(sf, base_id):
+		pass
+	else:
+		if not use_theme and not DirAccess.dir_exists_absolute("res://assets/zombies/%s/walk" % base_id):
+			base_id = "basic"
+		var walk_dir := theme_walk if use_theme else ("res://assets/zombies/%s/walk" % base_id)
+		var eat_dir := theme_eat if DirAccess.dir_exists_absolute(theme_eat) else ("res://assets/zombies/%s/eat" % base_id)
+		_add_if_exists(sf, "walk", walk_dir, 12.0, true)
+		_add_if_exists(sf, "eat", eat_dir, 12.0, true)
 
 	for extra in [
 		["walk_alt", 12.0, true], ["eat_alt", 12.0, true],
@@ -126,10 +161,42 @@ static func get_zombie_frames(zombie_id: String, active_theme_id: String = "day_
 		["summon", 12.0, false], ["damaged1", 12.0, true], ["damaged2", 12.0, true],
 	]:
 		var ename := str(extra[0])
-		_add_if_exists(sf, ename, "res://assets/zombies/%s/%s" % [base_id, ename], float(extra[1]), bool(extra[2]))
+		if not sf.has_animation(ename):
+			_add_if_exists(sf, ename, "res://assets/zombies/%s/%s" % [base_id, ename], float(extra[1]), bool(extra[2]))
 
 	_frames_cache[cache_key] = sf
 	return sf
+
+
+static func _load_sheet_frames(sf: SpriteFrames, base_id: String) -> bool:
+	var meta := _get_sheet_meta(base_id)
+	var sheet_path := "res://assets/zombies/%s/sheet.png" % base_id
+	if meta.is_empty() or not ResourceLoader.exists(sheet_path):
+		return false
+	var sheet_tex := VisualAssets.get_texture(sheet_path)
+	if sheet_tex == null:
+		return false
+	var cw := int(meta.get("cell_w", 0))
+	var ch := int(meta.get("cell_h", 0))
+	var anims: Array = meta.get("animations", []) as Array
+	if cw <= 0 or ch <= 0 or anims.is_empty():
+		return false
+	for a_v: Variant in anims:
+		var a: Dictionary = a_v as Dictionary
+		var aname := str(a.get("name", ""))
+		var row := int(a.get("row", 0))
+		var cnt := int(a.get("count", 0))
+		if aname == "" or cnt <= 0:
+			continue
+		sf.add_animation(aname)
+		sf.set_animation_speed(aname, float(a.get("fps", 12.0)))
+		sf.set_animation_loop(aname, bool(a.get("loop", true)))
+		for col: int in range(cnt):
+			var at := AtlasTexture.new()
+			at.atlas = sheet_tex
+			at.region = Rect2(col * cw, row * ch, cw, ch)
+			sf.add_frame(aname, at)
+	return sf.has_animation("walk")
 
 
 static func get_death_frames(zombie_id: String) -> SpriteFrames:

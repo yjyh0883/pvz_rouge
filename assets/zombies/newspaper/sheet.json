@@ -1,0 +1,57 @@
+{
+	"animations": [
+		{
+			"count": 24,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 24,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_dmg1",
+			"row": 1
+		},
+		{
+			"count": 24,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_dmg2",
+			"row": 2
+		},
+		{
+			"count": 12,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 3
+		},
+		{
+			"count": 12,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_dmg1",
+			"row": 4
+		},
+		{
+			"count": 12,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_dmg2",
+			"row": 5
+		}
+	],
+	"cell_h": 179,
+	"cell_w": 139,
+	"pos": [
+		-19.8,
+		-12.4
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "newspaper"
+}

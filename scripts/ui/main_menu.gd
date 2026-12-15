@@ -5,18 +5,12 @@ class_name MainMenu
 
 @onready var logo_rect: TextureRect = $LogoRect
 @onready var title_label: Label = $TitleLabel
-@onready var subtitle_badge: Panel = $SubtitleBadge
-@onready var subtitle_label: Label = $SubtitleBadge/SubtitleLabel
 @onready var menu_panel: TextureRect = $MenuPanel
 @onready var continue_button: Button = $MenuPanel/ContinueButton
 @onready var start_button: Button = $MenuPanel/StartButton
 @onready var almanac_button: Button = $MenuPanel/AlmanacButton
 @onready var keybind_button: Button = $MenuPanel/KeybindButton
 @onready var quit_button: Button = $MenuPanel/QuitButton
-@onready var peashooter_decor: AnimatedSprite2D = $DecorLayer/PeashooterDecor
-@onready var sunflower_decor: AnimatedSprite2D = $DecorLayer/SunflowerDecor
-@onready var basic_zombie_decor: AnimatedSprite2D = $DecorLayer/BasicZombieDecor
-@onready var cone_zombie_decor: AnimatedSprite2D = $DecorLayer/ConeZombieDecor
 @onready var sun_decor: AnimatedSprite2D = $DecorLayer/SunDecor
 
 
@@ -36,7 +30,6 @@ func _ready() -> void:
 
 
 func _setup_styles() -> void:
-	subtitle_badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style())
 	VisualAssets.apply_stone_button_style(almanac_button)
 	VisualAssets.apply_stone_button_style(keybind_button)
 	VisualAssets.apply_stone_button_style(quit_button)
@@ -45,45 +38,53 @@ func _setup_styles() -> void:
 	VisualAssets.add_hover_pop(quit_button, 1.05)
 
 
+func _apply_button_rect(btn: Button, top: float, bottom: float, font_size: int, ct: float, cb: float) -> void:
+	btn.offset_left = 108.0
+	btn.offset_right = 296.0
+	btn.offset_top = top
+	btn.offset_bottom = bottom
+	btn.add_theme_font_size_override("font_size", font_size)
+	for st_name in ["normal", "hover", "pressed", "focus", "disabled"]:
+		if btn.has_theme_stylebox_override(st_name):
+			var sb := btn.get_theme_stylebox(st_name)
+			if sb != null:
+				sb.content_margin_top = ct
+				sb.content_margin_bottom = cb
+
+
 func _refresh_save_state() -> void:
 	var has_save := RunSaveService.has_saved_run()
 	continue_button.visible = has_save
 	if has_save:
 		VisualAssets.apply_cta_button_style(continue_button)
 		VisualAssets.apply_stone_button_style(start_button)
-		VisualAssets.add_hover_pop(continue_button, 1.06)
+		VisualAssets.add_hover_pop(continue_button, 1.05)
 		VisualAssets.add_hover_pop(start_button, 1.05)
 		start_button.text = "新的冒险"
-		continue_button.offset_top = 104.0; continue_button.offset_bottom = 148.0
-		start_button.offset_top = 154.0; start_button.offset_bottom = 196.0
-		almanac_button.offset_top = 202.0; almanac_button.offset_bottom = 244.0
-		keybind_button.offset_top = 250.0; keybind_button.offset_bottom = 292.0
-		quit_button.offset_top = 298.0; quit_button.offset_bottom = 340.0
+		_apply_button_rect(continue_button, 114.0, 150.0, 18, 4.0, 6.0)
+		_apply_button_rect(start_button, 156.0, 191.0, 17, 4.0, 6.0)
+		_apply_button_rect(almanac_button, 197.0, 232.0, 17, 4.0, 6.0)
+		_apply_button_rect(keybind_button, 238.0, 273.0, 17, 4.0, 6.0)
+		_apply_button_rect(quit_button, 279.0, 314.0, 17, 4.0, 6.0)
 		var sm := RunSaveService.get_saved_summary()
 		var h_name := BrainTraitCatalog.resolve_display_name(str(sm.get("brain_id", "")), str(sm.get("hero_id", "gardener")), DataRegistry)
 		var d_name := DifficultyConfig.get_tier_name(str(sm.get("difficulty_id", "normal")))
 		var place := "整备站" if "shop_ui" in str(sm.get("resume_scene", "")) else "路线图"
-		subtitle_label.text = "存档可恢复：【%s · %s】第%d幕 · %d/%d层 · ♥%d/5（%s）" % [
+		continue_button.tooltip_text = "存档可恢复：【%s · %s】第%d幕 · %d/%d层 · ♥%d/5（%s）" % [
 			h_name, d_name, int(sm.get("current_act", 1)), int(sm.get("global_floor", 0)), int(sm.get("total_floors", 21)), int(sm.get("run_lives", 5)), place
 		]
-		subtitle_label.add_theme_font_size_override("font_size", 16)
 	else:
 		VisualAssets.apply_cta_button_style(start_button)
-		VisualAssets.add_hover_pop(start_button, 1.06)
+		VisualAssets.add_hover_pop(start_button, 1.05)
 		start_button.text = "开始冒险"
-		start_button.offset_top = 116.0; start_button.offset_bottom = 168.0
-		almanac_button.offset_top = 178.0; almanac_button.offset_bottom = 224.0
-		keybind_button.offset_top = 234.0; keybind_button.offset_bottom = 280.0
-		quit_button.offset_top = 290.0; quit_button.offset_bottom = 336.0
-		subtitle_label.text = "选择路线 · 强化植物 · 对抗僵尸狂潮！"
-		subtitle_label.add_theme_font_size_override("font_size", 20)
+		_apply_button_rect(start_button, 122.0, 166.0, 21, 6.0, 8.0)
+		_apply_button_rect(almanac_button, 176.0, 216.0, 18, 6.0, 8.0)
+		_apply_button_rect(keybind_button, 226.0, 266.0, 18, 6.0, 8.0)
+		_apply_button_rect(quit_button, 276.0, 316.0, 18, 6.0, 8.0)
+		continue_button.tooltip_text = ""
 
 
 func _setup_decor_animations() -> void:
-	peashooter_decor.sprite_frames = VisualAssets.get_plant_frames("peashooter"); peashooter_decor.play("idle")
-	sunflower_decor.sprite_frames = VisualAssets.get_plant_frames("sunflower"); sunflower_decor.play("idle")
-	basic_zombie_decor.sprite_frames = VisualAssets.get_zombie_frames("basic"); basic_zombie_decor.speed_scale = 0.65; basic_zombie_decor.play("walk")
-	cone_zombie_decor.sprite_frames = VisualAssets.get_zombie_frames("cone"); cone_zombie_decor.speed_scale = 0.55; cone_zombie_decor.play("walk")
 	sun_decor.sprite_frames = VisualAssets.get_sun_frames(); sun_decor.play("idle")
 	var sun_tw := create_tween().set_loops()
 	sun_tw.tween_property(sun_decor, "position:y", 158.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

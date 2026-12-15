@@ -37,4 +37,4 @@ func _trigger_wind_gust() -> void:
 	if parent_node != null:
 		FeedbackFX.spawn_ring_burst(parent_node, position, Color(0.45, 1.0, 0.72, 0.90), 96.0, 0.35)
 		FeedbackFX.spawn_floating_text(parent_node, position + Vector2(0, -40), "🍀 顺风吹雾 8s!", Color(0.55, 1.0, 0.78), 16)
-	Sfx.play("ui_click", 0.05, 3.0)
+	Sfx.play("blover_wind", 0.05, 0.0)

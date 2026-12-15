@@ -36,6 +36,7 @@ func _ignite_pea(proj: ProjectileBase) -> void:
 			sp.scale = Vector2(1.15, 1.15)
 	if get_parent():
 		FeedbackFX.spawn_hit_spark(get_parent(), proj.position, Color(1.0, 0.52, 0.16))
+	Sfx.play("fire_ignite", 0.08, -4.0)
 
 
 func _handle_ice_pea(proj: ProjectileBase) -> void:

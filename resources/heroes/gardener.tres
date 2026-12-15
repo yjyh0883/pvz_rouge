@@ -6,7 +6,7 @@
 script = ExtResource("1_hero")
 hero_id = "gardener"
 hero_name = "经典园丁【弹幕流】"
-description = "1★豌豆+向日葵开局，升级经验需求-10%。被动：射手16%概率触发额外齐射，联动弹射豆荚开启满屏暴击弹射。"
+description = "豌豆+向日葵开局，升级-10%。被动：射手16%额外齐射，可联动暴击弹射"
 icon_plant_id = "peashooter"
 initial_cards = Array[Dictionary]([{"plant_id": "peashooter", "star": 1}, {"plant_id": "sunflower", "star": 1}])
 stat_bonuses = {}

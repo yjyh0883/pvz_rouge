@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "ash_hourglass"
 item_name = "灰烬沙漏"
-description = "暴击率 +8%，植物生命 -10% · 灰烬植物冷却 -22%，灰烬击杀每只额外返还 12 阳光"
+description = "暴击+8%/血-10% · 灰烬冷却-22%，击杀额外+12☀"
 price = 30
 rarity = "common"
 stat_mods = {"crit_chance": 0.08, "plant_hp_pct": -0.1}

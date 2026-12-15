@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "potato_mine"
 plant_name = "土豆地雷"
-description = "埋地蓄力后破土待命，僵尸踩中即刻引爆造成巨额单体/小范围毁灭伤害。"
+description = "埋地蓄力后触发单格高伤爆炸"
 max_health = 80.0
 attack_damage = 0.0
 attack_cooldown = 0.0

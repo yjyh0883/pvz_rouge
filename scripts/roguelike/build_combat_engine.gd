@@ -38,7 +38,7 @@ static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "b
 	var z2d := zb as Node2D
 	if z2d != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))) and zb.get_parent() != null:
 		FeedbackFX.spawn_floating_text(zb.get_parent(), z2d.position + Vector2(0, -64), "🧈定身!", Color(1.0, 0.90, 0.30), 14)
-	Sfx.play("hit_plastic", 0.08, -3.0)
+	Sfx.play("butter_stun", 0.08, -3.0)
 	return true
 
 

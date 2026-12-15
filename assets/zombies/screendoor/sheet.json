@@ -1,0 +1,57 @@
+{
+	"animations": [
+		{
+			"count": 24,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 24,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_dmg1",
+			"row": 1
+		},
+		{
+			"count": 24,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_dmg2",
+			"row": 2
+		},
+		{
+			"count": 20,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 3
+		},
+		{
+			"count": 20,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_dmg1",
+			"row": 4
+		},
+		{
+			"count": 20,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_dmg2",
+			"row": 5
+		}
+	],
+	"cell_h": 187,
+	"cell_w": 123,
+	"pos": [
+		-12.1,
+		-13.0
+	],
+	"scale": [
+		0.78,
+		0.78
+	],
+	"zombie_id": "screendoor"
+}

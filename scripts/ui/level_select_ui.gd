@@ -239,11 +239,14 @@ func _get_node_icon(node: MapNode) -> Texture2D:
 		return VisualAssets.get_zombie_portrait(str(node.zombie_preview[0]["id"]))
 	match node.node_type:
 		MapNode.NodeType.START: return VisualAssets.get_texture("res://assets/effects/sun/frame_00.png")
-		MapNode.NodeType.EVENT: return VisualAssets.get_texture("res://assets/ui/icon_upgrade.png")
-		MapNode.NodeType.SHOP: return VisualAssets.get_texture("res://assets/ui/icon_shop.png")
-		MapNode.NodeType.TREASURE: return VisualAssets.get_texture("res://assets/ui/icon_gift.png")
-		MapNode.NodeType.REST: return VisualAssets.get_texture("res://assets/ui/icon_brain.png")
-		MapNode.NodeType.BOSS: return VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
+		MapNode.NodeType.EVENT:
+			if node.event_id == "dave_slot_machine": return VisualAssets.get_texture("res://assets/ui/events/slot_machine_overlay.png")
+			if node.event_id == "vase_breaker": return VisualAssets.get_texture("res://assets/ui/events/vase_mystery.png")
+			return VisualAssets.get_texture("res://assets/ui/map_nodes/node_event_note.png")
+		MapNode.NodeType.SHOP: return VisualAssets.get_texture("res://assets/ui/store/dave_car_node.png")
+		MapNode.NodeType.TREASURE: return VisualAssets.get_texture("res://assets/ui/map_nodes/node_treasure_present.png")
+		MapNode.NodeType.REST: return VisualAssets.get_texture("res://assets/ui/map_nodes/node_rest_garden.png")
+		MapNode.NodeType.BOSS: return VisualAssets.get_texture("res://assets/ui/map_nodes/node_boss_trophy.png")
 		_: return VisualAssets.get_zombie_portrait("basic")
 
 

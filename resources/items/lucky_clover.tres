@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "lucky_clover"
 item_name = "幸运四叶草"
-description = "暴击率 +15%，攻速 -6%"
+description = "暴击+15% / 攻速-6%"
 price = 28
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.06, "crit_chance": 0.15}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["shooter", "bomber"])
-icon_path = "res://assets/ui/icon_gift.png"
+icon_path = "res://assets/items/pvz/moneybag.png"

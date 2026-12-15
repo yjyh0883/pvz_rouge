@@ -14,7 +14,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 			zb.trait_state["vaulted"] = true
 			zb.speed = 42.0 * zb.custom_speed_mult
 			if zb.anim_sprite != null:
-				zb.anim_sprite.play(ZombieTraits.get_walk_anim(zb))
+				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
 			_spawn_tag_popup(zb, "挡住!", Color(1.0, 0.85, 0.30))
 			return false
 	if tr == "ice_crusher":
@@ -23,7 +23,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 			_puncture_zomboni(zb, plant)
 			return true
 		plant.call("take_damage", 9999.0, zb)
-		Sfx.play("stamp_hit", 0.08, -2.0)
+		Sfx.play("zomboni_crush", 0.08, -2.0)
 		if zb.get_parent() != null:
 			FeedbackFX.shake_node(zb.get_parent(), 3.2, 0.14)
 		return true
@@ -75,7 +75,7 @@ static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void:
 	if not zb.is_active:
 		return
 	_spawn_tag_popup(zb, "扎胎!", Color(1.0, 0.42, 0.28))
-	Sfx.play("armor_break", 0.06, 0.0)
+	Sfx.play("zomboni_pop", 0.06, 0.0)
 	if int(spike.get("star_level")) < 3:
 		spike.call("die")
 	else:
@@ -100,7 +100,7 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 			zb.trait_state["summoning"] = false
 			_spawn_backup_dancers(zb)
 			if zb.anim_sprite != null:
-				zb.anim_sprite.play(ZombieTraits.get_walk_anim(zb))
+				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
 		return true
 	var done := int(zb.trait_state.get("summons_done", 0))
 	if done < 2 and not zb.is_eating and zb.position.x < 1040.0 and zb.position.x > 260.0:
@@ -152,7 +152,7 @@ static func _spawn_backup_dancers(zb: ZombieBase) -> void:
 		EventBus.zombie_spawned.emit(dancer)
 		alive_refs.append(dancer.get_instance_id())
 	zb.trait_state["dancer_refs"] = alive_refs
-	Sfx.play("wave_horn", 0.08, -5.0)
+	Sfx.play("dancer_summon", 0.05, -3.0)
 
 
 static func update_zomboni_visual(zb: Node) -> bool:

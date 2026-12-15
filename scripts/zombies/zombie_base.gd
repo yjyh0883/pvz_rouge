@@ -132,6 +132,7 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 		var is_machine := zombie_data != null and zombie_data.trait_id == "ice_crusher"
 		if not arm_dropped and not is_machine and current_health > 0.0 and zombie_data != null and current_health <= zombie_data.max_health * custom_hp_mult * 0.50:
 			arm_dropped = true
+			Sfx.play("limbs_pop", 0.06, -3.0)
 			if not is_hidden_in_fog():
 				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint(), zombie_data.zombie_id, scale)
 				_play_sprite_nudge(5.0, 0.0)
@@ -261,7 +262,7 @@ func _check_plant_collision() -> void:
 		if position.distance_to(plant.position) < 50:
 			if ZombieTraits.on_before_bite(self, plant): return
 			is_eating = true; current_target = plant; attack_timer = ZombieTraits.get_bite_cooldown(self)
-			var eat_anim := ZombieTraits.get_eat_anim(self)
+			var eat_anim := ZombieDamageVisuals.get_anim_name(self, ZombieTraits.get_eat_anim(self))
 			if anim_sprite and anim_sprite.animation != eat_anim: anim_sprite.play(eat_anim)
 
 func _attack_plant(delta: float) -> void:
@@ -276,7 +277,7 @@ func _attack_plant(delta: float) -> void:
 
 func _stop_eating() -> void:
 	is_eating = false; current_target = null
-	var walk_anim := ZombieTraits.get_walk_anim(self)
+	var walk_anim := ZombieDamageVisuals.get_anim_name(self, ZombieTraits.get_walk_anim(self))
 	if anim_sprite and anim_sprite.animation != walk_anim: anim_sprite.play(walk_anim)
 
 func _reach_house() -> void:

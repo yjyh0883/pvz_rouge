@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "cattail"
 plant_name = "猫尾草"
-description = "可直接种于水面/水坑（享水生加速）或草地，跨全5路发射追踪尖刺，无视逆风且可半雾索敌！"
+description = "水陆两栖，全图追踪尖刺，无视逆风可半雾索敌"
 max_health = 180.0
 attack_damage = 24.0
 attack_cooldown = 1.45

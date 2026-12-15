@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "pressure_nozzle"
 item_name = "高压喷嘴"
-description = "攻速 +18%，植物生命 -10%"
+description = "攻速+18% / 生命-10%"
 price = 26
 rarity = "common"
 stat_mods = {"attack_speed_pct": 0.18, "plant_hp_pct": -0.1}

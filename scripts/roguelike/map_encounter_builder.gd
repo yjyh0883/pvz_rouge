@@ -35,9 +35,9 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	if ntype == MapNode.NodeType.BOSS:
 		var is_final := int(act_cfg["act"]) >= TowerActConfig.TOTAL_ACTS
-		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 率军压境！守住防线即可晋升或通关！" % str(act_cfg["boss_name"]), "count_mult": 1.30 if is_final else 1.25, "exp_mult": 2.0, "speed_mult": 1.08 if is_final else 1.06}
+		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.30 if is_final else 1.25, "exp_mult": 2.0, "speed_mult": 1.08 if is_final else 1.06}
 	if ntype == MapNode.NodeType.ELITE:
-		return {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报！", "count_mult": 1.25, "exp_mult": 1.55, "speed_mult": 1.06}
+		return {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报", "count_mult": 1.25, "exp_mult": 1.55, "speed_mult": 1.06}
 	if int(act_cfg["act"]) == 1 and lv <= 2:
 		var early := [ShopService.WAVE_MODS[0], ShopService.WAVE_MODS[2], ShopService.WAVE_MODS[3]]
 		return early[rng.randi() % early.size()].duplicate()
@@ -156,24 +156,24 @@ static func _build_tactical_tip(node: MapNode) -> String:
 	var hid := str(node.env_hazard.get("id", "clear"))
 	var fc := str(node.env_hazard.get("forecast_short", ""))
 	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
-		return "克制建议：严寒气候强化寒冰射手并削弱无热源植物，建议火炬 3×3 供暖或寒冰主场！"
+		return "建议：严寒强化冰系并冻伤无热源植物，优先火炬供暖或寒冰"
 	if "冰雹" in fc or hid == "hail":
-		return "克制建议：冰雹砸击无防植物，坚果耐砸且地下地刺/土豆雷免疫。"
+		return "建议：冰雹砸无防植物，推荐保护伞格挡或坚果/地下植物"
 	if "酷暑" in fc or hid == "heatwave":
-		return "克制建议：酷暑加速向日葵并引发菌菇/脆皮植物烧根，注意保护伞/站位或用太阳砖。"
+		return "建议：酷暑加速向日葵并引发烧根，推荐保护伞遮阴或花盆"
 	if hid in ["fog", "light_fog", "fog_lightning"] or "雾" in fc:
-		return "克制建议：渐变雾霾削弱远端可见度，推荐火炬破雾、大喷菇/杨桃或樱桃/辣椒驱雾！"
+		return "建议：雾霾削弱视野，推荐路灯花/三叶草/火炬或透视植物"
 	if hid == "rainstorm" or "暴雨" in fc:
-		return "克制建议：暴雨渐生水坑令陆生植物沤根，避免在低洼长时间滞留脆皮植物。"
+		return "建议：暴雨生水坑令陆生植物沤根，注意睡莲/保护伞"
 	if node.terrain_preset == "ice_lanes":
-		return "克制建议：2/4行冰面会大幅加速僵尸，建议火爆辣椒融冰或地刺/寒冰压制。"
+		return "建议：2/4行冰面加速僵尸，推荐辣椒融冰或地刺/寒冰"
 	if node.time_of_day == "night":
-		return "克制建议：黑夜天降阳光极慢但菌菇全面增强，推荐阳光菇/小喷菇/大喷菇！"
+		return "建议：黑夜天阳慢且菌菇增强，推荐阳光菇/小喷菇/大喷菇"
 	if node.terrain_preset == "graves":
-		return "克制建议：右侧墓碑占据种植格，前中排布置穿透/集火火力优先压线。"
+		return "建议：右侧墓碑占格，前中排布置穿透或集火火力"
 	if node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS:
-		return "克制建议：高护甲集群来袭！善用 [Q]子弹时间 与 [F]集火 锁定核心威胁。"
-	return "克制建议：利用能量砖增益格安置主力输出，稳健攒阳扩编阵容。"
+		return "建议：高压尸潮来袭，善用 [Q]缓时 与 [F]集火 重点点杀"
+	return "建议：善用能量砖增益格布置主力输出"
 
 
 static func _build_node_title(node: MapNode, act_cfg: Dictionary = {}) -> String:
@@ -192,27 +192,27 @@ static func _populate_non_combat(node: MapNode, rng: RandomNumberGenerator) -> v
 	if node.node_type == MapNode.NodeType.EVENT:
 		node.event_id = MapEventService.pick_random_event_id(rng)
 		node.node_name = "神秘奇遇"
-		node.wave_summary = "未知随机事件（零战斗）"
+		node.wave_summary = "随机事件（无战斗）"
 		node.reward_preview = MapEventService.get_event_preview_text(node.event_id)
-		node.tactical_tip = "事件路线可快速获取饰品、升星卡或大量脑细胞，注意权衡风险代价。"
+		node.tactical_tip = "奇遇可获取饰品、升星卡或脑细胞，注意权衡代价"
 		node.risk_level = 1
 	elif node.node_type == MapNode.NodeType.SHOP:
 		node.node_name = "黑市补给站"
-		node.wave_summary = "零战斗 8折黑市折扣站"
-		node.reward_preview = "全场植物/饰品 8 折特惠 + 5 格货架 + 1 次免费刷新，支持锁卡与修车！"
-		node.tactical_tip = "带足金币来此抄底！5 格货架与 8 折优惠可大幅加速主力升阶。"
+		node.wave_summary = "8折黑市补给站"
+		node.reward_preview = "全场8折 + 5格货架 + 1次免费刷新，支持锁卡与修车"
+		node.tactical_tip = "8折黑市，适合补充对策卡与加速升阶"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.REST:
 		node.node_name = "花园休整营"
-		node.wave_summary = "三选一战前休整"
-		node.reward_preview = "可选：恢复+2生命并修满推车(全满转+45G/+30☀) / +140脑细胞 / 随机植物+1阶"
-		node.tactical_tip = "残血防线急救或核心植物冲刺高阶的最佳安全区。"
+		node.wave_summary = "三选一休整节点"
+		node.reward_preview = "可选：回血+2修满车 / +140脑细胞 / 随机植物+1阶"
+		node.tactical_tip = "恢复防线或推进高阶植物的安全区"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.TREASURE:
 		node.node_name = "秘藏宝箱"
-		node.wave_summary = "零战斗免费宝藏节点"
-		node.reward_preview = "免费三选一：洗劫金库(+75G) / 稀有饰品(+25G) / +155 脑细胞结晶"
-		node.tactical_tip = "零消耗财富与战力跃升锚点，助力中期构筑成型！"
+		node.wave_summary = "免费宝藏节点"
+		node.reward_preview = "免费三选一：+75G / 稀有饰品(+25G) / +155脑细胞"
+		node.tactical_tip = "免费领取金币、饰品或脑细胞"
 		node.risk_level = 0
 
 

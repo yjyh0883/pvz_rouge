@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "plantern"
 plant_name = "路灯花"
-description = "照亮 2.5 格范围破除浓雾与黑屏，并使周围 3×3 产阳植物产量 +25%、间隔缩短！"
+description = "2.5格破雾照明，周围3×3产阳+25%并提速"
 max_health = 260.0
 attack_damage = 0.0
 attack_cooldown = 0.0

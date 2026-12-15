@@ -68,6 +68,7 @@ func on_cleared() -> bool:
 		if hud != null and hud.has_method("show_wave_banner"):
 			hud.call("show_wave_banner", "huge")
 	else:
+		Sfx.play("zombie_groan", 0.08, -2.0)
 		_toast("第 %d/%d 波僵尸来袭！" % [sub_index + 1, total_waves], Color(1.0, 0.72, 0.30))
 	return true
 

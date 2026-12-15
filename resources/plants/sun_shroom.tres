@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "sun_shroom"
 plant_name = "阳光菇"
-description = "仅需25阳光即可种下，初期产阳15，22秒长大后每次产出30阳光！"
+description = "25☀产阳15，22s长大后产30☀"
 max_health = 75.0
 attack_damage = 0.0
 attack_cooldown = 0.0

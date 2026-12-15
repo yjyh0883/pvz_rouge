@@ -23,7 +23,7 @@ func _shoot() -> void:
 		anim_sprite.play("attack")
 		if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
 			anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
-	Sfx.play("shoot_spore", 0.08, -4.0)
+	Sfx.play("fume_shoot", 0.08, -4.0)
 
 	var dmg := get_effective_stat("attack_damage")
 	var eff_range := _get_effective_range()
