@@ -164,6 +164,12 @@ func register_dlc_package(pkg: Resource) -> void:
 	if t_path != "" and ResourceLoader.exists(t_path):
 		var th := load(t_path) as ThemeData
 		if th != null and th.theme_id != "":
+			if th.bgm_id == "" and str(pkg.get("bgm_id")) != "":
+				th.bgm_id = str(pkg.get("bgm_id"))
+			if th.boss_bgm_id == "" and str(pkg.get("boss_bgm_id")) != "":
+				th.boss_bgm_id = str(pkg.get("boss_bgm_id"))
+			if th.boss_skill_config_path == "" and str(pkg.get("boss_skill_config_path")) != "":
+				th.boss_skill_config_path = str(pkg.get("boss_skill_config_path"))
 			_themes[th.theme_id] = th
 
 	_register_extra_paths(pkg.get("battle_map_paths"), BattleMapData, "map_id", _maps)

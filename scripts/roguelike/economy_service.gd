@@ -108,7 +108,7 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 
 	var sg := BrainTraitService.get_sun_gold_params()
 	var sun_gold := mini(int(sg["cap"]), int(floor(float(maxi(0, rem_sun)) / float(sg["step"]))) * int(sg["rate"]))
-	var interest_gold := mini(INTEREST_CAP, int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
+	var interest_gold := 0 if w <= 1 else mini(INTEREST_CAP, int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
 	var total_gold := base_gold + perf_gold + hazard_gold + sun_gold + interest_gold
 
 	return {

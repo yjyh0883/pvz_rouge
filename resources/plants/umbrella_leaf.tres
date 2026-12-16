@@ -19,6 +19,7 @@ color = Color(0.32, 0.88, 0.34, 1)
 tags = Array[String](["defender", "support"])
 theme_tags = Array[String](["common", "frostbite_cave"])
 shop_price = 34
+rarity = "rare"
 sun_production = 0
 sun_production_interval = 0.0
 explosion_damage = 0.0

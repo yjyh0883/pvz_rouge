@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_tailwind_vane"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "tailwind_vane"
+item_name = "顺风风向标"
+description = "攻速 +10%，阳光效率 -8% · 强风天气无视逆风且弹速 +12%/伤 +8%；三叶草顺风 +3s，顺风期射手额外齐射 +10%"
+price = 34
+rarity = "rare"
+stat_mods = {"attack_speed_pct": 0.10, "sun_efficiency": -0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter"])
+icon_path = "res://assets/items/weather/tailwind_vane.png"

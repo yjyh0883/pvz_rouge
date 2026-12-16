@@ -98,6 +98,7 @@ func _ensure_feedback_widgets() -> void:
 	if weather_pill == null:
 		weather_pill = WeatherHudPill.new()
 		add_child(weather_pill)
+	FontStyles.apply_hud_fonts(self)
 
 
 func show_toast(msg: String, col: Color = Color(1.0, 0.90, 0.35)) -> void:
@@ -117,7 +118,7 @@ func show_env_banner(_hazard: Dictionary) -> void:
 
 func show_wave_banner(kind: String = "huge") -> void:
 	WaveBannerFX.show_banner(self, kind)
-	Sfx.play("final_wave" if kind == "final" else "huge_wave", 0.02, -1.0)
+	Sfx.play("final_wave" if kind == "final" else "huge_wave", 0.02, -1.0); Sfx.set_bgm_intensity(2 if kind == "final" else 1)
 
 
 func _unhandled_input(event: InputEvent) -> void:

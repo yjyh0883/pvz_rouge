@@ -82,7 +82,7 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 
 	var offers: Array[Dictionary] = []
 	var offered_plants: Dictionary = {}
-	var counter_pick := _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult)
+	var counter_pick := _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items)
 	if counter_pick.is_empty():
 		counter_pick = _pick_archetype_starter_offer(plants, items, core_plants, core_items, owned_tiers, owned_items, wave, discount_mult)
 	if counter_pick.is_empty() and wave <= 2:
@@ -112,7 +112,8 @@ static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictiona
 		if pd == null or offered_plants.has(pd.plant_id): continue
 		if wave <= 1 and pd.plant_id == "imitater": continue
 		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER: continue
-		var w := 2.4 if (pd.plant_id in core_plants) else (1.6 if owned_tiers.has(pd.plant_id) else 1.0)
+		if (pd.rarity == "legend" or pd.upgrade_from != "") and wave < 3 and not owned_tiers.has(pd.upgrade_from): continue
+		var w := 2.4 if (pd.plant_id in core_plants) else (2.2 if (pd.upgrade_from != "" and owned_tiers.has(pd.upgrade_from)) else (1.6 if owned_tiers.has(pd.plant_id) else 1.0))
 		cands.append(pd); weights.append(w); total_w += w
 	if cands.is_empty(): return null
 	var roll := randf() * total_w; var acc := 0.0
@@ -126,7 +127,8 @@ static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Ar
 	var weights: Array[float] = []; var total_w := 0.0
 	for it_v in items:
 		var it := it_v as ItemData
-		var w := 2.6 if (it.item_id in core_items and not (it.item_id in owned_items)) else (0.35 if (it.item_id in owned_items) else 1.0)
+		var owned_w := 0.15 if (it.item_id in owned_items and WeatherTrinketHelper.is_weather_trinket(it.item_id)) else (0.35 if (it.item_id in owned_items) else 1.0)
+		var w := 2.6 if (it.item_id in core_items and not (it.item_id in owned_items)) else owned_w
 		weights.append(w); total_w += w
 	var roll := randf() * total_w; var acc := 0.0
 	for i: int in range(items.size()):
@@ -154,12 +156,8 @@ static func _build_plant_offer(pd: PlantData, star: int, wave: int, discount_mul
 	var price := EconomyService.get_plant_offer_price(pd, star, wave, discount_mult)
 	var orig := EconomyService.get_plant_offer_price(pd, star, wave, 1.0)
 	var d := {
-		"kind": "plant",
-		"plant_id": pd.plant_id,
-		"star": star,
-		"exp_gain": PlantGrowthService.get_card_exp_value(star),
-		"price": price,
-		"orig_price": orig,
+		"kind": "plant", "plant_id": pd.plant_id, "star": star, "rarity": StarterShopService.get_plant_rarity(pd),
+		"exp_gain": PlantGrowthService.get_card_exp_value(star), "price": price, "orig_price": orig,
 		"name": "%s (%s)" % [pd.plant_name, StatPipeline.get_star_text(star)],
 		"desc": _format_plant_shop_desc(pd),
 		"locked": false,
@@ -186,7 +184,7 @@ static func _build_item_offer(it: ItemData, wave: int, discount_mult: float = 1.
 	return d
 
 
-static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float) -> Dictionary:
+static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float, items: Array = [], owned_items: Array = []) -> Dictionary:
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	if rd == null:
@@ -195,19 +193,25 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 	if tags.is_empty():
 		return {}
 	var pref: Dictionary = {
-		"fog": ["plantern", "blover", "torchwood", "fume_shroom"],
+		"fog": ["plantern", "blover", "torchwood", "fume_shroom", "gloom_shroom"],
 		"rain": ["lily_pad", "cattail", "sea_shroom", "umbrella_leaf"],
 		"thunder": ["magnet_shroom", "plantern", "lily_pad"],
-		"hail": ["umbrella_leaf", "flower_pot", "wallnut"],
+		"hail": ["umbrella_leaf", "flower_pot", "pumpkin", "wallnut"],
 		"heat": ["umbrella_leaf", "flower_pot", "sunflower"],
-		"ice": ["jalapeno", "flower_pot", "torchwood", "snow_pea"],
-		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern"],
+		"ice": ["jalapeno", "flower_pot", "torchwood", "snow_pea", "winter_melon"],
+		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern", "gloom_shroom"],
 	}
 	var label_map: Dictionary = {
 		"fog": "★ 破雾对策", "rain": "★ 治涝水生", "thunder": "★ 引雷对策",
 		"hail": "★ 防雹护伞", "heat": "★ 隔热遮阴", "ice": "★ 融冰对策", "night": "★ 夜战对策",
 	}
 	var chosen_tag := str(tags[randi() % tags.size()])
+	if wave >= 2 and not items.is_empty() and randf() < 0.35:
+		var wish_ids := WeatherTrinketHelper.get_counter_item_ids(chosen_tag)
+		for it_v in items:
+			var it := it_v as ItemData
+			if it != null and it.item_id in wish_ids and not (it.item_id in owned_items):
+				return _build_item_offer(it, wave, discount_mult, "★ 气象对策")
 	var target_ids: Array = pref.get(chosen_tag, [])
 	var cands: Array[PlantData] = []
 	for item in plants:
@@ -237,7 +241,11 @@ static func _format_plant_shop_desc(pd: PlantData) -> String:
 	for t in pd.tags:
 		var cname := str(StatPipeline.TAG_NAMES.get(t, t))
 		tag_str += "[%s]" % cname
-	return "%s · 阳光:%d\n%s" % [tag_str, pd.sun_cost, pd.description]
+	var upg := ""
+	if pd.upgrade_from != "":
+		var bpd := DataRegistry.get_plant(pd.upgrade_from)
+		upg = " · ↑需%s" % (bpd.plant_name if bpd else pd.upgrade_from)
+	return "%s · 阳光:%d%s\n%s" % [tag_str, pd.sun_cost, upg, pd.description]
 
 
 static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int = -1) -> Array[Dictionary]:

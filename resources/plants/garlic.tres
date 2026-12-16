@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_garlic"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "garlic"
+plant_name = "大蒜"
+description = "被啃咬后强制将僵尸改道至相邻行，适合聚怪集中打击"
+max_health = 240.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 50
+cooldown_time = 7.5
+plant_type = "defender"
+projectile_scene = ""
+color = Color(0.94, 0.92, 0.84, 1)
+tags = Array[String](["defender", "support"])
+theme_tags = Array[String](["common"])
+shop_price = 30
+rarity = "rare"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+cell_slot = "main"
+upgrade_from = ""
+lobbed_projectile = false

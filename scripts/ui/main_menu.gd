@@ -30,6 +30,7 @@ func _ready() -> void:
 
 
 func _setup_styles() -> void:
+	FontStyles.apply_title(title_label)
 	VisualAssets.apply_stone_button_style(almanac_button)
 	VisualAssets.apply_stone_button_style(keybind_button)
 	VisualAssets.apply_stone_button_style(quit_button)

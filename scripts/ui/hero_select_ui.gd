@@ -1,18 +1,20 @@
 extends Control
 class_name HeroSelectUI
 
-## 初始选择界面：左侧 10 套大脑倾向 + 右侧 5 点种子预算自选 3 株初始植物
+## 初始选择界面：左侧 10 套大脑倾向 + 右侧统一金币与稀有度分层戴夫开局补给台
 
 var selected_theme_id: String = "day_frontyard"
 var selected_brain_id: String = "ocd"
 var selected_plants: Array[String] = ["sunflower", "snow_pea", "ice_shroom"]
 var selected_difficulty_id: String = "normal"
+var selected_rarity_filter: String = "all"
 var brain_cards: Dictionary = {}
 var diff_buttons: Dictionary = {}
 
 var _detail_panel: Panel = null
 var _slots_panel: Panel = null
 var _pool_panel: Panel = null
+var _rarity_bar: HBoxContainer = null
 var _pool_grid: GridContainer = null
 
 @onready var header_panel: Panel = $HeaderPanel
@@ -64,8 +66,13 @@ func _ensure_right_panels() -> void:
 	_pool_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.10, 0.06, 0.94), Color(0.54, 0.38, 0.16, 0.95)))
 	add_child(_pool_panel)
 
+	_rarity_bar = HBoxContainer.new()
+	_rarity_bar.position = Vector2(10, 7); _rarity_bar.size = Vector2(570, 26)
+	_rarity_bar.add_theme_constant_override("separation", 5)
+	_pool_panel.add_child(_rarity_bar)
+
 	var pool_scroll := ScrollContainer.new()
-	pool_scroll.position = Vector2(10, 10); pool_scroll.size = Vector2(570, 184)
+	pool_scroll.position = Vector2(10, 38); pool_scroll.size = Vector2(570, 158)
 	pool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_pool_panel.add_child(pool_scroll)
 
@@ -81,12 +88,9 @@ func _add_almanac_button() -> void:
 	summary_panel.position.x = 268.0
 	summary_panel.size.x = 718.0
 	var btn := Button.new()
-	btn.position = Vector2(164.0, 620.0)
-	btn.size = Vector2(94.0, 64.0)
-	btn.text = "📖 图鉴"
-	btn.add_theme_font_size_override("font_size", 17)
-	VisualAssets.apply_stone_button_style(btn)
-	VisualAssets.add_hover_pop(btn, 1.05)
+	btn.position = Vector2(164.0, 620.0); btn.size = Vector2(94.0, 64.0)
+	btn.text = "📖 图鉴"; btn.add_theme_font_size_override("font_size", 17)
+	VisualAssets.apply_stone_button_style(btn); VisualAssets.add_hover_pop(btn, 1.05)
 	btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); add_child(PlantAlmanacOverlay.new()))
 	add_child(btn)
 
@@ -103,6 +107,7 @@ func _build_difficulty_buttons() -> void:
 		btn.pressed.connect(func() -> void:
 			selected_difficulty_id = did
 			Sfx.play("ui_click", 0.04)
+			_sanitize_selected_plants()
 			_refresh_selection()
 		)
 		diff_buttons_box.add_child(btn)
@@ -127,24 +132,20 @@ func _on_pick_brain(bid: String) -> void:
 	_refresh_selection()
 
 
+func _on_pick_rarity_filter(fid: String) -> void:
+	selected_rarity_filter = fid
+	Sfx.play("ui_click", 0.04)
+	_refresh_selection()
+
+
 func _sanitize_selected_plants() -> void:
-	var cleaned: Array[String] = []
-	for pid in selected_plants:
-		var pd := DataRegistry.get_plant(pid)
-		if pd == null:
-			continue
-		var check := BrainTraitCatalog.can_add_draft_plant(selected_brain_id, cleaned, pid, pd)
-		if bool(check["ok"]):
-			cleaned.append(pid)
-	selected_plants = cleaned
+	selected_plants = StarterShopService.sanitize_picks(selected_brain_id, selected_difficulty_id, selected_plants, DataRegistry)
 
 
 func _apply_recommended_for_brain(bid: String) -> void:
 	var t := BrainTraitCatalog.get_trait(bid)
 	var rec: Array = t.get("recommended", ["sunflower", "peashooter", "wallnut"]) as Array
-	selected_plants.clear()
-	for pid_v in rec:
-		selected_plants.append(str(pid_v))
+	selected_plants = StarterShopService.sanitize_picks(bid, selected_difficulty_id, rec, DataRegistry)
 
 
 func _on_use_recommended() -> void:
@@ -157,27 +158,19 @@ func _on_randomize_all() -> void:
 	Sfx.play("ui_click", 0.04)
 	var traits := BrainTraitCatalog.get_all_traits()
 	selected_brain_id = str(traits[randi() % traits.size()]["id"])
-	var cands := BrainTraitCatalog.PLANT_POOL_ORDER.duplicate()
-	selected_plants.clear()
-	var attempts := 0
-	while selected_plants.size() < BrainTraitCatalog.DRAFT_PICK_COUNT and attempts < 80:
-		attempts += 1
-		var pid := str(cands[randi() % cands.size()])
-		var pd := DataRegistry.get_plant(pid)
-		if bool(BrainTraitCatalog.can_add_draft_plant(selected_brain_id, selected_plants, pid, pd)["ok"]):
-			selected_plants.append(pid)
-	if selected_plants.size() < BrainTraitCatalog.DRAFT_PICK_COUNT:
+	selected_plants = StarterShopService.pick_random_starter(selected_brain_id, selected_difficulty_id, DataRegistry)
+	if not bool(StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)["can_start"]):
 		_apply_recommended_for_brain(selected_brain_id)
 	_refresh_selection()
 
 
 func _on_add_plant(pid: String) -> void:
 	var pd := DataRegistry.get_plant(pid)
-	var res := BrainTraitCatalog.can_add_draft_plant(selected_brain_id, selected_plants, pid, pd)
+	var res := StarterShopService.can_buy_starter_plant(selected_brain_id, selected_difficulty_id, selected_plants, pid, pd, DataRegistry)
 	if not bool(res["ok"]):
 		Sfx.play("ui_error", 0.04)
 		return
-	Sfx.play("ui_click", 0.04)
+	Sfx.play("shop_buy", 0.04)
 	selected_plants.append(pid)
 	_refresh_selection()
 
@@ -185,7 +178,11 @@ func _on_add_plant(pid: String) -> void:
 func _on_remove_plant(idx: int) -> void:
 	if idx >= 0 and idx < selected_plants.size():
 		Sfx.play("ui_click", 0.04)
-		selected_plants.remove_at(idx)
+		var res := StarterShopService.remove_starter_plant(selected_plants, idx, DataRegistry)
+		var new_picks: Array[String] = []
+		for pv in (res["picks"] as Array):
+			new_picks.append(str(pv))
+		selected_plants = new_picks
 		_refresh_selection()
 
 
@@ -225,20 +222,21 @@ func _refresh_selection() -> void:
 
 	BrainDraftRenderer.render_right_detail(_detail_panel, selected_brain_id, _on_use_recommended, _on_randomize_all)
 	BrainDraftRenderer.render_selected_slots(_slots_panel, selected_brain_id, selected_plants, selected_difficulty_id, _on_remove_plant)
-	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_plants, _on_add_plant)
+	BrainDraftRenderer.render_rarity_filter(_rarity_bar, selected_rarity_filter, _on_pick_rarity_filter)
+	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_difficulty_id, selected_plants, selected_rarity_filter, _on_add_plant)
 
 	var t := BrainTraitCatalog.get_trait(selected_brain_id)
 	var p_names: Array[String] = []
 	for pid in selected_plants:
 		var pd := DataRegistry.get_plant(pid)
 		p_names.append(pd.plant_name if pd else pid)
-	var rebate := BrainTraitCatalog.calc_draft_rebate(selected_plants)
-	var reb_s := " | 返利 +%d☀/+%dG" % [int(rebate["sun_bonus"]), int(rebate["gold_bonus"])] if int(rebate["left"]) > 0 else ""
-	summary_label.text = "%s · %s | %s%s" % [str(t.get("name", "")), str(cur_t["name"]), " + ".join(p_names) if not p_names.is_empty() else "未选", reb_s]
+	var readiness := StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
+	var rem_g := int(readiness["remaining_gold"])
+	summary_label.text = "%s · %s | %s | 结转 💰%dG" % [str(t.get("name", "")), str(cur_t["name"]), " + ".join(p_names) if not p_names.is_empty() else "未选", rem_g]
 
-	var ready_go := selected_plants.size() == BrainTraitCatalog.DRAFT_PICK_COUNT
+	var ready_go := bool(readiness["can_start"])
 	start_run_button.disabled = not ready_go
-	start_run_button.text = "开始出战" if ready_go else "还需选 %d 株" % (BrainTraitCatalog.DRAFT_PICK_COUNT - selected_plants.size())
+	start_run_button.text = "开始出战" if ready_go else "待补齐防线"
 
 
 func _on_back_pressed() -> void:
@@ -247,7 +245,8 @@ func _on_back_pressed() -> void:
 
 
 func _on_start_pressed() -> void:
-	if selected_plants.size() != BrainTraitCatalog.DRAFT_PICK_COUNT:
+	var readiness := StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
+	if not bool(readiness["can_start"]):
 		Sfx.play("ui_error", 0.04)
 		return
 	Sfx.play("ui_click", 0.04)

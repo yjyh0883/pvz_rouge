@@ -3,31 +3,20 @@ extends Node
 ## 全局音频管理器 (AudioManager) - 自动加载单例（禁止声明 class_name）
 ## BGM 与胜负乐段加载 assets/audio/bgm/ 原版 PvZ 音频素材；SFX 优先加载 assets/audio/sfx/，缺失时回退至 AudioSynth
 
-const SFX_POOL_SIZE := 12
-const SFX_COOLDOWN_MS := 45
-const JINGLE_COOLDOWN_MS := 900
+const SFX_POOL_SIZE := 12; const SFX_COOLDOWN_MS := 45; const JINGLE_COOLDOWN_MS := 900
 const AUDIO_EXTS: Array[String] = ["ogg", "wav", "mp3"]
-const BGM_IDS: Array[String] = ["menu", "map", "act_1", "act_2", "act_3", "boss", "shop"]
+const BGM_IDS: Array[String] = [
+	"menu", "map", "act_1", "act_2", "act_3", "boss", "shop",
+	"mist_night", "frostbite_cave", "twilight_terror", "woody_tombstone",
+	"world_rainforest", "world_rainforest_boss", "world_baiguling", "world_pansidong", "world_chinese_garden", "world_west_boss",
+]
 const JINGLE_IDS: Array[String] = ["victory", "final_victory", "defeat"]
-
-var bgm_volume: float = 0.72
-var sfx_volume: float = 0.85
-var is_muted: bool = false
-var current_bgm_id: String = ""
-
-var _bgm_players: Array[AudioStreamPlayer] = []
-var _bgm_active_idx: int = 0
-var _bgm_tween: Tween = null
-var _sfx_players: Array[AudioStreamPlayer] = []
-var _sfx_cursor: int = 0
-var _jingle_player: AudioStreamPlayer = null
-
-var _sfx_last_ms: Dictionary = {}
-var _jingle_last_ms: Dictionary = {}
-var _last_jingle_id: String = ""
-var _sfx_path_cache: Dictionary = {}
-var _bgm_path_cache: Dictionary = {}
-var _stream_cache: Dictionary = {}
+var bgm_volume: float = 0.72; var sfx_volume: float = 0.85; var is_muted: bool = false; var current_bgm_id: String = ""
+var _bgm_players: Array[AudioStreamPlayer] = []; var _bgm_active_idx: int = 0; var _bgm_tween: Tween = null
+var _sfx_players: Array[AudioStreamPlayer] = []; var _sfx_cursor: int = 0; var _jingle_player: AudioStreamPlayer = null
+var _sfx_last_ms: Dictionary = {}; var _jingle_last_ms: Dictionary = {}; var _last_jingle_id: String = ""
+var _sfx_path_cache: Dictionary = {}; var _bgm_path_cache: Dictionary = {}; var _stream_cache: Dictionary = {}
+var layers: BgmLayerController = BgmLayerController.new()
 
 
 func _ready() -> void:
@@ -44,39 +33,23 @@ func _exit_tree() -> void:
 		_bgm_tween.kill()
 	_bgm_tween = null
 	for bp: AudioStreamPlayer in _bgm_players:
-		if is_instance_valid(bp):
-			bp.stop()
-			bp.stream = null
+		if is_instance_valid(bp): bp.stop(); bp.stream = null
 	for sp: AudioStreamPlayer in _sfx_players:
-		if is_instance_valid(sp):
-			sp.stop()
-			sp.stream = null
-	if _jingle_player != null and is_instance_valid(_jingle_player):
-		_jingle_player.stop()
-		_jingle_player.stream = null
+		if is_instance_valid(sp): sp.stop(); sp.stream = null
+	if _jingle_player != null and is_instance_valid(_jingle_player): _jingle_player.stop(); _jingle_player.stream = null
 	_stream_cache.clear()
+	layers.cleanup()
 
 
 func _build_players() -> void:
 	for i: int in range(2):
-		var bp := AudioStreamPlayer.new()
-		bp.name = "BgmPlayer_%d" % i
-		bp.process_mode = Node.PROCESS_MODE_ALWAYS
-		bp.volume_db = -80.0
-		add_child(bp)
-		_bgm_players.append(bp)
-
+		var bp := AudioStreamPlayer.new(); bp.name = "BgmPlayer_%d" % i; bp.process_mode = Node.PROCESS_MODE_ALWAYS; bp.volume_db = -80.0
+		add_child(bp); _bgm_players.append(bp)
 	for i: int in range(SFX_POOL_SIZE):
-		var sp := AudioStreamPlayer.new()
-		sp.name = "SfxPlayer_%d" % i
-		sp.process_mode = Node.PROCESS_MODE_ALWAYS
-		add_child(sp)
-		_sfx_players.append(sp)
-
-	_jingle_player = AudioStreamPlayer.new()
-	_jingle_player.name = "JinglePlayer"
-	_jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_jingle_player)
+		var sp := AudioStreamPlayer.new(); sp.name = "SfxPlayer_%d" % i; sp.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(sp); _sfx_players.append(sp)
+	_jingle_player = AudioStreamPlayer.new(); _jingle_player.name = "JinglePlayer"; _jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_jingle_player); layers.attach_to(self)
 
 
 func _connect_event_bus() -> void:
@@ -119,12 +92,14 @@ func resolve_sfx_source(sfx_id: String) -> String:
 	return "synth" if found.is_empty() else ("external:" + found[0])
 
 
-func get_all_bgm_ids() -> Array[String]:
-	return BGM_IDS.duplicate()
-
-
-func get_all_jingle_ids() -> Array[String]:
-	return JINGLE_IDS.duplicate()
+func get_all_bgm_ids() -> Array[String]: return BGM_IDS.duplicate()
+func get_all_jingle_ids() -> Array[String]: return JINGLE_IDS.duplicate()
+func get_all_bass_pairs() -> Dictionary: return BgmLayerController.BASS_PAIRS.duplicate()
+func set_bgm_intensity(level: int, fade_sec: float = 0.75) -> void:
+	layers.set_intensity(self, current_bgm_id, level, _bgm_players[_bgm_active_idx] if _bgm_players.size() >= 2 else null, bgm_volume, is_muted, fade_sec)
+func set_ambient(amb_id: String, vol_db: float = -10.0, fade_sec: float = 0.55) -> void:
+	layers.set_ambient(self, amb_id, vol_db, sfx_volume, is_muted, fade_sec)
+func stop_ambient(fade_sec: float = 0.5) -> void: layers.stop_ambient(fade_sec)
 
 
 func resolve_bgm_source(bgm_id: String) -> String:
@@ -151,11 +126,15 @@ func _load_sfx_stream(sfx_id: String) -> AudioStream:
 
 
 func _load_bgm_stream(bgm_id: String) -> AudioStream:
-	var key := bgm_id if (bgm_id in BGM_IDS) else "menu"
-	var src := resolve_bgm_source(key)
+	var src := resolve_bgm_source(bgm_id)
 	if src.begins_with("external:"):
 		return _load_cached_stream(src.substr(9), true)
-	push_warning("AudioManager: missing BGM asset for '%s'" % key)
+	var key := bgm_id if (bgm_id in BGM_IDS) else "menu"
+	if key != bgm_id:
+		src = resolve_bgm_source(key)
+		if src.begins_with("external:"):
+			return _load_cached_stream(src.substr(9), true)
+	push_warning("AudioManager: missing BGM asset for '%s'" % bgm_id)
 	return null
 
 
@@ -208,6 +187,7 @@ func play_bgm(bgm_id: String, fade_sec: float = 0.45) -> void:
 	if current_bgm_id == bgm_id and cur.playing:
 		return
 	current_bgm_id = bgm_id
+	layers.on_bgm_changed(bgm_id, fade_sec)
 
 	var st := _load_bgm_stream(bgm_id)
 	if st == null:
@@ -256,6 +236,7 @@ func play_jingle(jingle_id: String) -> void:
 	_jingle_player.stream = j_stream
 	_jingle_player.volume_db = _linear_to_db_safe(bgm_volume * 0.75 + sfx_volume * 0.25, -1.0)
 	_jingle_player.play()
+	layers.on_bgm_changed(current_bgm_id, 0.28)
 
 	var cur := _bgm_players[_bgm_active_idx]
 	if cur.playing:
@@ -272,14 +253,8 @@ func play_jingle(jingle_id: String) -> void:
 
 
 func set_volumes(new_bgm: float, new_sfx: float, muted: bool) -> void:
-	bgm_volume = clampf(new_bgm, 0.0, 1.0)
-	sfx_volume = clampf(new_sfx, 0.0, 1.0)
-	is_muted = muted
+	bgm_volume = clampf(new_bgm, 0.0, 1.0); sfx_volume = clampf(new_sfx, 0.0, 1.0); is_muted = muted
 	SaveService.set_audio_settings(bgm_volume, sfx_volume, is_muted)
-	if _bgm_players.size() >= 2:
-		var active := _bgm_players[_bgm_active_idx]
-		if active.playing:
-			active.volume_db = _linear_to_db_safe(bgm_volume, -4.0)
+	layers.sync_volumes(bgm_volume, sfx_volume, is_muted, _bgm_players[_bgm_active_idx] if _bgm_players.size() >= 2 else null)
 	for sp: AudioStreamPlayer in _sfx_players:
-		if sp.playing:
-			sp.volume_db = _linear_to_db_safe(sfx_volume, 0.0)
+		if sp.playing: sp.volume_db = _linear_to_db_safe(sfx_volume, 0.0)

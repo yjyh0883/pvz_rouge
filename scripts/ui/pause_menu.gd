@@ -69,11 +69,11 @@ func show_menu() -> void:
 	_refresh_keybind_summary()
 	Sfx.play("ui_pause", 0.02, -2.0)
 	show()
-	get_tree().paused = true
+	FactorComposer.set_pause_factor(get_tree(), "pause_menu", true)
 
 
 func hide_menu() -> void:
-	get_tree().paused = false
+	FactorComposer.set_pause_factor(get_tree(), "pause_menu", false)
 	hide()
 
 
@@ -84,13 +84,13 @@ func _on_resume_pressed() -> void:
 
 func _on_restart_pressed() -> void:
 	restart_requested.emit()
-	Engine.time_scale = 1.0
-	get_tree().paused = false
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
 	get_tree().reload_current_scene()
 
 
 func _on_quit_pressed() -> void:
 	quit_to_menu_requested.emit()
-	Engine.time_scale = 1.0
-	get_tree().paused = false
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

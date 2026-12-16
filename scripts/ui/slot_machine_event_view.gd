@@ -69,11 +69,13 @@ func _build_ui() -> void:
 	add_child(frame)
 
 	_marquee_lbl = _make_lbl("拉动摇杆！首摇免费，三连大奖等你拿！", 15, Color(1.0, 0.94, 0.42))
+	FontStyles.apply_title(_marquee_lbl)
 	_marquee_lbl.position = Vector2(ox + 16.0 * SCALE, oy + 76.0 * SCALE)
 	_marquee_lbl.size = Vector2(252.0 * SCALE, 23.0 * SCALE)
 	add_child(_marquee_lbl)
 
 	var rules := _make_lbl("三连：☀+60初阳 | 💰+120G | 🌱2阶植物 | 🎁饰品 | 🧟+160脑+50G(-8%生命) · 二连保底小奖", 12, Color(0.88, 0.86, 0.74), true)
+	FontStyles.apply_body(rules)
 	rules.position = Vector2(16, 230)
 	rules.size = Vector2(708, 34)
 	add_child(rules)
@@ -101,6 +103,7 @@ func _build_ui() -> void:
 	row.add_child(_leave_btn)
 
 	_log_lbl = _make_lbl("尚未摇奖。", 13, Color(0.76, 0.96, 0.72), true)
+	FontStyles.apply_flavor(_log_lbl)
 	_log_lbl.position = Vector2(20, 328)
 	_log_lbl.size = Vector2(700, 76)
 	add_child(_log_lbl)
@@ -128,6 +131,7 @@ func spin_once(instant: bool = false, forced_reels: Array = []) -> Dictionary:
 
 
 func _run_spin_anim(final_reels: Array[String]) -> void:
+	Sfx.play("slot_spin", 0.04, -2.0)
 	for step in range(9):
 		if not is_inside_tree():
 			return
@@ -138,7 +142,7 @@ func _run_spin_anim(final_reels: Array[String]) -> void:
 			else:
 				_reel_icons[i].texture = _get_symbol_texture(final_reels[i])
 		if step % 2 == 0:
-			Sfx.play("ui_click", 0.08, -6.0)
+			Sfx.play("slot_tick", 0.10, -5.0)
 		await get_tree().create_timer(0.08, true).timeout
 	_spinning = false
 	_apply_reel_textures(final_reels)
@@ -198,7 +202,7 @@ func _settle_reels(reels: Array[String]) -> Dictionary:
 				RunData.add_gold(50)
 				RunData.apply_stat_deltas({"plant_hp_pct": -0.08})
 				line = "★ 三连僵尸赌约！+160 脑细胞 +50G（植物生命 -8%）"
-		Sfx.play("relic_gain", 0.04)
+		Sfx.play("slot_jackpot", 0.03, -1.0)
 	elif best_n == 2:
 		match best_id:
 			"sun": RunData.starting_sun_bonus += 25; line = "二连太阳：开局阳光 +25"
@@ -206,7 +210,7 @@ func _settle_reels(reels: Array[String]) -> Dictionary:
 			"plant": line = "二连幼苗：%s" % MapEventService.grant_plant_card(RunData, str(PLANT_POOL[randi() % PLANT_POOL.size()]), 1)
 			"present": RunData.add_brain_cells(65); RunData.add_gold(20); line = "二连礼盒：+65 脑细胞 + 20G"
 			"zombie": RunData.add_brain_cells(80); line = "二连僵尸研究：+80 脑细胞"
-		Sfx.play("shop_buy", 0.04)
+		Sfx.play("slot_win", 0.04, -2.0)
 	else:
 		RunData.add_brain_cells(25)
 		line = "安慰奖：获得 +25 脑细胞"

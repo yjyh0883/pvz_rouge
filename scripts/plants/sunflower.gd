@@ -69,3 +69,9 @@ func _produce_sun() -> void:
 			sun.position = position + Vector2(randf_range(-24, 24), randf_range(-36, -16))
 			sun.sun_amount = maxi(10, amount)
 			get_parent().add_child(sun)
+		if plant_data.plant_id == "sunflower" and WeatherTrinketHelper.roll_helios_extra_sun(self):
+			var ex_sun := sun_scene.instantiate() as Sun
+			ex_sun.position = position + Vector2(randf_range(-26, 26), randf_range(-42, -18))
+			ex_sun.sun_amount = 15
+			get_parent().add_child(ex_sun)
+			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "☀折光+15", Color(1.0, 0.90, 0.30), 14)

@@ -46,7 +46,7 @@ theme_override_colors/font_color = Color(1, 0.92, 0.34, 1)
 theme_override_colors/font_outline_color = Color(0.18, 0.1, 0.03, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 24
-text = "选择大脑倾向与 3 株初始植物"
+text = "选择大脑倾向与戴夫开局补给"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -58,7 +58,7 @@ offset_right = 824.0
 offset_bottom = 58.0
 theme_override_colors/font_color = Color(0.95, 0.94, 0.84, 1)
 theme_override_font_sizes/font_size = 13
-text = "选 1 个大脑 + 3 株初始植物 · 5 点预算（余点返阳/金）"
+text = "选 1 个大脑 + 自由选购 2~5 株植物 · 剩余金币 100% 带入局内商店"
 horizontal_alignment = 1
 vertical_alignment = 1
 

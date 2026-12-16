@@ -10,6 +10,9 @@ class_name ThemeData
 
 @export var background_path: String = "res://assets/backgrounds/lawn_day.jpg"
 @export var ambient_tint: Color = Color.WHITE
+@export var bgm_id: String = ""
+@export var boss_bgm_id: String = ""
+@export var boss_skill_config_path: String = ""
 
 @export var battle_map_id: String = "frontyard_standard"
 @export var plant_pool_tags: Array[String] = ["common"]

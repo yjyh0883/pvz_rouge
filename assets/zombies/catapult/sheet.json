@@ -1,0 +1,36 @@
+{
+	"animations": [
+		{
+			"count": 13,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 16,
+			"fps": 14.0,
+			"loop": false,
+			"name": "shoot",
+			"row": 1
+		},
+		{
+			"count": 7,
+			"fps": 10.0,
+			"loop": true,
+			"name": "eat",
+			"row": 2
+		}
+	],
+	"cell_h": 120,
+	"cell_w": 205,
+	"pos": [
+		64.3,
+		59.5
+	],
+	"scale": [
+		0.74,
+		0.74
+	],
+	"zombie_id": "catapult"
+}

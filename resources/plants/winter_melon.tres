@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_winter_melon"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "winter_melon"
+plant_name = "冰瓜"
+description = "需种在西瓜投手上：巨型冰霜西瓜3x3重溅射与群体减速"
+max_health = 160.0
+attack_damage = 84.0
+attack_cooldown = 2.8
+attack_range = 980.0
+sun_cost = 200
+cooldown_time = 30.0
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/winter_melon.tscn"
+color = Color(0.36, 0.78, 0.98, 1)
+tags = Array[String](["shooter", "frost"])
+theme_tags = Array[String](["common"])
+shop_price = 64
+rarity = "legend"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.5
+cell_slot = "main"
+upgrade_from = "melon_pult"
+lobbed_projectile = true

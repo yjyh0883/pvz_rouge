@@ -160,6 +160,10 @@ static func get_total_stats() -> Dictionary:
 	for k in lv_bonuses:
 		raw[k] = float(raw.get(k, 0.0)) + float(lv_bonuses[k])
 
+	var wt_live := WeatherTrinketHelper.get_live_stat_bonuses(rd)
+	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"])
+	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"])
+
 	var crit_raw := float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd)
 	var loop := Engine.get_main_loop() as SceneTree
 	var env := loop.get_first_node_in_group("environment_controller") if loop else null
@@ -213,9 +217,10 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			return float(pd.get(stat))
 
 
-static func roll_crit() -> bool:
+static func roll_crit(extra_bonus: float = 0.0) -> bool:
 	var totals := get_total_stats()
-	return randf() < float(totals.get("crit_chance", 0.0))
+	var cap := BrainTraitService.get_crit_cap(_get_run_data())
+	return randf() < clampf(float(totals.get("crit_chance", 0.0)) + extra_bonus, 0.0, cap)
 
 
 static func format_stat_value(key: String, value: float) -> String:

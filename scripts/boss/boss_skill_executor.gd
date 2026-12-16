@@ -1,0 +1,129 @@
+extends RefCounted
+class_name BossSkillExecutor
+
+## Boss 三大核心技能执行器（召唤小队 / 震荡践踏 / 元素飞弹+保护伞联动）
+
+
+static func pick_next_skill(cursor: int) -> String:
+	var pool := ["summon_squad", "shockwave_stomp", "elemental_barrage"]
+	return pool[cursor % pool.size()]
+
+
+static func execute_skill(ctrl: Node, skill_id: String, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
+	if zb == null or not is_instance_valid(zb) or not zb.is_active:
+		return
+	match skill_id:
+		"summon_squad":
+			_skill_summon_squad(zb, cfg, phase)
+		"shockwave_stomp":
+			_skill_shockwave_stomp(zb, cfg, phase)
+		_:
+			_skill_elemental_barrage(ctrl, zb, cfg, phase)
+
+
+static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
+	var parent := zb.get_parent()
+	if parent == null:
+		return
+	var ids := cfg.summon_zombie_ids if (cfg != null and not cfg.summon_zombie_ids.is_empty()) else ["imp", "cone"]
+	var count := 3 if phase >= 3 else 2
+	var spawner := zb.get_tree().get_first_node_in_group("zombie_spawner")
+	var spawned := 0
+	for i: int in range(count):
+		var zid := str(ids[i % ids.size()])
+		var zd := DataRegistry.get_zombie(zid)
+		var ps_path := "res://scenes/zombies/%s.tscn" % zid
+		if zd == null or not ResourceLoader.exists(ps_path):
+			continue
+		var ps := load(ps_path) as PackedScene
+		if ps == null:
+			continue
+		var minion := ps.instantiate() as ZombieBase
+		minion.custom_hp_mult = zb.custom_hp_mult * 0.45
+		minion.custom_speed_mult = zb.custom_speed_mult
+		minion.custom_dmg_mult = zb.custom_dmg_mult
+		minion.setup(zd)
+		var nr := clampi(zb.row + (i - 1), 0, GridManager.ROWS - 1)
+		var nx := clampf(zb.position.x - 70.0 - float(i) * 42.0, 420.0, 1180.0)
+		minion.row = nr
+		minion.position = Vector2(nx, GridManager.GRID_START_Y + float(nr) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
+		parent.add_child(minion)
+		if minion.anim_sprite != null:
+			BodyShaderHelper.play_ground_rise(minion, minion.anim_sprite, minion.position.y + 34.0, 0.55)
+		if spawner != null and spawner.get("total_spawn_count") != null:
+			spawner.set("total_spawn_count", int(spawner.get("total_spawn_count")) + 1)
+			spawner.set("spawned_count", int(spawner.get("spawned_count")) + 1)
+		EventBus.zombie_spawned.emit(minion)
+		spawned += 1
+	if spawned > 0:
+		Sfx.play("dirt_rise", 0.05, -2.0)
+		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "☠ 召唤援军!", Color(0.85, 0.58, 1.0), 16)
+
+
+static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
+	var parent := zb.get_parent()
+	var grid := zb._get_grid_manager()
+	if parent != null:
+		FeedbackFX.shake_node(parent as Node2D, 7.0 + float(phase), 0.26)
+		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(1.0, 0.46, 0.22, 0.90), 125.0, 0.34)
+		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "💥 震荡践踏!", Color(1.0, 0.56, 0.26), 17)
+	Sfx.play("zomboni_crush", 0.05, -1.0)
+	if grid == null:
+		return
+	var col_center := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+	var dmg := (cfg.stomp_damage if cfg != null else 120.0) * (1.0 + float(phase - 1) * 0.25)
+	for dr: int in [-1, 0, 1]:
+		var r := zb.row + dr
+		if r < 0 or r >= GridManager.ROWS:
+			continue
+		for dc: int in [-2, -1, 0]:
+			var c := col_center + dc
+			if c < 0 or c >= GridManager.COLS:
+				continue
+			var target := grid.get_bite_target_at(r, c)
+			if target != null and is_instance_valid(target) and bool(target.get("is_active")):
+				target.call("take_damage", dmg, zb)
+
+
+static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
+	var parent := zb.get_parent()
+	var grid := zb._get_grid_manager()
+	var mode := cfg.element_mode if cfg != null else "fire"
+	var col := Color(0.45, 0.88, 1.0) if mode == "ice" else (Color(0.75, 0.52, 1.0) if mode == "grave" else Color(1.0, 0.48, 0.18))
+	var label := "❄ 极寒冰球!" if mode == "ice" else ("🪦 冥界落石!" if mode == "grave" else "🔥 烈焰陨星!")
+	if parent != null:
+		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), label, col, 16)
+		FeedbackFX.shake_node(parent as Node2D, 5.2, 0.20)
+	if grid == null:
+		return
+	var occupied := grid.get_occupied_cells()
+	if occupied.is_empty():
+		return
+	var picks := mini(2 if phase >= 3 else 1, occupied.size())
+	occupied.shuffle()
+	for i: int in range(picks):
+		var cell := occupied[i] as Cell
+		if cell == null:
+			continue
+		var gpos := cell.grid_pos
+		var wpos := grid.grid_to_world(gpos.y, gpos.x)
+		var umbrella := _find_nearby_umbrella(grid, gpos)
+		if umbrella != null:
+			umbrella.call("on_hail_intercepted", wpos)
+			continue
+		var target := grid.get_bite_target_at(gpos.y, gpos.x)
+		if target != null and is_instance_valid(target) and bool(target.get("is_active")):
+			target.call("take_damage", 95.0 + float(phase - 1) * 35.0, zb)
+		if parent != null:
+			FeedbackFX.spawn_ring_burst(parent, wpos, col, 64.0, 0.28)
+
+
+static func _find_nearby_umbrella(grid: GridManager, gpos: Vector2i) -> Node:
+	for dr: int in range(-1, 2):
+		for dc: int in range(-1, 2):
+			var c := grid.get_cell(gpos.y + dr, gpos.x + dc)
+			if c != null and c.is_occupied and is_instance_valid(c.current_plant):
+				var pd := c.current_plant.get("plant_data") as PlantData
+				if pd != null and pd.plant_id == "umbrella_leaf" and bool(c.current_plant.get("is_active")):
+					return c.current_plant
+	return null

@@ -4,6 +4,11 @@ class_name Torchwood
 ## 火炬树桩：点燃经过的豌豆为溅射火球；被啃或阵亡时反灼周围僵尸
 
 
+func _ready() -> void:
+	super._ready()
+	FlameFXHelper.attach_torchwood_flame(self, star_level)
+
+
 func _attack_process(_delta: float) -> void:
 	for p_v in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p_v as ProjectileBase
@@ -34,6 +39,7 @@ func _ignite_pea(proj: ProjectileBase) -> void:
 		if ftex != null:
 			sp.texture = ftex
 			sp.scale = Vector2(1.15, 1.15)
+	FlameFXHelper.attach_fireball_trail(proj, star_level)
 	if get_parent():
 		FeedbackFX.spawn_hit_spark(get_parent(), proj.position, Color(1.0, 0.52, 0.16))
 	Sfx.play("fire_ignite", 0.08, -4.0)

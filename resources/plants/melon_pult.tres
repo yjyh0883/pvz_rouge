@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_melon_pult"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "melon_pult"
+plant_name = "西瓜投手"
+description = "抛物线投掷重型西瓜，绕过铁门并对3x3范围造成重溅射"
+max_health = 130.0
+attack_damage = 76.0
+attack_cooldown = 2.85
+attack_range = 960.0
+sun_cost = 300
+cooldown_time = 7.5
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/melon.tscn"
+color = Color(0.28, 0.78, 0.34, 1)
+tags = Array[String](["shooter"])
+theme_tags = Array[String](["common"])
+shop_price = 48
+rarity = "epic"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+cell_slot = "main"
+upgrade_from = ""
+lobbed_projectile = true

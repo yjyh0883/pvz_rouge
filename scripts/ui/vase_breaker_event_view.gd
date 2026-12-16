@@ -33,6 +33,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	_status_lbl = _make_lbl("", 15, Color(1.0, 0.92, 0.45))
+	FontStyles.apply_title(_status_lbl)
 	_status_lbl.position = Vector2(20, 4); _status_lbl.size = Vector2(700, 30)
 	add_child(_status_lbl)
 
@@ -102,6 +103,7 @@ func _render_vases() -> void:
 		btn.add_child(loot_img)
 
 		var tag_l := _make_lbl(str(v["label"]), 13, Color(0.98, 0.94, 0.80))
+		FontStyles.apply_flavor(tag_l)
 		tag_l.position = Vector2(6, 102); tag_l.size = Vector2(172, 26)
 		btn.add_child(tag_l)
 		btn.pressed.connect(smash_vase.bind(i))
@@ -165,7 +167,9 @@ func smash_vase(idx: int) -> Dictionary:
 			loot_tex = VisualAssets.get_zombie_portrait("basic")
 
 	_logs.append("罐 #%d：%s" % [idx + 1, line])
-	Sfx.play("armor_break", 0.04)
+	Sfx.play("vase_break", 0.06, -1.0)
+	if payload == "ambush":
+		Sfx.play("zombie_groan", 0.06, -2.0)
 	if idx < _vase_widgets.size():
 		var w: Dictionary = _vase_widgets[idx]
 		var v_img := w["vase"] as TextureRect

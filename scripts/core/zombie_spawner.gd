@@ -17,6 +17,7 @@ var hp_mult: float = 1.0
 var dmg_mult: float = 1.0
 var boss_hp_mult: float = 3.4
 var _sub_wave_idx: int = 0
+var row_selector: RowSpawnSelector = RowSpawnSelector.new()
 
 ## 本波是否处于"进行中"（已开波、尚未收口）
 var wave_active: bool = false
@@ -33,6 +34,7 @@ var flag_version: int = 0
 
 
 func _ready() -> void:
+	add_to_group("zombie_spawner")
 	_build_zombie_scene_cache()
 	EventBus.zombie_died.connect(_on_zombie_removed)
 	EventBus.zombie_reached_house.connect(_on_zombie_removed)
@@ -71,11 +73,10 @@ func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> vo
 
 
 func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_entries: Array, prepare_delay: float = -1.0, hp_boost: float = 1.0, sub_wave_idx: int = 0) -> void:
-	current_wave = wave
-	_sub_wave_idx = sub_wave_idx
-	clear_emitted = false
-	wave_active = true
-	spawn_queue.clear()
+	current_wave = wave; _sub_wave_idx = sub_wave_idx; clear_emitted = false; wave_active = true; spawn_queue.clear()
+	if sub_wave_idx == 0 or not row_selector._initialized:
+		var gm_node := get_parent()
+		row_selector.configure_from_grid(gm_node.get("grid_manager") as GridManager if gm_node != null else null, GridManager.ROWS)
 	var diff := theme.difficulty_scale if theme else 1.0
 	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
 	var is_elite := str(wave_mod.get("id", "")) == "elite"
@@ -94,23 +95,16 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	hp_mult = diff * act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0085) * node_hp_m * float(d_cfg["hp_mult"]) * hp_boost
 	spawn_interval = maxf(0.85, (3.60 - gf * 0.115) * float(d_cfg["interval_mult"]))
 
-	var light: Array[Dictionary] = []
-	var heavy: Array[Dictionary] = []
-	var yeti_list: Array[Dictionary] = []
-	var boss_list: Array[Dictionary] = []
+	var light: Array[Dictionary] = []; var heavy: Array[Dictionary] = []
+	var yeti_list: Array[Dictionary] = []; var boss_list: Array[Dictionary] = []
 	var flag_lead: Dictionary = {}
 	for item in preset_entries:
 		var d: Dictionary = (item as Dictionary).duplicate()
-		if bool(d.get("boss", false)):
-			boss_list.append(d)
-		elif str(d.get("id", "")) == "yeti_treasure" or bool(d.get("yeti", false)):
-			yeti_list.append(d)
-		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty():
-			flag_lead = d
-		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox", "zomboni", "dancing"]:
-			heavy.append(d)
-		else:
-			light.append(d)
+		if bool(d.get("boss", false)): boss_list.append(d)
+		elif str(d.get("id", "")) == "yeti_treasure" or bool(d.get("yeti", false)): yeti_list.append(d)
+		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty(): flag_lead = d
+		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox", "zomboni", "dancing"]: heavy.append(d)
+		else: light.append(d)
 	light.shuffle()
 	heavy.shuffle()
 	var is_boss_wave := str(wave_mod.get("id", "")) == "boss" or not boss_list.is_empty()
@@ -210,11 +204,13 @@ func _process(delta: float) -> void:
 			if spawn_queue.size() > 0:
 				var entry: Dictionary = spawn_queue.pop_back()
 				if entry.has("banner"):
+					var b_val := str(entry["banner"])
+					var is_final_banner := (b_val == "final" or ("最后" in b_val))
+					Sfx.set_bgm_intensity(2 if is_final_banner else 1)
 					var gm := get_parent()
 					var hud_n := gm.get("hud") as Node if gm else null
 					if hud_n != null and hud_n.has_method("show_wave_banner"):
-						var b_val := str(entry["banner"])
-						hud_n.call("show_wave_banner", "final" if (b_val == "final" or ("最后" in b_val)) else "huge")
+						hud_n.call("show_wave_banner", "final" if is_final_banner else "huge")
 					elif hud_n != null and hud_n.has_method("show_toast"):
 						hud_n.call("show_toast", str(entry["banner"]), Color(1.0, 0.36, 0.32))
 				_spawn_from_entry(entry)
@@ -245,12 +241,21 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 	var is_el := str(RunData.next_wave_mod.get("id", "")) == "elite"
 	if type_id != "yeti_treasure":
 		zombie.affix_id = str(entry.get("affix", ZombieAffix.roll_affix(RunData.current_act, local_w, is_el, zombie.is_boss, _sub_wave_idx)))
-	if z_data:
-		zombie.setup(z_data)
-
-	zombie.row = randi() % GridManager.ROWS
-	zombie.position = Vector2(1320.0, GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
+	if z_data: zombie.setup(z_data)
+	var chosen_row := int(entry.get("row", -1))
+	if chosen_row >= 0 and chosen_row < GridManager.ROWS:
+		row_selector.record_spawn(chosen_row)
+	else:
+		chosen_row = row_selector.select_row(RowSpawnSelector.resolve_zombie_affinity(z_data), entry.get("row_weights", []))
+		if chosen_row < 0: chosen_row = randi() % GridManager.ROWS
+	zombie.row = chosen_row
+	var def_pos := Vector2(1320.0, GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
+	zombie.position = (entry["spawn_pos"] as Vector2) if (entry.has("spawn_pos") and entry["spawn_pos"] is Vector2) else def_pos
 	get_parent().add_child(zombie)
+	if bool(entry.get("from_grave", false)) and zombie.anim_sprite != null:
+		BodyShaderHelper.play_ground_rise(zombie, zombie.anim_sprite, zombie.position.y + 34.0, 0.55)
+		Sfx.play("dirt_rise", 0.06, -4.0)
+	if zombie.is_boss: BossFsmController.attach_to_boss(zombie, DataRegistry.get_theme(RunData.selected_theme_id))
 	spawned_count = mini(spawned_count + 1, maxi(1, total_spawn_count))
 	EventBus.zombie_spawned.emit(zombie)
 
@@ -265,20 +270,14 @@ func _check_wave_cleared() -> void:
 		return
 	if is_spawning or is_waiting_for_wave or not spawn_queue.is_empty():
 		return
-	if _count_alive_zombies() > 0:
-		return
-	clear_emitted = true
-	wave_active = false
-	EventBus.all_zombies_defeated.emit()
-
+	if _count_alive_zombies() > 0: return
+	clear_emitted = true; wave_active = false; EventBus.all_zombies_defeated.emit()
 
 func _count_alive_zombies() -> int:
-	var count := 0
-	var parent := get_parent()
+	var count := 0; var parent := get_parent()
 	if parent:
 		for child in parent.get_children():
-			if child is ZombieBase and child.is_active:
-				count += 1
+			if child is ZombieBase and child.is_active: count += 1
 	return count
 
 

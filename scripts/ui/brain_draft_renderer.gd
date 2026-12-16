@@ -1,13 +1,11 @@
 extends RefCounted
 class_name BrainDraftRenderer
 
-## 大脑倾向详情、3 格初始选卡槽与 13 植物预算池渲染器（严守 <=300 行）
+## 大脑倾向详情、5 格金币开局卡槽与稀有度分层植物补给台渲染器（严守 <=300 行）
 
-const COST_COLORS := {
-	1: Color(0.45, 0.92, 0.45, 1.0),
-	2: Color(0.42, 0.84, 1.0, 1.0),
-	3: Color(1.0, 0.78, 0.24, 1.0),
-}
+static func _dr() -> Node:
+	var ml := Engine.get_main_loop() as SceneTree
+	return ml.root.get_node_or_null("DataRegistry") if ml else null
 
 
 static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictionary:
@@ -44,9 +42,13 @@ static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictiona
 	return {"btn": btn, "badge": badge, "accent": accent}
 
 
+static func _clear_children(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c); c.queue_free()
+
+
 static func render_right_detail(detail_panel: Panel, brain_id: String, on_rec: Callable, on_rand: Callable) -> void:
-	for c in detail_panel.get_children():
-		c.queue_free()
+	_clear_children(detail_panel)
 	var t := BrainTraitCatalog.get_trait(brain_id)
 	if t.is_empty():
 		return
@@ -74,90 +76,107 @@ static func render_right_detail(detail_panel: Panel, brain_id: String, on_rec: C
 
 
 static func render_selected_slots(slots_panel: Panel, brain_id: String, selected: Array[String], diff_id: String, on_remove: Callable) -> void:
-	for c in slots_panel.get_children():
-		c.queue_free()
-	var rebate := BrainTraitCatalog.calc_draft_rebate(selected)
-	var spent := int(rebate["spent"])
-	var left := int(rebate["left"])
-	var reb_txt := ("余%d点 +%d☀/+%dG" % [left, int(rebate["sun_bonus"]), int(rebate["gold_bonus"])]) if left > 0 else "已满配"
-	var hdr := _lbl("初始卡组 (%d/%d)" % [selected.size(), BrainTraitCatalog.DRAFT_PICK_COUNT], 15, Color(1.0, 0.92, 0.42))
-	hdr.position = Vector2(14, 6); hdr.size = Vector2(180, 22); slots_panel.add_child(hdr)
+	_clear_children(slots_panel)
+	var dr := _dr()
+	var budget := StarterShopService.get_starter_budget(brain_id, diff_id)
+	var spent := StarterShopService.get_spent_gold(selected, dr)
+	var rem := maxi(0, budget - spent)
+	var hdr := _lbl("开局已购 (%d/%d · 至少%d株)" % [selected.size(), StarterShopService.MAX_STARTER_PICKS, StarterShopService.MIN_STARTER_PICKS], 14, Color(1.0, 0.92, 0.42))
+	hdr.position = Vector2(12, 6); hdr.size = Vector2(246, 22); slots_panel.add_child(hdr)
 
-	var bud := _lbl("预算 %d/%d 点（%s）" % [spent, BrainTraitCatalog.DRAFT_BUDGET, reb_txt], 13, Color(0.65, 0.98, 0.72) if left > 0 else Color(0.95, 0.85, 0.45), HORIZONTAL_ALIGNMENT_RIGHT)
-	bud.position = Vector2(198, 6); bud.size = Vector2(378, 22); slots_panel.add_child(bud)
+	var bud := _lbl("军费 💰%d/%dG（余额带入局内）" % [rem, budget], 13, Color(1.0, 0.88, 0.32) if rem > 0 else Color(0.75, 0.96, 0.62), HORIZONTAL_ALIGNMENT_RIGHT)
+	bud.position = Vector2(254, 6); bud.size = Vector2(322, 22); slots_panel.add_child(bud)
 
-	for i in range(BrainTraitCatalog.DRAFT_PICK_COUNT):
+	for i in range(StarterShopService.MAX_STARTER_PICKS):
 		var slot_btn := Button.new()
-		slot_btn.position = Vector2(14.0 + float(i) * 190.0, 32.0); slot_btn.size = Vector2(180.0, 52.0)
+		slot_btn.position = Vector2(12.0 + float(i) * 114.0, 32.0); slot_btn.size = Vector2(108.0, 52.0)
 		if i < selected.size():
 			var pid := selected[i]
 			var pd := DataRegistry.get_plant(pid)
-			var cost := BrainTraitCatalog.get_plant_draft_cost(pid)
-			var c_col: Color = COST_COLORS.get(cost, Color.WHITE)
-			slot_btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.08, 0.96), c_col))
+			var price := StarterShopService.get_plant_starter_price(pd)
+			var r_col := StarterShopService.get_rarity_meta(StarterShopService.get_plant_rarity(pd))["color"] as Color
+			slot_btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.08, 0.96), r_col))
 			slot_btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.34, 0.16, 0.12, 0.98), Color(1.0, 0.45, 0.35)))
-			var ico := TextureRect.new(); ico.position = Vector2(8, 7); ico.size = Vector2(38, 38)
+			var ico := TextureRect.new(); ico.position = Vector2(5, 9); ico.size = Vector2(32, 32)
 			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid); slot_btn.add_child(ico)
-			var nl := _lbl("%s (%d点)" % [pd.plant_name if pd else pid, cost], 13, Color(0.98, 0.96, 0.88))
-			nl.position = Vector2(52, 6); nl.size = Vector2(122, 22); slot_btn.add_child(nl)
-			var rl := _lbl("%d☀ · 移除" % (pd.sun_cost if pd else 0), 11, Color(0.86, 0.82, 0.68))
-			rl.position = Vector2(52, 28); rl.size = Vector2(122, 18); slot_btn.add_child(rl)
+			var nl := _lbl(pd.plant_name if pd else pid, 12, Color(0.98, 0.96, 0.88))
+			nl.position = Vector2(40, 6); nl.size = Vector2(64, 20); slot_btn.add_child(nl)
+			var rl := _lbl("💰%d · 退" % price, 10, Color(1.0, 0.86, 0.42))
+			rl.position = Vector2(40, 28); rl.size = Vector2(64, 18); slot_btn.add_child(rl)
+			slot_btn.tooltip_text = "%s · 💰%dG（点击退款，紫卡将连带退回）" % [pd.plant_name if pd else pid, price]
 			slot_btn.pressed.connect(on_remove.bind(i))
 		else:
 			slot_btn.disabled = true
 			slot_btn.add_theme_stylebox_override("disabled", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.06, 0.72), Color(0.42, 0.32, 0.18, 0.70)))
-			var el := _lbl("空卡槽", 12, Color(0.68, 0.64, 0.56), HORIZONTAL_ALIGNMENT_CENTER)
+			var el := _lbl("可购槽位", 11, Color(0.66, 0.62, 0.54), HORIZONTAL_ALIGNMENT_CENTER)
 			el.set_anchors_preset(Control.PRESET_FULL_RECT); slot_btn.add_child(el)
 		slots_panel.add_child(slot_btn)
 
-	var ml := Engine.get_main_loop()
-	var dr: Node = (ml as SceneTree).root.get_node_or_null("DataRegistry") if ml is SceneTree else null
-	var health := BrainTraitCatalog.evaluate_draft_health(brain_id, selected, diff_id, dr)
-	var hl := _lbl(str(health["text"]), 12, health["color"] as Color)
-	hl.position = Vector2(14, 88); hl.size = Vector2(562, 22); slots_panel.add_child(hl)
+	var readiness := StarterShopService.evaluate_starter_readiness(brain_id, selected, diff_id, dr)
+	var hl := _lbl(str(readiness["text"]), 12, readiness["color"] as Color)
+	hl.position = Vector2(12, 88); hl.size = Vector2(566, 22); slots_panel.add_child(hl)
 
 
-static func render_plant_pool(pool_grid: GridContainer, brain_id: String, selected: Array[String], on_add: Callable) -> void:
-	for c in pool_grid.get_children():
-		c.queue_free()
-	for pid in BrainTraitCatalog.PLANT_POOL_ORDER:
+static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_filter: Callable) -> void:
+	_clear_children(bar)
+	var tabs := [["all", "全部", Color(0.92, 0.86, 0.62)], ["common", "绿卡", Color(0.42, 0.92, 0.45)], ["rare", "蓝卡", Color(0.40, 0.82, 1.0)], ["epic", "紫卡", Color(0.80, 0.48, 1.0)], ["legend", "传奇", Color(1.0, 0.80, 0.24)]]
+	for tb in tabs:
+		var fid := str(tb[0]); var col: Color = tb[2] as Color; var active := (current_filter == fid)
+		var btn := Button.new(); btn.custom_minimum_size = Vector2(68, 24); btn.text = str(tb[1])
+		btn.add_theme_font_size_override("font_size", 12); btn.flat = false
+		var sb := VisualAssets.make_wood_panel_style(col.darkened(0.55) if active else Color(0.14, 0.11, 0.07, 0.90), Color(1.0, 0.92, 0.30) if active else col)
+		sb.set_border_width_all(2 if active else 1)
+		for st in ["normal", "hover", "pressed", "focus"]:
+			btn.add_theme_stylebox_override(st, sb)
+		btn.pressed.connect(on_filter.bind(fid))
+		bar.add_child(btn)
+	var tip := _lbl("戴夫开局补给台（与局内商店同价）", 11, Color(0.86, 0.84, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(tip)
+
+
+static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_id: String, selected: Array[String], rarity_filter: String, on_add: Callable) -> void:
+	_clear_children(pool_grid)
+	var dr := _dr()
+	for pid in StarterShopService.get_sorted_pool_ids(rarity_filter, dr):
 		var pd := DataRegistry.get_plant(pid)
 		if pd == null:
 			continue
-		var cost := BrainTraitCatalog.get_plant_draft_cost(pid)
-		var c_col: Color = COST_COLORS.get(cost, Color.WHITE)
-		var check := BrainTraitCatalog.can_add_draft_plant(brain_id, selected, pid, pd)
+		var price := StarterShopService.get_plant_starter_price(pd)
+		var r_meta := StarterShopService.get_rarity_meta(StarterShopService.get_plant_rarity(pd))
+		var r_col: Color = r_meta["color"] as Color
+		var check := StarterShopService.can_buy_starter_plant(brain_id, diff_id, selected, pid, pd, dr)
 		var banned := not BrainTraitCatalog.is_plant_allowed(brain_id, pd)
 		var picked_cnt := selected.count(pid)
 		var btn := Button.new(); btn.custom_minimum_size = Vector2(108, 56); btn.size = Vector2(108, 56)
 		btn.disabled = not bool(check["ok"])
-		btn.tooltip_text = "%s (%d点 · %d☀)\n%s%s" % [pd.plant_name, cost, pd.sun_cost, pd.description, ("\n⚠ " + str(check["reason"])) if not bool(check["ok"]) else ""]
+		var upg_tip := ("\n↑ 需先购前置底卡：%s" % (DataRegistry.get_plant(pd.upgrade_from).plant_name if DataRegistry.get_plant(pd.upgrade_from) else pd.upgrade_from)) if pd.upgrade_from != "" else ""
+		btn.tooltip_text = "%s [%s · 💰%dG · %d☀]%s\n%s%s" % [pd.plant_name, str(r_meta["label"]), price, pd.sun_cost, upg_tip, pd.description, ("\n⚠ " + str(check["reason"])) if not bool(check["ok"]) else ""]
 
 		var bg := Color(0.14, 0.10, 0.08, 0.55) if banned else (Color(0.22, 0.28, 0.14, 0.96) if picked_cnt > 0 else Color(0.16, 0.11, 0.07, 0.94))
-		var bd := Color(0.55, 0.25, 0.25, 0.65) if banned else (Color(0.55, 0.96, 0.45) if picked_cnt > 0 else c_col * Color(0.85, 0.85, 0.85, 0.95))
-		var sb := VisualAssets.make_wood_panel_style(bg, bd)
-		btn.add_theme_stylebox_override("normal", sb)
-		btn.add_theme_stylebox_override("disabled", VisualAssets.make_wood_panel_style(Color(0.12, 0.10, 0.08, 0.58), Color(0.35, 0.28, 0.20, 0.55)))
+		var bd := Color(0.55, 0.25, 0.25, 0.65) if banned else (Color(0.55, 0.96, 0.45) if picked_cnt > 0 else r_col * Color(0.90, 0.90, 0.90, 0.95))
+		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg, bd))
+		btn.add_theme_stylebox_override("disabled", VisualAssets.make_wood_panel_style(Color(0.12, 0.10, 0.08, 0.62), r_col * Color(0.45, 0.45, 0.45, 0.65)))
 		if bool(check["ok"]):
 			btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.20, 0.10, 0.98), Color(1.0, 0.90, 0.30)))
 
-		var ico := TextureRect.new(); ico.position = Vector2(6, 10); ico.size = Vector2(34, 34)
+		var ico := TextureRect.new(); ico.position = Vector2(5, 11); ico.size = Vector2(34, 34)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid)
 		if banned: ico.modulate = Color(0.4, 0.4, 0.4, 0.6)
 		btn.add_child(ico)
 
-		var pl := _lbl("%d点" % cost, 10, c_col, HORIZONTAL_ALIGNMENT_RIGHT)
-		pl.position = Vector2(66, 3); pl.size = Vector2(36, 16); btn.add_child(pl)
+		var pl := _lbl("%dG" % price, 10, r_col, HORIZONTAL_ALIGNMENT_RIGHT)
+		pl.position = Vector2(62, 2); pl.size = Vector2(40, 15); btn.add_child(pl)
 
 		var nl := _lbl(pd.plant_name, 11, Color(0.96, 0.94, 0.86) if not banned else Color(0.65, 0.50, 0.50))
-		nl.position = Vector2(42, 18); nl.size = Vector2(62, 18); btn.add_child(nl)
+		nl.position = Vector2(41, 18); nl.size = Vector2(63, 18); btn.add_child(nl)
 
-		var sub_txt := "禁用" if banned else ("×%d" % picked_cnt if picked_cnt > 0 else "%d☀" % pd.sun_cost)
+		var sub_txt := "禁用" if banned else ("✓×%d" % picked_cnt if picked_cnt > 0 else ("%d☀·升级" % pd.sun_cost if pd.upgrade_from != "" else "%d☀" % pd.sun_cost))
 		var sub_col := Color(1.0, 0.42, 0.36) if banned else (Color(0.55, 0.98, 0.48) if picked_cnt > 0 else Color(1.0, 0.88, 0.42))
 		var sl := _lbl(sub_txt, 10, sub_col)
-		sl.position = Vector2(42, 36); sl.size = Vector2(62, 16); btn.add_child(sl)
+		sl.position = Vector2(41, 36); sl.size = Vector2(63, 16); btn.add_child(sl)
 
 		btn.pressed.connect(on_add.bind(pid))
 		pool_grid.add_child(btn)

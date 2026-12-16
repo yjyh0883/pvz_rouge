@@ -23,7 +23,7 @@ static func _gm() -> Node:
 
 static func roll_extra_shots(run_data: Node = null) -> int:
 	var prof := BuildArchetypeService.get_active_profile(run_data if run_data != null else _rd())
-	var ch := float(prof["extra_shot_chance"])
+	var ch := minf(0.85, float(prof["extra_shot_chance"]) + WeatherTrinketHelper.get_tailwind_extra_shot_chance(run_data))
 	if ch <= 0.0:
 		return 0
 	var extra := 1 if randf() < ch else 0

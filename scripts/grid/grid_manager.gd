@@ -111,6 +111,9 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void:
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
+		Sfx.play("grave_rumble", 0.04, -3.0)
+	elif _has_grave_cells():
+		Sfx.play("grave_rumble", 0.04, -5.0)
 
 
 func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
@@ -166,6 +169,16 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
+		Sfx.play("grave_rumble", 0.04, -3.0)
+	elif preset in ["graves", "cursed_crypt"]:
+		Sfx.play("grave_rumble", 0.04, -4.0)
+
+
+func _has_grave_cells() -> bool:
+	for c_cell in cells:
+		if (c_cell as Cell).terrain_type == TerrainRule.TerrainType.GRAVE:
+			return true
+	return false
 
 
 func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int) -> void:
@@ -184,87 +197,73 @@ func place_plant(plant: Node, row: int, col: int) -> bool:
 	var pd := plant.get("plant_data") as PlantData if plant != null else null
 	if cell == null or not cell.can_place_plant(pd):
 		return false
-	if CarrierHelper.is_carrier_plant(plant):
-		cell.place_carrier(plant)
-	else:
-		cell.place_plant(plant)
+	if CellSlotHelper.is_upgrade_card(pd):
+		var old_p := CellSlotHelper.get_upgrade_target(cell, pd.upgrade_from)
+		if old_p != null:
+			remove_plant(row, col, old_p)
+			old_p.queue_free()
+	if CellSlotHelper.is_shell_plant(plant): cell.place_shell(plant)
+	elif CarrierHelper.is_carrier_plant(plant): cell.place_carrier(plant)
+	else: cell.place_plant(plant)
 	EventBus.plant_placed.emit(plant, Vector2i(col, row))
 	return true
 
-
 func remove_plant(row: int, col: int, specific_plant: Node = null) -> void:
 	var cell := get_cell(row, col)
-	if cell == null:
-		return
+	if cell == null: return
 	if specific_plant != null:
-		if specific_plant == cell.carrier_plant:
-			cell.remove_carrier()
-		elif specific_plant == cell.current_plant:
-			cell.remove_plant()
+		if specific_plant == cell.carrier_plant: cell.remove_carrier()
+		elif specific_plant == cell.shell_plant: cell.remove_shell()
+		elif specific_plant == cell.current_plant: cell.remove_plant()
 		return
-	if cell.is_occupied:
-		cell.remove_plant()
-	elif cell.has_carrier():
-		cell.remove_carrier()
-
-# =============================================================================
-# 植物查询
-# =============================================================================
+	if cell.is_occupied: cell.remove_plant()
+	elif cell.has_shell(): cell.remove_shell()
+	elif cell.has_carrier(): cell.remove_carrier()
 
 func get_all_plants() -> Array:
 	var plants: Array = []
 	for cell in cells:
-		if cell.is_occupied and is_instance_valid(cell.current_plant):
-			plants.append(cell.current_plant)
-		if cell.has_carrier():
-			plants.append(cell.carrier_plant)
+		if cell.is_occupied and is_instance_valid(cell.current_plant): plants.append(cell.current_plant)
+		if cell.has_shell(): plants.append(cell.shell_plant)
+		if cell.has_carrier(): plants.append(cell.carrier_plant)
 	return plants
-
 
 func get_plants_in_row(row: int) -> Array:
 	var plants: Array = []
 	for c in range(COLS):
 		var cell: Cell = cells[_idx(row, c)]
-		if cell.is_occupied and is_instance_valid(cell.current_plant):
-			plants.append(cell.current_plant)
-		if cell.has_carrier():
-			plants.append(cell.carrier_plant)
+		if cell.is_occupied and is_instance_valid(cell.current_plant): plants.append(cell.current_plant)
+		if cell.has_shell(): plants.append(cell.shell_plant)
+		if cell.has_carrier(): plants.append(cell.carrier_plant)
 	return plants
-
 
 func get_plant_at(row: int, col: int) -> Node:
 	var cell := get_cell(row, col)
-	if cell == null:
-		return null
-	if cell.is_occupied and is_instance_valid(cell.current_plant):
-		return cell.current_plant
-	if cell.has_carrier():
-		return cell.carrier_plant
-	return null
+	return CellSlotHelper.get_shovel_target(cell) if cell != null else null
 
+func get_bite_target_at(row: int, col: int) -> Node:
+	var cell := get_cell(row, col)
+	return cell.get_bite_target() if cell != null else null
 
 func get_occupied_cells() -> Array:
 	var occupied: Array = []
 	for cell in cells:
-		if cell.is_occupied or cell.has_carrier():
-			occupied.append(cell)
+		if cell.is_occupied or cell.has_carrier() or cell.has_shell(): occupied.append(cell)
 	return occupied
-
 
 func is_row_blocked(row: int, from_col: int) -> bool:
 	for c in range(from_col, COLS):
-		if cells[_idx(row, c)].is_occupied:
-			return true
+		if cells[_idx(row, c)].is_occupied or cells[_idx(row, c)].has_shell(): return true
 	return false
-
 
 func clear_all() -> void:
 	for cell in cells:
 		if cell.is_occupied:
-			if is_instance_valid(cell.current_plant):
-				cell.current_plant.queue_free()
+			if is_instance_valid(cell.current_plant): cell.current_plant.queue_free()
 			cell.remove_plant()
+		if cell.shell_plant != null:
+			if is_instance_valid(cell.shell_plant): cell.shell_plant.queue_free()
+			cell.remove_shell()
 		if cell.carrier_plant != null:
-			if is_instance_valid(cell.carrier_plant):
-				cell.carrier_plant.queue_free()
+			if is_instance_valid(cell.carrier_plant): cell.carrier_plant.queue_free()
 			cell.remove_carrier()

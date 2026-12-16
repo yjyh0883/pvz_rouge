@@ -1,0 +1,64 @@
+{
+	"animations": [
+		{
+			"count": 9,
+			"fps": 10.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 14,
+			"fps": 14.0,
+			"loop": false,
+			"name": "pop",
+			"row": 1
+		},
+		{
+			"count": 14,
+			"fps": 11.0,
+			"loop": true,
+			"name": "walk_alt",
+			"row": 2
+		},
+		{
+			"count": 14,
+			"fps": 11.0,
+			"loop": true,
+			"name": "walk_alt_armless",
+			"row": 3
+		},
+		{
+			"count": 13,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 4
+		},
+		{
+			"count": 13,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 5
+		},
+		{
+			"count": 14,
+			"fps": 12.0,
+			"loop": false,
+			"name": "die",
+			"row": 6
+		}
+	],
+	"cell_h": 158,
+	"cell_w": 146,
+	"pos": [
+		42.4,
+		69.2
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "balloon"
+}

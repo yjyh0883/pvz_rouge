@@ -19,6 +19,7 @@ color = Color(0.72, 0.50, 0.25, 1)
 tags = Array[String](["bomber"])
 theme_tags = Array[String](["common"])
 shop_price = 26
+rarity = "common"
 sun_production = 0
 sun_production_interval = 0.0
 explosion_damage = 680.0

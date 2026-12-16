@@ -7,7 +7,7 @@ const ARCHETYPES := {
 	"control": {
 		"id": "control", "name": "控制流", "title": "寒霜黄油控场",
 		"hero_id": "frost_gunner", "color": Color(0.42, 0.88, 1.0, 1.0),
-		"core_plants": ["snow_pea", "ice_shroom", "spikeweed", "tall_nut", "wallnut"],
+		"core_plants": ["snow_pea", "ice_shroom", "kernel_pult", "winter_melon", "spikeweed", "tall_nut"],
 		"core_items": ["butter_jar", "shatter_prism", "frost_core", "cryo_crystal"],
 		"core_tags": ["frost", "defender"],
 		"loop_desc": "冰冻减速 + 黄油定身 + 地刺易伤 + 碎冰连锁",
@@ -15,7 +15,7 @@ const ARCHETYPES := {
 	"ash": {
 		"id": "ash", "name": "灰烬流", "title": "高频爆破永动",
 		"hero_id": "pyro_trapper", "color": Color(1.0, 0.45, 0.24, 1.0),
-		"core_plants": ["cherry_bomb", "jalapeno", "potato_mine", "ice_shroom", "imitater"],
+		"core_plants": ["cherry_bomb", "jalapeno", "squash", "potato_mine", "ice_shroom", "imitater"],
 		"core_items": ["ash_hourglass", "phoenix_fuse", "blast_detonator", "lucky_clover"],
 		"core_tags": ["bomber"],
 		"loop_desc": "灰烬冷却压缩 + 击杀返阳 + 击杀缩冷 + 二次余震",
@@ -23,7 +23,7 @@ const ARCHETYPES := {
 	"fortress": {
 		"id": "fortress", "name": "堡垒流", "title": "钢铁反伤震荡",
 		"hero_id": "iron_fort", "color": Color(0.92, 0.72, 0.28, 1.0),
-		"core_plants": ["wallnut", "tall_nut", "chomper", "spikeweed", "torchwood"],
+		"core_plants": ["wallnut", "tall_nut", "pumpkin", "garlic", "chomper", "spikeweed"],
 		"core_items": ["aegis_resonator", "spiky_bark", "bastion_plate", "iron_pot"],
 		"core_tags": ["defender"],
 		"loop_desc": "高血荆棘反伤 + 承伤震荡自愈 + 掩护后排加速",
@@ -31,7 +31,7 @@ const ARCHETYPES := {
 	"barrage": {
 		"id": "barrage", "name": "弹幕流", "title": "狂风齐射弹射",
 		"hero_id": "gardener", "color": Color(0.50, 0.96, 0.44, 1.0),
-		"core_plants": ["peashooter", "repeater", "threepeater", "starfruit", "torchwood"],
+		"core_plants": ["peashooter", "repeater", "threepeater", "melon_pult", "starfruit", "torchwood"],
 		"core_items": ["ricochet_pod", "star_compass", "blaze_brazier", "pressure_nozzle"],
 		"core_tags": ["shooter"],
 		"loop_desc": "概率额外齐射 + 暴击追踪弹射 + 满屏高速压制",
@@ -39,7 +39,7 @@ const ARCHETYPES := {
 	"solar": {
 		"id": "solar", "name": "阳能流", "title": "富贵过载天罚",
 		"hero_id": "sun_tycoon", "color": Color(1.0, 0.88, 0.22, 1.0),
-		"core_plants": ["sunflower", "sun_shroom", "threepeater", "cherry_bomb"],
+		"core_plants": ["sunflower", "sun_shroom", "marigold", "threepeater", "cherry_bomb"],
 		"core_items": ["solar_capacitor", "sun_prism", "golden_fertilizer"],
 		"core_tags": ["producer"],
 		"loop_desc": "余阳转化全队增伤 + 拾阳劈落天罚 + 高额余阳结转",
@@ -47,7 +47,7 @@ const ARCHETYPES := {
 	"swarm": {
 		"id": "swarm", "name": "菌潮流", "title": "暗夜菌丝斩杀",
 		"hero_id": "night_shroomer", "color": Color(0.76, 0.54, 1.0, 1.0),
-		"core_plants": ["puff_shroom", "fume_shroom", "sun_shroom", "ice_shroom", "imitater"],
+		"core_plants": ["puff_shroom", "fume_shroom", "gloom_shroom", "sun_shroom", "ice_shroom", "imitater"],
 		"core_items": ["mycelium_network", "spore_censer", "night_dew", "fast_roots"],
 		"core_tags": ["shooter", "producer"],
 		"loop_desc": "铺场共鸣叠攻速 + 低血孢子斩杀并刷短卡槽冷却",

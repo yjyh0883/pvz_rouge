@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://garlic01"]
+
+[ext_resource type="Script" path="res://scripts/plants/garlic.gd" id="1_script"]
+
+[node name="garlic" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(60, 70)
+color = Color(0.94, 0.92, 0.84, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(60, 70)
+text = "大蒜"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(60, 10)
+value = 240.0
+show_percentage = false

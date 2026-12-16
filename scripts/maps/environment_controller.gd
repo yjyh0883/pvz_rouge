@@ -4,25 +4,7 @@ class_name EnvironmentController
 ## 地图动态气象与生态控制器（时辰 × 主天气状态机 × 梯度雾霾 × 土壤水热微生态，z_index=40）
 
 const MAX_LIGHTS := 24
-const BLACKOUT_SHADER := """
-shader_type canvas_item;
-uniform float darkness : hint_range(0.0, 0.95) = 0.0;
-uniform float flash_alpha : hint_range(0.0, 1.0) = 0.0;
-uniform vec2 cursor_pos = vec2(640.0, 360.0);
-uniform int light_count = 0;
-uniform vec3 lights[24];
-void fragment() {
-	vec2 px = UV * vec2(1280.0, 720.0);
-	float vis = max(0.0, smoothstep(138.0, 24.0, distance(px, cursor_pos)) * 0.92);
-	for (int i = 0; i < 24; i++) {
-		if (i >= light_count) { break; }
-		vis = max(vis, smoothstep(lights[i].z, lights[i].z * 0.22, distance(px, lights[i].xy)) * 0.85);
-	}
-	float effective_dark = darkness * (1.0 - vis) * (1.0 - flash_alpha);
-	vec3 dark_col = mix(vec3(0.02, 0.03, 0.08), vec3(0.75, 0.88, 1.0), flash_alpha * 0.65);
-	COLOR = vec4(dark_col, clamp(effective_dark + flash_alpha * 0.42, 0.0, 0.92));
-}
-"""
+const LIMITED_VIEW_SHADER_PATH := "res://assets/shaders/limited_view.gdshader"
 
 var active_hazard: Dictionary = {}
 var hazard_id: String = "clear"
@@ -67,7 +49,7 @@ func _ready() -> void:
 	_tint_rect = ColorRect.new(); _tint_rect.size = Vector2(1280, 720); _tint_rect.color = Color(1, 1, 1, 0)
 	_tint_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; _tint_rect.visible = false; add_child(_tint_rect)
 	_blackout_rect = ColorRect.new(); _blackout_rect.size = Vector2(1280, 720); _blackout_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := Shader.new(); sh.code = BLACKOUT_SHADER
+	var sh := load(LIMITED_VIEW_SHADER_PATH) as Shader
 	_blackout_mat = ShaderMaterial.new(); _blackout_mat.shader = sh
 	_blackout_rect.material = _blackout_mat; _blackout_rect.visible = false; add_child(_blackout_rect)
 
@@ -85,6 +67,7 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void:
 	_bolt_segments.clear(); _cached_lights.clear()
 	_fog_dispel_timer = 0.0; _fog_alpha_mult = 1.0; _flash_alpha = 0.0; _lightning_count = 0; _hail_timer = 2.2
 	tailwind_timer = 0.0; tailwind_crit_bonus = false; _chain_arcs.clear()
+	WeatherTrinketHelper.reset_wave_state()
 	soil.reset(gm.grid_manager if gm else null)
 	_enter_phase(0, true)
 
@@ -110,32 +93,41 @@ func _apply_weather_state(instant: bool) -> void:
 	if _blackout_rect and _blackout_mat:
 		_blackout_rect.visible = _cur_darkness > 0.01 or _target_darkness > 0.01 or _flash_alpha > 0.01
 		_blackout_mat.set_shader_parameter("darkness", _cur_darkness)
+		_blackout_mat.set_shader_parameter("night_tint", Color(0.015, 0.025, 0.07) if current_primary == "thunderstorm" else Color(0.025, 0.035, 0.10))
 	if _fog_renderer:
 		if current_overlay != "none": _fog_renderer.configure_gradient(current_overlay, intensity, 4, instant)
 		elif instant: _fog_renderer.clear_fog()
 		else: _fog_renderer.configure_gradient("none", intensity, 0, false)
 	_fx.configure(current_primary, intensity, _is_frost_theme, game_manager.grid_manager if game_manager else null, instant)
+	if current_primary in ["rain", "thunderstorm"]:
+		Sfx.set_ambient("rain_loop", -8.0 if current_primary == "thunderstorm" else -11.0, 0.55)
+	else:
+		Sfx.stop_ambient(0.6)
 	soil.refresh_temperature(game_manager.grid_manager if game_manager else null, current_primary, time_of_day)
 	_update_lights(); _sync_zombies_fog_visibility(); queue_redraw()
 
-func _exit_tree() -> void: _fx.cleanup()
+func _exit_tree() -> void: _fx.cleanup(); Sfx.stop_ambient(0.25)
 func has_active_fog() -> bool: return _fog_renderer != null and _fog_renderer.has_fog()
 func get_fog_visibility_at(world_pos: Vector2) -> float: return _fog_renderer.get_visibility_at(world_pos) if _fog_renderer else 1.0
 func is_pos_hidden_in_fog(world_pos: Vector2) -> bool: return _fog_renderer != null and _fog_renderer.is_pos_hidden(world_pos)
 func get_active_hazard() -> Dictionary: return active_hazard
 func get_cell_eco(row: int, col: int) -> Dictionary: return soil.get_cell_state(row, col)
+func get_puddle_count() -> int: return soil.count_active_puddles()
 func can_place_plant_eco(row: int, col: int, pd: PlantData) -> Dictionary: return soil.can_place_plant(row, col, pd, game_manager.grid_manager if game_manager else null)
 func on_row_flame(row: int) -> void: soil.on_row_flame(row, game_manager.grid_manager if game_manager else null)
 func trigger_gust_for_preview() -> void: _fx.trigger_gust_burst()
 func activate_tailwind(duration: float, with_crit: bool = false) -> void:
-	tailwind_timer = maxf(tailwind_timer, duration); tailwind_crit_bonus = tailwind_crit_bonus or with_crit
+	tailwind_timer = maxf(tailwind_timer, duration + WeatherTrinketHelper.get_tailwind_extra_duration())
+	tailwind_crit_bonus = tailwind_crit_bonus or with_crit
 func has_tailwind_crit() -> bool: return tailwind_timer > 0.0 and tailwind_crit_bonus
 func add_chain_arc(pts: Array) -> void: _chain_arcs.append({"pts": pts, "timer": 0.38})
 func get_sky_sun_interval_mult() -> float: return float(WeatherCatalog.get_primary_def(current_primary).get("sky_sun_mult", 1.0))
 func get_zombie_speed_mult() -> float: return 1.12 if (current_primary == "rain" and _fx.is_gust_active()) else (1.06 if current_primary == "blizzard" else 1.0)
 func get_projectile_wind_mult(is_heavy: bool = false) -> float:
 	if tailwind_timer > 0.0: return 1.25
-	return 1.0 if is_heavy else clampf(1.0 - float(WeatherCatalog.get_primary_def(current_primary).get("wind", 0.0)) * 0.25, 0.76, 1.0)
+	var w := float(WeatherCatalog.get_primary_def(current_primary).get("wind", 0.0))
+	if w >= 0.45 and WeatherTrinketHelper.has_item("tailwind_vane"): return 1.12
+	return 1.0 if is_heavy else clampf(1.0 - w * 0.25, 0.76, 1.0)
 
 func get_weather_state() -> Dictionary:
 	var has_next := _phase_idx + 1 < _timeline.size()
@@ -174,6 +166,7 @@ func trigger_lightning_now() -> void:
 
 func _process(delta: float) -> void:
 	_tick_phase_timeline(delta)
+	WeatherTrinketHelper.tick(delta)
 	_cur_darkness = move_toward(_cur_darkness, _target_darkness, delta / 4.2)
 	_cur_tint = _cur_tint.lerp(_target_tint, minf(1.0, delta * 1.4))
 	if _tint_rect: _tint_rect.color = _cur_tint; _tint_rect.visible = _cur_tint.a > 0.01
@@ -188,7 +181,8 @@ func _process(delta: float) -> void:
 	if _blackout_rect and _blackout_mat:
 		_blackout_rect.visible = _cur_darkness > 0.01 or _flash_alpha > 0.01
 		_blackout_mat.set_shader_parameter("darkness", _cur_darkness)
-		_blackout_mat.set_shader_parameter("cursor_pos", get_viewport().get_mouse_position())
+		var mpos := get_viewport().get_mouse_position()
+		_blackout_mat.set_shader_parameter("cursor_light", _pack_light_vec4(mpos.x, mpos.y, 28.0, 148.0))
 		_blackout_mat.set_shader_parameter("flash_alpha", _flash_alpha)
 	if current_primary == "thunderstorm":
 		_lightning_timer -= delta
@@ -217,7 +211,26 @@ func _tick_phase_timeline(delta: float) -> void:
 		var title := WeatherCatalog.format_weather_title(str(nxt["primary"]), str(nxt.get("overlay", "none")))
 		if game_manager.hud and game_manager.hud.has_method("show_toast"):
 			game_manager.hud.show_toast("🌦 气象预警：5秒后转为【%s】" % title, Color(0.74, 0.92, 1.0))
-	if _phase_timer <= 0.0: _phase_idx += 1; _enter_phase(_phase_idx, false)
+	if _phase_timer <= 0.0: _phase_idx += 1; _enter_phase(_phase_idx, false); trigger_phase_transition_bonus()
+
+func trigger_phase_transition_bonus() -> void:
+	if not WeatherTrinketHelper.has_item("barometer_dial"): return
+	WeatherTrinketHelper.trigger_barometer_surge(8.0)
+	if game_manager != null and game_manager.hud != null:
+		var cards: Variant = game_manager.hud.get("plant_cards")
+		if cards is Array:
+			for c_v in (cards as Array):
+				var c := c_v as Node
+				if c != null and is_instance_valid(c) and bool(c.get("is_on_cooldown")):
+					c.set("cooldown_remaining", maxf(0.05, float(c.get("cooldown_remaining")) - 2.0))
+		if game_manager.hud.has_method("show_toast"):
+			game_manager.hud.show_toast("🧭 气压跃迁！8s 攻速+15% / 全卡CD-2s / 回血12%", Color(0.52, 0.96, 1.0))
+	if game_manager != null and game_manager.grid_manager != null:
+		for pv in game_manager.grid_manager.get_all_plants():
+			var p := pv as Node
+			if p == null or not is_instance_valid(p) or not bool(p.get("is_active")): continue
+			p.set("eco_cold_exposure", 0.0)
+			if p.has_method("heal_eco"): p.call("heal_eco", float(p.get("max_effective_health")) * 0.12)
 
 func _update_lights() -> void:
 	var res := WeatherStrikeHelper.sample_lights(game_manager, MAX_LIGHTS)
@@ -226,8 +239,19 @@ func _update_lights() -> void:
 	if _fog_renderer: _fog_renderer.set_light_sources(res["fog_lights"] as Array[Vector3])
 	if _blackout_mat:
 		var cnt := packed.size()
-		while packed.size() < MAX_LIGHTS: packed.append(Vector3.ZERO)
-		_blackout_mat.set_shader_parameter("light_count", cnt); _blackout_mat.set_shader_parameter("lights", packed)
+		var params: Array[Vector4] = []
+		for lp: Vector3 in packed:
+			params.append(_pack_light_vec4(lp.x, lp.y, maxf(14.0, lp.z * 0.28), maxf(24.0, lp.z)))
+		while params.size() < MAX_LIGHTS:
+			params.append(Vector4.ZERO)
+		_blackout_mat.set_shader_parameter("light_count", cnt)
+		_blackout_mat.set_shader_parameter("light_params", params)
+
+
+static func _pack_light_vec4(x: float, y: float, r_in: float, r_out: float) -> Vector4:
+	var r_in_sq := r_in * r_in
+	var span_sq := maxf(1.0, r_out * r_out - r_in_sq)
+	return Vector4(x, y, r_in_sq, 1.0 / span_sq)
 
 func _draw() -> void:
 	_fx.draw_weather(self, current_primary, _flash_alpha, _bolt_segments, _cached_lights)

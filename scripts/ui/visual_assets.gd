@@ -193,6 +193,7 @@ static func apply_cta_button_style(btn: Button) -> void:
 	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.65, 0.60))
 	btn.add_theme_color_override("font_outline_color", Color(0.08, 0.16, 0.05))
 	btn.add_theme_constant_override("outline_size", 5)
+	FontStyles.apply_title(btn)
 
 
 static func apply_stone_button_style(btn: Button) -> void:
@@ -210,6 +211,7 @@ static func apply_stone_button_style(btn: Button) -> void:
 	btn.add_theme_color_override("font_pressed_color", Color(0.75, 0.9, 0.6))
 	btn.add_theme_color_override("font_outline_color", Color(0.10, 0.14, 0.06))
 	btn.add_theme_constant_override("outline_size", 4)
+	FontStyles.apply_title(btn)
 
 
 static func apply_small_button_style(btn: Button) -> void:

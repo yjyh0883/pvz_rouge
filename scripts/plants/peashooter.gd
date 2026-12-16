@@ -157,6 +157,8 @@ func _shoot() -> void:
 		pea.damage = dmg * BrainTraitService.get_focus_dmg_mult()
 		pea.row = grid_pos.y
 		pea.slow_effect = slow
+		if slow > 0.0:
+			pea.slow_duration = 3.0 * WeatherAdaptability.get_slow_dur_mult(self)
 		_apply_tier_projectile_traits(pea)
 		if max_range > 0.0 and max_range < 900.0:
 			pea.max_travel = max_range + 45.0
@@ -180,14 +182,30 @@ func _shoot() -> void:
 		_apply_tier_projectile_traits(pea)
 		if max_range > 0.0 and max_range < 900.0:
 			pea.max_travel = max_range + 40.0
+		var is_lob := plant_data != null and plant_data.lobbed_projectile
+		var lob_z := _find_nearest_zombie_in_row(target_row, max_range) if is_lob else null
+		if is_lob and lob_z != null:
+			pea.set_lobbed_target(lob_z, lob_z.position)
 		parent_node.add_child(pea)
 		pea.play_muzzle_pop(Vector2.RIGHT)
 		_play_shoot_mouth_fx(muzzle, Vector2.RIGHT, i == 0)
 
-		if target_row != grid_pos.y:
+		if not is_lob and target_row != grid_pos.y:
 			var target_y := GridManager.GRID_START_Y + target_row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5 - 10.0
 			var tw := pea.create_tween()
 			tw.tween_property(pea, "position:y", target_y, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _find_nearest_zombie_in_row(target_row: int, max_range: float) -> Node2D:
+	var best: Node2D = null
+	var best_x := 99999.0
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		var z := zv as Node2D
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("get_row") and int(z.call("get_row")) == target_row and z.position.x > position.x:
+			if (max_range <= 0.0 or (z.position.x - position.x) <= max_range) and z.position.x < best_x:
+				best_x = z.position.x
+				best = z
+	return best
 
 
 func _apply_tier_projectile_traits(pea: ProjectileBase) -> void:

@@ -21,6 +21,7 @@ var eco_cold_exposure: float = 0.0
 var carrier_id: String = ""
 var _eco_toast_cd: float = 0.0
 var _eco_badge: Label = null
+var tint_comp: TintCompositor = TintCompositor.new()
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite_rect: ColorRect = $SpriteRect
@@ -60,7 +61,10 @@ func _setup_visuals() -> void:
 		shadow_sprite.scale = Vector2(0.95, 0.90) if on_special else Vector2(0.88, 0.85)
 	if anim_sprite:
 		anim_sprite.sprite_frames = VisualAssets.get_plant_frames(plant_data.plant_id)
-		anim_sprite.modulate = Color(0.84, 0.86, 0.95, 1.0) if is_imitater_copy else Color.WHITE
+		if is_imitater_copy:
+			BodyShaderHelper.apply_imitater_shader(anim_sprite)
+		tint_comp.reset()
+		tint_comp.set_base(Color.WHITE, anim_sprite)
 		if anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 			anim_sprite.play("idle")
 		_play_plant_pop()
@@ -134,10 +138,17 @@ func _hit_flash() -> void:
 	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
 	if target == null:
 		return
-	var base_col := PlantDamageVisuals.get_rest_tint(self)
-	var tween := create_tween()
-	tween.tween_property(target, "modulate", Color(1.8, 1.8, 1.8, 1.0), 0.05)
-	tween.tween_property(target, "modulate", base_col, 0.14)
+	tint_comp.play_hit_flash(self, target, Color(1.8, 1.8, 1.8, 1.0), 0.14)
+
+
+func set_tint_factor(key: String, col: Color) -> void:
+	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
+	tint_comp.set_factor(key, col, target)
+
+
+func clear_tint_factor(key: String) -> void:
+	var target: CanvasItem = anim_sprite if anim_sprite != null else sprite_rect
+	tint_comp.clear_factor(key, target)
 
 
 func refresh_damage_visuals() -> void:
@@ -243,7 +254,7 @@ func get_effective_stat(stat: String) -> float:
 	var val := plant_data.get_effective_stat(stat, star_level, cell_terrain, exp_level)
 	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
 		val *= imitater_bonus_mult
-	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat)
+	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat)
 
 
 func _get_grid_manager() -> GridManager:

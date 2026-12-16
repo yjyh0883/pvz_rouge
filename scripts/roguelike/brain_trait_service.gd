@@ -49,9 +49,6 @@ static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: Str
 	rd.set("starting_sun_bonus", int(t.get("starting_sun_bonus", 0)))
 	var slot_delta := int(t.get("card_slot_delta", 0))
 	rd.set("card_slots", clampi(6 + slot_delta, 4, 12))
-	var g_bonus := int(t.get("starting_gold_bonus", 0))
-	if g_bonus > 0:
-		rd.call("add_gold", g_bonus)
 	var smods: Dictionary = t.get("stat_mods", {}) as Dictionary
 	if not smods.is_empty():
 		rd.call("apply_stat_deltas", smods)
@@ -60,11 +57,14 @@ static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: Str
 		picks = (t.get("recommended", ["sunflower", "peashooter", "wallnut"]) as Array).duplicate()
 	for pid_v in picks:
 		rd.call("add_plant_card", str(pid_v), 1, true)
-	var rebate := BrainTraitCatalog.calc_draft_rebate(picks)
-	if int(rebate["sun_bonus"]) > 0:
-		rd.set("starting_sun_bonus", int(rd.get("starting_sun_bonus")) + int(rebate["sun_bonus"]))
-	if int(rebate["gold_bonus"]) > 0:
-		rd.call("add_gold", int(rebate["gold_bonus"]))
+	var tr := _tree()
+	var dr := tr.root.get_node_or_null("DataRegistry") if tr else null
+	var budget := StarterShopService.get_starter_budget(brain_id, diff_id)
+	var spent := StarterShopService.get_spent_gold(picks, dr)
+	var rem_gold := maxi(0, budget - spent)
+	rd.set("gold", rem_gold)
+	rd.set("total_gold_earned", budget)
+	rd.set("total_gold_spent", spent)
 	rd.call("record_buff_acquired", str(t["name"]), str(t["summary"]), "brain")
 	rd.call("_sync_unlocked_plants")
 

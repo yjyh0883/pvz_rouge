@@ -16,7 +16,7 @@ var sky_sun_timer: float = 6.0
 var _plant_scene_cache: Dictionary = {}
 
 var environment_controller: EnvironmentController = null
-var tactical_controller: TacticalController = null
+var tactical_controller: TacticalController = null; var battle_camera: BattleCamera = null
 var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null
 
 @onready var background: TextureRect = $Background
@@ -37,6 +37,7 @@ func _ready() -> void:
 func _ensure_fx_layers() -> void:
 	if environment_controller == null: environment_controller = EnvironmentController.new(); add_child(environment_controller)
 	if tactical_controller == null: tactical_controller = TacticalController.new(); tactical_controller.game_manager = self; add_child(tactical_controller)
+	if battle_camera == null: battle_camera = BattleCamera.new(); add_child(battle_camera)
 	if placement_preview == null: placement_preview = PlacementPreview.new(); placement_preview.game_manager = self; add_child(placement_preview)
 	if wave_director == null: wave_director = NodeWaveDirector.new(); add_child(wave_director)
 	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new(); brain_runtime.game_manager = self; add_child(brain_runtime)
@@ -58,7 +59,7 @@ func _connect_signals() -> void:
 
 
 func _start_wave_battle() -> void:
-	game_state = GameState.PLAYING
+	game_state = GameState.PLAYING; FactorComposer.set_pause_factor(get_tree(), "pause_menu", false); FactorComposer.set_pause_factor(get_tree(), "game_over", false)
 	lives = clampi(RunData.run_lives, 1, RunData.MAX_RUN_LIVES)
 	RunData.wave_start_lives = lives
 	RunData.wave_mowers_used = 0
@@ -101,8 +102,7 @@ func _start_wave_battle() -> void:
 	EventBus.sun_changed.emit(current_sun, 0)
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
-	var is_boss := active_node != null and active_node.node_type == MapNode.NodeType.BOSS
-	Sfx.bgm("boss" if is_boss else ("act_%d" % clampi(RunData.current_act, 1, 3)))
+	Sfx.bgm(BgmLayerController.resolve_battle_bgm_id(theme, active_node, RunData.current_act))
 	zombie_spawner.level_manager = level_manager
 	if active_node != null and not active_node.spawn_entries.is_empty():
 		wave_director.begin(self, active_node.spawn_entries, _node_wave_count(active_node), theme, wave_mod)
@@ -209,6 +209,7 @@ func _game_over(victory: bool) -> void:
 		screen.set("victory", victory)
 		screen.process_mode = Node.PROCESS_MODE_ALWAYS
 		get_tree().paused = true
+		FactorComposer.set_pause_factor(get_tree(), "game_over", true)
 		get_tree().root.add_child(screen)
 
 
@@ -255,9 +256,7 @@ func try_place_selected_at(grid_pos: Vector2i, slot_idx: int) -> void:
 	var pd := DataRegistry.get_plant(selected_id); var cell := grid_manager.get_cell(grid_pos.y, grid_pos.x)
 	if pd == null or cell == null: return
 	if not cell.can_place_plant(pd):
-		var msg := "墓碑格无法种植！" if cell.terrain_type == TerrainRule.TerrainType.GRAVE else ("该格已有载体或不可托举！" if CarrierHelper.is_carrier_data(pd) else ("该格已有植物！" if cell.is_occupied else "该地形无法种植！"))
-		_reject_feedback(slot_idx, msg)
-		return
+		_reject_feedback(slot_idx, CellSlotHelper.get_placement_reject_reason(cell, pd)); return
 	var cap_chk := BrainTraitService.can_place_more_plants(self, pd)
 	if not bool(cap_chk["ok"]):
 		_reject_feedback(slot_idx, str(cap_chk["reason"])); return

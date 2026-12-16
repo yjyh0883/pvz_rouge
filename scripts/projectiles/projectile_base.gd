@@ -32,6 +32,10 @@ var splash_slow: float = 0.0
 var custom_dir: Vector2 = Vector2.ZERO
 var damage_type_override: String = ""
 var spin_speed: float = 0.0
+var stun_duration: float = 0.0
+var splash_stun_duration: float = 0.0
+var is_lobbed: bool = false
+var _lob: LobbedTrajectoryHelper = null
 var _hit_ids: Array[int] = []
 
 @onready var sprite_rect: ColorRect = get_node_or_null("SpriteRect") as ColorRect
@@ -70,6 +74,19 @@ func set_focus_target(target_node: Node, target_pos: Vector2) -> void:
 	set_focus_curve(target_node, target_pos, 0, Vector2.RIGHT)
 
 
+func set_lobbed_target(target_node: Node, target_pos: Vector2, arc_height: float = 150.0) -> void:
+	_lob = LobbedTrajectoryHelper.new()
+	_lob.setup(position, target_node, target_pos, speed, arc_height)
+	is_lobbed = true
+	if damage_type_override == "":
+		damage_type_override = "lob"
+
+
+func bounce_by_umbrella() -> void:
+	if is_lobbed and _lob != null:
+		_lob.bounce_off_umbrella(position)
+
+
 func _can_hit_focus_zombie(zombie: Node) -> bool:
 	if not is_focused:
 		return true
@@ -95,9 +112,12 @@ func _process(delta: float) -> void:
 	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0)
 	var env_w := get_tree().get_first_node_in_group("environment_controller")
 	var wind_m := float(env_w.call("get_projectile_wind_mult", damage_type_override == "fume" or is_focused)) if (env_w != null and env_w.has_method("get_projectile_wind_mult")) else 1.0
-	if is_focused: wind_m = maxf(1.0, wind_m)
 	if spin_speed != 0.0:
 		rotation += spin_speed * eff_delta
+	if is_lobbed and _lob != null:
+		_lob.tick_projectile(self, eff_delta * wind_m)
+		return
+	if is_focused: wind_m = maxf(1.0, wind_m)
 	if is_focused:
 		if focus_target_node != null and is_instance_valid(focus_target_node) and focus_target_node.is_active:
 			focus_target_pos = focus_target_node.position
@@ -178,8 +198,8 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _draw() -> void:
-	if not is_focused:
-		return
+	if is_lobbed and _lob != null: _lob.draw_shadow(self, position, rotation); return
+	if not is_focused: return
 	var col := Color(1.0, 0.56, 0.18) if damage_type_override == "burn" else (Color(0.45, 0.88, 1.0) if slow_effect > 0.0 else Color(1.0, 0.84, 0.34))
 	for i in range(_trail_pts.size()):
 		var t: float = float(i + 1) / float(maxi(1, _trail_pts.size()))
@@ -205,8 +225,8 @@ func _hit_zombie(zombie: Node) -> void:
 	if zid in _hit_ids:
 		return
 	_hit_ids.append(zid)
-	var is_crit := StatPipeline.roll_crit()
-	var final_dmg := damage * BrainTraitService.get_crit_dmg_mult(is_crit)
+	var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie))
+	var final_dmg := damage * BrainTraitService.get_crit_dmg_mult(is_crit) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self)
 	if armor_damage_mult > 1.0 and float(zombie.get("current_armor_health")) > 0.0:
 		final_dmg *= armor_damage_mult
 	var dtype := damage_type_override if damage_type_override != "" else ("ice" if slow_effect > 0.0 else "normal")
@@ -218,6 +238,8 @@ func _hit_zombie(zombie: Node) -> void:
 		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
 	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_slow(slow_effect, slow_duration)
+	if stun_duration > 0.0 and is_instance_valid(zombie) and zombie.is_active:
+		zombie.apply_stun(stun_duration, "butter")
 	BuildCombatEngine.on_projectile_hit(self, zombie, final_dmg, is_crit)
 	if splash_radius > 0.0 and splash_damage_ratio > 0.0:
 		_apply_splash(zombie, dtype)
@@ -236,15 +258,15 @@ func _apply_splash(primary_zombie: Node, dtype: String) -> void:
 				z.take_damage(s_dmg, dtype)
 				if splash_slow > 0.0 and is_instance_valid(z) and z.is_active:
 					z.apply_slow(splash_slow, slow_duration)
+				if splash_stun_duration > 0.0 and is_instance_valid(z) and z.is_active:
+					z.apply_stun(splash_stun_duration, "butter")
 	if not _is_pos_hidden_in_fog(position):
 		FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.45, 0.85, 1.0, 0.75) if splash_slow > 0.0 else Color(0.65, 1.0, 0.45, 0.75), splash_radius * 0.65, 0.20)
 
 
 func _is_pos_hidden_in_fog(world_pos: Vector2) -> bool:
 	var tree := get_tree()
-	if tree == null:
-		return false
-	var env := tree.get_first_node_in_group("environment_controller")
+	var env := tree.get_first_node_in_group("environment_controller") if tree != null else null
 	return env != null and env.has_method("is_pos_hidden_in_fog") and bool(env.call("is_pos_hidden_in_fog", world_pos))
 
 

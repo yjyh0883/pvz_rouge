@@ -67,7 +67,8 @@ func _display_results() -> void:
 
 func _on_restart_pressed() -> void:
 	Sfx.play("ui_click", 0.04)
-	get_tree().paused = false
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
 	queue_free()
@@ -75,7 +76,8 @@ func _on_restart_pressed() -> void:
 
 func _on_main_menu_pressed() -> void:
 	Sfx.play("ui_click", 0.04)
-	get_tree().paused = false
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	queue_free()

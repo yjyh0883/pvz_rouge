@@ -5,6 +5,7 @@ class_name GoldCoin
 
 var gold_amount: int = 8
 var is_from_yeti: bool = true
+var is_silver: bool = false
 var collected: bool = false
 var lifetime: float = 14.0
 var _vel: Vector2 = Vector2.ZERO
@@ -34,8 +35,10 @@ func _ready() -> void:
 	var sh := CircleShape2D.new(); sh.radius = 44.0
 	cs.shape = sh; add_child(cs)
 	_sprite = Sprite2D.new()
-	_sprite.texture = get_coin_texture()
-	_sprite.scale = Vector2(0.82, 0.82)
+	var tex_p := "res://assets/effects/coin_silver.png" if is_silver else COIN_TEX_PATH
+	var tex := VisualAssets.get_texture(tex_p)
+	_sprite.texture = tex if tex != null else get_coin_texture()
+	_sprite.scale = Vector2(0.86, 0.86) if is_silver else Vector2(0.82, 0.82)
 	add_child(_sprite)
 	_ground_y = minf(635.0, position.y + randf_range(12.0, 32.0))
 	_vel = Vector2(randf_range(-52.0, 52.0), randf_range(-165.0, -110.0))

@@ -207,10 +207,9 @@ func _update_preview_state() -> void:
 		var cost := maxi(0 if disc_b > 0 else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 		_hover_valid = can_place and game_manager.can_afford_plant(cost)
 		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else (Vector2(0, 10) if _hover_under_lift else Vector2.ZERO))
-		if _hover_under_lift and _hover_valid:
-			_refund_label.text = "↑套底托举"
-			_refund_label.position = _hover_world + Vector2(-32, -56)
-			_refund_label.visible = true
+		var h_hint := CellSlotHelper.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant) if _hover_valid else ""
+		if h_hint != "":
+			_refund_label.text = h_hint; _refund_label.position = _hover_world + Vector2(-32, -56); _refund_label.visible = true
 		var valid_col := Color(0.84, 0.86, 1.0, 0.80) if is_im else Color(0.85, 1.0, 0.85, 0.78)
 		_ghost_sprite.modulate = valid_col if _hover_valid else Color(1.0, 0.42, 0.42, 0.65)
 	else:

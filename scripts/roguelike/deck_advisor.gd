@@ -36,15 +36,15 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 	var hid := str(node.env_hazard.get("id", "clear"))
 	var fc := str(node.env_hazard.get("forecast_short", ""))
 	if hid in ["fog", "light_fog", "fog_lightning", "haze_fog", "dense_fog"] or "雾" in fc:
-		if not (owned_ids.has("plantern") or owned_ids.has("blover") or owned_ids.has("torchwood") or owned_ids.has("fume_shroom") or owned_ids.has("cattail")):
+		if not (owned_ids.has("plantern") or owned_ids.has("blover") or owned_ids.has("torchwood") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("cattail")):
 			warnings.append("⚠ 雾霾削弱视野（推荐：路灯花/三叶草/猫尾草）")
 	if hid in ["rain", "thunderstorm"] or "雨" in fc or "雷" in fc:
 		if not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom") or owned_ids.has("umbrella_leaf")):
 			warnings.append("⚠ 暴雨易生水坑沤根（推荐：睡莲/水兵菇/猫尾草/保护伞）")
 	if (hid == "thunderstorm" or "雷" in fc) and not (owned_ids.has("magnet_shroom") or owned_ids.has("plantern")):
 		warnings.append("⚠ 雷暴含黑屏与落雷（推荐：磁力菇/路灯花）")
-	if (hid == "hail" or "雹" in fc) and not owned_ids.has("umbrella_leaf"):
-		warnings.append("⚠ 冰雹砸击植物（推荐：叶子保护伞）")
+	if (hid == "hail" or "雹" in fc) and not (owned_ids.has("umbrella_leaf") or owned_ids.has("pumpkin")):
+		warnings.append("⚠ 冰雹砸击植物（推荐：叶子保护伞/南瓜头）")
 	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
 		if not (owned_ids.has("torchwood") or owned_ids.has("jalapeno") or owned_ids.has("flower_pot") or owned_tags.has("frost")):
 			warnings.append("⚠ 极寒削弱无热源植物（推荐：火炬/寒冰射手）")
@@ -68,12 +68,12 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 			has_heavy = true
 			break
 	if has_heavy:
-		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("potato_mine") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("starfruit") or owned_ids.has("fume_shroom") or owned_ids.has("chomper") or owned_ids.has("spikeweed") or max_star >= 2)
+		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("squash") or owned_ids.has("potato_mine") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("melon_pult") or owned_ids.has("winter_melon") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("chomper") or owned_ids.has("spikeweed") or max_star >= 2)
 		if not has_dps:
 			warnings.append("⚠ 含重甲/狂暴僵尸，缺高星输出或爆破")
 
-	if node.terrain_preset == "graves" and not (owned_ids.has("threepeater") or owned_ids.has("fume_shroom") or owned_ids.has("starfruit") or owned_ids.has("spikeweed") or owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno")):
-		warnings.append("⚠ 右侧墓碑占格，建议补穿透或范围火力")
+	if node.terrain_preset == "graves" and not (owned_ids.has("threepeater") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("melon_pult") or owned_ids.has("winter_melon") or owned_ids.has("kernel_pult") or owned_ids.has("starfruit") or owned_ids.has("spikeweed") or owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno")):
+		warnings.append("⚠ 右侧墓碑占格，建议补穿透或抛物线火力")
 
 	if warnings.is_empty():
 		return {"has_warning": false, "warnings": [], "summary": "✓ 卡组已覆盖本关环境与核心威胁"}

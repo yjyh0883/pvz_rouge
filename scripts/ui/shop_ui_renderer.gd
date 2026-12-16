@@ -33,8 +33,9 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		var need_replace := is_plant and not is_owned and is_deck_full
 		var is_replacing_this := (replace_idx == i)
 
+		var rar_col := (StarterShopService.get_rarity_meta(str(offer.get("rarity", "common")))["color"] as Color) if is_plant else Color(0.55, 0.38, 0.16, 1.0)
 		var bg_col := Color(0.28, 0.16, 0.08, 0.98) if is_replacing_this else (Color(0.24, 0.18, 0.08, 0.96) if can_upgrade else Color(0.16, 0.11, 0.06, 0.95))
-		var bd_col := Color(1.0, 0.62, 0.18, 1.0) if is_replacing_this else (Color(1.0, 0.85, 0.18, 1.0) if can_upgrade else Color(0.55, 0.38, 0.16, 1.0))
+		var bd_col := Color(1.0, 0.62, 0.18, 1.0) if is_replacing_this else (Color(1.0, 0.85, 0.18, 1.0) if can_upgrade else rar_col)
 		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg_col, bd_col))
 
 		var icon := TextureRect.new()
@@ -50,13 +51,16 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 			var m_lbl := _make_label(top_tag, 11, tag_col)
 			m_lbl.position = Vector2(4, 3); m_lbl.size = Vector2(card_w - 8, 18); card.add_child(m_lbl)
 
-		var name_l := _make_label(str(offer["name"]), 15 if count >= 5 else 16, StatPipeline.get_star_color(star) if is_plant else Color(0.98, 0.92, 0.65))
+		var rar_tag := ("[%s] " % str(StarterShopService.get_rarity_meta(str(offer.get("rarity", "common")))["short"])) if is_plant else ""
+		var name_l := _make_label(rar_tag + str(offer["name"]), 15 if count >= 5 else 16, StatPipeline.get_star_color(star) if (is_plant and star >= 2) else (rar_col if is_plant else Color(0.98, 0.92, 0.65)))
+		FontStyles.apply_title(name_l)
 		name_l.position = Vector2(6, 78); name_l.size = Vector2(card_w - 12, 24); card.add_child(name_l)
 
 		var desc_txt := str(offer["desc"])
 		if can_upgrade and not sold:
 			desc_txt = "%s\n%s" % [PlantGrowthService.format_upgrade_preview(pid, owned_tier, owned_exp, exp_gain), desc_txt]
 		var desc_l := _make_label(desc_txt, 11 if count >= 5 else 12, Color(0.92, 0.90, 0.82), true)
+		FontStyles.apply_body(desc_l)
 		desc_l.position = Vector2(8, 104); desc_l.size = Vector2(card_w - 16, 102); card.add_child(desc_l)
 
 		var btn_w := card_w - 70.0
@@ -103,6 +107,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 	var syn := StatPipeline.get_tag_synergy_bonuses(RunData.get_battle_deck(), RunData.owned_items)
 	var labels: Array = syn.get("labels", [])
 	syn_lbl.text = "激活羁绊: " + " | ".join(labels) if labels.size() > 0 else "出战植物+饰品凑齐 2 个同标签激活套装"
+	FontStyles.apply_title(header_lbl); FontStyles.apply_body(syn_lbl)
 
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(872, 196)

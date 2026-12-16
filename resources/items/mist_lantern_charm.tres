@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_mist_lantern_charm"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "mist_lantern_charm"
+item_name = "捕雾琉璃灯"
+description = "攻速 +8%，生命 -8% · 光源破雾与照明半径 +22%；雾/夜攻击显形僵尸暴击 +10%，击杀曾隐雾僵尸 +2G(波限16G)"
+price = 28
+rarity = "common"
+stat_mods = {"attack_speed_pct": 0.08, "plant_hp_pct": -0.08}
+theme_tags = Array[String](["common", "mist_night"])
+synergy_tags = Array[String](["shooter", "producer"])
+icon_path = "res://assets/items/weather/mist_lantern_charm.png"

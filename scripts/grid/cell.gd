@@ -19,6 +19,7 @@ var grid_pos: Vector2i = Vector2i.ZERO
 var is_occupied: bool = false
 var current_plant: Node = null
 var carrier_plant: Node = null
+var shell_plant: Node = null
 var is_available: bool = true
 var terrain_type: int = TerrainRule.TerrainType.GRASS
 
@@ -156,6 +157,14 @@ func has_carrier() -> bool:
 	return carrier_plant != null and is_instance_valid(carrier_plant) and bool(carrier_plant.get("is_active"))
 
 
+func has_shell() -> bool:
+	return shell_plant != null and is_instance_valid(shell_plant) and bool(shell_plant.get("is_active"))
+
+
+func get_bite_target() -> Node:
+	return CellSlotHelper.get_bite_target(self)
+
+
 func get_carrier_id() -> String:
 	if not has_carrier():
 		return ""
@@ -164,29 +173,49 @@ func get_carrier_id() -> String:
 
 
 func can_place_plant(plant_data: PlantData = null) -> bool:
-	return CarrierHelper.can_place_in_cell(self, plant_data)
+	return CellSlotHelper.can_place_in_cell(self, plant_data)
+
+
+func _sync_slot_layout() -> void:
+	var on_car := has_carrier()
+	var on_sh := has_shell()
+	if on_car:
+		carrier_plant.position = position + Vector2(0.0, 12.0)
+		carrier_plant.z_index = -2
+	if is_occupied and is_instance_valid(current_plant):
+		var y_off := -16.0 if (on_car and on_sh) else (-10.0 if (on_car or on_sh) else 0.0)
+		current_plant.position = position + Vector2(0.0, y_off)
+		current_plant.z_index = 0
+		current_plant.set("carrier_id", get_carrier_id())
+		var sl := current_plant.get("star_label") as Label
+		if sl != null:
+			sl.position = Vector2(-34.0, -42.0) if on_sh else Vector2(-34.0, 22.0)
+		elif on_sh and not current_plant.is_inside_tree():
+			call_deferred("_sync_slot_layout")
+	if on_sh:
+		shell_plant.position = position + (Vector2(0.0, 6.0) if on_car else Vector2(0.0, 14.0))
+		shell_plant.z_index = 1
+		shell_plant.set("carrier_id", get_carrier_id())
 
 
 func place_plant(plant: Node) -> void:
 	current_plant = plant
 	is_occupied = true
-	var on_car := has_carrier()
-	plant.position = position + (Vector2(0.0, -10.0) if on_car else Vector2.ZERO)
-	plant.z_index = 1 if on_car else 0
 	plant.grid_pos = grid_pos
-	plant.set("carrier_id", get_carrier_id())
+	_sync_slot_layout()
+
+
+func place_shell(plant: Node) -> void:
+	shell_plant = plant
+	plant.grid_pos = grid_pos
+	_sync_slot_layout()
 
 
 func place_carrier(plant: Node) -> void:
 	carrier_plant = plant
-	plant.position = position + Vector2(0.0, 10.0)
-	plant.z_index = -1
 	plant.grid_pos = grid_pos
 	plant.set("carrier_id", "")
-	if is_occupied and is_instance_valid(current_plant):
-		current_plant.position = position + Vector2(0.0, -10.0)
-		current_plant.z_index = 1
-		current_plant.set("carrier_id", get_carrier_id())
+	_sync_slot_layout()
 
 
 func remove_plant() -> void:
@@ -194,17 +223,24 @@ func remove_plant() -> void:
 	is_occupied = false
 
 
+func remove_shell() -> void:
+	shell_plant = null
+	_sync_slot_layout()
+
+
 func remove_carrier() -> void:
 	carrier_plant = null
+	if has_shell():
+		var sh_pd := shell_plant.get("plant_data") as PlantData
+		if terrain_type == TerrainRule.TerrainType.WATER and (sh_pd == null or not ("aquatic" in sh_pd.tags)):
+			if shell_plant.has_method("die"): shell_plant.call("die")
 	if is_occupied and is_instance_valid(current_plant):
 		var pd := current_plant.get("plant_data") as PlantData
 		if terrain_type == TerrainRule.TerrainType.WATER and (pd == null or not ("aquatic" in pd.tags)):
 			if current_plant.has_method("die"):
 				current_plant.call("die")
 			return
-		current_plant.position = position
-		current_plant.z_index = 0
-		current_plant.set("carrier_id", "")
+	_sync_slot_layout()
 
 
 func set_available(available: bool) -> void:
@@ -216,7 +252,7 @@ func set_available(available: bool) -> void:
 func _on_mouse_entered() -> void:
 	var gm := get_tree().get_first_node_in_group("game_manager")
 	var shoveling: bool = (gm != null and gm.get("is_shovel_mode") == true)
-	if shoveling and (is_occupied or has_carrier()):
+	if shoveling and (is_occupied or has_carrier() or has_shell()):
 		highlight.color = Color(1.0, 0.35, 0.25, 0.32)
 		highlight.visible = true
 	elif can_place_plant():

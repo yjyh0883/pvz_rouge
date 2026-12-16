@@ -87,18 +87,20 @@ static func sync_damage_state(plant: Node) -> int:
 
 	var pd: Resource = plant.get("plant_data") as Resource
 	var pid := str(pd.get("plant_id")) if pd != null else ""
+	var tc := plant.get("tint_comp") as TintCompositor
 	if stage == 0:
 		if ov:
 			ov.visible = false
 		if anim:
 			anim.rotation = 0.0
-			anim.modulate = get_rest_tint(plant)
+			if tc != null: tc.clear_factor("damage", anim)
+			else: anim.modulate = get_rest_tint(plant)
 		return 0
 
 	if ov == null:
 		ov = Sprite2D.new()
 		ov.name = "DamageOverlay"
-		ov.z_index = 1
+		ov.z_index = 0
 		plant.add_child(ov)
 	var ov_kind := "spike_worn" if pid == "spikeweed" else ("bite_light" if stage == 1 else "bite_heavy")
 	ov.texture = get_overlay_texture(ov_kind)
@@ -106,7 +108,8 @@ static func sync_damage_state(plant: Node) -> int:
 	ov.visible = true
 	if anim:
 		anim.rotation = -0.04 if stage == 1 else -0.085
-		anim.modulate = get_rest_tint(plant)
+		if tc != null: tc.set_factor("damage", Color(0.95, 0.92, 0.86, 1.0) if stage == 1 else Color(0.86, 0.78, 0.70, 1.0), anim)
+		else: anim.modulate = get_rest_tint(plant)
 	return stage
 
 

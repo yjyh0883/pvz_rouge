@@ -5,6 +5,7 @@ class_name BuildCombatEngine
 
 static var wave_cc_procs: int = 0
 static var wave_ash_kills: int = 0
+static var marigold_wave_gold: int = 0
 
 
 static func _tree() -> SceneTree:
@@ -21,6 +22,8 @@ static func reset_wave_counters() -> void:
 	wave_cc_procs = 0
 	wave_ash_kills = 0
 	BuildCombatOffense.wave_sun_pickups = 0
+	marigold_wave_gold = 0
+	WeatherTrinketHelper.reset_wave_state()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "butter") -> bool:
@@ -84,6 +87,9 @@ static func on_zombie_died(zb: Node, parent: Node) -> void:
 	var z2d := zb as Node2D
 	if z2d == null or parent == null:
 		return
+	var fog_g := WeatherTrinketHelper.claim_fog_kill_gold(zb)
+	if fog_g > 0 and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
+		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -60), "+%dG 捕雾" % fog_g, Color(1.0, 0.88, 0.28), 14)
 	var shatter := float(BuildArchetypeService.get_active_profile(_rd())["shatter_dmg"])
 	if shatter <= 0.0 or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))) or _tree() == null:
 		return

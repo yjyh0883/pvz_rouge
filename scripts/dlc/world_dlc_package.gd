@@ -12,6 +12,9 @@ class_name WorldDLCPackage
 
 ## 关联主题 .tres 与专属地图 / 植物 / 僵尸 / 饰品 / 自定义气候机制
 @export var theme_resource_path: String = ""
+@export var bgm_id: String = ""
+@export var boss_bgm_id: String = ""
+@export var boss_skill_config_path: String = ""
 @export var battle_map_paths: Array[String] = []
 @export var extra_plant_paths: Array[String] = []
 @export var extra_zombie_paths: Array[String] = []

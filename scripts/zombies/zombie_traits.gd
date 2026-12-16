@@ -34,6 +34,7 @@ static func init_zombie(zb: ZombieBase) -> void:
 		zb.trait_state["dancer_refs"] = []
 		zb.trait_state["moonwalk_timer"] = 1.8
 		zb.speed *= 1.45
+	ZombieSpecialTraits.on_zombie_spawned(zb)
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
@@ -41,7 +42,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
 	var tr := zb.zombie_data.trait_id
 	if tr == "shield_front":
-		if damage_type in ["trap", "burn", "fume"]:
+		if damage_type in ["trap", "burn", "fume", "lob"]:
 			return {"armor_dmg": 0.0, "hp_dmg": amount}
 		return {"armor_dmg": amount * 0.80, "hp_dmg": 0.0}
 	return {"armor_dmg": amount, "hp_dmg": 0.0}
@@ -100,8 +101,9 @@ static func _apply_newspaper_angry(zb: ZombieBase) -> void:
 	if zb == null or zb.anim_sprite == null:
 		return
 	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("newspaper_angry")
-	zb.anim_sprite.speed_scale = 1.55
-	zb.anim_sprite.modulate = get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true)
+	zb.speed_factors.set_factor("enrage", 1.55)
+	zb._sync_anim_speed()
+	zb.tint_comp.set_base(get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true), zb.anim_sprite)
 	zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk"))
 
 
@@ -167,6 +169,7 @@ static func _process_jack_boom(zb: ZombieBase, delta: float) -> bool:
 			_detonate_jack_box(zb)
 		return true
 	if zb.position.x < 1060.0 and zb.position.x > 250.0:
+		ZombieSpecialTraits.tick_jack_music(zb, delta)
 		var rate := (1.0 - zb.slow_amount * 0.65) if zb.is_slowed else 1.0
 		var fuse := float(zb.trait_state.get("fuse", 6.0)) - delta * rate
 		zb.trait_state["fuse"] = fuse
@@ -204,7 +207,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	if zb == null or zb.zombie_data == null:
 		return amount
 	var tr := zb.zombie_data.trait_id
-	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0):
+	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
 		return 0.0
 	var out := amount
 	if tr == "agile_imp":

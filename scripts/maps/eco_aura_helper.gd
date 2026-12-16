@@ -18,11 +18,13 @@ static func _get_grid(node: Node) -> Node:
 
 
 static func get_plantern_fog_radius(plant: Node) -> float:
-	return 320.0 if (plant != null and int(plant.get("star_level")) >= 3) else 250.0
+	var base := 320.0 if (plant != null and int(plant.get("star_level")) >= 3) else 250.0
+	return base * WeatherTrinketHelper.get_light_radius_mult()
 
 
 static func get_plantern_blackout_radius(plant: Node) -> float:
-	return 260.0 if (plant != null and int(plant.get("star_level")) >= 3) else 210.0
+	var base := 260.0 if (plant != null and int(plant.get("star_level")) >= 3) else 210.0
+	return base * WeatherTrinketHelper.get_light_radius_mult()
 
 
 static func _has_plantern_near_cell(plant: Node) -> bool:
@@ -110,7 +112,8 @@ static func find_lightning_rod(grid: Node, strike_pos: Vector2) -> Node:
 		var pd := p.get("plant_data") as PlantData
 		if pd != null and pd.plant_id == "magnet_shroom":
 			var d := p.position.distance_to(strike_pos) if strike_pos.y < 520.0 else absf(p.position.x - strike_pos.x)
-			if d <= MAGNET_ROD_RANGE and d < best_d:
+			var rod_range := MAGNET_ROD_RANGE + WeatherTrinketHelper.get_magnet_rod_extra_range()
+			if d <= rod_range and d < best_d:
 				best_d = d
 				best = p
 	return best
@@ -131,7 +134,7 @@ static func apply_plant_thermal_auras(cells: Array[Dictionary], grid: Node, base
 		var gp: Vector2i = p.get("grid_pos") as Vector2i
 		if pd.plant_id == "torchwood":
 			var own_idx := clampi(gp.y, 0, rows - 1) * cols + clampi(gp.x, 0, cols - 1)
-			var soaked := int(cells[own_idx].get("puddle_level", 0)) >= 2
+			var soaked := int(cells[own_idx].get("puddle_level", 0)) >= 2 and not WeatherTrinketHelper.is_torch_waterproof()
 			var boost := 10.0 if soaked else 24.0
 			for dr: int in [-1, 0, 1]:
 				for dc: int in [-1, 0, 1]:
@@ -142,19 +145,21 @@ static func apply_plant_thermal_auras(cells: Array[Dictionary], grid: Node, base
 							raw_t = maxf(raw_t, 8.0)
 						nst["temp_c"] = minf(raw_t, 31.0) if base_t < 30.0 else raw_t
 						nst["warmed"] = true
-		elif pd.plant_id == "snow_pea":
+		elif pd.plant_id in ["snow_pea", "winter_melon"]:
+			var cool_amt := 4.0 if pd.plant_id == "winter_melon" else 3.0
 			for dr: int in [-1, 0, 1]:
 				for dc: int in [-1, 0, 1]:
 					if absi(dr) + absi(dc) <= 1 and gp.y + dr >= 0 and gp.y + dr < rows and gp.x + dc >= 0 and gp.x + dc < cols:
 						var nst := cells[(gp.y + dr) * cols + (gp.x + dc)]
-						nst["temp_c"] = float(nst["temp_c"]) - 3.0
+						nst["temp_c"] = float(nst["temp_c"]) - cool_amt
 		elif pd.plant_id == "umbrella_leaf" and base_t >= 26.0:
 			var half_w := 2 if int(p.get("star_level")) >= 4 else 1
+			var cool_drop := UMBRELLA_SHADE_DROP_C + WeatherTrinketHelper.get_umbrella_extra_cooling()
 			for dr: int in [-1, 0, 1]:
 				for dc: int in range(-half_w, half_w + 1):
 					if gp.y + dr >= 0 and gp.y + dr < rows and gp.x + dc >= 0 and gp.x + dc < cols:
 						var nst := cells[(gp.y + dr) * cols + (gp.x + dc)]
-						nst["temp_c"] = float(nst["temp_c"]) - UMBRELLA_SHADE_DROP_C
+						nst["temp_c"] = float(nst["temp_c"]) - cool_drop
 						nst["cooled"] = true
 
 
@@ -202,4 +207,11 @@ static func get_almanac_eco_summary(plant_id: String) -> String:
 		"sun_shroom", "puff_shroom", "fume_shroom": return "菌菇家族：黑夜/阴雨浓雾增强且免疫雾遮挡；酷暑降速并易烧根"
 		"potato_mine", "spikeweed": return "地下耐候：免疫冰雹与部分寒风减益，被深水淹没时失效"
 		"wallnut", "tall_nut": return "重装坚果：耐寒抗冷，高温烧根，深水沤根扣血"
+		"pumpkin": return "外壳护盾：不占主格优先承咬与挡冰雹，耐候抗冷"
+		"squash": return "近距压杀：无视护甲与迷雾，耐候免冷降速"
+		"kernel_pult", "melon_pult": return "抛物线重炮：绕过铁门，酷暑无盆易烧根、深水易沤根"
+		"winter_melon": return "冰霜重炮：自带4°C邻格制冷，暴雪与极寒下伤害提升"
+		"gloom_shroom": return "夜战毒菌：黑夜/阴雨浓雾全向增强，炎热易烧根"
+		"garlic": return "耐候改道：强制啃食僵尸换路，耐寒抗冻"
+		"marigold": return "喜阳金花：晴天/酷暑加快产币节奏，阴雨与极寒变慢"
 		_: return "常规陆生：深水沤根、极寒减速、酷暑烧根，可用睡莲/花盆/保护伞应对"

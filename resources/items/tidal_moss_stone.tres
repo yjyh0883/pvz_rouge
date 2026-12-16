@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_tidal_moss_stone"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "tidal_moss_stone"
+item_name = "潮汐苔藓石"
+description = "植物生命 +16%，攻速 -5% · 暴雨沤根扣血 -50%；每块水坑为水生/菌菇+3%攻速(上限+15%)，浅水洼每秒回血 1%"
+price = 26
+rarity = "common"
+stat_mods = {"attack_speed_pct": -0.05, "plant_hp_pct": 0.16}
+theme_tags = Array[String](["common", "mist_night"])
+synergy_tags = Array[String](["defender", "producer"])
+icon_path = "res://assets/items/weather/tidal_moss_stone.png"

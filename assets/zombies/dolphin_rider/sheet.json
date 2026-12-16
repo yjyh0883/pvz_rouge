@@ -1,0 +1,57 @@
+{
+	"animations": [
+		{
+			"count": 13,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 12,
+			"fps": 14.0,
+			"loop": false,
+			"name": "jump",
+			"row": 1
+		},
+		{
+			"count": 13,
+			"fps": 11.0,
+			"loop": true,
+			"name": "walk_alt",
+			"row": 2
+		},
+		{
+			"count": 14,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat",
+			"row": 3
+		},
+		{
+			"count": 14,
+			"fps": 12.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 4
+		},
+		{
+			"count": 13,
+			"fps": 12.0,
+			"loop": false,
+			"name": "die",
+			"row": 5
+		}
+	],
+	"cell_h": 92,
+	"cell_w": 146,
+	"pos": [
+		38.6,
+		56.2
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "dolphin_rider"
+}

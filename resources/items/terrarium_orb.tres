@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_terrarium_orb"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "terrarium_orb"
+item_name = "温室生态球"
+description = "生命 +18%、阳光 +10%，伤害 -6% · 生态植物生命 +25% 且强化光环(护伞再降3°C/火炬深水不衰减/磁力引雷+80px)；每种【生态增益】植物全队 +3%伤/+2%速(上限5种)"
+price = 44
+rarity = "epic"
+stat_mods = {"damage_pct": -0.06, "plant_hp_pct": 0.18, "sun_efficiency": 0.10}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender", "producer"])
+icon_path = "res://assets/items/weather/terrarium_orb.png"

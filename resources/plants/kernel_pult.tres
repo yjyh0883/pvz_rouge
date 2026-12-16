@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_kernel_pult"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "kernel_pult"
+plant_name = "玉米投手"
+description = "抛物线绕过铁门，25%概率投出双倍伤黄油定身僵尸"
+max_health = 120.0
+attack_damage = 22.0
+attack_cooldown = 2.6
+attack_range = 920.0
+sun_cost = 100
+cooldown_time = 7.5
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/kernel.tscn"
+color = Color(0.98, 0.86, 0.28, 1)
+tags = Array[String](["shooter", "support"])
+theme_tags = Array[String](["common"])
+shop_price = 36
+rarity = "rare"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+cell_slot = "main"
+upgrade_from = ""
+lobbed_projectile = true

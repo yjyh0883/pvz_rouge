@@ -85,6 +85,7 @@ class_name PlantData
 @export var tags: Array[String] = []
 @export var theme_tags: Array[String] = ["common"]
 @export var shop_price: int = 28
+@export var rarity: String = "common"
 
 # =============================================================================
 # 特殊属性（仅特定植物类型使用）
@@ -115,6 +116,12 @@ class_name PlantData
 @export var bomber_mode: String = "area"
 @export var grow_time: float = 0.0
 @export var grown_sun_production: int = 0
+
+## ---------- 多槽位格子 / 紫卡升级 / 地形位掩码 / 抛物线投掷 ----------
+@export var cell_slot: String = "main"
+@export var upgrade_from: String = ""
+@export_flags("Grass:1", "Water:2", "Ice:4", "Grave:8", "Power:16", "Sun:32", "Lava:64", "Carrier:128") var terrain_mask: int = 0
+@export var lobbed_projectile: bool = false
 
 
 ## 获取经过 6 维属性与阶数/经验强化后的实际属性值

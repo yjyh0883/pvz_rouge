@@ -14,7 +14,7 @@ func _ready() -> void:
 
 func _setup_visuals() -> void:
 	super._setup_visuals()
-	z_index = 1
+	z_index = 0
 	if anim_sprite != null and anim_sprite.sprite_frames != null:
 		if not is_armed and anim_sprite.sprite_frames.has_animation("init"):
 			anim_sprite.play("init")

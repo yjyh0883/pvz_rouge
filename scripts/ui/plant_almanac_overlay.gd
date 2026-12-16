@@ -77,6 +77,7 @@ func _build_ui() -> void:
 	_title_lbl = Label.new(); _title_lbl.position = Vector2(22, 14); _title_lbl.size = Vector2(460, 34)
 	_title_lbl.text = "📖 植物图鉴 · 生态档案（共 %d 株）" % DataRegistry.get_all_plant_ids().size()
 	_title_lbl.add_theme_font_size_override("font_size", 22)
+	FontStyles.apply_title(_title_lbl)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45)); win.add_child(_title_lbl)
 
 	var close_btn := Button.new(); close_btn.position = Vector2(952, 12); close_btn.size = Vector2(118, 36)
@@ -114,15 +115,18 @@ func _build_ui() -> void:
 	right_bg.add_child(_detail_card)
 	_detail_name = Label.new(); _detail_name.position = Vector2(118, 16); _detail_name.size = Vector2(244, 34)
 	_detail_name.add_theme_font_size_override("font_size", 22); _detail_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
+	FontStyles.apply_title(_detail_name)
 	right_bg.add_child(_detail_name)
 	_detail_tags = Label.new(); _detail_tags.position = Vector2(118, 50); _detail_tags.size = Vector2(244, 24)
 	_detail_tags.add_theme_font_size_override("font_size", 13); _detail_tags.add_theme_color_override("font_color", Color(0.65, 0.94, 0.72))
+	FontStyles.apply_body(_detail_tags)
 	right_bg.add_child(_detail_tags)
 	_detail_stats = Label.new(); _detail_stats.position = Vector2(118, 78); _detail_stats.size = Vector2(244, 56)
 	_detail_stats.add_theme_font_size_override("font_size", 13); _detail_stats.add_theme_color_override("font_color", Color(0.92, 0.92, 0.86))
+	FontStyles.apply_body(_detail_stats)
 	right_bg.add_child(_detail_stats)
 	_detail_eco = RichTextLabel.new(); _detail_eco.position = Vector2(18, 146); _detail_eco.size = Vector2(436, 386)
-	_detail_eco.bbcode_enabled = true; _detail_eco.add_theme_font_size_override("normal_font_size", 14)
+	_detail_eco.bbcode_enabled = true; FontStyles.apply_richtext(_detail_eco, 14, 15)
 	_detail_eco.add_theme_color_override("default_color", Color(0.95, 0.93, 0.86)); right_bg.add_child(_detail_eco)
 
 
@@ -178,8 +182,9 @@ func _render_detail(pid: String) -> void:
 	for t in pd.tags:
 		tag_strs.append("[%s]" % str(StatPipeline.TAG_NAMES.get(t, t)))
 	_detail_tags.text = " ".join(tag_strs) if not tag_strs.is_empty() else "[常规]"
+	var r_meta := StarterShopService.get_rarity_meta(StarterShopService.get_plant_rarity(pd))
 	var atk_str := ("产阳:%d/%.1fs" % [pd.sun_production, pd.sun_production_interval]) if pd.sun_production > 0 else ("伤:%d / %.2fs" % [int(pd.attack_damage), pd.attack_cooldown] if pd.attack_damage > 0 else ("爆伤:%d" % int(pd.explosion_damage) if pd.explosion_damage > 0 else "辅助/承载"))
-	_detail_stats.text = "消耗:%d☀  生命:%d  冷却:%.1fs\n%s" % [pd.sun_cost, int(pd.max_health), pd.cooldown_time, atk_str]
+	_detail_stats.text = "%s · 💰%dG | 消耗:%d☀ · 血:%d · 冷:%.1fs\n%s" % [str(r_meta["label"]), StarterShopService.get_plant_starter_price(pd), pd.sun_cost, int(pd.max_health), pd.cooldown_time, atk_str]
 	var t3 := PlantGrowthService.get_tier_trait(pid, 3)
 	var t4 := PlantGrowthService.get_tier_trait(pid, 4)
 	var txt := "[color=#FFE484]【基础能力】[/color]\n%s\n\n[color=#8CE8FF]【生态适应与天气交互】[/color]\n%s\n\n" % [pd.description, EcoAuraHelper.get_almanac_eco_summary(pid)]

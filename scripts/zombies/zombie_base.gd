@@ -3,6 +3,9 @@ class_name ZombieBase
 
 ## 僵尸基类 (ZombieBase)：支持冰面加速、黄金/BOSS、特殊僵尸机制与词缀强化
 
+const OFF_BATTLEFIELD_X := 1190.0
+const OFF_BATTLEFIELD_SPEED_MULT := 2.4
+
 var zombie_data: ZombieData
 var current_health: float = 100.0
 var current_armor_health: float = 0.0
@@ -29,6 +32,8 @@ var _last_damage_type: String = "normal"
 var is_slowed: bool = false; var slow_timer: float = 0.0; var slow_amount: float = 0.0; var lava_burn_timer: float = 0.0
 var is_stunned: bool = false; var stun_timer: float = 0.0; var stun_immune_timer: float = 0.0
 var _fog_hide_hp_bar: bool = false
+var tint_comp: TintCompositor = TintCompositor.new()
+var speed_factors: FactorComposer = FactorComposer.new()
 
 @onready var health_bar: ProgressBar = $HealthBar
 @onready var sprite_rect: ColorRect = $SpriteRect
@@ -61,7 +66,8 @@ func _setup_visuals() -> void:
 		anim_sprite.position = _base_sprite_pos
 		anim_sprite.scale = layout.get("scale", Vector2(0.78, 0.78))
 		anim_sprite.sprite_frames = VisualAssets.get_zombie_frames(zombie_data.zombie_id)
-		anim_sprite.modulate = _get_base_tint()
+		tint_comp.reset(); speed_factors.reset()
+		tint_comp.set_base(_get_base_tint(), anim_sprite)
 		anim_sprite.play("walk")
 	if is_boss: scale = Vector2(1.28, 1.28)
 	if health_bar:
@@ -78,6 +84,7 @@ func _setup_visuals() -> void:
 
 func set_fog_visibility(vis: float) -> void:
 	var a := clampf(vis, 0.0, 1.0)
+	if a < 0.45: set_meta("was_in_fog", true)
 	visible = a > 0.05
 	modulate.a = a
 	var hide_bar := a < 0.65
@@ -113,7 +120,7 @@ func _update_health_bar() -> void:
 func take_damage(amount: float, damage_type: String = "normal") -> void:
 	if not is_active: return
 	_last_damage_type = damage_type
-	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree())
+	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (1.18 if int(get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() else 1.0)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res := ZombieTraits.modify_incoming_damage(self, amount, damage_type)
 	var armor_dmg := float(dmg_res.get("armor_dmg", 0.0))
@@ -158,10 +165,7 @@ func _play_sprite_nudge(dx: float, rot: float) -> void:
 
 func _hit_flash() -> void:
 	if anim_sprite == null: return
-	var base_tint := Color(0.55, 0.82, 1.0) if is_slowed else _get_base_tint()
-	var tw := create_tween()
-	tw.tween_property(anim_sprite, "modulate", Color(1.7, 1.7, 1.7, 1.0), 0.05)
-	tw.tween_property(anim_sprite, "modulate", base_tint, 0.12)
+	tint_comp.play_hit_flash(self, anim_sprite, Color(1.7, 1.7, 1.7, 1.0), 0.12)
 
 func die() -> void:
 	if not is_active: return
@@ -186,34 +190,29 @@ func apply_slow(amount: float, duration: float) -> void:
 	var eff := ZombieTraits.adjust_slow_amount(self, amount)
 	if eff <= 0.0: return
 	is_slowed = true; slow_amount = eff; slow_timer = duration * BrainTraitService.get_zombie_cc_dur_mult()
+	tint_comp.set_factor("slow", Color(0.55, 0.82, 1.0), anim_sprite)
+	speed_factors.set_factor("slow", maxf(0.15, 1.0 - slow_amount))
+	_sync_anim_speed()
 
 func apply_stun(duration: float, source: String = "butter") -> bool:
 	return BuildCombatEngine.apply_stun_to_zombie(self, duration, source)
 
 
 func strip_metal_armor(max_strip: float) -> float:
-	if not is_active or current_armor_health <= 0.0:
-		return 0.0
+	if not is_active or current_armor_health <= 0.0: return 0.0
 	var taken := minf(current_armor_health, max_strip)
 	current_armor_health -= taken
 	if current_armor_health <= 0.0:
-		current_armor_health = 0.0
-		armor_broken = true
-		_on_armor_broken()
-	ZombieDamageVisuals.sync_damage_state(self)
-	_update_health_bar()
+		current_armor_health = 0.0; armor_broken = true; _on_armor_broken()
+	ZombieDamageVisuals.sync_damage_state(self); _update_health_bar()
 	return taken
 
-
 func apply_wind_pushback(dx: float, stagger_slow: float = 0.0) -> void:
-	if not is_active:
-		return
+	if not is_active: return
 	var eff_dx := dx * (0.35 if is_boss else (0.50 if (zombie_data != null and zombie_data.trait_id == "ice_crusher") else 1.0))
 	position.x = minf(1180.0, position.x + eff_dx)
-	if is_eating:
-		_stop_eating()
-	if stagger_slow > 0.0:
-		apply_slow(stagger_slow, 1.5)
+	if is_eating: _stop_eating()
+	if stagger_slow > 0.0: apply_slow(stagger_slow, 1.5)
 
 func _process(delta: float) -> void:
 	if not is_active: return
@@ -223,31 +222,41 @@ func _process(delta: float) -> void:
 	if not is_active or stunned_now or ZombieTraits.process_special_state(self, delta): return
 	_process_movement(delta)
 
+func set_speed_factor(key: String, mult: float) -> void:
+	speed_factors.set_factor(key, mult); _sync_anim_speed()
+
+func _sync_anim_speed() -> void:
+	if anim_sprite == null: return
+	if is_stunned: anim_sprite.speed_scale = 0.0; return
+	var sp := (1.55 if is_enraged else 1.0) * (1.0 - slow_amount if is_slowed else 1.0)
+	anim_sprite.speed_scale = maxf(0.35, sp) if is_slowed else sp
+
 func _process_slow(delta: float) -> void:
 	if not is_slowed: return
 	slow_timer -= delta
 	if slow_timer <= 0:
 		is_slowed = false; slow_amount = 0.0
-		if anim_sprite:
-			anim_sprite.modulate = _get_base_tint()
-			anim_sprite.speed_scale = 1.55 if is_enraged else 1.0
-	elif anim_sprite:
-		anim_sprite.modulate = Color(0.55, 0.82, 1.0)
-		anim_sprite.speed_scale = maxf(0.35, (1.55 if is_enraged else 1.0) * (1.0 - slow_amount))
+		tint_comp.clear_factor("slow", anim_sprite); speed_factors.clear_factor("slow")
+		_sync_anim_speed()
+	else:
+		tint_comp.set_factor("slow", Color(0.55, 0.82, 1.0), anim_sprite)
+		speed_factors.set_factor("slow", maxf(0.15, 1.0 - slow_amount))
+		_sync_anim_speed()
 
 func _process_movement(delta: float) -> void:
 	if is_eating:
 		_attack_plant(delta); return
-	var effective_speed := speed * (1.0 - slow_amount if is_slowed else 1.0)
-	var grid := _get_grid_manager()
+	speed_factors.set_factor("offscreen", OFF_BATTLEFIELD_SPEED_MULT if position.x > OFF_BATTLEFIELD_X else 1.0)
+	var grid := _get_grid_manager(); var cur_terrain := TerrainRule.TerrainType.GRASS
 	if grid:
 		var col := clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
-		effective_speed *= TerrainRule.get_zombie_speed_mult(grid.get_terrain_at(row, col))
+		cur_terrain = grid.get_terrain_at(row, col)
+		speed_factors.set_factor("terrain", TerrainRule.get_zombie_speed_mult(cur_terrain))
+	BodyShaderHelper.sync_water_submerge(self, anim_sprite, cur_terrain == TerrainRule.TerrainType.WATER, position.y + 12.0)
 	var env_ctrl := get_tree().get_first_node_in_group("environment_controller")
-	if env_ctrl and env_ctrl.has_method("get_zombie_speed_mult"):
-		effective_speed *= float(env_ctrl.call("get_zombie_speed_mult"))
-	effective_speed *= BrainTraitService.get_zombie_speed_mult()
-	position.x -= effective_speed * delta
+	speed_factors.set_factor("env", float(env_ctrl.call("get_zombie_speed_mult")) if (env_ctrl and env_ctrl.has_method("get_zombie_speed_mult")) else 1.0)
+	speed_factors.set_factor("brain", BrainTraitService.get_zombie_speed_mult())
+	position.x -= speed * speed_factors.get_product() * delta
 	if position.x <= 40:
 		_reach_house(); return
 	_check_plant_collision()
@@ -256,7 +265,7 @@ func _check_plant_collision() -> void:
 	var grid := _get_grid_manager()
 	if grid == null: return
 	var col := int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x)
-	var plant := grid.get_plant_at(row, col)
+	var plant := grid.get_bite_target_at(row, col) if grid.has_method("get_bite_target_at") else grid.get_plant_at(row, col)
 	if plant != null and is_instance_valid(plant) and plant.is_active:
 		if plant.plant_data != null and plant.plant_data.plant_type == "trap": return
 		if position.distance_to(plant.position) < 50:

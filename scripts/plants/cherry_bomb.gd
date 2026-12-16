@@ -65,7 +65,7 @@ func _explode() -> void:
 			_show_row_flame_effect()
 		"global_freeze":
 			Sfx.play("ice_freeze", 0.04)
-			var freeze_dur := 4.5 + float(star_level - 1) * 0.6 + (2.0 if star_level == 3 else (3.2 if star_level >= 4 else 0.0))
+			var freeze_dur := (4.5 + float(star_level - 1) * 0.6 + (2.0 if star_level == 3 else (3.2 if star_level >= 4 else 0.0))) * WeatherAdaptability.get_slow_dur_mult(self)
 			var ice_mult := 2.8 if star_level >= 4 else (2.0 if star_level >= 3 else 1.0)
 			var slow_amt := plant_data.slow_effect if plant_data != null else 0.85
 			for zombie in zombies:
@@ -141,6 +141,7 @@ func _show_row_flame_effect() -> void:
 	tw.tween_interval(0.38)
 	tw.tween_property(flame, "modulate:a", 0.0, 0.24)
 	tw.tween_callback(flame.queue_free)
+	FlameFXHelper.spawn_row_flame_burst(parent_node, grid_pos.y, star_level)
 
 
 func _show_freeze_flash_effect() -> void:

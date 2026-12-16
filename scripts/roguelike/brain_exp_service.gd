@@ -18,7 +18,7 @@ static func get_wave_difficulty(wave: int, wave_mod: Dictionary) -> Dictionary:
 static func settle_wave(wave: int, wave_mod: Dictionary, env_hazard: Dictionary, lives: int, max_lives: int, harvesting: float, mowers_used: int = 0) -> Dictionary:
 	var diff := get_wave_difficulty(wave, wave_mod)
 	var base_exp := int(diff["base_exp"])
-	var env_mult := float(env_hazard.get("exp_mult", env_hazard.get("brain_mult", 1.0)))
+	var env_mult := float(env_hazard.get("exp_mult", env_hazard.get("brain_mult", 1.0))) + WeatherTrinketHelper.get_hazard_exp_mult_bonus(env_hazard)
 	var env_bonus := int(round(float(base_exp) * maxf(0.0, env_mult - 1.0)))
 	var is_perfect := lives >= max_lives and max_lives > 0 and mowers_used == 0
 	var perfect_bonus := int(round(float(base_exp + env_bonus) * 0.40)) if is_perfect else 0

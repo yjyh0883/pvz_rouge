@@ -36,7 +36,7 @@ func _attack_process(delta: float) -> void:
 
 	var base_dmg := get_effective_stat("attack_damage")
 	for zombie in targets:
-		var is_crit := StatPipeline.roll_crit()
+		var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie))
 		var armor_mult := 1.0
 		if star_level >= 3 and float(zombie.get("current_armor_health")) > 0.0:
 			armor_mult = 1.75 if star_level >= 4 else 1.40

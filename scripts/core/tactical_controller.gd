@@ -78,7 +78,9 @@ func reset_time_scale() -> void:
 	_sync_time_scale()
 
 
-func _sync_time_scale() -> void: Engine.time_scale = BT_SCALE if bt_active else (FOCUS_AIM_SCALE if focus_mode else 1.0)
+func _sync_time_scale() -> void:
+	FactorComposer.set_time_scale_factor("bullet_time", BT_SCALE if bt_active else 1.0)
+	FactorComposer.set_time_scale_factor("focus_aim", FOCUS_AIM_SCALE if focus_mode else 1.0)
 func get_real_delta(delta: float) -> float: return delta / maxf(0.05, Engine.time_scale)
 func get_plant_speed_mult() -> float: return BT_PLANT_FOCUS_MULT if bt_active else 1.0
 

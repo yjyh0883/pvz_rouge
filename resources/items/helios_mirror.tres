@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_helios_mirror"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "helios_mirror"
+item_name = "烈日折光镜"
+description = "阳光效率 +14%，生命 -10% · 高温格植物伤 +12%(烈焰再+6%)；环境≥30°C爆破冷缩 -10%，向日葵 20% 额外产 +15☀"
+price = 28
+rarity = "common"
+stat_mods = {"plant_hp_pct": -0.10, "sun_efficiency": 0.14}
+theme_tags = Array[String](["common", "day_frontyard"])
+synergy_tags = Array[String](["producer", "bomber"])
+icon_path = "res://assets/items/weather/helios_mirror.png"

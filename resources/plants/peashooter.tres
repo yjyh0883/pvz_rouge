@@ -19,6 +19,7 @@ color = Color(0.2, 0.8, 0.2, 1)
 tags = Array[String](["shooter"])
 theme_tags = Array[String](["common"])
 shop_price = 28
+rarity = "rare"
 rows = 1
 cols = 1
 sun_production = 0

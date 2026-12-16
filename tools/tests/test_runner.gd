@@ -61,6 +61,11 @@ func _ready() -> void:
 	await _suite_weather_ecology_phase1()
 	await _suite_eco_plants_phase2()
 	await _suite_phase1_pvz_port()
+	await _suite_weather_trinkets()
+	await _suite_starter_supply_shop()
+	await _suite_phase_a_plants()
+	await _suite_p0_p1_p2_assets_and_shaders()
+	await _suite_dream_architecture_upgrades()
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -168,7 +173,7 @@ func _suite_data() -> void:
 		_ok(pd.max_health > 0.0, "植物 %s 生命值 > 0" % pid, "hp=%.0f" % pd.max_health)
 		_ok(pd.cooldown_time > 0.0, "植物 %s 种植冷却 > 0" % pid, "cd=%.1f" % pd.cooldown_time)
 		_ok(ResourceLoader.exists("res://scenes/plants/%s.tscn" % pid), "植物 %s 场景存在" % pid)
-		if pd.attack_damage > 0.0 and pd.plant_type == "attacker":
+		if pd.attack_damage > 0.0 and pd.plant_type == "attacker" and pd.plant_id != "gloom_shroom":
 			_ok(pd.projectile_scene != "" and ResourceLoader.exists(pd.projectile_scene),
 				"植物 %s 子弹场景存在" % pid, str(pd.projectile_scene))
 		if pd.plant_type == "trap":
@@ -2197,24 +2202,19 @@ func _suite_new_features() -> void:
 
 func _suite_brain_traits() -> void:
 	print("\n---------- U. 大脑倾向 + 5 点种子预算自选三植物 ----------")
-	# 1. 目录与预算返利校验
+	# 1. 目录与统一金币补给台预算校验
 	var all_traits := BrainTraitCatalog.get_all_traits()
 	_ok(all_traits.size() == 10, "已配置 10 套大脑倾向", "实际 %d" % all_traits.size())
 	var rec_ok := true
 	for td in all_traits:
 		var bid := str(td["id"])
 		var rec: Array = td.get("recommended", [])
-		if rec.size() != 3 or BrainTraitCatalog.get_spent_budget(rec) > 5:
+		var picks := StarterShopService.sanitize_picks(bid, "normal", rec, DataRegistry)
+		if picks.size() != rec.size() or not bool(StarterShopService.evaluate_starter_readiness(bid, picks, "normal", DataRegistry)["can_start"]):
 			rec_ok = false
-		for pid_v in rec:
-			if not BrainTraitCatalog.is_plant_allowed(bid, DataRegistry.get_plant(str(pid_v))):
-				rec_ok = false
-	_ok(rec_ok, "10 套大脑推荐 3 卡均满足预算 <=5 且无禁选冲突")
-	var r5 := BrainTraitCatalog.calc_draft_rebate(["threepeater", "peashooter", "sunflower"])
-	var r4 := BrainTraitCatalog.calc_draft_rebate(["repeater", "peashooter", "sunflower"])
-	var r3 := BrainTraitCatalog.calc_draft_rebate(["peashooter", "sunflower", "wallnut"])
-	_ok(int(r5["sun_bonus"]) == 0 and int(r5["gold_bonus"]) == 0 and int(r4["sun_bonus"]) == 15 and int(r4["gold_bonus"]) == 8 and int(r3["sun_bonus"]) == 30 and int(r3["gold_bonus"]) == 16,
-		"5/4/3 点预算返利精确匹配 0/0、+15☀/+8G、+30☀/+16G")
+	_ok(rec_ok, "10 套大脑推荐开局均满足 125G 金币预算与防死局校验")
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal")
+	_ok(RunData.gold == 125 - (24 + 28 + 24), "未花完开局军费 100%% 结转为局内金币 (%dG)" % RunData.gold)
 
 	# 2. 纯色偏执重复选卡直达 2 阶 & >2 种植物降伤
 	RunData.start_brain_run("monochrome", ["repeater", "repeater", "sunflower"], "day_frontyard")
@@ -2366,7 +2366,7 @@ func _suite_brain_traits() -> void:
 
 	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
 	get_tree().root.add_child(hs); await get_tree().process_frame
-	_ok(hs.brain_cards.size() == 10 and hs.selected_plants.size() == 3, "hero_select.tscn 渲染 10 套大脑卡片与 3 株初始卡组")
+	_ok(hs.brain_cards.size() == 10 and hs.selected_plants.size() >= 2, "hero_select.tscn 渲染 10 套大脑卡片与开局补给卡组")
 	hs.queue_free(); await get_tree().process_frame
 	RunData.reset_run()
 
@@ -2389,7 +2389,7 @@ func _suite_community_expansion() -> void:
 		var t3 := PlantGrowthService.get_tier_trait(pid, 3)
 		var t4 := PlantGrowthService.get_tier_trait(pid, 4)
 		_ok(card_tex != null and sf != null and sf.has_animation("idle") and sf.get_frame_count("idle") > 0, "新植物 %s 卡片与帧动画资源有效" % pid)
-		_ok(not t3.is_empty() and not t4.is_empty() and BrainTraitCatalog.PLANT_DRAFT_COSTS.has(pid), "新植物 %s 拥有 3/4 阶特性与选卡预算" % pid)
+		_ok(not t3.is_empty() and not t4.is_empty() and StarterShopService.get_plant_starter_price(DataRegistry.get_plant(pid)) >= 15, "新植物 %s 拥有 3/4 阶特性与分级定价" % pid)
 
 	var new_items := ["star_compass", "blaze_brazier", "bastion_plate", "spore_censer", "blast_detonator", "cryo_crystal"]
 	RunData.start_brotato_run("gardener", "day_frontyard")
@@ -2801,7 +2801,7 @@ func _suite_eco_plants_phase2() -> void:
 		var sf := VisualAssets.get_plant_frames(pid)
 		_ok(card_tex != null and card_tex.get_size() == Vector2(100, 140), "新植物 %s 原生种子卡 100x140 存在" % pid)
 		_ok(sf != null and sf.has_animation("idle") and sf.get_frame_count("idle") >= 4, "新植物 %s idle 帧动画有效" % pid)
-		_ok(BrainTraitCatalog.PLANT_DRAFT_COSTS.has(pid) and not PlantGrowthService.get_tier_trait(pid, 4).is_empty(), "新植物 %s 拥有初始预算与 4 阶特性" % pid)
+		_ok(DataRegistry.get_plant(pid).rarity in StarterShopService.RARITY_ORDER and not PlantGrowthService.get_tier_trait(pid, 4).is_empty(), "新植物 %s 拥有稀有度分级与 4 阶特性" % pid)
 	_ok(VisualAssets.get_plant_frames("umbrella_leaf").has_animation("attack") and VisualAssets.get_plant_frames("magnet_shroom").has_animation("digest") and VisualAssets.get_plant_frames("magnet_shroom").has_animation("attack"), "保护伞/磁力菇多状态动画目录齐全")
 
 	RunData.start_brotato_run("gardener", "day_frontyard")
@@ -3125,6 +3125,714 @@ func _suite_phase1_pvz_port() -> void:
 		await _wait(0.20)
 		_ok(rake.triggered and (not is_instance_valid(z_intruder) or not z_intruder.is_active or z_intruder.current_health <= 0.0), "防盗钉耙自动迎击并秒杀首只入场普通僵尸")
 	if is_instance_valid(z_intruder): z_intruder.queue_free()
+	await _free_game(g)
+	RunData.reset_run()
+
+
+# =============================================================================
+# 天气与生态主题 8 件饰品全链路测试
+# =============================================================================
+
+func _suite_weather_trinkets() -> void:
+	print("\n---------- 天气与生态饰品 ----------")
+	var trinket_ids := [
+		"tidal_moss_stone", "mist_lantern_charm", "helios_mirror", "storm_copper_bell",
+		"tailwind_vane", "frost_thermos", "barometer_dial", "terrarium_orb",
+	]
+	for iid in trinket_ids:
+		var it := DataRegistry.get_item(iid)
+		_ok(it != null and it.price > 0 and not it.synergy_tags.is_empty() and VisualAssets.get_texture(it.icon_path) != null, "天气饰品资源与PvZ贴图有效: " + iid)
+
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.card_slots = 12
+	RunData.deck.clear()
+	for pid in ["peashooter", "sunflower", "cherry_bomb", "snow_pea", "torchwood", "plantern", "umbrella_leaf", "magnet_shroom", "cattail"]:
+		RunData.add_plant_card(pid, 1, true)
+	var g: Node = await _spawn_game()
+	if g == null:
+		_ok(false, "天气饰品测试进入战斗失败")
+		return
+	g.current_sun = 5000
+	g.lives = 999
+	var env := g.get("environment_controller") as EnvironmentController
+	var grid := g.get("grid_manager") as GridManager
+	var hud := g.get("hud") as Node
+	var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+
+	# 1. 潮汐苔藓石
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	env.apply_hazard(EnvironmentService.get_hazard_template("rainstorm"), g)
+	g.try_place_selected_at(Vector2i(2, 1), _deck_index("peashooter"))
+	var pea := grid.get_plant_at(1, 2) as PlantBase
+	env.soil.set_cell_puddle_for_test(1, 2, 2)
+	var eco_no_moss := WeatherAdaptability.evaluate_plant_eco(pea, "rain", "none", "day", env.get_cell_eco(1, 2), 0.5)
+	RunData.acquire_item(DataRegistry.get_item("tidal_moss_stone"))
+	var eco_with_moss := WeatherAdaptability.evaluate_plant_eco(pea, "rain", "none", "day", env.get_cell_eco(1, 2), 0.5)
+	_ok(is_equal_approx(float(eco_with_moss["dps_ratio"]), float(eco_no_moss["dps_ratio"]) * 0.5), "潮汐苔藓石使暴雨沤根扣血减半")
+	env.soil.set_cell_puddle_for_test(1, 3, 1); env.soil.set_cell_puddle_for_test(1, 4, 1)
+	_ok(is_equal_approx(WeatherTrinketHelper.get_puddle_speed_mult(["aquatic"], env), 1.09), "潮汐苔藓石按3块水坑为水生/菌菇提供 +9% 攻速")
+	for c_i in [5, 6, 7]:
+		env.soil.set_cell_puddle_for_test(1, c_i, 1)
+	_ok(is_equal_approx(WeatherTrinketHelper.get_puddle_speed_mult(["mushroom"], env), 1.15), "潮汐苔藓石水坑攻速上限锁定 +15%")
+	var eco_lv1 := WeatherAdaptability.evaluate_plant_eco(pea, "rain", "none", "day", env.get_cell_eco(1, 3), 0.5)
+	_ok(float(eco_lv1.get("heal_ratio", 0.0)) >= 0.01, "潮汐苔藓石使浅水洼植物获得每秒1%回血")
+
+	# 2. 捕雾琉璃灯
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	var r_plantern0 := EcoAuraHelper.get_plantern_fog_radius(null)
+	RunData.acquire_item(DataRegistry.get_item("mist_lantern_charm"))
+	_ok(EcoAuraHelper.get_plantern_fog_radius(null) >= r_plantern0 * 1.21, "捕雾琉璃灯提升路灯花破雾半径 +22%")
+	g.try_place_selected_at(Vector2i(0, 2), _deck_index("torchwood"))
+	var lights_res := WeatherStrikeHelper.sample_lights(g, 24)
+	var torch_rad := 0.0
+	for v3: Vector3 in (lights_res.get("fog_lights", []) as Array):
+		torch_rad = maxf(torch_rad, v3.z)
+	_ok(torch_rad >= 268.0, "捕雾琉璃灯提升火炬破雾半径 +22%% (实际 %.1f)" % torch_rad)
+	env.apply_hazard(EnvironmentService.get_hazard_template("fog"), g)
+	var z_fog := zps.instantiate() as ZombieBase
+	z_fog.setup(DataRegistry.get_zombie("basic")); z_fog.row = 0; z_fog.custom_speed_mult = 0.0
+	z_fog.position = grid.grid_to_world(0, 1)
+	g.add_child(z_fog); await get_tree().process_frame
+	_ok(is_equal_approx(WeatherTrinketHelper.get_target_crit_bonus(z_fog), 0.10), "捕雾琉璃灯对雾中显形僵尸暴击率 +10%")
+	z_fog.set_fog_visibility(0.20)
+	var gold0 := RunData.gold
+	for _k in range(10):
+		WeatherTrinketHelper.claim_fog_kill_gold(z_fog)
+	_ok(RunData.gold == gold0 + 16, "捕雾琉璃灯击杀曾隐雾僵尸每只+2G且单波上限16G (%d -> %d)" % [gold0, RunData.gold])
+	z_fog.queue_free()
+
+	# 3. 烈日折光镜
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	RunData.acquire_item(DataRegistry.get_item("helios_mirror"))
+	env.apply_hazard(EnvironmentService.get_hazard_template("heatwave"), g)
+	g.try_place_selected_at(Vector2i(0, 1), _deck_index("sunflower"))
+	var sf := grid.get_plant_at(1, 0) as PlantBase
+	_ok(is_equal_approx(WeatherTrinketHelper.get_plant_dmg_mult(["herb"], SoilEcologyService.TempZone.HOT), 1.12) and is_equal_approx(WeatherTrinketHelper.get_plant_dmg_mult(["flame"], SoilEcologyService.TempZone.HOT), 1.18), "烈日折光镜高温增伤 +12% / 烈焰 +18%")
+	_ok(is_equal_approx(WeatherAdaptability.get_card_cooldown_mult(DataRegistry.get_plant("cherry_bomb")), 0.90), "烈日折光镜高温下爆破冷却 -10%")
+	_ok(WeatherTrinketHelper.roll_helios_extra_sun(sf, 0.10), "烈日折光镜高温下向日葵 20% 概率触发额外阳光")
+	env.apply_hazard(EnvironmentService.get_hazard_template("clear"), g)
+	_ok(not WeatherTrinketHelper.roll_helios_extra_sun(sf, 0.10), "常温晴朗下不触发烈日折光镜额外阳光")
+
+	# 4. 引雷铜风铃
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	RunData.acquire_item(DataRegistry.get_item("storm_copper_bell"))
+	env.apply_hazard(EnvironmentService.get_hazard_template("thunderstorm"), g)
+	env.soil.set_cell_puddle_for_test(3, 4, 1); env.soil.set_cell_puddle_for_test(3, 5, 1)
+	var z_wet1 := zps.instantiate() as ZombieBase; z_wet1.setup(DataRegistry.get_zombie("basic")); z_wet1.row = 3; z_wet1.custom_speed_mult = 0.0; z_wet1.position = grid.grid_to_world(3, 4); g.add_child(z_wet1)
+	var z_wet2 := zps.instantiate() as ZombieBase; z_wet2.setup(DataRegistry.get_zombie("basic")); z_wet2.row = 3; z_wet2.custom_speed_mult = 0.0; z_wet2.position = grid.grid_to_world(3, 5); g.add_child(z_wet2)
+	await get_tree().process_frame
+	_ok(is_equal_approx(WeatherTrinketHelper.get_zombie_vuln_mult(z_wet1), 1.12), "引雷铜风铃使雨雷涉水僵尸易伤 +12%")
+	var zw1_hp0 := z_wet1.current_health; var zw2_hp0 := z_wet2.current_health; var sun_pre_bell := int(g.current_sun)
+	env.trigger_lightning_now()
+	await get_tree().process_frame
+	_ok(zw1_hp0 - z_wet1.current_health >= 40.0 and zw2_hp0 - z_wet2.current_health >= 40.0 and int(g.current_sun) == sun_pre_bell + 15, "引雷铜风铃落雷传导涉水僵尸40伤并回能 +15☀")
+	for _s in range(7):
+		WeatherTrinketHelper.consume_storm_bell_sun(15)
+	_ok(WeatherTrinketHelper.wave_storm_sun == 90, "引雷铜风铃单波回阳上限锁定 90☀")
+	z_wet1.queue_free(); z_wet2.queue_free()
+
+	# 5. 顺风风向标
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	RunData.acquire_item(DataRegistry.get_item("tailwind_vane"))
+	env.force_transition_to("blizzard", "none", true)
+	_ok(is_equal_approx(env.get_projectile_wind_mult(false), 1.12) and is_equal_approx(WeatherTrinketHelper.get_projectile_wind_dmg_mult(env), 1.08), "顺风风向标强风天气弹速+12%且伤害+8%")
+	env.activate_tailwind(6.0, false)
+	_ok(is_equal_approx(env.tailwind_timer, 9.0) and is_equal_approx(WeatherTrinketHelper.get_tailwind_extra_shot_chance(), 0.10), "顺风风向标延长三叶草顺风至9s并赐+10%齐射")
+
+	# 6. 霜花保温瓶
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	RunData.acquire_item(DataRegistry.get_item("frost_thermos"))
+	var tw_cell := grid.get_plant_at(2, 0) as PlantBase
+	if tw_cell != null:
+		grid.remove_plant(2, 0, tw_cell); tw_cell.queue_free()
+	env.time_of_day = "night"; env.force_transition_to("blizzard", "none", true)
+	env.soil.refresh_temperature(grid, "blizzard", "night")
+	_ok(is_equal_approx(WeatherTrinketHelper.adjust_cold_speed_mult(0.80), 0.90), "霜花保温瓶将低温攻速惩罚减半")
+	pea.set("eco_cold_exposure", 14.0)
+	var eco_c14 := WeatherAdaptability.evaluate_plant_eco(pea, "blizzard", "none", "night", {"puddle_level": 0, "temp_zone": SoilEcologyService.TempZone.EXTREME_COLD, "warmed": false}, 0.5)
+	pea.set("eco_cold_exposure", 21.0)
+	var eco_c21 := WeatherAdaptability.evaluate_plant_eco(pea, "blizzard", "none", "night", {"puddle_level": 0, "temp_zone": SoilEcologyService.TempZone.EXTREME_COLD, "warmed": false}, 0.5)
+	_ok(float(eco_c14["dps_ratio"]) == 0.0 and float(eco_c21["dps_ratio"]) > 0.0, "霜花保温瓶将极寒冻伤延迟至20s后生效")
+	env.force_transition_to("snow", "none", true)
+	_ok(is_equal_approx(WeatherAdaptability.get_slow_dur_mult(pea), 1.38), "霜花保温瓶降雪寒冰控场延长 +15% (1.20->1.38)")
+	var z_h1 := zps.instantiate() as ZombieBase; z_h1.setup(DataRegistry.get_zombie("basic")); z_h1.row = 4; z_h1.custom_speed_mult = 0.0; z_h1.position = grid.grid_to_world(4, 5); g.add_child(z_h1)
+	var z_h2 := zps.instantiate() as ZombieBase; z_h2.setup(DataRegistry.get_zombie("basic")); z_h2.row = 4; z_h2.custom_speed_mult = 0.0; z_h2.position = grid.grid_to_world(4, 5) + Vector2(65.0, 0.0); g.add_child(z_h2)
+	await get_tree().process_frame
+	var zh2_hp0 := z_h2.current_health
+	WeatherStrikeHelper.drop_hail_impact(get_tree(), g, null, Vector2i(5, 4))
+	_ok(bool(z_h1.is_slowed) and zh2_hp0 - z_h2.current_health >= 35.0, "霜花保温瓶冰雹砸击减速目标并溅射 35 冰伤")
+	z_h1.queue_free(); z_h2.queue_free()
+
+	# 7. 气象气压计
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	var hz_rain := EnvironmentService.get_hazard_template("rainstorm")
+	var base_settle := BrainExpService.settle_wave(3, {"id": "calm"}, hz_rain, 5, 5, 0.0, 0)
+	RunData.acquire_item(DataRegistry.get_item("barometer_dial"))
+	var baro_settle := BrainExpService.settle_wave(3, {"id": "calm"}, hz_rain, 5, 5, 0.0, 0)
+	_ok(int(baro_settle["env_bonus"]) > int(base_settle["env_bonus"]), "气象气压计提升恶劣天气脑经验加成 +10%")
+	var spd_pre_baro := float(StatPipeline.get_total_stats()["attack_speed_pct"])
+	if hud != null: hud.start_card_cooldown(0, 10.0)
+	pea.current_health = pea.max_effective_health * 0.50
+	pea.eco_cold_exposure = 15.0
+	env.trigger_phase_transition_bonus()
+	var card_cd_after := float((hud.get("plant_cards") as Array)[0].get("cooldown_remaining")) if (hud != null and hud.get("plant_cards") is Array and (hud.get("plant_cards") as Array).size() > 0) else 0.0
+	_ok(float(StatPipeline.get_total_stats()["attack_speed_pct"]) >= spd_pre_baro + 0.149 and card_cd_after <= 8.05 and pea.current_health >= pea.max_effective_health * 0.61 and pea.eco_cold_exposure == 0.0, "气象气压计天气切换触发8s攻速+15%、缩冷2s、回血12%并清冻伤")
+
+	# 8. 温室生态球
+	RunData.owned_items.clear(); WeatherTrinketHelper.reset_wave_state()
+	RunData.acquire_item(DataRegistry.get_item("terrarium_orb"))
+	g.try_place_selected_at(Vector2i(5, 2), _deck_index("plantern"))
+	var pln := grid.get_plant_at(2, 5) as PlantBase
+	_ok(pln != null and pln.max_effective_health >= DataRegistry.get_plant("plantern").max_health * 1.40, "温室生态球赋予生态植物额外 +25% 生命")
+	env.time_of_day = "day"; env.apply_hazard(EnvironmentService.get_hazard_template("heatwave"), g)
+	g.try_place_selected_at(Vector2i(5, 3), _deck_index("umbrella_leaf"))
+	env.soil.refresh_temperature(grid, "heatwave", "day")
+	var t_umb := float(env.get_cell_eco(3, 5).get("temp_c", 40.0))
+	var t_open := float(env.get_cell_eco(0, 8).get("temp_c", 40.0))
+	_ok(t_open - t_umb >= 10.5, "温室生态球使保护伞额外降温 3°C (总降 %.1f°C)" % (t_open - t_umb))
+	g.try_place_selected_at(Vector2i(0, 3), _deck_index("torchwood"))
+	var tw_orb := grid.get_plant_at(3, 0) as PlantBase
+	env.soil.set_cell_puddle_for_test(3, 0, 2)
+	_ok(tw_orb != null and is_equal_approx(WeatherAdaptability.get_torch_fire_mult(tw_orb), 1.0), "温室生态球使火炬树桩深水不衰减")
+	g.try_place_selected_at(Vector2i(6, 1), _deck_index("magnet_shroom"))
+	var mag := grid.get_plant_at(1, 6) as MagnetShroom
+	_ok(mag != null and EcoAuraHelper.find_lightning_rod(grid, mag.position + Vector2(340.0, 0.0)) == mag, "温室生态球扩展磁力菇引雷范围至 380px")
+	var dmg_pre_orb := float(StatPipeline.get_total_stats()["damage_pct"])
+	var umb_node := grid.get_plant_at(3, 5) as PlantBase
+	if pln != null: pln.set_eco_status("buffed")
+	if umb_node != null: umb_node.set_eco_status("buffed")
+	var dmg_post_orb := float(StatPipeline.get_total_stats()["damage_pct"])
+	_ok(WeatherTrinketHelper.count_buffed_eco_species(grid) >= 2 and dmg_post_orb >= dmg_pre_orb + 0.059, "温室生态球按生态增益植物种类提供全队增伤/攻速光环")
+
+	WeatherTrinketHelper.reset_wave_state()
+	await _free_game(g)
+	RunData.reset_run()
+
+
+func _suite_p0_p1_p2_assets_and_shaders() -> void:
+	print("\n--- [Z] P0/P1/P2 素材与视听升级专项校验 ---")
+	var am := Sfx.get_manager()
+	_ok(am != null and am.get("layers") is BgmLayerController, "AudioManager 已挂载 BgmLayerController 叠轨控制器")
+
+	# 1. P0 新增专属音效校验
+	var new_sfx_ids := [
+		"vase_break", "slot_spin", "slot_tick", "slot_jackpot", "slot_win",
+		"rain_loop", "grave_rumble", "dirt_rise", "zomboni_engine", "jack_music", "imp_voice",
+	]
+	var sfx_all_ok := true
+	for sid: String in new_sfx_ids:
+		var src := str(am.call("resolve_sfx_source", sid)) if am != null else ""
+		var st := am.call("_load_sfx_stream", sid) as AudioStream if am != null else null
+		if not src.begins_with("external:res://assets/audio/sfx/") or st == null or st.get_length() <= 0.05:
+			sfx_all_ok = false
+			break
+	_ok(sfx_all_ok, "P0 全部 %d 组新音效解析并加载成功" % new_sfx_ids.size())
+
+	# 2. P0 OFL 字体层级与回退链校验
+	var f_title := FontStyles.get_title_font()
+	var f_body := FontStyles.get_body_font()
+	var f_flavor := FontStyles.get_flavor_font()
+	var lbl_t := Label.new()
+	var rtl_t := RichTextLabel.new()
+	FontStyles.apply_title(lbl_t, 20)
+	FontStyles.apply_richtext(rtl_t, 14, 15)
+	_ok(f_title != null and f_body != null and f_flavor != null and not f_title.fallbacks.is_empty() and lbl_t.get_theme_font("font") == f_title and rtl_t.get_theme_font("normal_font") == f_body,
+		"P0 三套 SIL OFL 字体加载、回退链挂载及 UI 样式覆写成功")
+	lbl_t.free()
+	rtl_t.free()
+
+	# 3. P1 7 组 *_bass 叠轨 + 独立世界 BGM + 雨声循环
+	var bass_pairs: Dictionary = am.call("get_all_bass_pairs") if am != null else {}
+	var pairs_ok := bass_pairs.size() >= 7
+	for base_id in bass_pairs:
+		var bass_id := str(bass_pairs[base_id])
+		var st_base := am.call("_load_bgm_stream", str(base_id)) as AudioStream
+		var st_bass := am.call("_load_bgm_stream", bass_id) as AudioStream
+		if st_base == null or st_bass == null or st_base.get_length() <= 5.0 or st_bass.get_length() <= 5.0:
+			pairs_ok = false
+			break
+	_ok(pairs_ok, "P1 全部 %d 组 BGM+Bass 对轨均有效加载" % bass_pairs.size())
+
+	Sfx.bgm("mist_night", 0.0)
+	Sfx.set_bgm_intensity(1, 0.0)
+	var layers: BgmLayerController = am.get("layers") as BgmLayerController if am != null else null
+	var int1_ok := layers != null and layers.bgm_intensity == 1 and layers.active_bass_id == "mist_night_bass"
+	Sfx.set_bgm_intensity(2, 0.0)
+	var int2_ok := layers != null and layers.bgm_intensity == 2 and layers.active_bass_id == "mist_night_bass"
+	Sfx.bgm("shop", 0.0)
+	var reset_ok := layers != null and layers.bgm_intensity == 0 and layers.active_bass_id == ""
+	_ok(int1_ok and int2_ok and reset_ok, "P1 旗帜/最终波动态加轨与切换 BGM 自动复位正常")
+
+	var th_night := DataRegistry.get_theme("mist_night")
+	var th_frost := DataRegistry.get_theme("frostbite_cave")
+	var th_day := DataRegistry.get_theme("day_frontyard")
+	var mn_grave := MapNode.new(); mn_grave.terrain_preset = "graves"; mn_grave.time_of_day = "night"
+	var mn_boss := MapNode.new(); mn_boss.node_type = MapNode.NodeType.BOSS
+	var route_ok := BgmLayerController.resolve_battle_bgm_id(th_night, null, 1) == "mist_night" \
+		and BgmLayerController.resolve_battle_bgm_id(th_night, mn_boss, 1) == "twilight_terror" \
+		and BgmLayerController.resolve_battle_bgm_id(th_frost, null, 2) == "frostbite_cave" \
+		and BgmLayerController.resolve_battle_bgm_id(th_day, mn_grave, 3) == "woody_tombstone" \
+		and BgmLayerController.resolve_battle_bgm_id(th_day, null, 1) == "act_1"
+	_ok(route_ok, "P1 世界主题与夜战/墓地节点 BGM 路由准确")
+
+	# 4. P2 移植着色器 + 雨天环境音效联动
+	var sh_flame := load("res://assets/shaders/lawn_flame.gdshader") as Shader
+	var sh_view := load("res://assets/shaders/limited_view.gdshader") as Shader
+	_ok(sh_flame != null and not sh_flame.code.is_empty() and sh_view != null and not sh_view.code.is_empty(),
+		"P2 lawn_flame.gdshader 与 limited_view.gdshader 加载且源码有效")
+
+	var env := EnvironmentController.new()
+	get_tree().root.add_child(env)
+	await get_tree().process_frame
+	var env_mat := env.get("_blackout_mat") as ShaderMaterial
+	env.force_transition_to("rain", "none", true)
+	var rain_on := layers != null and layers.current_ambient_id == "rain_loop"
+	env.force_transition_to("clear", "none", true)
+	var rain_off := layers != null and layers.current_ambient_id == ""
+	_ok(env_mat != null and env_mat.shader == sh_view and rain_on and rain_off,
+		"P2 EnvironmentController 接入 limited_view.gdshader 且雨晴切换联动 rain_loop")
+	env.queue_free()
+
+	var torch_ps: PackedScene = load("res://scenes/plants/torchwood.tscn")
+	var torch := torch_ps.instantiate() as Torchwood
+	torch.setup(DataRegistry.get_plant("torchwood"), 1, 0, 0)
+	get_tree().root.add_child(torch)
+	await get_tree().process_frame
+	var torch_fl := torch.get_node_or_null("FlameOverlay") as ColorRect
+	var row_burst := FlameFXHelper.spawn_row_flame_burst(get_tree().root, 2, 3)
+	_ok(torch_fl != null and torch_fl.material is ShaderMaterial and row_burst != null and row_burst.material is ShaderMaterial,
+		"P2 火炬树桩与整行烈焰成功挂载 lawn_flame.gdshader 材质")
+	if row_burst != null and is_instance_valid(row_burst): row_burst.queue_free()
+	torch.queue_free()
+	await get_tree().process_frame
+
+
+# =============================================================================
+# AA. PVZ-Godot-Dream 架构借鉴全量升级（P0 选行/染色/Shader + P1 相机/因子 + P2 槽位/抛物线/Boss FSM）
+# =============================================================================
+
+func _suite_dream_architecture_upgrades() -> void:
+	print("\n[AA] 架构升级全项校验 (P0+P1+P2)...")
+
+	# 1. P0-A 双历史平滑选行 + 水陆过滤
+	var sel := RowSpawnSelector.new()
+	sel.configure_row_types([false, false, false, false, false])
+	var counts := [0, 0, 0, 0, 0]
+	var prev_r := -1
+	var streak := 0
+	var max_streak := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261216
+	for _i in range(50):
+		var r := sel.select_row("land", [], rng)
+		counts[r] += 1
+		streak = (streak + 1) if r == prev_r else 1
+		prev_r = r
+		max_streak = maxi(max_streak, streak)
+	var max_row_cnt := 0
+	for c in counts:
+		max_row_cnt = maxi(max_row_cnt, c)
+	_ok(max_row_cnt <= 18 and max_streak <= 3, "P0-A 平滑选行不连续扎堆", "counts=%s streak=%d" % [str(counts), max_streak])
+
+	# 水陆过滤与无水图兜底
+	var pool_sel := RowSpawnSelector.new()
+	pool_sel.configure_row_types([false, false, true, true, false])
+	var water_ok := true
+	var land_ok := true
+	for _i in range(24):
+		if not (pool_sel.select_row("water", [], rng) in [2, 3]):
+			water_ok = false
+		if not (pool_sel.select_row("land", [], rng) in [0, 1, 4]):
+			land_ok = false
+	var dry_fallback_row := sel.select_row("water", [], rng)
+	_ok(water_ok and land_ok and dry_fallback_row >= 0, "P0-A 水陆亲和过滤及无水地图安全兜底")
+
+	# 2. P0-B 多因染色合成 + 模仿者灰白 Shader + 水平裁切 Shader
+	var tc := TintCompositor.new()
+	tc.set_base(Color(1.0, 1.0, 1.0, 1.0))
+	tc.set_factor("slow", Color(0.5, 0.8, 1.0, 1.0))
+	tc.set_factor("hit", Color(2.0, 2.0, 2.0, 1.0))
+	var combined := tc.compute()
+	tc.clear_factor("hit")
+	var after_clear := tc.compute()
+	_ok(is_equal_approx(combined.r, 1.0) and is_equal_approx(combined.g, 1.6) and is_equal_approx(after_clear.r, 0.5) and is_equal_approx(after_clear.g, 0.8),
+		"P0-B TintCompositor 多因累乘与清除受击不覆盖减速")
+
+	var sh_im := load("res://assets/shaders/imitater_grayscale.gdshader") as Shader
+	var sh_clip := load("res://assets/shaders/body_clip.gdshader") as Shader
+	_ok(sh_im != null and not sh_im.code.is_empty() and sh_clip != null and not sh_clip.code.is_empty(),
+		"P0-B 模仿者灰白与水平软裁切着色器源码有效")
+
+	var pea_ps := load("res://scenes/plants/peashooter.tscn") as PackedScene
+	var im_plant := pea_ps.instantiate() as PlantBase
+	im_plant.is_imitater_copy = true
+	im_plant.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
+	get_tree().root.add_child(im_plant)
+	await get_tree().process_frame
+	var im_mat := im_plant.anim_sprite.material as ShaderMaterial if im_plant.anim_sprite != null else null
+	_ok(im_mat != null and im_mat.shader == sh_im, "P0-B 模仿者变体正确挂载灰白雕像着色器")
+	im_plant.queue_free()
+
+	var zb_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
+	var sub_z := zb_ps.instantiate() as ZombieBase
+	sub_z.setup(DataRegistry.get_zombie("basic"))
+	sub_z.position = Vector2(1300.0, 200.0)
+	get_tree().root.add_child(sub_z)
+	await get_tree().process_frame
+	BodyShaderHelper.sync_water_submerge(sub_z, sub_z.anim_sprite, true, sub_z.position.y + 12.0)
+	var clip_on := sub_z.anim_sprite.material is ShaderMaterial and (sub_z.anim_sprite.material as ShaderMaterial).shader == sh_clip
+	BodyShaderHelper.sync_water_submerge(sub_z, sub_z.anim_sprite, false, sub_z.position.y + 12.0)
+	var clip_off := sub_z.anim_sprite.material == null
+	_ok(clip_on and clip_off, "P0-B BodyShaderHelper 入水水平裁切开启与离水清理正常")
+
+	# 3. P1 宽屏外加速 + 震屏相机 + 暂停/时间倍率合成
+	sub_z.apply_slow(0.5, 3.0)
+	var off_prod := sub_z.speed_factors.get_factor("offscreen")
+	sub_z.position.x = 900.0
+	await get_tree().process_frame
+	var in_prod := sub_z.speed_factors.get_factor("offscreen")
+	var slow_still := sub_z.is_slowed and sub_z.tint_comp.has_factor("slow")
+	_ok(off_prod > 1.5 and is_equal_approx(in_prod, 1.0) and slow_still,
+		"P1 宽屏视野外自动加速、进场恢复及减速多因并存正常")
+	sub_z.queue_free()
+
+	var cam := BattleCamera.new()
+	get_tree().root.add_child(cam)
+	await get_tree().process_frame
+	cam.shake_scalar(8.0, 0.08)
+	cam.shake_scalar(12.0, 0.08)
+	var pos_stable := cam.position == BattleCamera.DEFAULT_CENTER
+	await _wait(0.14)
+	var offset_reset := cam.offset == Vector2.ZERO
+	_ok(pos_stable and offset_reset, "P1 BattleCamera 重叠震屏不漂移、位置与偏移解耦并自动归零")
+	cam.queue_free()
+
+	FactorComposer.clear_all_pause_factors(get_tree())
+	FactorComposer.set_pause_factor(get_tree(), "pause_menu", true)
+	FactorComposer.set_pause_factor(get_tree(), "game_over", true)
+	FactorComposer.set_pause_factor(get_tree(), "pause_menu", false)
+	var still_paused := get_tree().paused == true
+	FactorComposer.set_pause_factor(get_tree(), "game_over", false)
+	var unpaused_clean := get_tree().paused == false
+
+	FactorComposer.clear_all_time_scale_factors()
+	var ts_bt := FactorComposer.set_time_scale_factor("bullet_time", 0.30)
+	var ts_both := FactorComposer.set_time_scale_factor("focus_aim", 0.38)
+	var ts_only_focus := FactorComposer.clear_time_scale_factor("bullet_time")
+	FactorComposer.clear_all_time_scale_factors()
+	_ok(still_paused and unpaused_clean and is_equal_approx(ts_bt, 0.30) and is_equal_approx(ts_both, 0.30) and is_equal_approx(ts_only_focus, 0.38) and is_equal_approx(Engine.time_scale, 1.0),
+		"P1 FactorComposer 多因暂停合成与时间倍率无覆盖")
+
+	# 4. P2 格子多槽位（护盾壳 + 紫卡升级 + 地形位掩码）
+	var gm_res: PackedScene = load("res://scenes/grid/cell.tscn")
+	var cell := gm_res.instantiate() as Cell
+	cell.set_grid_position(Vector2i(2, 2))
+	cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
+	get_tree().root.add_child(cell)
+	await get_tree().process_frame
+
+	var shell_pd := PlantData.new()
+	shell_pd.plant_id = "wallnut"; shell_pd.cell_slot = "shell"; shell_pd.plant_type = "defender"; shell_pd.max_health = 400.0
+	var inner_p := pea_ps.instantiate() as PlantBase
+	inner_p.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
+	cell.place_plant(inner_p)
+	var can_wrap := cell.can_place_plant(shell_pd)
+	var shell_p := pea_ps.instantiate() as PlantBase
+	shell_p.setup(shell_pd, 1, 0, 0)
+	cell.place_shell(shell_p)
+	var bite_t := cell.get_bite_target()
+	var shovel_t := CellSlotHelper.get_shovel_target(cell)
+	cell.remove_plant()
+	var shovel_shell_next := CellSlotHelper.get_shovel_target(cell)
+
+	var purp_pd := PlantData.new()
+	purp_pd.plant_id = "repeater"; purp_pd.upgrade_from = "peashooter"
+	var dummy_p := pea_ps.instantiate() as PlantBase
+	dummy_p.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
+	var can_up_empty := cell.can_place_plant(purp_pd)
+	cell.place_plant(dummy_p)
+	var can_up_ready := cell.can_place_plant(purp_pd)
+
+	var mask_pd := PlantData.new()
+	mask_pd.plant_id = "peashooter"; mask_pd.terrain_mask = 1 # 仅草地
+	cell.remove_plant()
+	var mask_grass_ok := cell.can_place_plant(mask_pd)
+	cell.set_terrain_type(TerrainRule.TerrainType.ICE)
+	var mask_ice_no := not cell.can_place_plant(mask_pd)
+	_ok(can_wrap and bite_t == shell_p and shovel_t == inner_p and shovel_shell_next == shell_p and not can_up_empty and can_up_ready and mask_grass_ok and mask_ice_no,
+		"P2 格子护盾壳优先级、紫卡前置升级及地形位掩码校验全部通过")
+	inner_p.queue_free(); shell_p.queue_free(); dummy_p.queue_free(); cell.queue_free()
+
+	# 5. P2 抛物线投掷弹道 + 透盾伤害类型
+	var lob := LobbedTrajectoryHelper.new()
+	lob.setup(Vector2(200.0, 300.0), null, Vector2(680.0, 300.0), 420.0, 150.0, 140.0)
+	var mid_step := lob.step(0.55)
+	var mid_y := (mid_step["pos"] as Vector2).y
+	var end_step := mid_step
+	for _s in range(25):
+		end_step = lob.step(0.08)
+		if bool(end_step["landed"]):
+			break
+	lob.bounce_off_umbrella(Vector2(500.0, 260.0))
+	var screen_zd := ZombieData.new()
+	screen_zd.zombie_id = "screendoor"; screen_zd.trait_id = "shield_front"
+	var screen_z := zb_ps.instantiate() as ZombieBase
+	screen_z.current_armor_health = 200.0
+	screen_z.zombie_data = screen_zd
+	var lob_dmg_res := ZombieTraits.modify_incoming_damage(screen_z, 30.0, "lob")
+	screen_z.queue_free()
+	_ok(mid_y < 280.0 and bool(end_step["landed"]) and lob.bounced and float(lob_dmg_res.get("hp_dmg", 0.0)) == 30.0,
+		"P2 抛物线拱形轨迹、保护伞弹开与投掷穿透正面铁门正常")
+
+	# 6. P2 分层 FSM 真 Boss 状态机与复合子技能流转
+	var pure_fsm := BossStateMachine.new()
+	var s1 := BossState.new(); s1.state_id = "a"
+	var s2 := BossState.new(); s2.state_id = "b"
+	pure_fsm.register_state(s1); pure_fsm.register_state(s2)
+	pure_fsm.start("a")
+	pure_fsm.request_state("b")
+	var deferred_ok := pure_fsm.get_current_id() == "a"
+	pure_fsm.advance(0.016)
+	var switched_ok := pure_fsm.get_current_id() == "b"
+
+	var boss_z := zb_ps.instantiate() as ZombieBase
+	var boss_zd := DataRegistry.get_zombie("bucket")
+	boss_z.is_boss = true
+	boss_z.custom_hp_mult = 2.0
+	boss_z.setup(boss_zd)
+	boss_z.position = Vector2(960.0, 320.0)
+	get_tree().root.add_child(boss_z)
+	var cfg := BossSkillConfig.new()
+	cfg.skill_cooldown = 0.15
+	cfg.prepare_duration = 0.08
+	cfg.recover_duration = 0.08
+	cfg.stomp_damage = 50.0
+	var bctrl := BossFsmController.attach_to_boss(boss_z, DataRegistry.get_theme("mist_night"), cfg)
+	bctrl.force_next_skill("shockwave_stomp")
+	await _wait(0.85)
+	var advanced_to_skill := bctrl.get_skills_cast_count() >= 1
+	boss_z.current_armor_health = 0.0
+	boss_z.current_health = boss_zd.max_health * boss_z.custom_hp_mult * 0.20
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var phase3_ok := bctrl.get_phase() == 3
+	boss_z.die()
+	var dead_ok := bctrl.get_state_id() == "defeated" and bctrl.get_sub_state_id() == ""
+	var skills_n := bctrl.get_skills_cast_count()
+	var phase_n := bctrl.get_phase()
+	var state_s := bctrl.get_state_id()
+	pure_fsm.dispose()
+	await get_tree().process_frame
+	_ok(deferred_ok and switched_ok and advanced_to_skill and phase3_ok and dead_ok,
+		"P2 分层 Boss 状态机延迟切换、复合技能子状态、三阶段狂暴与死亡停机正常",
+		"skills=%d phase=%d state=%s" % [skills_n, phase_n, state_s])
+	await get_tree().process_frame
+
+
+# =============================================================================
+# 统一金币 + 稀有度分层开局补给台全链路测试
+# =============================================================================
+
+func _suite_starter_supply_shop() -> void:
+	print("\n---------- 统一金币与稀有度开局补给台 ----------")
+	_ok(DataRegistry.get_all_plant_ids().size() >= 35, "植物总数已扩展至 >= 35", "实际 %d" % DataRegistry.get_all_plant_ids().size())
+
+	# 1. 四档稀有度与金币定价无倒挂
+	var price_ok := true
+	for pid in DataRegistry.get_all_plant_ids():
+		var pd := DataRegistry.get_plant(pid)
+		if pd == null:
+			price_ok = false; break
+		match pd.rarity:
+			"common":
+				if pd.shop_price < 15 or pd.shop_price > 26: price_ok = false
+			"rare":
+				if pd.shop_price < 28 or pd.shop_price > 40: price_ok = false
+			"epic":
+				if pd.shop_price < 42 or pd.shop_price > 54: price_ok = false
+			"legend":
+				if pd.shop_price < 58: price_ok = false
+			_:
+				price_ok = false
+	_ok(price_ok, "35 株植物稀有度与商店金币定价梯度严格无倒挂")
+
+	# 2. 难度军费、守财奴免开局溢价与防裸奔第 1 波零利息
+	_ok(StarterShopService.get_starter_budget("ocd", "casual") == 145 and StarterShopService.get_starter_budget("ocd", "normal") == 125 and StarterShopService.get_starter_budget("ocd", "nightmare") == 110, "四档难度开局军费配置正确")
+	RunData.start_brain_run("miser", ["sun_shroom", "peashooter"], "day_frontyard", "normal")
+	_ok(RunData.gold == 125 - (22 + 28), "守财奴大脑开局购卡免受 +10%% 溢价并全额结转 (%dG)" % RunData.gold)
+	var w1_set := EconomyService.settle_wave_gold(1, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 100, 120, "normal", 0)
+	var w2_set := EconomyService.settle_wave_gold(2, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 100, 120, "normal", 0)
+	_ok(int(w1_set["interest_gold"]) == 0 and int(w2_set["interest_gold"]) == 10, "防裸奔护栏：第 1 波零利息，第 2 波正常计息")
+
+	# 3. 购买校验、防死局、纯色偏执、紫卡前置与级联退款
+	var wm_pd := DataRegistry.get_plant("winter_melon")
+	var mp_pd := DataRegistry.get_plant("melon_pult")
+	_ok(not bool(StarterShopService.can_buy_starter_plant("ocd", "normal", ["sunflower", "peashooter"], "winter_melon", wm_pd, DataRegistry)["ok"]), "紫卡冰瓜未先购西瓜投手时禁止购买")
+	_ok(bool(StarterShopService.can_buy_starter_plant("ocd", "normal", ["melon_pult"], "winter_melon", wm_pd, DataRegistry)["ok"]) and bool(StarterShopService.can_buy_starter_plant("ocd", "casual", ["sunflower", "melon_pult"], "winter_melon", wm_pd, DataRegistry)["ok"]), "先购西瓜投手后允许在预算内购买冰瓜 (48+64<=125 / 136<=145)")
+	var cas := StarterShopService.remove_starter_plant(["sunflower", "melon_pult", "winter_melon"], 1, DataRegistry)
+	_ok((cas["picks"] as Array).size() == 1 and str((cas["picks"] as Array)[0]) == "sunflower", "退掉前置底卡西瓜投手时级联退回冰瓜")
+
+	_ok(not bool(StarterShopService.evaluate_starter_readiness("ocd", ["sunflower", "wallnut"], "normal", DataRegistry)["can_start"]), "无攻击/陷阱植物不可出发（防死局）")
+	_ok(not bool(StarterShopService.can_buy_starter_plant("ocd", "normal", ["peashooter"], "peashooter", DataRegistry.get_plant("peashooter"), DataRegistry)["ok"]), "常规大脑开局同名卡限购 1 份")
+	_ok(bool(StarterShopService.can_buy_starter_plant("monochrome", "normal", ["repeater"], "repeater", DataRegistry.get_plant("repeater"), DataRegistry)["ok"]), "纯色偏执允许重购 1 种同名卡 ×2")
+
+	# 4. HeroSelectUI 筛选与买卖交互
+	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
+	get_tree().root.add_child(hs); await get_tree().process_frame
+	hs._on_pick_rarity_filter("legend")
+	var legend_cnt := hs._pool_grid.get_child_count()
+	hs._on_pick_rarity_filter("all")
+	var all_cnt := hs._pool_grid.get_child_count()
+	_ok(legend_cnt == 2 and all_cnt >= 35, "开局补给台稀有度筛选正常 (传奇=%d, 全部=%d)" % [legend_cnt, all_cnt])
+	hs.queue_free(); await get_tree().process_frame
+	RunData.reset_run()
+
+
+# =============================================================================
+# 阶段 A 8 株核心植物全机制自动化测试
+# =============================================================================
+
+func _suite_phase_a_plants() -> void:
+	print("\n---------- 阶段 A 8 株核心植物 ----------")
+	var pa_ids := ["pumpkin", "squash", "kernel_pult", "melon_pult", "winter_melon", "gloom_shroom", "garlic", "marigold"]
+	for pid in pa_ids:
+		var pd := DataRegistry.get_plant(pid)
+		var card_tex := VisualAssets.get_plant_card_texture(pid)
+		var sf := VisualAssets.get_plant_frames(pid)
+		_ok(pd != null and card_tex != null and card_tex.get_size() == Vector2(100, 140), "阶段A %s 数据与100x140卡片有效" % pid)
+		_ok(sf != null and sf.has_animation("idle") and sf.get_frame_count("idle") >= 4 and not PlantGrowthService.get_tier_trait(pid, 4).is_empty(), "阶段A %s 动画与4阶特性有效" % pid)
+	_ok(ResourceLoader.exists("res://assets/plants/pumpkin/back.png") and VisualAssets.get_plant_frames("squash").has_animation("attack") and VisualAssets.get_plant_frames("garlic").has_animation("cracked2"), "南瓜双层壳/窝瓜attack/大蒜受损动画齐全")
+	for fx in ["kernel.png", "butter.png", "melon.png", "winter_melon.png", "coin_silver.png", "coin_gold_marigold.png"]:
+		_ok(VisualAssets.get_texture("res://assets/effects/" + fx) != null, "阶段A 投射物/硬币贴图加载成功: " + fx)
+
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.card_slots = 12
+	RunData.deck.clear()
+	for pid in ["peashooter", "fume_shroom", "pumpkin", "squash", "kernel_pult", "melon_pult", "winter_melon", "gloom_shroom", "garlic", "marigold"]:
+		RunData.add_plant_card(pid, 3, true)
+	var g: Node = await _spawn_game()
+	if g == null:
+		_ok(false, "阶段A测试进入战斗失败"); return
+	g.current_sun = 6000; g.lives = 999
+	var grid := g.get("grid_manager") as GridManager
+	var env := g.get("environment_controller") as EnvironmentController
+	var zps: PackedScene = load("res://scenes/zombies/basic.tscn")
+
+	# 1. 南瓜头套壳、优先承咬、挡冰雹与 3★ 壳内攻速 +12%
+	g.try_place_selected_at(Vector2i(1, 0), _deck_index("peashooter"))
+	var pea_in := grid.get_plant_at(0, 1) as PlantBase
+	var cd_before := pea_in.get_effective_stat("attack_cooldown")
+	g.try_place_selected_at(Vector2i(1, 0), _deck_index("pumpkin"))
+	var c01 := grid.get_cell(0, 1)
+	var pump := c01.shell_plant as PlantBase
+	_ok(c01.is_occupied and c01.has_shell() and pump != null and pump.plant_data.plant_id == "pumpkin", "南瓜头可套在豌豆射手外围形成双层共存")
+	_ok(pump._back_shell != null and pump._back_shell.z_index < pea_in.z_index and pea_in.z_index < pump.z_index, "南瓜前后壳与内部植物 z_index 严格分层 (_back=%d < plant=%d < front=%d)" % [pump._back_shell.z_index if pump._back_shell else -99, pea_in.z_index, pump.z_index])
+	_ok(pump.shadow_sprite != null and pump.shadow_sprite.z_index < pea_in.z_index and pea_in.position.y < pump.position.y - 16.0, "南瓜阴影置于底层且内部植物充分上抬 (%s vs %s)" % [pea_in.position, pump.position])
+	_ok(grid.get_bite_target_at(0, 1) == pump and pea_in.get_effective_stat("attack_cooldown") < cd_before, "僵尸优先咬南瓜头且 3★ 南瓜使壳内植物攻速+12%%")
+	var p_hp0 := pump.current_health; var pea_hp0 := pea_in.current_health
+	WeatherStrikeHelper.drop_hail_impact(get_tree(), g as GameManager, null, Vector2i(1, 0))
+	_ok(pump.current_health < p_hp0 and is_equal_approx(pea_in.current_health, pea_hp0), "冰雹优先砸中南瓜头，保护壳内植物不受损")
+	# 1b. 先放南瓜头再放植物（反序嵌套）及拆壳复位校验
+	g.try_place_selected_at(Vector2i(2, 0), _deck_index("pumpkin"))
+	g.try_place_selected_at(Vector2i(2, 0), _deck_index("peashooter"))
+	await get_tree().process_frame
+	var c02 := grid.get_cell(0, 2)
+	var p2_shell := c02.shell_plant as Pumpkin
+	var p2_in := c02.current_plant as PlantBase
+	_ok(p2_shell != null and p2_in != null and p2_shell._back_shell != null and p2_shell._back_shell.z_index < p2_in.z_index and p2_in.z_index < p2_shell.z_index and p2_in.position.y < p2_shell.position.y - 16.0, "先南瓜后植物反序嵌套仍严格分层与上抬")
+	grid.remove_plant(0, 2, p2_shell)
+	if is_instance_valid(p2_shell): p2_shell.queue_free()
+	await get_tree().process_frame
+	_ok(p2_in.position.is_equal_approx(c02.position), "拆除南瓜头后内部植物回到格子基准位置")
+	grid.remove_plant(0, 2, p2_in)
+	if is_instance_valid(p2_in): p2_in.queue_free()
+	await get_tree().process_frame
+
+	# 2. 窝瓜跃起无敌压杀（无视铁门）
+	g.try_place_selected_at(Vector2i(3, 1), _deck_index("squash"))
+	var sq := grid.get_plant_at(1, 3) as Squash
+	var z_sd := (load("res://scenes/zombies/screendoor.tscn") as PackedScene).instantiate() as ZombieBase
+	z_sd.setup(DataRegistry.get_zombie("screendoor")); z_sd.row = 1; z_sd.custom_speed_mult = 0.0
+	z_sd.position = grid.grid_to_world(1, 3) + Vector2(60.0, 0.0)
+	g.add_child(z_sd); await _wait(0.65)
+	_ok(not is_instance_valid(z_sd) or not z_sd.is_active, "窝瓜检测近敌跃起砸落无视铁门完成压杀")
+	if is_instance_valid(z_sd): z_sd.queue_free()
+
+	# 3. 玉米/西瓜抛物线绕铁门 + 冰瓜紫卡升级进化与制冷光环
+	g.try_place_selected_at(Vector2i(0, 2), _deck_index("melon_pult"))
+	var mp := grid.get_plant_at(2, 0) as PlantBase
+	_ok(mp != null and not g.can_afford_plant(99999), "西瓜投手成功部署到草坪")
+	var wm_pd := DataRegistry.get_plant("winter_melon")
+	_ok(not grid.can_place_at(2, 1, wm_pd) and grid.can_place_at(2, 0, wm_pd), "冰瓜紫卡仅允许升级种植在已有西瓜投手格子")
+	g.try_place_selected_at(Vector2i(0, 2), _deck_index("winter_melon"))
+	await get_tree().process_frame
+	var wm := grid.get_plant_at(2, 0) as PlantBase
+	env.soil.refresh_temperature(grid, "clear", "day")
+	_ok(wm != null and wm.plant_data.plant_id == "winter_melon" and not is_instance_valid(mp), "冰瓜成功替换升级西瓜投手")
+	_ok(float(env.get_cell_eco(1, 0)["temp_c"]) < 20.0, "冰瓜为相邻格点提供制冷降温光环")
+
+	var z_wm := (load("res://scenes/zombies/screendoor.tscn") as PackedScene).instantiate() as ZombieBase
+	z_wm.custom_hp_mult = 10.0
+	z_wm.setup(DataRegistry.get_zombie("screendoor")); z_wm.row = 2; z_wm.custom_speed_mult = 0.0
+	z_wm.position = grid.grid_to_world(2, 5); g.add_child(z_wm)
+	wm.attack_timer = 0.05
+	var wm_arm0 := z_wm.current_armor_health; var wm_hp0 := z_wm.current_health
+	await _wait(1.8)
+	_ok(is_instance_valid(z_wm) and z_wm.current_health < wm_hp0 and is_equal_approx(z_wm.current_armor_health, wm_arm0) and z_wm.is_slowed, "冰瓜抛物线绕过铁门直接扣本体血并群体减速")
+	if is_instance_valid(z_wm): z_wm.queue_free()
+
+	g.try_place_selected_at(Vector2i(0, 3), _deck_index("kernel_pult"))
+	var kp := grid.get_plant_at(3, 0) as LobPult
+	var z_kp := zps.instantiate() as ZombieBase; z_kp.setup(DataRegistry.get_zombie("basic")); z_kp.row = 3; z_kp.custom_speed_mult = 0.0
+	z_kp.position = grid.grid_to_world(3, 4); g.add_child(z_kp); await get_tree().process_frame
+	var b_proj := (load("res://scenes/projectile/butter.tscn") as PackedScene).instantiate() as ProjectileBase
+	b_proj.position = grid.grid_to_world(3, 3); b_proj.damage = 40.0; b_proj.stun_duration = 2.6; b_proj.row = 3
+	g.add_child(b_proj); await _wait(0.45)
+	_ok(kp != null and is_instance_valid(z_kp) and z_kp.is_stunned, "玉米投手与黄油抛物线命中定身僵尸正常")
+	z_kp.queue_free()
+
+	# 4. 忧郁蘑菇紫卡升级与 3×3 全向穿透
+	g.try_place_selected_at(Vector2i(4, 3), _deck_index("fume_shroom"))
+	_ok(grid.can_place_at(3, 4, DataRegistry.get_plant("gloom_shroom")), "忧郁蘑菇紫卡允许在大喷菇上进化")
+	g.try_place_selected_at(Vector2i(4, 3), _deck_index("gloom_shroom"))
+	var gs := grid.get_plant_at(3, 4) as GloomShroom
+	var z_back := zps.instantiate() as ZombieBase; z_back.setup(DataRegistry.get_zombie("basic")); z_back.row = 4; z_back.custom_speed_mult = 0.0
+	z_back.position = grid.grid_to_world(4, 3); g.add_child(z_back)
+	var zb_hp0 := z_back.current_health
+	gs.attack_timer = 0.01; await _wait(0.35)
+	_ok(z_back.current_health < zb_hp0, "忧郁蘑菇 3×3 全向攻击可击中左后邻行僵尸")
+	z_back.queue_free()
+
+	# 5. 大蒜改道与 3★ 撞偏冰车
+	g.try_place_selected_at(Vector2i(5, 4), _deck_index("garlic"))
+	var gar := grid.get_plant_at(4, 5) as Garlic
+	var z_gar := zps.instantiate() as ZombieBase; z_gar.setup(DataRegistry.get_zombie("basic")); z_gar.row = 4; z_gar.custom_speed_mult = 0.0
+	z_gar.position = gar.position + Vector2(20, 0); g.add_child(z_gar); await get_tree().process_frame
+	gar.take_damage(10.0, z_gar); await _wait(0.35)
+	_ok(z_gar.row == 3 and int(z_gar.get_meta("garlic_vuln_until", 0)) > 0, "大蒜被啃将第4行僵尸强制改道至第3行并挂易伤")
+	z_gar.queue_free()
+	var z_zom := (load("res://scenes/zombies/zomboni.tscn") as PackedScene).instantiate() as ZombieBase
+	z_zom.setup(DataRegistry.get_zombie("zomboni")); z_zom.row = 4; z_zom.custom_speed_mult = 0.0
+	z_zom.position = gar.position + Vector2(25, 0); g.add_child(z_zom); await get_tree().process_frame
+	ZombieTraits.on_before_bite(z_zom, gar); await _wait(0.35)
+	_ok(is_instance_valid(gar) and gar.is_active and z_zom.row == 3, "3★ 大蒜遭冰车撞击不被秒杀而是撞偏冰车改道")
+	z_zom.queue_free()
+
+	# 6. 金盏花产币与单波产金硬上限
+	Marigold.reset_wave_gold()
+	g.try_place_selected_at(Vector2i(0, 4), _deck_index("marigold"))
+	var mari := grid.get_plant_at(4, 0) as Marigold
+	var gold_pre := RunData.gold
+	mari.coin_timer = 0.01; await _wait(0.15)
+	for child in g.get_children():
+		if child is GoldCoin: (child as GoldCoin).collect()
+	_ok(RunData.gold > gold_pre and BuildCombatEngine.marigold_wave_gold > 0, "金盏花周期弹出硬币拾取后正常增加局内金币")
+	for _m in range(12):
+		mari._spawn_coin()
+	_ok(BuildCombatEngine.marigold_wave_gold <= 45, "金盏花 3★ 单波产金严格受上限 45G 封顶 (实际 %dG)" % BuildCombatEngine.marigold_wave_gold)
+	BuildCombatEngine.reset_wave_counters()
+	_ok(BuildCombatEngine.marigold_wave_gold == 0, "波次计数器重置后清零金盏花波次产金上限")
+
 	await _free_game(g)
 	RunData.reset_run()
 

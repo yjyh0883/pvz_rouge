@@ -1,0 +1,71 @@
+{
+	"animations": [
+		{
+			"count": 19,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 19,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_armless",
+			"row": 1
+		},
+		{
+			"count": 17,
+			"fps": 13.0,
+			"loop": true,
+			"name": "eat",
+			"row": 2
+		},
+		{
+			"count": 17,
+			"fps": 13.0,
+			"loop": true,
+			"name": "eat_armless",
+			"row": 3
+		},
+		{
+			"count": 9,
+			"fps": 14.0,
+			"loop": true,
+			"name": "dig",
+			"row": 4
+		},
+		{
+			"count": 10,
+			"fps": 14.0,
+			"loop": false,
+			"name": "emerge",
+			"row": 5
+		},
+		{
+			"count": 11,
+			"fps": 12.0,
+			"loop": true,
+			"name": "dizzy",
+			"row": 6
+		},
+		{
+			"count": 14,
+			"fps": 12.0,
+			"loop": false,
+			"name": "die",
+			"row": 7
+		}
+	],
+	"cell_h": 204,
+	"cell_w": 145,
+	"pos": [
+		37.8,
+		92.0
+	],
+	"scale": [
+		0.76,
+		0.76
+	],
+	"zombie_id": "digger"
+}

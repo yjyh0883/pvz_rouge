@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_storm_copper_bell"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "storm_copper_bell"
+item_name = "引雷铜风铃"
+description = "暴击 +6%，生命 -8% · 暴雨/雷暴涉水僵尸易伤 +12%；落雷或引雷额外传导至多 4 名涉水僵尸 40 电伤并回能 +15☀(波限90☀)"
+price = 34
+rarity = "rare"
+stat_mods = {"crit_chance": 0.06, "plant_hp_pct": -0.08}
+theme_tags = Array[String](["common", "mist_night"])
+synergy_tags = Array[String](["defender", "shooter"])
+icon_path = "res://assets/items/weather/storm_copper_bell.png"

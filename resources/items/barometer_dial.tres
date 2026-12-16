@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_barometer_dial"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "barometer_dial"
+item_name = "气象气压计"
+description = "脑收益 +10、暴击 +6%，生命 -8% · 天气自然切换触发 8s【气压跃迁】(攻速+15%/全卡缩冷2s/回血12%清冻伤)；恶劣天气脑经验倍率 +10%"
+price = 42
+rarity = "epic"
+stat_mods = {"crit_chance": 0.06, "harvesting": 10.0, "plant_hp_pct": -0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["producer", "shooter"])
+icon_path = "res://assets/items/weather/barometer_dial.png"

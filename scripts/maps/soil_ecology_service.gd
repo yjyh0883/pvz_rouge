@@ -50,6 +50,12 @@ func get_cell_state(row: int, col: int) -> Dictionary:
 
 func is_cell_warmed(row: int, col: int) -> bool: return bool(get_cell_state(row, col).get("warmed", false))
 
+func count_active_puddles() -> int:
+	var n := 0
+	for st in _cells:
+		if int(st.get("puddle_level", 0)) >= 1: n += 1
+	return n
+
 func can_place_plant(row: int, col: int, pd: PlantData, grid: Node = null) -> Dictionary:
 	if pd == null: return {"ok": false, "reason": "无效植物卡"}
 	var plv := int(get_cell_state(row, col).get("puddle_level", 0))
@@ -65,6 +71,8 @@ func can_place_plant(row: int, col: int, pd: PlantData, grid: Node = null) -> Di
 			return {"ok": false, "reason": "深水环境无法放置花盆，请使用睡莲！"}
 		return {"ok": true, "reason": ""}
 	if pd.plant_id == "blover":
+		return {"ok": true, "reason": ""}
+	if CellSlotHelper.is_upgrade_card(pd) and cell != null and CellSlotHelper.get_upgrade_target(cell, pd.upgrade_from) != null:
 		return {"ok": true, "reason": ""}
 	if plv >= 2 and not ("aquatic" in pd.tags) and car_id != "lily_pad":
 		return {"ok": false, "reason": "积水过深（深水坑），请先种睡莲或套底托举！"}

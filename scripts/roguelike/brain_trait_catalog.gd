@@ -1,29 +1,14 @@
 extends RefCounted
 class_name BrainTraitCatalog
 
-## 十套校准后的大脑倾向静态目录、5 点种子预算选卡与软防呆体检服务（无 Autoload 直接引用）
-
-const DRAFT_BUDGET := 5
-const DRAFT_PICK_COUNT := 3
-const REBATE_SUN_PER_PT := 15
-const REBATE_GOLD_PER_PT := 8
-
-const PLANT_DRAFT_COSTS := {
-	"sunflower": 1, "sun_shroom": 1, "peashooter": 1, "puff_shroom": 1, "wallnut": 1, "potato_mine": 1,
-	"lily_pad": 1, "flower_pot": 1, "sea_shroom": 1, "plantern": 1, "blover": 1,
-	"snow_pea": 2, "repeater": 2, "spikeweed": 2, "ice_shroom": 2, "imitater": 2,
-	"fume_shroom": 2, "tall_nut": 2, "starfruit": 2, "chomper": 2, "torchwood": 2,
-	"umbrella_leaf": 2, "magnet_shroom": 2, "cattail": 2,
-	"threepeater": 3, "cherry_bomb": 3, "jalapeno": 3,
-}
+## 十套校准后的大脑倾向静态目录与植物池顺序（统一金币选卡逻辑已迁至 StarterShopService）
 
 const PLANT_POOL_ORDER := [
-	"sunflower", "sun_shroom", "peashooter", "puff_shroom", "wallnut", "potato_mine",
-	"lily_pad", "flower_pot", "sea_shroom", "plantern", "blover",
-	"snow_pea", "repeater", "spikeweed", "ice_shroom", "imitater",
-	"fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood",
-	"umbrella_leaf", "magnet_shroom", "cattail",
-	"threepeater", "cherry_bomb", "jalapeno",
+	"puff_shroom", "sun_shroom", "lily_pad", "flower_pot", "sea_shroom", "sunflower", "wallnut", "potato_mine",
+	"peashooter", "plantern", "garlic", "spikeweed", "fume_shroom", "ice_shroom", "umbrella_leaf", "blover",
+	"tall_nut", "kernel_pult", "squash", "snow_pea", "chomper", "magnet_shroom", "starfruit",
+	"repeater", "torchwood", "cherry_bomb", "jalapeno", "imitater", "marigold", "pumpkin", "melon_pult", "cattail", "threepeater",
+	"gloom_shroom", "winter_melon",
 ]
 
 const TRAITS: Array[Dictionary] = [
@@ -142,10 +127,6 @@ static func get_trait(trait_id: String) -> Dictionary:
 	return {}
 
 
-static func get_plant_draft_cost(plant_id: String) -> int:
-	return int(PLANT_DRAFT_COSTS.get(plant_id, 1))
-
-
 static func is_plant_allowed(trait_id: String, pd: PlantData) -> bool:
 	if pd == null:
 		return false
@@ -159,74 +140,6 @@ static func is_plant_allowed(trait_id: String, pd: PlantData) -> bool:
 
 static func allows_duplicate_pick(trait_id: String) -> bool:
 	return bool(get_trait(trait_id).get("allow_duplicate_pick", false))
-
-
-static func get_spent_budget(selected_plants: Array) -> int:
-	var spent := 0
-	for pid_v in selected_plants:
-		spent += get_plant_draft_cost(str(pid_v))
-	return spent
-
-
-static func can_add_draft_plant(trait_id: String, current_picks: Array, plant_id: String, pd: PlantData) -> Dictionary:
-	if current_picks.size() >= DRAFT_PICK_COUNT:
-		return {"ok": false, "reason": "已满 3 株"}
-	if not is_plant_allowed(trait_id, pd):
-		return {"ok": false, "reason": "当前大脑禁用产阳"}
-	var same_cnt := 0
-	for p_v in current_picks:
-		if str(p_v) == plant_id:
-			same_cnt += 1
-	if same_cnt >= 1:
-		if not allows_duplicate_pick(trait_id):
-			return {"ok": false, "reason": "不可重复选同名卡"}
-		if same_cnt >= 2:
-			return {"ok": false, "reason": "同名卡最多 2 张"}
-	var cost := get_plant_draft_cost(plant_id)
-	var left := DRAFT_BUDGET - get_spent_budget(current_picks)
-	if cost > left:
-		return {"ok": false, "reason": "预算不足（需 %d / 剩 %d 点）" % [cost, left]}
-	return {"ok": true, "reason": ""}
-
-
-static func calc_draft_rebate(selected_plants: Array) -> Dictionary:
-	var spent := get_spent_budget(selected_plants)
-	var left := maxi(0, DRAFT_BUDGET - spent)
-	return {
-		"spent": spent,
-		"left": left,
-		"sun_bonus": left * REBATE_SUN_PER_PT,
-		"gold_bonus": left * REBATE_GOLD_PER_PT,
-	}
-
-
-static func evaluate_draft_health(trait_id: String, selected_plants: Array, diff_id: String, dr: Node = null) -> Dictionary:
-	if selected_plants.size() < DRAFT_PICK_COUNT:
-		return {"level": "pending", "color": Color(0.95, 0.85, 0.45), "text": "还需选 %d 株初始植物" % (DRAFT_PICK_COUNT - selected_plants.size())}
-	var t := get_trait(trait_id)
-	var rebate := calc_draft_rebate(selected_plants)
-	var diff_sun := int(DifficultyConfig.get_tier(diff_id).get("sun_bonus", 0))
-	var sun_eff := float((t.get("stat_mods", {}) as Dictionary).get("sun_efficiency", 0.0))
-	var start_sun := maxi(50, int(round(150.0 * (1.0 + sun_eff)))) + int(t.get("starting_sun_bonus", 0)) + int(rebate["sun_bonus"]) + diff_sun
-	var has_prod := false
-	var has_atk := false
-	var min_cost := 999
-	for pid_v in selected_plants:
-		var pd: PlantData = dr.call("get_plant", str(pid_v)) as PlantData if dr else null
-		if pd == null:
-			continue
-		if "producer" in pd.tags:
-			has_prod = true
-		if pd.plant_type in ["attacker", "trap"]:
-			has_atk = true
-		min_cost = mini(min_cost, pd.sun_cost)
-	if min_cost > start_sun:
-		return {"level": "danger", "color": Color(1.0, 0.42, 0.36), "text": "🔴 费用过高：最低 %d☀ > 开局 %d☀" % [min_cost, start_sun]}
-	if not has_atk:
-		return {"level": "danger", "color": Color(1.0, 0.48, 0.36), "text": "🔴 缺输出：未带攻击植物"}
-	if not has_prod and trait_id != "warlord":
-		return {"level": "warn", "color": Color(1.0, 0.84, 0.32), "text": "🟡 缺产阳：前期仅靠天降阳光"}
-	return {"level": "good", "color": Color(0.55, 0.96, 0.48), "text": "🟢 均衡起手 · 预计开局 %d☀" % start_sun}
 
 
 static func resolve_display_name(brain_id: String, hero_id: String = "", dr: Node = null) -> String:

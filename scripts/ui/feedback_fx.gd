@@ -8,6 +8,10 @@ class_name FeedbackFX
 static func shake_node(node: Node2D, intensity: float = 5.0, duration: float = 0.18) -> void:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return
+	var cam := node.get_tree().get_first_node_in_group("battle_camera") as BattleCamera
+	if cam != null and is_instance_valid(cam) and node.is_in_group("game_manager"):
+		cam.shake_scalar(intensity, duration)
+		return
 	var base_pos: Vector2 = node.get_meta("_fx_base_pos") if node.has_meta("_fx_base_pos") else node.position
 	node.set_meta("_fx_base_pos", base_pos)
 
@@ -32,6 +36,7 @@ static func spawn_floating_text(parent: Node, pos: Vector2, text: String, col: C
 	lbl.z_index = z
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.add_theme_font_size_override("font_size", font_size)
+	FontStyles.apply_title(lbl)
 	lbl.add_theme_color_override("font_color", col)
 	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.96))
 	lbl.add_theme_constant_override("outline_size", 4)
@@ -106,11 +111,13 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 24.0)
 	t_lbl.text = "✨ " + title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t_lbl.add_theme_font_size_override("font_size", 16); t_lbl.add_theme_color_override("font_color", accent)
+	FontStyles.apply_title(t_lbl)
 	banner.add_child(t_lbl)
 	var d_lbl := Label.new()
 	d_lbl.position = Vector2(tx, 30.0); d_lbl.size = Vector2(444.0 - tx, 22.0)
 	d_lbl.text = detail; d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d_lbl.add_theme_font_size_override("font_size", 12); d_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.88))
+	FontStyles.apply_body(d_lbl)
 	banner.add_child(d_lbl)
 	parent.add_child(banner)
 	banner.scale = Vector2(0.82, 0.82); banner.modulate.a = 0.0

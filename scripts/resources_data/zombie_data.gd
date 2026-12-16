@@ -52,6 +52,7 @@ class_name ZombieData
 @export var brain_drop: int = 8
 @export var theme_tags: Array[String] = ["common"]
 @export var trait_id: String = ""
+@export var lane_affinity: String = "land"
 
 
 ## 获取基础生命值（倍率由 ZombieSpawner 注入）

@@ -50,13 +50,24 @@ static func sync_stun_visual(zb: Node) -> void:
 		ov.visible = false
 
 	var anim := zb.get("anim_sprite") as AnimatedSprite2D
+	var tc := zb.get("tint_comp") as TintCompositor
+	var sf := zb.get("speed_factors") as FactorComposer
 	if anim != null:
 		if stunned:
-			anim.modulate = Color(1.18, 1.05, 0.58, 1.0)
+			if tc != null: tc.set_factor("stun", Color(1.18, 1.05, 0.58, 1.0), anim)
+			else: anim.modulate = Color(1.18, 1.05, 0.58, 1.0)
+			if sf != null: sf.set_factor("stun", 0.0)
 			anim.speed_scale = 0.0
 		else:
-			var is_sl := bool(zb.get("is_slowed"))
-			var is_enr := bool(zb.get("is_enraged"))
-			var base_col: Color = zb.call("_get_base_tint") if zb.has_method("_get_base_tint") else Color.WHITE
-			anim.modulate = Color(0.55, 0.82, 1.0) if is_sl else base_col
-			anim.speed_scale = maxf(0.35, (1.55 if is_enr else 1.0) * (1.0 - float(zb.get("slow_amount")))) if is_sl else (1.55 if is_enr else 1.0)
+			if sf != null: sf.clear_factor("stun")
+			if tc != null:
+				tc.clear_factor("stun", anim)
+			else:
+				var is_sl := bool(zb.get("is_slowed"))
+				var base_col: Color = zb.call("_get_base_tint") if zb.has_method("_get_base_tint") else Color.WHITE
+				anim.modulate = Color(0.55, 0.82, 1.0) if is_sl else base_col
+			if zb.has_method("_sync_anim_speed"):
+				zb.call("_sync_anim_speed")
+			else:
+				var is_sl2 := bool(zb.get("is_slowed")); var is_enr := bool(zb.get("is_enraged"))
+				anim.speed_scale = maxf(0.35, (1.55 if is_enr else 1.0) * (1.0 - float(zb.get("slow_amount")))) if is_sl2 else (1.55 if is_enr else 1.0)

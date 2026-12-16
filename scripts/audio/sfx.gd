@@ -33,3 +33,21 @@ static func set_volumes(bgm_vol: float, sfx_vol: float, muted: bool) -> void:
 	var mgr := get_manager()
 	if mgr != null and mgr.has_method("set_volumes"):
 		mgr.call("set_volumes", bgm_vol, sfx_vol, muted)
+
+
+static func set_bgm_intensity(level: int, fade_sec: float = 0.75) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("set_bgm_intensity"):
+		mgr.call("set_bgm_intensity", level, fade_sec)
+
+
+static func set_ambient(amb_id: String, vol_db: float = -10.0, fade_sec: float = 0.55) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("set_ambient"):
+		mgr.call("set_ambient", amb_id, vol_db, fade_sec)
+
+
+static func stop_ambient(fade_sec: float = 0.5) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("stop_ambient"):
+		mgr.call("stop_ambient", fade_sec)

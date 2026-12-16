@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://wintermelon01"]
+
+[ext_resource type="Script" path="res://scripts/plants/lob_pult.gd" id="1_script"]
+
+[node name="winter_melon" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(60, 70)
+color = Color(0.36, 0.78, 0.98, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(60, 70)
+text = "冰瓜"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(60, 10)
+value = 160.0
+show_percentage = false
