@@ -137,11 +137,12 @@ static func pick_node_hazard(act_index: int, lv: int, ntype: int, terrain_preset
 	return WeatherCatalog.build_node_weather_plan(act_index, lv, ntype, terrain_preset, time_of_day, rng, difficulty_id)
 
 
-static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, time_of_day: String) -> Array:
+static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, time_of_day: String, allow_water: bool = false) -> Array:
 	var out: Array = []
 	for item in raw_pool:
 		var zd := item as ZombieData
 		if zd == null: continue
+		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
 		if act_index == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]): continue
 		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo"]): continue
 		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "gargantuar", "catapult", "bobsled"]: continue

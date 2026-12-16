@@ -185,6 +185,7 @@ static func apply_node_environment(node: MapNode, background: TextureRect, grid_
 		background.modulate = tint
 	if grid_manager != null:
 		grid_manager.apply_terrain_preset(node.terrain_preset, node.wave_mod)
+	if str(node.wave_mod.get("id", "")) == "conveyor": return 0.0
 	if node.time_of_day == "night": return 17.0
 	if node.time_of_day == "dusk": return 12.5
 	return 10.5

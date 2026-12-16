@@ -48,12 +48,19 @@ func _build_ui() -> void:
 	bank.patch_margin_left = 80; bank.patch_margin_top = 9; bank.patch_margin_right = 12; bank.patch_margin_bottom = 9
 	add_child(bank)
 
-	var cap_title := SeedChooserRenderer.make_lbl("出战卡槽", 12, Color(0.18, 0.10, 0.03), HORIZONTAL_ALIGNMENT_CENTER)
-	cap_title.position = Vector2(8, 12); cap_title.size = Vector2(66, 20); bank.add_child(cap_title)
-	_slot_cap_lbl = SeedChooserRenderer.make_lbl("6/6", 17, Color(0.14, 0.08, 0.02), HORIZONTAL_ALIGNMENT_CENTER)
-	_slot_cap_lbl.position = Vector2(8, 34); _slot_cap_lbl.size = Vector2(66, 26); bank.add_child(_slot_cap_lbl)
-	var cap_max := SeedChooserRenderer.make_lbl("上限12", 11, Color(0.32, 0.18, 0.06), HORIZONTAL_ALIGNMENT_CENTER)
-	cap_max.position = Vector2(8, 62); cap_max.size = Vector2(66, 18); bank.add_child(cap_max)
+	var cap_box := Panel.new()
+	cap_box.position = Vector2(7, 8); cap_box.size = Vector2(68, 80); cap_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.20, 0.13, 0.06, 0.96), Color(0.76, 0.56, 0.22, 1.0)))
+	bank.add_child(cap_box)
+	var cap_title := SeedChooserRenderer.make_lbl("出战卡槽", 11, Color(0.95, 0.88, 0.68), HORIZONTAL_ALIGNMENT_CENTER)
+	cap_title.position = Vector2(2, 6); cap_title.size = Vector2(64, 18)
+	SeedChooserRenderer.clean_lbl_style(cap_title, false, 2); cap_box.add_child(cap_title)
+	_slot_cap_lbl = SeedChooserRenderer.make_lbl("6/6", 20, Color(1.0, 0.92, 0.34), HORIZONTAL_ALIGNMENT_CENTER)
+	_slot_cap_lbl.position = Vector2(2, 26); _slot_cap_lbl.size = Vector2(64, 28)
+	SeedChooserRenderer.clean_lbl_style(_slot_cap_lbl, true, 2); cap_box.add_child(_slot_cap_lbl)
+	var cap_max := SeedChooserRenderer.make_lbl("上限12", 10, Color(0.84, 0.78, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
+	cap_max.position = Vector2(2, 56); cap_max.size = Vector2(64, 16)
+	SeedChooserRenderer.clean_lbl_style(cap_max, false, 1); cap_box.add_child(cap_max)
 
 	_bank_box = HBoxContainer.new()
 	_bank_box.position = Vector2(86, 8); _bank_box.size = Vector2(1134, 80)

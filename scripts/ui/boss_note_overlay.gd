@@ -35,7 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_ui() -> void:
 	var dim := ColorRect.new(); dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.02, 0.80); add_child(dim)
+	dim.color = Color(0.02, 0.03, 0.02, 0.86); add_child(dim)
 
 	var act_idx := _node.act_index if _node != null else RunData.current_act
 	var act_cfg := TowerActConfig.get_act(act_idx)
@@ -58,11 +58,11 @@ func _build_ui() -> void:
 		wm.modulate = Color(1.0, 1.0, 1.0, 0.16); wm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		note.add_child(wm)
 
-	var header := _make_lbl("致草坪的守护者：", 24, Color(0.24, 0.12, 0.05), HORIZONTAL_ALIGNMENT_LEFT)
+	var header := _make_lbl("致草坪的守护者：", 22, Color(0.24, 0.13, 0.06), HORIZONTAL_ALIGNMENT_LEFT, false, true, true)
 	header.position = Vector2(64, 48); header.size = Vector2(440, 34)
 	note.add_child(header)
 
-	var act_tag := _make_lbl("%s · %s" % [str(act_cfg.get("short", "第I幕")), "终极决战战书" if is_final else "首领战书"], 15, Color(0.62, 0.14, 0.10), HORIZONTAL_ALIGNMENT_LEFT)
+	var act_tag := _make_lbl("%s · %s" % [str(act_cfg.get("short", "第I幕")), "终极决战战书" if is_final else "首领战书"], 15, Color(0.64, 0.16, 0.10), HORIZONTAL_ALIGNMENT_LEFT, false, true, false)
 	act_tag.position = Vector2(64, 82); act_tag.size = Vector2(400, 24)
 	note.add_child(act_tag)
 
@@ -77,18 +77,18 @@ func _build_ui() -> void:
 	b_img.texture = VisualAssets.get_zombie_portrait(boss_id)
 	boss_box.add_child(b_img)
 
-	var b_lbl := _make_lbl(boss_name, 14, Color(1.0, 0.88, 0.38), HORIZONTAL_ALIGNMENT_CENTER, true)
+	var b_lbl := _make_lbl(boss_name, 14, Color(1.0, 0.88, 0.38), HORIZONTAL_ALIGNMENT_CENTER, true, false, false)
 	b_lbl.position = Vector2(6, 108); b_lbl.size = Vector2(136, 40)
 	boss_box.add_child(b_lbl)
 
-	var letter := _make_lbl(_build_taunt_text(act_idx, boss_name), 18, Color(0.20, 0.11, 0.05), HORIZONTAL_ALIGNMENT_LEFT, true)
+	var letter := _make_lbl(_build_taunt_text(act_idx, boss_name), 17, Color(0.22, 0.12, 0.05), HORIZONTAL_ALIGNMENT_LEFT, true, true, true)
 	letter.position = Vector2(64, 118); letter.size = Vector2(432, 168)
 	note.add_child(letter)
 
 	var env_txt := ""
 	if _node != null:
 		env_txt = "战场情报：%s · %s · %s · 共 %d 波" % [_node.get_time_label(), _node.get_terrain_label(), str(_node.env_hazard.get("name", "晴朗")), _node.sub_waves]
-	var env_lbl := _make_lbl(env_txt, 14, Color(0.46, 0.18, 0.08), HORIZONTAL_ALIGNMENT_LEFT, true)
+	var env_lbl := _make_lbl(env_txt, 14, Color(0.42, 0.20, 0.08), HORIZONTAL_ALIGNMENT_LEFT, true, true, false)
 	env_lbl.position = Vector2(64, 294); env_lbl.size = Vector2(592, 28)
 	note.add_child(env_lbl)
 
@@ -98,7 +98,7 @@ func _build_ui() -> void:
 	note.add_child(escorts)
 	_fill_escorts(escorts)
 
-	var sig := _make_lbl("—— %s 亲笔" % boss_name, 16, Color(0.32, 0.15, 0.06), HORIZONTAL_ALIGNMENT_RIGHT)
+	var sig := _make_lbl("—— %s 亲笔" % boss_name, 16, Color(0.30, 0.16, 0.07), HORIZONTAL_ALIGNMENT_RIGHT, false, true, true)
 	sig.position = Vector2(400, 404); sig.size = Vector2(256, 28)
 	note.add_child(sig)
 
@@ -109,13 +109,13 @@ func _build_ui() -> void:
 
 	var cancel_btn := Button.new()
 	cancel_btn.custom_minimum_size = Vector2(180, 52); cancel_btn.text = "暂缓撤退"
-	cancel_btn.add_theme_font_size_override("font_size", 18); VisualAssets.apply_stone_button_style(cancel_btn)
-	cancel_btn.pressed.connect(dismiss_note); btn_row.add_child(cancel_btn)
+	cancel_btn.add_theme_font_size_override("font_size", 18); cancel_btn.add_theme_constant_override("outline_size", 2)
+	VisualAssets.apply_stone_button_style(cancel_btn); cancel_btn.pressed.connect(dismiss_note); btn_row.add_child(cancel_btn)
 
 	var ack_btn := Button.new()
 	ack_btn.custom_minimum_size = Vector2(300, 54); ack_btn.text = "收下战书 · 排兵布阵！"
-	ack_btn.add_theme_font_size_override("font_size", 20); VisualAssets.apply_cta_button_style(ack_btn)
-	ack_btn.pressed.connect(accept_note); btn_row.add_child(ack_btn)
+	ack_btn.add_theme_font_size_override("font_size", 20); ack_btn.add_theme_constant_override("outline_size", 2)
+	VisualAssets.apply_cta_button_style(ack_btn); ack_btn.pressed.connect(accept_note); btn_row.add_child(ack_btn)
 
 	note.scale = Vector2(0.86, 0.86); note.modulate.a = 0.0; note.pivot_offset = note.size * 0.5
 	var tw := create_tween().set_parallel(true)
@@ -129,12 +129,14 @@ func _fill_escorts(box: HBoxContainer) -> void:
 	for i in range(mini(4, _node.zombie_preview.size())):
 		var zp: Dictionary = _node.zombie_preview[i]
 		var pill := Panel.new(); pill.custom_minimum_size = Vector2(140, 58)
-		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.26, 0.18, 0.10, 0.88), Color(0.62, 0.44, 0.22, 0.95)))
+		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.26, 0.18, 0.10, 0.92), Color(0.62, 0.44, 0.22, 0.95)))
 		var ico := TextureRect.new(); ico.position = Vector2(6, 7); ico.size = Vector2(44, 44)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.texture = VisualAssets.get_zombie_portrait(str(zp.get("id", "basic"))); pill.add_child(ico)
-		var lbl := _make_lbl("%s\n×%d" % [str(zp.get("name", "")), int(zp.get("count", 1))], 11, Color(1.0, 0.94, 0.78), HORIZONTAL_ALIGNMENT_LEFT, true)
-		lbl.position = Vector2(54, 6); lbl.size = Vector2(82, 46); pill.add_child(lbl)
+		var n_l := _make_lbl(str(zp.get("name", "")), 12, Color(1.0, 0.96, 0.84), HORIZONTAL_ALIGNMENT_LEFT, false, false, false)
+		n_l.position = Vector2(52, 8); n_l.size = Vector2(84, 20); pill.add_child(n_l)
+		var t_l := _make_lbl(str(zp.get("trait_tag", "常规")), 11, Color(1.0, 0.78, 0.44), HORIZONTAL_ALIGNMENT_LEFT, false, false, false)
+		t_l.position = Vector2(52, 30); t_l.size = Vector2(84, 20); pill.add_child(t_l)
 		box.add_child(pill)
 
 
@@ -160,8 +162,14 @@ func dismiss_note() -> void:
 	queue_free()
 
 
-func _make_lbl(txt: String, sz: int, col: Color, align: int, wrap: bool = false) -> Label:
+func _make_lbl(txt: String, sz: int, col: Color, align: int, wrap: bool = false, on_paper: bool = true, use_flavor: bool = false) -> Label:
 	var l := Label.new(); l.text = txt; l.horizontal_alignment = align; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_theme_font_size_override("font_size", sz); l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 0 if on_paper else 1)
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 0)
+	if on_paper: l.add_theme_constant_override("line_spacing", 6)
+	if use_flavor: FontStyles.apply_flavor(l, sz)
+	else: FontStyles.apply_body(l, sz)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

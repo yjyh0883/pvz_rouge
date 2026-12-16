@@ -107,7 +107,9 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void:
 			cell.set_terrain_type(t)
 
 	var mod_id := str(wave_mod.get("id", ""))
-	if mod_id == "energy_surge":
+	if mod_id == "conveyor":
+		_clear_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+	elif mod_id == "energy_surge":
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
@@ -165,7 +167,9 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 			get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
 
 	var mod_id := str(wave_mod.get("id", ""))
-	if mod_id == "energy_surge":
+	if mod_id == "conveyor":
+		_clear_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+	elif mod_id == "energy_surge":
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
@@ -179,6 +183,13 @@ func _has_grave_cells() -> bool:
 		if (c_cell as Cell).terrain_type == TerrainRule.TerrainType.GRAVE:
 			return true
 	return false
+
+
+func _clear_terrain_type(target_t: int) -> void:
+	for c_cell in cells:
+		var cell := c_cell as Cell
+		if cell != null and cell.terrain_type == target_t:
+			cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
 
 
 func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int) -> void:

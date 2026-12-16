@@ -17,6 +17,8 @@ var victory: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	dim_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	if RunData.last_run_victory:
 		victory = true
 		RunData.last_run_victory = false
@@ -65,13 +67,21 @@ func _display_results() -> void:
 	Sfx.jingle("final_victory" if victory else "defeat")
 
 
+func _dismiss_overlay() -> void:
+	var p := get_parent()
+	if p is CanvasLayer and p.name == "GameOverLayer":
+		p.queue_free()
+	else:
+		queue_free()
+
+
 func _on_restart_pressed() -> void:
 	Sfx.play("ui_click", 0.04)
 	FactorComposer.clear_all_time_scale_factors()
 	FactorComposer.clear_all_pause_factors(get_tree())
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")
-	queue_free()
+	_dismiss_overlay()
 
 
 func _on_main_menu_pressed() -> void:
@@ -80,4 +90,4 @@ func _on_main_menu_pressed() -> void:
 	FactorComposer.clear_all_pause_factors(get_tree())
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
-	queue_free()
+	_dismiss_overlay()

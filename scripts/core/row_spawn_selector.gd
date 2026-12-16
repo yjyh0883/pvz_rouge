@@ -32,6 +32,14 @@ func configure_row_types(water_rows: Array[bool]) -> void:
 	_initialized = true
 
 
+func has_water_rows() -> bool:
+	return true in _water_rows
+
+
+func is_water_row(row: int) -> bool:
+	return row >= 0 and row < _water_rows.size() and _water_rows[row]
+
+
 func reset_history() -> void:
 	_last_picked.fill(0)
 	_second_last_picked.fill(0)

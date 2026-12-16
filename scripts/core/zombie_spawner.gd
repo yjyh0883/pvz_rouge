@@ -55,6 +55,15 @@ func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> vo
 	var pool := DataRegistry.query_zombies_by_tags(theme.zombie_pool_tags if theme else fallback_tags, max_threat)
 	if pool.is_empty():
 		pool = DataRegistry.query_zombies_by_tags(fallback_tags, max_threat)
+	var gm_p := get_parent()
+	row_selector.configure_from_grid(gm_p.get("grid_manager") as GridManager if gm_p != null else null, GridManager.ROWS)
+	var allow_water := row_selector.has_water_rows()
+	var filtered: Array[ZombieData] = []
+	for item in pool:
+		var zd_chk := item as ZombieData
+		if zd_chk != null and (allow_water or RowSpawnSelector.resolve_zombie_affinity(zd_chk) != "water"):
+			filtered.append(zd_chk)
+	if not filtered.is_empty(): pool = filtered
 	var entries: Array[Dictionary] = []
 	if str(wave_mod.get("id", "")) == "elite":
 		var elite_id := "frost_bucket" if (theme != null and theme.theme_id == "frostbite_cave") else ("newspaper" if (theme != null and theme.theme_id == "mist_night") else "bucket")
@@ -217,6 +226,16 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 
 	var zombie := scene.instantiate() as ZombieBase
 	var z_data := DataRegistry.get_zombie(type_id)
+	var affinity := RowSpawnSelector.resolve_zombie_affinity(z_data)
+	if affinity == "water" and not row_selector.has_water_rows():
+		type_id = "polevault" if zombie_scenes.has("polevault") else "basic"
+		scene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))
+		if scene == null:
+			zombie.queue_free(); return
+		zombie.queue_free()
+		zombie = scene.instantiate() as ZombieBase
+		z_data = DataRegistry.get_zombie(type_id)
+		affinity = "land"
 	zombie.is_golden = bool(entry.get("golden", false))
 	zombie.is_boss = bool(entry.get("boss", false))
 	zombie.custom_hp_mult = hp_mult * (boss_hp_mult if zombie.is_boss else 1.0)
@@ -228,10 +247,12 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 		zombie.affix_id = str(entry.get("affix", ZombieAffix.roll_affix(RunData.current_act, local_w, is_el, zombie.is_boss, _sub_wave_idx)))
 	if z_data: zombie.setup(z_data)
 	var chosen_row := int(entry.get("row", -1))
+	if affinity == "water" and chosen_row >= 0 and not row_selector.is_water_row(chosen_row):
+		chosen_row = -1
 	if chosen_row >= 0 and chosen_row < GridManager.ROWS:
 		row_selector.record_spawn(chosen_row)
 	else:
-		chosen_row = row_selector.select_row(RowSpawnSelector.resolve_zombie_affinity(z_data), entry.get("row_weights", []))
+		chosen_row = row_selector.select_row(affinity, entry.get("row_weights", []))
 		if chosen_row < 0: chosen_row = randi() % GridManager.ROWS
 	zombie.row = chosen_row
 	var def_pos := Vector2(1320.0, GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)

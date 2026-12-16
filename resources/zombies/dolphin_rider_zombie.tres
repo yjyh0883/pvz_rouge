@@ -16,6 +16,6 @@ is_armored = false
 armor_health = 0.0
 threat_cost = 38
 brain_drop = 32
-theme_tags = Array[String](["common", "aquatic"])
+theme_tags = Array[String](["aquatic"])
 trait_id = "dolphin_leap"
 lane_affinity = "water"

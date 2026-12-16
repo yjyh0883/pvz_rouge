@@ -199,18 +199,18 @@ func _finish_wave_and_transition() -> void:
 func _game_over(victory: bool) -> void:
 	if game_state == GameState.GAME_OVER:
 		return
+	cancel_active_tool()
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if not victory: RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
 	Sfx.jingle("final_victory" if victory else "defeat")
 	game_state = GameState.GAME_OVER; RunSaveService.clear_save(); SaveService.record_run(victory)
+	FactorComposer.set_pause_factor(get_tree(), "game_over", true)
 	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:
+		var host := CanvasLayer.new(); host.name = "GameOverLayer"; host.layer = 128; host.process_mode = Node.PROCESS_MODE_ALWAYS
 		var screen: Node = scene.instantiate()
-		screen.set("victory", victory)
-		screen.process_mode = Node.PROCESS_MODE_ALWAYS
-		get_tree().paused = true
-		FactorComposer.set_pause_factor(get_tree(), "game_over", true)
-		get_tree().root.add_child(screen)
+		screen.set("victory", victory); screen.process_mode = Node.PROCESS_MODE_ALWAYS
+		host.add_child(screen); get_tree().root.add_child(host)
 
 
 func set_shovel_mode(enabled: bool) -> void:

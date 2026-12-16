@@ -20,9 +20,11 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	node.wave_num = (act_index - 1) * TowerActConfig.LAYERS_PER_ACT + lv
 	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if (act_index == 1 and lv <= 2) else 2))
 	node.time_of_day = TowerActConfig.pick_node_time_of_day(act_index, lv, node.node_type, rng)
-	node.terrain_preset = TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
-	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id)
 	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
+	node.terrain_preset = TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
+	if str(node.wave_mod.get("id", "")) == "conveyor" and node.terrain_preset == "sun_ruins":
+		node.terrain_preset = "power_tiles"
+	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id)
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg)
 
 	var tier_rew := ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= TowerActConfig.TOTAL_ACTS) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与免费植物3选1" if node.node_type == MapNode.NodeType.ELITE else "战后金币、脑细胞与免费植物3选1"))
@@ -62,7 +64,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var raw_pool: Array = dr.call("query_zombies_by_tags", pool_tags, max_threat) if dr else []
 	if raw_pool.is_empty() and dr:
 		raw_pool = dr.call("query_zombies_by_tags", fallback_tags, max_threat)
-	var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, act_index, node.col, node.time_of_day)
+	var allow_water := (theme != null and ("aquatic" in theme.zombie_pool_tags)) or node.terrain_preset == "pool"
+	var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, act_index, node.col, node.time_of_day, allow_water)
 
 	# 先确定单关小波数，便于预览精确匹配大波次旗帜僵尸数
 	var base_sub := clampi(3 + floori(float(g - 1) / 4.0), 3, 7)

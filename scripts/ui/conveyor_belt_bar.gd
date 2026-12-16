@@ -1,7 +1,7 @@
 extends Control
 class_name ConveyorBeltBar
 
-## 原版 PvZ 传送带顶栏（免费 0☀ 推送高阶植物、6帧履带滚动动画、点击或数字键部署）
+## 原版 PvZ 传送带顶栏（推送植物卡片、6帧履带滚动动画、点击或数字键部署）
 
 const BELT_BACKDROP := "res://assets/ui/conveyor/belt_backdrop.png"
 const BELT_FRAME_FMT := "res://assets/ui/conveyor/belt_frame_%d.png"
@@ -15,7 +15,6 @@ var _spawn_timer: float = SPAWN_INTERVAL
 var _anim_idx: int = 0
 var _anim_timer: float = 0.0
 var _belt_tex: TextureRect = null
-var _badge_lbl: Label = null
 var _cards_host: Control = null
 
 
@@ -38,24 +37,14 @@ func _build_ui() -> void:
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(back)
 
 	_belt_tex = TextureRect.new()
-	_belt_tex.position = Vector2(8, 62); _belt_tex.size = Vector2(532, 16)
+	_belt_tex.position = Vector2(8, 66); _belt_tex.size = Vector2(532, 14)
 	_belt_tex.texture = VisualAssets.get_texture(BELT_FRAME_FMT % 0)
 	_belt_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _belt_tex.stretch_mode = TextureRect.STRETCH_SCALE
 	_belt_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_belt_tex)
 
 	_cards_host = Control.new()
-	_cards_host.position = Vector2(8, 6); _cards_host.size = Vector2(532, 62)
+	_cards_host.position = Vector2(8, 4); _cards_host.size = Vector2(532, 62)
 	_cards_host.clip_contents = true; add_child(_cards_host)
-
-	_badge_lbl = Label.new()
-	_badge_lbl.position = Vector2(12, 62); _badge_lbl.size = Vector2(524, 18)
-	_badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_badge_lbl.text = "传送带奇袭 · 0☀ 免费高阶补给"
-	_badge_lbl.add_theme_font_size_override("font_size", 11)
-	_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.45))
-	_badge_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04))
-	_badge_lbl.add_theme_constant_override("outline_size", 3)
-	_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_badge_lbl)
 
 
 func activate_for_battle() -> void:
@@ -81,18 +70,21 @@ func spawn_random_card(forced_pid: String = "") -> Dictionary:
 	var pid := forced_pid if forced_pid != "" else _pick_conveyor_plant_id()
 	var star := _resolve_conveyor_star(pid)
 	var btn := Button.new()
-	btn.size = Vector2(56, 58); btn.position = Vector2(526.0, 2.0)
+	btn.size = Vector2(56, 58); btn.position = Vector2(526.0, 3.0)
 	btn.flat = false
 	var pd := DataRegistry.get_plant(pid)
-	btn.tooltip_text = "%s (%d★ · 免费部署)" % [pd.plant_name if pd else pid, star]
-	var ico := TextureRect.new(); ico.position = Vector2(6, 4); ico.size = Vector2(44, 38)
+	var pname := pd.plant_name if pd else pid
+	btn.tooltip_text = ("%s (%d阶)" % [pname, star]) if star >= 2 else pname
+	var ico := TextureRect.new(); ico.position = Vector2(5, 5); ico.size = Vector2(46, 48)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid)
 	btn.add_child(ico)
-	var sl := Label.new(); sl.position = Vector2(2, 41); sl.size = Vector2(52, 15)
-	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sl.text = "%d★ 免费" % star; sl.add_theme_font_size_override("font_size", 10)
-	sl.add_theme_color_override("font_color", StatPipeline.get_star_color(star)); btn.add_child(sl)
+	if star >= 2:
+		var sl := Label.new(); sl.position = Vector2(2, 1); sl.size = Vector2(52, 14)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sl.text = "%d阶" % star; sl.add_theme_font_size_override("font_size", 10)
+		sl.add_theme_constant_override("outline_size", 2); sl.add_theme_constant_override("shadow_offset_x", 0); sl.add_theme_constant_override("shadow_offset_y", 0)
+		sl.add_theme_color_override("font_color", StatPipeline.get_star_color(star)); btn.add_child(sl)
 	var entry := {"plant_id": pid, "star": star, "exp": 0, "x": 526.0, "btn": btn}
 	btn.pressed.connect(func() -> void:
 		var idx := cards.find(entry)
@@ -194,8 +186,9 @@ func _refresh_styles() -> void:
 		var b := cards[i].get("btn") as Button
 		if b == null: continue
 		var sel := (i == selected_index)
-		var bd := Color(1.0, 0.92, 0.28) if sel else Color(0.62, 0.50, 0.30, 0.9)
-		var bg := Color(0.30, 0.26, 0.12, 0.98) if sel else Color(0.16, 0.14, 0.10, 0.92)
+		b.position.y = 0.0 if sel else 3.0
+		var bd := Color(1.0, 0.92, 0.28) if sel else Color(0.56, 0.46, 0.26, 0.95)
+		var bg := Color(0.32, 0.34, 0.16, 0.98) if sel else Color(0.82, 0.85, 0.72, 0.96)
 		var sb := VisualAssets.make_wood_panel_style(bg, bd)
 		sb.set_border_width_all(3 if sel else 1)
 		for st in ["normal", "hover", "pressed", "focus"]:

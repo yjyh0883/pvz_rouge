@@ -68,6 +68,7 @@ func _ready() -> void:
 	await _suite_bugfix_9items()
 	await _suite_sts_shop_flow()
 	await _suite_sts_map_fog_and_topology()
+	await _suite_five_bugfixes_verify()
 	await _suite_p0_p1_p2_assets_and_shaders()
 	await _suite_dream_architecture_upgrades()
 	await _suite_plants()
@@ -4345,6 +4346,132 @@ func _suite_sts_map_fog_and_topology() -> void:
 	lsel.queue_free()
 	await get_tree().process_frame
 	RunSaveService.clear_save()
+	RunData.reset_run()
+
+
+func _suite_five_bugfixes_verify() -> void:
+	print("\n---------- 5项关键修复回归验证 ----------")
+	# 1. SeedChooser 遮罩卡槽计数面板与动态费用白底遮罩、僵尸无剧透数量
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.add_plant_card("peashooter", 1, true)
+	RunData.add_plant_card("sunflower", 1, true)
+	RunData.add_plant_card("wallnut", 1, true)
+	var test_node := MapNode.new()
+	test_node.node_type = MapNode.NodeType.BATTLE
+	test_node.zombie_preview = [{"id": "basic", "name": "普通僵尸", "count": 9, "trait_tag": "常规"}]
+	var chooser := SeedChooserOverlay.open_for_node(self, test_node, Callable(), true)
+	await get_tree().process_frame
+	var bank_box := chooser.get("_bank_box") as HBoxContainer
+	var first_bank_btn := bank_box.get_child(0) as Button if (bank_box != null and bank_box.get_child_count() > 0) else null
+	var cost_pill := first_bank_btn.get_node_or_null("CostPill") as ColorRect if first_bank_btn != null else null
+	var cost_lbl := first_bank_btn.get_node_or_null("CostLabel") as Label if first_bank_btn != null else null
+	var z_box := chooser.get("_zombie_box") as GridContainer
+	var has_z_mult := false
+	if z_box != null:
+		for ch in z_box.get_children():
+			for sub in ch.get_children():
+				if sub is Label and "×" in (sub as Label).text:
+					has_z_mult = true
+	_ok(cost_pill != null and cost_lbl != null and cost_lbl.get_theme_constant("outline_size") == 0 and not has_z_mult,
+		"Bug1: 选卡顶部费用白底遮罩无描边重影且僵尸预览不剧透数量")
+	chooser.queue_free()
+	await get_tree().process_frame
+
+	# 2. Boss 战书去除泥糊描边并隐藏护卫数量
+	var boss_n := MapNode.new()
+	boss_n.node_type = MapNode.NodeType.BOSS
+	boss_n.act_index = 1; boss_n.sub_waves = 6
+	boss_n.zombie_preview = [{"id": "bucket", "name": "铁桶督军", "count": 4, "trait_tag": "铁桶护甲"}]
+	var bnote := BossNoteOverlay.open_for_boss(self, boss_n, Callable())
+	await get_tree().process_frame
+	var note_card := bnote.get_node_or_null("NoteCard") as Control
+	var paper_clean := true
+	var escort_has_mult := false
+	if note_card != null:
+		for ch in note_card.get_children():
+			if ch is Label and ((ch as Label).get_theme_constant("outline_size") != 0 or (ch as Label).get_theme_constant("shadow_offset_x") != 0):
+				paper_clean = false
+			if ch is HBoxContainer:
+				for pill in ch.get_children():
+					for pl in pill.get_children():
+						if pl is Label and "×" in (pl as Label).text:
+							escort_has_mult = true
+	_ok(note_card != null and paper_clean and not escort_has_mult,
+		"Bug2: Boss 战书纸面文字无描边阴影糊字且不显示僵尸数量")
+	bnote.queue_free()
+	await get_tree().process_frame
+
+	# 3. 战败弹窗挂载于顶层 CanvasLayer (layer >= 100)
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var gm_node: Node = await _spawn_game()
+	var g3 := gm_node as GameManager
+	if g3 != null:
+		g3.lives = 1
+		EventBus.zombie_reached_house.emit(null)
+		await get_tree().process_frame
+		var go_layer := get_tree().root.get_node_or_null("GameOverLayer") as CanvasLayer
+		var go_ui := go_layer.get_child(0) as GameOverUI if (go_layer != null and go_layer.get_child_count() > 0) else null
+		_ok(go_layer != null and go_layer.layer >= 100 and go_ui != null and go_ui.visible and not go_ui.victory,
+			"Bug3: 战败结算通过高优先级 CanvasLayer(layer>=100) 覆盖在 HUD 之上显示")
+		if go_layer != null: go_layer.queue_free()
+		FactorComposer.clear_all_pause_factors(get_tree())
+		await _free_game(g3)
+
+	# 4. 传送带无“免费”字样、无底部遮挡标签、无阳光砖与掉阳
+	var gm_c_node: Node = await _spawn_game()
+	var g4 := gm_c_node as GameManager
+	if g4 != null:
+		g4.grid_manager.apply_terrain_preset("sun_ruins", {"id": "conveyor"})
+		var sun_tile_cnt := _count_terrain(g4.grid_manager, TerrainRule.TerrainType.SUN_TILE)
+		var conv_node := MapNode.new()
+		conv_node.node_type = MapNode.NodeType.BATTLE; conv_node.terrain_preset = "standard"
+		conv_node.wave_mod = {"id": "conveyor", "name": "传送带奇袭"}
+		var sky_int := MapGenerator.apply_node_environment(conv_node, null, g4.grid_manager, null)
+		sun_tile_cnt += _count_terrain(g4.grid_manager, TerrainRule.TerrainType.SUN_TILE)
+		var cbar := g4.hud.get("conveyor_bar") as ConveyorBeltBar
+		cbar.activate_for_battle()
+		await get_tree().process_frame
+		var has_free_txt := false
+		for ch in cbar.find_children("*", "Label", true, false):
+			var lt := (ch as Label).text
+			if "免费" in lt or "0☀" in lt: has_free_txt = true
+		_ok(sun_tile_cnt == 0 and is_equal_approx(sky_int, 0.0) and cbar.get("_badge_lbl") == null and not has_free_txt,
+			"Bug4: 传送带关卡剔除全部阳光砖与天降阳光，卡片仅仿原版显示不出现“免费”字样")
+		cbar.deactivate()
+		await _free_game(g4)
+
+	# 5. 海豚骑士退出陆地普通池、仅水路可出战、旱图兜底替换
+	var dol_data := DataRegistry.get_zombie("dolphin_rider")
+	var no_common := dol_data != null and not ("common" in dol_data.theme_tags)
+	var land_has_dol := false
+	for theme_id in ["day_frontyard", "frostbite_cave", "mist_night"]:
+		for act_i in [1, 2, 3]:
+			var mp := MapGenerator.generate_run_map(theme_id, 7700 + act_i, "hard", act_i)
+			for layer in mp:
+				for nv in layer:
+					var mn := nv as MapNode
+					if mn == null: continue
+					for e in mn.spawn_entries:
+						if str(e.get("id", "")) == "dolphin_rider": land_has_dol = true
+	var gm_d_node: Node = await _spawn_game()
+	var g5 := gm_d_node as GameManager
+	var dry_spawn_dol := false
+	var pool_row_ok := true
+	if g5 != null:
+		g5.zombie_spawner.row_selector.configure_row_types([false, false, false, false, false])
+		g5.zombie_spawner._spawn_from_entry({"id": "dolphin_rider", "row": 0})
+		for ch in g5.get_children():
+			if ch is ZombieBase and (ch as ZombieBase).zombie_data != null and (ch as ZombieBase).zombie_data.zombie_id == "dolphin_rider":
+				dry_spawn_dol = true
+		g5.zombie_spawner.row_selector.configure_row_types([false, false, true, true, false])
+		g5.zombie_spawner._spawn_from_entry({"id": "dolphin_rider", "row": 0})
+		for ch in g5.get_children():
+			if ch is ZombieBase and (ch as ZombieBase).zombie_data != null and (ch as ZombieBase).zombie_data.zombie_id == "dolphin_rider":
+				if not ((ch as ZombieBase).row in [2, 3]):
+					pool_row_ok = false
+		await _free_game(g5)
+	_ok(no_common and not land_has_dol and not dry_spawn_dol and pool_row_ok,
+		"Bug5: 海豚骑士移除 common 标签，普通草坪零出没且无水路时不生成、有泳池时强制进水路")
 	RunData.reset_run()
 
 
