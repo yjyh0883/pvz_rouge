@@ -220,6 +220,15 @@ static func get_card_cooldown_mult(pd: PlantData) -> float:
 static func can_plant_detect_zombie(plant: Node, zombie: Node2D, env_ctrl: Node) -> bool:
 	if plant == null or zombie == null:
 		return true
+	var z_st: Variant = zombie.get("trait_state")
+	if z_st is Dictionary:
+		var st := z_st as Dictionary
+		var pd_chk := plant.get("plant_data") as PlantData
+		var pid_chk := pd_chk.plant_id if pd_chk != null else ""
+		if str(st.get("digger_phase", "")) == "tunnel" and not (pid_chk in ["potato_mine", "spikeweed", "magnet_shroom", "cherry_bomb", "jalapeno", "ice_shroom"]):
+			return false
+		if bool(st.get("flying", false)) and not (pid_chk in ["cattail", "blover", "starfruit", "cherry_bomb", "jalapeno", "ice_shroom"]):
+			return false
 	if env_ctrl == null or not env_ctrl.has_method("has_active_fog") or not bool(env_ctrl.call("has_active_fog")):
 		return true
 	var pd := plant.get("plant_data") as PlantData

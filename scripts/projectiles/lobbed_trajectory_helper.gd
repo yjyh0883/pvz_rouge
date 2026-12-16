@@ -128,7 +128,7 @@ func tick_projectile(proj: Node2D, delta: float) -> void:
 		hit_z = null
 		var prow := int(proj.get("row"))
 		for z in proj.get_tree().get_nodes_in_group("zombies"):
-			if is_instance_valid(z) and bool(z.get("is_active")) and int(z.call("get_row")) == prow and z.position.distance_to(proj.position) <= 64.0:
+			if is_instance_valid(z) and bool(z.get("is_active")) and ZombieExtendedTraits.can_projectile_hit_zombie(proj, z) and int(z.call("get_row")) == prow and z.position.distance_to(proj.position) <= 64.0:
 				hit_z = z
 				break
 	if hit_z != null:

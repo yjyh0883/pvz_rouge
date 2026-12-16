@@ -143,9 +143,10 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		var zd := item as ZombieData
 		if zd == null: continue
 		if act_index == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]): continue
-		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing"]): continue
-		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer"]: continue
-		if act_index == 1 and col <= 2 and zd.zombie_id == "imp": continue
+		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo"]): continue
+		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "gargantuar", "catapult", "bobsled"]: continue
+		if act_index == 1 and col <= 2 and zd.zombie_id in ["imp", "dolphin_rider"]: continue
+		if act_index == 2 and col <= 2 and zd.zombie_id in ["gargantuar", "catapult"]: continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)
 	return out if not out.is_empty() else raw_pool

@@ -27,7 +27,7 @@ func _find_closest_target() -> Node2D:
 	var max_r := plant_data.attack_range if plant_data != null else 135.0
 	for z_v in get_tree().get_nodes_in_group("zombies"):
 		var z := z_v as Node2D
-		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
+		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")) or ZombieExtendedTraits.is_flying(z) or ZombieExtendedTraits.is_underground(z):
 			continue
 		if z.has_method("get_row") and int(z.call("get_row")) == grid_pos.y:
 			if z.position.x >= position.x - 18.0 and z.position.x <= position.x + max_r:
@@ -44,7 +44,7 @@ func _chomp(target: Node2D) -> void:
 	var base_cd := get_effective_stat("attack_cooldown")
 	var cd_scale := 0.50 if star_level >= 4 else (0.65 if star_level >= 3 else 1.0)
 	var zd: ZombieData = target.get("zombie_data") as ZombieData
-	var is_huge := bool(target.get("is_boss")) or (zd != null and zd.trait_id == "ice_crusher")
+	var is_huge := bool(target.get("is_boss")) or (zd != null and zd.trait_id in ["ice_crusher", "gargantuar_smash", "catapult_siege"])
 	if is_huge:
 		var bite_dmg := get_effective_stat("attack_damage") * 2.0
 		target.call("take_damage", bite_dmg, "normal")

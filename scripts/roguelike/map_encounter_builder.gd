@@ -77,6 +77,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		node.spawn_entries.append({"id": "night_sprinter", "golden": false})
 	if (node.terrain_preset in ["ice_lanes", "frost_basin"]) and (act_index >= 2 or node.col >= 3):
 		node.spawn_entries.append({"id": "frost_bucket" if (act_index >= 2 and node.col >= 3) else "frost_cone", "golden": false})
+		if act_index >= 2:
+			node.spawn_entries.append({"id": "bobsled", "golden": false})
 	if node.node_type == MapNode.NodeType.ELITE:
 		var eid := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
 		node.spawn_entries.append({"id": eid, "golden": true})
@@ -147,6 +149,14 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"dancing": return "召唤伴舞"
 		"backup_dancer": return "伴舞协攻"
 		"imp": return "疾速突袭"
+		"gargantuar": return "巨力砸扁+抛小鬼"
+		"balloon": return "高空飞行"
+		"ladder": return "搭梯越障"
+		"pogo": return "撑杆连跳"
+		"digger": return "掘地偷袭后排"
+		"catapult": return "远程抛射篮球"
+		"dolphin_rider": return "水路跃袭"
+		"bobsled": return "冰道极速雪橇"
 		"flag": return "疾行先锋"
 		"yeti_treasure": return "💰宝箱怪"
 		_: return "常规"
@@ -236,7 +246,7 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 		var zd: ZombieData = item
 		if zd.zombie_id in ["basic", "cone", "flag"]:
 			fodder.append(zd)
-		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "zomboni", "dancing"]:
+		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "zomboni", "dancing", "gargantuar", "catapult", "ladder"]:
 			pressure.append(zd)
 		else:
 			disrupt.append(zd)

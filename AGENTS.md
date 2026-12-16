@@ -1,0 +1,42 @@
+# pvz_rouge Agent 开发规范
+
+本文件为 `e:\workspace\pvz_rouge` 的常驻开发规则，仅约束项目特有红线与多系统协同约定。
+
+## 1. 环境与命令行约定
+
+- **Godot 引擎**：优先读取 `$env:GODOT_BIN`，默认回退 `D:\dev_sofeware\tools\godot4.7\Godot_v4.7.2-stable_win64_console.exe`（无控制台后缀 `.exe` 易丢失 stdout/stderr）。
+- **Shell**：Windows PowerShell 5.1。使用 `;` 分隔命令并检查 `$LASTEXITCODE`，禁止 `&&`/`||` 及 POSIX 专有工具参数。
+
+## 2. 硬性架构与静态约束（自动化测试强校验）
+
+1. **脚本行数上限（≤ 300 行）**：`scripts/**/*.gd` 任一脚本按 `\n` 分割不得超过 300 行。`hud.gd`、`game_manager.gd`、`shop_ui.gd`、`tactical_controller.gd`、`brain_trait_runtime.gd` 等核心控制器已逼近上限，新增逻辑必须拆入独立的 `RefCounted` Helper 或 Service，禁止继续往主控脚本塞代码。
+2. **事件总线上限（≤ 15 信号）**：`scripts/core/event_bus.gd` 中 `signal ` 声明总数不得超过 15 个（当前 11 个）。严禁将「请求」与「结果」混用同一信号触发自回环。
+3. **Resource 只读与向后兼容契约**：`PlantData`、`ZombieData`、`ThemeData`、`ItemData`、`BattleMapData`、`BossSkillConfig` 等共享 `.tres` 在运行时严格只读，禁止原地修改字段（会污染同类型全部实例或写脏磁盘）；新增 `@export` 必须提供向后兼容默认值。
+4. **独立 `--script` 无 Autoload 编译边界**：`tools/validate_data.gd` 以独立 `SceneTree` 运行，执行时 Autoload 尚未就绪。任何会被 `PlantData` / `ZombieData` / `StatPipeline` 间接引用的工具类，**禁止静态引用** `GameManager` 或直接依赖 `DataRegistry`、`RunData`、`EventBus`、`AudioManager` 等全局单例的脚本；改用 `node.is_in_group(...)` 或动态解耦。
+5. **强类型与场景树解耦**：
+   - 函数参数、返回值与集合（如 `Array[String]`）使用显式类型；避免对缺少目标方法的基类（如 `CanvasItem` 调用 `to_local()` 前应明确为 `Node2D`）使用 `:=` 类型推断。
+   - 严禁通过向上遍历 `get_parent()` 查找兄弟管理器，跨模块优先使用 Group（如 `"game_manager"`、`"grid_manager"`、`"battle_camera"`、`"zombie_spawner"`）或信号。
+
+## 3. 核心运行系统统一入口（禁止直接覆盖底层状态）
+
+- **多源染色与受击闪白**：通过实体的 `TintCompositor`（`tint_comp`）按因子键叠加，禁止直接覆盖 `modulate`。
+- **暂停 / 全局倍速 / 实体移速**：通过 `FactorComposer`（`set_pause_factor`、`set_time_scale_factor`、实体 `speed_factors`）聚合，禁止直接写入 `get_tree().paused` 或 `Engine.time_scale`。
+- **震屏与相机平移**：统一委托 `"battle_camera"` 组（`BattleCamera` / `FeedbackFX.shake_node()`），防止多处震屏互相叠加偏移。
+- **2D Shader 与性能纪律**：
+  - 自定义 `.gdshader` 需保留 `COLOR` / `v_modulate` 乘法链路，兼容 `TintCompositor` 染色。
+  - 运行时缓存 `Shader` 资源；空闲逻辑及时 `set_process(false)`；禁止在 `_process` 中高频全树扫描 `get_nodes_in_group()`。
+- **生命周期与帧时序**：
+  - 访问延迟或跨帧节点前检查 `is_instance_valid()`；有 `RefCounted` 互相引用（如 `BossStateMachine`）必须在 `_exit_tree()` 中调用 `dispose()` 断开引用环，防止退出泄漏 ObjectDB 实例。
+  - `await get_tree().process_frame` 会在当帧 `_process()` **之前**恢复执行；测试中若要观测 `_process()` 产生的状态变化，需等待至少两帧 `process_frame`。
+
+## 4. 素材隔离与合规红线
+
+- 保持 `tmp/.gdignore` 完整有效；严禁将 `tmp/`、`素材/`、`*.zip`、`assets/generated_raw/` 纳入 Git 追踪。
+- 外部非商用参考仓库（如 `PVZ-Godot-Dream`）仅作架构思路借鉴，禁止复制其代码或非授权资源，所有实现必须 Clean-room 原创编写；新增第三方字体与音频需选用宽松许可（SIL OFL / CC0）并记录来源。
+
+## 5. 改动后验收与技能导航
+
+- 修改 `.gd`、`.tscn`、`.tres`、`.gdshader` 或导入资源后，必须执行无头全量验收脚本：
+  `powershell -ExecutionPolicy Bypass -File .agents/skills/godot-headless-qa/scripts/qa_check.ps1`
+  （排查报错或运行分步检查请使用 **`godot-headless-qa`** Skill）。
+- 新增或扩展植物、僵尸、饰品、地图、Boss 技能配置或世界 DLC 扩展包时，请先加载 **`pvz-content-authoring`** Skill。

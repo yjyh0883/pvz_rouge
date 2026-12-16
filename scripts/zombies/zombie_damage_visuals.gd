@@ -19,7 +19,7 @@ const PART_FILE_MAP := {
 	"yeti_crest": "yeti_head.png",
 }
 
-const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon"]
+const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "pop", "place_ladder", "dig", "emerge", "dizzy", "shoot"]
 
 static var _tex_cache: Dictionary = {}
 
@@ -148,7 +148,7 @@ static func get_anim_name(zb: Node, base_action: String) -> String:
 static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 	if zb != null and float(zb.get("current_armor_health")) > 0.0 and zb.get("zombie_data") != null:
 		var zid := str((zb.get("zombie_data") as Resource).get("zombie_id"))
-		if "bucket" in zid or "screendoor" in zid:
+		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled"]:
 			return "hit_metal"
 		if "newspaper" in zid:
 			return "hit_paper"

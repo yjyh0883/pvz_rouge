@@ -201,7 +201,7 @@ func _find_nearest_zombie_in_row(target_row: int, max_range: float) -> Node2D:
 	var best_x := 99999.0
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node2D
-		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("get_row") and int(z.call("get_row")) == target_row and z.position.x > position.x:
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not ZombieExtendedTraits.is_flying(z) and not ZombieExtendedTraits.is_underground(z) and z.has_method("get_row") and int(z.call("get_row")) == target_row and z.position.x > position.x:
 			if (max_range <= 0.0 or (z.position.x - position.x) <= max_range) and z.position.x < best_x:
 				best_x = z.position.x
 				best = z

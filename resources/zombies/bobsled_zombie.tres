@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_bobsled"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "bobsled"
+zombie_name = "雪橇僵尸"
+max_health = 320.0
+speed = 50.0
+attack_damage = 12.0
+attack_cooldown = 1.00
+color = Color(0.82, 0.24, 0.24, 1)
+min_difficulty = 3
+is_armored = true
+armor_health = 240.0
+threat_cost = 36
+brain_drop = 30
+theme_tags = Array[String](["frostbite_cave", "common"])
+trait_id = "bobsled_slide"
+lane_affinity = "land"

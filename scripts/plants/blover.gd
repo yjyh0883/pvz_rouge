@@ -31,8 +31,11 @@ func _trigger_wind_gust() -> void:
 	var stagger := 0.35 if star_level >= 3 else 0.0
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node
-		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_wind_pushback"):
-			z.call("apply_wind_pushback", randf_range(120.0, 180.0) * mult, stagger)
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")):
+			if ZombieExtendedTraits.is_flying(z):
+				ZombieExtendedTraits.pop_balloon(z as ZombieBase, true)
+			elif z.has_method("apply_wind_pushback"):
+				z.call("apply_wind_pushback", randf_range(120.0, 180.0) * mult, stagger)
 	var parent_node := get_parent()
 	if parent_node != null:
 		FeedbackFX.spawn_ring_burst(parent_node, position, Color(0.45, 1.0, 0.72, 0.90), 96.0, 0.35)

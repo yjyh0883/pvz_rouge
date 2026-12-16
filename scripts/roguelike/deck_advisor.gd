@@ -63,10 +63,20 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 			warnings.append("⚠ 2/4行冰面提速+35%，缺辣椒融冰或减速")
 
 	var has_heavy := (node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS)
+	var has_balloon := false; var has_catapult := false; var has_digger := false
 	for z in node.zombie_preview:
-		if str(z.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing"]:
+		var zid := str(z.get("id", ""))
+		if zid in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing", "gargantuar", "catapult", "ladder"]:
 			has_heavy = true
-			break
+		if zid == "balloon": has_balloon = true
+		elif zid == "catapult": has_catapult = true
+		elif zid == "digger": has_digger = true
+	if has_balloon and not (owned_ids.has("blover") or owned_ids.has("cattail") or owned_ids.has("starfruit")):
+		warnings.append("⚠ 含气球僵尸飞行越障（推荐：三叶草/猫尾草/杨桃或[F]集火）")
+	if has_catapult and not (owned_ids.has("umbrella_leaf") or owned_ids.has("spikeweed")):
+		warnings.append("⚠ 含投石车远程抛球（推荐：叶子保护伞弹飞/地刺）")
+	if has_digger and not (owned_ids.has("magnet_shroom") or owned_ids.has("potato_mine") or owned_ids.has("spikeweed") or owned_ids.has("gloom_shroom")):
+		warnings.append("⚠ 含矿工绕后偷袭（推荐：磁力菇/土豆雷/地刺/曾哥）")
 	if has_heavy:
 		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("squash") or owned_ids.has("potato_mine") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("melon_pult") or owned_ids.has("winter_melon") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("chomper") or owned_ids.has("spikeweed") or max_star >= 2)
 		if not has_dps:
@@ -113,6 +123,14 @@ static func _get_weakness_hint(zid: String) -> String:
 		"dancing": return "召唤4伴舞 · 弱：杨桃/大喷菇"
 		"backup_dancer": return "伴舞协攻 · 弱：穿透/溅射"
 		"imp": return "疾速抗寒 · 弱：高坚果/大嘴花/控场"
+		"gargantuar": return "重砸+半血抛小鬼 · 弱：双爆破/玉米黄油/冰瓜"
+		"balloon": return "高空免疫平射 · 弱：三叶草秒吹/猫尾草/集火"
+		"ladder": return "搭梯越墙 · 弱：磁力菇吸梯/大喷菇"
+		"pogo": return "连跳越植物 · 弱：高坚果拦停/磁力菇吸棒"
+		"digger": return "掘地偷袭后排 · 弱：磁力菇吸镐/土豆雷/曾哥"
+		"catapult": return "远程抛射篮球 · 弱：保护伞弹飞/地刺"
+		"dolphin_rider": return "水路跃袭 · 弱：高坚果/缠绕或控场"
+		"bobsled": return "冰道极速免疫减速 · 弱：地刺碎车/火爆辣椒"
 		"cone": return "路障护甲 · 弱：双发/寒冰压制"
 		"flag": return "疾行先锋 · 提前铺好前排输出"
 		_: return "基础僵尸"

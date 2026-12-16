@@ -72,7 +72,7 @@ static func _find_metal_target(tree: SceneTree) -> Node:
 		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
 			continue
 		var zd := z.get("zombie_data") as ZombieData
-		if zd != null and zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "zomboni"] and float(z.get("current_armor_health")) > 0.0:
+		if zd != null and zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "zomboni", "ladder", "catapult", "bobsled"] and float(z.get("current_armor_health")) > 0.0:
 			cands.append(z)
 	return cands[randi() % cands.size()] if not cands.is_empty() else null
 

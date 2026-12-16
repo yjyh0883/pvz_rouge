@@ -218,14 +218,24 @@ func place_carrier(plant: Node) -> void:
 	_sync_slot_layout()
 
 
+func _clear_ladder_if_empty() -> void:
+	if not is_occupied and not has_shell():
+		set_meta("has_ladder", false)
+		var ov := get_node_or_null("LadderOverlay")
+		if ov != null:
+			ov.queue_free()
+
+
 func remove_plant() -> void:
 	current_plant = null
 	is_occupied = false
+	_clear_ladder_if_empty()
 
 
 func remove_shell() -> void:
 	shell_plant = null
 	_sync_slot_layout()
+	_clear_ladder_if_empty()
 
 
 func remove_carrier() -> void:

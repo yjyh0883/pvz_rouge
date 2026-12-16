@@ -104,6 +104,22 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 				"arm_offset": Vector2(-6.0, -18.0), "armor_offset": Vector2.ZERO,
 				"arm_part": "zombie_arm.png", "head_part": "yeti_head.png",
 			}
+		"gargantuar":
+			layout = {"pos": Vector2(-25.1, -40.9), "scale": Vector2(0.68, 0.68), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-12.0, -34.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "gargantuar_head.png"}
+		"balloon":
+			layout = {"pos": Vector2(22.0, -35.2), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "balloon_head.png"}
+		"ladder":
+			layout = {"pos": Vector2(-30.3, -14.3), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(-12.0, -18.0), "arm_part": "zombie_arm.png", "head_part": "ladder_head.png"}
+		"pogo":
+			layout = {"pos": Vector2(-20.4, -7.9), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "pogo_head.png"}
+		"digger":
+			layout = {"pos": Vector2(-21.5, -15.4), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "digger_head.png"}
+		"catapult":
+			layout = {"pos": Vector2(40.5, -27.2), "scale": Vector2(0.74, 0.74), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
+		"dolphin_rider":
+			layout = {"pos": Vector2(-62.0, -23.8), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "dolphin_head.png"}
+		"bobsled":
+			layout = {"pos": Vector2(8.7, -10.2), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(-20.0, 12.0), "arm_part": "zombie_arm.png", "head_part": "bobsled_head.png"}
 		_:
 			layout = {
 				"pos": Vector2(-12.1, -13.0), "scale": Vector2(0.78, 0.78),
@@ -210,10 +226,12 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 		sf.remove_animation("default")
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
-	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, d_id == "zomboni")
-	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, d_id == "zomboni")
+	var skip_lh := d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]
+	var skip_hd := d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]
+	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, skip_lh)
+	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, skip_lh)
 	_add_with_fallback(sf, "die", d_id, fallback, 12.0, false)
-	_add_with_fallback(sf, "head_drop", d_id, fallback, 13.0, false, d_id in ["football", "jackinthebox", "zomboni"])
+	_add_with_fallback(sf, "head_drop", d_id, fallback, 13.0, false, skip_hd)
 	_add_with_fallback(sf, "boom_die", d_id, fallback, 13.0, false)
 
 	_death_cache[d_id] = sf

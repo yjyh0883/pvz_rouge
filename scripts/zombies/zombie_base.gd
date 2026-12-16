@@ -136,13 +136,14 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 				_armor_dmg_stage = next_stage; _play_sprite_nudge(0.0, 0.09)
 	if hp_dmg > 0.0:
 		current_health -= hp_dmg
-		var is_machine := zombie_data != null and zombie_data.trait_id == "ice_crusher"
+		var is_machine := zombie_data != null and zombie_data.trait_id in ["ice_crusher", "catapult_siege", "gargantuar_smash"]
 		if not arm_dropped and not is_machine and current_health > 0.0 and zombie_data != null and current_health <= zombie_data.max_health * custom_hp_mult * 0.50:
 			arm_dropped = true
 			Sfx.play("limbs_pop", 0.06, -3.0)
 			if not is_hidden_in_fog():
 				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint(), zombie_data.zombie_id, scale)
 				_play_sprite_nudge(5.0, 0.0)
+		ZombieExtendedTraits.on_damaged(self, hp_dmg, damage_type)
 	ZombieDamageVisuals.sync_damage_state(self)
 	if not is_hidden_in_fog(): _hit_flash()
 	_update_health_bar()

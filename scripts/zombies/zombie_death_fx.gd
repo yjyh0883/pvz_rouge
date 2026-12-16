@@ -184,6 +184,10 @@ static func _get_broken_armor_file(armor_id: String) -> String:
 		return "football_helmet_broken.png"
 	if armor_id == "newspaper":
 		return "newspaper_broken.png"
+	if armor_id == "ladder":
+		return "ladder_broken.png"
+	if armor_id == "bobsled":
+		return "bobsled_broken.png"
 	return "cone_broken.png"
 
 static func get_armor_damage_part(armor_id: String, stage: int) -> Texture2D:

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_catapult"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "catapult"
+zombie_name = "投石车僵尸"
+max_health = 620.0
+speed = 28.0
+attack_damage = 200.0
+attack_cooldown = 1.00
+color = Color(0.56, 0.42, 0.3, 1)
+min_difficulty = 4
+is_armored = true
+armor_health = 520.0
+threat_cost = 66
+brain_drop = 50
+theme_tags = Array[String](["common", "mist_night", "frostbite_cave"])
+trait_id = "catapult_siege"
+lane_affinity = "land"

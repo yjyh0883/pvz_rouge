@@ -64,6 +64,7 @@ func _ready() -> void:
 	await _suite_weather_trinkets()
 	await _suite_starter_supply_shop()
 	await _suite_phase_a_plants()
+	await _suite_new_zombies()
 	await _suite_p0_p1_p2_assets_and_shaders()
 	await _suite_dream_architecture_upgrades()
 	await _suite_plants()
@@ -3832,6 +3833,159 @@ func _suite_phase_a_plants() -> void:
 	_ok(BuildCombatEngine.marigold_wave_gold <= 45, "金盏花 3★ 单波产金严格受上限 45G 封顶 (实际 %dG)" % BuildCombatEngine.marigold_wave_gold)
 	BuildCombatEngine.reset_wave_counters()
 	_ok(BuildCombatEngine.marigold_wave_gold == 0, "波次计数器重置后清零金盏花波次产金上限")
+
+	await _free_game(g)
+	RunData.reset_run()
+
+
+# =============================================================================
+# 8 种新增原版僵尸与克制联动自动化测试
+# =============================================================================
+
+func _suite_new_zombies() -> void:
+	print("\n---------- 新增 8 种原版僵尸 (17 -> 25) ----------")
+	var new_zids := ["gargantuar", "balloon", "ladder", "pogo", "digger", "catapult", "dolphin_rider", "bobsled"]
+	_ok(DataRegistry.get_all_zombies().size() >= 25, "僵尸图鉴总数量扩展至 >= 25 (实际 %d)" % DataRegistry.get_all_zombies().size())
+	for zid in new_zids:
+		var zd := DataRegistry.get_zombie(zid)
+		var sf := ZombieVisualAssets.get_zombie_frames(zid)
+		_ok(zd != null and ResourceLoader.exists("res://scenes/zombies/%s.tscn" % zid), "新僵尸 %s 数据与场景完整" % zid)
+		_ok(sf != null and sf.has_animation("walk") and sf.get_frame_count("walk") >= 4 and ResourceLoader.exists("res://assets/zombies/%s/sheet.png" % zid), "新僵尸 %s 清晰图集与 walk 动画有效" % zid)
+	_ok(VisualAssets.get_texture("res://assets/effects/basketball.png") != null and ResourceLoader.exists("res://assets/zombies/parts/bobsled_sled1.png") and ResourceLoader.exists("res://assets/zombies/parts/ladder_prop.png"), "投石车篮球/雪橇/扶梯部件贴图存在")
+
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.card_slots = 12
+	RunData.deck.clear()
+	for pid in ["peashooter", "tall_nut", "wallnut", "umbrella_leaf", "cattail", "blover", "magnet_shroom", "spikeweed", "chomper"]:
+		RunData.add_plant_card(pid, 3, false)
+	var g := await _spawn_game() as GameManager
+	if g == null:
+		_ok(false, "新增僵尸测试无法进入战斗"); return
+	g.zombie_spawner.is_spawning = false; g.zombie_spawner.spawn_queue.clear()
+	g.current_sun = 9990; g.lives = 999
+	var grid := g.grid_manager
+
+	# 1. 巨人僵尸：重砸摧毁普通植物，半血后抛出小鬼僵尸
+	g.try_place_selected_at(Vector2i(5, 0), _deck_index("peashooter"))
+	var z_garg := (load("res://scenes/zombies/gargantuar.tscn") as PackedScene).instantiate() as ZombieBase
+	z_garg.setup(DataRegistry.get_zombie("gargantuar")); z_garg.row = 0; z_garg.custom_speed_mult = 0.0
+	z_garg.position = grid.grid_to_world(0, 5) + Vector2(36.0, 0.0); g.add_child(z_garg)
+	await _wait(0.75)
+	_ok(grid.get_plant_at(0, 5) == null, "巨人僵尸重砸摧毁前方植物")
+	var imps_pre := 0
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		var zd_v := zv.get("zombie_data") as ZombieData
+		if zd_v != null and zd_v.zombie_id == "imp": imps_pre += 1
+	z_garg.take_damage(z_garg.current_health * 0.55, "burn"); await _wait(0.65)
+	var imps_post := 0
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		var zd_v := zv.get("zombie_data") as ZombieData
+		if zd_v != null and zd_v.zombie_id == "imp": imps_post += 1
+	_ok(imps_post > imps_pre, "巨人半血触发投掷小鬼僵尸入阵")
+	z_garg.queue_free()
+
+	# 2. 气球僵尸：高空免疫普通豌豆，被猫尾草追击打爆并受三叶草秒吹飞
+	g.try_place_selected_at(Vector2i(0, 1), _deck_index("peashooter"))
+	var pea1 := grid.get_plant_at(1, 0) as Peashooter
+	var z_bal := (load("res://scenes/zombies/balloon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bal.setup(DataRegistry.get_zombie("balloon")); z_bal.row = 1; z_bal.custom_speed_mult = 0.0
+	z_bal.position = grid.grid_to_world(1, 5); g.add_child(z_bal)
+	await get_tree().process_frame
+	_ok(ZombieExtendedTraits.is_flying(z_bal) and not pea1._has_zombies_in_row(null), "气球僵尸浮空飞行，常规豌豆射手不索敌")
+	var p_proj := (load("res://scenes/projectile/pea.tscn") as PackedScene).instantiate() as ProjectileBase
+	_ok(not ZombieExtendedTraits.can_projectile_hit_zombie(p_proj, z_bal), "普通平射豌豆不能命中高空飞行的气球僵尸")
+	p_proj.queue_free()
+	z_bal.take_damage(120.0, "normal")
+	_ok(not ZombieExtendedTraits.is_flying(z_bal), "气球护盾击破后气球爆裂转为陆地步行")
+	z_bal.queue_free()
+	var z_bal2 := (load("res://scenes/zombies/balloon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bal2.setup(DataRegistry.get_zombie("balloon")); z_bal2.row = 1; z_bal2.custom_speed_mult = 0.0
+	z_bal2.position = grid.grid_to_world(1, 6); g.add_child(z_bal2); await get_tree().process_frame
+	g.try_place_selected_at(Vector2i(1, 1), _deck_index("blover"))
+	await _wait(0.85)
+	_ok(not is_instance_valid(z_bal2) or not z_bal2.is_active, "三叶草瞬发强风一击吹飞气球僵尸")
+
+	# 3. 扶梯僵尸：搭梯后赋予格子梯子标签，常规僵尸直接翻越；磁力菇吸梯
+	g.try_place_selected_at(Vector2i(3, 2), _deck_index("wallnut"))
+	var c23 := grid.get_cell(2, 3)
+	var z_lad := (load("res://scenes/zombies/ladder.tscn") as PackedScene).instantiate() as ZombieBase
+	z_lad.setup(DataRegistry.get_zombie("ladder")); z_lad.row = 2; z_lad.custom_speed_mult = 0.0
+	z_lad.position = c23.position + Vector2(36.0, 0.0); g.add_child(z_lad)
+	await get_tree().process_frame
+	ZombieTraits.on_before_bite(z_lad, c23.current_plant); await _wait(0.50)
+	_ok(bool(c23.get_meta("has_ladder", false)) and z_lad.current_armor_health <= 0.0, "扶梯僵尸成功在坚果墙上搭设可见扶梯")
+	var z_norm := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_norm.setup(DataRegistry.get_zombie("basic")); z_norm.row = 2; z_norm.custom_speed_mult = 0.0
+	z_norm.position = c23.position + Vector2(36.0, 0.0); g.add_child(z_norm)
+	await get_tree().process_frame
+	_ok(ZombieTraits.on_before_bite(z_norm, c23.current_plant), "普通僵尸遇已搭梯坚果触发翻越跳过")
+	z_lad.queue_free(); z_norm.queue_free()
+
+	# 4. 跳跳僵尸：连续跳过普通植物、高坚果拦停落棒、磁力菇吸棒
+	g.try_place_selected_at(Vector2i(5, 2), _deck_index("peashooter"))
+	g.try_place_selected_at(Vector2i(4, 2), _deck_index("tall_nut"))
+	var z_pogo := (load("res://scenes/zombies/pogo.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pogo.setup(DataRegistry.get_zombie("pogo")); z_pogo.row = 2; z_pogo.custom_speed_mult = 0.0
+	z_pogo.position = grid.grid_to_world(2, 5) + Vector2(36.0, 0.0); g.add_child(z_pogo)
+	await get_tree().process_frame
+	_ok(ZombieTraits.on_before_bite(z_pogo, grid.get_plant_at(2, 5)) and bool(z_pogo.trait_state.get("has_pogo", false)), "跳跳僵尸连续跃过普通植物且不丢失跳棒")
+	await _wait(0.55)
+	_ok(not ZombieTraits.on_before_bite(z_pogo, grid.get_plant_at(2, 4)) and not bool(z_pogo.trait_state.get("has_pogo", false)), "高坚果正面拦停跳跳僵尸使其坠棒落地")
+	z_pogo.queue_free()
+	var z_pogo2 := (load("res://scenes/zombies/pogo.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pogo2.setup(DataRegistry.get_zombie("pogo")); z_pogo2.row = 2; z_pogo2.custom_speed_mult = 0.0
+	z_pogo2.position = grid.grid_to_world(2, 6); g.add_child(z_pogo2); await get_tree().process_frame
+	_ok(ZombieExtendedTraits.strip_metal_tool(z_pogo2) and not bool(z_pogo2.trait_state.get("has_pogo", false)), "磁力菇可吸除跳跳僵尸金属跳棒")
+	z_pogo2.queue_free()
+
+	# 5. 矿工僵尸：潜行免疫平射、磁力吸镐提前破土、左侧破土眩晕后向右啃咬
+	var z_dig := (load("res://scenes/zombies/digger.tscn") as PackedScene).instantiate() as ZombieBase
+	z_dig.setup(DataRegistry.get_zombie("digger")); z_dig.row = 3; z_dig.custom_speed_mult = 0.0
+	z_dig.position = grid.grid_to_world(3, 5); g.add_child(z_dig); await get_tree().process_frame
+	var dp_proj := (load("res://scenes/projectile/pea.tscn") as PackedScene).instantiate() as ProjectileBase
+	_ok(ZombieExtendedTraits.is_underground(z_dig) and not ZombieExtendedTraits.can_projectile_hit_zombie(dp_proj, z_dig), "矿工地下潜行时常规豌豆不能命中")
+	dp_proj.queue_free()
+	_ok(ZombieExtendedTraits.strip_metal_tool(z_dig) and not ZombieExtendedTraits.is_underground(z_dig), "磁力菇吸走矿镐强迫矿工就地钻出")
+	await _wait(2.1)
+	_ok(str(z_dig.trait_state.get("digger_phase", "")) == "surface_left", "提前失镐矿工眩晕后沿正面左行")
+	z_dig.queue_free()
+	var z_dig2 := (load("res://scenes/zombies/digger.tscn") as PackedScene).instantiate() as ZombieBase
+	z_dig2.setup(DataRegistry.get_zombie("digger")); z_dig2.row = 3; z_dig2.custom_speed_mult = 1.0
+	z_dig2.position = Vector2(GridManager.GRID_START_X + 34.0, grid.grid_to_world(3, 0).y); g.add_child(z_dig2)
+	await _wait(2.2)
+	_ok(str(z_dig2.trait_state.get("digger_phase", "")) == "reverse_walk" and z_dig2.anim_sprite.flip_h, "自然潜到最左端的矿工破土眩晕后翻转朝右行进偷袭后排")
+	z_dig2.queue_free()
+
+	# 6. 投石车僵尸：抛投篮球被保护伞 100% 弹飞，地刺可扎破投石车
+	g.try_place_selected_at(Vector2i(1, 4), _deck_index("peashooter"))
+	g.try_place_selected_at(Vector2i(1, 3), _deck_index("umbrella_leaf"))
+	var pea_hp_b4 := (grid.get_plant_at(4, 1) as PlantBase).current_health
+	var z_cat := (load("res://scenes/zombies/catapult.tscn") as PackedScene).instantiate() as ZombieBase
+	z_cat.setup(DataRegistry.get_zombie("catapult")); z_cat.row = 4; z_cat.custom_speed_mult = 0.0
+	z_cat.position = Vector2(960.0, grid.grid_to_world(4, 8).y); g.add_child(z_cat)
+	z_cat.trait_state["shoot_cd"] = 0.05
+	await _wait(1.6)
+	_ok(is_instance_valid(grid.get_plant_at(4, 1)) and is_equal_approx((grid.get_plant_at(4, 1) as PlantBase).current_health, pea_hp_b4), "投石车抛出的篮球被相邻叶子保护伞 100%% 弹飞护住植物")
+	g.try_place_selected_at(Vector2i(6, 4), _deck_index("spikeweed"))
+	z_cat.position = grid.grid_to_world(4, 6); await _wait(0.25)
+	_ok(not is_instance_valid(z_cat) or not z_cat.is_active, "地刺直接扎破消灭投石车僵尸")
+
+	# 7. 海豚骑士 & 8. 雪橇僵尸：泳池跃障/高坚果拦截 + 冰面极速且免疫减速、遇地刺碎橇
+	var z_dol := (load("res://scenes/zombies/dolphin_rider.tscn") as PackedScene).instantiate() as ZombieBase
+	z_dol.setup(DataRegistry.get_zombie("dolphin_rider")); z_dol.row = 0; z_dol.custom_speed_mult = 0.0
+	z_dol.position = grid.grid_to_world(0, 6); g.add_child(z_dol); await get_tree().process_frame
+	g.try_place_selected_at(Vector2i(2, 0), _deck_index("tall_nut"))
+	_ok(not ZombieTraits.on_before_bite(z_dol, grid.get_plant_at(0, 2)) and not bool(z_dol.trait_state.get("has_dolphin", false)), "海豚骑士遇高坚果无法跃过且丢失海豚")
+	z_dol.queue_free()
+	grid.get_cell(3, 7).set_terrain_type(TerrainRule.TerrainType.ICE)
+	var z_bob := (load("res://scenes/zombies/bobsled.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bob.setup(DataRegistry.get_zombie("bobsled")); z_bob.row = 3; z_bob.custom_speed_mult = 0.0
+	z_bob.position = grid.grid_to_world(3, 7); g.add_child(z_bob); await _wait(0.20)
+	_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_bob, 0.5), 0.0) and z_bob.get_node_or_null("SledSprite") != null, "雪橇僵尸带车滑行冰面免疫减速并挂载雪橇外观")
+	g.try_place_selected_at(Vector2i(7, 3), _deck_index("spikeweed"))
+	ZombieTraits.on_before_bite(z_bob, grid.get_plant_at(3, 7))
+	_ok(z_bob.current_armor_health <= 0.0 and z_bob.armor_broken, "雪橇撞上地刺瞬间碎橇")
+	z_bob.queue_free()
 
 	await _free_game(g)
 	RunData.reset_run()

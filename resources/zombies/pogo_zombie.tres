@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pogo"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pogo"
+zombie_name = "跳跳僵尸"
+max_health = 380.0
+speed = 68.0
+attack_damage = 12.0
+attack_cooldown = 1.00
+color = Color(0.76, 0.46, 0.72, 1)
+min_difficulty = 3
+is_armored = false
+armor_health = 0.0
+threat_cost = 42
+brain_drop = 34
+theme_tags = Array[String](["common", "mist_night", "frostbite_cave"])
+trait_id = "pogo_bounce"
+lane_affinity = "land"

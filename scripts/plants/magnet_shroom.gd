@@ -51,10 +51,11 @@ func _find_metal_zombie() -> Node2D:
 		var z := zv as Node2D
 		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
 			continue
-		if float(z.get("current_armor_health")) <= 0.0:
-			continue
 		var zd := z.get("zombie_data") as ZombieData
-		if zd == null or not (zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "jackinthebox"]):
+		var st: Dictionary = z.get("trait_state") as Dictionary if z.get("trait_state") is Dictionary else {}
+		var has_armor_metal := float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder"])
+		var has_tool_metal := bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false))
+		if not has_armor_metal and not has_tool_metal:
 			continue
 		var d := z.position.distance_to(position)
 		if d <= best_d:
@@ -64,7 +65,7 @@ func _find_metal_zombie() -> Node2D:
 
 
 func _strip_target(target: Node2D, cap: int) -> void:
-	if target.has_method("strip_metal_armor"):
+	if not ZombieExtendedTraits.strip_metal_tool(target as ZombieBase) and target.has_method("strip_metal_armor"):
 		target.call("strip_metal_armor", STRIP_AMOUNT)
 	held_count += 1
 	if get_parent() != null:

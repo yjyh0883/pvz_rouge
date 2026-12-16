@@ -35,11 +35,15 @@ static func init_zombie(zb: ZombieBase) -> void:
 		zb.trait_state["moonwalk_timer"] = 1.8
 		zb.speed *= 1.45
 	ZombieSpecialTraits.on_zombie_spawned(zb)
+	ZombieExtendedTraits.on_spawn(zb)
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
+	var ext_dmg: Variant = ZombieExtendedTraits.modify_incoming_damage(zb, amount, damage_type)
+	if ext_dmg != null:
+		return ext_dmg as Dictionary
 	var tr := zb.zombie_data.trait_id
 	if tr == "shield_front":
 		if damage_type in ["trap", "burn", "fume", "lob"]:
@@ -52,14 +56,14 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if (bool(zb.trait_state.get("vaulted", false)) or bool(zb.trait_state.get("helmet_lost", false))) and zb.anim_sprite.sprite_frames.has_animation("walk_alt"):
 			return "walk_alt"
-	return "walk"
+	return ZombieExtendedTraits.get_walk_anim(zb)
 
 
 static func get_eat_anim(zb: ZombieBase) -> String:
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if bool(zb.trait_state.get("helmet_lost", false)) and zb.anim_sprite.sprite_frames.has_animation("eat_alt"):
 			return "eat_alt"
-	return "eat"
+	return ZombieExtendedTraits.get_eat_anim(zb)
 
 
 static func on_armor_broken(zb: ZombieBase) -> void:
@@ -80,6 +84,9 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		_spawn_rage_popup(zb, "怒!")
 		return
 	Sfx.play("armor_break", 0.08)
+	if ZombieExtendedTraits.on_armor_broken(zb):
+		ZombieDamageVisuals.sync_damage_state(zb)
+		return
 	if trait_id == "heavy_charge":
 		zb.trait_state["helmet_lost"] = true
 		var h_anim := ZombieDamageVisuals.get_anim_name(zb, get_eat_anim(zb) if zb.is_eating else get_walk_anim(zb))
@@ -113,6 +120,9 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 	var special: Variant = ZombieSpecialTraits.on_before_bite(zb, plant)
 	if special != null:
 		return bool(special)
+	var ext_b: Variant = ZombieExtendedTraits.on_before_bite(zb, plant)
+	if ext_b != null:
+		return bool(ext_b)
 	if zb.zombie_data.trait_id == "pole_vault" and not bool(zb.trait_state.get("vaulted", false)):
 		zb.trait_state["vaulted"] = true
 		zb.trait_state["vaulting"] = true
@@ -144,10 +154,11 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 		var t := clampf(1.0 - rem / dur, 0.0, 1.0)
 		zb.position.x = lerpf(float(zb.trait_state["vault_start_x"]), float(zb.trait_state["vault_end_x"]), t)
 		if zb.anim_sprite:
-			zb.anim_sprite.position.y = zb._base_sprite_pos.y - sin(t * PI) * 38.0
+			zb.anim_sprite.position.y = zb._base_sprite_pos.y - sin(t * PI) * float(zb.trait_state.get("vault_arc", 38.0))
 		if rem <= 0.0:
 			zb.trait_state["vaulting"] = false
-			zb.speed = 42.0 * zb.custom_speed_mult
+			if zb.zombie_data.trait_id == "pole_vault":
+				zb.speed = 42.0 * zb.custom_speed_mult
 			if zb.anim_sprite:
 				zb.anim_sprite.position = zb._base_sprite_pos
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb)))
@@ -155,6 +166,9 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 
 	if zb.zombie_data.trait_id == "jack_boom":
 		return _process_jack_boom(zb, delta)
+	var ext_p: Variant = ZombieExtendedTraits.process_state(zb, delta)
+	if ext_p != null:
+		return bool(ext_p)
 	var sp_res: Variant = ZombieSpecialTraits.process_special_state(zb, delta)
 	if sp_res != null:
 		return bool(sp_res)
@@ -207,6 +221,9 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	if zb == null or zb.zombie_data == null:
 		return amount
 	var tr := zb.zombie_data.trait_id
+	var ext_s: Variant = ZombieExtendedTraits.adjust_slow_amount(zb, amount)
+	if ext_s != null:
+		return float(ext_s)
 	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
 		return 0.0
 	var out := amount

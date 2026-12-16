@@ -54,12 +54,13 @@ func _pick_target(tac: TacticalController) -> Node2D:
 	var best_score := 1e9
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node2D
-		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
+		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")) or ZombieExtendedTraits.is_underground(z):
 			continue
-		if env != null and env.has_method("get_fog_visibility_at"):
+		if not ZombieExtendedTraits.is_flying(z) and env != null and env.has_method("get_fog_visibility_at"):
 			if float(env.call("get_fog_visibility_at", z.position)) < 0.20:
 				continue
-		var score := z.position.x - (60.0 if float(z.get("current_armor_health")) > 0.0 else 0.0)
+		var fly_prio := -220.0 if ZombieExtendedTraits.is_flying(z) else 0.0
+		var score := z.position.x + fly_prio - (60.0 if float(z.get("current_armor_health")) > 0.0 else 0.0)
 		if score < best_score:
 			best_score = score
 			best = z

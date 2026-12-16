@@ -56,6 +56,9 @@ func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> vo
 	if pool.is_empty():
 		pool = DataRegistry.query_zombies_by_tags(fallback_tags, max_threat)
 	var entries: Array[Dictionary] = []
+	if str(wave_mod.get("id", "")) == "elite":
+		var elite_id := "frost_bucket" if (theme != null and theme.theme_id == "frostbite_cave") else ("newspaper" if (theme != null and theme.theme_id == "mist_night") else "bucket")
+		entries.append({"id": elite_id, "golden": false}); budget -= 35
 	while budget > 0 and pool.size() > 0:
 		var zd: ZombieData = pool[randi() % pool.size()]
 		if wave == 1 and not (zd.zombie_id in ["basic", "cone"]):
@@ -103,7 +106,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		if bool(d.get("boss", false)): boss_list.append(d)
 		elif str(d.get("id", "")) == "yeti_treasure" or bool(d.get("yeti", false)): yeti_list.append(d)
 		elif bool(d.get("wave_lead", false)) and flag_lead.is_empty(): flag_lead = d
-		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox", "zomboni", "dancing"]: heavy.append(d)
+		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "ladder"]: heavy.append(d)
 		else: light.append(d)
 	light.shuffle()
 	heavy.shuffle()

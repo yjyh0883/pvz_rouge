@@ -26,7 +26,7 @@ func _find_slam_target(fwd_px: float, back_px: float = 75.0) -> Node2D:
 	var best_dist := 1e9
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node2D
-		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("get_row") and int(z.call("get_row")) == grid_pos.y:
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not ZombieExtendedTraits.is_flying(z) and z.has_method("get_row") and int(z.call("get_row")) == grid_pos.y:
 			var dx := z.position.x - position.x
 			if dx >= -back_px and dx <= fwd_px and absf(dx) < best_dist:
 				best_dist = absf(dx)
@@ -60,7 +60,7 @@ func _on_slam_impact() -> void:
 	var killed := 0
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node2D
-		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("get_row") and int(z.call("get_row")) == grid_pos.y:
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not ZombieExtendedTraits.is_flying(z) and z.has_method("get_row") and int(z.call("get_row")) == grid_pos.y:
 			if absf(z.position.x - position.x) <= rng_px:
 				z.call("take_damage", base_dmg, "trap")
 				if not is_instance_valid(z) or not bool(z.get("is_active")):

@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 				_trail_pts.remove_at(0)
 		queue_redraw()
 		for zombie in get_tree().get_nodes_in_group("zombies"):
-			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids):
+			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if zombie == focus_target_node and zombie.position.distance_to(position) < 36.0:
 					_hit_zombie(zombie)
 					if pierce_remaining <= 0:
@@ -167,7 +167,7 @@ func _process(delta: float) -> void:
 		position += step_d
 		_traveled += step_d.length()
 		for zombie in get_tree().get_nodes_in_group("zombies"):
-			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids):
+			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if zombie.position.distance_to(position) < 28.0:
 					_hit_zombie(zombie)
 					if pierce_remaining <= 0:
@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 		position.x += step
 		_traveled += absf(step)
 		for zombie in get_tree().get_nodes_in_group("zombies"):
-			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids):
+			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if absf(zombie.position.x - position.x) < 28.0:
 					_hit_zombie(zombie)
 					if pierce_remaining <= 0:
@@ -188,12 +188,12 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if body.is_in_group("zombies") and _can_hit_focus_zombie(body):
+	if body.is_in_group("zombies") and _can_hit_focus_zombie(body) and ZombieExtendedTraits.can_projectile_hit_zombie(self, body):
 		_hit_zombie(body)
 
 
 func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("zombies") and _can_hit_focus_zombie(area):
+	if area.is_in_group("zombies") and _can_hit_focus_zombie(area) and ZombieExtendedTraits.can_projectile_hit_zombie(self, area):
 		_hit_zombie(area)
 
 
