@@ -11,15 +11,7 @@ static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) 
 		return Color(1.25, 1.05, 0.35, 1.0)
 	if is_enraged:
 		return Color(1.30, 0.68, 0.68, 1.0)
-	match zombie_id:
-		"frost_cone":
-			return Color(0.68, 0.90, 1.15, 1.0)
-		"frost_bucket":
-			return Color(0.58, 0.86, 1.25, 1.0)
-		"night_sprinter":
-			return Color(0.76, 0.62, 1.18, 1.0)
-		_:
-			return Color.WHITE
+	return Color.WHITE
 
 
 static func init_zombie(zb: ZombieBase) -> void:
@@ -87,7 +79,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 	if ZombieExtendedTraits.on_armor_broken(zb):
 		ZombieDamageVisuals.sync_damage_state(zb)
 		return
-	if trait_id == "heavy_charge":
+	if trait_id == "heavy_charge" or (zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("walk_alt")):
 		zb.trait_state["helmet_lost"] = true
 		var h_anim := ZombieDamageVisuals.get_anim_name(zb, get_eat_anim(zb) if zb.is_eating else get_walk_anim(zb))
 		ZombieDamageVisuals.play_preserve_progress(zb.anim_sprite, h_anim)

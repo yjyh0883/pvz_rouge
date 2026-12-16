@@ -12,4 +12,4 @@ rarity = "common"
 stat_mods = {"crit_chance": 0.10, "damage_pct": 0.10, "plant_hp_pct": -0.10}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["bomber"])
-icon_path = "res://assets/items/blast_detonator.svg"
+icon_path = "res://assets/items/generated/blast_detonator.png"

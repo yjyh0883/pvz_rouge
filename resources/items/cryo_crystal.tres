@@ -12,4 +12,4 @@ rarity = "epic"
 stat_mods = {"crit_chance": 0.10, "damage_pct": 0.16, "sun_efficiency": -0.10}
 theme_tags = Array[String](["common", "frostbite_cave"])
 synergy_tags = Array[String](["frost", "defender"])
-icon_path = "res://assets/items/cryo_crystal.svg"
+icon_path = "res://assets/items/generated/cryo_crystal.png"

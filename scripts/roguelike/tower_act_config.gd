@@ -19,7 +19,7 @@ const ACTS := {
 	2: {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原",
 		"subtitle": "冰道加速来袭，善用岩浆与减速压制",
-		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(0.70, 0.88, 1.18, 1.0),
+		"bg_path": "res://assets/backgrounds/lawn_frostbite.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0),
 		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.16, "speed_mult": 1.02,
 		"budget_mult": 1.12, "dmg_mult": 1.35, "boss_hp_mult": 6.5, "gold_mult": 1.25, "exp_mult": 1.25,
 		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles"],

@@ -12,4 +12,4 @@ rarity = "common"
 stat_mods = {"attack_speed_pct": 0.12, "harvesting": 8.0, "plant_hp_pct": -0.10}
 theme_tags = Array[String](["common", "mist_night"])
 synergy_tags = Array[String](["shooter", "producer"])
-icon_path = "res://assets/items/spore_censer.svg"
+icon_path = "res://assets/items/generated/spore_censer.png"

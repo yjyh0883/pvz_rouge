@@ -12,4 +12,4 @@ rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.06, "plant_hp_pct": 0.32}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["defender"])
-icon_path = "res://assets/plants/wallnut/idle/frame_00.png"
+icon_path = "res://assets/items/generated/aegis_resonator.png"

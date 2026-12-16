@@ -160,12 +160,9 @@ static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String, 
 	var layout := ZombieVisualAssets.get_sprite_layout(armor_id)
 	var part_file := _get_broken_armor_file(armor_id)
 	var tex := _load_part(part_file)
-	var eff_tint := tint
-	if "frost" in armor_id and tint == Color.WHITE:
-		eff_tint = Color(0.68, 0.90, 1.18, 1.0)
 	var d := _PhysicsDebris.new()
 	d.tex = tex
-	d.tint = eff_tint
+	d.tint = tint
 	d.sprite_scale = z_scale * 0.78
 	d.position = world_pos + (layout.get("armor_offset", Vector2(0, -46)) as Vector2) * z_scale
 	d.ground_y = world_pos.y + 36.0 * z_scale.y
@@ -176,6 +173,10 @@ static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String, 
 
 
 static func _get_broken_armor_file(armor_id: String) -> String:
+	if armor_id == "frost_bucket":
+		return "frost_bucket_broken.png"
+	if armor_id == "frost_cone":
+		return "frost_cone_broken.png"
 	if "bucket" in armor_id:
 		return "bucket_broken.png"
 	if armor_id == "screendoor":
@@ -192,6 +193,10 @@ static func _get_broken_armor_file(armor_id: String) -> String:
 
 static func get_armor_damage_part(armor_id: String, stage: int) -> Texture2D:
 	var s := clampi(stage, 1, 2)
+	if armor_id == "frost_bucket":
+		return _load_part("frost_bucket_dmg%d.png" % s)
+	if armor_id == "frost_cone":
+		return _load_part("frost_cone_dmg%d.png" % s)
 	if "bucket" in armor_id:
 		return _load_part("bucket_dmg%d.png" % s)
 	if armor_id == "screendoor":

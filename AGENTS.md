@@ -40,3 +40,5 @@
   `powershell -ExecutionPolicy Bypass -File .agents/skills/godot-headless-qa/scripts/qa_check.ps1`
   （排查报错或运行分步检查请使用 **`godot-headless-qa`** Skill）。
 - 新增或扩展植物、僵尸、饰品、地图、Boss 技能配置或世界 DLC 扩展包时，请先加载 **`pvz-content-authoring`** Skill。
+- 使用 Gemini 网页端按分组参考图批量生成、白底抠图与入库饰品/圣物/僵尸/背景贴图时，请先加载 **`pvz-gemini-art-pipeline`** Skill。
+- 进行保留行为的代码重构、拆分逼近 300 行上限的脚本或整理模块依赖时，请先加载 **`pvz-refactor`** Skill。

@@ -13,15 +13,21 @@ const ZOMBIE_SPRITE_ALIAS := {
 const DEATH_BASE_ALIAS := {
 	"cone": "basic",
 	"bucket": "basic",
-	"frost_cone": "basic",
-	"frost_bucket": "basic",
-	"night_sprinter": "flag",
+	"frost_cone": "frost_cone",
+	"frost_bucket": "frost_cone",
+	"night_sprinter": "night_sprinter",
 	"yeti_treasure": "basic",
 }
 
 static var _frames_cache: Dictionary = {}
 static var _death_cache: Dictionary = {}
 static var _sheet_meta_cache: Dictionary = {}
+
+
+static func _resolve_base_id(zombie_id: String) -> String:
+	if ResourceLoader.exists("res://assets/zombies/%s/walk/frame_00.png" % zombie_id) or ResourceLoader.exists("res://assets/zombies/%s/sheet.png" % zombie_id):
+		return zombie_id
+	return str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
 
 
 static func _get_sheet_meta(base_id: String) -> Dictionary:
@@ -38,7 +44,7 @@ static func _get_sheet_meta(base_id: String) -> Dictionary:
 
 
 static func get_sprite_layout(zombie_id: String) -> Dictionary:
-	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var base_id := _resolve_base_id(zombie_id)
 	var layout: Dictionary
 	match base_id:
 		"newspaper", "newspaper_angry":
@@ -120,6 +126,10 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 			layout = {"pos": Vector2(-62.0, -23.8), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "dolphin_head.png"}
 		"bobsled":
 			layout = {"pos": Vector2(8.7, -10.2), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(-20.0, 12.0), "arm_part": "zombie_arm.png", "head_part": "bobsled_head.png"}
+		"frost_cone", "frost_bucket":
+			layout = {"pos": Vector2(-10.6, -19.3), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "frost_arm.png", "head_part": "frost_head.png"}
+		"night_sprinter":
+			layout = {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "night_arm.png", "head_part": "night_head.png"}
 		_:
 			layout = {
 				"pos": Vector2(-12.1, -13.0), "scale": Vector2(0.78, 0.78),
@@ -142,7 +152,7 @@ static func get_zombie_portrait(zombie_id: String) -> Texture2D:
 	var sf := get_zombie_frames(zombie_id)
 	if sf != null and sf.has_animation("walk") and sf.get_frame_count("walk") > 0:
 		return sf.get_frame_texture("walk", 0)
-	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var base_id := _resolve_base_id(zombie_id)
 	var tex := VisualAssets.get_texture("res://assets/zombies/%s/walk/frame_00.png" % base_id)
 	return tex if tex != null else VisualAssets.get_texture("res://assets/zombies/basic/walk/frame_00.png")
 
@@ -156,7 +166,7 @@ static func get_zombie_frames(zombie_id: String, active_theme_id: String = "day_
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
 
-	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var base_id := _resolve_base_id(zombie_id)
 	var theme_walk := "res://assets/themes/%s/zombies/%s/walk" % [active_theme_id, zombie_id]
 	var theme_eat := "res://assets/themes/%s/zombies/%s/eat" % [active_theme_id, zombie_id]
 	var use_theme := DirAccess.dir_exists_absolute(theme_walk)
@@ -216,7 +226,7 @@ static func _load_sheet_frames(sf: SpriteFrames, base_id: String) -> bool:
 
 
 static func get_death_frames(zombie_id: String) -> SpriteFrames:
-	var base_id := str(ZOMBIE_SPRITE_ALIAS.get(zombie_id, zombie_id))
+	var base_id := _resolve_base_id(zombie_id)
 	var d_id := str(DEATH_BASE_ALIAS.get(base_id, base_id))
 	if _death_cache.has(d_id):
 		return _death_cache[d_id]
@@ -227,7 +237,7 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
 	var skip_lh := d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]
-	var skip_hd := d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]
+	var skip_hd := d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]
 	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, skip_lh)
 	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, skip_lh)
 	_add_with_fallback(sf, "die", d_id, fallback, 12.0, false)

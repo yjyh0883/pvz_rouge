@@ -9,12 +9,14 @@ const PART_FILE_MAP := {
 	"arm_wound": "zombie_arm_upper.png",
 	"cone_dmg1": "cone_dmg1.png",
 	"cone_dmg2": "cone_dmg2.png",
-	"frost_cone_dmg1": "cone_dmg1.png",
-	"frost_cone_dmg2": "cone_dmg2.png",
+	"frost_cone_dmg1": "frost_cone_dmg1.png",
+	"frost_cone_dmg2": "frost_cone_dmg2.png",
+	"frost_cone_broken": "frost_cone_broken.png",
 	"bucket_dmg1": "bucket_dmg1.png",
 	"bucket_dmg2": "bucket_dmg2.png",
-	"frost_bucket_dmg1": "bucket_dmg1.png",
-	"frost_bucket_dmg2": "bucket_dmg2.png",
+	"frost_bucket_dmg1": "frost_bucket_dmg1.png",
+	"frost_bucket_dmg2": "frost_bucket_dmg2.png",
+	"frost_bucket_broken": "frost_bucket_broken.png",
 	"newspaper_torn": "newspaper_broken.png",
 	"yeti_crest": "yeti_head.png",
 }
@@ -39,6 +41,10 @@ static func get_part_texture(part_id: String) -> Texture2D:
 
 
 static func get_broken_armor_texture(zombie_id: String) -> Texture2D:
+	if zombie_id == "frost_bucket":
+		return get_part_texture("frost_bucket_broken")
+	if zombie_id == "frost_cone":
+		return get_part_texture("frost_cone_broken")
 	if "bucket" in zombie_id:
 		return get_part_texture("bucket_dmg2")
 	if "newspaper" in zombie_id:

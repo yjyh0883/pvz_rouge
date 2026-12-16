@@ -165,3 +165,43 @@
 - **P2 移植着色器 (`assets/shaders/`)**：
   - `lawn_flame.gdshader` <- 移植自 `source/shaders/effects/LawnFlame.slang`（纯程序化 3 火舌火焰，接入火炬树桩、点燃火球尾焰与火爆辣椒整行烈焰）
   - `limited_view.gdshader` <- 移植自 `source/shaders/effects/LawnLimitedView.slang`（无开方距离平方柔边多光源视野遮罩，接入 `EnvironmentController` 夜战与雷暴黑屏）
+
+### 11.1 本地参考包精简清理记录（保留 vs 已删除）
+- **保留资产**（详单见 `tmp/素材合集/pvzjhb_183315/CURATION_NOTES.md`）：
+  - `files/fonts/`（9 款经 `licenses/Font-Files-NOTICE.txt` 核实具备 SIL OFL 1.1 或 OFL/GPL+FE 双许可的开源字体：`CjkFontsSetoBold.ttf`、`JingNanBoBoHei.ttf`、`LineSeedSansBold.ttf`、`MaokenAssortedSansBold.ttf`、`NishikiTekiBold.ttf`、`NotoSansCjkScRegular.otf`、`Unifont.otf`、`UnifontUpper.otf`、`XiaolaiBold.ttf`）及完整 `licenses/` 许可文本（11 份）。
+  - `music/`（30 首 `.ogg` 背景音乐，含 7 组 `*_bass.ogg` 动态加轨，仅限本地学习与非商业用途）。
+  - `sounds/`（222 份 `.ogg`/`.wav` 清晰音效，仅限本地学习与非商业用途）。
+  - `source/shaders/effects/`（4 份 `.slang` 着色器源码，含待参考的 `LawnPool.slang`、`LawnHighContrast.slang`）。
+- **已删除内容及原因**：
+  - `images/` 与 `reanim/`：原参考包明确说明为防止搬运而施加了大半径高斯模糊，RGB 线条与 Alpha 边缘已不可逆丢失，且 `reanim/` 为骨骼散件，无法去模糊或适配本作序列帧管线。
+  - 17 款商业或未核实授权字体（如 `HouseOfTerror*`、`BrianneTod*`、`ContinuumBold*`、`DwarvenTodCraft*`、`GraveBustedStone*`、`Pico129.ttf`）。
+  - Godot 4.7 不支持或冗余的专有格式：`effects/*.popfx`、`music/*.mo3`、`particles/*.xml|*.trail`、各类 `*.meta.json` / `*.popfx.json` / `LawnStrings_*.txt`、`2.5.1_Windows.exe`、`编译工具/`（已清空）与 `玩家文档/`。
+
+## 12. 经典原版扩充植物与无模糊多场景草坪 (`ruslan831/PlantsVsZombies-decompilation` & `i-Eureka/NewPvzJs-v1.6`)
+- `assets/backgrounds/lawn_pool_day.jpg`、`lawn_pool_night.jpg` <- `background3.jpg` / `background4.jpg` + `pool.jpg` / `pool_night.jpg` / `pool_base*.jpg` 水面合成（1400×600 无模糊原版贴图）
+- `assets/backgrounds/lawn_roof_day.jpg`、`lawn_roof_night.jpg` <- `background5.jpg` / `background6boss.jpg`（1400×600 无模糊原版屋顶贴图）
+- `assets/plants/cabbage_pult/frame_00..15.png` & `assets/effects/cabbage.png` <- 由原版 `Cabbagepult.reanim`（含 `anim_face`）+ `Cabbagepult_*.png` 部件离线仿射烘焙
+- `assets/plants/twin_sunflower/frame_00..24.png`、`gatling_pea/frame_00..12.png`、`spikerock/frame_00..14.png`、`cactus/frame_00..14.png` & `assets/effects/cactus_thorn.png` <- `i-Eureka/NewPvzJs-v1.6` 开源 PvZ1 社区序列帧（无模糊提取）
+
+## 13. Gemini 参考图风格锁定扩充素材
+- `assets/backgrounds/lawn_frostbite.jpg` <- 基于 `lawn_day.jpg` 等经典草坪参考在 Gemini 网页端风格重绘生成的冻土冰原（`Frostbite Cave` / 第 II 幕霜裂冰原）5×9 战斗背景（1400×600）
+
+## 14. 定制主题僵尸专属多状态精灵图与断肢/碎甲部件 (`frost_cone` / `frost_bucket` / `night_sprinter`)
+- 基于原版 `Zombie.reanim` + `Zombie_flagpole.reanim` 骨骼进行模块化霜冻冬装/暗夜旗帜重绘并离线仿射烘焙：
+  - `assets/zombies/frost_cone/{sheet.png, sheet.json, lost_head_walk/, lost_head_eat/, die/}`（12 动作行含 3 级冰霜路障破损、破甲无帽 `walk_alt`、`_armless` 断臂露骨茬、无头蹒跚与倒地）
+  - `assets/zombies/frost_bucket/{sheet.png, sheet.json}`（12 动作行含 3 级极冰铁桶破损、`walk_alt`、`_armless` 断臂露骨茬）
+  - `assets/zombies/night_sprinter/{sheet.png, sheet.json, lost_head_walk/, lost_head_eat/, die/}`（4 动作行含暗夜紫旗、`_armless` 断臂露骨茬、无头蹒跚与倒地）
+  - `assets/zombies/parts/{frost_arm, frost_head, frost_cone_dmg1, frost_cone_dmg2, frost_cone_broken, frost_bucket_dmg1, frost_bucket_dmg2, frost_bucket_broken, night_arm, night_head}.png`（10 件专属掉臂/落头/碎甲飞落部件）
+- `assets/items/generated/cryo_crystal.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（凝霜晶簇 (Cryo Crystal), group=`items_svg`）
+- `assets/items/generated/bastion_plate.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（巨垒钢板 (Bastion Steel Plate), group=`items_svg`）
+- `assets/items/generated/blast_detonator.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（地雷引信盒 (Blast Detonator Box), group=`items_svg`）
+- `assets/items/generated/blaze_brazier.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（烈焰火盆 (Blaze Brazier), group=`items_svg`）
+- `assets/items/generated/spore_censer.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（毒雾香炉 (Spore Censer), group=`items_svg`）
+- `assets/items/generated/star_compass.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（星轨罗盘 (Star Compass), group=`items_svg`）
+- `assets/items/generated/aegis_resonator.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（铁壁共振核 (Aegis Resonator), group=`items_borrowed`）
+- `assets/items/generated/ash_hourglass.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（灰烬沙漏 (Ash Hourglass), group=`items_borrowed`）
+- `assets/items/generated/butter_jar.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（黄油罐 (Butter Jar), group=`items_borrowed`）
+- `assets/items/generated/fast_roots.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（速生根须 (Fast Roots), group=`items_borrowed`）
+- `assets/items/generated/frost_core.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（极寒核心 (Frost Core), group=`items_borrowed`）
+- `assets/items/generated/heavy_pea.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（重型豆弹 (Heavy Pea Shell), group=`items_borrowed`）
+- `assets/items/generated/mycelium_network.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（菌丝网络 (Mycelium Network), group=`items_borrowed`）

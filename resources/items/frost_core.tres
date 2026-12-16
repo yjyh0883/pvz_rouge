@@ -12,4 +12,4 @@ rarity = "epic"
 stat_mods = {"crit_chance": 0.12, "damage_pct": 0.2, "sun_efficiency": -0.15}
 theme_tags = Array[String](["common", "frostbite_cave"])
 synergy_tags = Array[String](["frost"])
-icon_path = "res://assets/effects/ice_pea.png"
+icon_path = "res://assets/items/generated/frost_core.png"

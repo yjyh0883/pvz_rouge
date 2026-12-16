@@ -1,0 +1,252 @@
+{
+  "style_templates": {
+    "item_128": "Match the EXACT 2D game item icon art style of the uploaded reference image(s) (uniform bold black ink cartoon outlines, warm painterly PopCap 2009 Plants vs. Zombies shading, clean readable silhouette, subtle specular highlights, pure solid white #FFFFFF background). Create a single isolated 1:1 square icon for {label} ({id}): {subject}. Centered with comfortable white margin on pure solid white (#FFFFFF) background. STRICT NEGATIVES: NO drop shadow, NO outer glow bleeding into the white background, NO text, NO watermark, NO UI frame.",
+    "zombie_sprite": "Use the uploaded Plants vs. Zombies 1 zombie sprite as an EXACT art-style, proportion, line-weight, pose, and LEFT-facing reference. Create a {label} ({id}) variant in the exact same PopCap 2009 Flash/vector-painted 2D style: thick dark brown/black outlines, flat-to-soft radial cel shading, quirky mismatched large white eyes with tiny black dot pupils, crooked teeth, hunched shambling pose facing LEFT. Details: {subject}. Centered full body with comfortable margin on a completely pure solid white (#FFFFFF) background, 1:1 square. STRICT NEGATIVES: NO anime blush cheeks, NO glossy 3D plastic shading, NO realistic textures, NO ground shadow, NO text, NO watermark, single full-body character only.",
+    "lawn_1400x600": "Use the uploaded Plants vs. Zombies 1 frontyard lawn image as an EXACT structural, perspective, and art-style template. Re-skin this exact scene into {label} ({id}) while preserving: the exact 5-row by 9-column checkerboard grass grid position and tile geometry in the center, left house/shelter structure, top fence/barrier, and right stone curb + street/path. Match the exact PopCap 2009 hand-painted gouache and crisp dark ink outline brushwork of the reference image. Theme details: {subject}. Keep wide landscape aspect ratio (~21:9 matching 1400x600). STRICT NEGATIVES: 100% EMPTY 5x9 battlefield — NO plants, NO zombies, NO characters, NO UI, NO HUD, NO text, NO watermark."
+  },
+  "groups": {
+    "items_svg": {
+      "label": "SVG 占位饰品替换 (6 件)",
+      "kind": "item_128",
+      "wire_type": "item_tres",
+      "refs": ["03_item_barometer.jpg", "03_item_taco.png"],
+      "output_dir": "assets/items/generated",
+      "items": [
+        {
+          "id": "cryo_crystal",
+          "label": "凝霜晶簇 (Cryo Crystal)",
+          "subject": "a tight cluster of sharp faceted glowing ice-blue and cyan frost crystals mounted inside a sturdy riveted antique brass-and-iron collar ring at the base, crisp frosted rim highlights"
+        },
+        {
+          "id": "bastion_plate",
+          "label": "巨垒钢板 (Bastion Steel Plate)",
+          "subject": "a heavy chunk of riveted dark fortress iron armor plate with beveled steel edges, small combat dents, bolted brass corner brackets, and subtle metallic sheen"
+        },
+        {
+          "id": "blast_detonator",
+          "label": "地雷引信盒 (Blast Detonator Box)",
+          "subject": "a quirky antique brass-and-red-painted cartoon plunger detonator box with a wooden T-handle pushed partway down, chunky copper coils and hazard stripes on the side"
+        },
+        {
+          "id": "blaze_brazier",
+          "label": "烈焰火盆 (Blaze Brazier)",
+          "subject": "a stout wrought-iron cauldron brazier on riveted tripod feet filled with glowing orange coals and bright animated yellow-orange cartoon flames"
+        },
+        {
+          "id": "spore_censer",
+          "label": "毒雾香炉 (Spore Censer)",
+          "subject": "a squat whimsical purple-bronze mushroom-shaped incense burner with carved vent holes emitting thick stylized violet-green toxic fungal spore puffs inside its silhouette"
+        },
+        {
+          "id": "star_compass",
+          "label": "星轨罗盘 (Star Compass)",
+          "subject": "a golden five-pointed star astrolabe compass framed inside a brass astronomical ring with glowing amber star-chart markings and a red-tipped compass needle"
+        }
+      ]
+    },
+    "items_borrowed": {
+      "label": "借图饰品专属图标 (14 件)",
+      "kind": "item_128",
+      "wire_type": "item_tres",
+      "refs": ["03_item_barometer.jpg", "03_item_taco.png"],
+      "output_dir": "assets/items/generated",
+      "items": [
+        {
+          "id": "aegis_resonator",
+          "label": "铁壁共振核 (Aegis Resonator)",
+          "subject": "a chunky bronze-and-emerald shield core orb caged inside interlocking steel ribs with glowing green defensive resonance rings"
+        },
+        {
+          "id": "ash_hourglass",
+          "label": "灰烬沙漏 (Ash Hourglass)",
+          "subject": "a stout dark-iron and tarnished-brass hourglass filled with glowing ember-orange volcanic ash and tiny sparks cascading inside the glass bulbs"
+        },
+        {
+          "id": "butter_jar",
+          "label": "黄油罐 (Butter Jar)",
+          "subject": "a cute round earthenware honey-style pot overflowing with thick glossy golden-yellow melted butter and a chunky stick of butter poking out the top, labeled with a tiny butter-pat emblem (no text)"
+        },
+        {
+          "id": "fast_roots",
+          "label": "速生根须 (Fast Roots)",
+          "subject": "a vibrant curled bundle of luminous green-gold botanical tuber roots sprouting fresh bright-green leaf shoots and tiny golden growth buds"
+        },
+        {
+          "id": "frost_core",
+          "label": "极寒核心 (Frost Core)",
+          "subject": "a dense floating sphere of deep sapphire permafrost encased in rotating frost-rimmed iron rings with small hanging icicle spikes"
+        },
+        {
+          "id": "heavy_pea",
+          "label": "重型豆弹 (Heavy Pea Shell)",
+          "subject": "an oversized armored olive-green metal-jacketed pea cannonball strapped with brass bands and rivets, weighty and menacing"
+        },
+        {
+          "id": "mycelium_network",
+          "label": "菌丝网络 (Mycelium Network)",
+          "subject": "a cozy cluster of glowing lavender and magenta puff-mushroom caps linked together by tangled bioluminescent cream fungal roots on a small mossy clod"
+        },
+        {
+          "id": "phoenix_fuse",
+          "label": "余烬导火索 (Phoenix Fuse)",
+          "subject": "a coiled red-and-gold woven cherry-bomb fuse rope wound around a brass spool with a bright crackling fiery spark dancing at the tip"
+        },
+        {
+          "id": "pressure_nozzle",
+          "label": "高压喷嘴 (Pressure Nozzle)",
+          "subject": "a brass garden-hose high-pressure booster nozzle fitted with a tiny round pressure dial gauge and bright green speed stripes"
+        },
+        {
+          "id": "ricochet_pod",
+          "label": "弹射豆荚 (Ricochet Pea Pod)",
+          "subject": "a split spring-loaded green pea pod braced with brass tension coils launching three shiny bouncy green peas in a tight arc"
+        },
+        {
+          "id": "sharp_thorns",
+          "label": "锐利尖刺 (Sharp Thorns)",
+          "subject": "a coiled iron bramble ring bristling with razor-sharp thorny rose-briar spikes and metallic silver tips"
+        },
+        {
+          "id": "shatter_prism",
+          "label": "碎冰棱镜 (Shatter Prism)",
+          "subject": "a cracked translucent triangular ice-crystal prism framed in silver corners splitting a bright beam into icy cyan shards"
+        },
+        {
+          "id": "spiky_bark",
+          "label": "荆棘树皮 (Spiky Bark)",
+          "subject": "a curved shield slab of rugged walnut-brown armored tree bark studded with protruding iron spikes and sturdy wooden knots"
+        },
+        {
+          "id": "sun_prism",
+          "label": "聚光棱镜 (Sun Prism)",
+          "subject": "a faceted golden amber magnifying lens and crystal prism mounted in a warm brass sun-crest frame radiating bright warm gold light inside the glass"
+        }
+      ]
+    },
+    "boss_relics": {
+      "label": "三幕 Boss 传奇圣物 (13 件)",
+      "kind": "item_128",
+      "wire_type": "boss_relic_gd",
+      "refs": ["03_item_barometer.jpg", "03_item_taco.png"],
+      "output_dir": "assets/items/relics",
+      "items": [
+        {
+          "id": "relic_sun_crown",
+          "label": "日冕圣冠 (Sun Crown)",
+          "subject": "an ornate chunky golden royal crown set with a glowing sunflower-amber gem in the center and scalloped solar rays"
+        },
+        {
+          "id": "relic_overclock_core",
+          "label": "超频晶核 (Overclock Core)",
+          "subject": "a steampunk brass-and-cyan electric flywheel reactor core pulsing with bright lightning-blue energy inside riveted copper coils"
+        },
+        {
+          "id": "relic_aegis_seed",
+          "label": "圣盾古种 (Aegis Ancient Seed)",
+          "subject": "a glowing emerald-green armored walnut-shaped giant seed wrapped in golden filigree armor plates and tiny sprouting shield leaves"
+        },
+        {
+          "id": "relic_crimson_fuse",
+          "label": "赤焰引信 (Crimson Fuse)",
+          "subject": "a ruby-red ornamental bomb-crest medallion trailing twin braided crimson-and-gold blasting cords with glowing spark tips"
+        },
+        {
+          "id": "relic_greed_chalice",
+          "label": "贪婪金杯 (Greed Chalice)",
+          "subject": "an opulent chunky golden goblet encrusted with emerald gems and brimming over with shiny PvZ gold sun-coins"
+        },
+        {
+          "id": "relic_chrono_petal",
+          "label": "时序花瓣 (Chrono Petal)",
+          "subject": "an antique brass pocket-watch dial shaped like a blooming violet-gold flower with glowing purple clock hands and crystal petals"
+        },
+        {
+          "id": "relic_botanical_belt",
+          "label": "百草战术腰带 (Botanical Tactical Belt)",
+          "subject": "a sturdy brown leather gardener utility belt buckled with a golden leaf clasp and packed with miniature colorful seed-packet pouches"
+        },
+        {
+          "id": "relic_butter_crown",
+          "label": "黄油霜冠 (Butter Frost Crown)",
+          "subject": "a comical royal gold crown topped with a big glistening pat of golden butter and icy frost crystals around the rim"
+        },
+        {
+          "id": "relic_ash_core",
+          "label": "涅槃灰烬核 (Nirvana Ash Core)",
+          "subject": "a dark volcanic obsidian orb cracked open with bright molten orange phoenix-fire veins and crowned with tiny ember feathers"
+        },
+        {
+          "id": "relic_bastion_heart",
+          "label": "不朽铁壁心 (Immortal Bastion Heart)",
+          "subject": "a heavy faceted golden-iron mechanical heart emblem reinforced with riveted fortress plates and warm bronze hinges"
+        },
+        {
+          "id": "relic_barrage_storm",
+          "label": "狂风弹幕枢 (Barrage Storm Hub)",
+          "subject": "a quadruple-barreled brass Gatling spinner turret badge swirling with luminous emerald wind-and-pea streaks"
+        },
+        {
+          "id": "relic_star_emblem",
+          "label": "星轨圣徽 (Star Emblem)",
+          "subject": "a regal golden five-pointed star crest ringed with orbiting celestial brass arcs and sparkling sapphire inlays"
+        },
+        {
+          "id": "relic_sun_vault",
+          "label": "曜阳圣库 (Sun Vault)",
+          "subject": "a miniature heavily riveted golden safe-vault chest with a blazing sun emblem lock cracked slightly open with warm sunlight glowing from within"
+        }
+      ]
+    },
+    "zombies_custom": {
+      "label": "定制主题僵尸立绘 (3 只)",
+      "kind": "zombie_sprite",
+      "wire_type": "zombie_frames",
+      "refs": ["02_zombie_cone.png", "02_zombie_bucket.png", "02_zombie_flag.png"],
+      "output_dir": "assets/zombies",
+      "items": [
+        {
+          "id": "frost_cone",
+          "label": "寒霜路障僵尸 (Frost Conehead Zombie)",
+          "ref": "02_zombie_cone.png",
+          "subject": "pale icy blue-gray frostbitten skin, tattered dark navy winter parka coat with ragged snow-white fur collar/cuffs, frosted trousers, and a tilted bright orange road traffic cone crusted with white snow and tiny translucent icicles on its head"
+        },
+        {
+          "id": "frost_bucket",
+          "label": "极冰铁桶僵尸 (Frost Buckethead Zombie)",
+          "ref": "02_zombie_bucket.png",
+          "subject": "pale icy blue-gray frostbitten skin, frosted tattered winter jacket with icicle-draped tie, and a battered steel bucket jammed upside-down over its head encrusted in thick frost, snow rim, and jagged blue ice spikes"
+        },
+        {
+          "id": "night_sprinter",
+          "label": "暗夜疾行僵尸 (Night Sprinter Zombie)",
+          "ref": "02_zombie_flag.png",
+          "subject": "lean forward-lunging sprinting silhouette facing LEFT, ghostly pale violet-gray skin, glowing magenta-purple spooky eyes, tattered dark indigo coat-tails streaming backward, holding a jagged midnight-purple tattered pennant staff"
+        }
+      ]
+    },
+    "themes_dlc": {
+      "label": "DLC 扩展世界草坪 (3 张)",
+      "kind": "lawn_1400x600",
+      "wire_type": "background_only",
+      "refs": ["01_lawn_day.jpg"],
+      "output_dir": "assets/backgrounds",
+      "items": [
+        {
+          "id": "lawn_rainforest",
+          "label": "失落雨林草坪 (Lost Rainforest)",
+          "subject": "lush tropical jungle atmosphere, moss-covered ancient Mayan stone ruins/temple porch on the far left, dense vibrant emerald-jade 5x9 checkerboard jungle grass tiles in the center, carved wooden totem fence with hanging tropical vines and giant ferns along the top, and a mossy flagstone jungle trail on the right"
+        },
+        {
+          "id": "lawn_chinese_garden",
+          "label": "中式园林草坪 (Chinese Bamboo Garden)",
+          "subject": "bright classic cartoon Chinese courtyard garden, ornate upturned-eave timber pavilion porch with red lanterns on the far left, crisp emerald bamboo-moss 5x9 checkerboard lawn tiles in the center, carved white-jade stone balustrade with bamboo groves and distant misty karst peaks along the top, and a stone courtyard path on the right"
+        },
+        {
+          "id": "lawn_baiguling",
+          "label": "月夜荒原白骨岭 (Moonlit Bone Ridge)",
+          "subject": "spooky atmospheric moonlight fantasy ridge in crisp PvZ1 cartoon style (not grimdark realistic), gnarled crooked wooden crypt porch with eerie purple lantern on the far left, cool slate-indigo and mossy-teal 5x9 checkerboard turf tiles in the center, weathered stone wall with twisted dead pines and glowing full moon cliffs behind, and a misty cobblestone path on the right"
+        }
+      ]
+    }
+  }
+}

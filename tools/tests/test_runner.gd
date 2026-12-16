@@ -3987,6 +3987,38 @@ func _suite_new_zombies() -> void:
 	_ok(z_bob.current_armor_health <= 0.0 and z_bob.armor_broken, "雪橇撞上地刺瞬间碎橇")
 	z_bob.queue_free()
 
+	# 9. 定制主题僵尸（寒霜路障/极冰铁桶/暗夜疾行）：独立图集、掉臂、碎甲与死亡序列
+	for czid: String in ["frost_cone", "frost_bucket"]:
+		var sf_c := ZombieVisualAssets.get_zombie_frames(czid)
+		var df_c := ZombieVisualAssets.get_death_frames(czid)
+		var lay_c := ZombieVisualAssets.get_sprite_layout(czid)
+		_ok(sf_c.has_animation("walk") and sf_c.has_animation("walk_dmg1") and sf_c.has_animation("walk_dmg2") \
+			and sf_c.has_animation("walk_alt") and sf_c.has_animation("walk_alt_armless") and sf_c.has_animation("eat_alt_armless"), \
+			"%s 具备完整多状态与破甲掉臂精灵图" % czid)
+		_ok(df_c.has_animation("lost_head_walk") and df_c.has_animation("lost_head_eat") and df_c.has_animation("die"), \
+			"%s 具备专属寒霜无头与倒地序列" % czid)
+		_ok(str(lay_c.get("arm_part", "")) == "frost_arm.png" and str(lay_c.get("head_part", "")) == "frost_head.png" \
+			and ZombieDeathFX.get_armor_damage_part(czid, 1) != null and ZombieDamageVisuals.get_broken_armor_texture(czid) != null, \
+			"%s 具备专属断臂/落头/碎甲部件" % czid)
+	var sf_ns := ZombieVisualAssets.get_zombie_frames("night_sprinter")
+	var df_ns := ZombieVisualAssets.get_death_frames("night_sprinter")
+	var lay_ns := ZombieVisualAssets.get_sprite_layout("night_sprinter")
+	_ok(sf_ns.has_animation("walk") and sf_ns.has_animation("eat") and sf_ns.has_animation("walk_armless") and sf_ns.has_animation("eat_armless"), \
+		"night_sprinter 具备完整暗夜行走/啃食/断臂精灵图")
+	_ok(df_ns.has_animation("lost_head_walk") and df_ns.has_animation("lost_head_eat") and df_ns.has_animation("die") \
+		and str(lay_ns.get("arm_part", "")) == "night_arm.png" and str(lay_ns.get("head_part", "")) == "night_head.png", \
+		"night_sprinter 具备专属暗夜断臂/落头/死亡序列")
+	var z_fc := (load("res://scenes/zombies/frost_cone.tscn") as PackedScene).instantiate() as ZombieBase
+	z_fc.setup(DataRegistry.get_zombie("frost_cone")); z_fc.row = 1; z_fc.custom_speed_mult = 0.0
+	z_fc.position = grid.grid_to_world(1, 7); g.add_child(z_fc); await get_tree().process_frame
+	z_fc.take_damage(z_fc.current_armor_health + 5.0, "normal")
+	_ok(z_fc.armor_broken and String(z_fc.anim_sprite.animation) == "walk_alt" and ZombieTraits.get_base_tint("frost_cone", false, false) == Color.WHITE, \
+		"frost_cone 碎甲后保留寒霜本体切换至 walk_alt 且不再叠旧色调")
+	z_fc.take_damage(z_fc.current_health * 0.60, "normal")
+	_ok(z_fc.arm_dropped and String(z_fc.anim_sprite.animation) == "walk_alt_armless", \
+		"frost_cone 半血掉臂切换至 walk_alt_armless")
+	z_fc.queue_free()
+
 	await _free_game(g)
 	RunData.reset_run()
 

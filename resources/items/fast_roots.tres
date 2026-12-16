@@ -12,4 +12,4 @@ rarity = "rare"
 stat_mods = {"attack_speed_pct": 0.15, "plant_hp_pct": -0.15, "sun_efficiency": 0.15}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer", "shooter"])
-icon_path = "res://assets/plants/sunflower/frame_00.png"
+icon_path = "res://assets/items/generated/fast_roots.png"

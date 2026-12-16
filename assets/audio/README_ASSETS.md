@@ -57,3 +57,10 @@
 
 - 从正版 PvZ 解包或同人归档站获取的原版/衍生素材，版权归 **PopCap Games / EA** 所有，**仅限个人本地游玩、学习研究使用，不得用于商业发行或公开发布含原版资产的打包文件**。
 - 若计划将模组公开发布，请使用 **CC0**（如 Kenney Audio）或遵循 **CC-BY** 署名要求（如 Freesound、Incompetech、OpenGameArt）的开放授权素材。
+
+---
+
+## 五、本地精简素材储备与避坑说明
+
+- `tmp/素材合集/pvzjhb_183315/` 已完成去冗精简，仅保留可直接复用的 `.ogg/.wav` 音频（30 首 BGM + 222 份音效）、9 款经核实的 **SIL OFL 1.1** 开源字体（附 `licenses/`）与 4 份 `.slang` 着色器源码（其中部分已接入 `assets/`，具体清单见 [SOURCES.md](../SOURCES.md#11-精华版参考包精选可复用资产-tmp素材合集pvzjhb_183315) 与 `tmp/素材合集/pvzjhb_183315/CURATION_NOTES.md`）。
+- **图像处理避坑**：带有大半径高斯模糊占位图的参考包（如该包原 `images/`、`reanim/` 目录，已在精简中删除）在 8-bit 量化与 Alpha 通道混合后高频特征已永久丢失，无法通过锐化或反卷积恢复为清晰序列帧。新增清晰植物/僵尸贴图请继续使用开源社区清晰序列帧管线（`tools/fetch_community_assets.py`）或原创绘制。

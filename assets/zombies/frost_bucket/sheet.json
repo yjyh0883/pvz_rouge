@@ -1,0 +1,99 @@
+{
+	"zombie_id": "frost_bucket",
+	"cell_w": 146,
+	"cell_h": 179,
+	"pos": [
+		-10.6,
+		-19.3
+	],
+	"scale": [
+		0.78,
+		0.78
+	],
+	"animations": [
+		{
+			"name": "walk",
+			"row": 0,
+			"fps": 12.0,
+			"loop": true,
+			"count": 24
+		},
+		{
+			"name": "walk_dmg1",
+			"row": 1,
+			"fps": 12.0,
+			"loop": true,
+			"count": 24
+		},
+		{
+			"name": "walk_dmg2",
+			"row": 2,
+			"fps": 12.0,
+			"loop": true,
+			"count": 24
+		},
+		{
+			"name": "walk_armless",
+			"row": 3,
+			"fps": 12.0,
+			"loop": true,
+			"count": 24
+		},
+		{
+			"name": "walk_alt",
+			"row": 4,
+			"fps": 12.0,
+			"loop": true,
+			"count": 24
+		},
+		{
+			"name": "walk_alt_armless",
+			"row": 5,
+			"fps": 12.0,
+			"loop": true,
+			"count": 24
+		},
+		{
+			"name": "eat",
+			"row": 6,
+			"fps": 12.0,
+			"loop": true,
+			"count": 20
+		},
+		{
+			"name": "eat_dmg1",
+			"row": 7,
+			"fps": 12.0,
+			"loop": true,
+			"count": 20
+		},
+		{
+			"name": "eat_dmg2",
+			"row": 8,
+			"fps": 12.0,
+			"loop": true,
+			"count": 20
+		},
+		{
+			"name": "eat_armless",
+			"row": 9,
+			"fps": 12.0,
+			"loop": true,
+			"count": 20
+		},
+		{
+			"name": "eat_alt",
+			"row": 10,
+			"fps": 12.0,
+			"loop": true,
+			"count": 20
+		},
+		{
+			"name": "eat_alt_armless",
+			"row": 11,
+			"fps": 12.0,
+			"loop": true,
+			"count": 20
+		}
+	]
+}
