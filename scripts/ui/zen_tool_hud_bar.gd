@@ -1,0 +1,128 @@
+extends VBoxContainer
+class_name ZenToolHudBar
+
+## 左侧草坪缘禅境工具快捷栏（浇水/黄金水壶、强效肥料、除虫喷雾）
+
+const TEX_WATER := "res://assets/ui/zen_tools/watering_can.png"
+const TEX_WATER_GOLD := "res://assets/ui/zen_tools/watering_can_gold.png"
+const TEX_FERT := "res://assets/ui/zen_tools/fertilizer.png"
+const TEX_SPRAY := "res://assets/ui/zen_tools/bug_spray.png"
+
+var zen_ctrl: ZenToolController = null
+var _slots: Dictionary = {}
+
+
+func _init() -> void:
+	name = "ZenToolHudBar"
+	position = Vector2(8.0, 210.0)
+	add_theme_constant_override("separation", 8)
+
+
+func _ready() -> void:
+	_build_buttons()
+
+
+func bind_zen(ctrl: ZenToolController) -> void:
+	zen_ctrl = ctrl
+	refresh_hotkey_labels()
+
+
+func refresh_hotkey_labels() -> void:
+	var gold := zen_ctrl != null and zen_ctrl.is_golden_can()
+	var cfg := [
+		{"k": "water", "act": "zen_water", "pfx": "金壶" if gold else "水壶", "tex": TEX_WATER_GOLD if gold else TEX_WATER},
+		{"k": "fertilizer", "act": "zen_fertilizer", "pfx": "肥料", "tex": TEX_FERT},
+		{"k": "spray", "act": "zen_spray", "pfx": "喷雾", "tex": TEX_SPRAY},
+	]
+	for item in cfg:
+		var k := str(item["k"])
+		if _slots.has(k):
+			var kl := SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
+			(_slots[k]["title"] as Label).text = "%s[%s]" % [str(item["pfx"]), kl]
+			(_slots[k]["icon"] as TextureRect).texture = VisualAssets.get_texture(str(item["tex"]))
+
+
+func _build_buttons() -> void:
+	for c in get_children():
+		c.queue_free()
+	_slots.clear()
+	_add_btn("water", "水壶[Z]", TEX_WATER, Color(0.35, 0.88, 1.0), "园艺水壶：浇水回血+降温提速（持黄金水壶为2×2范围，冷却8s）")
+	_add_btn("fertilizer", "肥料[X]", TEX_FERT, Color(1.0, 0.84, 0.28), "强效肥料：单体植物 8s 超频爆发+立即重置攻击冷却（冷却18s）")
+	_add_btn("spray", "喷雾[C]", TEX_SPRAY, Color(0.45, 0.96, 0.56), "除虫喷雾：3×3 净化异常并赋予10s免疫，同时灼缓僵尸（冷却15s）")
+	refresh_hotkey_labels()
+
+
+func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, tip: String) -> void:
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(58, 58)
+	btn.tooltip_text = tip
+	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.08, 0.92), accent * Color(0.75, 0.75, 0.75, 0.9)))
+	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.18, 0.12, 0.96), accent))
+	btn.pressed.connect(func() -> void:
+		if zen_ctrl: zen_ctrl.toggle_tool(key)
+	)
+	VisualAssets.add_hover_pop(btn, 1.05)
+
+	var icon_r := TextureRect.new()
+	icon_r.position = Vector2(12, 3); icon_r.size = Vector2(34, 34)
+	icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_r.mouse_filter = Control.MOUSE_FILTER_IGNORE; icon_r.texture = VisualAssets.get_texture(icon_path)
+	btn.add_child(icon_r)
+
+	var title_l := Label.new()
+	title_l.position = Vector2(2, 36); title_l.size = Vector2(54, 18)
+	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_l.text = title_txt; title_l.add_theme_font_size_override("font_size", 10)
+	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
+	btn.add_child(title_l)
+
+	var cd_mask := ColorRect.new()
+	cd_mask.size = Vector2(58, 58); cd_mask.color = Color(0.02, 0.04, 0.08, 0.70)
+	cd_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE; cd_mask.visible = false
+	btn.add_child(cd_mask)
+
+	var cd_lbl := Label.new()
+	cd_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; cd_lbl.visible = false
+	cd_lbl.add_theme_font_size_override("font_size", 14); cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65))
+	btn.add_child(cd_lbl)
+
+	add_child(btn)
+	_slots[key] = {"btn": btn, "icon": icon_r, "title": title_l, "cd_mask": cd_mask, "cd_lbl": cd_lbl, "accent": accent}
+
+
+func _process(_delta: float) -> void:
+	if zen_ctrl == null or not is_instance_valid(zen_ctrl):
+		return
+	for k in _slots:
+		var k_str := str(k)
+		var s: Dictionary = _slots[k]
+		var btn: Button = s["btn"]
+		var mask: ColorRect = s["cd_mask"]
+		var lbl: Label = s["cd_lbl"]
+		var acc: Color = s["accent"]
+		var is_on: bool = (zen_ctrl.active_tool == k_str)
+		var cd := float(zen_ctrl.cds.get(k, 0.0))
+		var max_cd := float(zen_ctrl.max_cds.get(k, 10.0))
+		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(
+			Color(0.24, 0.24, 0.34, 0.96) if is_on else Color(0.16, 0.12, 0.08, 0.92),
+			Color(1.0, 0.94, 0.35) if is_on else acc * Color(0.75, 0.75, 0.75, 0.9)
+		))
+		var on_cd: bool = cd > 0.05 and not is_on
+		mask.visible = on_cd; lbl.visible = on_cd
+		if on_cd:
+			mask.size.y = 58.0 * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
+			lbl.text = "%.0fs" % ceilf(cd)
+
+
+func handle_shortcut_key(kc: int) -> bool:
+	if zen_ctrl == null:
+		return false
+	if kc == SaveService.get_action_keycode("zen_water"):
+		zen_ctrl.toggle_tool("water"); return true
+	if kc == SaveService.get_action_keycode("zen_fertilizer"):
+		zen_ctrl.toggle_tool("fertilizer"); return true
+	if kc == SaveService.get_action_keycode("zen_spray"):
+		zen_ctrl.toggle_tool("spray"); return true
+	return false

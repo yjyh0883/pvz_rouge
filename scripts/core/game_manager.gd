@@ -17,7 +17,7 @@ var _plant_scene_cache: Dictionary = {}
 
 var environment_controller: EnvironmentController = null
 var tactical_controller: TacticalController = null; var battle_camera: BattleCamera = null
-var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null
+var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null; var zen_tool_controller: ZenToolController = null
 
 @onready var background: TextureRect = $Background
 @onready var grid_manager: GridManager = $GridManager
@@ -41,6 +41,7 @@ func _ensure_fx_layers() -> void:
 	if placement_preview == null: placement_preview = PlacementPreview.new(); placement_preview.game_manager = self; add_child(placement_preview)
 	if wave_director == null: wave_director = NodeWaveDirector.new(); add_child(wave_director)
 	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new(); brain_runtime.game_manager = self; add_child(brain_runtime)
+	if zen_tool_controller == null: zen_tool_controller = ZenToolController.new(); zen_tool_controller.game_manager = self; add_child(zen_tool_controller)
 
 
 func _build_plant_scene_cache() -> void:
@@ -119,6 +120,7 @@ func _node_wave_count(active_node: MapNode) -> int:
 func cancel_active_tool() -> void:
 	is_shovel_mode = false
 	if tactical_controller: tactical_controller.cancel_modes()
+	if zen_tool_controller: zen_tool_controller.cancel_tool()
 	if hud: hud.set_shovel_active(false); hud.clear_selection()
 
 func _process(delta: float) -> void:
@@ -140,10 +142,8 @@ func _spawn_sky_sun() -> void:
 
 func _on_sun_collected(amount: int) -> void:
 	current_sun = mini(current_sun + amount, max_sun); RunData.total_sun_collected += amount; EventBus.sun_changed.emit(current_sun, amount); BuildCombatEngine.on_sun_collected(self, amount)
-
 func _on_zombie_died(zombie: Node) -> void:
-	RunData.total_zombies_killed += 1
-	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
+	RunData.total_zombies_killed += 1; if brain_runtime: brain_runtime.on_zombie_killed(zombie)
 
 
 func _on_zombie_reached_house(_zombie: Node) -> void:
@@ -181,7 +181,7 @@ func _finish_wave_and_transition() -> void:
 
 	RunData.record_battle_outcome(lives, current_sun)
 	RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 4; RunData.shop_heal_used = false
-	RunData.free_rerolls = 1 if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else 0
+	RunData.free_rerolls = (RunData.free_rerolls + 1) if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else (0 if RunData.current_map.is_empty() else RunData.free_rerolls)
 	await get_tree().create_timer(0.85).timeout
 	if not is_inside_tree(): return
 	if TowerActConfig.finalize_battle_settlement(RunData, lives, current_sun):
@@ -193,7 +193,7 @@ func _finish_wave_and_transition() -> void:
 			RunData.current_wave = mini(RunData.max_waves, RunData.current_wave + 1)
 			RunData.next_wave_mod = ShopService.roll_wave_mod(RunData.current_wave, RunData.selected_theme_id)
 			RunData.next_env_hazard = EnvironmentService.roll_hazard(RunData.current_wave, RunData.selected_theme_id)
-		get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
+		get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn" if RunData.current_map.is_empty() else "res://scenes/level_select.tscn")
 
 
 func _game_over(victory: bool) -> void:

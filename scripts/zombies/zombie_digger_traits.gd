@@ -30,14 +30,25 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 	return "walk"
 
 
+static func _apply_facing(zb: ZombieBase, face_right: bool) -> void:
+	if zb.anim_sprite == null:
+		return
+	zb.anim_sprite.flip_h = face_right
+	zb.anim_sprite.position.x = -zb._base_sprite_pos.x if face_right else zb._base_sprite_pos.x
+
+
 static func begin_emerge(zb: ZombieBase, early: bool) -> void:
 	zb.trait_state["digger_phase"] = "emerge"
 	zb.trait_state["emerge_timer"] = 0.45
 	zb.trait_state["early_emerge"] = early
 	zb.trait_state["has_pickaxe"] = false
+	zb.modulate.a = 1.0
 	Sfx.play("dirt_rise", 0.06, -2.0)
-	if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("emerge"):
-		zb.anim_sprite.play("emerge")
+	if zb.anim_sprite != null:
+		zb.anim_sprite.position.y = zb._base_sprite_pos.y
+		_apply_facing(zb, not early)
+		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("emerge"):
+			zb.anim_sprite.play("emerge")
 
 
 static func process_digger(zb: ZombieBase, delta: float) -> bool:
@@ -54,31 +65,37 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 	if ph == "emerge":
 		var et := float(zb.trait_state.get("emerge_timer", 0.0)) - delta
 		zb.trait_state["emerge_timer"] = et
+		var face_r := not bool(zb.trait_state.get("early_emerge", false))
+		_apply_facing(zb, face_r)
 		if et <= 0.0:
 			zb.trait_state["digger_phase"] = "dizzy"
 			zb.trait_state["dizzy_timer"] = 1.5
 			zb.modulate.a = 1.0
 			if zb.anim_sprite != null:
-				zb.anim_sprite.position = zb._base_sprite_pos
+				zb.anim_sprite.position.y = zb._base_sprite_pos.y
+				_apply_facing(zb, face_r)
 				if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("dizzy"):
 					zb.anim_sprite.play("dizzy")
 		return true
 	if ph == "dizzy":
+		var face_r := not bool(zb.trait_state.get("early_emerge", false))
+		_apply_facing(zb, face_r)
 		var dt := float(zb.trait_state.get("dizzy_timer", 0.0)) - delta
 		zb.trait_state["dizzy_timer"] = dt
 		if dt <= 0.0:
 			if bool(zb.trait_state.get("early_emerge", false)):
 				zb.trait_state["digger_phase"] = "surface_left"
 				zb.speed_factors.clear_factor("digger")
+				_apply_facing(zb, false)
 			else:
 				zb.trait_state["digger_phase"] = "reverse_walk"
 				zb.speed_factors.set_factor("digger", 0.85)
-				if zb.anim_sprite != null:
-					zb.anim_sprite.flip_h = true
+				_apply_facing(zb, true)
 			if zb.anim_sprite != null:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk"))
 		return true
 	if ph == "reverse_walk":
+		_apply_facing(zb, true)
 		_process_reverse_walk(zb, delta)
 		return true
 	return false

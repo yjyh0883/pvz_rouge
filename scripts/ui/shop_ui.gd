@@ -76,17 +76,16 @@ func _init_shop_offers() -> void:
 					copy["price"] = EconomyService.get_plant_offer_price(pd, int(copy.get("star", 1)), RunData.current_wave, RunData.shop_discount_mult)
 			else:
 				var it := DataRegistry.get_item(str(copy.get("item_id", "")))
-				if it:
-					copy["price"] = EconomyService.get_item_offer_price(it, RunData.current_wave, RunData.shop_discount_mult)
+				if it: copy["price"] = EconomyService.get_item_offer_price(it, RunData.current_wave, RunData.shop_discount_mult)
+			if bool(copy.get("on_sale", false)): copy["price"] = maxi(10, EconomyService.round_to_5(float(copy["price"]) * 0.65))
 			locked_keep.append(copy)
 	RunData.locked_shop_offers.clear()
 	var fresh := ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, target_n, RunData.shop_discount_mult)
 	current_offers.clear()
 	for i in range(target_n):
-		if i < locked_keep.size():
-			current_offers.append(locked_keep[i])
-		elif i < fresh.size():
-			current_offers.append(fresh[i])
+		if i < locked_keep.size(): current_offers.append(locked_keep[i])
+		elif i < fresh.size(): current_offers.append(fresh[i])
+	if not RunData.current_map.is_empty(): PostBattleLootHelper.apply_on_sale_tag(current_offers)
 
 
 func _ensure_dynamic_widgets() -> void:
@@ -261,6 +260,7 @@ func _on_reroll_pressed() -> void:
 		if i < fresh.size():
 			if i < current_offers.size(): current_offers[i] = fresh[i]
 			else: current_offers.append(fresh[i])
+	if not RunData.current_map.is_empty(): PostBattleLootHelper.apply_on_sale_tag(current_offers)
 	_refresh_all()
 
 
@@ -294,5 +294,5 @@ func _on_next_wave_pressed() -> void:
 	for o in current_offers:
 		if bool(o.get("locked", false)) and not bool(o.get("sold", false)):
 			RunData.locked_shop_offers.append(o.duplicate(true))
-	RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 4; RunData.saved_shop_offers.clear()
+	RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 4; RunData.free_rerolls = 0; RunData.saved_shop_offers.clear()
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn" if not RunData.current_map.is_empty() else "res://scenes/game.tscn")

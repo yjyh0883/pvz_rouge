@@ -47,7 +47,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		var sold := bool(offer.get("sold", false))
 		var top_tag := _get_offer_top_tag(offer, is_plant, is_owned, owned_tier, owned_exp, exp_gain, need_replace, is_replacing_this, price < orig_price)
 		if top_tag != "" and not sold:
-			var tag_col := Color(0.55, 0.98, 0.48) if "流派核心" in top_tag else (Color(1.0, 0.92, 0.25) if can_upgrade else (Color(1.0, 0.72, 0.32) if need_replace else Color(0.45, 0.94, 1.0)))
+			var tag_col := Color(1.0, 0.54, 0.24) if "[特价]" in top_tag else (Color(0.55, 0.98, 0.48) if "流派核心" in top_tag else (Color(1.0, 0.92, 0.25) if can_upgrade else (Color(1.0, 0.72, 0.32) if need_replace else Color(0.45, 0.94, 1.0))))
 			var m_lbl := _make_label(top_tag, 11, tag_col)
 			m_lbl.position = Vector2(4, 3); m_lbl.size = Vector2(card_w - 8, 18); card.add_child(m_lbl)
 
@@ -217,7 +217,7 @@ static func _add_exp_bar(parent: Control, tier: int, exp: int) -> void:
 
 
 static func _get_offer_top_tag(offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, exp_gain: int, need_replace: bool, replacing_this: bool, is_disc: bool) -> String:
-	var disc_pfx := "[8折] " if is_disc else ""
+	var disc_pfx := "[特价] " if bool(offer.get("on_sale", false)) else ("[8折] " if is_disc else "")
 	if not is_plant:
 		var ct := str(offer.get("counter_tag", ""))
 		return (disc_pfx + ct) if (is_disc or ct != "") else ""

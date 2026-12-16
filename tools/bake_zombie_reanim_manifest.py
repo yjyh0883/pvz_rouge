@@ -127,6 +127,43 @@ def eval_frame_layers(tracks, frame_idx, hidden_tracks, swap_imgs, extra_fn=None
     return layers
 
 
+def _xf_to_mat(xf):
+    kx = math.radians(xf["kx"])
+    ky = math.radians(xf["ky"])
+    sx, sy = xf["sx"], xf["sy"]
+    return (math.cos(kx) * sx, math.sin(kx) * sx, -math.sin(ky) * sy, math.cos(ky) * sy, xf["x"], xf["y"])
+
+
+def _mat_inv(m):
+    a1, a2, b1, b2, tx, ty = m
+    det = a1 * b2 - a2 * b1
+    if abs(det) < 1e-8:
+        return (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    ia1, ia2, ib1, ib2 = b2 / det, -a2 / det, -b1 / det, a1 / det
+    return (ia1, ia2, ib1, ib2, -(ia1 * tx + ib1 * ty), -(ia2 * tx + ib2 * ty))
+
+
+def _mat_mul(a, b):
+    a1, a2, b1, b2, tx, ty = a
+    c1, c2, d1, d2, ux, uy = b
+    return (
+        a1 * c1 + b1 * c2, a2 * c1 + b2 * c2,
+        a1 * d1 + b1 * d2, a2 * d1 + b2 * d2,
+        a1 * ux + b1 * uy + tx, a2 * ux + b2 * uy + ty,
+    )
+
+
+def _mat_to_xf(m):
+    a1, a2, b1, b2, tx, ty = m
+    return {
+        "x": tx, "y": ty,
+        "kx": math.degrees(math.atan2(a2, a1)),
+        "ky": math.degrees(math.atan2(-b1, b2)),
+        "sx": math.hypot(a1, a2),
+        "sy": math.hypot(b1, b2),
+    }
+
+
 def make_flag_injector(flagpole_tracks):
     fp_dict = dict(flagpole_tracks)
     pole_frames = fp_dict["Zombie_flagpole"]
@@ -138,11 +175,9 @@ def make_flag_injector(flagpole_tracks):
             return
         hand_now = td["Zombie_flaghand"][frame_idx]
         hand_ref = td["Zombie_flaghand"][44]
-        dx = hand_now["x"] - hand_ref["x"]
-        dy = hand_now["y"] - hand_ref["y"]
-        dk = hand_now["kx"] - hand_ref["kx"]
+        m_delta = _mat_mul(_xf_to_mat(hand_now), _mat_inv(_xf_to_mat(hand_ref)))
         fp_idx = frame_idx % len(pole_frames)
-        # Insert flagpole behind hand/head (before head if possible, else near Zombie_flaghand)
+        # Insert flagpole behind hand/head (before Zombie_flaghand)
         insert_at = len(layers)
         for idx, ly in enumerate(layers):
             if ly.get("track") == "Zombie_flaghand":
@@ -151,10 +186,7 @@ def make_flag_injector(flagpole_tracks):
         extra = []
         for src_fr in (pole_frames[fp_idx], flag_frames[fp_idx]):
             fr = dict(src_fr)
-            fr["x"] += dx
-            fr["y"] += dy
-            fr["kx"] += dk
-            fr["ky"] += dk
+            fr.update(_mat_to_xf(_mat_mul(m_delta, _xf_to_mat(src_fr))))
             w, h, fpath = get_png_size(fr["img"])
             fr["w"] = w
             fr["h"] = h
@@ -441,7 +473,11 @@ def _build_job(zid, tracks, rows_spec, fps, cw, ch, ox, oy, fx, fy, scale):
 
 
 def main():
+    import sys
+    only = set(a.strip() for a in sys.argv[1:] if a.strip())
     jobs = build_jobs()
+    if only:
+        jobs = [j for j in jobs if j["zombie_id"] in only]
     with open(OUT_MANIFEST, "w", encoding="utf-8") as f:
         json.dump(jobs, f)
     print(f"Wrote {len(jobs)} zombie baking jobs -> {OUT_MANIFEST}")

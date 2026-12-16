@@ -73,7 +73,10 @@ func _fire_spike(target: Node2D, is_tac_focus: bool) -> void:
 	var parent_node := get_parent()
 	if parent_node == null:
 		return
-	var muzzle := position + Vector2(12.0, -24.0)
+	var sp_pos := anim_sprite.position if anim_sprite != null else Vector2(0.0, 2.0)
+	var sp_sc := anim_sprite.scale if anim_sprite != null else Vector2.ONE
+	var muzzle := position + sp_pos + Vector2(-15.0, -21.0) * sp_sc
+	var launch_dir := Vector2(0.38, -0.92)
 	var spike := projectile_scene.instantiate() as ProjectileBase
 	spike.position = muzzle
 	var dmg := get_effective_stat("attack_damage")
@@ -84,11 +87,11 @@ func _fire_spike(target: Node2D, is_tac_focus: bool) -> void:
 	if "wet_bonus_4star" in spike:
 		spike.set("wet_bonus_4star", star_level >= 4)
 	var t_row := int(target.call("get_row")) if target.has_method("get_row") else grid_pos.y
-	spike.set_focus_curve(target, target.position, t_row - grid_pos.y, Vector2(0.45, -0.88))
+	spike.set_focus_curve(target, target.position, t_row - grid_pos.y, launch_dir)
 	parent_node.add_child(spike)
-	spike.play_muzzle_pop(Vector2(0.45, -0.88))
+	spike.play_muzzle_pop(launch_dir)
 	Sfx.play("shoot_pea", 0.10, -5.0)
-	FeedbackFX.spawn_muzzle_puff(parent_node, muzzle, Vector2(0.45, -0.88), Color(1.0, 0.56, 0.42))
+	FeedbackFX.spawn_muzzle_puff(parent_node, muzzle, launch_dir, Color(1.0, 0.56, 0.42))
 	if anim_sprite != null:
 		var base_s := 1.06 + float(star_level - 1) * 0.04
 		if _shoot_tween != null and _shoot_tween.is_valid():

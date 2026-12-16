@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_gold_watering_can"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "gold_watering_can"
+item_name = "黄金水壶"
+description = "浇水手势升级为 2×2 范围黄金水壶，全队产阳+8%，浇水回血提升"
+price = 44
+rarity = "rare"
+stat_mods = {"sun_efficiency": 0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["producer", "defender"])
+icon_path = "res://assets/ui/zen_tools/watering_can_gold.png"

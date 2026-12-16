@@ -20,7 +20,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	else:
 		rng.randomize()
 
-	var skeleton := _build_planar_skeleton(rng)
+	var skeleton := MapTopologyHelper.build_planar_skeleton(TOTAL_STEPS, NUM_LANES, rng)
 	var active_lanes: Array = skeleton["active_lanes"]
 	var edges_by_layer: Array = skeleton["edges"]
 	var act_cfg := TowerActConfig.get_act(act_index)
@@ -65,6 +65,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 		n_last.connected_nodes.append(boss)
 
 	_assign_node_types(map, rng)
+	MapTopologyHelper.enforce_sibling_diversity(map, TOTAL_STEPS)
 	var dr := _get_data_registry()
 	var theme: ThemeData = dr.call("get_theme", theme_id) as ThemeData if dr else null
 	for layer in range(1, map.size()):
@@ -74,159 +75,64 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	return map
 
 
-static func _build_planar_skeleton(rng: RandomNumberGenerator) -> Dictionary:
-	var active_lanes: Array = []
-	for _i in range(TOTAL_STEPS + 1):
-		active_lanes.append([])
-	var edges: Array = []
-	for _i in range(TOTAL_STEPS):
-		edges.append([])
-
-	var l1_count := rng.randi_range(2, 3)
-	var lane_pool: Array[int] = [0, 1, 2, 3]
-	lane_pool.shuffle()
-	var l1_lanes: Array[int] = []
-	for i in range(l1_count):
-		l1_lanes.append(lane_pool[i])
-	l1_lanes.sort()
-
-	var walkers: Array[int] = []
-	for i in range(4):
-		walkers.append(l1_lanes[i % l1_lanes.size()])
-
-	for layer in range(1, TOTAL_STEPS - 1):
-		var le: Array[Vector2i] = []
-		for w in range(walkers.size()):
-			var u := walkers[w]
-			var dirs: Array[int] = [-1, 0, 1]
-			for i in range(dirs.size() - 1, 0, -1):
-				var j := rng.randi_range(0, i)
-				var tmp := dirs[i]; dirs[i] = dirs[j]; dirs[j] = tmp
-			var chosen := u
-			for d in dirs:
-				var v := clampi(u + d, 0, NUM_LANES - 1)
-				if _edge_no_cross(le, u, v):
-					chosen = v
-					break
-			var edge := Vector2i(u, chosen)
-			if not (edge in le):
-				le.append(edge)
-			walkers[w] = chosen
-		edges[layer] = le
-
-	for layer in range(1, TOTAL_STEPS - 1):
-		for ev in edges[layer]:
-			var edge: Vector2i = ev
-			if not (edge.x in active_lanes[layer]):
-				active_lanes[layer].append(edge.x)
-			if not (edge.y in active_lanes[layer + 1]):
-				active_lanes[layer + 1].append(edge.y)
-	for layer in range(1, TOTAL_STEPS):
-		active_lanes[layer].sort()
-
-	_ensure_forks_and_merges(active_lanes, edges, rng)
-	return {"active_lanes": active_lanes, "edges": edges}
-
-
-static func _edge_no_cross(le: Array, u: int, v: int) -> bool:
-	for ev in le:
-		var e: Vector2i = ev
-		if (u < e.x and v > e.y) or (u > e.x and v < e.y):
-			return false
-	return true
-
-
-static func _ensure_forks_and_merges(active_lanes: Array, edges: Array, rng: RandomNumberGenerator) -> void:
-	for _attempt in range(12):
-		var stats := _count_forks_merges(edges)
-		if int(stats["forks"]) >= 2 and int(stats["merges"]) >= 2:
-			return
-		var candidates: Array[Dictionary] = []
-		for layer in range(1, TOTAL_STEPS - 1):
-			var le: Array = edges[layer]
-			for u_v in active_lanes[layer]:
-				var u := int(u_v)
-				for v_v in active_lanes[layer + 1]:
-					var v := int(v_v)
-					if absi(u - v) <= 1 and not (Vector2i(u, v) in le) and _edge_no_cross(le, u, v):
-						candidates.append({"layer": layer, "edge": Vector2i(u, v)})
-		if candidates.is_empty():
-			return
-		var pick: Dictionary = candidates[rng.randi() % candidates.size()]
-		edges[int(pick["layer"])].append(pick["edge"])
-
-
-static func _count_forks_merges(edges: Array) -> Dictionary:
-	var forks := 0
-	var merges := 0
-	for layer in range(1, TOTAL_STEPS - 1):
-		var out_deg: Dictionary = {}
-		var in_deg: Dictionary = {}
-		for ev in edges[layer]:
-			var e: Vector2i = ev
-			out_deg[e.x] = int(out_deg.get(e.x, 0)) + 1
-			in_deg[e.y] = int(in_deg.get(e.y, 0)) + 1
-		for k in out_deg:
-			if int(out_deg[k]) >= 2:
-				forks += 1
-		for k in in_deg:
-			if int(in_deg[k]) >= 2:
-				merges += 1
-	return {"forks": forks, "merges": merges}
-
-
 static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void:
-	for n in map[1]:
-		n.node_type = MapNode.NodeType.BATTLE
-
+	for n in map[1]: n.node_type = MapNode.NodeType.BATTLE
 	var l2: Array = map[2]
-	for n in l2:
-		var r := rng.randf()
-		n.node_type = MapNode.NodeType.BATTLE if r < 0.50 else (MapNode.NodeType.EVENT if r < 0.80 else MapNode.NodeType.SHOP)
+	for n in l2: n.node_type = MapNode.NodeType.BATTLE if rng.randf() < 0.60 else MapNode.NodeType.EVENT
 	if l2.size() >= 2:
 		l2[0].node_type = MapNode.NodeType.BATTLE
-		if l2[l2.size() - 1].node_type == MapNode.NodeType.BATTLE:
-			l2[l2.size() - 1].node_type = MapNode.NodeType.EVENT if rng.randf() < 0.6 else MapNode.NodeType.SHOP
-
+		if l2[l2.size() - 1].node_type == MapNode.NodeType.BATTLE: l2[l2.size() - 1].node_type = MapNode.NodeType.EVENT
 	var elite_count := 0
-	var mid_anchor := false
 	for layer in range(3, TOTAL_STEPS - 1):
 		for n in map[layer]:
 			var avoid_e := _has_parent_type(map[layer - 1], n, MapNode.NodeType.ELITE)
 			var avoid_r := _has_parent_type(map[layer - 1], n, MapNode.NodeType.REST)
-			var avoid_s := _has_parent_type(map[layer - 1], n, MapNode.NodeType.SHOP)
 			var avoid_t := _has_parent_type(map[layer - 1], n, MapNode.NodeType.TREASURE)
 			var roll := rng.randf()
-			if roll < 0.34:
-				n.node_type = MapNode.NodeType.BATTLE
-			elif roll < 0.58 and not avoid_e:
-				n.node_type = MapNode.NodeType.ELITE; elite_count += 1
-			elif roll < 0.72:
-				n.node_type = MapNode.NodeType.EVENT
-			elif roll < 0.82 and not avoid_s:
-				n.node_type = MapNode.NodeType.SHOP
-				if layer == 3 or layer == 4:
-					mid_anchor = true
-			elif roll < 0.91 and not avoid_t:
-				n.node_type = MapNode.NodeType.TREASURE
-				if layer == 3 or layer == 4:
-					mid_anchor = true
-			else:
-				n.node_type = MapNode.NodeType.BATTLE if avoid_r else MapNode.NodeType.REST
-
+			if roll < 0.40: n.node_type = MapNode.NodeType.BATTLE
+			elif roll < 0.64 and not avoid_e: n.node_type = MapNode.NodeType.ELITE; elite_count += 1
+			elif roll < 0.80: n.node_type = MapNode.NodeType.EVENT
+			elif roll < 0.90 and not avoid_t: n.node_type = MapNode.NodeType.TREASURE
+			else: n.node_type = MapNode.NodeType.BATTLE if avoid_r else MapNode.NodeType.REST
 	if elite_count == 0 and map[4].size() > 0:
-		map[4][rng.randi() % map[4].size()].node_type = MapNode.NodeType.ELITE
-	mid_anchor = false
+		map[4][rng.randi() % map[4].size()].node_type = MapNode.NodeType.ELITE; elite_count += 1
+	var has_treasure := false
 	for l_mid in [3, 4]:
 		for mn in map[l_mid]:
-			if mn.node_type == MapNode.NodeType.TREASURE or mn.node_type == MapNode.NodeType.SHOP:
-				mid_anchor = true
-	if not mid_anchor and map[3].size() > 0:
-		map[3][rng.randi() % map[3].size()].node_type = MapNode.NodeType.TREASURE if rng.randf() < 0.5 else MapNode.NodeType.SHOP
+			if mn.node_type == MapNode.NodeType.TREASURE: has_treasure = true
+	if not has_treasure and map[3].size() > 0:
+		for mn in map[3]:
+			if mn.node_type != MapNode.NodeType.ELITE or elite_count > 1:
+				if mn.node_type == MapNode.NodeType.ELITE: elite_count -= 1
+				mn.node_type = MapNode.NodeType.TREASURE; break
+	_place_guaranteed_shops(map, rng)
+	for n in map[TOTAL_STEPS - 1]: n.node_type = MapNode.NodeType.REST
 
-	# Boss 前一层强制全员休整节点（回复大脑生命或核心植物升星）
-	for n in map[TOTAL_STEPS - 1]:
-		n.node_type = MapNode.NodeType.REST
+static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator) -> void:
+	var cands: Array[MapNode] = []
+	for layer in range(3, TOTAL_STEPS - 1):
+		for node in map[layer]:
+			var mn := node as MapNode
+			if mn != null: cands.append(mn)
+	var protected_elite: MapNode = null
+	var pool: Array[MapNode] = []
+	for mn in cands:
+		if mn.node_type == MapNode.NodeType.ELITE and protected_elite == null:
+			protected_elite = mn; continue
+		pool.append(mn)
+	if pool.size() < 2: pool = cands.duplicate()
+	if pool.size() < 2: return
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i); var tmp := pool[i]; pool[i] = pool[j]; pool[j] = tmp
+	for tier in range(4):
+		for i in range(pool.size()):
+			var a := pool[i]
+			for j in range(i + 1, pool.size()):
+				var b := pool[j]; var conn := (b in a.connected_nodes) or (a in b.connected_nodes)
+				if tier == 0 and (a.col == b.col or a.row == b.row or conn): continue
+				if tier == 1 and (a.col == b.col or conn): continue
+				if tier == 2 and conn: continue
+				a.node_type = MapNode.NodeType.SHOP; b.node_type = MapNode.NodeType.SHOP; return
 
 
 static func _has_parent_type(prev_layer: Array, target: MapNode, t: int) -> bool:

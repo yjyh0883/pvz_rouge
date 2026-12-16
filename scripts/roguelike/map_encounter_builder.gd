@@ -21,11 +21,11 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if (act_index == 1 and lv <= 2) else 2))
 	node.time_of_day = TowerActConfig.pick_node_time_of_day(act_index, lv, node.node_type, rng)
 	node.terrain_preset = TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
-	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng)
+	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id)
 	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg)
 
-	var tier_rew := ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= TowerActConfig.TOTAL_ACTS) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币与脑细胞 · 精英评级奖" if node.node_type == MapNode.NodeType.ELITE else "战后表现金币与脑细胞结算"))
+	var tier_rew := ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= TowerActConfig.TOTAL_ACTS) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与免费植物3选1" if node.node_type == MapNode.NodeType.ELITE else "战后金币、脑细胞与免费植物3选1"))
 	var has_yeti := node.zombie_preview.any(func(z: Dictionary) -> bool: return str(z.get("id", "")) == "yeti_treasure")
 	node.reward_preview = "预期收益：%s%s" % [tier_rew, " · 💰含宝藏雪人" if has_yeti else ""]
 	node.tactical_tip = _build_tactical_tip(node)
@@ -51,7 +51,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var d_cfg := DifficultyConfig.get_tier(difficulty_id)
 	var diff := (theme.difficulty_scale if theme else 1.0) * float(act_cfg.get("budget_mult", 1.0))
 	var count_mult := float(node.wave_mod.get("count_mult", 1.0))
-	var base_b := 130.0 + gf * 38.0 + gf * gf * 4.4
+	var base_b := 205.0 + gf * 56.0 + gf * gf * 6.0
 	var budget := int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"])))
 	var max_threat := 22 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (36 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
@@ -64,14 +64,18 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		raw_pool = dr.call("query_zombies_by_tags", fallback_tags, max_threat)
 	var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, act_index, node.col, node.time_of_day)
 
+	# 先确定单关小波数，便于预览精确匹配大波次旗帜僵尸数
+	var base_sub := clampi(3 + floori(float(g - 1) / 4.0), 3, 7)
+	node.sub_waves = clampi(base_sub + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 3, 8)
+	if node.node_type == MapNode.NodeType.BOSS:
+		node.sub_waves = clampi(5 + act_index, 6, 8)
+
 	node.spawn_entries.clear()
 	if act_index == 1 and node.col <= 2:
-		var cone_cap := (2 if node.col <= 1 else 3) if difficulty_id in ["hard", "nightmare"] else (1 if node.col <= 1 else 2)
+		var cone_cap := (4 if node.col <= 1 else 6) if difficulty_id in ["hard", "nightmare"] else (3 if node.col <= 1 else 5)
 		_fill_early_budget(node, budget, cone_cap, rng)
 	else:
 		_fill_three_pool_budget(node, pool, budget, rng)
-
-	node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
 
 	if node.time_of_day == "night" and (act_index >= 2 or node.col >= 3):
 		node.spawn_entries.append({"id": "night_sprinter", "golden": false})
@@ -83,7 +87,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		var eid := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
 		node.spawn_entries.append({"id": eid, "golden": true})
 	if str(node.wave_mod.get("id", "")) == "treasure":
-		node.spawn_entries.append({"id": "flag", "golden": true})
+		node.spawn_entries.append({"id": "bucket" if (act_index >= 2 or node.col >= 3) else "cone", "golden": true})
 	var yeti_n := EconomyService.should_inject_yeti(node.col, node.node_type, str(node.wave_mod.get("id", "")), rng)
 	for _yi in range(yeti_n):
 		node.spawn_entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
@@ -95,6 +99,9 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			node.spawn_entries.append({"id": str(esc), "golden": act_index >= 2})
 	if node.spawn_entries.is_empty():
 		node.spawn_entries.append({"id": "basic", "golden": false})
+	var flag_count := 1 if node.sub_waves <= 4 else (2 if node.sub_waves <= 7 else 3)
+	for _fi in range(flag_count):
+		node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
 
 	var counts: Dictionary = {}
 	var boss_flags: Dictionary = {}
@@ -120,13 +127,6 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			return bool(a["is_boss"])
 		return int(a["threat"]) > int(b["threat"])
 	)
-	# 单关小波数：按全局楼层单调递增（第1层 3 波 → 后期 7-8 波），精英 +1 封顶 8
-	var base_sub := clampi(3 + floori(float(g - 1) / 4.0), 3, 7)
-	node.sub_waves = clampi(base_sub + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 3, 8)
-	if node.node_type == MapNode.NodeType.BOSS:
-		node.sub_waves = clampi(5 + act_index, 6, 8)
-	if node.sub_waves >= 5:
-		node.spawn_entries.append({"id": "flag", "golden": false, "mid_lead": true})
 	var threat_str := "终极决战" if node.node_type == MapNode.NodeType.BOSS else ("极高" if node.node_type == MapNode.NodeType.ELITE else ("较高" if node.col >= 3 else "中等偏高"))
 	node.wave_summary = "强度：%s · 词条【%s】" % [threat_str, str(node.wave_mod.get("name", "常规"))]
 
@@ -163,6 +163,8 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 
 
 static func _build_tactical_tip(node: MapNode) -> String:
+	if str(node.wave_mod.get("id", "")) == "conveyor":
+		return "建议：传送带免费推送随机高阶植物，无需产阳，及时部署防卡带！"
 	var hid := str(node.env_hazard.get("id", "clear"))
 	var fc := str(node.env_hazard.get("forecast_short", ""))
 	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
@@ -207,10 +209,10 @@ static func _populate_non_combat(node: MapNode, rng: RandomNumberGenerator) -> v
 		node.tactical_tip = "奇遇可获取饰品、升星卡或脑细胞，注意权衡代价"
 		node.risk_level = 1
 	elif node.node_type == MapNode.NodeType.SHOP:
-		node.node_name = "黑市补给站"
-		node.wave_summary = "8折黑市补给站"
-		node.reward_preview = "全场8折 + 5格货架 + 1次免费刷新，支持锁卡与修车"
-		node.tactical_tip = "8折黑市，适合补充对策卡与加速升阶"
+		node.node_name = "戴夫后备箱商店"
+		node.wave_summary = "戴夫移动商店（5格货架 · 含特价签）"
+		node.reward_preview = "5格货架 + 1件65折特价 + 1次免费刷新，支持购卡升阶、饰品、锁卡与修车回血"
+		node.tactical_tip = "每幕中后段固定刷新2座商店，攒足金币后集中补强或修车"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.REST:
 		node.node_name = "花园休整营"
@@ -244,7 +246,9 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 	var disrupt: Array = []
 	for item in pool:
 		var zd: ZombieData = item
-		if zd.zombie_id in ["basic", "cone", "flag"]:
+		if zd.zombie_id == "flag":
+			continue
+		if zd.zombie_id in ["basic", "cone"]:
 			fodder.append(zd)
 		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "zomboni", "dancing", "gargantuar", "catapult", "ladder"]:
 			pressure.append(zd)
@@ -254,9 +258,9 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 		pressure = fodder
 	if disrupt.is_empty():
 		disrupt = fodder
-	for _bi in range(3):
+	for _bi in range(5):
 		node.spawn_entries.append({"id": "basic", "golden": false})
-	var rem_total := maxi(20, total_budget - 30)
+	var rem_total := maxi(20, total_budget - 50)
 	var p_fod := 0.15 if node.act_index >= 3 else (0.28 if node.act_index == 2 else (0.36 if node.col >= 5 else (0.42 if node.col == 4 else 0.50)))
 	var p_prs := 0.55 if node.act_index >= 3 else (0.44 if node.act_index == 2 else (0.38 if node.col >= 5 else (0.34 if node.col == 4 else 0.25)))
 	var p_dis := 1.0 - p_fod - p_prs

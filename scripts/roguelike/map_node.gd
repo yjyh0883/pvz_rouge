@@ -47,7 +47,7 @@ func get_type_name() -> String:
 		NodeType.TREASURE:
 			return "宝箱"
 		NodeType.SHOP:
-			return "补给站"
+			return "商店"
 		NodeType.REST:
 			return "休整"
 		NodeType.BOSS:

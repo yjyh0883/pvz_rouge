@@ -11,6 +11,7 @@ const BAR_RIGHT_X := 144.0
 const BAR_LEFT_X := 10.0
 
 var _spawner: ZombieSpawner = null
+var _director: NodeWaveDirector = null
 var _wave_label: Label = null
 var _bar_holder: Control = null
 var _progress_bar: TextureProgressBar = null
@@ -18,6 +19,7 @@ var _meter_title_rect: TextureRect = null
 var _zombie_head: TextureRect = null
 var _flags: Array[Dictionary] = []
 var _last_flag_version: int = -1
+var _last_meter_version: int = -1
 var _display_progress: float = 0.0
 var _forced_clear: bool = false
 
@@ -98,14 +100,17 @@ func _make_atlas(tex: Texture2D, region: Rect2) -> AtlasTexture:
 	return at
 
 
-func bind_spawner(spawner: ZombieSpawner) -> void:
+func bind_spawner(spawner: ZombieSpawner, director: NodeWaveDirector = null) -> void:
 	_spawner = spawner
+	_director = director
 	_last_flag_version = -1
+	_last_meter_version = -1
 	_forced_clear = false
 	_sync_from_spawner(true)
 
 
 func set_wave_info(wave_num: int, max_waves: int) -> void:
+	_forced_clear = false
 	if _wave_label:
 		_wave_label.text = "第 %d / %d 波" % [wave_num, maxi(1, max_waves)]
 
@@ -126,12 +131,20 @@ func get_flag_count() -> int:
 	return _flags.size()
 
 
+func _use_director_mode() -> bool:
+	return _director != null and is_instance_valid(_director) and not _director.batches.is_empty() and _director.total_waves > 1
+
+
 func _process(delta: float) -> void:
 	if _spawner == null or not is_instance_valid(_spawner):
 		return
-	if _spawner.flag_version != _last_flag_version:
+	var dir_ver := _director.meter_version if _use_director_mode() else -1
+	if _use_director_mode():
+		if dir_ver != _last_meter_version:
+			_sync_from_spawner(true)
+	elif _spawner.flag_version != _last_flag_version:
 		_sync_from_spawner(true)
-	var target := 1.0 if _forced_clear else _spawner.get_wave_progress()
+	var target := 1.0 if _forced_clear else (_director.get_level_progress(_spawner) if _use_director_mode() else _spawner.get_wave_progress())
 	_display_progress = lerpf(_display_progress, target, clampf(delta * 7.5, 0.0, 1.0))
 	if absf(_display_progress - target) < 0.002:
 		_display_progress = target
@@ -142,8 +155,13 @@ func _sync_from_spawner(immediate: bool = false) -> void:
 	if _spawner == null or not is_instance_valid(_spawner):
 		return
 	_last_flag_version = _spawner.flag_version
-	_rebuild_flags(_spawner.get_flag_ratios())
-	var target := 1.0 if _forced_clear else _spawner.get_wave_progress()
+	if _use_director_mode():
+		_last_meter_version = _director.meter_version
+		_rebuild_flags(_director.get_level_flag_ratios())
+	else:
+		_last_meter_version = -1
+		_rebuild_flags(_spawner.get_flag_ratios())
+	var target := 1.0 if _forced_clear else (_director.get_level_progress(_spawner) if _use_director_mode() else _spawner.get_wave_progress())
 	if immediate:
 		_display_progress = target
 	_apply_visual_progress(_display_progress)

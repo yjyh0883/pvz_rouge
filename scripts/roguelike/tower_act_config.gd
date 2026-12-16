@@ -133,8 +133,8 @@ static func pick_node_terrain_preset(act_index: int, _lv: int, ntype: int, time_
 	return str(pool[rng.randi() % pool.size()])
 
 
-static func pick_node_hazard(act_index: int, lv: int, ntype: int, terrain_preset: String, time_of_day: String, rng: RandomNumberGenerator) -> Dictionary:
-	return WeatherCatalog.build_node_weather_plan(act_index, lv, ntype, terrain_preset, time_of_day, rng)
+static func pick_node_hazard(act_index: int, lv: int, ntype: int, terrain_preset: String, time_of_day: String, rng: RandomNumberGenerator, difficulty_id: String = "normal") -> Dictionary:
+	return WeatherCatalog.build_node_weather_plan(act_index, lv, ntype, terrain_preset, time_of_day, rng, difficulty_id)
 
 
 static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, time_of_day: String) -> Array:

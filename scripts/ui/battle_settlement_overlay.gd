@@ -9,6 +9,8 @@ signal act_advance_requested()
 var is_act_boss_mode: bool = false
 var _selected_relic_id: String = ""
 var _relic_buttons: Array[Button] = []
+var _loot_buttons: Array[Button] = []
+var _picked_loot_pid: String = ""
 var _panel: Panel
 var _stamp_lbl: Label
 var _title_lbl: Label
@@ -108,6 +110,8 @@ func open_settlement(st: Dictionary) -> void:
 	visible = true
 	_selected_relic_id = ""
 	_relic_buttons.clear()
+	_loot_buttons.clear()
+	_picked_loot_pid = ""
 	is_act_boss_mode = bool(st.get("act_boss_cleared", false)) or RunData.act_boss_pending_advance
 
 	var gs: Dictionary = st.get("gold_settlement", {})
@@ -164,6 +168,14 @@ func _populate_bottom_section(st: Dictionary) -> void:
 		var choices := TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3)
 		for rc in choices:
 			_bottom_row.add_child(_build_relic_choice_card(rc, next_name))
+	elif not RunData.current_map.is_empty():
+		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE
+		_bottom_title_lbl.text = "🎁 战利品植物卡：免费任选 1 张加入卡组 / 同名升阶（也可跳过）"
+		_continue_btn.disabled = false
+		_continue_btn.text = _get_map_continue_text(false)
+		var picks: Array[Dictionary] = PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3)
+		for item in picks:
+			_bottom_row.add_child(_build_loot_choice_card(item))
 	else:
 		_bottom_title_lbl.text = "✨ 当前已获圣物 / 饰品 / 流派羁绊一览"
 		_continue_btn.disabled = false
@@ -173,6 +185,48 @@ func _populate_bottom_section(st: Dictionary) -> void:
 			var empty_lbl := _make_lbl("暂未获得圣物与饰品 — 在接下来的商店或奇遇节点中挑选强力增益吧！", 15, Color(0.80, 0.78, 0.70), HORIZONTAL_ALIGNMENT_CENTER)
 			empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_bottom_row.add_child(empty_lbl)
+
+
+func _get_map_continue_text(picked: bool) -> String:
+	if RunData.pending_level_ups > 0:
+		return "领取大脑芯片 →" if picked else "跳过战利品，领取大脑芯片 →"
+	return "返回路线图 →" if picked else "跳过战利品，返回路线图 →"
+
+
+func _build_loot_choice_card(item: Dictionary) -> Button:
+	var pid := str(item["plant_id"]); var star := int(item.get("star", 1))
+	var rar := str(item.get("rarity", "common"))
+	var ac: Color = StarterShopService.get_rarity_meta(rar)["color"] as Color
+	var btn := Button.new(); btn.custom_minimum_size = Vector2(304, 148); btn.flat = false
+	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.20, 0.10, 0.98), ac))
+	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.28, 0.14, 0.99), Color(1.0, 0.92, 0.34, 1.0)))
+	VisualAssets.add_hover_pop(btn, 1.03)
+	var ico := TextureRect.new(); ico.position = Vector2(14, 40); ico.size = Vector2(58, 58)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid)
+	btn.add_child(ico)
+	var is_owned := bool(item.get("is_owned", false))
+	var top_txt := ("★ %s" % PlantGrowthService.format_upgrade_preview(pid, int(item.get("owned_tier", 1)), int(item.get("owned_exp", 0)), int(item.get("exp_gain", 1)))) if is_owned else ("【免费植物 · ☀%d】" % int(item.get("sun_cost", 100)))
+	var tag := _make_lbl(top_txt, 12, Color(1.0, 0.90, 0.28) if is_owned else ac); tag.position = Vector2(82, 12); tag.size = Vector2(210, 20); btn.add_child(tag)
+	var name_l := _make_lbl("%s (%s)" % [str(item["name"]), StatPipeline.get_star_text(star)], 19, StatPipeline.get_star_color(star) if star >= 2 else Color(0.98, 0.96, 0.86))
+	name_l.position = Vector2(82, 34); name_l.size = Vector2(210, 26); btn.add_child(name_l)
+	var desc_l := _make_lbl(str(item.get("desc", "")), 12, Color(0.92, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
+	desc_l.position = Vector2(82, 64); desc_l.size = Vector2(210, 74); btn.add_child(desc_l)
+	btn.pressed.connect(func() -> void: _on_pick_loot(item, btn))
+	_loot_buttons.append(btn)
+	return btn
+
+
+func _on_pick_loot(item: Dictionary, picked_btn: Button) -> void:
+	if _picked_loot_pid != "": return
+	_picked_loot_pid = str(item["plant_id"])
+	RunData.add_plant_card(_picked_loot_pid, int(item.get("star", 1)), true)
+	for b in _loot_buttons:
+		b.disabled = true
+		b.modulate = Color.WHITE if b == picked_btn else Color(0.55, 0.55, 0.58, 0.72)
+	FeedbackFX.spawn_buff_banner(self, "收获战利品：%s" % str(item["name"]), "已加入植物库 / 同名升阶", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(_picked_loot_pid))
+	Sfx.play("shop_buy", 0.04)
+	_continue_btn.text = _get_map_continue_text(true)
 
 
 func _build_relic_choice_card(relic: Dictionary, next_act_name: String) -> Button:
@@ -215,7 +269,6 @@ func _play_entrance_rhythm(target_g: int, target_exp: int) -> void:
 	tw.tween_property(_panel, "modulate:a", 1.0, 0.16)
 	tw.parallel().tween_property(_panel, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_stamp_lbl, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_callback(func() -> void: Sfx.play("stamp_hit", 0.03))
 	tw.parallel().tween_method(func(v: float) -> void: _gold_total_lbl.text = "+%d G" % int(round(v)), 0.0, float(target_g), 0.42)
 	tw.parallel().tween_method(func(v: float) -> void: _exp_total_lbl.text = "+%d 脑细胞" % int(round(v)), 0.0, float(target_exp), 0.42)
 

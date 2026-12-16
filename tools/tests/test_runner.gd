@@ -65,6 +65,9 @@ func _ready() -> void:
 	await _suite_starter_supply_shop()
 	await _suite_phase_a_plants()
 	await _suite_new_zombies()
+	await _suite_bugfix_9items()
+	await _suite_sts_shop_flow()
+	await _suite_sts_map_fog_and_topology()
 	await _suite_p0_p1_p2_assets_and_shaders()
 	await _suite_dream_architecture_upgrades()
 	await _suite_plants()
@@ -3064,10 +3067,30 @@ func _suite_phase1_pvz_port() -> void:
 	var mn_rest := MapNode.new(); mn_rest.node_type = MapNode.NodeType.REST
 	var mn_slot := MapNode.new(); mn_slot.node_type = MapNode.NodeType.EVENT; mn_slot.event_id = "dave_slot_machine"
 	var mn_vase := MapNode.new(); mn_vase.node_type = MapNode.NodeType.EVENT; mn_vase.event_id = "vase_breaker"
-	_ok(lsel._get_node_icon(mn_shop) == VisualAssets.get_texture("res://assets/ui/store/dave_car_node.png"), "商店节点显示戴夫皮卡图标")
-	_ok(lsel._get_node_icon(mn_rest) == VisualAssets.get_texture("res://assets/ui/map_nodes/node_rest_garden.png"), "休整节点显示禅境花园图标")
+	_ok(lsel._get_node_icon(mn_shop) == VisualAssets.get_texture("res://assets/ui/map_nodes/sts/node_shop.png"), "商店节点显示 PvZ×尖塔钱袋铁锅图标")
+	_ok(lsel._get_node_icon(mn_rest) == VisualAssets.get_texture("res://assets/ui/map_nodes/sts/node_rest.png"), "休整节点显示 PvZ×尖塔禅境水壶图标")
 	_ok(lsel._get_node_icon(mn_slot) == VisualAssets.get_texture("res://assets/ui/events/slot_machine_overlay.png"), "摇奖机事件节点显示老虎机图标")
 	_ok(lsel._get_node_icon(mn_vase) == VisualAssets.get_texture("res://assets/ui/events/vase_mystery.png"), "砸罐子事件节点显示陶罐图标")
+	var sts_specs := {
+		MapNode.NodeType.START: ["node_start.png", 128],
+		MapNode.NodeType.BATTLE: ["node_battle.png", 128],
+		MapNode.NodeType.ELITE: ["node_elite.png", 128],
+		MapNode.NodeType.BOSS: ["node_boss.png", 160],
+		MapNode.NodeType.EVENT: ["node_event.png", 128],
+		MapNode.NodeType.SHOP: ["node_shop.png", 128],
+		MapNode.NodeType.TREASURE: ["node_treasure.png", 128],
+		MapNode.NodeType.REST: ["node_rest.png", 128],
+	}
+	var sts_all_ok := true
+	for nt in sts_specs:
+		var spec: Array = sts_specs[nt]
+		var tpath := "res://assets/ui/map_nodes/sts/" + str(spec[0])
+		var expected_sz := int(spec[1])
+		var tex := VisualAssets.get_texture(tpath)
+		var probe := MapNode.new(); probe.node_type = nt as MapNode.NodeType
+		if tex == null or tex.get_width() != expected_sz or tex.get_height() != expected_sz or lsel._get_node_icon(probe) != tex:
+			sts_all_ok = false
+	_ok(sts_all_ok, "全部 8 个 PvZ×尖塔风格节点图标尺寸与渲染绑定正确")
 	lsel.queue_free()
 	await get_tree().process_frame
 
@@ -4020,6 +4043,308 @@ func _suite_new_zombies() -> void:
 	z_fc.queue_free()
 
 	await _free_game(g)
+	RunData.reset_run()
+
+
+func _suite_bugfix_9items() -> void:
+	print("\n---------- 9 项 Bug 修复与节奏专项回归 ----------")
+	# #4 & #8a: 分波逻辑（第 1 波无重怪/无旗帜，大波次严格 1 只旗帜，终波含重怪，进度条重置）
+	var wd := NodeWaveDirector.new()
+	var test_entries: Array = []
+	for _i in range(10): test_entries.append({"id": "basic", "golden": false})
+	for _i in range(4): test_entries.append({"id": "cone", "golden": false})
+	test_entries.append({"id": "bucket", "golden": false})
+	test_entries.append({"id": "polevault", "golden": false})
+	test_entries.append({"id": "football", "golden": false})
+	test_entries.append({"id": "gargantuar", "golden": false})
+	test_entries.append({"id": "flag", "golden": false, "wave_lead": true})
+	var split5 := NodeWaveDirector.split_entries(test_entries, 5)
+	var majors5 := NodeWaveDirector.get_major_wave_indices(5)
+	var w0_has_heavy_or_flag := false
+	for e in (split5[0] as Array):
+		var eid := str((e as Dictionary).get("id", ""))
+		if eid in ["football", "gargantuar", "bucket", "polevault", "flag"]:
+			w0_has_heavy_or_flag = true
+	var flag_counts_ok := true
+	for bi in range(5):
+		var f_cnt := 0
+		for e in (split5[bi] as Array):
+			if str((e as Dictionary).get("id", "")) == "flag": f_cnt += 1
+		if f_cnt != (1 if (bi in majors5) else 0):
+			flag_counts_ok = false
+	var final_has_heavy := false
+	for e in (split5[4] as Array):
+		if str((e as Dictionary).get("id", "")) in ["football", "gargantuar"]: final_has_heavy = true
+	_ok(majors5 == [2, 4] and not w0_has_heavy_or_flag and flag_counts_ok and final_has_heavy,
+		"分波重排：第1波无重怪/旗帜，大波次严格1旗帜，终波聚集重甲")
+	wd.total_waves = 5; wd.major_waves = majors5; wd.batches = split5; wd.sub_index = 2
+	var r5 := wd.get_level_flag_ratios()
+	_ok(r5.size() == 2 and r5[0] < r5[1] and wd.get_level_progress(null) >= 0.39, "整关进度条与大波次旗帜坐标对齐")
+	wd.free()
+	var wm := PvzWaveMeter.new(); add_child(wm); await get_tree().process_frame
+	wm.mark_wave_cleared(1, 3); wm.set_wave_info(2, 3)
+	_ok(not wm._forced_clear, "PvzWaveMeter 切波 set_wave_info 自动解除 _forced_clear 满条锁")
+	wm.queue_free()
+
+	# #8b: 每关固定天气，按幕数/难度递进
+	var w_rng := RandomNumberGenerator.new(); w_rng.seed = 42
+	var wp_a1 := WeatherCatalog.build_node_weather_plan(1, 1, 0, "standard", "day", w_rng, "normal")
+	var wp_a2_boss := WeatherCatalog.build_node_weather_plan(2, 7, 4, "frost_basin", "night", w_rng, "nightmare")
+	_ok((wp_a1.get("timeline", []) as Array).size() == 1 and str(wp_a1.get("primary", "")) == "clear" \
+		and (wp_a2_boss.get("timeline", []) as Array).size() == 1 and str(wp_a2_boss.get("primary", "")) in ["blizzard", "hail"],
+		"天气规划改为每关单段固定天气且随幕数/难度递进")
+
+	# #2, #3, #5, #6: 战斗实例核验（香蒲尾尖发射、雨天屏蔽缺水、梯子限定防御植物+高层挂接、矿工出土立即朝右）
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.deck.clear()
+	for pid in ["wallnut", "tall_nut", "peashooter", "cattail", "sunflower"]:
+		RunData.add_plant_card(pid, 1, true)
+	var g2 = await _spawn_game()
+	if g2 == null:
+		_ok(false, "9项回归战斗场景创建失败"); return
+	g2.current_sun = 2000
+	var grid2 := g2.get("grid_manager") as GridManager
+	var env2 := g2.get("environment_controller") as EnvironmentController
+	env2.apply_hazard(EnvironmentService.get_hazard_template("rainstorm"), g2)
+	g2.try_place_selected_at(Vector2i(1, 1), _deck_index("peashooter"))
+	var pea2 := grid2.get_plant_at(1, 1) as PlantBase
+	pea2.current_health = pea2.max_effective_health * 0.35
+	PlantNeedBubble.sync_bubble(pea2)
+	_ok(PlantNeedBubble.get_need_kind(pea2) != "water" and str(pea2.get_meta("_zen_need_kind", "")) != "water",
+		"雨天环境下受伤植物不弹出缺水气泡")
+
+	g2.try_place_selected_at(Vector2i(2, 1), _deck_index("cattail"))
+	var cat2 := grid2.get_plant_at(1, 2) as Cattail
+	var z_t := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_t.setup(DataRegistry.get_zombie("basic")); z_t.row = 1; z_t.custom_speed_mult = 0.0
+	z_t.position = grid2.grid_to_world(1, 7); g2.add_child(z_t); await get_tree().process_frame
+	cat2._fire_spike(z_t, false)
+	var fired_spike: Node2D = null
+	for ch in g2.get_children():
+		if ch is ProjectileBase: fired_spike = ch as Node2D
+	_ok(fired_spike != null and fired_spike.position.x < cat2.position.x and fired_spike.position.y < cat2.position.y,
+		"香蒲尖刺从植株左上方尾巴尖端发出")
+	z_t.queue_free()
+
+	# #5 梯子限定防御类植物 + 图层挂植物节点之上 + 植物销毁清除梯子标记
+	var z_l1 := (load("res://scenes/zombies/ladder.tscn") as PackedScene).instantiate() as ZombieBase
+	z_l1.setup(DataRegistry.get_zombie("ladder")); z_l1.row = 1; z_l1.custom_speed_mult = 0.0
+	z_l1.position = pea2.position + Vector2(36.0, 0.0); g2.add_child(z_l1); await get_tree().process_frame
+	ZombieTraits.on_before_bite(z_l1, pea2)
+	_ok(not bool(grid2.get_cell(1, 1).get_meta("has_ladder", false)) and z_l1.current_armor_health > 0.0,
+		"扶梯僵尸不对非防御植物（豌豆射手）搭设梯子")
+	g2.try_place_selected_at(Vector2i(4, 2), _deck_index("wallnut"))
+	var nut2 := grid2.get_plant_at(2, 4) as PlantBase
+	z_l1.row = 2; z_l1.position = nut2.position + Vector2(36.0, 0.0)
+	ZombieTraits.on_before_bite(z_l1, nut2); await _wait(0.20)
+	var lad_ov := nut2.get_node_or_null("LadderOverlay") as Sprite2D
+	_ok(lad_ov != null and lad_ov.z_index >= 2 and bool(grid2.get_cell(2, 4).get_meta("has_ladder", false)),
+		"梯子挂在坚果节点上且层级高于植物，同时格子记录有效")
+	nut2.die(); await get_tree().process_frame
+	_ok(not bool(grid2.get_cell(2, 4).get_meta("has_ladder", false)), "防御植物摧毁后自动清除该格梯子标记")
+	z_l1.queue_free()
+
+	# #6 矿工自然出土瞬间立即朝右翻转并镜像偏移
+	var z_d0 := (load("res://scenes/zombies/digger.tscn") as PackedScene).instantiate() as ZombieBase
+	z_d0.setup(DataRegistry.get_zombie("digger")); z_d0.row = 3; z_d0.custom_speed_mult = 0.0
+	z_d0.position = grid2.grid_to_world(3, 0); g2.add_child(z_d0); await get_tree().process_frame
+	ZombieDiggerTraits.begin_emerge(z_d0, false)
+	_ok(z_d0.anim_sprite.flip_h and z_d0.anim_sprite.position.x > 0.0, "矿工僵尸自然出土即朝右翻转并镜像水平偏移")
+	z_d0.queue_free()
+
+	# #1 & #7 验证
+	var f_sf := ZombieVisualAssets.get_zombie_frames("flag")
+	_ok(f_sf.has_animation("walk") and f_sf.has_animation("eat_armless"), "旗帜僵尸重烘焙精灵图序列完整")
+	await _free_game(g2)
+	RunData.reset_run()
+
+
+# =============================================================================
+# 杀戮尖塔式商店节点与战后路线图流程校验
+# =============================================================================
+
+func _suite_sts_shop_flow() -> void:
+	print("\n---------- 杀戮尖塔式商店分布与战后流程 ----------")
+	# 1. 30 组种子 x 3 幕：L1/L2 0商店、L3-L5 恰有 2 座互不相邻的商店、精英/休整/BOSS 守恒
+	var inv_ok := true
+	var inv_msg := ""
+	for seed_i in range(30):
+		for act_i in [1, 2, 3]:
+			var m := MapGenerator.generate_run_map("day_frontyard", 900 + seed_i * 10 + act_i, "normal", act_i)
+			for early_l in [1, 2]:
+				for mn_v in m[early_l]:
+					var mn := mn_v as MapNode
+					if mn != null and mn.node_type == MapNode.NodeType.SHOP:
+						inv_ok = false; inv_msg = "early shop at seed=%d act=%d layer=%d" % [seed_i, act_i, early_l]
+			var shops: Array[MapNode] = []
+			var elites := 0
+			for mid_l in range(3, MapGenerator.TOTAL_STEPS - 1):
+				for mn_v in m[mid_l]:
+					var mn := mn_v as MapNode
+					if mn == null: continue
+					if mn.node_type == MapNode.NodeType.SHOP: shops.append(mn)
+					elif mn.node_type == MapNode.NodeType.ELITE: elites += 1
+			if shops.size() != 2 or elites < 1:
+				inv_ok = false; inv_msg = "seed=%d act=%d shops=%d elites=%d" % [seed_i, act_i, shops.size(), elites]
+			elif (shops[1] in shops[0].connected_nodes) or (shops[0] in shops[1].connected_nodes):
+				inv_ok = false; inv_msg = "connected shops at seed=%d act=%d" % [seed_i, act_i]
+			for rn_v in m[MapGenerator.TOTAL_STEPS - 1]:
+				if (rn_v as MapNode).node_type != MapNode.NodeType.REST:
+					inv_ok = false; inv_msg = "L6 not REST"
+			if (m[MapGenerator.TOTAL_STEPS][0] as MapNode).node_type != MapNode.NodeType.BOSS:
+				inv_ok = false; inv_msg = "L7 not BOSS"
+			if not inv_ok: break
+		if not inv_ok: break
+	_ok(inv_ok, "90张地图满足 L1-2无商店、L3-5恰2座不相邻商店、精英/休整/BOSS守恒", inv_msg)
+
+	# 2. 地图模式普通战胜利 -> 返回 level_select.tscn -> 3选1免费植物卡 + 大脑芯片弹窗
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var layers := RunData.ensure_map_initialized()
+	var l1_node: MapNode = layers[1][0] as MapNode
+	RunData.select_pending_node(l1_node)
+	var gm_node: Node = await _spawn_game()
+	var gm := gm_node as GameManager
+	if gm != null:
+		await _clear_zombies()
+		gm.lives = 5
+		if gm.wave_director != null:
+			gm.wave_director.sub_index = gm.wave_director.batches.size()
+		EventBus.all_zombies_defeated.emit()
+		await _wait(2.5)
+	var cur: Node = get_tree().current_scene
+	var ls := cur as LevelSelectUI
+	_ok(ls != null and cur.scene_file_path.ends_with("level_select.tscn"), "地图模式战斗胜利直接返回路线图 level_select.tscn", cur.scene_file_path if cur != null else "null")
+	if ls != null:
+		var pbc := ls.get("_post_battle") as MapPostBattleController
+		var settle_ov: BattleSettlementOverlay = pbc.settlement_overlay if pbc != null else null
+		_ok(settle_ov != null and settle_ov.visible, "路线图自动弹出战后结算弹窗")
+		var loot_btns: Array = settle_ov.get("_loot_buttons") as Array if settle_ov != null else []
+		_ok(loot_btns.size() == 3, "战后结算提供 3 选 1 免费植物战利品", "实际 %d" % loot_btns.size())
+		if loot_btns.size() >= 2:
+			var exp_sum_before := 0
+			for s in RunData.deck:
+				exp_sum_before += int(s.get("star", 1)) * 100 + int(s.get("exp", 0))
+			(loot_btns[0] as Button).pressed.emit()
+			await get_tree().process_frame
+			var exp_sum_after := 0
+			for s in RunData.deck:
+				exp_sum_after += int(s.get("star", 1)) * 100 + int(s.get("exp", 0))
+			_ok(exp_sum_after > exp_sum_before and (loot_btns[1] as Button).disabled, "点击植物战利品后入库/升阶并锁定其余选项")
+		RunData.pending_level_ups = 1
+		var cont_btn := settle_ov.get("_continue_btn") as Button if settle_ov != null else null
+		if cont_btn != null:
+			cont_btn.pressed.emit()
+			await get_tree().process_frame
+		_ok(pbc != null and pbc.level_up_overlay.visible, "关闭结算后弹出大脑芯片三选一")
+		var lv_cards := pbc.get("_lv_cards") as HBoxContainer if pbc != null else null
+		if lv_cards != null and lv_cards.get_child_count() > 0:
+			(lv_cards.get_child(0) as Button).pressed.emit()
+			await get_tree().process_frame
+		_ok(RunData.pending_level_ups == 0 and pbc != null and not pbc.level_up_overlay.visible, "选完大脑芯片后关闭升级弹窗")
+		ls.queue_free()
+		get_tree().current_scene = null
+		await get_tree().process_frame
+	if gm != null and is_instance_valid(gm):
+		await _free_game(gm)
+
+	# 3. 地图模式 Act 1 Boss 胜利在路线图触发圣物 3 选 1 并晋升 Act 2
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	var l_boss := RunData.ensure_map_initialized()
+	RunData.select_pending_node(l_boss[MapGenerator.TOTAL_STEPS][0] as MapNode)
+	var is_final := TowerActConfig.finalize_battle_settlement(RunData, 4, 100)
+	_ok(not is_final and RunData.act_boss_pending_advance, "Act 1 Boss 结算进入圣物晋升态")
+	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
+	await _wait(0.35)
+	var ls_b := get_tree().current_scene as LevelSelectUI
+	var pbc_b := ls_b.get("_post_battle") as MapPostBattleController if ls_b != null else null
+	var ov_b: BattleSettlementOverlay = pbc_b.settlement_overlay if pbc_b != null else null
+	_ok(ov_b != null and ov_b.visible and ov_b.is_act_boss_mode, "路线图针对 Act 1 Boss 弹出圣物 3 选 1")
+	if ov_b != null:
+		var rbtns := ov_b.get("_relic_buttons") as Array
+		if rbtns.size() > 0:
+			(rbtns[0] as Button).pressed.emit()
+			await get_tree().process_frame
+		var cbtn := ov_b.get("_continue_btn") as Button
+		if cbtn != null:
+			cbtn.pressed.emit()
+			await _wait(0.35)
+	_ok(RunData.current_act == 2 and (1 in RunData.cleared_acts), "路线图选完圣物后成功晋升第 II 幕")
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
+		get_tree().current_scene = null
+		await get_tree().process_frame
+
+	# 4. 商店节点 5 格货架与 1 件 65 折特价签
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.ensure_map_initialized()
+	RunData.shop_discount_mult = 1.0
+	RunData.shop_offer_count = 5
+	RunData.free_rerolls = 1
+	RunData.saved_shop_offers.clear()
+	var shop := (load("res://scenes/ui/shop_ui.tscn") as PackedScene).instantiate() as ShopUI
+	get_tree().root.add_child(shop)
+	await get_tree().process_frame
+	var sale_n := 0
+	var sale_disc_ok := false
+	for o in shop.current_offers:
+		if bool(o.get("on_sale", false)):
+			sale_n += 1
+			sale_disc_ok = int(o.get("price", 0)) < int(o.get("orig_price", 0))
+	_ok(shop.current_offers.size() == 5 and sale_n == 1 and sale_disc_ok, "商店节点展开 5 格货架且含 1 件 65 折特价商品", "offers=%d sale=%d" % [shop.current_offers.size(), sale_n])
+	shop.queue_free()
+	await get_tree().process_frame
+	RunSaveService.clear_save()
+	RunData.reset_run()
+
+
+func _suite_sts_map_fog_and_topology() -> void:
+	print("\n---------- 杀戮尖塔式拓扑铺满与节点情报迷雾 ----------")
+	# 1. 30 组随机种子检验：L1 必有 3 入口覆盖顶底道、平面无交叉、高分叉与汇合
+	var topo_ok := true
+	var topo_msg := ""
+	for seed_i in range(30):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3100 + seed_i * 17
+		var sk := MapTopologyHelper.build_planar_skeleton(MapGenerator.TOTAL_STEPS, MapGenerator.NUM_LANES, rng)
+		var lanes: Array = sk["active_lanes"]
+		var edges: Array = sk["edges"]
+		var l1: Array = lanes[1]
+		if l1.size() != 3 or int(l1[0]) != 0 or int(l1[l1.size() - 1]) != MapGenerator.NUM_LANES - 1:
+			topo_ok = false; topo_msg = "L1=%s at seed=%d" % [str(l1), seed_i]; break
+		var st := MapTopologyHelper.count_forks_merges(edges, MapGenerator.TOTAL_STEPS)
+		if int(st["forks"]) < 4 or int(st["merges"]) < 3:
+			topo_ok = false; topo_msg = "forks=%d merges=%d at seed=%d" % [int(st["forks"]), int(st["merges"]), seed_i]; break
+	_ok(topo_ok, "30组随机种子地图满足首层3入口顶底铺满且高分叉汇合", topo_msg)
+
+	# 2. LevelSelectUI + MapNodeInspector：仅可查看下一步详细情报，远期节点与卡片隐藏剧透
+	RunData.start_brotato_run("gardener", "day_frontyard")
+	RunData.ensure_map_initialized()
+	var lsel := (load("res://scenes/level_select.tscn") as PackedScene).instantiate() as LevelSelectUI
+	get_tree().root.add_child(lsel)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var insp: MapNodeInspector = lsel.inspector_panel
+	var first_avail := lsel.pinned_node
+	_ok(first_avail != null and first_avail.is_available and insp.is_detail_unlocked(),
+		"默认选中并解锁下一步可前往节点的详细情报")
+	var far_node: MapNode = lsel.map_data[3][0] as MapNode
+	var far_reach := lsel._reachable_from_current.has(far_node)
+	lsel._on_node_clicked(far_node)
+	_ok(lsel.pinned_node == first_avail, "点击远期节点不会切换当前锁定的可选下一步目标")
+	insp.inspect_node(far_node, false, far_reach)
+	_ok(not insp.is_detail_unlocked() and not insp._zombie_grid.visible and insp._launch_btn.disabled \
+		and ("前方【" in insp._title_label.text or "已偏离【" in insp._title_label.text),
+		"非下一步节点详情实施情报迷雾：隐藏环境名称/僵尸阵容并禁用出发")
+	var far_btn: Button = lsel.node_buttons.get(far_node, null) as Button
+	var far_has_env_lbl := false
+	if far_btn != null:
+		for ch in far_btn.get_children():
+			if ch is Label and ch.position.x <= 8.0 and ch.position.y <= 5.0:
+				far_has_env_lbl = true
+	_ok(far_btn != null and not far_has_env_lbl, "远期地图节点卡片隐藏左上角天气/地形标签")
+	lsel.queue_free()
+	await get_tree().process_frame
+	RunSaveService.clear_save()
 	RunData.reset_run()
 
 

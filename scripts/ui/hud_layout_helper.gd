@@ -31,8 +31,12 @@ static func apply_top_bar_layout(hud: HUD) -> void:
 
 	var sh_w := 46.0 if compact else 56.0
 	var gap := 4.0 if compact else 8.0
-	if hud.shovel_button and hud.seed_bank_panel:
-		hud.shovel_button.offset_left = hud.seed_bank_panel.offset_right + gap
+	var is_conv := hud.is_conveyor_active()
+	var left_right := (hud.conveyor_bar.position.x + hud.conveyor_bar.size.x) if is_conv else (hud.seed_bank_panel.offset_right if hud.seed_bank_panel else 520.0)
+	if is_conv:
+		sh_w = 56.0; gap = 8.0; compact = false
+	if hud.shovel_button:
+		hud.shovel_button.offset_left = left_right + gap
 		hud.shovel_button.offset_right = hud.shovel_button.offset_left + sh_w
 
 	if hud.tactical_bar and hud.shovel_button:

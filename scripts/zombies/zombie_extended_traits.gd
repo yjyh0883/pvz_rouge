@@ -184,9 +184,11 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		return true
 	if tr == "ladder_place" and zb.current_armor_health > 0.0 and not bool(zb.trait_state.get("ladder_placed", false)):
 		var lpd := plant.get("plant_data") as PlantData
-		if lpd != null and lpd.plant_id in ["wallnut", "tall_nut", "pumpkin"]:
-			ZombieGadgetHelper.place_ladder_on_cell(zb, plant)
-			return true
+		if ZombieGadgetHelper.is_defensive_ladder_target(lpd):
+			var lcell := ZombieGadgetHelper.get_plant_cell(zb, plant)
+			if lcell == null or not ZombieGadgetHelper.is_cell_ladder_valid(lcell):
+				ZombieGadgetHelper.place_ladder_on_cell(zb, plant)
+				return true
 	if tr == "dolphin_leap" and bool(zb.trait_state.get("has_dolphin", false)):
 		var dpd := plant.get("plant_data") as PlantData
 		zb.trait_state["has_dolphin"] = false
@@ -207,7 +209,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		return siege_res
 	if not (tr in ["ice_crusher", "catapult_siege", "gargantuar_smash", "digger_tunnel"]):
 		var cell := ZombieGadgetHelper.get_plant_cell(zb, plant)
-		if cell != null and bool(cell.get_meta("has_ladder", false)):
+		if cell != null and ZombieGadgetHelper.is_cell_ladder_valid(cell):
 			var cid := cell.get_instance_id()
 			var climbed: Array = zb.trait_state.get("climbed_cells", []) as Array
 			if not (cid in climbed):

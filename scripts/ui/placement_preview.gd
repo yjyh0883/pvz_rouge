@@ -67,7 +67,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	var hud := game_manager.hud
 	var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
 	var tac := game_manager.tactical_controller
+	var zen := game_manager.zen_tool_controller
 	var has_tac_mode: bool = tac != null and (tac.glove_mode or tac.focus_mode)
+	var is_conv: bool = hud != null and hud.has_method("is_conveyor_active") and bool(hud.call("is_conveyor_active"))
+	var conv_sel: int = hud.conveyor_bar.selected_index if (is_conv and hud.conveyor_bar != null) else -1
+	if zen != null and zen.active_tool != "":
+		return
 
 	if not mb.pressed:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -76,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if mb.button_index == MOUSE_BUTTON_RIGHT:
 		PreviewDrawHelper.cancel_long_press(_lp, game_manager)
-		if game_manager.is_shovel_mode or slot_idx >= 0 or has_tac_mode:
+		if game_manager.is_shovel_mode or slot_idx >= 0 or has_tac_mode or conv_sel >= 0:
 			game_manager.cancel_active_tool()
 			get_viewport().set_input_as_handled()
 		elif tac != null and tac.focus_active:
@@ -89,24 +94,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif mb.button_index == MOUSE_BUTTON_LEFT and in_lawn and game_manager.grid_manager:
 		var gpos := game_manager.grid_manager.world_to_grid(mouse_pos)
 		if tac and tac.focus_mode:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager)
-			tac.place_focus_marker(mouse_pos)
-			get_viewport().set_input_as_handled()
+			PreviewDrawHelper.cancel_long_press(_lp, game_manager); tac.place_focus_marker(mouse_pos); get_viewport().set_input_as_handled()
 		elif tac and tac.glove_mode:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager)
-			var was_empty := tac.picked_plant == null
-			tac.handle_glove_click(gpos)
-			_glove_pressed_to_pick = was_empty and tac.picked_plant != null
-			_glove_drag_origin_px = mouse_pos
-			get_viewport().set_input_as_handled()
+			PreviewDrawHelper.cancel_long_press(_lp, game_manager); var was_empty := tac.picked_plant == null
+			tac.handle_glove_click(gpos); _glove_pressed_to_pick = was_empty and tac.picked_plant != null
+			_glove_drag_origin_px = mouse_pos; get_viewport().set_input_as_handled()
 		elif game_manager.is_shovel_mode:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager)
-			game_manager.shovel_plant_at(gpos)
-			get_viewport().set_input_as_handled()
+			PreviewDrawHelper.cancel_long_press(_lp, game_manager); game_manager.shovel_plant_at(gpos); get_viewport().set_input_as_handled()
+		elif is_conv and conv_sel >= 0:
+			PreviewDrawHelper.cancel_long_press(_lp, game_manager); hud.conveyor_bar.try_place_selected(game_manager, gpos); get_viewport().set_input_as_handled()
 		elif slot_idx >= 0:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager)
-			game_manager.try_place_selected_at(gpos, slot_idx)
-			get_viewport().set_input_as_handled()
+			PreviewDrawHelper.cancel_long_press(_lp, game_manager); game_manager.try_place_selected_at(gpos, slot_idx); get_viewport().set_input_as_handled()
 		else:
 			PreviewDrawHelper.begin_long_press(_lp, game_manager, gpos, mouse_pos)
 
@@ -152,10 +150,14 @@ func _update_preview_state() -> void:
 	_hover_in_grid = _is_in_lawn(_mouse_pos)
 	_is_shovel = game_manager.is_shovel_mode
 	var tac := game_manager.tactical_controller
+	var zen := game_manager.zen_tool_controller
 	_is_glove = tac != null and tac.glove_mode
 	_is_focus = tac != null and tac.focus_mode
 	_active_plant = null; _active_star = 1; _hover_under_lift = false
 	_refund_label.visible = false
+	if zen != null and zen.active_tool != "":
+		_hide_all()
+		return
 	if not _is_glove:
 		if _carried_sprite: _carried_sprite.visible = false
 		if _glove_sprite: _glove_sprite.visible = false
@@ -172,13 +174,16 @@ func _update_preview_state() -> void:
 		return
 
 	var hud := game_manager.hud
-	var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
-	var bdeck := RunData.get_battle_deck()
-	if slot_idx < 0 or slot_idx >= bdeck.size():
-		_hide_all()
-		return
-
-	var eff := RunData.resolve_battle_slot(slot_idx)
+	var is_conv: bool = hud != null and hud.has_method("is_conveyor_active") and bool(hud.call("is_conveyor_active"))
+	var eff := {}
+	if is_conv and hud.conveyor_bar != null:
+		eff = hud.conveyor_bar.get_selected_entry()
+		if eff.is_empty(): _hide_all(); return
+	else:
+		var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
+		var bdeck := RunData.get_battle_deck()
+		if slot_idx < 0 or slot_idx >= bdeck.size(): _hide_all(); return
+		eff = RunData.resolve_battle_slot(slot_idx)
 	var pid := str(eff.get("plant_id", ""))
 	var star := int(eff.get("star", 1))
 	var exp := int(eff.get("exp", 0))
@@ -202,9 +207,9 @@ func _update_preview_state() -> void:
 			eco_ok = bool(game_manager.environment_controller.can_place_plant_eco(_hover_grid.y, _hover_grid.x, _active_plant).get("ok", true))
 		var can_place := eco_ok and game_manager.grid_manager.can_place_at(_hover_grid.y, _hover_grid.x, _active_plant) and bool(BrainTraitService.can_place_more_plants(game_manager, _active_plant)["ok"])
 		_hover_under_lift = CarrierHelper.is_under_lift_hover(game_manager.grid_manager, _hover_grid, _active_plant)
-		var base_cost := int(round(StatPipeline.get_plant_stat(_active_plant, "sun_cost", star, terrain, exp)))
+		var base_cost := 0 if is_conv else int(round(StatPipeline.get_plant_stat(_active_plant, "sun_cost", star, terrain, exp)))
 		var disc_b := BrainTraitService.get_placement_sun_discount(game_manager)
-		var cost := maxi(0 if disc_b > 0 else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
+		var cost := 0 if is_conv else maxi(0 if disc_b > 0 else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 		_hover_valid = can_place and game_manager.can_afford_plant(cost)
 		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else (Vector2(0, 10) if _hover_under_lift else Vector2.ZERO))
 		var h_hint := CellSlotHelper.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant) if _hover_valid else ""

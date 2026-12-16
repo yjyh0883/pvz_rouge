@@ -13,20 +13,11 @@ class_name HUD
 @onready var lives_panel: Panel = $LivesPanel
 @onready var lives_label: Label = $LivesPanel/LivesLabel
 @onready var pause_button: Button = $PauseButton
-
-var selected_slot: int = -1
-var plant_cards: Array[PlantCard] = []
-var game_manager: GameManager
-var pause_menu: PauseMenu = null
-var total_waves_count: int = 10
-var _toast_label: Label = null
-var _brain_exp_bar: ProgressBar = null
-var _gold_panel: Panel = null
-var _gold_label: Label = null
-var tactical_bar: TacticalHudBar = null
-var terrain_hint_panel: TerrainHintPanel = null
-var wave_meter: PvzWaveMeter = null
-var weather_pill: WeatherHudPill = null
+var selected_slot: int = -1; var plant_cards: Array[PlantCard] = []; var game_manager: GameManager; var pause_menu: PauseMenu = null
+var total_waves_count: int = 10; var _toast_label: Label = null; var _brain_exp_bar: ProgressBar = null; var _gold_panel: Panel = null; var _gold_label: Label = null
+var tactical_bar: TacticalHudBar = null; var terrain_hint_panel: TerrainHintPanel = null
+var wave_meter: PvzWaveMeter = null; var weather_pill: WeatherHudPill = null
+var zen_bar: ZenToolHudBar = null; var conveyor_bar: ConveyorBeltBar = null
 
 
 func _ready() -> void:
@@ -95,9 +86,9 @@ func _ensure_feedback_widgets() -> void:
 	if wave_meter == null:
 		wave_meter = PvzWaveMeter.new()
 		add_child(wave_meter)
-	if weather_pill == null:
-		weather_pill = WeatherHudPill.new()
-		add_child(weather_pill)
+	if weather_pill == null: weather_pill = WeatherHudPill.new(); add_child(weather_pill)
+	if zen_bar == null: zen_bar = ZenToolHudBar.new(); add_child(zen_bar)
+	if conveyor_bar == null: conveyor_bar = ConveyorBeltBar.new(); add_child(conveyor_bar)
 	FontStyles.apply_hud_fonts(self)
 
 
@@ -127,7 +118,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var kc: int = (event as InputEventKey).keycode
 	if kc == KEY_ESCAPE:
 		var has_tac := game_manager != null and game_manager.tactical_controller != null and (game_manager.tactical_controller.glove_mode or game_manager.tactical_controller.focus_mode)
-		if selected_slot >= 0 or shovel_border.visible or has_tac:
+		var has_zen := game_manager != null and game_manager.zen_tool_controller != null and game_manager.zen_tool_controller.active_tool != ""
+		var has_conv := is_conveyor_active() and conveyor_bar.selected_index >= 0
+		if selected_slot >= 0 or shovel_border.visible or has_tac or has_zen or has_conv:
 			if game_manager: game_manager.cancel_active_tool()
 		else:
 			_toggle_pause()
@@ -136,11 +129,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause(); get_viewport().set_input_as_handled()
 	elif tactical_bar and tactical_bar.handle_shortcut_key(kc):
 		get_viewport().set_input_as_handled()
+	elif zen_bar and zen_bar.handle_shortcut_key(kc):
+		get_viewport().set_input_as_handled()
 	elif kc == SaveService.get_action_keycode("shovel"):
 		_on_shovel_pressed(); get_viewport().set_input_as_handled()
 	else:
 		var idx := _match_card_hotkey(kc)
-		if idx >= 0 and idx < plant_cards.size():
+		if is_conveyor_active() and idx >= 0 and idx < conveyor_bar.cards.size():
+			conveyor_bar.select_index(idx); get_viewport().set_input_as_handled()
+		elif idx >= 0 and idx < plant_cards.size():
 			var c := plant_cards[idx]
 			if c.is_on_cooldown:
 				c.play_reject_shake(); show_toast("%s 冷却中..." % (c.plant_data.plant_name if c.plant_data else "植物"), Color(1.0, 0.68, 0.35))
@@ -161,31 +158,30 @@ func shake_card(slot_idx: int) -> void:
 
 
 func initialize(gm: GameManager) -> void:
-	game_manager = gm
-	_create_plant_cards()
-	if tactical_bar and gm.tactical_controller:
-		tactical_bar.bind_tactical(gm.tactical_controller)
-	if wave_meter and gm and gm.zombie_spawner:
-		wave_meter.bind_spawner(gm.zombie_spawner)
-	if weather_pill and gm and gm.environment_controller:
-		weather_pill.bind_env(gm.environment_controller)
-	_refresh_brain_hud()
-	show_new_terrain_hints(gm.grid_manager if gm else null)
-
-
-func show_new_terrain_hints(gm_grid: GridManager) -> Array[String]:
-	if terrain_hint_panel and gm_grid: return terrain_hint_panel.show_first_time_hints(gm_grid)
-	return []
-func show_terrain_brief_info(terrain_type: int) -> bool:
-	return terrain_hint_panel.show_inspect_card(terrain_type) if terrain_hint_panel else false
+	game_manager = gm; _create_plant_cards()
+	if tactical_bar and gm.tactical_controller: tactical_bar.bind_tactical(gm.tactical_controller)
+	if wave_meter and gm and gm.zombie_spawner: wave_meter.bind_spawner(gm.zombie_spawner, gm.wave_director)
+	if weather_pill and gm and gm.environment_controller: weather_pill.bind_env(gm.environment_controller)
+	if zen_bar and gm and gm.zen_tool_controller: zen_bar.bind_zen(gm.zen_tool_controller)
+	_refresh_brain_hud(); show_new_terrain_hints(gm.grid_manager if gm else null)
+func show_new_terrain_hints(gm_grid: GridManager) -> Array[String]: return terrain_hint_panel.show_first_time_hints(gm_grid) if (terrain_hint_panel and gm_grid) else []
+func show_terrain_brief_info(terrain_type: int) -> bool: return terrain_hint_panel.show_inspect_card(terrain_type) if terrain_hint_panel else false
 func release_terrain_brief_info() -> void:
 	if terrain_hint_panel: terrain_hint_panel.release_inspect_card(2.8)
 
 
-func update_wave_hud(wave_num: int, max_w: int, _theme: ThemeData, _wave_mod: Dictionary, _env_hazard: Dictionary = {}) -> void:
+func is_conveyor_active() -> bool:
+	return conveyor_bar != null and conveyor_bar.visible
+
+func update_wave_hud(wave_num: int, max_w: int, _theme: ThemeData, wave_mod: Dictionary, _env_hazard: Dictionary = {}) -> void:
 	total_waves_count = maxi(1, max_w)
-	if wave_meter:
-		wave_meter.set_wave_info(wave_num, total_waves_count)
+	if wave_meter: wave_meter.set_wave_info(wave_num, total_waves_count)
+	var is_conv := str(wave_mod.get("id", "")) == "conveyor"
+	if seed_bank_panel: seed_bank_panel.visible = not is_conv
+	if conveyor_bar:
+		if is_conv and not conveyor_bar.visible: conveyor_bar.activate_for_battle()
+		elif not is_conv and conveyor_bar.visible: conveyor_bar.deactivate()
+	HudLayoutHelper.apply_top_bar_layout(self)
 
 
 func _create_plant_cards() -> void:
@@ -234,8 +230,8 @@ func _on_plant_card_pressed(slot_idx: int) -> void:
 
 
 func _on_shovel_pressed() -> void:
-	if game_manager and game_manager.tactical_controller:
-		game_manager.tactical_controller.cancel_modes()
+	if game_manager and game_manager.tactical_controller: game_manager.tactical_controller.cancel_modes()
+	if game_manager and game_manager.zen_tool_controller: game_manager.zen_tool_controller.cancel_tool()
 	var next_state := not shovel_border.visible
 	clear_selection()
 	set_shovel_active(next_state)
@@ -282,6 +278,7 @@ func get_selected_slot() -> int: return selected_slot
 func clear_selection() -> void:
 	selected_slot = -1
 	_update_card_highlights()
+	if conveyor_bar: conveyor_bar.clear_selection()
 
 
 func _toggle_pause() -> void:
@@ -296,4 +293,5 @@ func _toggle_pause() -> void:
 
 func _on_keybind_updated() -> void:
 	if tactical_bar: tactical_bar.refresh_hotkey_labels()
+	if zen_bar: zen_bar.refresh_hotkey_labels()
 	for c in plant_cards: c.refresh_hotkey()

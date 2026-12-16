@@ -194,32 +194,26 @@ static func normalize_hazard(hazard: Dictionary, time_of_day: String = "day", is
 	return d
 
 
-static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain_preset: String, time_of_day: String, rng: RandomNumberGenerator) -> Dictionary:
+static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain_preset: String, time_of_day: String, rng: RandomNumberGenerator, difficulty_id: String = "normal") -> Dictionary:
 	var is_cold := (act_index == 2) or (terrain_preset in ["ice_lanes", "frost_basin"])
 	var is_elite := ntype == 1 # MapNode.NodeType.ELITE
 	var is_boss := ntype == 4  # MapNode.NodeType.BOSS
-	var raw_phases: Array = _pick_raw_timeline(act_index, lv, is_elite, is_boss, is_cold, time_of_day, rng)
+	var raw_phases: Array = _pick_raw_timeline(act_index, lv, is_elite, is_boss, is_cold, time_of_day, rng, difficulty_id)
 	var clean: Array = _sanitize_timeline(raw_phases, is_cold, time_of_day, rng)
 	var first: Dictionary = clean[0] as Dictionary
-	var names: Array[String] = []
-	var max_bonus := 0.0
-	for ph in clean:
-		var pn := format_weather_title(str(ph["primary"]), str(ph["overlay"]))
-		if names.is_empty() or names[names.size() - 1] != pn:
-			names.append(pn)
-		var b := float(get_primary_def(str(ph["primary"])).get("exp_bonus", 0.0)) + float(get_overlay_def(str(ph["overlay"])).get("exp_bonus", 0.0))
-		max_bonus = maxf(max_bonus, b)
-	var night_b := 0.15 if time_of_day == "night" else 0.0
-	var exp_mult := clampf(1.0 + max_bonus + night_b, 1.0, 1.45)
 	var primary0 := str(first["primary"])
 	var overlay0 := str(first["overlay"])
+	var max_bonus := float(get_primary_def(primary0).get("exp_bonus", 0.0)) + float(get_overlay_def(overlay0).get("exp_bonus", 0.0))
+	var night_b := 0.15 if time_of_day == "night" else 0.0
+	var exp_mult := clampf(1.0 + max_bonus + night_b, 1.0, 1.45)
+	var title := format_weather_title(primary0, overlay0)
 	return {
 		"id": _compat_hazard_id(primary0, overlay0),
-		"name": format_weather_title(primary0, overlay0),
+		"name": title,
 		"primary": primary0,
 		"overlay": overlay0,
 		"timeline": clean,
-		"forecast_short": " → ".join(names),
+		"forecast_short": title,
 		"time_of_day": time_of_day,
 		"is_cold": is_cold,
 		"intensity": 1.15 if (is_boss or act_index >= 3) else 1.0,
@@ -229,31 +223,43 @@ static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain
 	}
 
 
-static func _pick_raw_timeline(act_index: int, lv: int, is_elite: bool, is_boss: bool, is_cold: bool, time_of_day: String, rng: RandomNumberGenerator) -> Array:
-	if act_index == 1 and lv <= 2 and not is_elite and not is_boss: return [_ph("clear", "none", 40.0)]
+static func _pick_raw_timeline(act_index: int, lv: int, is_elite: bool, is_boss: bool, is_cold: bool, time_of_day: String, rng: RandomNumberGenerator, difficulty_id: String = "normal") -> Array:
+	var diff_shift := -1 if difficulty_id == "casual" else (1 if difficulty_id == "hard" else (2 if difficulty_id == "nightmare" else 0))
+	var eff := clampi(lv + diff_shift + (1 if is_elite else 0) + (2 if is_boss else 0), 1, 9)
+	if act_index == 1 and lv <= 2 and not is_elite and not is_boss and difficulty_id != "nightmare":
+		return [_ph("clear", "none", 9999.0)]
 	var roll := rng.randf()
 	if is_cold:
-		if is_boss: return [_ph("overcast", "none", 20.0), _ph("snow", "none", 26.0), _ph("blizzard", "none", 24.0), _ph("snow", "none", 24.0)]
-		if is_elite: return [_ph("overcast", "none", 19.0), _ph("snow", "haze_fog", 26.0), _ph("blizzard", "none", 22.0)] if roll < 0.6 else [_ph("overcast", "none", 20.0), _ph("hail", "none", 22.0), _ph("snow", "none", 26.0)]
-		if lv <= 1: return [_ph("overcast", "none", 24.0), _ph("snow", "none", 30.0)]
-		if roll < 0.35: return [_ph("overcast", "none", 22.0), _ph("snow", "none", 30.0)]
-		if roll < 0.68: return [_ph("overcast", "none", 20.0), _ph("hail", "none", 22.0), _ph("snow", "none", 26.0)]
-		return [_ph("overcast", "haze_fog", 22.0), _ph("snow", "haze_fog", 28.0)]
+		if is_boss or eff >= 7:
+			return [_ph("blizzard" if roll < 0.65 else "hail", "none", 9999.0)]
+		if eff <= 2:
+			return [_ph("overcast" if roll < 0.55 else "snow", "none", 9999.0)]
+		if eff <= 4:
+			return [_ph("snow", "haze_fog" if roll < 0.35 else "none", 9999.0)]
+		return [_ph("hail" if roll < 0.45 else ("blizzard" if roll < 0.78 else "snow"), "none", 9999.0)]
 	if act_index >= 3:
-		if is_boss: return [_ph("overcast", "haze_fog", 20.0), _ph("rain", "haze_fog", 26.0), _ph("thunderstorm", "haze_fog", 26.0), _ph("rain", "haze_fog", 24.0)]
-		if is_elite: return [_ph("overcast", "haze_fog", 20.0), _ph("overcast", "dense_fog", 28.0)] if roll < 0.45 else [_ph("overcast", "none", 20.0), _ph("rain", "none", 25.0), _ph("thunderstorm", "haze_fog", 24.0)]
-		if roll < 0.38: return [_ph("overcast", "haze_fog", 22.0), _ph("overcast", "dense_fog", 28.0)]
-		if roll < 0.72: return [_ph("overcast", "none", 20.0), _ph("rain", "none", 26.0), _ph("overcast", "haze_fog", 24.0)]
-		return [_ph("overcast", "none", 19.0), _ph("thunderstorm", "none", 26.0), _ph("rain", "haze_fog", 24.0)]
-	if is_boss: return [_ph("overcast", "none", 20.0), _ph("rain", "none", 26.0), _ph("thunderstorm", "none", 25.0), _ph("overcast", "haze_fog", 22.0)]
-	if is_elite: return [_ph("clear", "none", 18.0), _ph("heatwave", "none", 24.0), _ph("overcast", "none", 20.0)] if (time_of_day == "day" and roll < 0.4) else [_ph("overcast", "none", 20.0), _ph("rain", "none", 26.0), _ph("overcast", "haze_fog", 22.0)]
-	if lv <= 4:
-		if roll < 0.36: return [_ph("clear", "none", 40.0)]
-		if roll < 0.70: return [_ph("clear", "none", 20.0), _ph("overcast", "none", 24.0)]
-		return [_ph("overcast", "none", 20.0), _ph("rain", "none", 28.0)]
-	if time_of_day == "day" and roll < 0.34: return [_ph("clear", "none", 18.0), _ph("heatwave", "none", 26.0), _ph("overcast", "none", 22.0)]
-	if roll < 0.72: return [_ph("overcast", "none", 20.0), _ph("rain", "none", 26.0), _ph("overcast", "haze_fog" if rng.randf() < 0.55 else "none", 24.0)]
-	return [_ph("overcast", "haze_fog", 22.0), _ph("overcast", "dense_fog" if time_of_day != "day" else "haze_fog", 26.0)]
+		if is_boss or eff >= 7:
+			return [_ph("thunderstorm" if roll < 0.62 else "overcast", "haze_fog" if roll < 0.62 else "dense_fog", 9999.0)]
+		if eff <= 2:
+			return [_ph("overcast" if roll < 0.65 else "rain", "haze_fog", 9999.0)]
+		if eff <= 4:
+			return [_ph("overcast" if roll < 0.50 else "rain", "dense_fog" if roll < 0.50 else "haze_fog", 9999.0)]
+		return [_ph("thunderstorm" if roll < 0.42 else ("overcast" if roll < 0.72 else "rain"), "dense_fog" if (roll >= 0.42 and roll < 0.72) else "haze_fog", 9999.0)]
+	if is_boss or eff >= 7:
+		return [_ph("thunderstorm" if (time_of_day != "day" or is_boss) and roll < 0.60 else "rain", "none", 9999.0)]
+	if eff <= 2:
+		return [_ph("clear", "none", 9999.0)]
+	if eff <= 3:
+		return [_ph("clear" if roll < 0.45 else "overcast", "none", 9999.0)]
+	if eff <= 4:
+		if time_of_day == "day" and roll < 0.34:
+			return [_ph("heatwave", "none", 9999.0)]
+		return [_ph("overcast" if roll < 0.60 else "rain", "none", 9999.0)]
+	if time_of_day == "day" and roll < 0.30:
+		return [_ph("heatwave", "none", 9999.0)]
+	if roll < 0.72:
+		return [_ph("rain", "haze_fog" if (time_of_day != "day" and rng.randf() < 0.40) else "none", 9999.0)]
+	return [_ph("overcast", "dense_fog" if time_of_day != "day" else "haze_fog", 9999.0)]
 
 
 static func _sanitize_timeline(raw: Array, is_cold: bool, time_of_day: String, rng: RandomNumberGenerator) -> Array:

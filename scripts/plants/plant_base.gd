@@ -177,6 +177,7 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 	if health_bar:
 		health_bar.position = Vector2(-28, -50)
 	_update_health_bar()
+	PlantNeedBubble.sync_bubble(self)
 	if current_health <= 0:
 		die()
 	elif is_active:
@@ -195,6 +196,8 @@ func die() -> void:
 
 
 func set_eco_status(status: String) -> void:
+	if status in PlantNeedBubble.NEGATIVE_STATUSES and PlantNeedBubble.is_eco_cleansed(self):
+		return
 	if eco_status == status:
 		return
 	eco_status = status
@@ -223,6 +226,7 @@ func set_eco_status(status: String) -> void:
 			_eco_badge.visible = true
 		_:
 			_eco_badge.visible = false
+	PlantNeedBubble.sync_bubble(self)
 
 
 func take_eco_damage(amount: float, kind: String) -> void:
@@ -246,6 +250,7 @@ func heal_eco(amount: float) -> void:
 	current_health = minf(max_effective_health, current_health + amount)
 	refresh_damage_visuals()
 	_update_health_bar()
+	PlantNeedBubble.sync_bubble(self)
 
 
 func get_effective_stat(stat: String) -> float:
@@ -254,7 +259,7 @@ func get_effective_stat(stat: String) -> float:
 	var val := plant_data.get_effective_stat(stat, star_level, cell_terrain, exp_level)
 	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
 		val *= imitater_bonus_mult
-	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat)
+	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat)
 
 
 func _get_grid_manager() -> GridManager:
@@ -266,6 +271,7 @@ func _process(delta: float) -> void:
 		return
 	if _eco_toast_cd > 0.0:
 		_eco_toast_cd = maxf(0.0, _eco_toast_cd - delta)
+	PlantNeedBubble.tick_plant(self, delta)
 	_attack_process(delta)
 
 
