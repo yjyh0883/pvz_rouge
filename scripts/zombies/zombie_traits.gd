@@ -31,6 +31,7 @@ static func init_zombie(zb: ZombieBase) -> void:
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
+	amount *= TravelEnemyContracts.modify_damage_mult(zb)
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
 	var ext_dmg: Variant = ZombieExtendedTraits.modify_incoming_damage(zb, amount, damage_type)
@@ -59,6 +60,7 @@ static func get_eat_anim(zb: ZombieBase) -> String:
 
 
 static func on_armor_broken(zb: ZombieBase) -> void:
+	TravelEnemyContracts.on_armor_broken(zb)
 	if zb == null or zb.anim_sprite == null:
 		return
 	var trait_id := zb.zombie_data.trait_id if zb.zombie_data else ""
@@ -215,7 +217,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	var tr := zb.zombie_data.trait_id
 	var ext_s: Variant = ZombieExtendedTraits.adjust_slow_amount(zb, amount)
 	if ext_s != null:
-		return float(ext_s)
+		return float(ext_s) * TravelEnemyContracts.adjust_slow_mult(zb)
 	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
 		return 0.0
 	var out := amount
@@ -224,7 +226,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	elif tr in ["night_haste", "heavy_charge"]:
 		out *= 0.50
 	var resist := float(zb.trait_state.get("affix_slow_resist", 0.0))
-	return out * maxf(0.0, 1.0 - resist)
+	return out * maxf(0.0, 1.0 - resist) * TravelEnemyContracts.adjust_slow_mult(zb)
 
 
 static func get_bite_cooldown(zb: ZombieBase) -> float:
@@ -236,6 +238,7 @@ static func get_bite_cooldown(zb: ZombieBase) -> float:
 
 
 static func on_death(zb: ZombieBase, grid: GridManager) -> void:
+	TravelEnemyContracts.on_death(zb, grid)
 	if zb == null or zb.zombie_data == null or grid == null:
 		return
 	if zb.zombie_data.trait_id == "frost_aura":

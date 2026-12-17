@@ -11,5 +11,5 @@ price = 34
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.06, "plant_hp_pct": 0.32}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["defender"])
+synergy_tags = Array[String](["defender", "hardy"])
 icon_path = "res://assets/items/generated/aegis_resonator.png"

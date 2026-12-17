@@ -14,11 +14,7 @@ const AFFIX_META := {
 
 static func roll_affix(act_index: int, local_layer: int, is_elite: bool, is_boss: bool, sub_wave_idx: int, rng: RandomNumberGenerator = null) -> String:
 	if is_boss:
-		if act_index >= 3:
-			return "giant"
-		if act_index == 2:
-			return "giant" if (rng == null or rng.randf() < 0.6) else "armored_plus"
-		return "armored_plus"
+		return "giant" if act_index >= 2 else "armored_plus"
 	if act_index == 1 and local_layer <= 3 and not is_elite:
 		return ""
 

@@ -141,16 +141,18 @@ func open_event(event_data: Dictionary) -> void:
 		var ch: Dictionary = choices[i]
 		var g_cost := int(ch.get("gold_cost", 0))
 		var can_pay := g_cost <= 0 or RunData.can_afford_gold(g_cost)
+		var is_dis := bool(ch.get("disabled", false))
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(740, 96)
 		btn.flat = false
-		btn.disabled = not can_pay
+		btn.disabled = (not can_pay) or is_dis
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.08, 0.96), Color(0.68, 0.50, 0.22, 0.95)))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.30, 0.22, 0.10, 0.98), Color(1.0, 0.88, 0.28, 1.0)))
 		VisualAssets.add_hover_pop(btn, 1.02)
 
-		var tag_t := "【%s】%s%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", "")), "" if can_pay else " (金币不足)"]
-		var t := _make_lbl(tag_t, 18, Color(1.0, 0.92, 0.38) if can_pay else Color(0.75, 0.45, 0.45))
+		var dis_suf := (" (%s)" % str(ch.get("disabled_reason", "不可用"))) if is_dis else ("" if can_pay else " (金币不足)")
+		var tag_t := "【%s】%s%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", "")), dis_suf]
+		var t := _make_lbl(tag_t, 18, Color(1.0, 0.92, 0.38) if (can_pay and not is_dis) else Color(0.75, 0.45, 0.45))
 		t.position = Vector2(18, 12); t.size = Vector2(704, 28)
 		btn.add_child(t)
 
@@ -163,6 +165,42 @@ func open_event(event_data: Dictionary) -> void:
 
 
 func _on_choice_picked(idx: int) -> void:
+	var choices: Array = _current_event.get("choices", [])
+	if idx >= 0 and idx < choices.size():
+		var ch := choices[idx] as Dictionary
+		var etype := str(ch.get("effect_type", ""))
+		var g_cost := int(ch.get("gold_cost", 0))
+		if etype == "inscribe_plant_pick" and not RunData.deck.is_empty():
+			_choices_box.visible = false; _custom_host.visible = true
+			EventPlantPickerHelper.show_inscription_picker(_custom_host, "基因铭文铁砧 · 选择 1 条铭文", g_cost, func(sum_txt: String) -> void:
+				_custom_host.visible = false; _show_outcome_summary(sum_txt)
+			, func() -> void:
+				_custom_host.visible = false; _choices_box.visible = true
+			)
+			return
+		if etype == "chain_seed_bloom" and EventPlantPickerHelper.has_non_max_plant(RunData.deck):
+			_choices_box.visible = false; _custom_host.visible = true
+			EventPlantPickerHelper.show_plant_picker(_custom_host, "传奇古种盛放 · 选择 +1 阶植物：", "upgrade_plant_tier_pick", 1, func(slot_idx: int) -> void:
+				_custom_host.visible = false
+				var res := MapEventChainHelper.apply_seed_bloom(RunData, slot_idx)
+				_show_outcome_summary(str(res.get("summary", "古种盛放！")))
+			, func() -> void:
+				_custom_host.visible = false; _choices_box.visible = true
+			)
+			return
+		if etype in ["grant_plant_exp_pick", "upgrade_plant_tier_pick"] and EventPlantPickerHelper.has_non_max_plant(RunData.deck) and RunData.can_afford_gold(g_cost):
+			var amt := int(ch.get("exp_amount", 2))
+			var hdr := "选择获得 +%d 经验的植物：" % amt if etype == "grant_plant_exp_pick" else "选择花费 %dG 升 +1 阶的植物：" % g_cost
+			_choices_box.visible = false
+			_custom_host.visible = true
+			EventPlantPickerHelper.show_plant_picker(_custom_host, hdr, etype, amt, func(slot_idx: int) -> void:
+				_custom_host.visible = false
+				var res := MapEventService.apply_plant_pick(RunData, etype, slot_idx, amt, g_cost)
+				_show_outcome_summary(str(res.get("summary", "培养完成。")))
+			, func() -> void:
+				_custom_host.visible = false; _choices_box.visible = true
+			)
+			return
 	var res := MapEventService.apply_choice(RunData, _current_event, idx)
 	_show_outcome_summary(str(res.get("summary", "探索完成。")))
 
@@ -186,46 +224,34 @@ func _show_outcome_summary(sum_txt: String) -> void:
 func _render_pending_level_ups() -> void:
 	for c in _lv_grid.get_children():
 		c.queue_free()
-	if RunData.pending_level_ups <= 0:
-		_lv_title.visible = false
-		_lv_grid.visible = false
-		_done_btn.visible = true
+	var has_up := RunData.pending_level_ups > 0
+	LevelUpChipHelper.ensure_action_bar(_panel, Vector2(170, 484), 460.0, _on_lv_reroll, _on_lv_skip, has_up)
+	if not has_up:
+		_lv_title.visible = false; _lv_grid.visible = false; _done_btn.visible = true
 		return
-
-	_done_btn.visible = false
-	_lv_title.visible = true
-	_lv_grid.visible = true
+	_done_btn.visible = false; _lv_title.visible = true; _lv_grid.visible = true
 	_lv_title.text = "★ 大脑进化至 Lv.%d！选 1 项强化芯片（剩 %d 次）★" % [RunData.player_level, RunData.pending_level_ups]
+	LevelUpChipHelper.render_compact_chips(_lv_grid, func(ch: Dictionary, bd_c: Color) -> void:
+		LevelUpChipHelper.apply_picked_chip(RunData, ch)
+		FeedbackFX.spawn_buff_banner(self, "大脑芯片：%s" % str(ch["title"]), str(ch["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
+		Sfx.play("shop_buy", 0.04)
+		_render_pending_level_ups()
+	)
 
-	for ch in ShopService.roll_level_up_choices(4):
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(174, 184)
-		btn.flat = false
-		var r := str(ch.get("rarity", "common"))
-		var is_epic := r == "epic"; var is_rare := r == "rare"
-		var bg_c := Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96))
-		var bd_c := Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0))
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg_c, bd_c))
-		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.22, 0.12, 0.98), Color(1.0, 0.90, 0.25, 1.0)))
-		var vb := VBoxContainer.new()
-		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 10; vb.offset_top = 14; vb.offset_right = -10; vb.offset_bottom = -12
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 10)
-		btn.add_child(vb)
-		var tag_txt := "【★ 史诗】" if is_epic else ("【稀有】" if is_rare else "【芯片】")
-		var tag_col := Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55))
-		vb.add_child(_make_lbl(tag_txt, 13, tag_col))
-		vb.add_child(_make_lbl(str(ch["title"]), 18, Color(1.0, 0.92, 0.38), true))
-		vb.add_child(_make_lbl(str(ch["stat_label"]), 15, Color(0.98, 0.96, 0.88), true))
-		btn.pressed.connect(func() -> void:
-			RunData.apply_stat_deltas({str(ch["stat"]): float(ch["val"])})
-			RunData.pending_level_ups -= 1
-			RunData.record_buff_acquired(str(ch["title"]), str(ch["stat_label"]), "chip")
-			FeedbackFX.spawn_buff_banner(self, "大脑芯片：%s" % str(ch["title"]), str(ch["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
-			_render_pending_level_ups()
-		)
-		_lv_grid.add_child(btn)
+
+func _on_lv_reroll() -> void:
+	if LevelUpChipHelper.try_reroll(RunData):
+		if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+		Sfx.play("shop_reroll", 0.04)
+		_render_pending_level_ups()
+
+
+func _on_lv_skip() -> void:
+	var g := LevelUpChipHelper.skip_chip(RunData)
+	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+	FeedbackFX.spawn_buff_banner(self, "跳过芯片", "+%dG 补偿" % g, Color(1.0, 0.86, 0.34), VisualAssets.get_texture("res://assets/ui/icon_shop.png"))
+	Sfx.play("ui_click", 0.04)
+	_render_pending_level_ups()
 
 
 func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:

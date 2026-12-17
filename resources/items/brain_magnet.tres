@@ -11,5 +11,5 @@ price = 28
 rarity = "rare"
 stat_mods = {"damage_pct": -0.08, "harvesting": 18.0}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["frost", "bomber"])
+synergy_tags = Array[String](["frost", "bomber", "homing"])
 icon_path = "res://assets/items/pvz/big_brain.png"

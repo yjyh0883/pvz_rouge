@@ -11,5 +11,5 @@ price = 34
 rarity = "epic"
 stat_mods = {"harvesting": 10.0, "plant_hp_pct": -0.12, "sun_efficiency": 0.3}
 theme_tags = Array[String](["common", "mist_night"])
-synergy_tags = Array[String](["producer"])
+synergy_tags = Array[String](["producer", "mushroom"])
 icon_path = "res://assets/items/pvz/watering_can_gold.png"

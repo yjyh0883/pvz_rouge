@@ -21,8 +21,26 @@ static func build_for_theme(theme: ThemeData) -> BossSkillConfig:
 		var loaded := load(theme.boss_skill_config_path) as BossSkillConfig
 		if loaded != null:
 			return loaded
+	return _build_by_theme_id(theme.theme_id if theme != null else "day_frontyard")
+
+
+static func resolve_for_spawn(is_map_mode: bool, act_index: int, boss_id: String, theme: ThemeData) -> BossSkillConfig:
+	if not is_map_mode:
+		return build_for_theme(theme)
+	var tid := "day_frontyard"
+	if act_index >= 3 or boss_id == "newspaper":
+		tid = "mist_night"
+	elif act_index == 2 or boss_id == "frost_bucket":
+		tid = "frostbite_cave"
+	if theme != null and theme.theme_id == tid and theme.boss_skill_config_path != "" and ResourceLoader.exists(theme.boss_skill_config_path):
+		var loaded := load(theme.boss_skill_config_path) as BossSkillConfig
+		if loaded != null:
+			return loaded
+	return _build_by_theme_id(tid)
+
+
+static func _build_by_theme_id(tid: String) -> BossSkillConfig:
 	var cfg := BossSkillConfig.new()
-	var tid := theme.theme_id if theme != null else "day_frontyard"
 	match tid:
 		"mist_night":
 			cfg.profile_id = "grave_overlord"

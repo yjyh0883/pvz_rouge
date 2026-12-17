@@ -158,6 +158,8 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void:
 	var has_warn := bool(adv.get("has_warning", false))
 	if has_warn and (adv.get("warnings", []) as Array).size() > 0:
 		_tip_label.text = str((adv["warnings"] as Array)[0])
+	elif str(node.wave_mod.get("elite_tip", "")) != "":
+		_tip_label.text = str(node.wave_mod["elite_tip"])
 	else:
 		_tip_label.text = str(adv.get("summary", node.tactical_tip))
 	_tip_label.add_theme_color_override("font_color", Color(1.0, 0.82, 0.24) if has_warn else Color(0.58, 0.98, 0.66))
@@ -172,14 +174,17 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void:
 
 func _render_masked_info(node: MapNode, is_reachable: bool) -> void:
 	var t_name := node.get_type_name()
-	_title_label.text = ("前方【%s】" if is_reachable else "已偏离【%s】") % t_name
-	_env_text.text = "情报未解锁\n仅可查看下一步直接相连节点的详细情报。" if is_reachable else "已偏离该路线分支\n无法前往或侦察该节点情报。"
-	_wave_summary_label.text = "抵达前置节点后解锁详情" if is_reachable else "该路线分支已关闭"
+	var is_boss_preview := is_reachable and node.node_type == MapNode.NodeType.BOSS
+	var b_info := BossRosterCatalog.resolve_boss_display(node.act_index, node.wave_mod) if is_boss_preview else {}
+	var b_name := str(b_info.get("boss_name", "阶段首领"))
+	_title_label.text = ("前方【首领】%s" % b_name) if is_boss_preview else (("前方【%s】" if is_reachable else "已偏离【%s】") % t_name)
+	_env_text.text = ("本幕首领已公示：%s\n抵达前置节点后解锁护卫与天气详情。" % b_name) if is_boss_preview else ("情报未解锁\n仅可查看下一步直接相连节点的详细情报。" if is_reachable else "已偏离该路线分支\n无法前往或侦察该节点情报。")
+	_wave_summary_label.text = ("👑 公示首领：%s" % b_name) if is_boss_preview else ("抵达前置节点后解锁详情" if is_reachable else "该路线分支已关闭")
 	_zombie_grid.visible = false
 	_non_combat_desc.visible = true
-	_non_combat_desc.text = _generic_type_summary(node)
+	_non_combat_desc.text = ("本幕首领：%s\n%s" % [b_name, str(b_info.get("boss_tip", _generic_type_summary(node)))]) if is_boss_preview else _generic_type_summary(node)
 	_reward_label.text = "前置节点通过后揭晓完整收益。" if is_reachable else "不可前往该分支。"
-	_tip_label.text = "提示：推进至前置节点即可侦察环境、天气与出没僵尸。" if is_reachable else "请从当前金色虚线连接的可选节点中规划前进路线。"
+	_tip_label.text = ("战术预警：%s" % str(b_info.get("boss_tip", "提前筹备对应防线与爆发。"))) if is_boss_preview else ("提示：推进至前置节点即可侦察环境、天气与出没僵尸。" if is_reachable else "请从当前金色虚线连接的可选节点中规划前进路线。")
 	_tip_label.add_theme_color_override("font_color", Color(0.76, 0.88, 0.92) if is_reachable else Color(0.72, 0.68, 0.62))
 	_rew_box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.10, 0.08, 0.05, 0.86), Color(0.42, 0.30, 0.15, 0.90)))
 	_launch_btn.disabled = true

@@ -11,5 +11,5 @@ price = 36
 rarity = "rare"
 stat_mods = {"attack_speed_pct": 0.12, "crit_chance": 0.06}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["shooter"])
+synergy_tags = Array[String](["shooter", "homing"])
 icon_path = "res://assets/effects/pea.png"

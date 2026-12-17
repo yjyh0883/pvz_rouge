@@ -113,113 +113,127 @@ static func get_key_label(keycode: int) -> String:
 
 static func record_run(victory: bool) -> void:
 	var cfg := _load_cfg()
-	var wave_reached := clampi(RunData.current_wave, 1, RunData.max_waves)
-	if wave_reached > int(cfg.get_value("progress", "best_wave", 0)):
+	var in_map := not RunData.current_map.is_empty()
+	var total_floors := maxi(RunData.max_waves, RunData.get_total_floors())
+	var global_floor := clampi(RunData.get_global_floor() if in_map else RunData.current_wave, 0, total_floors)
+	var wave_reached := clampi(global_floor if in_map else RunData.current_wave, 1, total_floors)
+	if global_floor > int(cfg.get_value("progress", "best_global_floor", 0)):
+		cfg.set_value("progress", "best_global_floor", global_floor)
+	if (not in_map or global_floor > 0) and wave_reached > int(cfg.get_value("progress", "best_wave", 0)):
 		cfg.set_value("progress", "best_wave", wave_reached)
+	var act_idx := clampi(RunData.current_act, 1, maxi(1, RunData.max_acts))
+	var act_layer := clampi(RunData.get_current_layer() if in_map else RunData.current_wave, 0, maxi(RunData.max_waves, 1))
+	var prev_act := int(cfg.get_value("progress", "best_act", 1))
+	var prev_layer := int(cfg.get_value("progress", "best_act_layer", 0))
+	if act_idx > prev_act or (act_idx == prev_act and act_layer > prev_layer):
+		cfg.set_value("progress", "best_act", act_idx)
+		cfg.set_value("progress", "best_act_layer", act_layer)
 	if RunData.player_level > int(cfg.get_value("progress", "best_brain_level", 1)):
 		cfg.set_value("progress", "best_brain_level", RunData.player_level)
 	cfg.set_value("progress", "total_brain_cells", int(cfg.get_value("progress", "total_brain_cells", 0)) + RunData.total_brain_cells)
 
 	var tkey := "best_wave_" + RunData.selected_theme_id
-	if wave_reached > int(cfg.get_value("progress", tkey, 0)):
+	if (not in_map or global_floor > 0) and wave_reached > int(cfg.get_value("progress", tkey, 0)):
 		cfg.set_value("progress", tkey, wave_reached)
+
+	var brain_id := RunData.selected_brain_id if RunData.selected_brain_id != "" else RunData.selected_hero_id
+	var diff_id := RunData.difficulty_id if RunData.difficulty_id != "" else "normal"
+	if brain_id != "":
+		var b_key := "best_floor_" + brain_id
+		if global_floor > int(cfg.get_value("brain_progress", b_key, 0)):
+			cfg.set_value("brain_progress", b_key, global_floor)
+		var bd_key := "%s_%s" % [b_key, diff_id]
+		if global_floor > int(cfg.get_value("brain_progress", bd_key, 0)):
+			cfg.set_value("brain_progress", bd_key, global_floor)
+
 	if victory:
 		cfg.set_value("progress", "total_clears", int(cfg.get_value("progress", "total_clears", 0)) + 1)
 		var heroes: Array = cfg.get_value("progress", "cleared_heroes", [])
-		if RunData.selected_hero_id not in heroes:
+		if RunData.selected_hero_id != "" and not (RunData.selected_hero_id in heroes):
 			heroes.append(RunData.selected_hero_id)
 			cfg.set_value("progress", "cleared_heroes", heroes)
+		if brain_id != "":
+			var brains: Array = cfg.get_value("brain_progress", "cleared_brains", [])
+			if not (brain_id in brains):
+				brains.append(brain_id)
+				cfg.set_value("brain_progress", "cleared_brains", brains)
+			var bdiffs: Array = cfg.get_value("brain_progress", "cleared_brain_diffs", [])
+			var combo := "%s:%s" % [brain_id, diff_id]
+			if not (combo in bdiffs):
+				bdiffs.append(combo)
+				cfg.set_value("brain_progress", "cleared_brain_diffs", bdiffs)
 	cfg.save(SAVE_PATH)
+	MetaProgressionService.record_run_end(victory, RunData)
 
 
-static func get_theme_best_wave(theme_id: String) -> int:
-	return int(_load_cfg().get_value("progress", "best_wave_" + theme_id, 0))
+static func get_theme_best_wave(theme_id: String) -> int: return int(_load_cfg().get_value("progress", "best_wave_" + theme_id, 0))
+static func get_best_global_floor() -> int:
+	var cfg := _load_cfg()
+	return maxi(int(cfg.get_value("progress", "best_global_floor", 0)), int(cfg.get_value("progress", "best_wave", 0)))
+static func get_best_act() -> int: return int(_load_cfg().get_value("progress", "best_act", 1))
+static func get_best_act_layer() -> int: return int(_load_cfg().get_value("progress", "best_act_layer", 0))
+static func get_brain_best_floor(brain_id: String, diff_id: String = "") -> int: return int(_load_cfg().get_value("brain_progress", "best_floor_" + brain_id + (("_" + diff_id) if diff_id != "" else ""), 0))
 
+static func is_brain_cleared(brain_id: String, diff_id: String = "") -> bool:
+	var cfg := _load_cfg()
+	if diff_id != "":
+		var bdiffs: Array = cfg.get_value("brain_progress", "cleared_brain_diffs", [])
+		return ("%s:%s" % [brain_id, diff_id]) in bdiffs
+	var brains: Array = cfg.get_value("brain_progress", "cleared_brains", [])
+	return brain_id in brains
 
-static func is_hero_cleared(hero_id: String) -> bool:
-	var heroes: Array = _load_cfg().get_value("progress", "cleared_heroes", [])
-	return hero_id in heroes
+static func get_cleared_brain_diffs() -> Array[String]:
+	var out: Array[String] = []
+	var raw: Variant = _load_cfg().get_value("brain_progress", "cleared_brain_diffs", [])
+	if raw is Array:
+		for item in (raw as Array): out.append(str(item))
+	return out
 
-
-static func get_total_clears() -> int:
-	return int(_load_cfg().get_value("progress", "total_clears", 0))
-
+static func is_hero_cleared(hero_id: String) -> bool: return hero_id in (_load_cfg().get_value("progress", "cleared_heroes", []) as Array)
+static func get_total_clears() -> int: return int(_load_cfg().get_value("progress", "total_clears", 0))
 
 static func _ensure_seen_terrains_cache() -> void:
-	if _seen_terrains_loaded:
-		return
-	_seen_terrains_loaded = true
-	_seen_terrains_cache.clear()
-	var cfg := _load_cfg()
-	var raw_val: Variant = cfg.get_value("tutorial", "seen_terrains", [])
+	if _seen_terrains_loaded: return
+	_seen_terrains_loaded = true; _seen_terrains_cache.clear()
+	var raw_val: Variant = _load_cfg().get_value("tutorial", "seen_terrains", [])
 	if raw_val is Array:
 		for item in (raw_val as Array):
 			var sid := str(item)
-			if sid != "" and not (sid in _seen_terrains_cache):
-				_seen_terrains_cache.append(sid)
-
+			if sid != "" and not (sid in _seen_terrains_cache): _seen_terrains_cache.append(sid)
 
 static func get_seen_terrains() -> Array[String]:
 	_ensure_seen_terrains_cache()
 	var copy_arr: Array[String] = []
-	for sid in _seen_terrains_cache:
-		copy_arr.append(sid)
+	for sid in _seen_terrains_cache: copy_arr.append(sid)
 	return copy_arr
 
-
 static func has_seen_terrain(terrain_id: String) -> bool:
-	if terrain_id == "":
-		return true
-	_ensure_seen_terrains_cache()
-	return terrain_id in _seen_terrains_cache
-
+	if terrain_id == "": return true
+	_ensure_seen_terrains_cache(); return terrain_id in _seen_terrains_cache
 
 static func mark_terrain_seen(terrain_id: String) -> void:
-	if terrain_id == "":
-		return
+	if terrain_id == "": return
 	_ensure_seen_terrains_cache()
-	if terrain_id in _seen_terrains_cache:
-		return
+	if terrain_id in _seen_terrains_cache: return
 	_seen_terrains_cache.append(terrain_id)
-	var cfg := _load_cfg()
-	var out_arr: Array = []
-	for sid in _seen_terrains_cache:
-		out_arr.append(sid)
-	cfg.set_value("tutorial", "seen_terrains", out_arr)
-	cfg.save(SAVE_PATH)
-
+	var cfg := _load_cfg(); var out_arr: Array = []
+	for sid in _seen_terrains_cache: out_arr.append(sid)
+	cfg.set_value("tutorial", "seen_terrains", out_arr); cfg.save(SAVE_PATH)
 
 static func reset_seen_terrains() -> void:
-	_seen_terrains_loaded = true
-	_seen_terrains_cache.clear()
-	var cfg := _load_cfg()
-	cfg.set_value("tutorial", "seen_terrains", [])
-	cfg.save(SAVE_PATH)
-
+	_seen_terrains_loaded = true; _seen_terrains_cache.clear()
+	var cfg := _load_cfg(); cfg.set_value("tutorial", "seen_terrains", []); cfg.save(SAVE_PATH)
 
 static func _ensure_audio_cache() -> void:
-	if _audio_loaded:
-		return
-	_audio_loaded = true
-	var cfg := _load_cfg()
+	if _audio_loaded: return
+	_audio_loaded = true; var cfg := _load_cfg()
 	_audio_cache["bgm"] = clampf(float(cfg.get_value("audio", "bgm_volume", 0.72)), 0.0, 1.0)
 	_audio_cache["sfx"] = clampf(float(cfg.get_value("audio", "sfx_volume", 0.85)), 0.0, 1.0)
 	_audio_cache["muted"] = bool(cfg.get_value("audio", "muted", false))
 
-
-static func get_audio_bgm_volume() -> float:
-	_ensure_audio_cache()
-	return float(_audio_cache.get("bgm", 0.72))
-
-
-static func get_audio_sfx_volume() -> float:
-	_ensure_audio_cache()
-	return float(_audio_cache.get("sfx", 0.85))
-
-
-static func is_audio_muted() -> bool:
-	_ensure_audio_cache()
-	return bool(_audio_cache.get("muted", false))
+static func get_audio_bgm_volume() -> float: _ensure_audio_cache(); return float(_audio_cache.get("bgm", 0.72))
+static func get_audio_sfx_volume() -> float: _ensure_audio_cache(); return float(_audio_cache.get("sfx", 0.85))
+static func is_audio_muted() -> bool: _ensure_audio_cache(); return bool(_audio_cache.get("muted", false))
 
 
 static func set_audio_settings(bgm_vol: float, sfx_vol: float, muted: bool) -> void:

@@ -74,6 +74,8 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"brain_state": (run_data.get("brain_state") as Dictionary).duplicate(true),
 		"selected_theme_id": str(run_data.get("selected_theme_id")),
 		"difficulty_id": str(run_data.get("difficulty_id")),
+		"run_seed": int(run_data.get("run_seed")),
+		"rng_counters": (run_data.get("rng_counters") as Dictionary).duplicate(true),
 		"current_act": int(run_data.get("current_act")),
 		"max_acts": int(run_data.get("max_acts")),
 		"cleared_acts": (run_data.get("cleared_acts") as Array).duplicate(true),
@@ -101,6 +103,7 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"stats": (run_data.get("stats") as Dictionary).duplicate(true),
 		"flat_plant_bonuses": (run_data.get("flat_plant_bonuses") as Dictionary).duplicate(true),
 		"run_upgrades": (run_data.get("run_upgrades") as Dictionary).duplicate(true),
+		"run_modifiers": (run_data.get("run_modifiers") as Dictionary).duplicate(true),
 		"free_rerolls": int(run_data.get("free_rerolls")),
 		"shop_reroll_count": int(run_data.get("shop_reroll_count")),
 		"shop_discount_mult": float(run_data.get("shop_discount_mult")),
@@ -174,7 +177,7 @@ static func load_into_run_data(run_data: Node) -> String:
 	if int(d.get("version", 0)) != 1:
 		return ""
 
-	for k in ["selected_hero_id", "selected_brain_id", "selected_theme_id", "difficulty_id", "current_act", "max_acts", "act_boss_pending_advance",
+	for k in ["selected_hero_id", "selected_brain_id", "selected_theme_id", "difficulty_id", "run_seed", "current_act", "max_acts", "act_boss_pending_advance",
 		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level",
 		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent", "card_slots",
 		"free_rerolls", "shop_reroll_count", "shop_discount_mult", "shop_offer_count", "shop_heal_used",
@@ -222,9 +225,11 @@ static func load_into_run_data(run_data: Node) -> String:
 	for mr in d.get("damaged_mower_rows", []):
 		mowers_typed.append(int(mr))
 	run_data.set("damaged_mower_rows", mowers_typed)
-	for k in ["stats", "flat_plant_bonuses", "run_upgrades", "brain_state", "last_wave_settlement", "next_wave_mod", "next_env_hazard"]:
+	for k in ["stats", "flat_plant_bonuses", "run_upgrades", "brain_state", "run_modifiers", "rng_counters", "last_wave_settlement", "next_wave_mod", "next_env_hazard"]:
 		if d.has(k) and d[k] is Dictionary:
 			run_data.set(k, (d[k] as Dictionary).duplicate(true))
+	if int(run_data.get("run_seed")) <= 0:
+		RunRngService.reset_run_rng(run_data, 0)
 
 	var offers_typed: Array[Dictionary] = []
 	for o in d.get("shop_offers", []):
@@ -280,4 +285,6 @@ static func _deserialize_node(nd: Dictionary) -> MapNode:
 		n.spawn_entries.append((e as Dictionary).duplicate(true))
 	for zp in nd.get("zombie_preview", []):
 		n.zombie_preview.append((zp as Dictionary).duplicate(true))
+	if not n.is_combat_node() and n.col > 0 and n.wave_num <= 1:
+		n.wave_num = (maxi(1, n.act_index) - 1) * TowerActConfig.LAYERS_PER_ACT + n.col
 	return n

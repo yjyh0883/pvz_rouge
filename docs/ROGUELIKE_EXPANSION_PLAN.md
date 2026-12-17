@@ -1,5 +1,6 @@
 # PVZ Roguelike 肉鸽玩法与多主题/多地图扩展开发方案（极简上手版）
 
+> **状态说明**：本文档为早期极简原型规划；当前「三幕 21 层爬塔 + 10 套大脑特质」正式演进基线已升级至 [ROGUELIKE_PLAYABILITY_ROADMAP_V2.md](./ROGUELIKE_PLAYABILITY_ROADMAP_V2.md)。
 > **适用工程**：`pvz_rouge`（Godot 4.7）
 > **编制日期**：2026-12-10
 > **核心理念**：参考《土豆兄弟（Brotato）》——**15 秒看懂、局内爽快滚雪球、局外零数值肝度、配置化扩展多主题与多地图**

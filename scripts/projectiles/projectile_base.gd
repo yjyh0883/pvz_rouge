@@ -149,7 +149,7 @@ func _process(delta: float) -> void:
 			if _trail_pts.size() > 6:
 				_trail_pts.remove_at(0)
 		queue_redraw()
-		for zombie in get_tree().get_nodes_in_group("zombies"):
+		for zombie in ZombieSpatialCache.get_all(get_tree()):
 			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if zombie == focus_target_node and zombie.position.distance_to(position) < 36.0:
 					_hit_zombie(zombie)
@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 		var step_d := custom_dir.normalized() * (speed * eff_delta * wind_m)
 		position += step_d
 		_traveled += step_d.length()
-		for zombie in get_tree().get_nodes_in_group("zombies"):
+		for zombie in ZombieSpatialCache.get_all(get_tree()):
 			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if zombie.position.distance_to(position) < 28.0:
 					_hit_zombie(zombie)
@@ -176,7 +176,7 @@ func _process(delta: float) -> void:
 		var step := speed * eff_delta * wind_m
 		position.x += step
 		_traveled += absf(step)
-		for zombie in get_tree().get_nodes_in_group("zombies"):
+		for zombie in ZombieSpatialCache.get_in_row(get_tree(), row):
 			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if absf(zombie.position.x - position.x) < 28.0:
 					_hit_zombie(zombie)
@@ -225,8 +225,10 @@ func _hit_zombie(zombie: Node) -> void:
 	if zid in _hit_ids:
 		return
 	_hit_ids.append(zid)
-	var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie))
+	var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
 	var final_dmg := damage * BrainTraitService.get_crit_dmg_mult(is_crit) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self)
+	var sb := float(get_meta("slowed_bonus_mult", 1.0))
+	if sb > 1.0 and (bool(zombie.get("is_slowed")) or bool(zombie.get("is_stunned"))): final_dmg *= sb
 	if armor_damage_mult > 1.0 and float(zombie.get("current_armor_health")) > 0.0:
 		final_dmg *= armor_damage_mult
 	var dtype := damage_type_override if damage_type_override != "" else ("ice" if slow_effect > 0.0 else "normal")
@@ -252,7 +254,8 @@ func _hit_zombie(zombie: Node) -> void:
 
 func _apply_splash(primary_zombie: Node, dtype: String) -> void:
 	var s_dmg := damage * splash_damage_ratio
-	for z in get_tree().get_nodes_in_group("zombies"):
+	var row_span := maxi(1, ceili(splash_radius / GridManager.CELL_SIZE.y))
+	for z in ZombieSpatialCache.get_near_rows(get_tree(), row, row_span):
 		if is_instance_valid(z) and z.is_active and z != primary_zombie:
 			if z.position.distance_to(position) <= splash_radius:
 				z.take_damage(s_dmg, dtype)

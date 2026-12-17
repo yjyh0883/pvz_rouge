@@ -11,5 +11,5 @@ price = 26
 rarity = "common"
 stat_mods = {"attack_speed_pct": -0.05, "plant_hp_pct": 0.16}
 theme_tags = Array[String](["common", "mist_night"])
-synergy_tags = Array[String](["defender", "producer"])
+synergy_tags = Array[String](["defender", "producer", "carrier", "aquatic"])
 icon_path = "res://assets/items/weather/tidal_moss_stone.png"

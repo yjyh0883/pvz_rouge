@@ -11,5 +11,5 @@ price = 28
 rarity = "common"
 stat_mods = {"plant_hp_pct": -0.10, "sun_efficiency": 0.14}
 theme_tags = Array[String](["common", "day_frontyard"])
-synergy_tags = Array[String](["producer", "bomber"])
+synergy_tags = Array[String](["producer", "bomber", "hardy"])
 icon_path = "res://assets/items/weather/helios_mirror.png"

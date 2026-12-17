@@ -62,6 +62,7 @@ func _produce_sun() -> void:
 		var count := 1
 		if star_level >= 3:
 			var dbl_chance := 0.80 if (plant_data.plant_id == "sunflower" and star_level >= 4) else (0.45 if plant_data.plant_id == "sunflower" else (0.65 if (is_grown and star_level >= 4) else (0.35 if is_grown else 0.0)))
+			dbl_chance = Tier4BranchService.get_sunflower_double_chance(self, dbl_chance)
 			if randf() < dbl_chance:
 				count = 2
 		for _i in range(count):
@@ -75,3 +76,4 @@ func _produce_sun() -> void:
 			ex_sun.sun_amount = 15
 			get_parent().add_child(ex_sun)
 			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "☀折光+15", Color(1.0, 0.90, 0.30), 14)
+		Tier4BranchService.on_sunflower_produced(self, maxi(10, amount))

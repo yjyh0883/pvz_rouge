@@ -22,6 +22,7 @@ var _last_flag_version: int = -1
 var _last_meter_version: int = -1
 var _display_progress: float = 0.0
 var _forced_clear: bool = false
+var _skip_wait_btn: Button = null
 
 
 func _init() -> void:
@@ -29,6 +30,7 @@ func _init() -> void:
 	position = Vector2(908.0, 662.0)
 	size = Vector2(360.0, 52.0)
 	custom_minimum_size = Vector2(360.0, 52.0)
+	clip_contents = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -92,6 +94,18 @@ func _build_ui() -> void:
 		_zombie_head.texture = _make_atlas(parts_tex, Rect2(0, 0, 25, 25))
 	_bar_holder.add_child(_zombie_head)
 
+	_skip_wait_btn = Button.new()
+	_skip_wait_btn.name = "SkipWaitButton"
+	_skip_wait_btn.position = Vector2(180.0, -34.0)
+	_skip_wait_btn.size = Vector2(174.0, 28.0)
+	_skip_wait_btn.visible = false
+	_skip_wait_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	_skip_wait_btn.add_theme_font_size_override("font_size", 13)
+	VisualAssets.apply_cta_button_style(_skip_wait_btn)
+	VisualAssets.add_hover_pop(_skip_wait_btn, 1.04)
+	_skip_wait_btn.pressed.connect(_on_skip_wait_pressed)
+	add_child(_skip_wait_btn)
+
 
 func _make_atlas(tex: Texture2D, region: Rect2) -> AtlasTexture:
 	var at := AtlasTexture.new()
@@ -118,6 +132,8 @@ func set_wave_info(wave_num: int, max_waves: int) -> void:
 func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void:
 	_forced_clear = true
 	_display_progress = 1.0
+	if _skip_wait_btn:
+		_skip_wait_btn.visible = false
 	if _wave_label:
 		_wave_label.text = "第 %d / %d 波 击退!" % [wave_num, maxi(1, max_waves)]
 	_apply_visual_progress(1.0)
@@ -149,6 +165,51 @@ func _process(delta: float) -> void:
 	if absf(_display_progress - target) < 0.002:
 		_display_progress = target
 	_apply_visual_progress(_display_progress)
+	_sync_skip_button()
+
+
+func _get_wait_state() -> Dictionary:
+	if _forced_clear or _spawner == null or not is_instance_valid(_spawner):
+		return {"active": false, "kind": "", "remaining": 0.0}
+	if _director != null and is_instance_valid(_director):
+		return _director.get_wait_state(_spawner)
+	if _spawner.wave_active and _spawner.is_spawning and _spawner.is_waiting_for_wave and _spawner.wave_delay_timer > 0.05:
+		return {"active": true, "kind": "prepare", "remaining": _spawner.wave_delay_timer}
+	return {"active": false, "kind": "", "remaining": 0.0}
+
+
+func _sync_skip_button() -> void:
+	if _skip_wait_btn == null:
+		return
+	var st := _get_wait_state()
+	var active := bool(st.get("active", false))
+	_skip_wait_btn.visible = active
+	if active:
+		var kind := str(st.get("kind", "prepare"))
+		var rem := ceilf(float(st.get("remaining", 0.0)))
+		if kind == "early_call":
+			_skip_wait_btn.text = "提前呼波 (+%d☀)" % int(st.get("reward_sun", 15))
+		else:
+			_skip_wait_btn.text = ("立即开战 (%.0fs)" if kind == "prepare" else "跳过休整 (%.0fs)") % rem
+
+
+func _on_skip_wait_pressed() -> void:
+	if _spawner == null or not is_instance_valid(_spawner):
+		return
+	var gm := _spawner.get_parent()
+	if gm != null and gm.get("game_state") != null and int(gm.get("game_state")) != GameManager.GameState.PLAYING:
+		return
+	var skipped := false
+	if _director != null and is_instance_valid(_director):
+		skipped = _director.skip_wait(_spawner)
+	elif _spawner.wave_active and _spawner.is_spawning and _spawner.is_waiting_for_wave and _spawner.wave_delay_timer > 0.0:
+		BattleMetricsService.record_wait_skipped(_spawner.wave_delay_timer)
+		_spawner.wave_delay_timer = 0.0
+		skipped = true
+	if skipped:
+		Sfx.play("ui_click", 0.04)
+		if _skip_wait_btn:
+			_skip_wait_btn.visible = false
 
 
 func _sync_from_spawner(immediate: bool = false) -> void:

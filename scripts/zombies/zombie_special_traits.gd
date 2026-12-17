@@ -109,6 +109,14 @@ static func _find_overlapping_spikeweed(zb: ZombieBase, grid: GridManager) -> No
 static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void:
 	if not zb.is_active:
 		return
+	if zb.is_boss:
+		_spawn_tag_popup(zb, "履带受损!", Color(1.0, 0.56, 0.24))
+		Sfx.play("zomboni_pop", 0.06, 0.0)
+		spike.call("die")
+		zb.set("_last_damage_type", "burn")
+		var ref_hp := (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
+		zb.take_damage(maxf(350.0, (ref_hp + zb.current_armor_health) * 0.20), "burn")
+		return
 	_spawn_tag_popup(zb, "扎胎!", Color(1.0, 0.42, 0.28))
 	Sfx.play("zomboni_pop", 0.06, 0.0)
 	if int(spike.get("star_level")) < 3:

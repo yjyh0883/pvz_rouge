@@ -1,0 +1,208 @@
+extends RefCounted
+class_name BattleMetricsService
+
+## 基础战斗统计与时长/DPS 追踪服务（纯值类型存储，不持有 Node 引用，无 Autoload 静态引用）
+
+const MAX_HISTORY := 30
+
+static var _active: Dictionary = {}
+static var _history: Array[Dictionary] = []
+
+
+static func reset_run_history() -> void:
+	_active.clear()
+	_history.clear()
+
+
+static func begin_battle(run_data: Node, active_node: Resource, wave_mod: Dictionary, sub_waves: int) -> void:
+	var act_i := int(active_node.get("act_index")) if (active_node != null and int(active_node.get("act_index")) > 0) else (int(run_data.get("current_act")) if run_data != null else 1)
+	var g_floor := int(active_node.get("wave_num")) if (active_node != null and int(active_node.get("wave_num")) > 0) else (int(run_data.get("current_wave")) if run_data != null else 1)
+	var diff_id := str(run_data.get("difficulty_id")) if run_data != null else "normal"
+	var brain_id := str(run_data.get("selected_brain_id")) if run_data != null else ""
+	if brain_id == "" and run_data != null:
+		brain_id = str(run_data.get("selected_hero_id"))
+	var run_seed := int(run_data.get("run_seed")) if run_data != null else 0
+	var ntype := str(active_node.call("get_type_name")) if (active_node != null and active_node.has_method("get_type_name")) else "无地图波次"
+	_active = {
+		"act": act_i,
+		"global_floor": g_floor,
+		"node_type": ntype,
+		"wave_mod_id": str(wave_mod.get("id", "calm")),
+		"difficulty_id": diff_id,
+		"brain_id": brain_id,
+		"run_seed": run_seed,
+		"sub_waves": maxi(1, sub_waves),
+		"duration_game_sec": 0.0,
+		"duration_real_sec": 0.0,
+		"start_msec": Time.get_ticks_msec(),
+		"total_damage": 0.0,
+		"armor_damage": 0.0,
+		"hp_damage": 0.0,
+		"damage_by_type": {},
+		"zombies_spawned": 0,
+		"zombies_killed": 0,
+		"boss_spawned_sec": -1.0,
+		"boss_armor_break_sec": -1.0,
+		"boss_killed_sec": -1.0,
+		"boss_initial_ehp": 0.0,
+		"boss_id": "",
+		"sun_collected": 0,
+		"sun_spent": 0,
+		"plants_placed": 0,
+		"plants_shoveled": 0,
+		"mowers_used": 0,
+		"lives_lost": 0,
+		"waits_skipped": 0,
+		"wait_saved_sec": 0.0,
+		"finished": false,
+	}
+
+
+static func tick(delta: float) -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["duration_game_sec"] = float(_active.get("duration_game_sec", 0.0)) + maxf(0.0, delta)
+
+
+static func record_zombie_spawn(zb: Node) -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["zombies_spawned"] = int(_active.get("zombies_spawned", 0)) + 1
+	if zb != null and bool(zb.get("is_boss")) and float(_active.get("boss_spawned_sec", -1.0)) < 0.0:
+		_active["boss_spawned_sec"] = float(_active.get("duration_game_sec", 0.0))
+		var zd: Resource = zb.get("zombie_data") as Resource
+		_active["boss_id"] = str(zd.get("zombie_id")) if zd != null else "boss"
+		_active["boss_initial_ehp"] = float(zb.get("current_health")) + float(zb.get("current_armor_health"))
+
+
+static func record_damage(zb: Node, armor_dealt: float, hp_dealt: float, damage_type: String, armor_just_broken: bool) -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	var a_d := maxf(0.0, armor_dealt)
+	var h_d := maxf(0.0, hp_dealt)
+	var tot := a_d + h_d
+	if tot > 0.0:
+		_active["armor_damage"] = float(_active.get("armor_damage", 0.0)) + a_d
+		_active["hp_damage"] = float(_active.get("hp_damage", 0.0)) + h_d
+		_active["total_damage"] = float(_active.get("total_damage", 0.0)) + tot
+		var by_t: Dictionary = _active.get("damage_by_type", {}) as Dictionary
+		by_t[damage_type] = float(by_t.get(damage_type, 0.0)) + tot
+		_active["damage_by_type"] = by_t
+	if zb != null and bool(zb.get("is_boss")) and armor_just_broken and float(_active.get("boss_armor_break_sec", -1.0)) < 0.0:
+		_active["boss_armor_break_sec"] = float(_active.get("duration_game_sec", 0.0))
+
+
+static func record_zombie_died(zb: Node) -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["zombies_killed"] = int(_active.get("zombies_killed", 0)) + 1
+	if zb != null and bool(zb.get("is_boss")) and float(_active.get("boss_killed_sec", -1.0)) < 0.0:
+		_active["boss_killed_sec"] = float(_active.get("duration_game_sec", 0.0))
+
+
+static func record_sun(delta: int) -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	if delta > 0:
+		_active["sun_collected"] = int(_active.get("sun_collected", 0)) + delta
+	elif delta < 0:
+		_active["sun_spent"] = int(_active.get("sun_spent", 0)) + (-delta)
+
+
+static func record_plant_placed() -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["plants_placed"] = int(_active.get("plants_placed", 0)) + 1
+
+
+static func record_plant_shoveled() -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["plants_shoveled"] = int(_active.get("plants_shoveled", 0)) + 1
+
+
+static func record_mower() -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["mowers_used"] = int(_active.get("mowers_used", 0)) + 1
+
+
+static func record_life_lost() -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["lives_lost"] = int(_active.get("lives_lost", 0)) + 1
+
+
+static func record_wait_skipped(saved_sec: float) -> void:
+	if _active.is_empty() or bool(_active.get("finished", false)):
+		return
+	_active["waits_skipped"] = int(_active.get("waits_skipped", 0)) + 1
+	_active["wait_saved_sec"] = float(_active.get("wait_saved_sec", 0.0)) + maxf(0.0, saved_sec)
+
+
+static func finish_battle(victory: bool, lives_left: int, mowers_used: int) -> Dictionary:
+	if _active.is_empty():
+		return get_last_metrics()
+	if bool(_active.get("finished", false)):
+		return _active.duplicate(true)
+	_active["finished"] = true
+	var dur_g := float(_active.get("duration_game_sec", 0.0))
+	var dur_r := maxf(0.0, float(Time.get_ticks_msec() - int(_active.get("start_msec", 0))) / 1000.0)
+	_active["duration_real_sec"] = dur_r
+	_active["victory"] = victory
+	_active["lives_left"] = lives_left
+	_active["mowers_used"] = maxi(int(_active.get("mowers_used", 0)), mowers_used)
+	_active["avg_dps"] = float(_active.get("total_damage", 0.0)) / maxf(0.1, dur_g)
+
+	var b_spawn := float(_active.get("boss_spawned_sec", -1.0))
+	var b_brk := float(_active.get("boss_armor_break_sec", -1.0))
+	var b_kill := float(_active.get("boss_killed_sec", -1.0))
+	_active["boss_armor_break_duration"] = (b_brk - b_spawn) if (b_spawn >= 0.0 and b_brk >= b_spawn) else -1.0
+	_active["boss_kill_duration"] = (b_kill - b_spawn) if (b_spawn >= 0.0 and b_kill >= b_spawn) else -1.0
+
+	var snap := _active.duplicate(true)
+	_history.append(snap)
+	if _history.size() > MAX_HISTORY:
+		_history.remove_at(0)
+	print("[BattleMetrics] %s F%d Act%d (%s) | dur=%.1fs(real=%.1fs) | dmg=%.0f dps=%.1f | kills=%d/%d | boss_ehp=%.0f kill=%.1fs" % [
+		"WIN" if victory else "LOSS", int(snap["global_floor"]), int(snap["act"]), str(snap["node_type"]),
+		dur_g, dur_r, float(snap["total_damage"]), float(snap["avg_dps"]),
+		int(snap["zombies_killed"]), int(snap["zombies_spawned"]),
+		float(snap["boss_initial_ehp"]), float(snap["boss_kill_duration"]),
+	])
+	return snap
+
+
+static func get_last_metrics() -> Dictionary:
+	if not _active.is_empty() and bool(_active.get("finished", false)):
+		return _active.duplicate(true)
+	if not _history.is_empty():
+		return (_history[_history.size() - 1] as Dictionary).duplicate(true)
+	return {}
+
+
+static func get_run_history() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item in _history:
+		out.append((item as Dictionary).duplicate(true))
+	return out
+
+
+static func get_run_aggregate() -> Dictionary:
+	if _history.is_empty():
+		return {"battles": 0, "avg_duration_sec": 0.0, "avg_dps": 0.0, "total_damage": 0.0, "total_wait_saved_sec": 0.0}
+	var sum_dur := 0.0
+	var sum_dmg := 0.0
+	var sum_wait := 0.0
+	for h in _history:
+		sum_dur += float(h.get("duration_game_sec", 0.0))
+		sum_dmg += float(h.get("total_damage", 0.0))
+		sum_wait += float(h.get("wait_saved_sec", 0.0))
+	var n := float(_history.size())
+	return {
+		"battles": _history.size(),
+		"avg_duration_sec": sum_dur / n,
+		"avg_dps": sum_dmg / maxf(0.1, sum_dur),
+		"total_damage": sum_dmg,
+		"total_wait_saved_sec": sum_wait,
+	}

@@ -11,5 +11,5 @@ price = 30
 rarity = "common"
 stat_mods = {"attack_speed_pct": 0.1, "plant_hp_pct": -0.08}
 theme_tags = Array[String](["common", "mist_night"])
-synergy_tags = Array[String](["shooter", "producer"])
+synergy_tags = Array[String](["shooter", "producer", "mushroom"])
 icon_path = "res://assets/items/generated/mycelium_network.png"

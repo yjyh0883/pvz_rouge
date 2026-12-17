@@ -31,14 +31,14 @@ static func get_active_brain_id(run_data: Node = null) -> String:
 	return str(rd.get("selected_brain_id")) if rd != null and rd.get("selected_brain_id") != null else ""
 
 
-static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: String, diff_id: String = "normal") -> void:
+static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: String, diff_id: String = "normal", seed_val: int = 0) -> void:
 	if rd == null:
 		return
 	var t := BrainTraitCatalog.get_trait(brain_id)
 	if t.is_empty():
 		t = BrainTraitCatalog.get_trait("ocd")
 		brain_id = str(t["id"])
-	rd.call("start_brotato_run", "", theme_id, diff_id)
+	rd.call("start_brotato_run", "", theme_id, diff_id, seed_val)
 	(rd.get("deck") as Array).clear()
 	(rd.get("battle_loadout") as Array).clear()
 	(rd.get("acquired_buff_log") as Array).clear()
@@ -91,7 +91,11 @@ static func is_shop_lock_disabled(run_data: Node = null) -> bool:
 
 
 static func is_plant_banned(run_data: Node, pd: PlantData) -> bool:
-	return pd != null and get_active_brain_id(run_data) == "warlord" and ("producer" in pd.tags)
+	if pd == null:
+		return false
+	if pd.plant_id in RunMetaHelper.get_banned_plants(run_data):
+		return true
+	return get_active_brain_id(run_data) == "warlord" and ("producer" in pd.tags)
 
 
 static func is_sky_sun_disabled(run_data: Node = null) -> bool:
@@ -188,11 +192,17 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 	return BrainTraitModifiers.get_plant_local_mult(plant, stat, _gm(), get_active_brain_id())
 
 
-static func can_place_more_plants(gm: Node, _pd: PlantData) -> Dictionary:
+static func can_place_more_plants(gm: Node, pd: PlantData) -> Dictionary:
+	if pd != null and CarrierHelper.is_carrier_data(pd):
+		return {"ok": true, "reason": ""}
 	if get_active_brain_id() == "minimalist" and gm != null and gm.get("grid_manager") != null:
 		var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
-		if plants.size() >= 12:
-			return {"ok": false, "reason": "极简主义大脑上限 12 株植物（请先铲除旧植物）"}
+		var non_carriers := 0
+		for p in plants:
+			if not CarrierHelper.is_carrier_plant(p as Node):
+				non_carriers += 1
+		if non_carriers >= 12:
+			return {"ok": false, "reason": "极简主义大脑上限 12 株植物（不含睡莲/花盆，请先铲除旧植物）"}
 	return {"ok": true, "reason": ""}
 
 

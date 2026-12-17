@@ -64,16 +64,19 @@ func _reload_map_and_ui() -> void:
 
 	var act_cfg := TowerActConfig.get_act(RunData.current_act)
 	var act_col: Color = act_cfg["accent_color"] as Color
+	var boss_disp := BossRosterCatalog.resolve_boss_display(RunData.current_act, {}, RunMetaHelper.get_act_boss_id(RunData))
+	var act_boss_name := str(boss_disp.get("boss_name", act_cfg["boss_name"]))
 	title_label.text = str(act_cfg["name"])
 	title_label.add_theme_color_override("font_color", act_col)
 	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.06, 0.88), act_col.darkened(0.18)))
 	if _spire_bar and is_instance_valid(_spire_bar): _spire_bar.queue_free()
 	if _brain_bar and is_instance_valid(_brain_bar): _brain_bar.queue_free()
 	map_container.offset_top = 88.0
-	_spire_bar = TowerProgressBar.build_spire_progress(map_frame, {"compact": true, "position": Vector2(10, 8), "size": Vector2(816, 38), "current_act": RunData.current_act, "current_layer": RunData.get_current_layer(), "cleared_acts": RunData.cleared_acts, "global_floor": RunData.get_global_floor(), "total_floors": RunData.get_total_floors()})
-	_brain_bar = MapBrainBanner.build_brain_banner(map_frame, {"position": Vector2(10, 50), "size": Vector2(816, 34), "brain_id": RunData.selected_brain_id, "hero_id": RunData.selected_hero_id, "brain_state": RunData.brain_state, "data_registry": DataRegistry})
+	_spire_bar = TowerProgressBar.build_spire_progress(map_frame, {"compact": true, "position": Vector2(10, 8), "size": Vector2(816, 38), "current_act": RunData.current_act, "current_layer": RunData.get_current_layer(), "cleared_acts": RunData.cleared_acts, "global_floor": RunData.get_global_floor(), "total_floors": RunData.get_total_floors(), "act_boss_name": act_boss_name})
+	_brain_bar = MapBrainBanner.build_brain_banner(map_frame, {"position": Vector2(10, 50), "size": Vector2(816, 34), "brain_id": RunData.selected_brain_id, "hero_id": RunData.selected_hero_id, "brain_state": RunData.brain_state, "run_seed": RunData.run_seed, "boss_name": act_boss_name, "data_registry": DataRegistry})
 	_build_legend_bar()
 	_refresh_status_and_save()
+	UnlockSlipHelper.try_announce_act_boss(self, RunData)
 	if _post_battle: _post_battle.check_and_open()
 
 
@@ -81,7 +84,13 @@ func _refresh_status_and_save() -> void:
 	var h_name := BrainTraitCatalog.resolve_display_name(RunData.selected_brain_id, RunData.selected_hero_id, DataRegistry)
 	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
 	var carry_txt := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
-	layer_label.text = "【%s·%s】· ♥%d/%d · 车%d/5%s · 卡槽%d/12 · 💰%dG · 脑Lv.%d" % [h_name, d_name, RunData.run_lives, RunData.MAX_RUN_LIVES, 5 - RunData.damaged_mower_rows.size(), carry_txt, RunData.card_slots, RunData.gold, RunData.player_level]
+	var max_hp := RunModifierHelper.get_max_lives(RunData)
+	var max_m := maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
+	var ok_m := maxi(0, max_m - RunData.damaged_mower_rows.size())
+	var asc := AscensionConfig.get_level(RunData)
+	var m_id := RunMetaHelper.get_mode_id(RunData)
+	var m_tag := ("·每日" if m_id == "daily" else ("·挑战" if m_id == "challenge" else "")) + (("·A%d" % asc) if asc > 0 else "")
+	layer_label.text = "【%s·%s%s】· ♥%d/%d · 车%d/%d%s · 卡槽%d/%d · 💰%dG · 脑Lv.%d" % [h_name, d_name, m_tag, RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData), RunData.gold, RunData.player_level]
 	_refresh_map_and_inspector()
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 
@@ -210,9 +219,11 @@ func _launch_node(node: MapNode) -> void:
 			else: _open_battle_chooser(node)
 		MapNode.NodeType.SHOP:
 			RunData.complete_pending_node(); RunData.last_wave_settlement = {}
-			RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 5; RunData.free_rerolls = maxi(1, RunData.free_rerolls); RunData.shop_heal_used = false
+			RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 5; RunData.free_rerolls = maxi(1, RunData.free_rerolls) if AscensionConfig.has_free_shop_reroll(RunData) else 0; RunData.shop_heal_used = false
 			get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn")
-		MapNode.NodeType.EVENT: _event_overlay.open_event(MapEventService.get_event(node.event_id))
+		MapNode.NodeType.EVENT:
+			RunMetaHelper.mark_event_seen(RunData, node.event_id)
+			_event_overlay.open_event(MapEventService.get_event_for_run(node.event_id, RunData))
 		MapNode.NodeType.TREASURE: _event_overlay.open_event(MapEventService.get_treasure_event())
 		MapNode.NodeType.REST: _event_overlay.open_event(MapEventService.get_rest_event(RunData))
 

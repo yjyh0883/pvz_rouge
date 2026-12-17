@@ -51,6 +51,19 @@ func _display_results() -> void:
 		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
 		title_label.text = "★ 胜利！三幕家园远征凯旋！★"
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.30))
+		_maybe_add_continue_travel_button()
+	elif TravelRunService.is_active(RunData):
+		var st := TravelRunService.get_state(RunData)
+		var r := maxi(1, int(st.get("round", 1)))
+		var best_r := maxi(int(st.get("max_cleared_round", 0)), TravelRecordService.get_best_round())
+		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_night.jpg")
+		dim_overlay.color = Color(0.06, 0.02, 0.02, 0.72)
+		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/grave.png")
+		title_label.text = "旅行远征终结 · 第 %d 轮（最高 %d 轮，三幕通关已保留）" % [r, best_r]
+		title_label.add_theme_font_size_override("font_size", 28)
+		title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title_label.add_theme_color_override("font_color", Color(0.62, 0.98, 0.36))
 	else:
 		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_night.jpg")
 		dim_overlay.color = Color(0.06, 0.02, 0.02, 0.72)
@@ -64,8 +77,29 @@ func _display_results() -> void:
 	float_tw.tween_property(banner_icon, "position:y", 14.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	GameOverRenderer.build_summary(self, victory, RunData)
+	var unlocked := MetaProgressionService.consume_pending_unlocks(RunData)
+	if not unlocked.is_empty():
+		UnlockSlipHelper.show_slips(self, unlocked)
 	Sfx.jingle("final_victory" if victory else "defeat")
 
+
+func _maybe_add_continue_travel_button() -> void:
+	if not TravelRunService.can_continue_from_victory(RunData): return
+	restart_button.position = Vector2(250, 640); main_menu_button.position = Vector2(800, 640)
+	var tb := Button.new(); tb.name = "ContinueTravelButton"
+	tb.position = Vector2(525, 640); tb.size = Vector2(230, 58)
+	tb.text = "🧭 继续旅行（无尽）"; tb.process_mode = Node.PROCESS_MODE_ALWAYS
+	tb.add_theme_font_size_override("font_size", 20)
+	VisualAssets.apply_cta_button_style(tb); VisualAssets.add_hover_pop(tb, 1.05)
+	tb.pressed.connect(_on_continue_travel_pressed)
+	add_child(tb)
+
+func _on_continue_travel_pressed() -> void:
+	Sfx.play("ui_click", 0.04)
+	FactorComposer.clear_all_time_scale_factors(); FactorComposer.clear_all_pause_factors(get_tree())
+	if TravelRunService.enter_from_victory(RunData):
+		get_tree().change_scene_to_file("res://scenes/ui/travel_hub.tscn")
+		_dismiss_overlay()
 
 func _dismiss_overlay() -> void:
 	var p := get_parent()

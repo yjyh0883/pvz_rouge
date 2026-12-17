@@ -36,7 +36,8 @@ static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictiona
 	var bl := _lbl("✓已选", 11, Color(1.0, 0.96, 0.72), HORIZONTAL_ALIGNMENT_CENTER); bl.set_anchors_preset(Control.PRESET_FULL_RECT); badge.add_child(bl); btn.add_child(badge)
 
 	var sum_l := _lbl(str(trait_d["summary"]), 13, Color(0.84, 0.98, 0.80))
-	sum_l.position = Vector2(66, 46); sum_l.size = Vector2(230, 24); btn.add_child(sum_l)
+	sum_l.position = Vector2(66, 46); sum_l.size = Vector2(168, 24); btn.add_child(sum_l)
+	StampNoteRenderer.add_mini_dots(btn, bid, Vector2(236, 62))
 
 	btn.pressed.connect(on_pick.bind(bid))
 	return {"btn": btn, "badge": badge, "accent": accent}
@@ -69,10 +70,11 @@ static func render_right_detail(detail_panel: Panel, brain_id: String, on_rec: C
 	rand_btn.pressed.connect(on_rand); detail_panel.add_child(rand_btn)
 
 	var pros := _lbl("＋ 优势：" + str(t["pros"]), 13, Color(0.62, 0.98, 0.56), HORIZONTAL_ALIGNMENT_LEFT, true)
-	pros.position = Vector2(14, 52); pros.size = Vector2(562, 40); detail_panel.add_child(pros)
+	pros.position = Vector2(14, 52); pros.size = Vector2(450, 40); detail_panel.add_child(pros)
 
 	var cons := _lbl("－ 代价：" + str(t["cons"]), 13, Color(1.0, 0.58, 0.50), HORIZONTAL_ALIGNMENT_LEFT, true)
-	cons.position = Vector2(14, 96); cons.size = Vector2(562, 40); detail_panel.add_child(cons)
+	cons.position = Vector2(14, 96); cons.size = Vector2(450, 40); detail_panel.add_child(cons)
+	StampNoteRenderer.build_note(detail_panel, brain_id, Vector2(474, 48), Vector2(104, 88))
 
 
 static func render_selected_slots(slots_panel: Panel, brain_id: String, selected: Array[String], diff_id: String, on_remove: Callable) -> void:
@@ -118,12 +120,12 @@ static func render_selected_slots(slots_panel: Panel, brain_id: String, selected
 	hl.position = Vector2(12, 88); hl.size = Vector2(566, 22); slots_panel.add_child(hl)
 
 
-static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_filter: Callable) -> void:
+static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_filter: Callable, draft_mode: bool = false, on_toggle_draft: Callable = Callable(), on_reroll_draft: Callable = Callable()) -> void:
 	_clear_children(bar)
 	var tabs := [["all", "全部", Color(0.92, 0.86, 0.62)], ["common", "绿卡", Color(0.42, 0.92, 0.45)], ["rare", "蓝卡", Color(0.40, 0.82, 1.0)], ["epic", "紫卡", Color(0.80, 0.48, 1.0)], ["legend", "传奇", Color(1.0, 0.80, 0.24)]]
 	for tb in tabs:
 		var fid := str(tb[0]); var col: Color = tb[2] as Color; var active := (current_filter == fid)
-		var btn := Button.new(); btn.custom_minimum_size = Vector2(68, 24); btn.text = str(tb[1])
+		var btn := Button.new(); btn.custom_minimum_size = Vector2(60, 24); btn.text = str(tb[1])
 		btn.add_theme_font_size_override("font_size", 12); btn.flat = false
 		var sb := VisualAssets.make_wood_panel_style(col.darkened(0.55) if active else Color(0.14, 0.11, 0.07, 0.90), Color(1.0, 0.92, 0.30) if active else col)
 		sb.set_border_width_all(2 if active else 1)
@@ -131,15 +133,27 @@ static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_
 			btn.add_theme_stylebox_override(st, sb)
 		btn.pressed.connect(on_filter.bind(fid))
 		bar.add_child(btn)
-	var tip := _lbl("戴夫开局补给台（与局内商店同价）", 11, Color(0.86, 0.84, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
-	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(tip)
+	if on_toggle_draft.is_valid():
+		var spacer := Control.new(); spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bar.add_child(spacer)
+		if draft_mode and on_reroll_draft.is_valid():
+			var rr := Button.new(); rr.custom_minimum_size = Vector2(74, 24); rr.text = "🎲 重抽"
+			rr.add_theme_font_size_override("font_size", 11); VisualAssets.apply_small_button_style(rr)
+			rr.pressed.connect(on_reroll_draft); bar.add_child(rr)
+		var md := Button.new(); md.custom_minimum_size = Vector2(86, 24); md.text = "模式:草案" if draft_mode else "模式:全池"
+		md.add_theme_font_size_override("font_size", 11); VisualAssets.apply_stone_button_style(md)
+		md.pressed.connect(on_toggle_draft); bar.add_child(md)
+	else:
+		var tip := _lbl("戴夫开局补给台（与局内商店同价）", 11, Color(0.86, 0.84, 0.72), HORIZONTAL_ALIGNMENT_RIGHT)
+		tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.add_child(tip)
 
 
-static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_id: String, selected: Array[String], rarity_filter: String, on_add: Callable) -> void:
+static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_id: String, selected: Array[String], rarity_filter: String, on_add: Callable, allowed_pool_ids: Array[String] = []) -> void:
 	_clear_children(pool_grid)
 	var dr := _dr()
 	for pid in StarterShopService.get_sorted_pool_ids(rarity_filter, dr):
+		if not allowed_pool_ids.is_empty() and not (pid in allowed_pool_ids):
+			continue
 		var pd := DataRegistry.get_plant(pid)
 		if pd == null:
 			continue

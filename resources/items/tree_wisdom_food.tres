@@ -11,5 +11,5 @@ price = 36
 rarity = "rare"
 stat_mods = {"plant_hp_pct": 0.10}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["producer", "frost"])
+synergy_tags = Array[String](["producer", "frost", "support"])
 icon_path = "res://assets/items/pvz/tree_food.png"

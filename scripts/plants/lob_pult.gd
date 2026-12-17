@@ -91,6 +91,7 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 	proj.set_lobbed_target(target_z, target_pos, 155.0)
 	if use_focus:
 		proj.modulate = Color(1.24, 0.96, 0.80, 1.0)
+	CardInscriptionService.apply_to_projectile(self, proj)
 	parent_node.add_child(proj)
 	Sfx.play("shoot_ice" if pid == "winter_melon" else "shoot_pea", 0.08, -5.0)
 	_play_shoot_mouth_fx(muzzle, Vector2.RIGHT, not force_kernel, use_focus)

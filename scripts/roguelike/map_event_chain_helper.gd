@@ -1,0 +1,243 @@
+extends RefCounted
+class_name MapEventChainHelper
+
+## P3 事件去重、条件校验、跨幕事件链调度与扩展事件执行助手（零 Autoload 静态引用）
+
+const RARITY_ORDER := {"common": 1, "rare": 2, "epic": 3, "legend": 4}
+
+
+static func _dr() -> Node:
+	var ml := Engine.get_main_loop() as SceneTree
+	return ml.root.get_node_or_null("DataRegistry") if ml else null
+
+
+static func get_all_events() -> Array:
+	var out: Array = []
+	for ev in MapEventCatalog.EVENTS:
+		out.append(ev)
+	for ev in MapEventCatalogExt.EVENTS:
+		out.append(ev)
+	return out
+
+
+static func get_event(event_id: String) -> Dictionary:
+	for ev_v in get_all_events():
+		var ev := ev_v as Dictionary
+		if str(ev.get("id", "")) == event_id:
+			return ev.duplicate(true)
+	return (MapEventCatalog.EVENTS[0] as Dictionary).duplicate(true)
+
+
+static func _matches_act(ev: Dictionary, act_index: int) -> bool:
+	var min_a := int(ev.get("min_act", 1))
+	var max_a := int(ev.get("max_act", 99))
+	return act_index >= min_a and act_index <= max_a
+
+
+static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1, seen_ids: Array = [], chains: Dictionary = {}) -> String:
+	var all_evs := get_all_events()
+	var chain_pool: Array[String] = []
+	var fresh_pool: Array[String] = []
+	var fallback_pool: Array[String] = []
+	for ev_v in all_evs:
+		var ev := ev_v as Dictionary
+		var eid := str(ev.get("id", ""))
+		if eid == "" or not _matches_act(ev, act_index):
+			continue
+		if ev.has("chain_req"):
+			var req := ev["chain_req"] as Dictionary
+			var cid := str(req.get("id", ""))
+			var st := int(req.get("stage", 0))
+			if cid != "" and int(chains.get(cid, 0)) == st and not (eid in seen_ids):
+				chain_pool.append(eid)
+			continue
+		fallback_pool.append(eid)
+		if not (eid in seen_ids):
+			fresh_pool.append(eid)
+
+	var pool := chain_pool if not chain_pool.is_empty() else (fresh_pool if not fresh_pool.is_empty() else fallback_pool)
+	if pool.is_empty():
+		return str((MapEventCatalog.EVENTS[0] as Dictionary).get("id", "dave_pod"))
+	var idx := (rng.randi() % pool.size()) if rng != null else 0
+	return pool[idx]
+
+
+static func pick_event_for_map_node(rng: RandomNumberGenerator, act_index: int, opts: Dictionary) -> String:
+	var used_v: Variant = opts.get("used_events", [])
+	var used: Array = used_v if used_v is Array else []
+	if not (used_v is Array):
+		opts["used_events"] = used
+	var chains_v: Variant = opts.get("event_chains", {})
+	var chains: Dictionary = chains_v as Dictionary if chains_v is Dictionary else {}
+	var eid := pick_random_event_id(rng, act_index, used, chains)
+	if eid != "" and not (eid in used):
+		used.append(eid)
+	return eid
+
+
+static func check_requirement(run_data: Node, req: Dictionary) -> Dictionary:
+	if req.is_empty():
+		return {"ok": true, "reason": ""}
+	if run_data == null:
+		return {"ok": false, "reason": str(req.get("hint", "条件未满足"))}
+	var hint := str(req.get("hint", "条件未满足"))
+
+	if req.has("min_lives"):
+		var min_hp := int(req["min_lives"])
+		if int(run_data.get("run_lives")) < min_hp:
+			return {"ok": false, "reason": hint}
+
+	if req.has("plant") or req.has("any_plant"):
+		var targets: Array[String] = []
+		if req.has("plant"):
+			targets.append(str(req["plant"]))
+		for pv in (req.get("any_plant", []) as Array):
+			targets.append(str(pv))
+		var found := false
+		for sv in (run_data.get("deck") as Array):
+			var sd := sv as Dictionary
+			var pid := str(sd.get("plant_id", ""))
+			var mid := str(sd.get("mimic_id", ""))
+			if (pid in targets) or (mid != "" and (mid in targets)):
+				found = true
+				break
+		if not found:
+			return {"ok": false, "reason": hint}
+
+	if req.has("tag"):
+		var tag := str(req["tag"])
+		var need := maxi(1, int(req.get("min", 1)))
+		var dr := _dr()
+		var matched: Dictionary = {}
+		if dr != null:
+			for sv in (run_data.get("deck") as Array):
+				var pid := str((sv as Dictionary).get("plant_id", ""))
+				if pid == "" or matched.has(pid):
+					continue
+				var pd := dr.call("get_plant", pid) as PlantData
+				if pd != null and (tag in pd.tags):
+					matched[pid] = true
+		if matched.size() < need:
+			return {"ok": false, "reason": hint}
+
+	if req.has("item"):
+		var owned: Array = run_data.get("owned_items") if run_data.get("owned_items") is Array else []
+		if not (str(req["item"]) in owned):
+			return {"ok": false, "reason": hint}
+
+	return {"ok": true, "reason": ""}
+
+
+static func get_event_for_run(event_id: String, run_data: Node) -> Dictionary:
+	var ev := get_event(event_id)
+	var choices: Array = ev.get("choices", [])
+	for i in range(choices.size()):
+		var ch := (choices[i] as Dictionary).duplicate(true)
+		if ch.has("requires"):
+			var chk := check_requirement(run_data, ch["requires"] as Dictionary)
+			if not bool(chk["ok"]):
+				ch["disabled"] = true
+				ch["disabled_reason"] = str(chk["reason"])
+		choices[i] = ch
+	ev["choices"] = choices
+	return ev
+
+
+static func grant_item_prefer_rarity(run_data: Node, min_rarity: String, rng: RandomNumberGenerator) -> String:
+	var dr := _dr()
+	if dr == null or run_data == null:
+		return MapEventService.grant_random_relic(run_data, rng)
+	var items: Array = dr.call("get_all_items")
+	var owned: Array = run_data.get("owned_items")
+	var cur_slots := int(run_data.get("card_slots"))
+	var cap := RunMetaHelper.get_card_slot_cap(run_data)
+	var min_rank := int(RARITY_ORDER.get(min_rarity, 2))
+	var pool: Array = []
+	for it_v in items:
+		var it := it_v as ItemData
+		if it != null and not (it.item_id in owned):
+			if it.slot_bonus > 0 and cur_slots >= cap:
+				continue
+			if int(RARITY_ORDER.get(it.rarity, 1)) >= min_rank:
+				pool.append(it)
+	if pool.is_empty():
+		return MapEventService.grant_random_relic(run_data, rng)
+	var picked: ItemData = pool[rng.randi() % pool.size()] if rng != null else pool[0]
+	if run_data.has_method("acquire_item"):
+		run_data.call("acquire_item", picked)
+	else:
+		owned.append(picked.item_id)
+		run_data.call("apply_stat_deltas", picked.stat_mods)
+	return "获得稀世饰品【%s】！（%s）" % [picked.item_name, picked.description]
+
+
+static func apply_seed_bloom(run_data: Node, slot_idx: int, rng: RandomNumberGenerator = null) -> Dictionary:
+	if run_data == null:
+		return {"summary": "未产生任何变化。", "gained_levels": 0}
+	var r := rng if rng != null else RunRngService.next_for_run(run_data, "event_mystery_seed_3")
+	var it_txt := grant_item_prefer_rarity(run_data, "epic", r)
+	run_data.call("add_gold", 100)
+	var up_res := MapEventService.apply_plant_pick(run_data, "upgrade_plant_tier_pick", slot_idx, 1, 0, r)
+	RunMetaHelper.set_event_chain(run_data, "mystery_seed", 3)
+	RunMetaHelper.mark_chain_completed(run_data, "mystery_seed")
+	var sum := "传奇古种彻底盛放！%s；+100G；%s" % [it_txt, str(up_res.get("summary", ""))]
+	return {"summary": sum, "gained_levels": 0}
+
+
+static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var etype := str(ch.get("effect_type", ""))
+	var gained := 0
+	var summary := ""
+	match etype:
+		"item_plus_gold_rarity":
+			var ig := int(ch.get("gold", 40))
+			run_data.call("add_gold", ig)
+			summary = "%s 额外附赠 +%dG！" % [grant_item_prefer_rarity(run_data, str(ch.get("min_rarity", "rare")), rng), ig]
+		"tier2_plus_gold":
+			var tg := int(ch.get("gold", 55))
+			run_data.call("add_gold", tg)
+			var pool := ["repeater", "snow_pea", "fume_shroom", "spikeweed", "starfruit", "tall_nut", "torchwood"]
+			var pid := MapEventService.pick_allowed_plant_id(run_data, pool, rng)
+			var c_msg := MapEventService.grant_plant_card(run_data, pid, 2)
+			summary = "无损拆解成功！%s；额外获得 +%dG！" % [c_msg, tg]
+		"life_for_item":
+			var lc := maxi(1, int(ch.get("life_cost", 1)))
+			var cur_hp := int(run_data.get("run_lives"))
+			if cur_hp - lc < 1:
+				return {"summary": "生命不足，无法承受拆解反伤。", "gained_levels": 0}
+			run_data.set("run_lives", cur_hp - lc)
+			summary = "大脑承受 -%d♥ 震荡伤！%s" % [lc, MapEventService.grant_random_relic(run_data, rng)]
+		"cells_and_stat":
+			var cc := int(ch.get("cells", 150))
+			gained = int((run_data.call("add_brain_cells", cc) as Dictionary).get("gained_levels", 0))
+			var st: Dictionary = ch.get("stats", {}) as Dictionary
+			if not st.is_empty():
+				run_data.call("apply_stat_deltas", st)
+			summary = "菌丝共鸣生效！+%d 脑细胞，全队攻速 +12%%！" % cc
+		"advance_chain":
+			var lc2 := int(ch.get("life_cost", 0))
+			if lc2 > 0:
+				var cur_hp2 := int(run_data.get("run_lives"))
+				if cur_hp2 - lc2 < 1:
+					return {"summary": "生命不足，无法灌注精华。", "gained_levels": 0}
+				run_data.set("run_lives", cur_hp2 - lc2)
+			var cid := str(ch.get("chain_id", "mystery_seed"))
+			var nxt := int(ch.get("next_stage", 1))
+			RunMetaHelper.set_event_chain(run_data, cid, nxt)
+			if bool(ch.get("complete", false)):
+				RunMetaHelper.mark_chain_completed(run_data, cid)
+			var ag := int(ch.get("gold", 0))
+			if ag > 0:
+				run_data.call("add_gold", ag)
+			var ac := int(ch.get("cells", 0))
+			if ac > 0:
+				gained = int((run_data.call("add_brain_cells", ac) as Dictionary).get("gained_levels", 0))
+			var ast: Dictionary = ch.get("stats", {}) as Dictionary
+			if not ast.is_empty():
+				run_data.call("apply_stat_deltas", ast)
+			summary = str(ch.get("summary", "事件链已推进！"))
+		"chain_seed_bloom":
+			return apply_seed_bloom(run_data, -1, rng)
+		_:
+			summary = "探索未发现额外变化。"
+	return {"summary": summary, "gained_levels": gained}

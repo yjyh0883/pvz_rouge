@@ -46,6 +46,7 @@ func _shoot() -> void:
 		proj.armor_damage_mult = 1.45
 	if use_focus:
 		proj.modulate = Color(1.28, 0.92, 1.08, 1.0)
+	CardInscriptionService.apply_to_projectile(self, proj)
 	parent_node.add_child(proj)
 	proj.play_muzzle_pop(aim_dir)
 	_play_shoot_mouth_fx(muzzle, aim_dir, true, use_focus)

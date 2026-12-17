@@ -123,7 +123,7 @@ func _has_zombies_in_row(tac: TacticalController = null) -> bool:
 		return true
 	var target_rows := _get_target_rows()
 	var env := get_tree().get_first_node_in_group("environment_controller")
-	for zombie in get_tree().get_nodes_in_group("zombies"):
+	for zombie in ZombieSpatialCache.get_in_rows(get_tree(), target_rows):
 		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
 			if zombie.get_row() in target_rows and zombie.position.x > position.x:
 				if max_range <= 0.0 or (zombie.position.x - position.x) <= max_range:
@@ -160,6 +160,7 @@ func _shoot() -> void:
 		if slow > 0.0:
 			pea.slow_duration = 3.0 * WeatherAdaptability.get_slow_dur_mult(self)
 		_apply_tier_projectile_traits(pea)
+		CardInscriptionService.apply_to_projectile(self, pea)
 		if max_range > 0.0 and max_range < 900.0:
 			pea.max_travel = max_range + 45.0
 		pea.set_focus_curve(tac.get_focus_target_node(), fpos, row_diff, Vector2.RIGHT)
@@ -186,6 +187,7 @@ func _shoot() -> void:
 		var lob_z := _find_nearest_zombie_in_row(target_row, max_range) if is_lob else null
 		if is_lob and lob_z != null:
 			pea.set_lobbed_target(lob_z, lob_z.position)
+		CardInscriptionService.apply_to_projectile(self, pea)
 		parent_node.add_child(pea)
 		pea.play_muzzle_pop(Vector2.RIGHT)
 		_play_shoot_mouth_fx(muzzle, Vector2.RIGHT, i == 0)
@@ -199,7 +201,7 @@ func _shoot() -> void:
 func _find_nearest_zombie_in_row(target_row: int, max_range: float) -> Node2D:
 	var best: Node2D = null
 	var best_x := 99999.0
-	for zv in get_tree().get_nodes_in_group("zombies"):
+	for zv in ZombieSpatialCache.get_in_row(get_tree(), target_row):
 		var z := zv as Node2D
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not ZombieExtendedTraits.is_flying(z) and not ZombieExtendedTraits.is_underground(z) and z.has_method("get_row") and int(z.call("get_row")) == target_row and z.position.x > position.x:
 			if (max_range <= 0.0 or (z.position.x - position.x) <= max_range) and z.position.x < best_x:
@@ -210,6 +212,8 @@ func _find_nearest_zombie_in_row(target_row: int, max_range: float) -> Node2D:
 
 func _apply_tier_projectile_traits(pea: ProjectileBase) -> void:
 	if plant_data == null or star_level < 3:
+		return
+	if Tier4BranchService.apply_projectile_traits(self, pea):
 		return
 	match plant_data.plant_id:
 		"peashooter", "puff_shroom":

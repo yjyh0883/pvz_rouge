@@ -11,5 +11,5 @@ price = 34
 rarity = "rare"
 stat_mods = {"attack_speed_pct": 0.10, "sun_efficiency": -0.08}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["shooter"])
+synergy_tags = Array[String](["shooter", "support"])
 icon_path = "res://assets/items/weather/tailwind_vane.png"

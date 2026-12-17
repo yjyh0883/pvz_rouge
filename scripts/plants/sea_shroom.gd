@@ -101,6 +101,7 @@ func _shoot(tac: TacticalController) -> void:
 	if tac != null and tac.has_focus_enemies() and FocusFireHelper.can_plant_support_focus(self, tac.get_focus_position(), tac.get_focus_row()):
 		pea.damage *= BrainTraitService.get_focus_dmg_mult()
 		pea.set_focus_curve(tac.get_focus_target_node(), tac.get_focus_position(), tac.get_focus_row() - grid_pos.y, Vector2.RIGHT)
+	CardInscriptionService.apply_to_projectile(self, pea)
 	parent_node.add_child(pea)
 	pea.play_muzzle_pop(Vector2.RIGHT)
 	Sfx.play("shoot_spore", 0.10, -6.0)

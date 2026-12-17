@@ -1,0 +1,195 @@
+extends RefCounted
+class_name EncounterSquadCatalog
+
+## 8 套主题敌人编队与机制对策目录（60% 主题核心 / 25% 基础杂兵 / 15% 随机扰动；普通战限 1 类主机制）
+## 注意：零 Autoload 静态引用，兼容 --script 数据校验
+
+const HARD_MECHANIC_OF := {
+	"balloon": "flying",
+	"digger": "digger",
+	"zomboni": "ice_vehicle",
+	"bobsled": "ice_vehicle",
+	"catapult": "siege",
+	"dancing": "summon",
+	"gargantuar": "giant_siege",
+	"screendoor": "metal",
+	"ladder": "metal",
+	"polevault": "rush",
+	"pogo": "rush",
+	"football": "rush",
+}
+
+const MECHANIC_COUNTERS := {
+	"flying": ["blover", "cattail", "starfruit"],
+	"digger": ["fume_shroom", "gloom_shroom", "starfruit", "magnet_shroom"],
+	"metal": ["magnet_shroom", "fume_shroom", "spikeweed", "gloom_shroom"],
+	"ice_vehicle": ["spikeweed", "jalapeno", "squash", "cherry_bomb"],
+	"siege": ["umbrella_leaf", "squash", "cherry_bomb", "jalapeno"],
+	"rush": ["tall_nut", "snow_pea", "potato_mine", "squash"],
+	"summon": ["fume_shroom", "gloom_shroom", "cherry_bomb", "ice_shroom"],
+	"giant_siege": ["cherry_bomb", "jalapeno", "squash", "snow_pea", "winter_melon"],
+}
+
+const MECHANIC_LABELS := {
+	"flying": "★ 防空对策",
+	"digger": "★ 反矿工对策",
+	"metal": "★ 破甲磁力",
+	"ice_vehicle": "★ 反冰车对策",
+	"siege": "★ 防投篮护伞",
+	"rush": "★ 阻截突进",
+	"summon": "★ 群伤清场",
+	"giant_siege": "★ 斩巨人爆发",
+}
+
+const SQUADS := [
+	{"id": "iron_tide", "name": "钢铁洪流", "mechanic": "metal", "min_act": 1, "min_col": 3, "core": ["bucket", "screendoor", "ladder"], "fodder": ["basic", "cone"], "tip": "建议：钢铁重甲压阵，优先磁力菇、大喷菇穿透或地刺持续消耗"},
+	{"id": "blitz_rush", "name": "闪电突袭", "mechanic": "rush", "min_act": 1, "min_col": 3, "core": ["polevault", "football", "pogo"], "fodder": ["basic", "cone", "imp"], "tip": "建议：高速突进编队，优先高坚果挡跃、寒冰减速或土豆雷/窝瓜拦截"},
+	{"id": "sky_assault", "name": "空中袭击", "mechanic": "flying", "min_act": 1, "min_col": 4, "core": ["balloon", "bucket", "cone"], "fodder": ["basic", "cone"], "tip": "建议：气球高空突袭，务必准备三叶草、香蒲或杨桃对空"},
+	{"id": "tunnel_raid", "name": "地下渗透", "mechanic": "digger", "min_act": 1, "min_col": 4, "core": ["digger", "newspaper", "cone"], "fodder": ["basic", "cone"], "tip": "建议：矿工掘地偷袭后排，后排部署大喷菇、忧郁菇或杨桃护菊"},
+	{"id": "midnight_ball", "name": "午夜舞会", "mechanic": "summon", "min_act": 1, "min_col": 4, "core": ["dancing", "imp", "night_sprinter"], "fodder": ["basic", "cone"], "tip": "建议：舞王召唤伴舞群攻，优先大喷菇/忧郁菇/灰烬清场"},
+	{"id": "frost_convoy", "name": "极寒车队", "mechanic": "ice_vehicle", "min_act": 2, "min_col": 1, "core": ["zomboni", "bobsled", "frost_bucket"], "fodder": ["basic", "frost_cone", "cone"], "tip": "建议：冰车铺冰碾压，优先地刺爆胎、火爆辣椒融冰或窝瓜瞬杀"},
+	{"id": "siege_battery", "name": "攻城部队", "mechanic": "siege", "min_act": 2, "min_col": 3, "core": ["catapult", "bucket", "cone"], "fodder": ["basic", "cone"], "tip": "建议：投篮车远程轰炸后排，优先保护伞护盾与灰烬/窝瓜点杀"},
+	{"id": "garg_legion", "name": "巨人军团", "mechanic": "giant_siege", "min_act": 2, "min_col": 3, "core": ["gargantuar", "bucket", "imp"], "fodder": ["basic", "cone", "imp"], "tip": "建议：巨人砸扁前排，备齐灰烬爆发、寒冰持续控场与地刺拖延"},
+]
+
+
+static func get_mechanic_tags_for_entries(entries: Array) -> Array[String]:
+	var out: Array[String] = []
+	for e in entries:
+		var zid := str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)
+		var tag := str(HARD_MECHANIC_OF.get(zid, ""))
+		if tag != "" and not (tag in out):
+			out.append(tag)
+	return out
+
+
+static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, allow_water: bool) -> bool:
+	if zd == null or zd.zombie_id == "flag":
+		return false
+	if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water":
+		return false
+	if act == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]):
+		return false
+	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo"]):
+		return false
+	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "gargantuar", "catapult", "bobsled"]:
+		return false
+	if act == 1 and col <= 2 and zd.zombie_id in ["imp", "dolphin_rider"]:
+		return false
+	if act == 2 and col <= 2 and zd.zombie_id in ["gargantuar", "catapult"]:
+		return false
+	if act <= 2 and zd.zombie_id == "night_sprinter" and tod != "night":
+		return false
+	return true
+
+
+static func _resolve_ids(ids: Array, dr: Node, act: int, col: int, tod: String, allow_water: bool) -> Array[ZombieData]:
+	var out: Array[ZombieData] = []
+	if dr == null:
+		return out
+	for id_v in ids:
+		var zd := dr.call("get_zombie", str(id_v)) as ZombieData
+		if _is_zombie_legal(zd, act, col, tod, allow_water):
+			out.append(zd)
+	return out
+
+
+static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], exclude_mech: String, rng: RandomNumberGenerator) -> Dictionary:
+	var fresh: Array[Dictionary] = []; var all_ok: Array[Dictionary] = []
+	for sq_v in SQUADS:
+		var sq := sq_v as Dictionary
+		if exclude_mech != "" and str(sq["mechanic"]) == exclude_mech:
+			continue
+		if act < int(sq["min_act"]) or (act == int(sq["min_act"]) and col < int(sq["min_col"])):
+			continue
+		all_ok.append(sq)
+		if not (str(sq["id"]) in used_ids):
+			fresh.append(sq)
+	var pick_from := fresh if not fresh.is_empty() else all_ok
+	return {} if pick_from.is_empty() else pick_from[rng.randi() % pick_from.size()]
+
+
+static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr: Node, rng: RandomNumberGenerator, act: int, col: int, allow_water: bool, used_ids: Array[String] = [], allow_dual_override: bool = false) -> bool:
+	var primary := _pick_eligible_squad(act, col, used_ids, "", rng)
+	if primary.is_empty():
+		return false
+	var pri_id := str(primary["id"])
+	if not (pri_id in used_ids):
+		used_ids.append(pri_id)
+	var is_elite := node.node_type == MapNode.NodeType.ELITE
+	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng) if (is_elite or allow_dual_override) else {}
+	if not secondary.is_empty() and not (str(secondary["id"]) in used_ids):
+		used_ids.append(str(secondary["id"]))
+
+	var mechs: Array[String] = [str(primary["mechanic"])]
+	if not secondary.is_empty():
+		mechs.append(str(secondary["mechanic"]))
+	node.wave_mod["squad_id"] = pri_id
+	node.wave_mod["squad_name"] = ("%s×%s" % [str(primary["name"]), str(secondary["name"])]) if not secondary.is_empty() else str(primary["name"])
+	node.wave_mod["mechanic_tags"] = mechs
+	node.wave_mod["squad_tip"] = str(primary["tip"])
+
+	var fodder_arr := _resolve_ids(primary["fodder"] as Array, dr, act, col, node.time_of_day, allow_water)
+	if fodder_arr.is_empty():
+		fodder_arr = _resolve_ids(["basic", "cone"], dr, act, col, node.time_of_day, allow_water)
+	var pri_core := _resolve_ids(primary["core"] as Array, dr, act, col, node.time_of_day, allow_water)
+	if pri_core.is_empty():
+		pri_core = fodder_arr
+	var sec_core := _resolve_ids(secondary["core"] as Array, dr, act, col, node.time_of_day, allow_water) if not secondary.is_empty() else ([] as Array[ZombieData])
+	var disrupt_pool: Array[ZombieData] = []
+	for item in pool:
+		var zd := item as ZombieData
+		if not _is_zombie_legal(zd, act, col, node.time_of_day, allow_water):
+			continue
+		var hm := str(HARD_MECHANIC_OF.get(zd.zombie_id, ""))
+		if hm == "" or (hm in mechs):
+			disrupt_pool.append(zd)
+	if disrupt_pool.is_empty():
+		disrupt_pool = fodder_arr
+
+	for _bi in range(5):
+		node.spawn_entries.append({"id": "basic", "golden": false})
+	var rem_total := maxi(20, total_budget - 50)
+	var gargs := 0
+	var garg_cap := (4 if is_elite else maxi(2, total_budget / 550))
+	var sig := _resolve_ids([(primary["core"] as Array)[0]], dr, act, col, node.time_of_day, allow_water)
+	var quotas: Array = []
+	if not sec_core.is_empty():
+		quotas = [
+			{"arr": pri_core, "b": int(round(float(rem_total) * 0.40)), "sig": sig},
+			{"arr": sec_core, "b": int(round(float(rem_total) * 0.25)), "sig": _resolve_ids([(secondary["core"] as Array)[0]], dr, act, col, node.time_of_day, allow_water)},
+			{"arr": fodder_arr, "b": int(round(float(rem_total) * 0.20)), "sig": []},
+			{"arr": disrupt_pool, "b": int(round(float(rem_total) * 0.15)), "sig": []},
+		]
+	else:
+		quotas = [
+			{"arr": pri_core, "b": int(round(float(rem_total) * 0.60)), "sig": sig},
+			{"arr": fodder_arr, "b": int(round(float(rem_total) * 0.25)), "sig": []},
+			{"arr": disrupt_pool, "b": int(round(float(rem_total) * 0.15)), "sig": []},
+		]
+	for q_v in quotas:
+		var q := q_v as Dictionary
+		var arr: Array = q["arr"]
+		var rem := int(q["b"])
+		for s_v in (q["sig"] as Array):
+			var szd := s_v as ZombieData
+			var scost := maxi(8, szd.threat_cost)
+			if rem >= scost:
+				node.spawn_entries.append({"id": szd.zombie_id, "golden": false})
+				rem -= scost
+				if szd.zombie_id == "gargantuar":
+					gargs += 1
+		while rem >= 10 and not arr.is_empty():
+			var picked := arr[rng.randi() % arr.size()] as ZombieData
+			if picked.zombie_id == "gargantuar" and gargs >= garg_cap:
+				picked = fodder_arr[rng.randi() % fodder_arr.size()]
+			var cost := maxi(8, picked.threat_cost)
+			if rem >= cost:
+				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= cost
+				if picked.zombie_id == "gargantuar":
+					gargs += 1
+			elif rem >= 22:
+				node.spawn_entries.append({"id": "cone", "golden": false}); rem -= 22
+			else:
+				node.spawn_entries.append({"id": "basic", "golden": false}); rem -= 10
+	return true

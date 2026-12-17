@@ -130,13 +130,13 @@ func smash_vase(idx: int) -> Dictionary:
 
 	match payload:
 		"plant":
-			var pid := str(PLANT_POOL[randi() % PLANT_POOL.size()])
+			var pid := MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "vase_breaker_plant"))
 			line = MapEventService.grant_plant_card(RunData, pid, 1) + "（+25 脑细胞）"
 			RunData.add_brain_cells(25)
 			short_tag = "🌱 获得植物"
 			loot_tex = VisualAssets.get_plant_portrait(pid)
 		"relic":
-			line = MapEventService.grant_random_relic(RunData)
+			line = MapEventService.grant_random_relic(RunData, RunRngService.next_for_run(RunData, "vase_breaker_relic"))
 			short_tag = "🎁 稀有饰品"
 			loot_tex = VisualAssets.get_texture(TEX_PRESENT)
 		"gold":

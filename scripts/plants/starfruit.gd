@@ -88,4 +88,5 @@ func _fire_star_volley(tac: TacticalController = null) -> void:
 		if use_focus and i == focus_dir_idx:
 			star.damage = dmg * BrainTraitService.get_focus_dmg_mult()
 			star.set_focus_curve(tac.get_focus_target_node(), fpos, 0, STAR_DIRS[i])
+		CardInscriptionService.apply_to_projectile(self, star)
 		parent_node.add_child(star)

@@ -160,6 +160,11 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 			for r in [1, 3]:
 				for c in range(3, 8):
 					get_cell(r, c).set_terrain_type(TerrainRule.TerrainType.ICE)
+		"pool", "pool_canal":
+			for c in range(COLS):
+				get_cell(2, c).set_terrain_type(TerrainRule.TerrainType.WATER)
+			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 		_:
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)

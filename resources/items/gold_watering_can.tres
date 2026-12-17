@@ -11,5 +11,5 @@ price = 44
 rarity = "rare"
 stat_mods = {"sun_efficiency": 0.08}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["producer", "defender"])
+synergy_tags = Array[String](["producer", "defender", "support", "aquatic"])
 icon_path = "res://assets/ui/zen_tools/watering_can_gold.png"

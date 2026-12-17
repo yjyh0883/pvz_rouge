@@ -1,0 +1,112 @@
+extends RefCounted
+class_name TravelSceneCatalog
+
+## 旅行无尽模式场景目录与随机迁移抽取（零 Autoload 静态引用）
+
+const SCENES := [
+	{
+		"id": "sun_frontyard",
+		"name": "阳光前院",
+		"desc": "气候温和、能量砖富集，金币收益 +15%",
+		"bg_path": "res://assets/backgrounds/lawn_day.jpg",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"terrain_preset": "power_tiles",
+		"weather_primary": "clear",
+		"weather_overlay": "none",
+		"time_of_day": "day",
+		"gold_mult": 1.15,
+		"reward_hint": "全战斗金币收益 +15%",
+	},
+	{
+		"id": "eternal_night",
+		"name": "永夜庭院",
+		"desc": "黑夜天阳稀少且迷雾渐起，菌菇冷却占优",
+		"bg_path": "res://assets/backgrounds/lawn_night.jpg",
+		"tint": Color(0.88, 0.90, 1.04, 1.0),
+		"terrain_preset": "graves",
+		"weather_primary": "clear",
+		"weather_overlay": "haze_fog",
+		"time_of_day": "night",
+		"gold_mult": 1.10,
+		"reward_hint": "战斗金币 +10%，夜战菌菇冷却减免",
+	},
+	{
+		"id": "frost_tundra",
+		"name": "极寒冰原",
+		"desc": "2/4 行冰面加速与间歇降雪，入站免费修复 1 辆推车",
+		"bg_path": "res://assets/backgrounds/lawn_frostbite.jpg",
+		"tint": Color(0.95, 0.98, 1.0, 1.0),
+		"terrain_preset": "ice_lanes",
+		"weather_primary": "snow",
+		"weather_overlay": "none",
+		"time_of_day": "dusk",
+		"gold_mult": 1.10,
+		"reward_hint": "抵达时免费修复 1 辆受损推车",
+	},
+	{
+		"id": "drought_wasteland",
+		"name": "干旱荒地",
+		"desc": "酷暑熔岩交错、向日葵产阳加速但菌菇易烧根，金币收益 +20%",
+		"bg_path": "res://assets/backgrounds/lawn_day.jpg",
+		"tint": Color(1.08, 0.90, 0.68, 1.0),
+		"terrain_preset": "lava_rift",
+		"weather_primary": "heatwave",
+		"weather_overlay": "none",
+		"time_of_day": "day",
+		"gold_mult": 1.20,
+		"reward_hint": "全战斗金币收益 +20%",
+	},
+	{
+		"id": "thunder_garden",
+		"name": "雷暴花园",
+		"desc": "夜幕雷暴停天阳、落雷优先劈向金属甲僵尸，入站赠 120 脑细胞",
+		"bg_path": "res://assets/backgrounds/lawn_night.jpg",
+		"tint": Color(0.76, 0.84, 1.04, 1.0),
+		"terrain_preset": "power_tiles",
+		"weather_primary": "thunderstorm",
+		"weather_overlay": "none",
+		"time_of_day": "night",
+		"gold_mult": 1.15,
+		"reward_hint": "抵达时获得 +120 脑细胞，金币 +15%",
+	},
+	{
+		"id": "pool_canal",
+		"name": "运河泳池",
+		"desc": "中路（第 3 行）为对称运河水路，入站赠睡莲并自动转化中路花盆",
+		"bg_path": "res://assets/backgrounds/lawn_pool_5row_day.jpg",
+		"tint": Color(1.0, 1.0, 1.0, 1.0),
+		"terrain_preset": "pool_canal",
+		"weather_primary": "rain",
+		"weather_overlay": "none",
+		"time_of_day": "day",
+		"gold_mult": 1.20,
+		"reward_hint": "金币 +20%；未拥有时赠 1 阶睡莲；中路花盆最多 3 个自动转为睡莲",
+	},
+]
+
+
+static func get_all_scenes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s in SCENES:
+		out.append((s as Dictionary).duplicate(true))
+	return out
+
+
+static func get_scene(scene_id: String) -> Dictionary:
+	for s in SCENES:
+		if str((s as Dictionary).get("id", "")) == scene_id:
+			return (s as Dictionary).duplicate(true)
+	return (SCENES[0] as Dictionary).duplicate(true)
+
+
+static func roll_migration_choices(current_id: String, rd: Node, count: int = 2, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
+	var cands: Array[Dictionary] = []
+	for s in SCENES:
+		var d := (s as Dictionary).duplicate(true)
+		if str(d["id"]) != current_id:
+			cands.append(d)
+	if cands.is_empty():
+		return get_all_scenes().slice(0, mini(count, SCENES.size()))
+	var use_r := rng if rng != null else RunRngService.next_for_run(rd, "travel_migrate")
+	RunRngService.shuffle_array(cands, use_r)
+	return cands.slice(0, mini(count, cands.size()))

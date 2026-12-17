@@ -1,0 +1,138 @@
+extends RefCounted
+class_name TravelRoundDirector
+
+## 旅行无尽模式 6 轮循环战斗蓝图生成器（禁用传送带 + 精兵总量封顶 + 危险契约注入，零 Autoload 静态引用）
+
+
+static func build_round_node(rd: Node, dr: Node) -> MapNode:
+	var mods := RunModifierHelper.get_mods(rd)
+	var tr: Dictionary = mods.get("travel", {}) as Dictionary if mods.get("travel") is Dictionary else {}
+	var r := maxi(1, int(tr.get("round", 1)))
+	var scene_id := str(tr.get("scene_id", "sun_frontyard"))
+	var scene := TravelSceneCatalog.get_scene(scene_id)
+	var contracts := TravelEnemyContracts.get_active(rd)
+	var diff_id := str(rd.get("difficulty_id")) if rd != null else "normal"
+	var prof := TravelDifficultyService.get_round_profile(r, diff_id, contracts)
+
+	var cycle := int(prof["cycle"])
+	var slot := int(prof["slot"])
+	var act_i := ((cycle - 1) % TowerActConfig.TOTAL_ACTS) + 1
+	var rng := RunRngService.derive_rng(int(rd.get("run_seed")) if rd != null else 1, "travel_round", r, cycle, slot)
+
+	var node := MapNode.new()
+	node.node_id = "travel_r%d" % r
+	node.act_index = act_i
+	node.col = slot
+	node.row = 0
+	node.wave_num = r
+	node.sub_waves = int(prof["sub_waves"])
+	node.node_type = MapNode.NodeType.BOSS if slot == 6 else (MapNode.NodeType.ELITE if slot in [3, 5] else MapNode.NodeType.BATTLE)
+	node.terrain_preset = str(scene.get("terrain_preset", "power_tiles"))
+
+	var tod := str(scene.get("time_of_day", "day"))
+	if tod != "night" and ("night_veil" in contracts) and rng.randf() < 0.45:
+		tod = "night"
+	node.time_of_day = tod
+
+	var w_primary := str(scene.get("weather_primary", "clear"))
+	var w_overlay := str(scene.get("weather_overlay", "none"))
+	var raw_hz := {"id": w_primary, "name": str(scene.get("name", "旅行战场")), "timeline": [{"primary": w_primary, "overlay": w_overlay, "duration": 60.0}]}
+	node.env_hazard = WeatherCatalog.normalize_hazard(raw_hz, tod, scene_id == "frost_tundra")
+
+	node.wave_mod = _build_wave_mod(node.node_type, cycle, act_i, scene, prof, rng)
+	var act_cfg := TowerActConfig.get_act(act_i)
+	if node.node_type == MapNode.NodeType.BOSS:
+		var bv := BossRosterCatalog.roll_boss_for_act(act_i, rng)
+		act_cfg = BossRosterCatalog.merge_into_act_cfg(act_cfg, bv)
+
+	_fill_entries(node, dr, int(prof["budget"]), int(prof["max_total_zombies"]), act_i, act_cfg, contracts, rng)
+	_build_preview(node, dr, scene, r, cycle, slot, act_cfg)
+	return node
+
+
+static func _build_wave_mod(ntype: int, _cycle: int, _act_i: int, scene: Dictionary, prof: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var wm: Dictionary = {}
+	if ntype == MapNode.NodeType.BOSS:
+		wm = {"id": "boss", "name": "旅行首领", "desc": "强敌统帅压境", "count_mult": 1.15, "exp_mult": 1.8, "speed_mult": 1.0}
+	elif ntype == MapNode.NodeType.ELITE:
+		wm = {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵", "count_mult": 1.10, "exp_mult": 1.45, "speed_mult": 1.0}
+		BossRosterCatalog.apply_elite_mod_defaults(wm, BossRosterCatalog.roll_elite_variant(rng))
+	else:
+		var non_conv: Array[Dictionary] = []
+		for w_v in ShopCatalog.WAVE_MODS:
+			var wd := w_v as Dictionary
+			if str(wd.get("id", "")) != "conveyor":
+				non_conv.append(wd)
+		wm = non_conv[rng.randi() % non_conv.size()].duplicate(true)
+	wm["travel_mode"] = true
+	wm["travel_round"] = int(prof["round"])
+	wm["travel_scene_id"] = str(scene.get("id", "sun_frontyard"))
+	wm["travel_hp_mult"] = float(prof["hp_mult"])
+	wm["travel_speed_mult"] = float(prof["speed_mult"])
+	wm["travel_dmg_mult"] = float(prof["dmg_mult"])
+	wm["travel_boss_hp_mult"] = float(prof["boss_hp_mult"])
+	wm["travel_spawn_interval"] = float(prof["spawn_interval"])
+	wm["max_alive_zombies"] = int(prof["max_alive_zombies"])
+	wm["travel_bg_path"] = str(scene.get("bg_path", "res://assets/backgrounds/lawn_day.jpg"))
+	wm["travel_tint"] = scene.get("tint", Color.WHITE)
+	return wm
+
+
+static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, act_i: int, act_cfg: Dictionary, contracts: Array[String], rng: RandomNumberGenerator) -> void:
+	var allow_water := node.terrain_preset in ["pool", "pool_canal"]
+	var q_tags: Array[String] = ["common", "mist_night", "frostbite_cave"]
+	if allow_water:
+		q_tags.append("aquatic")
+	var raw_res: Variant = dr.call("query_zombies_by_tags", q_tags, 999) if dr != null else []
+	var raw_pool: Array = raw_res as Array if raw_res is Array else []
+	if raw_pool.is_empty() and dr != null:
+		raw_pool = dr.call("get_all_zombies") as Array
+	var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, act_i, maxi(4, node.col), node.time_of_day, allow_water)
+	node.spawn_entries.clear()
+	if node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], false):
+		MapEncounterBuilder._fill_three_pool_budget(node, pool, budget, rng)
+
+	var regs: Array[Dictionary] = []
+	for e in node.spawn_entries:
+		regs.append((e as Dictionary).duplicate(true))
+	if regs.size() > max_total and max_total > 0:
+		var raw_cnt := regs.size()
+		RunRngService.shuffle_array(regs, rng)
+		regs = regs.slice(0, max_total)
+		node.wave_mod["travel_hp_mult"] = float(node.wave_mod["travel_hp_mult"]) * clampf(float(raw_cnt) / float(max_total), 1.0, 2.2)
+	node.spawn_entries.clear()
+	for r_e in regs:
+		node.spawn_entries.append(r_e)
+
+	if "horde_surge" in contracts:
+		for zid in ["basic", "cone", "bucket"]:
+			node.spawn_entries.append({"id": zid, "golden": false})
+	if node.node_type == MapNode.NodeType.ELITE:
+		BossRosterCatalog.append_elite_entries(node, act_i)
+	if node.node_type == MapNode.NodeType.BOSS:
+		BossRosterCatalog.populate_boss_entries(node, act_i, act_cfg, 0)
+		node.wave_mod["travel_boss_hp_mult"] = maxf(float(node.wave_mod.get("travel_boss_hp_mult", 14.0)), float(act_cfg.get("boss_hp_mult", 14.0)))
+	var flag_n := 1 if node.sub_waves <= 3 else 2
+	for _fi in range(flag_n):
+		node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
+
+
+static func _build_preview(node: MapNode, dr: Node, scene: Dictionary, r: int, cycle: int, slot: int, act_cfg: Dictionary) -> void:
+	var counts: Dictionary = {}; var bosses: Dictionary = {}
+	for e in node.spawn_entries:
+		var zid := str((e as Dictionary).get("id", "basic"))
+		counts[zid] = int(counts.get(zid, 0)) + 1
+		if bool((e as Dictionary).get("boss", false)):
+			bosses[zid] = true
+	node.zombie_preview.clear()
+	for zid in counts:
+		var zi: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
+		node.zombie_preview.append({"id": zid, "name": zi.zombie_name if zi else zid, "count": int(counts[zid]), "threat": zi.threat_cost if zi else 10, "is_boss": bool(bosses.get(zid, false)), "trait_tag": "首领" if bool(bosses.get(zid, false)) else ""})
+	node.zombie_preview.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if bool(a["is_boss"]) != bool(b["is_boss"]): return bool(a["is_boss"])
+		return int(a["threat"]) > int(b["threat"])
+	)
+	var kind_s := ("首领战【%s】" % str(act_cfg.get("boss_name", "领袖"))) if node.node_type == MapNode.NodeType.BOSS else ("精英战" if node.node_type == MapNode.NodeType.ELITE else "常规战")
+	node.node_name = "第 %d 轮（周期%d · %d/6）· %s · %s" % [r, cycle, slot, str(scene.get("name", "")), kind_s]
+	node.wave_summary = "词条【%s】 · 僵尸上限 %d · 生命 %.1f×" % [str(node.wave_mod.get("name", "常规")), int(node.wave_mod.get("max_alive_zombies", 28)), float(node.wave_mod.get("travel_hp_mult", 1.0))]
+	node.tactical_tip = "场景提示：%s" % str(scene.get("desc", "合理布阵并保留关键高阶植物"))

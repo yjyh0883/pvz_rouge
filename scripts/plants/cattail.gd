@@ -88,6 +88,7 @@ func _fire_spike(target: Node2D, is_tac_focus: bool) -> void:
 		spike.set("wet_bonus_4star", star_level >= 4)
 	var t_row := int(target.call("get_row")) if target.has_method("get_row") else grid_pos.y
 	spike.set_focus_curve(target, target.position, t_row - grid_pos.y, launch_dir)
+	CardInscriptionService.apply_to_projectile(self, spike)
 	parent_node.add_child(spike)
 	spike.play_muzzle_pop(launch_dir)
 	Sfx.play("shoot_pea", 0.10, -5.0)

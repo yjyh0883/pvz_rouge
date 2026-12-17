@@ -27,10 +27,11 @@ static func get_item_discount_mult(run_data: Node = null) -> float:
 	if rd == null:
 		var loop := Engine.get_main_loop() as SceneTree
 		rd = loop.root.get_node_or_null("RunData") if loop else null
+	var extra := RunModifierHelper.get_shop_price_mult(rd)
 	var items: Variant = rd.get("owned_items") if rd else null
 	if items is Array and "dave_taco" in items:
-		return 0.85
-	return 1.0
+		return 0.85 * extra
+	return 1.0 * extra
 
 
 static func get_plant_offer_price(pd: PlantData, offer_tier: int, wave: int, discount_mult: float = 1.0) -> int:
@@ -52,7 +53,12 @@ static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float =
 static func get_reroll_cost(reroll_count: int) -> int:
 	var n := maxi(0, reroll_count)
 	var base := 10 if n == 0 else (15 if n == 1 else (20 + (n - 2) * 10))
-	return maxi(5, int(round(float(base) * BrainTraitService.get_shop_reroll_mult())))
+	return maxi(5, int(round(float(base) * BrainTraitService.get_shop_reroll_mult() * AscensionConfig.get_reroll_cost_mult())))
+
+
+static func get_heal_life_cost(run_data: Node = null) -> int:
+	var mult := AscensionConfig.get_heal_cost_mult(run_data)
+	return HEAL_LIFE_COST if mult <= 1.0 else round_to_5(float(HEAL_LIFE_COST) * mult)
 
 
 static func get_plant_refund_gold(base_shop_price: int, tier: int, exp: int = 0) -> int:

@@ -1,0 +1,142 @@
+extends RefCounted
+class_name RunMetaHelper
+
+## P3 局内元规则、挑战/每日、多 Boss 与事件链状态助手（零 Autoload、零 MapNode 静态引用）
+
+const NODE_TYPE_ELITE := 1
+const NODE_TYPE_BOSS := 4
+const NODE_TYPE_EVENT := 6
+
+
+static func get_ascension(rd: Node) -> int:
+	return clampi(int(RunModifierHelper.get_mods(rd).get("ascension", 0)), 0, 5)
+
+static func set_ascension(rd: Node, lv: int) -> void:
+	RunModifierHelper.set_mod(rd, "ascension", clampi(lv, 0, 5))
+
+static func get_mode_id(rd: Node) -> String:
+	return str(RunModifierHelper.get_mods(rd).get("mode_id", ""))
+
+static func get_challenge_id(rd: Node) -> String:
+	return str(RunModifierHelper.get_mods(rd).get("challenge_id", ""))
+
+static func get_banned_plants(rd: Node) -> Array[String]:
+	return _read_str_arr(RunModifierHelper.get_mods(rd).get("banned_plants", []))
+
+static func add_banned_plants(rd: Node, pids: Array) -> void:
+	var cur := get_banned_plants(rd)
+	for pv in pids:
+		var pid := str(pv)
+		if pid != "" and not (pid in cur): cur.append(pid)
+	RunModifierHelper.set_mod(rd, "banned_plants", cur)
+
+static func get_card_slot_cap(rd: Node) -> int:
+	return clampi(int(RunModifierHelper.get_mods(rd).get("card_slot_cap", 12)), 4, 12)
+
+static func set_card_slot_cap(rd: Node, cap: int) -> void:
+	var c := clampi(cap, 4, 12)
+	RunModifierHelper.set_mod(rd, "card_slot_cap", c)
+	if rd != null and int(rd.get("card_slots")) > c: rd.set("card_slots", c)
+
+static func get_extra_elites(rd: Node) -> int:
+	return maxi(0, int(RunModifierHelper.get_mods(rd).get("extra_elites", 0)))
+
+static func is_no_free_reroll(rd: Node) -> bool:
+	return bool(RunModifierHelper.get_mods(rd).get("no_free_reroll", false))
+
+static func get_act_boss_id(rd: Node) -> String:
+	return str(RunModifierHelper.get_mods(rd).get("act_boss_id", ""))
+
+static func set_act_boss_id(rd: Node, vid: String) -> void:
+	RunModifierHelper.set_mod(rd, "act_boss_id", vid)
+
+static func get_announced_acts(rd: Node) -> Array[int]:
+	var out: Array[int] = []
+	var raw: Variant = RunModifierHelper.get_mods(rd).get("announced_acts", [])
+	if raw is Array:
+		for av in (raw as Array):
+			var ai := int(av)
+			if ai > 0 and not (ai in out): out.append(ai)
+	return out
+
+static func mark_act_announced(rd: Node, act_idx: int) -> void:
+	var cur := get_announced_acts(rd)
+	if act_idx > 0 and not (act_idx in cur):
+		cur.append(act_idx); RunModifierHelper.set_mod(rd, "announced_acts", cur)
+
+static func get_seen_events(rd: Node) -> Array[String]:
+	return _read_str_arr(RunModifierHelper.get_mods(rd).get("seen_events", []))
+
+static func mark_event_seen(rd: Node, eid: String) -> void:
+	if rd == null or eid == "": return
+	var cur := get_seen_events(rd)
+	if not (eid in cur):
+		cur.append(eid); RunModifierHelper.set_mod(rd, "seen_events", cur)
+
+static func get_event_chains(rd: Node) -> Dictionary:
+	var raw: Variant = RunModifierHelper.get_mods(rd).get("event_chains", {})
+	return (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+
+static func set_event_chain(rd: Node, chain_id: String, stage: int) -> void:
+	if rd == null or chain_id == "": return
+	var ch := get_event_chains(rd); ch[chain_id] = stage
+	RunModifierHelper.set_mod(rd, "event_chains", ch)
+
+static func get_completed_chains(rd: Node) -> Array[String]:
+	return _read_str_arr(RunModifierHelper.get_mods(rd).get("completed_chains", []))
+
+static func mark_chain_completed(rd: Node, chain_id: String) -> void:
+	if rd == null or chain_id == "": return
+	var cur := get_completed_chains(rd)
+	if not (chain_id in cur):
+		cur.append(chain_id); RunModifierHelper.set_mod(rd, "completed_chains", cur)
+
+static func get_newly_unlocked(rd: Node) -> Array[String]:
+	return _read_str_arr(RunModifierHelper.get_mods(rd).get("newly_unlocked", []))
+
+static func set_newly_unlocked(rd: Node, ids: Array) -> void:
+	RunModifierHelper.set_mod(rd, "newly_unlocked", _read_str_arr(ids))
+
+
+static func build_map_gen_opts(rd: Node) -> Dictionary:
+	var asc := get_ascension(rd)
+	return {
+		"ascension": asc,
+		"extra_elites": (1 if asc >= 1 else 0) + get_extra_elites(rd),
+		"seen_events": get_seen_events(rd),
+		"event_chains": get_event_chains(rd),
+	}
+
+
+static func sync_act_boss_from_map(rd: Node, layers: Array) -> void:
+	if rd == null or layers.is_empty():
+		return
+	var last_layer := layers[layers.size() - 1] as Array
+	for n_v in last_layer:
+		if n_v is Object:
+			var obj := n_v as Object
+			if int(obj.get("node_type")) == NODE_TYPE_BOSS:
+				var wm: Variant = obj.get("wave_mod")
+				if wm is Dictionary:
+					set_act_boss_id(rd, str((wm as Dictionary).get("boss_variant_id", "")))
+				return
+
+
+static func record_node_completed(rd: Node, node: Object) -> void:
+	if rd == null or node == null:
+		return
+	var nt := int(node.get("node_type"))
+	if nt == NODE_TYPE_ELITE:
+		RunModifierHelper.set_mod(rd, "elites_defeated", int(RunModifierHelper.get_mods(rd).get("elites_defeated", 0)) + 1)
+	elif nt == NODE_TYPE_EVENT:
+		RunModifierHelper.set_mod(rd, "events_completed", int(RunModifierHelper.get_mods(rd).get("events_completed", 0)) + 1)
+		mark_event_seen(rd, str(node.get("event_id")))
+
+
+static func _read_str_arr(raw: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if raw is Array:
+		for v in (raw as Array):
+			var s := str(v)
+			if s != "" and not (s in out): out.append(s)
+	return out

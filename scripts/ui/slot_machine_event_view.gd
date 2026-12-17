@@ -193,10 +193,10 @@ func _settle_reels(reels: Array[String]) -> Dictionary:
 				RunData.add_gold(120)
 				line = "★ 三连金币大奖！狂揽 +120 金币！"
 			"plant":
-				var pid := str(PLANT_POOL[randi() % PLANT_POOL.size()])
+				var pid := MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "slot_machine_plant"))
 				line = "★ 三连幼苗大奖！%s" % MapEventService.grant_plant_card(RunData, pid, 2)
 			"present":
-				line = "★ 三连礼盒大奖！%s" % MapEventService.grant_random_relic(RunData)
+				line = "★ 三连礼盒大奖！%s" % MapEventService.grant_random_relic(RunData, RunRngService.next_for_run(RunData, "slot_machine_relic"))
 			"zombie":
 				RunData.add_brain_cells(160)
 				RunData.add_gold(50)
@@ -207,7 +207,7 @@ func _settle_reels(reels: Array[String]) -> Dictionary:
 		match best_id:
 			"sun": RunData.starting_sun_bonus += 25; line = "二连太阳：开局阳光 +25"
 			"gold": RunData.add_gold(45); line = "二连金币：获得 +45G"
-			"plant": line = "二连幼苗：%s" % MapEventService.grant_plant_card(RunData, str(PLANT_POOL[randi() % PLANT_POOL.size()]), 1)
+			"plant": line = "二连幼苗：%s" % MapEventService.grant_plant_card(RunData, MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "slot_machine_plant")), 1)
 			"present": RunData.add_brain_cells(65); RunData.add_gold(20); line = "二连礼盒：+65 脑细胞 + 20G"
 			"zombie": RunData.add_brain_cells(80); line = "二连僵尸研究：+80 脑细胞"
 		Sfx.play("slot_win", 0.04, -2.0)

@@ -7,7 +7,7 @@ class_name TacticalController
 const BT_SCALE := 0.30
 const BT_DURATION := 0.0
 const BT_COOLDOWN := 0.0
-const BT_PLANT_FOCUS_MULT := 1.50
+const BT_PLANT_FOCUS_MULT := 1.00
 const GLOVE_COOLDOWN := 10.0
 const FOCUS_AIM_SCALE := 0.38
 const FOCUS_DURATION := 6.0

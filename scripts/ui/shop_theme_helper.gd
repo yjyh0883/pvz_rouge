@@ -85,6 +85,7 @@ static func decorate_shop(shop_ui: ShopUI) -> void:
 static func update_shop_visuals(shop_ui: ShopUI, offers: Array[Dictionary]) -> void:
 	if shop_ui == null:
 		return
+	ShopLabModal.ensure_shop_buttons(shop_ui)
 	var all_sold := not offers.is_empty()
 	for o in offers:
 		if not bool(o.get("sold", false)):
@@ -111,7 +112,7 @@ static func apply_enter_shop_relics(shop_ui: ShopUI) -> void:
 	var healed := RunData.heal_run_lives(1)
 	var msg := ""
 	if healed > 0:
-		msg = "进店触发回血 +1♥（当前 %d/%d）" % [RunData.run_lives, RunData.MAX_RUN_LIVES]
+		msg = "进店触发回血 +1♥（当前 %d/%d）" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData)]
 	else:
 		RunData.add_gold(20)
 		msg = "生命已满，额外返还 +20 金币！"

@@ -13,7 +13,7 @@ static func _get_data_registry() -> Node:
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int = 0, difficulty_id: String = "normal", act_index: int = 1) -> Array:
+static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int = 0, difficulty_id: String = "normal", act_index: int = 1, opts: Dictionary = {}) -> Array:
 	var rng := RandomNumberGenerator.new()
 	if seed_val != 0:
 		rng.seed = seed_val
@@ -64,13 +64,27 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	for n_last in map[TOTAL_STEPS - 1]:
 		n_last.connected_nodes.append(boss)
 
+	var min_elites := 1 + maxi(0, int(opts.get("extra_elites", 0)))
 	_assign_node_types(map, rng)
 	MapTopologyHelper.enforce_sibling_diversity(map, TOTAL_STEPS)
+	_ensure_min_elites(map, min_elites)
+	_place_guaranteed_shops(map, rng, min_elites)
+	for n in map[TOTAL_STEPS - 1]: (n as MapNode).node_type = MapNode.NodeType.REST
 	var dr := _get_data_registry()
 	var theme: ThemeData = dr.call("get_theme", theme_id) as ThemeData if dr else null
+	var used_squads: Array[String] = []
+	var boss_rng := RunRngService.derive_rng(seed_val, "boss", act_index) if seed_val != 0 else rng
+	var ev_rng := RunRngService.derive_rng(seed_val, "events", act_index) if seed_val != 0 else rng
+	var bp_opts := {
+		"ascension": int(opts.get("ascension", 0)),
+		"boss_variant": BossRosterCatalog.roll_boss_for_act(act_index, boss_rng),
+		"used_events": (opts.get("seen_events", []) as Array).duplicate(),
+		"event_chains": (opts.get("event_chains", {}) as Dictionary).duplicate(true),
+		"event_rng": ev_rng,
+	}
 	for layer in range(1, map.size()):
 		for node in map[layer]:
-			MapEncounterBuilder.populate_node_blueprint(node, theme, rng, difficulty_id, act_index)
+			MapEncounterBuilder.populate_node_blueprint(node, theme, rng, difficulty_id, act_index, used_squads, bp_opts)
 
 	return map
 
@@ -105,20 +119,36 @@ static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void:
 			if mn.node_type != MapNode.NodeType.ELITE or elite_count > 1:
 				if mn.node_type == MapNode.NodeType.ELITE: elite_count -= 1
 				mn.node_type = MapNode.NodeType.TREASURE; break
-	_place_guaranteed_shops(map, rng)
-	for n in map[TOTAL_STEPS - 1]: n.node_type = MapNode.NodeType.REST
 
-static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator) -> void:
+
+static func _ensure_min_elites(map: Array, min_elites: int) -> void:
+	var elite_count := 0
+	for l_i in range(3, TOTAL_STEPS - 1):
+		for mn_v in map[l_i]:
+			if (mn_v as MapNode).node_type == MapNode.NodeType.ELITE:
+				elite_count += 1
+	while elite_count < min_elites:
+		var promoted := false
+		for layer_i in [3, 5, 4]:
+			if layer_i >= map.size(): continue
+			for mn_v in map[layer_i]:
+				var mn := mn_v as MapNode
+				if mn != null and mn.node_type in [MapNode.NodeType.BATTLE, MapNode.NodeType.EVENT, MapNode.NodeType.REST]:
+					mn.node_type = MapNode.NodeType.ELITE; elite_count += 1; promoted = true; break
+			if promoted: break
+		if not promoted: break
+
+static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator, min_elites: int = 1) -> void:
 	var cands: Array[MapNode] = []
 	for layer in range(3, TOTAL_STEPS - 1):
 		for node in map[layer]:
 			var mn := node as MapNode
 			if mn != null: cands.append(mn)
-	var protected_elite: MapNode = null
+	var prot_elites := 0
 	var pool: Array[MapNode] = []
 	for mn in cands:
-		if mn.node_type == MapNode.NodeType.ELITE and protected_elite == null:
-			protected_elite = mn; continue
+		if mn.node_type == MapNode.NodeType.ELITE and prot_elites < min_elites:
+			prot_elites += 1; continue
 		pool.append(mn)
 	if pool.size() < 2: pool = cands.duplicate()
 	if pool.size() < 2: return
@@ -165,6 +195,12 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 			if (hid == "heatwave" or "酷暑" in fc) and not ("heat" in tags): tags.append("heat")
 			if cur.terrain_preset == "ice_lanes" and not ("ice" in tags): tags.append("ice")
 			if cur.time_of_day == "night" and not ("night" in tags): tags.append("night")
+			for mt_v in (cur.wave_mod.get("mechanic_tags", []) as Array):
+				var mt := str(mt_v)
+				if mt != "" and not (mt in tags): tags.append(mt)
+			for zp_v in cur.zombie_preview:
+				var hm := str(EncounterSquadCatalog.HARD_MECHANIC_OF.get(str((zp_v as Dictionary).get("id", "")), ""))
+				if hm != "" and not (hm in tags): tags.append(hm)
 		for nxt in cur.connected_nodes:
 			if nxt is MapNode:
 				queue.append({"node": nxt, "d": d + 1})
@@ -174,15 +210,14 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 static func apply_node_environment(node: MapNode, background: TextureRect, grid_manager: GridManager, theme: ThemeData) -> float:
 	if background != null:
 		var act_cfg := TowerActConfig.get_act(node.act_index)
-		var bg_path := str(act_cfg.get("bg_path", theme.background_path if theme != null else "res://assets/backgrounds/lawn_day.jpg"))
-		var tint: Color = act_cfg.get("ambient_tint", theme.ambient_tint if theme != null else Color.WHITE) as Color
-		if node.time_of_day == "night":
-			bg_path = "res://assets/backgrounds/lawn_night.jpg"
-			tint = Color(0.84, 0.88, 1.0, 1.0)
-		elif node.time_of_day == "dusk":
-			tint = tint * Color(1.0, 0.80, 0.64, 1.0)
-		background.texture = VisualAssets.get_texture(bg_path)
-		background.modulate = tint
+		var travel_bg := str(node.wave_mod.get("travel_bg_path", ""))
+		var bg_path := travel_bg if travel_bg != "" else str(act_cfg.get("bg_path", theme.background_path if theme != null else "res://assets/backgrounds/lawn_day.jpg"))
+		var base_tint: Color = act_cfg.get("ambient_tint", theme.ambient_tint if theme != null else Color.WHITE) as Color
+		if node.wave_mod.has("travel_tint"):
+			base_tint = SceneBackgroundCatalog.parse_tint(node.wave_mod.get("travel_tint"), base_tint)
+		var resolved := SceneBackgroundCatalog.resolve_background(bg_path, node.time_of_day, node.terrain_preset, base_tint)
+		background.texture = VisualAssets.get_texture(str(resolved["path"]))
+		background.modulate = resolved["tint"] as Color
 	if grid_manager != null:
 		grid_manager.apply_terrain_preset(node.terrain_preset, node.wave_mod)
 	if str(node.wave_mod.get("id", "")) == "conveyor": return 0.0

@@ -49,8 +49,8 @@ func _build_level_up_overlay() -> void:
 	panel.add_child(_lv_title)
 
 	_lv_cards = HBoxContainer.new()
-	_lv_cards.position = Vector2(30, 86)
-	_lv_cards.size = Vector2(960, 350)
+	_lv_cards.position = Vector2(30, 76)
+	_lv_cards.size = Vector2(960, 326)
 	_lv_cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	_lv_cards.add_theme_constant_override("separation", 18)
 	panel.add_child(_lv_cards)
@@ -84,24 +84,34 @@ func _check_level_up_popup() -> void:
 		return
 	if RunData.pending_level_ups <= 0:
 		level_up_overlay.visible = false
+		if not RunData.act_boss_pending_advance:
+			SpecialtyAwakenHelper.try_open(_owner_ui, func(_sid: String) -> void: _refresh_owner_ui())
 		return
 	level_up_overlay.visible = true
 	_lv_title.text = "★ 大脑进化至 Lv.%d！选 1 项强化芯片 (剩 %d 次) ★" % [RunData.player_level, RunData.pending_level_ups]
 	ShopUIRenderer.render_level_up_cards(self, _lv_cards, _on_chip_picked)
+	LevelUpChipHelper.ensure_action_bar(_lv_cards.get_parent(), Vector2(260, 418), 500.0, _on_chip_reroll, _on_chip_skip, true)
 
 
 func _on_chip_picked(choice: Dictionary, bd_c: Color) -> void:
-	if str(choice.get("kind", "")) == "mutator":
-		BuildArchetypeService.apply_mutator_chip(RunData, choice)
-	else:
-		RunData.apply_stat_deltas({str(choice["stat"]): float(choice["val"])})
-		RunData.record_buff_acquired(str(choice["title"]), str(choice["stat_label"]), "chip")
-	RunData.pending_level_ups -= 1
+	LevelUpChipHelper.apply_picked_chip(RunData, choice)
 	if _owner_ui != null and is_instance_valid(_owner_ui):
 		FeedbackFX.spawn_buff_banner(_owner_ui, "大脑芯片：%s" % str(choice["title"]), str(choice["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
 	Sfx.play("shop_buy", 0.04)
 	_refresh_owner_ui()
 	_check_level_up_popup()
+
+
+func _on_chip_reroll() -> void:
+	if LevelUpChipHelper.try_reroll(RunData):
+		Sfx.play("shop_reroll", 0.04); _refresh_owner_ui(); _check_level_up_popup()
+
+
+func _on_chip_skip() -> void:
+	var g := LevelUpChipHelper.skip_chip(RunData)
+	if _owner_ui != null and is_instance_valid(_owner_ui):
+		FeedbackFX.spawn_buff_banner(_owner_ui, "跳过芯片", "+%dG 补偿" % g, Color(1.0, 0.86, 0.34), VisualAssets.get_texture("res://assets/ui/icon_shop.png"))
+	Sfx.play("ui_click", 0.04); _refresh_owner_ui(); _check_level_up_popup()
 
 
 func _refresh_owner_ui() -> void:

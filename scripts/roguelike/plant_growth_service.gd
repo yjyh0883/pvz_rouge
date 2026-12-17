@@ -156,6 +156,7 @@ static func normalize_slot(slot: Dictionary) -> Dictionary:
 		"star": clampi(int(slot.get("star", 1)), 1, MAX_TIER),
 		"exp": maxi(0, int(slot.get("exp", 0))),
 		"mimic_id": str(slot.get("mimic_id", "")),
+		"inscription": str(slot.get("inscription", "")),
 	}
 
 
@@ -188,7 +189,7 @@ static func apply_card_to_deck(deck: Array, plant_id: String, card_tier: int, ma
 	if deck.size() >= max_size:
 		return {"status": "full", "slot_idx": -1, "brain_cells": 0}
 	var c_tier := clampi(card_tier, 1, MAX_TIER)
-	deck.append({"plant_id": plant_id, "star": c_tier, "exp": 0, "mimic_id": ""})
+	deck.append({"plant_id": plant_id, "star": c_tier, "exp": 0, "mimic_id": "", "inscription": ""})
 	return {"status": "added", "slot_idx": deck.size() - 1, "new_tier": c_tier, "exp": 0, "brain_cells": 0}
 
 
@@ -198,7 +199,7 @@ static func replace_slot_in_deck(deck: Array, replace_idx: int, plant_id: String
 	var old_slot := normalize_slot(deck[replace_idx])
 	var refund := get_decompose_exp(int(old_slot["star"]), int(old_slot["exp"]))
 	var removed_id := str(old_slot["plant_id"])
-	deck[replace_idx] = {"plant_id": plant_id, "star": clampi(card_tier, 1, MAX_TIER), "exp": 0, "mimic_id": ""}
+	deck[replace_idx] = {"plant_id": plant_id, "star": clampi(card_tier, 1, MAX_TIER), "exp": 0, "mimic_id": "", "inscription": ""}
 	sanitize_imitater_targets(deck)
 	return {"ok": true, "refund": refund, "removed_id": removed_id}
 
@@ -264,7 +265,7 @@ static func resolve_slot_effective(deck: Array, slot_idx: int) -> Dictionary:
 		return {
 			"plant_id": pid, "star": int(slot["star"]), "exp": int(slot["exp"]),
 			"is_imitater": false, "imitater_tier": 0,
-			"cost_discount": 0, "cd_mult": 1.0, "bonus_mult": 1.0,
+			"cost_discount": 0, "cd_mult": 1.0, "bonus_mult": 1.0, "inscription": str(slot["inscription"]),
 		}
 	var im_tier := int(slot["star"])
 	var target_id := get_imitater_target_id(deck, slot_idx)
@@ -286,4 +287,5 @@ static func resolve_slot_effective(deck: Array, slot_idx: int) -> Dictionary:
 		"plant_id": target_id, "star": eff_star, "exp": eff_exp,
 		"is_imitater": true, "imitater_tier": im_tier,
 		"cost_discount": cost_discount, "cd_mult": cd_mult, "bonus_mult": bonus_mult,
+		"inscription": str(slot["inscription"]) if str(slot["inscription"]) != "" else str(t_slot.get("inscription", "")),
 	}

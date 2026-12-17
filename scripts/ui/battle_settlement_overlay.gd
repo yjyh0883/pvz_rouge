@@ -6,7 +6,7 @@ class_name BattleSettlementOverlay
 signal settlement_closed()
 signal act_advance_requested()
 
-var is_act_boss_mode: bool = false
+var is_act_boss_mode: bool = false; var _is_elite_loot: bool = false
 var _selected_relic_id: String = ""
 var _relic_buttons: Array[Button] = []
 var _loot_buttons: Array[Button] = []
@@ -112,6 +112,7 @@ func open_settlement(st: Dictionary) -> void:
 	_relic_buttons.clear()
 	_loot_buttons.clear()
 	_picked_loot_pid = ""
+	_is_elite_loot = false
 	is_act_boss_mode = bool(st.get("act_boss_cleared", false)) or RunData.act_boss_pending_advance
 
 	var gs: Dictionary = st.get("gold_settlement", {})
@@ -125,7 +126,7 @@ func open_settlement(st: Dictionary) -> void:
 	var node_name := str(st.get("node_name", "第 %d 波" % int(st.get("wave", 1))))
 	_title_lbl.text = ("★ 阶段首领击破 · %s ★" if is_act_boss_mode else "★ 战斗胜利 · %s ★") % node_name
 	_sub_lbl.text = "%s · 防线评级【%s级·%s】· 剩余生命 ♥ %d/%d · 结转余阳 +%d☀" % [
-		act_name, grade, g_lbl, RunData.run_lives, RunData.MAX_RUN_LIVES, RunData.carryover_sun
+		act_name, grade, g_lbl, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun
 	]
 
 	for c in _spire_host.get_children(): c.queue_free()
@@ -165,17 +166,14 @@ func _populate_bottom_section(st: Dictionary) -> void:
 		_bottom_title_lbl.text = "👑 阶段首领战利品：任选 1 件传奇圣物带入【%s】（并恢复 ♥+1 / 修满推车）" % next_name
 		_continue_btn.disabled = true
 		_continue_btn.text = "请先选择 1 件传奇圣物"
-		var choices := TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3)
+		var choices := TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3, RunRngService.next_for_run(RunData, "boss_relic", RunData.current_act))
 		for rc in choices:
 			_bottom_row.add_child(_build_relic_choice_card(rc, next_name))
 	elif not RunData.current_map.is_empty():
 		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE
-		_bottom_title_lbl.text = "🎁 战利品植物卡：免费任选 1 张加入卡组 / 同名升阶（也可跳过）"
-		_continue_btn.disabled = false
-		_continue_btn.text = _get_map_continue_text(false)
-		var picks: Array[Dictionary] = PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3)
-		for item in picks:
-			_bottom_row.add_child(_build_loot_choice_card(item))
+		_is_elite_loot = is_elite
+		if is_elite: SettlementLootHelper.populate_elite_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn)
+		else: SettlementLootHelper.populate_plant_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn, false)
 	else:
 		_bottom_title_lbl.text = "✨ 当前已获圣物 / 饰品 / 流派羁绊一览"
 		_continue_btn.disabled = false
@@ -188,45 +186,11 @@ func _populate_bottom_section(st: Dictionary) -> void:
 
 
 func _get_map_continue_text(picked: bool) -> String:
+	var skip_suf := ("(+%dG)" % PostBattleLootHelper.ELITE_SKIP_GOLD) if (_is_elite_loot and not picked) else ""
+	var skip_lbl := ("跳过饰品%s" % skip_suf) if _is_elite_loot else "跳过战利品"
 	if RunData.pending_level_ups > 0:
-		return "领取大脑芯片 →" if picked else "跳过战利品，领取大脑芯片 →"
-	return "返回路线图 →" if picked else "跳过战利品，返回路线图 →"
-
-
-func _build_loot_choice_card(item: Dictionary) -> Button:
-	var pid := str(item["plant_id"]); var star := int(item.get("star", 1))
-	var rar := str(item.get("rarity", "common"))
-	var ac: Color = StarterShopService.get_rarity_meta(rar)["color"] as Color
-	var btn := Button.new(); btn.custom_minimum_size = Vector2(304, 148); btn.flat = false
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.20, 0.10, 0.98), ac))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.28, 0.14, 0.99), Color(1.0, 0.92, 0.34, 1.0)))
-	VisualAssets.add_hover_pop(btn, 1.03)
-	var ico := TextureRect.new(); ico.position = Vector2(14, 40); ico.size = Vector2(58, 58)
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid)
-	btn.add_child(ico)
-	var is_owned := bool(item.get("is_owned", false))
-	var top_txt := ("★ %s" % PlantGrowthService.format_upgrade_preview(pid, int(item.get("owned_tier", 1)), int(item.get("owned_exp", 0)), int(item.get("exp_gain", 1)))) if is_owned else ("【免费植物 · ☀%d】" % int(item.get("sun_cost", 100)))
-	var tag := _make_lbl(top_txt, 12, Color(1.0, 0.90, 0.28) if is_owned else ac); tag.position = Vector2(82, 12); tag.size = Vector2(210, 20); btn.add_child(tag)
-	var name_l := _make_lbl("%s (%s)" % [str(item["name"]), StatPipeline.get_star_text(star)], 19, StatPipeline.get_star_color(star) if star >= 2 else Color(0.98, 0.96, 0.86))
-	name_l.position = Vector2(82, 34); name_l.size = Vector2(210, 26); btn.add_child(name_l)
-	var desc_l := _make_lbl(str(item.get("desc", "")), 12, Color(0.92, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
-	desc_l.position = Vector2(82, 64); desc_l.size = Vector2(210, 74); btn.add_child(desc_l)
-	btn.pressed.connect(func() -> void: _on_pick_loot(item, btn))
-	_loot_buttons.append(btn)
-	return btn
-
-
-func _on_pick_loot(item: Dictionary, picked_btn: Button) -> void:
-	if _picked_loot_pid != "": return
-	_picked_loot_pid = str(item["plant_id"])
-	RunData.add_plant_card(_picked_loot_pid, int(item.get("star", 1)), true)
-	for b in _loot_buttons:
-		b.disabled = true
-		b.modulate = Color.WHITE if b == picked_btn else Color(0.55, 0.55, 0.58, 0.72)
-	FeedbackFX.spawn_buff_banner(self, "收获战利品：%s" % str(item["name"]), "已加入植物库 / 同名升阶", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(_picked_loot_pid))
-	Sfx.play("shop_buy", 0.04)
-	_continue_btn.text = _get_map_continue_text(true)
+		return "领取大脑芯片 →" if picked else ("%s，领取大脑芯片 →" % skip_lbl)
+	return "返回路线图 →" if picked else ("%s，返回路线图 →" % skip_lbl)
 
 
 func _build_relic_choice_card(relic: Dictionary, next_act_name: String) -> Button:
@@ -274,6 +238,9 @@ func _play_entrance_rhythm(target_g: int, target_exp: int) -> void:
 
 
 func _on_continue_pressed() -> void:
+	if not is_act_boss_mode and _is_elite_loot and _picked_loot_pid == "":
+		_picked_loot_pid = "_skipped"
+		RunData.add_gold(PostBattleLootHelper.ELITE_SKIP_GOLD)
 	if not RunData.last_wave_settlement.is_empty():
 		RunData.last_wave_settlement["overlay_dismissed"] = true
 	visible = false

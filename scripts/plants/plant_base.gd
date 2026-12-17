@@ -18,7 +18,7 @@ var imitater_bonus_mult: float = 1.0
 var damage_stage: int = 0
 var eco_status: String = ""
 var eco_cold_exposure: float = 0.0
-var carrier_id: String = ""
+var carrier_id: String = ""; var inscription: String = ""; var _suppress_combat_death: bool = false
 var _eco_toast_cd: float = 0.0
 var _eco_badge: Label = null
 var tint_comp: TintCompositor = TintCompositor.new()
@@ -70,10 +70,13 @@ func _setup_visuals() -> void:
 		_play_plant_pop()
 
 	if star_label:
-		star_label.visible = star_level >= 2 or is_imitater_copy
-		if star_level >= 2 or is_imitater_copy:
-			star_label.text = ("仿%d阶" % star_level) if is_imitater_copy else StatPipeline.get_star_text(star_level)
-			star_label.add_theme_color_override("font_color", Color(0.82, 0.78, 1.0) if is_imitater_copy else StatPipeline.get_star_color(star_level))
+		var ins_def := CardInscriptionService.get_def(inscription) if inscription != "" else {}
+		var ins_s := ("[%s]" % str(ins_def["short"])) if not ins_def.is_empty() else ""
+		star_label.visible = star_level >= 2 or is_imitater_copy or ins_s != ""
+		if star_label.visible:
+			var base_st := ("仿%d阶" % star_level) if is_imitater_copy else (StatPipeline.get_star_text(star_level) if star_level >= 2 else "")
+			star_label.text = "%s%s" % [base_st, ins_s]
+			star_label.add_theme_color_override("font_color", ins_def["color"] as Color if (not ins_def.is_empty() and star_level < 2 and not is_imitater_copy) else (Color(0.82, 0.78, 1.0) if is_imitater_copy else StatPipeline.get_star_color(star_level)))
 
 	if health_bar:
 		health_bar.position = Vector2(-28, -50)
@@ -187,8 +190,13 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 
 
 func die() -> void:
+	if not is_active: return
+	var by_combat := not _suppress_combat_death; _suppress_combat_death = false
 	is_active = false
 	BrainTraitService.on_plant_died(self)
+	ExtendedSynergyHelper.on_plant_died(self, by_combat)
+	CardInscriptionService.on_plant_died(self, by_combat)
+	Tier4BranchService.on_wallnut_died(self, by_combat)
 	var grid := _get_grid_manager()
 	if grid:
 		grid.remove_plant(grid_pos.y, grid_pos.x, self)
@@ -232,7 +240,7 @@ func set_eco_status(status: String) -> void:
 func take_eco_damage(amount: float, kind: String) -> void:
 	if not is_active or amount <= 0.0:
 		return
-	current_health -= amount
+	current_health -= amount * ExtendedSynergyHelper.get_eco_damage_mult()
 	refresh_damage_visuals()
 	_update_health_bar()
 	if _eco_toast_cd <= 0.0 and get_parent() != null:
@@ -241,6 +249,7 @@ func take_eco_damage(amount: float, kind: String) -> void:
 		var col := Color(0.48, 0.86, 1.0) if kind in ["water", "cold", "hail"] else Color(1.0, 0.48, 0.22)
 		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -34), msg, col, 13)
 	if current_health <= 0.0:
+		_suppress_combat_death = true
 		die()
 
 
@@ -259,7 +268,7 @@ func get_effective_stat(stat: String) -> float:
 	var val := plant_data.get_effective_stat(stat, star_level, cell_terrain, exp_level)
 	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
 		val *= imitater_bonus_mult
-	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat)
+	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat)
 
 
 func _get_grid_manager() -> GridManager:

@@ -170,13 +170,20 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 			var act_col := Color(1.0, 0.82, 0.30) if is_replacing else (Color(1.0, 0.45, 0.40) if is_confirm else Color(1.0, 0.86, 0.36))
 			var sell_l := _make_label(act_txt, 11, act_col); sell_l.position = Vector2(4, 152); sell_l.size = Vector2(126, 22); slot_btn.add_child(sell_l)
 
+			var ins_id := str(slot.get("inscription", ""))
+			var ins_def := CardInscriptionService.get_def(ins_id) if ins_id != "" else {}
 			var tr := PlantGrowthService.get_tier_trait(pid, maxi(3, tier))
 			var tr_hint := ("\n%s" % str(tr["desc"])) if not tr.is_empty() else ""
+			var ins_hint := ("\n铭文【%s】：%s" % [str(ins_def["name"]), str(ins_def["desc"])]) if not ins_def.is_empty() else ""
 			if in_battle:
 				var eq := _make_label("出战", 10, Color(0.55, 1.0, 0.55))
 				eq.position = Vector2(4, 3); eq.size = Vector2(34, 16); eq.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 				slot_btn.add_child(eq)
-			slot_btn.tooltip_text = "%s (%s · %s)%s" % [name_txt, StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp), tr_hint]
+			if not ins_def.is_empty():
+				var il := _make_label("[%s]" % str(ins_def["short"]), 10, ins_def["color"] as Color)
+				il.position = Vector2(96, 3); il.size = Vector2(34, 16); il.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				slot_btn.add_child(il)
+			slot_btn.tooltip_text = "%s (%s · %s)%s%s" % [name_txt, StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp), ins_hint, tr_hint]
 			slot_btn.disabled = (not is_replacing) and (RunData.deck.size() <= 1)
 			slot_btn.pressed.connect(shop_ui._on_deck_slot_clicked.bind(i))
 		else:
@@ -189,19 +196,29 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void:
 	for c in box.get_children():
 		c.queue_free()
 	var dmg_mowers := RunData.damaged_mower_rows.size()
-	var m_btn := Button.new(); m_btn.custom_minimum_size = Vector2(134, 40); m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m_btn.text = "修推车(%d辆) 💰%d" % [dmg_mowers, EconomyService.MOWER_REPAIR_COST] if dmg_mowers > 0 else "推车完好(5/5)"
+	var max_mowers := maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
+	var m_btn := Button.new(); m_btn.custom_minimum_size = Vector2(88, 40); m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m_btn.text = "修车(%d)💰%d" % [dmg_mowers, EconomyService.MOWER_REPAIR_COST] if dmg_mowers > 0 else "推车(%d/%d)" % [max_mowers, max_mowers]
 	m_btn.disabled = dmg_mowers <= 0 or not RunData.can_afford_gold(EconomyService.MOWER_REPAIR_COST)
-	m_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(m_btn)
+	m_btn.add_theme_font_size_override("font_size", 11); VisualAssets.apply_stone_button_style(m_btn)
 	m_btn.pressed.connect(shop_ui._on_repair_mower_pressed); box.add_child(m_btn)
 
-	var need_heal := RunData.run_lives < RunData.MAX_RUN_LIVES
-	var h_btn := Button.new(); h_btn.custom_minimum_size = Vector2(134, 40); h_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h_btn.text = "已购回血" if RunData.shop_heal_used else ("回+1♥ 💰%d" % EconomyService.HEAL_LIFE_COST if need_heal else "生命满(%d/%d)" % [RunData.run_lives, RunData.MAX_RUN_LIVES])
-	h_btn.disabled = RunData.shop_heal_used or (not need_heal) or not RunData.can_afford_gold(EconomyService.HEAL_LIFE_COST)
-	h_btn.add_theme_font_size_override("font_size", 12); VisualAssets.apply_stone_button_style(h_btn)
+	var max_hp := RunModifierHelper.get_max_lives(RunData)
+	var need_heal := RunData.run_lives < max_hp
+	var heal_cost := EconomyService.get_heal_life_cost()
+	var h_btn := Button.new(); h_btn.custom_minimum_size = Vector2(88, 40); h_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h_btn.text = "已回血" if RunData.shop_heal_used else ("+1♥💰%d" % heal_cost if need_heal else "满(%d/%d)" % [RunData.run_lives, max_hp])
+	h_btn.disabled = RunData.shop_heal_used or (not need_heal) or not RunData.can_afford_gold(heal_cost)
+	h_btn.add_theme_font_size_override("font_size", 11); VisualAssets.apply_stone_button_style(h_btn)
 	h_btn.pressed.connect(shop_ui._on_heal_life_pressed); box.add_child(h_btn)
 	ShopThemeHelper.decorate_logistics_buttons(m_btn, h_btn)
+
+	var ins_btn := Button.new(); ins_btn.custom_minimum_size = Vector2(84, 40); ins_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ins_btn.text = "已刻铭文" if shop_ui.inscription_used else ("铭文💰%d" % CardInscriptionService.WORKSHOP_COST)
+	ins_btn.disabled = shop_ui.inscription_used or RunData.deck.is_empty() or not RunData.can_afford_gold(CardInscriptionService.WORKSHOP_COST)
+	ins_btn.add_theme_font_size_override("font_size", 11); VisualAssets.apply_small_button_style(ins_btn)
+	ins_btn.tooltip_text = "花 45G 为卡组中 1 株植物刻录基因铭文（每店限 1 次）"
+	ins_btn.pressed.connect(shop_ui._on_inscribe_pressed); box.add_child(ins_btn)
 
 
 static func _add_exp_bar(parent: Control, tier: int, exp: int) -> void:
@@ -250,19 +267,20 @@ static func render_level_up_cards(shop_ui: Node, container: HBoxContainer, on_pi
 		child.queue_free()
 	for choice in ShopService.roll_level_up_choices(4):
 		var btn := Button.new(); btn.custom_minimum_size = Vector2(226, 330)
-		var is_mut := str(choice.get("kind", "")) == "mutator"
+		var kind := str(choice.get("kind", ""))
+		var is_mut := kind == "mutator"; var is_duo := kind == "duo"
 		var r := str(choice.get("rarity", "common"))
 		var is_epic := r == "epic"; var is_rare := r == "rare"
-		var bg_c := Color(0.14, 0.20, 0.28, 0.98) if is_mut else (Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96)))
-		var bd_c := Color(0.42, 0.92, 0.98, 1.0) if is_mut else (Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0)))
+		var bg_c := Color(0.28, 0.12, 0.24, 0.98) if is_duo else (Color(0.14, 0.20, 0.28, 0.98) if is_mut else (Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96))))
+		var bd_c := Color(1.0, 0.46, 0.88, 1.0) if is_duo else (Color(0.42, 0.92, 0.98, 1.0) if is_mut else (Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0))))
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg_c, bd_c))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.22, 0.12, 0.98), Color(1.0, 0.90, 0.25, 1.0)))
 		VisualAssets.add_hover_pop(btn, 1.04)
 		var vb := VBoxContainer.new(); vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 14; vb.offset_top = 28; vb.offset_right = -14; vb.offset_bottom = -18
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 20); btn.add_child(vb)
-		var tag_t := ("【流派机制 · %s】" % str(choice.get("arch_name", ""))) if is_mut else ("【★ 史诗芯片】" if is_epic else ("【稀有芯片】" if is_rare else "【基础芯片】"))
-		var tag_c := Color(0.48, 0.96, 1.0) if is_mut else (Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55)))
+		var tag_t := ("【✦ 双核共振 · %s】" % str(choice.get("arch_name", ""))) if is_duo else (("【流派机制 · %s】" % str(choice.get("arch_name", ""))) if is_mut else ("【★ 史诗芯片】" if is_epic else ("【稀有芯片】" if is_rare else "【基础芯片】")))
+		var tag_c := Color(1.0, 0.56, 0.92) if is_duo else (Color(0.48, 0.96, 1.0) if is_mut else (Color(1.0, 0.80, 0.24) if is_epic else (Color(0.45, 0.85, 1.0) if is_rare else Color(0.65, 0.95, 0.55))))
 		vb.add_child(_make_label(tag_t, 15, tag_c))
 		vb.add_child(_make_label(str(choice["title"]), 24, Color(1.0, 0.92, 0.38)))
 		vb.add_child(_make_label(str(choice["stat_label"]), 21, Color(0.98, 0.96, 0.88), true))

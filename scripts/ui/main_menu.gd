@@ -24,6 +24,7 @@ func _ready() -> void:
 
 	_setup_styles()
 	_refresh_save_state()
+	_setup_meta_buttons()
 	_setup_decor_animations()
 	_play_intro_animation()
 	Sfx.bgm("menu")
@@ -101,6 +102,36 @@ func _play_intro_animation() -> void:
 	var float_tw := create_tween().set_loops()
 	float_tw.tween_property(title_label, "position:y", 123.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	float_tw.tween_property(title_label, "position:y", 116.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _setup_meta_buttons() -> void:
+	if TravelSaveService.has_saved_travel():
+		var sm_t := TravelSaveService.get_saved_summary()
+		var tr_btn := Button.new(); tr_btn.name = "ContinueTravelButton"
+		tr_btn.position = Vector2(880.0, 316.0); tr_btn.size = Vector2(204.0, 56.0)
+		tr_btn.text = "🧭 继续旅行 R%d" % int(sm_t.get("round", 1))
+		tr_btn.add_theme_font_size_override("font_size", 17)
+		VisualAssets.apply_cta_button_style(tr_btn); VisualAssets.add_hover_pop(tr_btn, 1.05)
+		tr_btn.pressed.connect(func() -> void:
+			Sfx.play("ui_click", 0.04)
+			if TravelSaveService.load_into_run_data(RunData): get_tree().change_scene_to_file("res://scenes/ui/travel_hub.tscn")
+		)
+		add_child(tr_btn)
+	var ch_btn := Button.new()
+	ch_btn.name = "ChallengeButton"
+	ch_btn.position = Vector2(880.0, 386.0); ch_btn.size = Vector2(204.0, 56.0)
+	ch_btn.text = "🏆 每日 / 挑战"; ch_btn.add_theme_font_size_override("font_size", 18)
+	VisualAssets.apply_cta_button_style(ch_btn); VisualAssets.add_hover_pop(ch_btn, 1.05)
+	ch_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); ChallengeHubOverlay.open(self))
+	add_child(ch_btn)
+
+	var ach_btn := Button.new()
+	ach_btn.name = "AchievementsButton"
+	ach_btn.position = Vector2(880.0, 456.0); ach_btn.size = Vector2(204.0, 56.0)
+	ach_btn.text = "📋 成就 / 印章"; ach_btn.add_theme_font_size_override("font_size", 18)
+	VisualAssets.apply_stone_button_style(ach_btn); VisualAssets.add_hover_pop(ach_btn, 1.05)
+	ach_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); AchievementsOverlay.open(self))
+	add_child(ach_btn)
 
 
 func _on_continue_pressed() -> void:

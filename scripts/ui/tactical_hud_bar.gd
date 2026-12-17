@@ -63,7 +63,7 @@ func refresh_hotkey_labels() -> void:
 			(_slots[item["k"]]["title"] as Label).text = "%s[%s]" % [str(item["pfx"]), kl]
 	if _slots.has("bt"):
 		var bk := SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
-		(_slots["bt"]["btn"] as Button).tooltip_text = "子弹时间 [%s]：世界减速30%%、植物专注+50%%，随时开关" % bk
+		(_slots["bt"]["btn"] as Button).tooltip_text = "子弹时间 [%s]：世界减速至30%%辅助瞄准与操作（无额外攻速加成），随时开关" % bk
 
 
 func _build_buttons() -> void:
@@ -75,7 +75,7 @@ func _build_buttons() -> void:
 	var gl_key := SaveService.get_key_label(SaveService.get_action_keycode("glove"))
 	var fc_key := SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
 	_add_skill_btn("bt", "缓时[%s]" % bt_key, BT_ICON_PATH, Color(0.28, 0.72, 1.0),
-		"子弹时间 [%s]：世界减速30%%、植物专注+50%%，随时开关" % bt_key,
+		"子弹时间 [%s]：世界减速至30%%辅助瞄准与操作（无额外攻速加成），随时开关" % bt_key,
 		func() -> void:
 			if tactical:
 				tactical.activate_or_toggle_bullet_time()

@@ -39,8 +39,10 @@ func _build_ui() -> void:
 
 	var act_idx := _node.act_index if _node != null else RunData.current_act
 	var act_cfg := TowerActConfig.get_act(act_idx)
-	var boss_id := str(act_cfg.get("boss_id", "bucket"))
-	var boss_name := str(act_cfg.get("boss_name", "阶段首领"))
+	var b_info := BossRosterCatalog.resolve_boss_display(act_idx, _node.wave_mod if _node != null else {}, RunMetaHelper.get_act_boss_id(RunData))
+	var boss_id := str(b_info.get("boss_id", act_cfg.get("boss_id", "bucket")))
+	var boss_name := str(b_info.get("boss_name", act_cfg.get("boss_name", "阶段首领")))
+	var boss_taunt := str(b_info.get("boss_taunt", ""))
 	var is_final := act_idx >= TowerActConfig.TOTAL_ACTS
 
 	var note := TextureRect.new()
@@ -81,7 +83,7 @@ func _build_ui() -> void:
 	b_lbl.position = Vector2(6, 108); b_lbl.size = Vector2(136, 40)
 	boss_box.add_child(b_lbl)
 
-	var letter := _make_lbl(_build_taunt_text(act_idx, boss_name), 17, Color(0.22, 0.12, 0.05), HORIZONTAL_ALIGNMENT_LEFT, true, true, true)
+	var letter := _make_lbl(boss_taunt if boss_taunt != "" else _build_taunt_text(act_idx, boss_name), 17, Color(0.22, 0.12, 0.05), HORIZONTAL_ALIGNMENT_LEFT, true, true, true)
 	letter.position = Vector2(64, 118); letter.size = Vector2(432, 168)
 	note.add_child(letter)
 

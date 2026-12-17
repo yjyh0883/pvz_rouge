@@ -24,6 +24,7 @@ static func reset_wave_counters() -> void:
 	BuildCombatOffense.wave_sun_pickups = 0
 	marigold_wave_gold = 0
 	WeatherTrinketHelper.reset_wave_state()
+	DuoSynergyEffects.reset_wave_counters()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "butter") -> bool:
@@ -106,6 +107,7 @@ static func on_zombie_died(zb: Node, parent: Node) -> void:
 
 
 static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float) -> void:
+	DuoSynergyService.on_ash_detonate(plant, gm, mode, base_range)
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	wave_ash_kills += killed_count
 	var sun_per := float(prof["ash_kill_sun"])
@@ -171,6 +173,7 @@ static func _trigger_aftershock(gm: Node, wpos: Vector2, row_i: int, mode: Strin
 static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
+	DuoSynergyEffects.on_thorn_proc(attacker, plant.get_parent())
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	var pd: Resource = plant.get("plant_data") as Resource
 	var is_def := pd != null and ("defender" in (pd.get("tags") as Array))

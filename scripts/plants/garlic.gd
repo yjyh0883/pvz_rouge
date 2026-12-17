@@ -29,6 +29,7 @@ func divert_zombie(attacker: Node) -> bool:
 	var new_row := cands[randi() % cands.size()]
 	zb.set_meta("garlic_shifting", true)
 	zb.set("row", new_row)
+	ZombieSpatialCache.invalidate()
 	if zb.has_method("_stop_eating"):
 		zb.call("_stop_eating")
 	if star_level >= 3:
@@ -42,6 +43,7 @@ func divert_zombie(attacker: Node) -> bool:
 	)
 	if get_parent() != null:
 		FeedbackFX.spawn_floating_text(get_parent(), zb.position + Vector2(0, -48), "🤢 改道!", Color(0.75, 0.96, 0.42), 14)
+	DuoSynergyService.on_garlic_divert(zb, get_parent())
 	return true
 
 

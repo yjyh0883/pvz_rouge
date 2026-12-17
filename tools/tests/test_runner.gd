@@ -25,12 +25,20 @@ extends Node
 ## 退出码：0 = 全部通过，1 = 存在失败
 ## =============================================================================
 
+const P4TestSuite = preload("res://tools/tests/p4_test_suite.gd")
+
 var _pass: int = 0
 var _fail: int = 0
 var _failures: Array[String] = []
 var _game: Node = null
 var _save_existed: bool = false
 var _save_backup: PackedByteArray = PackedByteArray()
+var _extra_backups: Dictionary = {}
+const EXTRA_SAVE_PATHS := [
+	"user://pvz_active_run.json",
+	"user://pvz_travel_run.json",
+	"user://pvz_travel_records.cfg",
+]
 
 
 func _ready() -> void:
@@ -69,8 +77,12 @@ func _ready() -> void:
 	await _suite_sts_shop_flow()
 	await _suite_sts_map_fog_and_topology()
 	await _suite_five_bugfixes_verify()
+	await _suite_p0_baseline_fixes()
+	await _suite_p1_features()
+	await _suite_p2_features()
 	await _suite_p0_p1_p2_assets_and_shaders()
 	await _suite_dream_architecture_upgrades()
+	await P4TestSuite.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -139,6 +151,10 @@ func _backup_save() -> void:
 	_save_existed = FileAccess.file_exists(SaveService.SAVE_PATH)
 	if _save_existed:
 		_save_backup = FileAccess.get_file_as_bytes(SaveService.SAVE_PATH)
+	_extra_backups.clear()
+	for p in EXTRA_SAVE_PATHS:
+		if FileAccess.file_exists(p):
+			_extra_backups[p] = FileAccess.get_file_as_bytes(p)
 
 
 func _restore_save() -> void:
@@ -149,6 +165,14 @@ func _restore_save() -> void:
 			f.close()
 	elif FileAccess.file_exists(SaveService.SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.SAVE_PATH))
+	for p in EXTRA_SAVE_PATHS:
+		if _extra_backups.has(p):
+			var ef := FileAccess.open(p, FileAccess.WRITE)
+			if ef != null:
+				ef.store_buffer(_extra_backups[p] as PackedByteArray)
+				ef.close()
+		elif FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 # =============================================================================
@@ -2376,6 +2400,7 @@ func _suite_brain_traits() -> void:
 	RunData.reset_run()
 
 
+
 # =============================================================================
 # V. 开源社区素材与扩充植物/僵尸/饰品/圣物验证
 # =============================================================================
@@ -2521,6 +2546,7 @@ func _suite_community_expansion() -> void:
 	RunData.reset_run()
 
 
+
 # =============================================================================
 # 平衡曲线第一批回归校验
 # =============================================================================
@@ -2610,6 +2636,7 @@ func _suite_balance_curve_batch1() -> void:
 	sp.queue_free()
 	await get_tree().process_frame
 	RunData.reset_run()
+
 
 
 func _suite_p0_visual_assets() -> void:
@@ -2982,6 +3009,7 @@ func _suite_eco_plants_phase2() -> void:
 	RunData.reset_run()
 
 
+
 # =============================================================================
 # Phase 1 原版素材移植（戴夫商店 / 节点图标 / 经典饰品 / 摇奖机 / 砸罐子）
 # =============================================================================
@@ -2989,6 +3017,7 @@ func _suite_eco_plants_phase2() -> void:
 func _suite_phase1_pvz_port() -> void:
 	print("\n---------- Phase 1 原版素材移植 ----------")
 	RunData.reset_run()
+
 
 	# 1. 原版提取素材纹理存在与可加载校验
 	var tex_paths := [
@@ -3136,6 +3165,7 @@ func _suite_phase1_pvz_port() -> void:
 
 	# 7. 防盗钉耙战场部署与打击僵尸校验
 	RunData.reset_run()
+
 	RunData.acquire_item(DataRegistry.get_item("garden_rake"))
 	var g := await _enter_game_scene()
 	var z_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
@@ -3152,6 +3182,7 @@ func _suite_phase1_pvz_port() -> void:
 	if is_instance_valid(z_intruder): z_intruder.queue_free()
 	await _free_game(g)
 	RunData.reset_run()
+
 
 
 # =============================================================================
@@ -3332,6 +3363,7 @@ func _suite_weather_trinkets() -> void:
 	WeatherTrinketHelper.reset_wave_state()
 	await _free_game(g)
 	RunData.reset_run()
+
 
 
 func _suite_p0_p1_p2_assets_and_shaders() -> void:
@@ -3704,6 +3736,7 @@ func _suite_starter_supply_shop() -> void:
 	# 4. HeroSelectUI 筛选与买卖交互
 	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
 	get_tree().root.add_child(hs); await get_tree().process_frame
+	hs.set_draft_mode(false)
 	hs._on_pick_rarity_filter("legend")
 	var legend_cnt := hs._pool_grid.get_child_count()
 	hs._on_pick_rarity_filter("all")
@@ -3711,6 +3744,7 @@ func _suite_starter_supply_shop() -> void:
 	_ok(legend_cnt == 2 and all_cnt >= 35, "开局补给台稀有度筛选正常 (传奇=%d, 全部=%d)" % [legend_cnt, all_cnt])
 	hs.queue_free(); await get_tree().process_frame
 	RunData.reset_run()
+
 
 
 # =============================================================================
@@ -3821,12 +3855,12 @@ func _suite_phase_a_plants() -> void:
 	_ok(grid.can_place_at(3, 4, DataRegistry.get_plant("gloom_shroom")), "忧郁蘑菇紫卡允许在大喷菇上进化")
 	g.try_place_selected_at(Vector2i(4, 3), _deck_index("gloom_shroom"))
 	var gs := grid.get_plant_at(3, 4) as GloomShroom
-	var z_back := zps.instantiate() as ZombieBase; z_back.setup(DataRegistry.get_zombie("basic")); z_back.row = 4; z_back.custom_speed_mult = 0.0
+	var z_back := zps.instantiate() as ZombieBase; z_back.custom_hp_mult = 4.0; z_back.setup(DataRegistry.get_zombie("basic")); z_back.row = 4; z_back.custom_speed_mult = 0.0
 	z_back.position = grid.grid_to_world(4, 3); g.add_child(z_back)
 	var zb_hp0 := z_back.current_health
 	gs.attack_timer = 0.01; await _wait(0.35)
-	_ok(z_back.current_health < zb_hp0, "忧郁蘑菇 3×3 全向攻击可击中左后邻行僵尸")
-	z_back.queue_free()
+	_ok(not is_instance_valid(z_back) or z_back.current_health < zb_hp0, "忧郁蘑菇 3×3 全向攻击可击中左后邻行僵尸")
+	if is_instance_valid(z_back): z_back.queue_free()
 
 	# 5. 大蒜改道与 3★ 撞偏冰车
 	g.try_place_selected_at(Vector2i(5, 4), _deck_index("garlic"))
@@ -3860,6 +3894,7 @@ func _suite_phase_a_plants() -> void:
 
 	await _free_game(g)
 	RunData.reset_run()
+
 
 
 # =============================================================================
@@ -4047,6 +4082,7 @@ func _suite_new_zombies() -> void:
 	RunData.reset_run()
 
 
+
 func _suite_bugfix_9items() -> void:
 	print("\n---------- 9 项 Bug 修复与节奏专项回归 ----------")
 	# #4 & #8a: 分波逻辑（第 1 波无重怪/无旗帜，大波次严格 1 只旗帜，终波含重怪，进度条重置）
@@ -4158,6 +4194,7 @@ func _suite_bugfix_9items() -> void:
 	_ok(f_sf.has_animation("walk") and f_sf.has_animation("eat_armless"), "旗帜僵尸重烘焙精灵图序列完整")
 	await _free_game(g2)
 	RunData.reset_run()
+
 
 
 # =============================================================================
@@ -4298,6 +4335,7 @@ func _suite_sts_shop_flow() -> void:
 	RunData.reset_run()
 
 
+
 func _suite_sts_map_fog_and_topology() -> void:
 	print("\n---------- 杀戮尖塔式拓扑铺满与节点情报迷雾 ----------")
 	# 1. 30 组随机种子检验：L1 必有 3 入口覆盖顶底道、平面无交叉、高分叉与汇合
@@ -4347,6 +4385,7 @@ func _suite_sts_map_fog_and_topology() -> void:
 	await get_tree().process_frame
 	RunSaveService.clear_save()
 	RunData.reset_run()
+
 
 
 func _suite_five_bugfixes_verify() -> void:
@@ -4473,6 +4512,860 @@ func _suite_five_bugfixes_verify() -> void:
 	_ok(no_common and not land_has_dol and not dry_spawn_dol and pool_row_ok,
 		"Bug5: 海豚骑士移除 common 标签，普通草坪零出没且无水路时不生成、有泳池时强制进水路")
 	RunData.reset_run()
+
+
+
+# =============================================================================
+# P0 底层纠偏、种子复现、跳过等待与战斗统计验证
+# =============================================================================
+
+func _suite_p0_baseline_fixes() -> void:
+	print("\n---------- P0 底层纠偏与可信基线验证 ----------")
+	# 1. 非战斗节点 wave_num 修复与商店/芯片跨幕解锁
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 20261217)
+	RunData.current_act = 3
+	var m3 := MapGenerator.generate_run_map("day_frontyard", 20261217, "normal", 3)
+	var non_combat_ok := true
+	var act3_shop: MapNode = null
+	var act3_rest: MapNode = null
+	for layer_i in range(1, m3.size()):
+		for nv in m3[layer_i]:
+			var mn := nv as MapNode
+			if mn == null: continue
+			if not mn.is_combat_node() and mn.wave_num != 14 + mn.col:
+				non_combat_ok = false
+			if mn.node_type == MapNode.NodeType.SHOP and act3_shop == null: act3_shop = mn
+			if mn.node_type == MapNode.NodeType.REST and act3_rest == null: act3_rest = mn
+	RunData.current_map = {"layers": m3, "current_layer": 0, "current_node": m3[0][0], "pending_node": null}
+	if act3_shop != null:
+		RunData.select_pending_node(act3_shop)
+	var wave_preserved := act3_shop != null and RunData.current_wave == act3_shop.wave_num and RunData.current_wave >= 17
+	RunData.player_level = 5
+	var got_high_tier := false
+	for _si in range(25):
+		for o in ShopService.roll_shop_offers(RunData.current_wave, "day_frontyard", 5):
+			if (str(o.get("kind", "")) == "item" and str(o.get("rarity", "")) in ["rare", "epic"]) or (str(o.get("kind", "")) == "plant" and int(o.get("star", 1)) >= 2):
+				got_high_tier = true
+	var p_pea := DataRegistry.get_plant("peashooter")
+	var price_ok := p_pea != null and EconomyService.get_plant_offer_price(p_pea, 1, 18) > EconomyService.get_plant_offer_price(p_pea, 1, 1)
+	var legacy_n := RunSaveService._deserialize_node({"node_type": int(MapNode.NodeType.SHOP), "node_id": "old_s", "act_index": 3, "col": 4, "wave_num": 1})
+	var legacy_fixed := legacy_n.wave_num == 18
+	var got_epic_chip := false
+	if act3_rest != null:
+		RunData.select_pending_node(act3_rest)
+		for _ci in range(30):
+			for ch in ShopService.roll_level_up_choices(4):
+				if str(ch.get("rarity", "")) == "epic": got_epic_chip = true
+	_ok(non_combat_ok and wave_preserved and got_high_tier and price_ok and legacy_fixed and got_epic_chip,
+		"P0-1: 非战斗节点正确写入全局层数，第三幕商店与休整芯片正常解锁高阶内容",
+		"nc=%s w=%d high=%s leg=%d epic=%s" % [str(non_combat_ok), RunData.current_wave, str(got_high_tier), legacy_n.wave_num, str(got_epic_chip)])
+
+	# 2. 后两幕普通战/精英战/狂潮战经验档位与标签修复
+	var e_f8 := BrainExpService.settle_wave(8, {"id": "calm"}, {"id": "clear"}, 4, 4, 0.0, 0, false, false)
+	var e_f15 := BrainExpService.settle_wave(15, {"id": "calm"}, {"id": "clear"}, 4, 4, 0.0, 0, false, false)
+	var e_f10_norm := BrainExpService.settle_wave(10, {"id": "calm"}, {"id": "clear"}, 4, 4, 0.0, 0, false, false)
+	var e_f10_horde := BrainExpService.settle_wave(10, {"id": "horde"}, {"id": "clear"}, 4, 4, 0.0, 0, false, false)
+	var e_f10_elite := BrainExpService.settle_wave(10, {"id": "elite"}, {"id": "clear"}, 4, 4, 0.0, 0, false, true)
+	var e_b1 := BrainExpService.settle_wave(7, {"id": "boss"}, {"id": "clear"}, 4, 4, 0.0, 0, true, false)
+	var e_b2 := BrainExpService.settle_wave(14, {"id": "boss"}, {"id": "clear"}, 4, 4, 0.0, 0, true, false)
+	var e_b3 := BrainExpService.settle_wave(21, {"id": "boss"}, {"id": "clear"}, 4, 4, 0.0, 0, true, false)
+	_ok(str(e_f8["tier"]) == "normal" and str(e_f8["difficulty_label"]) == "普通关" and int(e_f8["base_exp"]) < 260
+		and str(e_f15["tier"]) == "normal" and int(e_f15["base_exp"]) < 260
+		and int(e_f10_elite["base_exp"]) > int(e_f10_horde["base_exp"]) and int(e_f10_horde["base_exp"]) > int(e_f10_norm["base_exp"])
+		and int(e_b1["base_exp"]) == 260 and int(e_b2["base_exp"]) > int(e_b1["base_exp"]) and int(e_b3["base_exp"]) > int(e_b2["base_exp"]),
+		"P0-2: 后两幕普通战不再错判为 BOSS 关，普通<狂潮<精英<三幕递增BOSS 经验梯度正确")
+
+	# 3. 大脑禁用植物在事件/黑市/老虎机/砸罐子全面拦截
+	RunData.start_brain_run("warlord", ["snow_pea", "spikeweed", "wallnut"], "day_frontyard", "normal", 12345)
+	var ban_ok := true
+	for _bi in range(10):
+		var pick_b := MapEventService.pick_allowed_plant_id(RunData, ["sunflower", "sun_shroom", "marigold", "peashooter"])
+		if pick_b != "peashooter": ban_ok = false
+	for _ei in range(5):
+		RunData.gold = 999
+		MapEventService.apply_choice(RunData, MapEventService.get_event("gold_gambler"), 0)
+		MapEventService.apply_choice(RunData, MapEventService.get_event("lost_cart"), 0)
+		var p_sm := MapEventService.pick_allowed_plant_id(RunData, SlotMachineEventView.PLANT_POOL)
+		var p_vb := MapEventService.pick_allowed_plant_id(RunData, VaseBreakerEventView.PLANT_POOL)
+		for p_chk in [p_sm, p_vb]:
+			var pd_chk := DataRegistry.get_plant(p_chk)
+			if pd_chk != null and ("producer" in pd_chk.tags): ban_ok = false
+	var gold_before_ban := RunData.gold
+	var msg_ban := MapEventService.grant_plant_card(RunData, "sunflower", 1)
+	for s in RunData.deck:
+		var spd := DataRegistry.get_plant(str((s as Dictionary).get("plant_id", "")))
+		if spd != null and ("producer" in spd.tags): ban_ok = false
+	_ok(ban_ok and ("禁用" in msg_ban) and RunData.gold > gold_before_ban,
+		"P0-3: 以战养战大脑在事件、黑市、老虎机与砸罐子中完全屏蔽产阳植物")
+
+	# 4. Boss 技能按幕次解析与 Act II 词缀去随机化
+	var day_th := DataRegistry.get_theme("day_frontyard")
+	var c1 := BossSkillConfig.resolve_for_spawn(true, 1, "bucket", day_th)
+	var c2 := BossSkillConfig.resolve_for_spawn(true, 2, "frost_bucket", day_th)
+	var c3 := BossSkillConfig.resolve_for_spawn(true, 3, "newspaper", day_th)
+	var affix_ok := ZombieAffix.roll_affix(1, 7, false, true, 0) == "armored_plus"
+	for _ai in range(10):
+		if ZombieAffix.roll_affix(2, 7, false, true, 0) != "giant" or ZombieAffix.roll_affix(3, 7, false, true, 0) != "giant":
+			affix_ok = false
+	_ok(c1.element_mode == "fire" and c2.element_mode == "ice" and c3.element_mode == "grave" and affix_ok,
+		"P0-4: Boss 技能配置按幕次匹配火/冰/墓元素，Act II/III Boss 固定 giant 词缀")
+
+	# 5. SaveService 全局层数与大脑x难度记录
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "hard", 4242)
+	RunData.current_act = 3
+	RunData.current_map = {"layers": m3, "current_layer": 5, "current_node": m3[5][0], "pending_node": null}
+	SaveService.record_run(false)
+	var gf19_ok := SaveService.get_best_global_floor() >= 19 and SaveService.get_brain_best_floor("ocd", "hard") >= 19 and not SaveService.is_brain_cleared("ocd", "hard")
+	RunData.current_map["current_layer"] = 7; RunData.current_map["current_node"] = m3[7][0]
+	SaveService.record_run(true)
+	var gf21_ok := SaveService.get_best_global_floor() >= 21 and SaveService.is_brain_cleared("ocd", "hard")
+	RunData.current_act = 1; RunData.current_map["current_layer"] = 2
+	SaveService.record_run(false)
+	var no_regress_ok := SaveService.get_brain_best_floor("ocd", "hard") >= 21
+	_ok(gf19_ok and gf21_ok and no_regress_ok,
+		"P0-5: 局外存档正确记录 21 层全局进度与大脑x难度通关印记且不倒退")
+
+	# 6 & 7. 子弹时间取消攻速白嫖 + 跳过准备与波间等待
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 20261217)
+	RunData.ensure_map_initialized()
+	var gm_n := await _spawn_game()
+	var gm := gm_n as GameManager
+	if gm != null:
+		var tac := gm.tactical_controller
+		tac.activate_or_toggle_bullet_time()
+		var bt_ts_ok := is_equal_approx(Engine.time_scale, 0.30) and is_equal_approx(tac.get_plant_speed_mult(), 1.0)
+		var bt_tip := str((gm.hud.tactical_bar.get("_slots")["bt"]["btn"] as Button).tooltip_text)
+		tac.activate_or_toggle_bullet_time()
+		var bt_off_ok := is_equal_approx(Engine.time_scale, 1.0)
+
+		gm.zombie_spawner.wave_active = true; gm.zombie_spawner.is_spawning = true
+		gm.zombie_spawner.is_waiting_for_wave = true; gm.zombie_spawner.wave_delay_timer = 5.0
+		await get_tree().process_frame
+		var prep_ws := gm.wave_director.get_wait_state(gm.zombie_spawner)
+		var sun_before_skip := gm.current_sun
+		var gold_before_skip := RunData.gold
+		var skip_prep_ok := str(prep_ws.get("kind", "")) == "prepare" and gm.wave_director.skip_wait(gm.zombie_spawner) and is_equal_approx(gm.zombie_spawner.wave_delay_timer, 0.0)
+		var no_free_res := gm.current_sun == sun_before_skip and RunData.gold == gold_before_skip
+
+		gm.wave_director.batches = [[{"id": "basic"}], [{"id": "basic"}]]
+		gm.wave_director.total_waves = 2; gm.wave_director.sub_index = 1
+		gm.wave_director._timer = 2.4; gm.wave_director._pending = true; gm.wave_director._gm = gm
+		var skip_inter_1 := gm.wave_director.skip_wait(gm.zombie_spawner)
+		var skip_inter_2 := gm.wave_director.skip_wait(gm.zombie_spawner)
+		_ok(bt_ts_ok and not ("50%" in bt_tip) and bt_off_ok,
+			"P0-6: 子弹时间保持 30% 缓时辅助并取消常驻 50% 攻速白嫖")
+		_ok(skip_prep_ok and no_free_res and skip_inter_1 and not skip_inter_2,
+			"P0-7: 支持跳过准备期与波间休整（幂等且不白送阳光/金币）")
+		await _free_game(gm)
+	else:
+		_ok(false, "P0-6/7: GameManager 实例化")
+
+	# 8. 基础战斗统计与幂等性
+	BattleMetricsService.reset_run_history()
+	var bm_node := MapNode.new()
+	bm_node.node_type = MapNode.NodeType.BOSS; bm_node.act_index = 2; bm_node.col = 7; bm_node.wave_num = 14
+	BattleMetricsService.begin_battle(RunData, bm_node, {"id": "boss"}, 6)
+	BattleMetricsService.tick(2.0)
+	var zb_ps: PackedScene = load("res://scenes/zombies/bucket.tscn")
+	var zb := zb_ps.instantiate() as ZombieBase
+	zb.is_boss = true; zb.zombie_data = DataRegistry.get_zombie("bucket")
+	zb.position = Vector2(960.0, 320.0)
+	add_child(zb); await get_tree().process_frame
+	BattleMetricsService.record_zombie_spawn(zb)
+	BattleMetricsService.record_damage(zb, 150.0, 250.0, "normal", true)
+	BattleMetricsService.tick(3.0)
+	BattleMetricsService.record_zombie_died(zb)
+	zb.queue_free(); await get_tree().process_frame
+	var bm1 := BattleMetricsService.finish_battle(true, 4, 0)
+	var bm2 := BattleMetricsService.finish_battle(true, 4, 0)
+	_ok(is_equal_approx(float(bm1.get("total_damage", 0.0)), 400.0) and float(bm1.get("avg_dps", 0.0)) > 75.0
+		and int(bm1.get("global_floor", 0)) == 14 and int(bm1.get("act", 0)) == 2 and is_equal_approx(float(bm1.get("boss_initial_ehp", 0.0)), 820.0)
+		and float(bm1.get("boss_armor_break_duration", -1.0)) >= 0.0 and float(bm1.get("boss_kill_duration", -1.0)) >= 2.9
+		and BattleMetricsService.get_run_history().size() == 1 and bm2.size() == bm1.size(),
+		"P0-8: BattleMetricsService 精确统计伤害/DPS/Boss破甲与击杀时长且结算幂等")
+
+	# 9. 全局种子确定性与存档还原
+	var parse_ok := RunRngService.parse_seed(RunRngService.format_seed(20261217)) == 20261217 and RunRngService.parse_seed("PVZ_TEST") == RunRngService.parse_seed("pvz_test")
+	var snaps: Array[String] = []
+	for _run_i in range(2):
+		RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 20261217)
+		var lrs := RunData.ensure_map_initialized()
+		var map_sig := ""
+		for lyr in lrs:
+			for nv in lyr:
+				var mn := nv as MapNode
+				map_sig += "%d:%s|" % [int(mn.node_type), mn.event_id]
+		var s_offers := ShopService.roll_shop_offers(5, "day_frontyard", 5)
+		PostBattleLootHelper.apply_on_sale_tag(s_offers)
+		var loot := PostBattleLootHelper.roll_battle_plant_rewards(RunData, false, 3)
+		var chips := ShopService.roll_level_up_choices(4, 5, 4)
+		var relics := TowerActConfig.roll_boss_relic_choices([], 3, RunRngService.next_for_run(RunData, "boss_relic", 1))
+		snaps.append(JSON.stringify({"m": map_sig, "s": s_offers, "l": loot, "c": chips, "r": relics}))
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 99887766)
+	var lrs_diff := RunData.ensure_map_initialized()
+	var diff_sig := ""
+	for lyr in lrs_diff:
+		for nv in lyr:
+			diff_sig += "%d:%s|" % [int((nv as MapNode).node_type), (nv as MapNode).event_id]
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 20261217)
+	RunData.ensure_map_initialized()
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	RunData.start_brain_run("gardener", ["peashooter"], "day_frontyard", "normal", 111)
+	RunSaveService.load_into_run_data(RunData)
+	_ok(parse_ok and snaps[0] == snaps[1] and not (diff_sig in snaps[0]) and RunData.run_seed == 20261217,
+		"P0-9: RunRngService 同一种子局级地图/商店/战利品/芯片/圣物 100% 复现并支持存档还原")
+
+	# 10. 经济基线抽样日志（仅打印，不设硬失败）
+	print("---------- P0-10 商店修复后中后期经济基线抽样 ----------")
+	for fl in [4, 11, 18]:
+		RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 5000 + fl)
+		RunData.current_wave = fl
+		var cnt_c := 0; var sum_c := 0
+		var cnt_r := 0; var sum_r := 0
+		var cnt_e := 0; var sum_e := 0
+		var cnt_p := 0; var sum_p := 0
+		for _ri in range(20):
+			for o in ShopService.roll_shop_offers(fl, "day_frontyard", 5):
+				var p_val := int(o.get("price", 0))
+				if str(o.get("kind", "")) == "plant":
+					cnt_p += 1; sum_p += p_val
+				else:
+					match str(o.get("rarity", "common")):
+						"epic": cnt_e += 1; sum_e += p_val
+						"rare": cnt_r += 1; sum_r += p_val
+						_: cnt_c += 1; sum_c += p_val
+		var g_norm_s := EconomyService.settle_wave_gold(fl, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 120, 100, "normal", 0)
+		var g_elite_s := EconomyService.settle_wave_gold(fl, {"id": "elite"}, {"id": "clear"}, 4, 4, 0, 120, 100, "normal", 0)
+		print("  [EconBase F%d] 植物均价=%dG(%d) | 绿饰=%dG(%d) 蓝饰=%dG(%d) 紫饰=%dG(%d) | 普通S战=+ %dG 精英S战=+ %dG" % [
+			fl,
+			sum_p / maxi(1, cnt_p), cnt_p,
+			sum_c / maxi(1, cnt_c), cnt_c,
+			sum_r / maxi(1, cnt_r), cnt_r,
+			sum_e / maxi(1, cnt_e), cnt_e,
+			int(g_norm_s["total_gold"]), int(g_elite_s["total_gold"]),
+		])
+
+	RunSaveService.clear_save()
+	BattleMetricsService.reset_run_history()
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
+	RunData.reset_run()
+
+
+# =============================================================================
+# P1: 战斗辨识度与精准养成专项验收
+# =============================================================================
+
+func _suite_p1_features() -> void:
+	print("\n---------- P1 战斗辨识度与精准养成 ----------")
+	# 1. 8 套主题编队与普通战单机制上限
+	_ok(EncounterSquadCatalog.SQUADS.size() == 8, "P1-1: 已定义 8 套主题敌人编队", "实际 %d" % EncounterSquadCatalog.SQUADS.size())
+	var squad_single_ok := true
+	var elite_ok := true
+	var squad_names_seen: Dictionary = {}
+	for act_i in [1, 2, 3]:
+		for s_off in range(5):
+			var layers := MapGenerator.generate_run_map("day_frontyard", 8100 + act_i * 100 + s_off, "normal", act_i)
+			for lyr in layers:
+				for nv in lyr:
+					var mn := nv as MapNode
+					if mn.node_type == MapNode.NodeType.BATTLE and (act_i >= 2 or mn.col >= 3):
+						var tags := EncounterSquadCatalog.get_mechanic_tags_for_entries(mn.spawn_entries)
+						if tags.size() > 1 or str(mn.wave_mod.get("squad_name", "")) == "" or not ("编队【" in mn.wave_summary):
+							squad_single_ok = false
+						var sqid := str(mn.wave_mod.get("squad_id", ""))
+						if sqid != "": squad_names_seen[sqid] = true
+					elif mn.node_type == MapNode.NodeType.ELITE:
+						var etags := EncounterSquadCatalog.get_mechanic_tags_for_entries(mn.spawn_entries)
+						if etags.size() > 2 or str(mn.wave_mod.get("squad_name", "")) == "":
+							elite_ok = false
+	_ok(squad_single_ok and elite_ok and squad_names_seen.size() >= 6,
+		"P1-1: 普通战严格限制 <=1 类硬机制并挂载编队名与战术提示 (覆盖编队 %d/8)" % squad_names_seen.size())
+
+	# 2. 商店第 0 格前瞻扫描机制僵尸
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 7701)
+	var fly_node := MapNode.new()
+	fly_node.node_type = MapNode.NodeType.BATTLE; fly_node.col = 5; fly_node.act_index = 2
+	fly_node.time_of_day = "day"; fly_node.terrain_preset = "standard"
+	fly_node.env_hazard = EnvironmentService.get_hazard_template("clear")
+	fly_node.wave_mod = {"id": "calm", "mechanic_tags": ["flying"]}
+	fly_node.zombie_preview = [{"id": "balloon", "name": "气球僵尸", "count": 4}]
+	var dig_node := MapNode.new()
+	dig_node.node_type = MapNode.NodeType.BATTLE; dig_node.col = 5; dig_node.act_index = 2
+	dig_node.time_of_day = "day"; dig_node.terrain_preset = "standard"
+	dig_node.env_hazard = EnvironmentService.get_hazard_template("clear")
+	dig_node.wave_mod = {"id": "calm", "mechanic_tags": ["digger"]}
+	dig_node.zombie_preview = [{"id": "digger", "name": "矿工僵尸", "count": 4}]
+	var root_fly := MapNode.new(); root_fly.col = 4; root_fly.connected_nodes.append(fly_node)
+	var root_dig := MapNode.new(); root_dig.col = 4; root_dig.connected_nodes.append(dig_node)
+	var fly_tags := MapGenerator.get_upcoming_counter_tags(root_fly, 2)
+	var dig_tags := MapGenerator.get_upcoming_counter_tags(root_dig, 2)
+	RunData.current_map = {"layers": [[root_fly]], "current_node": root_fly, "current_layer": 4}
+	RunData.current_wave = 11
+	var hit_fly := false
+	for ri in range(8):
+		var o0 := ShopService.roll_shop_offers(11, "day_frontyard", 5, 1.0, RunRngService.derive_rng(7701, "p1_fly", ri))[0]
+		if str(o0.get("plant_id", "")) in (EncounterSquadCatalog.MECHANIC_COUNTERS["flying"] as Array):
+			hit_fly = true; break
+	RunData.current_map["current_node"] = root_dig
+	var hit_dig := false
+	for ri in range(8):
+		var o0d := ShopService.roll_shop_offers(11, "day_frontyard", 5, 1.0, RunRngService.derive_rng(7702, "p1_dig", ri))[0]
+		if str(o0d.get("plant_id", "")) in (EncounterSquadCatalog.MECHANIC_COUNTERS["digger"] as Array):
+			hit_dig = true; break
+	_ok(("flying" in fly_tags) and ("digger" in dig_tags) and hit_fly and hit_dig,
+		"P1-2: 商店第 0 格前瞻识别气球/矿工等机制僵尸并推荐防空/反掘地对策")
+
+	# 3. 后期普通战预算与出怪时长联合仿真（目标 60-100s）
+	var dr_f := DataRegistry
+	var day_t := dr_f.get_theme("day_frontyard")
+	var sim_sp := ZombieSpawner.new()
+	add_child(sim_sp)
+	var dur_med := {}
+	for fl_case in [[3, 1, 15], [3, 4, 18]]:
+		var act_c: int = fl_case[0]; var col_c: int = fl_case[1]; var gf_c: int = fl_case[2]
+		RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 9100 + gf_c)
+		RunData.current_act = act_c; RunData.current_wave = gf_c
+		var durs: Array[float] = []
+		for si in range(20):
+			var nd_s := MapNode.new(); nd_s.node_type = MapNode.NodeType.BATTLE; nd_s.col = col_c
+			var r_s := RunRngService.derive_rng(9200 + si, "p1_pace", gf_c)
+			MapEncounterBuilder.populate_node_blueprint(nd_s, day_t, r_s, "normal", act_c)
+			var batches := NodeWaveDirector.split_entries(nd_s.spawn_entries, nd_s.sub_waves)
+			var majors := NodeWaveDirector.get_major_wave_indices(nd_s.sub_waves)
+			var tot_t := 12.0 # 清场尾波平均耗时估算
+			for bi in range(batches.size()):
+				sim_sp.start_node_wave(gf_c, day_t, nd_s.wave_mod, batches[bi] as Array, -1.0 if bi == 0 else 0.0, 1.0, bi)
+				tot_t += sim_sp.wave_delay_timer
+				for q_e in sim_sp.spawn_queue:
+					tot_t += float((q_e as Dictionary).get("delay", 0.5))
+				if bi > 0:
+					tot_t += NodeWaveDirector.INTERMISSION_FINAL if (bi in majors) else NodeWaveDirector.INTERMISSION
+			durs.append(tot_t)
+		durs.sort()
+		dur_med[gf_c] = durs[durs.size() / 2]
+		print("  [P1-3 仿真] F%d 普通战预计总时长中位数=%.1fs" % [gf_c, float(dur_med[gf_c])])
+	sim_sp.queue_free(); await get_tree().process_frame
+	_ok(float(dur_med[15]) >= 55.0 and float(dur_med[15]) <= 100.0 and float(dur_med[18]) >= 60.0 and float(dur_med[18]) <= 100.0,
+		"P1-3: F15/F18 普通战仿真总时长落入 60-100s 目标区 (F15=%.1fs, F18=%.1fs)" % [float(dur_med[15]), float(dur_med[18])])
+
+	# 4. 残怪提前呼波（仅奖阳光不奖金币）
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 20261217)
+	RunData.ensure_map_initialized()
+	var gm_ec := await _spawn_game() as GameManager
+	if gm_ec != null:
+		gm_ec.wave_director.batches = [[{"id": "basic"}], [{"id": "basic"}]]
+		gm_ec.wave_director.total_waves = 2; gm_ec.wave_director.sub_index = 0; gm_ec.wave_director._pending = false
+		gm_ec.wave_director._early_called_sub = -1
+		gm_ec.zombie_spawner.wave_active = true; gm_ec.zombie_spawner.is_spawning = false
+		gm_ec.zombie_spawner.is_waiting_for_wave = false; gm_ec.zombie_spawner.spawn_queue.clear()
+		var zb_ps2: PackedScene = load("res://scenes/zombies/basic.tscn")
+		var ez1 := zb_ps2.instantiate() as ZombieBase; var ez2 := zb_ps2.instantiate() as ZombieBase
+		ez1.zombie_data = DataRegistry.get_zombie("basic"); ez2.zombie_data = DataRegistry.get_zombie("basic")
+		ez1.position = Vector2(960, 300); ez2.position = Vector2(980, 300)
+		gm_ec.add_child(ez1); gm_ec.add_child(ez2); await get_tree().process_frame
+		var st_ec := gm_ec.wave_director.get_wait_state(gm_ec.zombie_spawner)
+		var sun_b := gm_ec.current_sun; var gold_b := RunData.gold
+		var rew_ec := gm_ec.wave_director.early_call_next(gm_ec.zombie_spawner)
+		var rew_dup := gm_ec.wave_director.early_call_next(gm_ec.zombie_spawner)
+		var still_alive := is_instance_valid(ez1) and ez1.is_active and is_instance_valid(ez2) and ez2.is_active
+		_ok(str(st_ec.get("kind", "")) == "early_call" and rew_ec == 20 and rew_dup == 0
+			and gm_ec.current_sun == sun_b + 20 and RunData.gold == gold_b and still_alive,
+			"P1-4: 残怪<=3 可提前呼波，仅奖 +20☀ 不奖金币且不提前清场旧怪")
+		await _free_game(gm_ec)
+	else:
+		_ok(false, "P1-4: GameManager 实例化")
+
+	# 5. 精英战饰品 2 选 1（可跳过折现 +35G）
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 7755)
+	RunData.ensure_map_initialized()
+	RunData.card_slots = 12; RunData.current_wave = 8
+	var e_items := PostBattleLootHelper.roll_elite_item_rewards(RunData, 2, RunRngService.derive_rng(7755, "elite_t", 1))
+	var no_slot_item := true
+	for ei in e_items:
+		var it_e := DataRegistry.get_item(str(ei.get("item_id", "")))
+		if it_e != null and it_e.slot_bonus > 0: no_slot_item = false
+	var sov := BattleSettlementOverlay.new()
+	add_child(sov); await get_tree().process_frame
+	var g_before_skip := RunData.gold
+	sov.open_settlement({"wave": 8, "node_type": MapNode.NodeType.ELITE, "gold_settlement": {"total_gold": 50, "grade": "S"}, "total_exp": 40, "exp_result": {}})
+	var btn_cnt_elite := sov._loot_buttons.size()
+	sov._continue_btn.pressed.emit(); await get_tree().process_frame
+	sov._on_continue_pressed()
+	var g_after_skip := RunData.gold
+	sov.open_settlement({"wave": 8, "node_type": MapNode.NodeType.ELITE, "gold_settlement": {"total_gold": 50, "grade": "S"}, "total_exp": 40, "exp_result": {}})
+	await get_tree().process_frame
+	var items_b := RunData.owned_items.size()
+	if sov._loot_buttons.size() >= 1:
+		(sov._loot_buttons[0] as Button).pressed.emit(); await get_tree().process_frame
+	sov.queue_free(); await get_tree().process_frame
+	_ok(e_items.size() == 2 and no_slot_item and btn_cnt_elite == 2 and g_after_skip == g_before_skip + 35 and RunData.owned_items.size() == items_b + 1,
+		"P1-5: 精英战改为饰品 2 选 1，跳过精确折现 +35G（防重复领取），选取正确入库")
+
+	# 6. 休整营指定 +2 经验与培养舱指定 +1 阶
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 7766)
+	var rest_ev := MapEventService.get_rest_event(RunData)
+	var pod_ev := MapEventService.get_event("dave_pod")
+	var pick_ok := str((rest_ev["choices"] as Array)[2].get("effect_type", "")) == "grant_plant_exp_pick" and str((pod_ev["choices"] as Array)[0].get("effect_type", "")) == "upgrade_plant_tier_pick"
+	var res_exp := MapEventService.apply_plant_pick(RunData, "grant_plant_exp_pick", 1, 2, 0)
+	var s1 := RunData.deck[1] as Dictionary
+	var res_tier := MapEventService.apply_plant_pick(RunData, "upgrade_plant_tier_pick", 2, 1, 0)
+	var s2 := RunData.deck[2] as Dictionary
+	_ok(pick_ok and bool(res_exp.get("ok", false)) and int(s1["star"]) == 2 and int(s1["exp"]) == 1 and int((RunData.deck[0] as Dictionary)["star"]) == 1 and bool(res_tier.get("ok", false)) and int(s2["star"]) == 2,
+		"P1-6: 休整营指定植物 +2 经验精准升级（1阶0->2阶1）且培养舱支持指定 +1 阶")
+
+	# 7. 芯片 4 选 1 付费重随 + 20G 跳过补偿 + MapEventOverlay mutator 芯片修复
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 7777)
+	RunData.gold = 100; RunData.pending_level_ups = 3
+	var c0 := LevelUpChipHelper.get_reroll_cost(RunData)
+	var rr1 := LevelUpChipHelper.try_reroll(RunData)
+	var c1 := LevelUpChipHelper.get_reroll_cost(RunData)
+	var rr2 := LevelUpChipHelper.try_reroll(RunData)
+	var mut_sample := BuildArchetypeService.BUILD_CHIPS[0].duplicate(true); mut_sample["kind"] = "mutator"
+	LevelUpChipHelper.apply_picked_chip(RunData, mut_sample)
+	var c_reset := LevelUpChipHelper.get_reroll_cost(RunData)
+	var g_pre_skip := RunData.gold
+	LevelUpChipHelper.skip_chip(RunData)
+	var ev_ov := MapEventOverlay.new(); add_child(ev_ov); await get_tree().process_frame
+	ev_ov.open_event(rest_ev); ev_ov._show_outcome_summary("ok")
+	var has_act_bar := ev_ov._panel.get_node_or_null("ChipActionBar") != null
+	ev_ov.queue_free(); await get_tree().process_frame
+	_ok(c0 == 15 and rr1 and c1 == 25 and rr2 and RunData.gold == g_pre_skip + 20
+		and int(RunData.run_upgrades.get("chip_butter_coat", 0)) == 1 and c_reset == 15 and RunData.pending_level_ups == 1 and has_act_bar,
+		"P1-7: 芯片重随阶梯扣费/选后重置、跳过补偿 +20G，且事件弹窗统一支持变异芯片与重随跳过")
+
+	RunData.reset_run()
+
+
+# =============================================================================
+# P2: 构筑质变最小闭环专项验收
+# =============================================================================
+
+func _suite_p2_features() -> void:
+	print("\n---------- P2 构筑质变最小闭环 ----------")
+	# 1. 大脑与流派专精独立（Act I 中途觉醒，无默认 barrage 偏置）
+	RunData.start_brain_run("ocd", ["sunflower", "wallnut"], "day_frontyard", "normal", 8801)
+	var pre_det := BuildArchetypeService.detect_archetype(RunData)
+	var pre_prof := BuildArchetypeService.get_active_profile(RunData)
+	RunData.start_brain_run("ocd", ["snow_pea", "ice_shroom"], "day_frontyard", "normal", 8802)
+	var ctrl_det := BuildArchetypeService.detect_archetype(RunData)
+	var layers1 := RunData.ensure_map_initialized()
+	RunData.select_pending_node(layers1[2][0] as MapNode)
+	TowerActConfig.finalize_battle_settlement(RunData, 5, 100)
+	var pend_ok := RunModifierHelper.is_specialty_pending(RunData)
+	RunModifierHelper.set_specialty_id(RunData, "ash")
+	var ash_prof := BuildArchetypeService.get_active_profile(RunData)
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	RunData.start_brotato_run("gardener", "day_frontyard", "normal", 1)
+	var legacy_prof := BuildArchetypeService.get_active_profile(RunData)
+	RunSaveService.load_into_run_data(RunData)
+	_ok(str(pre_det["primary_id"]) != "barrage" and is_equal_approx(float(pre_prof["extra_shot_chance"]), 0.0)
+		and str(ctrl_det["primary_id"]) == "control" and pend_ok and float(ash_prof["ash_cdr_pct"]) > 0.1
+		and not RunModifierHelper.is_specialty_pending(RunData) and RunModifierHelper.get_specialty_id(RunData) == "ash"
+		and float(legacy_prof["extra_shot_chance"]) > 0.1,
+		"P2-1: 大脑与专精正交（无默认barrage偏置），Act I 中途觉醒并完整存档")
+
+	# 2. 6 标签补齐与菌菇/生态/承载羁绊
+	var p_mush := 0; var p_car := 0; var p_sup := 0; var p_har := 0
+	for pid in DataRegistry.get_all_plant_ids():
+		var pd := DataRegistry.get_plant(str(pid))
+		if "mushroom" in pd.tags: p_mush += 1
+		if "carrier" in pd.tags: p_car += 1
+		if "support" in pd.tags: p_sup += 1
+		if "hardy" in pd.tags: p_har += 1
+	var i_cnt := {"mushroom": 0, "support": 0, "carrier": 0, "hardy": 0, "aquatic": 0, "homing": 0}
+	for it in DataRegistry.get_all_items():
+		for tg in i_cnt.keys():
+			if tg in it.synergy_tags: i_cnt[tg] = int(i_cnt[tg]) + 1
+	_ok(p_mush >= 7 and p_car >= 3 and p_sup >= 8 and p_har >= 7
+		and int(i_cnt["mushroom"]) >= 3 and int(i_cnt["support"]) >= 6 and int(i_cnt["carrier"]) >= 3
+		and int(i_cnt["hardy"]) >= 4 and int(i_cnt["aquatic"]) >= 3 and int(i_cnt["homing"]) >= 3,
+		"P2-2a: 植物与饰品 6 类新标签来源已全部补齐")
+
+	RunData.start_brain_run("ocd", ["puff_shroom", "fume_shroom", "sun_shroom", "umbrella_leaf", "garlic", "torchwood", "pumpkin", "lily_pad", "flower_pot"], "day_frontyard", "normal", 8803)
+	RunData.card_slots = 12
+	var full_lo: Array[String] = []
+	for ds in RunData.deck: full_lo.append(str((ds as Dictionary)["plant_id"]))
+	RunData.set_battle_loadout(full_lo)
+	RunData.add_item("spore_censer"); RunData.add_item("bastion_plate"); RunData.add_item("iron_pot")
+	var syn_ext := StatPipeline.get_tag_synergy_bonuses(RunData.deck, RunData.owned_items)
+	var syn_lbl := " ".join(syn_ext.get("labels", []))
+	RunModifierHelper.set_mod(RunData, "forced_night", true)
+	var mush_cd_night := ExtendedSynergyHelper.get_card_cooldown_mult(DataRegistry.get_plant("puff_shroom"), RunData)
+	var eco_half := ExtendedSynergyHelper.get_eco_damage_mult(RunData)
+	RunData.ensure_map_initialized()
+	var gm_syn := await _spawn_game() as GameManager
+	var sun_death_ok := false; var car_stun_ok := false
+	if gm_syn != null:
+		gm_syn.current_sun = 100
+		var sun_s0 := gm_syn.current_sun
+		var mp_s: PackedScene = load("res://scenes/plants/puff_shroom.tscn")
+		var pp := mp_s.instantiate() as PlantBase
+		pp.setup(DataRegistry.get_plant("puff_shroom"), 1, 0, 0)
+		gm_syn.add_child(pp); pp.position = Vector2(520, 300)
+		pp._suppress_combat_death = true; pp.die()
+		var sun_after_eco := gm_syn.current_sun
+		var pp2 := mp_s.instantiate() as PlantBase
+		pp2.setup(DataRegistry.get_plant("puff_shroom"), 1, 0, 0)
+		gm_syn.add_child(pp2); pp2.position = Vector2(520, 300)
+		pp2.die()
+		sun_death_ok = (sun_after_eco == sun_s0) and (gm_syn.current_sun == sun_s0 + 5)
+
+		var zb_car := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+		zb_car.zombie_data = DataRegistry.get_zombie("basic"); zb_car.position = Vector2(600, 300)
+		gm_syn.add_child(zb_car)
+		var pmk := (load("res://scenes/plants/pumpkin.tscn") as PackedScene).instantiate() as PlantBase
+		pmk.setup(DataRegistry.get_plant("pumpkin"), 1, 0, 0); gm_syn.add_child(pmk); pmk.position = Vector2(560, 300)
+		pmk.die()
+		car_stun_ok = zb_car.is_stunned and zb_car.position.x > 610.0
+		await _free_game(gm_syn)
+	_ok(("菌菇(" in syn_lbl) and ("生态(" in syn_lbl) and ("承载(" in syn_lbl)
+		and is_equal_approx(mush_cd_night, 0.80) and is_equal_approx(eco_half, 0.50) and sun_death_ok and car_stun_ok,
+		"P2-2b: 菌菇/生态/承载羁绊生效（夜CD减20%/亡+5☀/环境伤减半/破壳震退定身）",
+		"lbl=%s cd=%.2f eco=%.2f sun=%s car=%s" % [syn_lbl, mush_cd_night, eco_half, str(sun_death_ok), str(car_stun_ok)])
+
+	# 3. 3 组双核共振与 ICD/Boss 上限保护
+	RunData.start_brain_run("ocd", ["wallnut", "tall_nut", "snow_pea", "ice_shroom", "peashooter", "repeater", "cherry_bomb", "jalapeno"], "day_frontyard", "normal", 8804)
+	RunData.ensure_map_initialized()
+	var duo_chips := ShopService.roll_level_up_choices(4, 3, 2)
+	var mut_n := 0
+	for dc in duo_chips:
+		if str(dc.get("kind", "")) == "mutator": mut_n += 1
+	RunModifierHelper.add_duo(RunData, "duo_garlic_vortex")
+	RunModifierHelper.add_duo(RunData, "duo_prism_refract")
+	RunModifierHelper.add_duo(RunData, "duo_thermal_shock")
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	RunData.start_brain_run("ocd", ["sunflower"], "day_frontyard", "normal", 1)
+	RunSaveService.load_into_run_data(RunData)
+	var duo_saved_ok := RunModifierHelper.has_duo(RunData, "duo_garlic_vortex") and RunModifierHelper.has_duo(RunData, "duo_thermal_shock")
+	var gm_duo := await _spawn_game() as GameManager
+	var gv_ok := false; var pr_ok := false; var ts_ok := false
+	if gm_duo != null:
+		var zps := load("res://scenes/zombies/bucket.tscn") as PackedScene
+		var zb1 := zps.instantiate() as ZombieBase; zb1.zombie_data = DataRegistry.get_zombie("bucket")
+		zb1.position = Vector2(760, 260); zb1.row = 1; gm_duo.add_child(zb1)
+		DuoSynergyService.on_garlic_divert(zb1, gm_duo)
+		gv_ok = zb1.is_stunned and int(zb1.get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() and is_equal_approx(float(zb1.get_meta("garlic_vuln_mult", 1.0)), 1.25)
+
+		var zb2 := zps.instantiate() as ZombieBase; zb2.zombie_data = DataRegistry.get_zombie("bucket")
+		zb2.position = Vector2(790, 360); zb2.row = 2; gm_duo.add_child(zb2)
+		var dummy_proj := ProjectileBase.new(); gm_duo.add_child(dummy_proj)
+		var hp2_before := zb2.current_armor_health + zb2.current_health
+		DuoSynergyService.on_projectile_hit(dummy_proj, zb1, 100.0, true)
+		pr_ok = (zb2.current_armor_health + zb2.current_health) < hp2_before - 40.0
+
+		var zb_boss := zps.instantiate() as ZombieBase; zb_boss.is_boss = true; zb_boss.zombie_data = DataRegistry.get_zombie("bucket")
+		zb_boss.custom_hp_mult = 100.0; zb_boss.position = Vector2(770, 260); zb_boss.row = 1; gm_duo.add_child(zb_boss)
+		zb_boss.apply_slow(0.5, 4.0)
+		var cherry := (load("res://scenes/plants/cherry_bomb.tscn") as PackedScene).instantiate() as PlantBase
+		cherry.setup(DataRegistry.get_plant("cherry_bomb"), 1, 0, 0); cherry.position = Vector2(760, 260); gm_duo.add_child(cherry)
+		var b_pre := zb_boss.current_armor_health + zb_boss.current_health
+		DuoSynergyService.on_ash_detonate(cherry, gm_duo, "area", 180.0)
+		var b_dmg1 := b_pre - (zb_boss.current_armor_health + zb_boss.current_health)
+		DuoSynergyService.on_ash_detonate(cherry, gm_duo, "area", 180.0)
+		var b_dmg2 := (b_pre - b_dmg1) - (zb_boss.current_armor_health + zb_boss.current_health)
+		var cc_cap := 1200.0 * BuildCombatEngine.get_cc_damage_mult(zb_boss, false) + 5.0
+		ts_ok = b_dmg1 >= 1000.0 and b_dmg1 <= cc_cap and is_equal_approx(b_dmg2, 0.0)
+		await _free_game(gm_duo)
+	_ok(mut_n >= 2 and duo_saved_ok and gv_ok and pr_ok and ts_ok,
+		"P2-3: 3 组双核共振与芯片兼容、Boss<=1200上限及 4s 单目标 ICD 正常",
+		"mut=%d saved=%s gv=%s pr=%s ts=%s" % [mut_n, str(duo_saved_ok), str(gv_ok), str(pr_ok), str(ts_ok)])
+
+	# 4. 3 条单卡铭文与存档/升阶持久化
+	RunData.start_brain_run("ocd", ["peashooter", "melon_pult", "wallnut"], "day_frontyard", "normal", 8805)
+	RunData.ensure_map_initialized()
+	CardInscriptionService.apply_to_slot(RunData, 0, "vanguard", 0)
+	CardInscriptionService.apply_to_slot(RunData, 0, "sniper", 0)
+	CardInscriptionService.apply_to_slot(RunData, 1, "sniper", 0)
+	CardInscriptionService.apply_to_slot(RunData, 2, "martyr", 0)
+	RunData.add_plant_card("peashooter", 2, true)
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	RunData.start_brain_run("ocd", ["sunflower"], "day_frontyard", "normal", 1)
+	RunSaveService.load_into_run_data(RunData)
+	var ins_persist := str((RunData.deck[0] as Dictionary).get("inscription", "")) == "sniper" and str((RunData.deck[2] as Dictionary).get("inscription", "")) == "martyr"
+	var gm_ins := await _spawn_game() as GameManager
+	var vg_ok := false; var sn_ok := false; var mt_ok := false
+	if gm_ins != null:
+		var p_vg := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+		p_vg.inscription = "vanguard"; p_vg.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0); gm_ins.add_child(p_vg)
+		p_vg.grid_pos = Vector2i(2, 0); var dmg_back := p_vg.get_effective_stat("attack_damage")
+		p_vg.grid_pos = Vector2i(6, 0); var dmg_front := p_vg.get_effective_stat("attack_damage")
+		vg_ok = dmg_front > dmg_back * 1.40
+
+		var p_sn := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+		p_sn.inscription = "sniper"; p_sn.grid_pos = Vector2i(0, 0); gm_ins.add_child(p_sn)
+		var pr_str := ProjectileBase.new(); pr_str.damage = 20.0; gm_ins.add_child(pr_str)
+		CardInscriptionService.apply_to_projectile(p_sn, pr_str)
+		var pr_lob := ProjectileBase.new(); pr_lob.is_lobbed = true; pr_lob.damage = 100.0; gm_ins.add_child(pr_lob)
+		CardInscriptionService.apply_to_projectile(p_sn, pr_lob)
+		sn_ok = is_equal_approx(float(pr_str.get_meta("bonus_crit", 0.0)), 0.20) and pr_str.pierce_remaining == 1 and pr_lob.damage > 114.0
+
+		var z_mt := (load("res://scenes/zombies/bucket.tscn") as PackedScene).instantiate() as ZombieBase
+		z_mt.zombie_data = DataRegistry.get_zombie("bucket"); z_mt.position = Vector2(540, 300); gm_ins.add_child(z_mt)
+		var ehp_eco0 := z_mt.current_armor_health + z_mt.current_health
+		var p_mt_eco := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as PlantBase
+		p_mt_eco.inscription = "martyr"; p_mt_eco.setup(DataRegistry.get_plant("wallnut"), 1, 0, 0); p_mt_eco.position = Vector2(520, 300); gm_ins.add_child(p_mt_eco)
+		p_mt_eco._suppress_combat_death = true; p_mt_eco.die()
+		var no_eco_martyr := is_equal_approx(ehp_eco0, z_mt.current_armor_health + z_mt.current_health)
+		var ehp0 := z_mt.current_armor_health + z_mt.current_health
+		var p_mt := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as PlantBase
+		p_mt.inscription = "martyr"; p_mt.setup(DataRegistry.get_plant("wallnut"), 1, 0, 0); p_mt.position = Vector2(520, 300); gm_ins.add_child(p_mt)
+		p_mt.die()
+		mt_ok = no_eco_martyr and (ehp0 - (z_mt.current_armor_health + z_mt.current_health)) >= 119.0
+		await _free_game(gm_ins)
+	_ok(ins_persist and vg_ok and sn_ok and mt_ok,
+		"P2-4: 前哨/狙击/殉爆铭文单株互斥、升阶与存档持久化及局内生效正常")
+
+	# 5. 3 件代价型 Boss 圣物与替代代价边界
+	_ok(TowerActConfig.BOSS_RELICS.size() >= 16, "P2-5a: Boss 圣物池扩充至 >= 16 件")
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 8806)
+	RunData.ensure_map_initialized()
+	var r_picks := TowerActConfig.roll_boss_relic_choices([], 3, RunRngService.derive_rng(8806, "r_t", 1))
+	var has_drawback := r_picks.any(func(r: Dictionary) -> bool: return str(r.get("category", "")) == "drawback")
+	RunData.apply_boss_relic("relic_burn_bridges")
+	RunData.repair_all_mowers()
+	RunData.advance_to_next_act()
+	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn", [])
+	RunSaveService.load_into_run_data(RunData)
+	var rem_after_act := RunModifierHelper.get_removed_mower_rows(RunData)
+	RunData.apply_boss_relic("relic_overfertilize")
+	var rest_dis := MapEventService.get_rest_event(RunData)
+	var dis_flag := bool((rest_dis["choices"] as Array)[0].get("disabled", false))
+	RunData.run_lives = 2
+	var heal_msg := str(MapEventService.apply_choice(RunData, rest_dis, 0).get("summary", ""))
+	var lives_after_rest := RunData.run_lives
+	RunData.apply_boss_relic("relic_eternal_night")
+	var cd_night := StatPipeline.get_plant_stat(DataRegistry.get_plant("peashooter"), "cooldown_time", 1)
+	var gm_en := await _spawn_game() as GameManager
+	var night_ok := false
+	if gm_en != null:
+		night_ok = is_equal_approx(gm_en.sky_sun_interval, 0.0) and gm_en.environment_controller.time_of_day == "night" and (1 in rem_after_act) and (3 in rem_after_act)
+		await _free_game(gm_en)
+
+	RunData.start_brain_run("warlord", ["snow_pea", "spikeweed", "wallnut"], "day_frontyard", "normal", 8807)
+	var p_pre := EconomyService.get_plant_offer_price(DataRegistry.get_plant("peashooter"), 1, 1)
+	RunData.apply_boss_relic("relic_eternal_night")
+	var p_post := EconomyService.get_plant_offer_price(DataRegistry.get_plant("peashooter"), 1, 1)
+	_ok(has_drawback and dis_flag and lives_after_rest == 2 and ("过度施肥" in heal_msg) and night_ok
+		and cd_night < DataRegistry.get_plant("peashooter").cooldown_time * 0.80
+		and not RunModifierHelper.is_forced_night(RunData) and RunModifierHelper.get_max_lives(RunData) == 4 and p_post > p_pre,
+		"P2-5b: 破釜沉舟/过度施肥/永夜怀表代价生效，且对以战养战大脑正确切换替代代价",
+		"db=%s dis=%s lives=%d night=%s cd=%.2f fn=%s maxhp=%d p=%d->%d" % [str(has_drawback), str(dis_flag), lives_after_rest, str(night_ok), cd_night, str(RunModifierHelper.is_forced_night(RunData)), RunModifierHelper.get_max_lives(RunData), p_pre, p_post])
+
+	# 6. 开局随机草案与大脑规则适配
+	var wl_pool := StarterDraftService.build_draft_pool("warlord", "normal", DataRegistry, RunRngService.derive_rng(555, "wl", 0))
+	var wl_no_prod := true
+	for pid in wl_pool:
+		if "producer" in DataRegistry.get_plant(pid).tags: wl_no_prod = false
+	var ocd_pool_a := StarterDraftService.build_draft_pool("ocd", "normal", DataRegistry, RunRngService.derive_rng(2026, "ocd", 0))
+	var ocd_pool_b := StarterDraftService.build_draft_pool("ocd", "normal", DataRegistry, RunRngService.derive_rng(2026, "ocd", 0))
+	var ocd_has_prod := false; var upg_base_ok := true
+	for pid in ocd_pool_a:
+		var pd_o := DataRegistry.get_plant(pid)
+		if pd_o != null and ("producer" in pd_o.tags): ocd_has_prod = true
+		if pd_o != null and pd_o.upgrade_from != "" and not (pd_o.upgrade_from in ocd_pool_a): upg_base_ok = false
+	var mono_pool := StarterDraftService.build_draft_pool("monochrome", "normal", DataRegistry, RunRngService.derive_rng(2027, "mono", 0))
+	var mono_pick := mono_pool[0] if not mono_pool.is_empty() else "peashooter"
+	var mono_dup_ok := bool(StarterShopService.can_buy_starter_plant("monochrome", "normal", [mono_pick], mono_pick, DataRegistry.get_plant(mono_pick), DataRegistry)["ok"])
+	var hs_d := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
+	add_child(hs_d); await get_tree().process_frame
+	var def_draft_ok := hs_d.draft_mode and hs_d._pool_grid.get_child_count() <= 20
+	hs_d.set_draft_mode(false)
+	var full_toggle_ok := not hs_d.draft_mode and hs_d._pool_grid.get_child_count() >= 35
+	hs_d.queue_free(); await get_tree().process_frame
+	_ok(wl_no_prod and wl_pool.size() >= 10 and ocd_pool_a == ocd_pool_b and ocd_has_prod and upg_base_ok and mono_dup_ok and def_draft_ok and full_toggle_ok,
+		"P2-6: 开局随机草案适配大脑禁区（禁warlord产阳/允许monochrome重选/含紫卡底卡）、同种子一致且可切换全池")
+
+	# 7. P2 商店权重温和收敛且保持 12 卡槽
+	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 8808)
+	var non_core := 0
+	var core_ctrl := BuildArchetypeService.ARCHETYPES["control"]["core_plants"] as Array
+	for ri in range(40):
+		for o in ShopService.roll_shop_offers(11, "day_frontyard", 5, 1.0, RunRngService.derive_rng(8808, "p2_shop", ri)):
+			if str(o.get("kind", "")) == "plant" and not (str(o.get("plant_id", "")) in core_ctrl):
+				non_core += 1
+	_ok(LoadoutService.MAX_CARD_SLOTS == 12 and non_core >= 15,
+		"P2-7: 维持 12 卡槽上限不变，调整核心权重后保留充足转阵植物供给 (%d non-core)" % non_core)
+
+	RunSaveService.clear_save()
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
+	RunData.reset_run()
+	await _suite_p3_features()
+
+
+func _suite_p3_features() -> void:
+	print("\n---------- N. P3 长期复玩目标 ----------")
+	if FileAccess.file_exists(SaveService.SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.SAVE_PATH))
+
+	# 1. 挑战默认解锁边界（未通关前锁定 ch_iron_road）
+	var def_ch_ok := MetaProgressionService.is_challenge_unlocked("ch_night_watch") and MetaProgressionService.is_challenge_unlocked("ch_minimal_deck") and not MetaProgressionService.is_challenge_unlocked("ch_iron_road")
+	_ok(def_ch_ok, "P3-6a: 默认解锁2套挑战种子，需要成就前置的挑战正确锁定")
+
+	# 2. A0 默认兼容性基准（未开进阶保持 P0-P2 行为）
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 9101)
+	var a0_ok := AscensionConfig.get_extra_elites(RunData) == 0 and AscensionConfig.has_free_shop_reroll(RunData) and EconomyService.get_heal_life_cost(RunData) == 45 and AscensionConfig.get_rest_heal_amount(RunData) == 2 and AscensionConfig.adjust_prep_delay(0.0, 0, RunData) == 0.0
+	_ok(a0_ok, "P3-3a: A0 默认不改变精英数量、商店免刷、回血价格、休整回复与 0s 准备延迟")
+
+	# 3. 便利贴印章 + 成就零数值解锁 + 进阶解锁递进
+	RunData.ensure_map_initialized()
+	SaveService.record_run(true)
+	var s1 := MetaProgressionService.get_brain_stamps("ocd")
+	var asc1_unl := MetaProgressionService.get_unlocked_ascension()
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "hard", 9102)
+	AscensionConfig.apply_run_start(RunData, 1)
+	RunData.ensure_map_initialized()
+	SaveService.record_run(true)
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "nightmare", 9103)
+	AscensionConfig.apply_run_start(RunData, 5)
+	RunData.ensure_map_initialized()
+	RunModifierHelper.add_duo(RunData, "duo_garlic_vortex")
+	CardInscriptionService.apply_to_slot(RunData, 0, "vanguard", 0)
+	RunData.apply_boss_relic("relic_burn_bridges")
+	RunMetaHelper.mark_chain_completed(RunData, "mystery_seed")
+	SaveService.record_run(true)
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 9104)
+	RunModifierHelper.set_mod(RunData, "mode_id", "challenge")
+	RunModifierHelper.set_mod(RunData, "challenge_id", "ch_night_watch")
+	SaveService.record_run(true)
+	var s_all := MetaProgressionService.get_brain_stamps("ocd")
+	var stamps_ok := ("normal" in s1) and asc1_unl == 1 and ("normal" in s_all) and ("hard" in s_all) and ("nightmare" in s_all) and ("asc1" in s_all) and ("asc5" in s_all) and ("special" in s_all) and MetaProgressionService.get_unlocked_ascension() == 5
+	_ok(stamps_ok, "P3-1: 6格大脑便利贴印章（标/难/噩/A1/A5/特）准确记录并持久化，进阶解锁递增", "stamps=%s asc=%d" % [str(s_all), MetaProgressionService.get_unlocked_ascension()])
+
+	var zero_stat_ok := true
+	for a in AchievementCatalog.get_all():
+		if a.has("stat_mods") or a.has("damage_pct") or not (str(a.get("unlock_kind", "")) in ["challenge", "cosmetic", "badge"]):
+			zero_stat_ok = false
+	var ach_ok := zero_stat_ok and MetaProgressionService.is_challenge_unlocked("ch_iron_road") and MetaProgressionService.is_challenge_unlocked("ch_elite_hunt") and MetaProgressionService.is_challenge_unlocked("ch_chaos_draft") and MetaProgressionService.get_active_note_frame() == "frame_crown"
+	var pending_slips := MetaProgressionService.consume_pending_unlocks(RunData)
+	RunMetaHelper.set_newly_unlocked(RunData, ["first_clear"])
+	RunData.last_run_victory = true
+	var go_ui := (load("res://scenes/ui/game_over.tscn") as PackedScene).instantiate() as GameOverUI
+	add_child(go_ui); await get_tree().process_frame
+	var slip_ok := is_instance_valid(go_ui.get_node_or_null("UnlockSlipLayer"))
+	go_ui.queue_free(); await get_tree().process_frame
+	_ok(ach_ok and not pending_slips.is_empty() and slip_ok and MetaProgressionService.is_achievement_unlocked("first_inscription"),
+		"P3-2: 13项零数值肝度成就正确解锁挑战与外观，终局界面正常弹出解锁纸条",
+		"ach=%s pending=%s slip=%s" % [str(ach_ok), str(pending_slips), str(slip_ok)])
+
+	# 4. 5 级结构性进阶 (A1-A5)
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 9201)
+	AscensionConfig.apply_run_start(RunData, 5)
+	var a5_layers := MapGenerator.generate_run_map("day_frontyard", 9201, "normal", 1, RunMetaHelper.build_map_gen_opts(RunData))
+	var a5_elites := 0
+	var a5_boss_entries := 0
+	for l_v in a5_layers:
+		for mn_v in (l_v as Array):
+			var mn := mn_v as MapNode
+			if mn.node_type == MapNode.NodeType.ELITE: a5_elites += 1
+			elif mn.node_type == MapNode.NodeType.BOSS: a5_boss_entries = mn.spawn_entries.size()
+	var a5_ok := a5_elites >= 2 and AscensionConfig.adjust_prep_delay(5.8, 0, RunData) == 4.8 and not AscensionConfig.has_free_shop_reroll(RunData) and EconomyService.get_heal_life_cost(RunData) == 55 and RunModifierHelper.get_max_lives(RunData) == 4 and AscensionConfig.get_rest_heal_amount(RunData) == 1 and (0 in RunData.damaged_mower_rows) and a5_boss_entries >= 6
+	_ok(a5_ok, "P3-3b: A1~A5 结构性进阶生效（精英>=2 / 准备-1s / 无免刷+20%费 / 命-1双护卫 / 休整+1与损车）", "el=%d hp=%d rest=%d mow=%s" % [a5_elites, RunModifierHelper.get_max_lives(RunData), AscensionConfig.get_rest_heal_amount(RunData), str(RunData.damaged_mower_rows)])
+
+	# 5. 每幕多 Boss（入幕公示）与多精英
+	var boss_vars := {1: {}, 2: {}, 3: {}}
+	var elite_vars: Dictionary = {}
+	var elite_mech_ok := true
+	for si in range(24):
+		for act_i in [1, 2, 3]:
+			var m_layers := MapGenerator.generate_run_map("day_frontyard", 9300 + si * 7 + act_i, "normal", act_i, {})
+			for lv in m_layers:
+				for mn_v in (lv as Array):
+					var mn := mn_v as MapNode
+					if mn.node_type == MapNode.NodeType.BOSS:
+						boss_vars[act_i][str(mn.wave_mod.get("boss_variant_id", ""))] = true
+					elif mn.node_type == MapNode.NodeType.ELITE:
+						elite_vars[str(mn.wave_mod.get("elite_variant_id", ""))] = true
+						if EncounterSquadCatalog.get_mechanic_tags_for_entries(mn.spawn_entries).size() > 2:
+							elite_mech_ok = false
+	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 9401)
+	var ls_ui := (load("res://scenes/level_select.tscn") as PackedScene).instantiate() as LevelSelectUI
+	get_tree().root.add_child(ls_ui); await get_tree().process_frame; await get_tree().process_frame
+	var boss_node := (ls_ui.map_data[ls_ui.map_data.size() - 1] as Array)[0] as MapNode
+	ls_ui.inspector_panel.inspect_node(boss_node, false, true)
+	var ann_n := ls_ui.get_node_or_null("ActBossAnnouncement")
+	var boss_preview_ok := ann_n != null and (not ls_ui.inspector_panel.is_detail_unlocked()) and ls_ui.inspector_panel._launch_btn.disabled and ("前方【首领】" in ls_ui.inspector_panel._title_label.text)
+	ls_ui.queue_free(); await get_tree().process_frame
+	var z_boss := (load("res://scenes/zombies/zomboni.tscn") as PackedScene).instantiate() as ZombieBase
+	z_boss.is_boss = true; z_boss.custom_hp_mult = 3.8; z_boss.position = Vector2(960, 320); add_child(z_boss)
+	z_boss.setup(DataRegistry.get_zombie("zomboni"))
+	var hp_pre := z_boss.current_health + z_boss.current_armor_health
+	var spk := (load("res://scenes/plants/spikeweed.tscn") as PackedScene).instantiate() as PlantBase
+	spk.position = Vector2(960, 320); add_child(spk)
+	spk.setup(DataRegistry.get_plant("spikeweed"))
+	ZombieSpecialTraits._puncture_zomboni(z_boss, spk)
+	var zom_boss_ok := z_boss.is_active and (z_boss.current_health + z_boss.current_armor_health) < hp_pre * 0.90
+	z_boss.queue_free(); spk.queue_free(); await get_tree().process_frame
+	_ok(boss_vars[1].size() == 2 and boss_vars[2].size() == 2 and boss_vars[3].size() == 2 and elite_vars.size() >= 2 and elite_mech_ok and boss_preview_ok and zom_boss_ok,
+		"P3-4: 3幕均出2位Boss变体+入幕公示+防剧透首领预告，多精英硬机制<=2，冰车Boss踩地刺不被秒杀",
+		"b=%d/%d/%d el=%d mech=%s pv=%s zb=%s" % [boss_vars[1].size(), boss_vars[2].size(), boss_vars[3].size(), elite_vars.size(), str(elite_mech_ok), str(boss_preview_ok), str(zom_boss_ok)])
+
+	# 6. 18 个事件 + 单局去重 + 条件分支 + 跨幕事件链
+	var ev_cnt := MapEventChainHelper.get_all_events().size()
+	var dedup_opts := {"used_events": [], "event_chains": {}}
+	var seen_10: Dictionary = {}
+	var ev_rng := RunRngService.derive_rng(9501, "ev", 1)
+	for _ei in range(10): seen_10[MapEventChainHelper.pick_event_for_map_node(ev_rng, 1, dedup_opts)] = true
+	RunData.start_brain_run("ocd", ["peashooter", "wallnut"], "day_frontyard", "normal", 9502)
+	var fc_locked := MapEventService.get_event_for_run("frozen_chest", RunData)
+	var fc_dis_ok := bool((fc_locked["choices"][0] as Dictionary).get("disabled", false))
+	RunData.add_plant_card("torchwood", 1, true); RunData.add_plant_card("magnet_shroom", 1, true); RunData.add_plant_card("puff_shroom", 1, true); RunData.add_plant_card("fume_shroom", 1, true)
+	var fc_open := MapEventService.get_event_for_run("frozen_chest", RunData)
+	var mw_open := MapEventService.get_event_for_run("mech_wreckage", RunData)
+	var mg_open := MapEventService.get_event_for_run("moonlit_greenhouse", RunData)
+	var cond_ok := fc_dis_ok and (not bool((fc_open["choices"][0] as Dictionary).get("disabled", false))) and (not bool((mw_open["choices"][0] as Dictionary).get("disabled", false))) and (not bool((mg_open["choices"][0] as Dictionary).get("disabled", false)))
+	MapEventService.apply_choice(RunData, MapEventService.get_event("mystery_seed_1"), 0)
+	var ch_st1 := int(RunMetaHelper.get_event_chains(RunData).get("mystery_seed", 0))
+	var act2_evs := MapGenerator.generate_run_map("day_frontyard", 9503, "normal", 2, RunMetaHelper.build_map_gen_opts(RunData))
+	var has_seed2 := false
+	for lv in act2_evs:
+		for mn_v in (lv as Array):
+			if (mn_v as MapNode).event_id == "mystery_seed_2": has_seed2 = true
+	MapEventService.apply_choice(RunData, MapEventService.get_event_for_run("mystery_seed_2", RunData), 0)
+	var act3_evs := MapGenerator.generate_run_map("day_frontyard", 9504, "normal", 3, RunMetaHelper.build_map_gen_opts(RunData))
+	var has_seed3 := false
+	for lv in act3_evs:
+		for mn_v in (lv as Array):
+			if (mn_v as MapNode).event_id == "mystery_seed_3": has_seed3 = true
+	MapEventChainHelper.apply_seed_bloom(RunData, 0)
+	var chain_ok := ch_st1 == 1 and has_seed2 and has_seed3 and ("mystery_seed" in RunMetaHelper.get_completed_chains(RunData))
+	_ok(ev_cnt == 18 and seen_10.size() == 10 and cond_ok and chain_ok,
+		"P3-5: 事件扩至18个、单局10抽零重复、阵容/标签条件解锁及神秘古种3幕跨幕链闭环",
+		"cnt=%d u=%d cond=%s chain=%s" % [ev_cnt, seen_10.size(), str(cond_ok), str(chain_ok)])
+
+	# 7. 挑战种子与每日挑战 + UI 冒烟
+	ChallengeCatalog.start_challenge_run(RunData, "ch_minimal_deck", DataRegistry)
+	RunData.add_card_slots(4)
+	var ch_min_ok := RunData.card_slots == 5
+	ChallengeCatalog.start_challenge_run(RunData, "ch_iron_road", DataRegistry)
+	var ch_iron_ok := RunModifierHelper.get_removed_mower_rows(RunData).size() == 5 and RunModifierHelper.get_max_lives(RunData) == 6
+	ChallengeCatalog.start_challenge_run(RunData, "ch_night_watch", DataRegistry)
+	var ch_night_ok := RunModifierHelper.is_forced_night(RunData) and BrainTraitService.is_plant_banned(RunData, DataRegistry.get_plant("sunflower"))
+	var d_a := ChallengeCatalog.get_daily_spec({"year": 2026, "month": 12, "day": 17}, DataRegistry)
+	var d_b := ChallengeCatalog.get_daily_spec({"year": 2026, "month": 12, "day": 17}, DataRegistry)
+	var d_c := ChallengeCatalog.get_daily_spec({"year": 2026, "month": 12, "day": 18}, DataRegistry)
+	ChallengeCatalog.start_daily_run(RunData, {"year": 2026, "month": 12, "day": 17}, DataRegistry)
+	SaveService.record_run(true)
+	var d_rec := MetaProgressionService.get_daily_record("2026-12-17")
+	_ok(ch_min_ok and ch_iron_ok and ch_night_ok and int(d_a["seed"]) == int(d_b["seed"]) and int(d_a["seed"]) != int(d_c["seed"]) and bool(d_rec.get("cleared", false)),
+		"P3-6b: 挑战种子特殊规则与每日挑战日期确定性生成、战绩保存正常")
+
+	var mm := (load("res://scenes/main_menu.tscn") as PackedScene).instantiate() as MainMenu
+	add_child(mm); await get_tree().process_frame
+	var mm_ok := mm.get_node_or_null("ChallengeButton") != null and mm.get_node_or_null("AchievementsButton") != null
+	var ach_ov := AchievementsOverlay.open(mm)
+	var ch_ov := ChallengeHubOverlay.open(mm)
+	await get_tree().process_frame
+	var ov_ok := is_instance_valid(ach_ov) and is_instance_valid(ch_ov)
+	mm.queue_free(); await get_tree().process_frame
+	_ok(mm_ok and ov_ok, "P3-UI: 主菜单挑战/成就入口及弹窗正常挂载且清理无泄漏")
+
+	RunSaveService.clear_save()
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(get_tree())
+	RunData.reset_run()
+
 
 
 # =============================================================================

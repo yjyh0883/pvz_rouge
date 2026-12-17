@@ -3,47 +3,26 @@ class_name ShopService
 
 ## 土豆兄弟式波间进化整备、波次词条与大脑强化 4 选 1 生成器
 
-const WAVE_MODS := [
-	{"id": "calm", "name": "常规进攻", "desc": "标准波次，无额外词条", "count_mult": 1.0, "exp_mult": 1.0, "speed_mult": 1.0},
-	{"id": "horde", "name": "双倍狂潮", "desc": "僵尸数量+35%，脑细胞+50%", "count_mult": 1.35, "exp_mult": 1.50, "speed_mult": 1.0},
-	{"id": "energy_surge", "name": "能量涌动", "desc": "随机生成2格能量砖(伤+25%/速+20%)", "count_mult": 1.05, "exp_mult": 1.10, "speed_mult": 1.0},
-	{"id": "treasure", "name": "黄金突袭", "desc": "额外出现金光精英，脑细胞+35%", "count_mult": 1.0, "exp_mult": 1.35, "speed_mult": 1.0},
-	{"id": "grave_ambush", "name": "墓碑突袭", "desc": "右侧临时冒出2座墓碑，战后送1次刷新", "count_mult": 1.10, "exp_mult": 1.25, "speed_mult": 1.0},
-	{"id": "rush", "name": "急速先锋", "desc": "僵尸移速+20%，脑细胞+30%", "count_mult": 1.0, "exp_mult": 1.30, "speed_mult": 1.20},
-	{"id": "conveyor", "name": "传送带奇袭", "desc": "原版传送带免费推送高阶植物(0阳光)，脑细胞+40%", "count_mult": 1.15, "exp_mult": 1.40, "speed_mult": 1.05},
-]
-
-const LEVEL_UP_POOL := [
-	{"stat": "damage_pct", "title": "强力肥料", "val": 0.10, "rarity": "common", "min_wave": 1, "min_level": 1},
-	{"stat": "attack_speed_pct", "title": "速效营养液", "val": 0.10, "rarity": "common", "min_wave": 1, "min_level": 1},
-	{"stat": "crit_chance", "title": "精准瞄准镜", "val": 0.08, "rarity": "common", "min_wave": 1, "min_level": 1},
-	{"stat": "plant_hp_pct", "title": "坚固根系", "val": 0.14, "rarity": "common", "min_wave": 1, "min_level": 1},
-	{"stat": "sun_efficiency", "title": "光合增幅", "val": 0.12, "rarity": "common", "min_wave": 1, "min_level": 1},
-	{"stat": "harvesting", "title": "神经突触增生", "val": 10.0, "rarity": "common", "min_wave": 1, "min_level": 1},
-	{"stat": "damage_pct", "title": "高效肥料", "val": 0.16, "rarity": "rare", "min_wave": 3, "min_level": 3},
-	{"stat": "attack_speed_pct", "title": "涡轮连发", "val": 0.16, "rarity": "rare", "min_wave": 3, "min_level": 3},
-	{"stat": "sun_efficiency", "title": "高压储能", "val": 0.20, "rarity": "rare", "min_wave": 3, "min_level": 3},
-	{"stat": "harvesting", "title": "超级脑细胞", "val": 18.0, "rarity": "rare", "min_wave": 3, "min_level": 3},
-	{"stat": "damage_pct", "title": "超级阳光炮", "val": 0.25, "rarity": "epic", "min_wave": 5, "min_level": 4},
-	{"stat": "all", "title": "全能进化核心", "val": 0.25, "rarity": "epic", "min_wave": 5, "min_level": 4},
-]
+const WAVE_MODS := ShopCatalog.WAVE_MODS
+const LEVEL_UP_POOL := ShopCatalog.LEVEL_UP_POOL
 
 
-static func roll_wave_mod(wave: int, _theme_id: String) -> Dictionary:
+static func roll_wave_mod(wave: int, _theme_id: String, rng: RandomNumberGenerator = null) -> Dictionary:
 	if wave == 1:
 		return WAVE_MODS[0].duplicate()
 	if wave == 5:
 		return {"id": "elite", "name": "精英围城", "desc": "第5波精英大潮，高额脑细胞回报", "count_mult": 1.45, "exp_mult": 1.60, "speed_mult": 1.08}
 	if wave >= RunData.max_waves:
 		return {"id": "boss", "name": "终极尸潮", "desc": "最终决战，守住防线即可通关", "count_mult": 1.70, "exp_mult": 2.0, "speed_mult": 1.12}
-	return WAVE_MODS[randi() % WAVE_MODS.size()].duplicate()
+	var r := rng if rng != null else RunRngService.next_for_run(null, "wave_mod", wave)
+	return WAVE_MODS[r.randi() % WAVE_MODS.size()].duplicate()
 
 
 static func get_reroll_cost(reroll_count: int, _wave: int = 1) -> int:
 	return EconomyService.get_reroll_cost(reroll_count)
 
 
-static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discount_mult: float = 1.0) -> Array[Dictionary]:
+static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discount_mult: float = 1.0, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var theme := DataRegistry.get_theme(theme_id)
 	var tags: Array[String] = theme.plant_pool_tags if theme != null else ["common"]
 	var plants := DataRegistry.query_plants_by_tags(tags)
@@ -81,9 +60,10 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var core_plants: Array = arch_det.get("core_plants", [])
 	var core_items: Array = arch_det.get("core_items", [])
 
+	var r := rng if rng != null else RunRngService.next_for_run(rd, "shop", wave)
 	var offers: Array[Dictionary] = []
 	var offered_plants: Dictionary = {}
-	var counter_pick := _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items)
+	var counter_pick := _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items, r)
 	if counter_pick.is_empty():
 		counter_pick = _pick_archetype_starter_offer(plants, items, core_plants, core_items, owned_tiers, owned_items, wave, discount_mult)
 	if counter_pick.is_empty() and wave <= 2:
@@ -93,20 +73,20 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 			offers.append(counter_pick)
 			if str(counter_pick.get("kind", "")) == "plant": offered_plants[str(counter_pick.get("plant_id", ""))] = true
 			continue
-		var pick_plant := (i < 2) or (randf() < 0.55)
-		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants) if (pick_plant and plants.size() > 0) else null
+		var pick_plant := (i < 2) or (r.randf() < 0.55)
+		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants, r) if (pick_plant and plants.size() > 0) else null
 		if pd != null:
 			offered_plants[pd.plant_id] = true
-			var star := 2 if ((wave >= 6 and randf() < 0.25) or (wave >= 3 and randf() < 0.12)) else 1
+			var star := 2 if ((wave >= 6 and r.randf() < 0.25) or (wave >= 3 and r.randf() < 0.12)) else 1
 			var c_tag := "★ 流派核心" if (pd.plant_id in core_plants) else ""
 			offers.append(_build_plant_offer(pd, star, wave, discount_mult, c_tag))
 		elif items.size() > 0:
-			var it := _pick_weighted_item(items, core_items, owned_items)
+			var it := _pick_weighted_item(items, core_items, owned_items, r)
 			offers.append(_build_item_offer(it, wave, discount_mult, "★ 流派核心" if (it.item_id in core_items) else ""))
 	return offers
 
 
-static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictionary, offered_plants: Dictionary, core_plants: Array = []) -> PlantData:
+static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictionary, offered_plants: Dictionary, core_plants: Array = [], rng: RandomNumberGenerator = null) -> PlantData:
 	var cands: Array[PlantData] = []; var weights: Array[float] = []; var total_w := 0.0
 	for p_v in plants:
 		var pd := p_v as PlantData
@@ -114,24 +94,24 @@ static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictiona
 		if wave <= 1 and pd.plant_id == "imitater": continue
 		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER: continue
 		if (pd.rarity == "legend" or pd.upgrade_from != "") and wave < 3 and not owned_tiers.has(pd.upgrade_from): continue
-		var w := 2.4 if (pd.plant_id in core_plants) else (2.2 if (pd.upgrade_from != "" and owned_tiers.has(pd.upgrade_from)) else (1.6 if owned_tiers.has(pd.plant_id) else 1.0))
+		var w := 1.45 if (pd.plant_id in core_plants) else (1.75 if (pd.upgrade_from != "" and owned_tiers.has(pd.upgrade_from)) else (1.25 if owned_tiers.has(pd.plant_id) else 1.0))
 		cands.append(pd); weights.append(w); total_w += w
 	if cands.is_empty(): return null
-	var roll := randf() * total_w; var acc := 0.0
+	var roll := (rng.randf() if rng != null else randf()) * total_w; var acc := 0.0
 	for i: int in range(cands.size()):
 		acc += weights[i]
 		if roll <= acc: return cands[i]
 	return cands[cands.size() - 1]
 
 
-static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array) -> ItemData:
+static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array, rng: RandomNumberGenerator = null) -> ItemData:
 	var weights: Array[float] = []; var total_w := 0.0
 	for it_v in items:
 		var it := it_v as ItemData
 		var owned_w := 0.15 if (it.item_id in owned_items and WeatherTrinketHelper.is_weather_trinket(it.item_id)) else (0.35 if (it.item_id in owned_items) else 1.0)
-		var w := 2.6 if (it.item_id in core_items and not (it.item_id in owned_items)) else owned_w
+		var w := 1.55 if (it.item_id in core_items and not (it.item_id in owned_items)) else owned_w
 		weights.append(w); total_w += w
-	var roll := randf() * total_w; var acc := 0.0
+	var roll := (rng.randf() if rng != null else randf()) * total_w; var acc := 0.0
 	for i: int in range(items.size()):
 		acc += weights[i]
 		if roll <= acc: return items[i] as ItemData
@@ -139,7 +119,7 @@ static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Ar
 
 
 static func _pick_archetype_starter_offer(plants: Array, items: Array, core_plants: Array, core_items: Array, owned_tiers: Dictionary, owned_items: Array, wave: int, discount_mult: float) -> Dictionary:
-	if wave > 3: return {}
+	if wave > 2: return {}
 	for pid in core_plants:
 		if not owned_tiers.has(str(pid)):
 			for p_v in plants:
@@ -185,7 +165,7 @@ static func _build_item_offer(it: ItemData, wave: int, discount_mult: float = 1.
 	return d
 
 
-static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float, items: Array = [], owned_items: Array = []) -> Dictionary:
+static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float, items: Array = [], owned_items: Array = [], rng: RandomNumberGenerator = null) -> Dictionary:
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	if rd == null:
@@ -206,14 +186,20 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 		"fog": "★ 破雾对策", "rain": "★ 治涝水生", "thunder": "★ 引雷对策",
 		"hail": "★ 防雹护伞", "heat": "★ 隔热遮阴", "ice": "★ 融冰对策", "night": "★ 夜战对策",
 	}
-	var chosen_tag := str(tags[randi() % tags.size()])
-	if wave >= 2 and not items.is_empty() and randf() < 0.35:
+	var mech_tags: Array[String] = []
+	for tg_v in tags:
+		if EncounterSquadCatalog.MECHANIC_COUNTERS.has(str(tg_v)):
+			mech_tags.append(str(tg_v))
+	var use_r := rng if rng != null else RunRngService.next_for_run(rd, "shop_counter", wave)
+	var pick_pool: Array = mech_tags if (not mech_tags.is_empty() and use_r.randf() < 0.65) else tags
+	var chosen_tag := str(pick_pool[use_r.randi() % pick_pool.size()])
+	if wave >= 2 and not items.is_empty() and use_r.randf() < 0.35 and not EncounterSquadCatalog.MECHANIC_COUNTERS.has(chosen_tag):
 		var wish_ids := WeatherTrinketHelper.get_counter_item_ids(chosen_tag)
 		for it_v in items:
 			var it := it_v as ItemData
 			if it != null and it.item_id in wish_ids and not (it.item_id in owned_items):
 				return _build_item_offer(it, wave, discount_mult, "★ 气象对策")
-	var target_ids: Array = pref.get(chosen_tag, [])
+	var target_ids: Array = pref.get(chosen_tag, EncounterSquadCatalog.MECHANIC_COUNTERS.get(chosen_tag, []))
 	var cands: Array[PlantData] = []
 	for item in plants:
 		if item is PlantData:
@@ -222,9 +208,10 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 				cands.append(pd)
 	if cands.is_empty():
 		return {}
-	var pd: PlantData = cands[randi() % cands.size()]
-	var star := 2 if (wave >= 5 and randf() < 0.25) else 1
-	return _build_plant_offer(pd, star, wave, discount_mult, str(label_map.get(chosen_tag, "★ 环境对策")))
+	var pd: PlantData = cands[use_r.randi() % cands.size()]
+	var star := 2 if (wave >= 5 and use_r.randf() < 0.25) else 1
+	var lbl := str(label_map.get(chosen_tag, EncounterSquadCatalog.MECHANIC_LABELS.get(chosen_tag, "★ 环境对策")))
+	return _build_plant_offer(pd, star, wave, discount_mult, lbl)
 
 
 static func _pick_early_defense_offer(plants: Array, wave: int, owned_tiers: Dictionary, discount_mult: float) -> Dictionary:
@@ -249,11 +236,12 @@ static func _format_plant_shop_desc(pd: PlantData) -> String:
 	return "%s · 阳光:%d%s\n%s" % [tag_str, pd.sun_cost, upg, pd.description]
 
 
-static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int = -1) -> Array[Dictionary]:
+static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int = -1, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	var eff_wave := wave if wave >= 0 else (int(rd.get("current_wave")) if rd else 1)
 	var eff_lv := player_lv if player_lv >= 0 else (int(rd.get("player_level")) if rd else 1)
+	var r_rng := rng if rng != null else RunRngService.next_for_run(rd, "level_up", eff_wave)
 
 	var commons: Array[Dictionary] = []
 	var rares: Array[Dictionary] = []
@@ -268,10 +256,12 @@ static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int
 			if eff_wave >= req_w or eff_lv >= req_lv: rares.append(item)
 		else:
 			commons.append(item)
-	commons.shuffle(); rares.shuffle(); epics.shuffle()
+	RunRngService.shuffle_array(commons, r_rng)
+	RunRngService.shuffle_array(rares, r_rng)
+	RunRngService.shuffle_array(epics, r_rng)
 
 	var picked_pool: Array[Dictionary] = []
-	if epics.size() > 0 and randf() < 0.30:
+	if epics.size() > 0 and r_rng.randf() < 0.30:
 		picked_pool.append(epics[0])
 	var rare_cap := mini(2 if eff_wave >= 4 else 1, rares.size())
 	for ri in range(rare_cap):
@@ -279,17 +269,22 @@ static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int
 	for c_item in commons:
 		if picked_pool.size() >= count: break
 		picked_pool.append(c_item)
-	picked_pool.shuffle()
+	RunRngService.shuffle_array(picked_pool, r_rng)
+	PlantUsageTracker.sort_chips_by_usage(rd, picked_pool, r_rng)
 
-	var muts: Array[Dictionary] = BuildArchetypeService.pick_level_up_chips(rd, mini(2, count))
+	var muts: Array[Dictionary] = BuildArchetypeService.pick_level_up_chips(rd, mini(2, count), r_rng)
 	var choices: Array[Dictionary] = []
 	for m: Dictionary in muts:
 		choices.append(m)
+	if choices.size() < count and r_rng.randf() < 0.45:
+		var duo := DuoSynergyService.roll_eligible_duo(rd, r_rng)
+		if not duo.is_empty():
+			choices.append(duo)
 	for entry_src in picked_pool:
 		if choices.size() >= count: break
 		var entry: Dictionary = entry_src.duplicate()
 		var k := str(entry["stat"]); var v := float(entry["val"])
 		entry["stat_label"] = ("全属性 +%d%%" % int(round(v * 100.0))) if k == "all" else ("%s %s" % [StatPipeline.STAT_NAMES.get(k, k), StatPipeline.format_stat_value(k, v)])
 		choices.append(entry)
-	choices.shuffle()
+	RunRngService.shuffle_array(choices, r_rng)
 	return choices

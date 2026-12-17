@@ -154,7 +154,7 @@ func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void:
 				if _is_pair_matched(grid, gp.y, gp.x):
 					ocd_grace.erase(gp); ocd_grace.erase(mirror)
 				else:
-					ocd_grace[gp] = 8.0
+					ocd_grace[gp] = TravelRunService.get_ocd_grace_sec()
 			queue_redraw()
 		"miser":
 			if spent_sun > 0:
@@ -170,7 +170,7 @@ func on_plant_shoveled(_plant: Node, gp: Vector2i) -> void:
 		ocd_grace.erase(gp)
 		var grid := game_manager.get("grid_manager") as Node if game_manager else null
 		if gp.y != 2 and grid != null and grid.call("get_plant_at", 4 - gp.y, gp.x) != null:
-			ocd_grace[Vector2i(gp.x, 4 - gp.y)] = 8.0
+			ocd_grace[Vector2i(gp.x, 4 - gp.y)] = TravelRunService.get_ocd_grace_sec()
 		queue_redraw()
 	elif brain_id == "hyperactive":
 		var pos: Vector2 = (game_manager.get("grid_manager") as Node).call("grid_to_world", gp.y, gp.x) if game_manager and game_manager.get("grid_manager") else Vector2(400, 300)

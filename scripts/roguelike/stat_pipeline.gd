@@ -139,6 +139,7 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.18
 		active_labels.append("爆破(%d): 暴+%d%%%s +灰烬循环" % [bomb_n, int(round(crit_b * 100.0)), " 伤+18%" if bomb_n >= 3 else ""])
 
+	ExtendedSynergyHelper.append_bonuses(counts, bonuses, active_labels)
 	return {"bonuses": bonuses, "labels": active_labels}
 
 
@@ -212,7 +213,8 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 		"cooldown_time":
 			var ash_m := (1.0 - float(BuildArchetypeService.get_active_profile(null).get("ash_cdr_pct", 0.0))) if ("bomber" in pd.tags) else 1.0
 			var min_cd := 4.0 if ("bomber" in pd.tags) else 1.5
-			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd), min_cd, 60.0)
+			var ext_cd := ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(_get_run_data())
+			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd, min_cd, 60.0)
 		_:
 			return float(pd.get(stat))
 

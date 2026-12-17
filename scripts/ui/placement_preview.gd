@@ -81,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if mb.button_index == MOUSE_BUTTON_RIGHT:
 		PreviewDrawHelper.cancel_long_press(_lp, game_manager)
-		if game_manager.is_shovel_mode or slot_idx >= 0 or has_tac_mode or conv_sel >= 0:
+		if game_manager.is_shovel_mode or slot_idx >= 0 or has_tac_mode or conv_sel >= 0 or (game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection"))):
 			game_manager.cancel_active_tool()
 			get_viewport().set_input_as_handled()
 		elif tac != null and tac.focus_active:
@@ -101,6 +101,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_glove_drag_origin_px = mouse_pos; get_viewport().set_input_as_handled()
 		elif game_manager.is_shovel_mode:
 			PreviewDrawHelper.cancel_long_press(_lp, game_manager); game_manager.shovel_plant_at(gpos); get_viewport().set_input_as_handled()
+		elif game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection")): PreviewDrawHelper.cancel_long_press(_lp, game_manager); game_manager.get_node("RelocationTray").call("try_place_selected", game_manager, gpos); get_viewport().set_input_as_handled()
 		elif is_conv and conv_sel >= 0:
 			PreviewDrawHelper.cancel_long_press(_lp, game_manager); hud.conveyor_bar.try_place_selected(game_manager, gpos); get_viewport().set_input_as_handled()
 		elif slot_idx >= 0:

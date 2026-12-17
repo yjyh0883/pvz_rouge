@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func _attack_process(delta: float) -> void:
-	if star_level < 4 or current_health >= max_effective_health:
+	if star_level < 4 or current_health >= max_effective_health or Tier4BranchService.is_wallnut_burst(self):
 		return
 	_regen_timer -= delta
 	if _regen_timer <= 0.0:
@@ -30,7 +30,7 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 	_update_damage_appearance()
 	if star_level >= 3 and is_active and attacker != null and is_instance_valid(attacker) and attacker.is_active:
 		var dmg_pct := float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
-		var thorn_base := 48.0 if star_level >= 4 else 28.0
+		var thorn_base := 32.0 if Tier4BranchService.is_wallnut_burst(self) else (48.0 if star_level >= 4 else 28.0)
 		var thorn_dmg := thorn_base * (1.0 + dmg_pct) * (imitater_bonus_mult if is_imitater_copy else 1.0)
 		attacker.take_damage(thorn_dmg)
 		if is_instance_valid(attacker) and attacker.is_active and attacker.has_method("apply_slow"):

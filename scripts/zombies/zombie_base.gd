@@ -43,7 +43,7 @@ var anim_sprite: AnimatedSprite2D = null
 
 func _ready() -> void:
 	z_index = 2
-	add_to_group("zombies")
+	add_to_group("zombies"); ZombieSpatialCache.invalidate()
 	if zombie_data != null: _setup_visuals()
 	set_fog_visibility(ZombieTraits.get_fog_visibility(self))
 
@@ -120,11 +120,12 @@ func _update_health_bar() -> void:
 func take_damage(amount: float, damage_type: String = "normal") -> void:
 	if not is_active: return
 	_last_damage_type = damage_type
-	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (1.18 if int(get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() else 1.0)
+	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() else 1.0)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res := ZombieTraits.modify_incoming_damage(self, amount, damage_type)
 	var armor_dmg := float(dmg_res.get("armor_dmg", 0.0))
 	var hp_dmg := float(dmg_res.get("hp_dmg", 0.0))
+	var _ab := current_armor_health; var _hb := current_health; var _abrk := armor_broken
 	if current_armor_health > 0.0 and armor_dmg > 0.0:
 		current_armor_health -= armor_dmg
 		if current_armor_health <= 0.0:
@@ -147,6 +148,7 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 	ZombieDamageVisuals.sync_damage_state(self)
 	if not is_hidden_in_fog(): _hit_flash()
 	_update_health_bar()
+	BattleMetricsService.record_damage(self, maxf(0.0, _ab - current_armor_health), maxf(0.0, _hb - maxf(0.0, current_health)), damage_type, armor_broken and not _abrk)
 	if current_health <= 0.0: die()
 
 func _on_armor_broken() -> void:
@@ -170,7 +172,7 @@ func _hit_flash() -> void:
 
 func die() -> void:
 	if not is_active: return
-	is_active = false
+	is_active = false; ZombieSpatialCache.invalidate()
 	if not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
@@ -291,4 +293,4 @@ func _stop_eating() -> void:
 	if anim_sprite and anim_sprite.animation != walk_anim: anim_sprite.play(walk_anim)
 
 func _reach_house() -> void:
-	is_active = false; EventBus.zombie_reached_house.emit(self); queue_free()
+	is_active = false; ZombieSpatialCache.invalidate(); EventBus.zombie_reached_house.emit(self); queue_free()

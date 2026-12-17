@@ -75,7 +75,8 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 		if not compact:
 			var sub := Label.new()
 			sub.position = Vector2(8.0, 24.0); sub.size = Vector2(seg_w - 16.0, 20.0)
-			sub.text = "%s · 阶段首领：%s" % [status_tag, str(act_cfg["boss_name"])]
+			var b_disp := str(opts.get("act_boss_name", "")) if (act_i == current_act and str(opts.get("act_boss_name", "")) != "") else str(act_cfg["boss_name"])
+			sub.text = "%s · 阶段首领：%s" % [status_tag, b_disp]
 			sub.add_theme_font_size_override("font_size", 11)
 			sub.add_theme_color_override("font_color", bd_c)
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -5,18 +5,21 @@ class_name BrainExpService
 ## 根据关卡难度（普通/精英/BOSS）、环境气候与是否完美无伤通关计算经验，驱动大脑升级
 
 
-static func get_wave_difficulty(wave: int, wave_mod: Dictionary) -> Dictionary:
+static func get_wave_difficulty(wave: int, wave_mod: Dictionary, is_boss: bool = false, is_elite: bool = false) -> Dictionary:
 	var mod_id := str(wave_mod.get("id", "calm"))
-	if wave >= 7 or mod_id == "boss":
-		return {"tier": "boss", "label": "BOSS 关", "base_exp": 260}
-	if mod_id in ["elite", "horde"]:
-		var elite_base := int(round((52.0 + float(maxi(0, wave - 1)) * 14.0) * 1.45))
-		return {"tier": "elite", "label": "精英关", "base_exp": elite_base}
-	return {"tier": "normal", "label": "普通关", "base_exp": 52 + maxi(0, wave - 1) * 14}
+	var w := maxi(1, wave)
+	var normal_base := (52 + (w - 1) * 14) if w <= 7 else (136 + (w - 7) * 8)
+	if is_boss or mod_id == "boss":
+		return {"tier": "boss", "label": "BOSS 关", "base_exp": maxi(260, int(round(float(normal_base) * 1.85)))}
+	if is_elite or mod_id == "elite":
+		return {"tier": "elite", "label": "精英关", "base_exp": int(round(float(normal_base) * 1.45))}
+	if mod_id == "horde":
+		return {"tier": "horde", "label": "狂潮关", "base_exp": int(round(float(normal_base) * 1.25))}
+	return {"tier": "normal", "label": "普通关", "base_exp": normal_base}
 
 
-static func settle_wave(wave: int, wave_mod: Dictionary, env_hazard: Dictionary, lives: int, max_lives: int, harvesting: float, mowers_used: int = 0) -> Dictionary:
-	var diff := get_wave_difficulty(wave, wave_mod)
+static func settle_wave(wave: int, wave_mod: Dictionary, env_hazard: Dictionary, lives: int, max_lives: int, harvesting: float, mowers_used: int = 0, is_boss: bool = false, is_elite: bool = false) -> Dictionary:
+	var diff := get_wave_difficulty(wave, wave_mod, is_boss, is_elite)
 	var base_exp := int(diff["base_exp"])
 	var env_mult := float(env_hazard.get("exp_mult", env_hazard.get("brain_mult", 1.0))) + WeatherTrinketHelper.get_hazard_exp_mult_bonus(env_hazard)
 	var env_bonus := int(round(float(base_exp) * maxf(0.0, env_mult - 1.0)))

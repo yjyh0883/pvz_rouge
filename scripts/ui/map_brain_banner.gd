@@ -69,7 +69,22 @@ static func build_brain_banner(parent: Control, opts: Dictionary) -> Panel:
 	var hint_lbl := _make_lbl("悬停看详情", Vector2(sz.x - 86.0, 3.0), Vector2(76.0, sz.y - 6.0), 11, Color(0.84, 0.78, 0.62, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, false)
 	box.add_child(hint_lbl)
 
-	var intro_lbl := _make_lbl(intro_txt, Vector2(252.0, 3.0), Vector2(maxf(120.0, sz.x - 350.0), sz.y - 6.0), 12, Color(0.94, 0.93, 0.86, 0.96), HORIZONTAL_ALIGNMENT_LEFT, true)
+	var rs := int(opts.get("run_seed", 0))
+	var boss_n := str(opts.get("boss_name", ""))
+	var right_w := 250.0 if (boss_n != "" and rs > 0) else (150.0 if (boss_n != "" or rs > 0) else 86.0)
+	var intro_lbl := _make_lbl(intro_txt, Vector2(252.0, 3.0), Vector2(maxf(100.0, sz.x - 262.0 - right_w), sz.y - 6.0), 12, Color(0.94, 0.93, 0.86, 0.96), HORIZONTAL_ALIGNMENT_LEFT, true)
+	var parts: Array[String] = []
+	if boss_n != "":
+		parts.append("👑%s" % boss_n)
+		box.tooltip_text += "\n本幕首领：%s" % boss_n
+	if rs > 0:
+		var s_str := RunRngService.format_seed(rs)
+		parts.append("种子:%s" % s_str)
+		box.tooltip_text += "\n本局种子：%s" % s_str
+	if not parts.is_empty():
+		hint_lbl.text = " · ".join(parts)
+		hint_lbl.position.x = sz.x - right_w - 8.0
+		hint_lbl.size.x = right_w
 	box.add_child(intro_lbl)
 	return box
 

@@ -50,6 +50,9 @@ const BOSS_RELICS := [
 	{"id": "relic_barrage_storm", "name": "狂风弹幕枢", "desc": "弹幕/菌潮：齐射+25% / 暴击弹射70% / 铺场+2%/株", "rarity": "legend", "accent": Color(0.50, 0.98, 0.44), "icon_path": "res://assets/effects/pea.png", "stat_mods": {"attack_speed_pct": 0.15}},
 	{"id": "relic_star_emblem", "name": "星轨圣徽", "desc": "暴击+12% / 攻速+16% / 齐射+16% / 暴击弹射45%", "rarity": "legend", "accent": Color(1.0, 0.88, 0.30), "icon_path": "res://assets/items/relic_star_emblem.svg", "stat_mods": {"crit_chance": 0.12, "attack_speed_pct": 0.16}},
 	{"id": "relic_sun_vault", "name": "曜阳圣库", "desc": "阳能核心：产阳+24% / 每100☀伤+8% / 每2阳天罚70", "rarity": "legend", "accent": Color(1.0, 0.76, 0.18), "icon_path": "res://assets/items/relic_sun_vault.svg", "stat_mods": {"sun_efficiency": 0.24}, "sun_bonus": 50},
+	{"id": "relic_burn_bridges", "name": "破釜沉舟", "category": "drawback", "desc": "伤害+42% / 攻速+15% ｜ 代价：永久拆2/4行推车（跨幕不修）", "rarity": "legend", "accent": Color(1.0, 0.36, 0.24), "icon_path": "res://assets/ui/icon_trophy.png", "stat_mods": {"damage_pct": 0.42, "attack_speed_pct": 0.15}, "remove_mower_rows": [1, 3]},
+	{"id": "relic_overfertilize", "name": "过度施肥", "category": "drawback", "desc": "伤害+32% / 产阳+30% ｜ 代价：休整营禁回血与修车", "rarity": "legend", "accent": Color(0.68, 0.96, 0.28), "icon_path": "res://assets/ui/icon_upgrade.png", "stat_mods": {"damage_pct": 0.32, "sun_efficiency": 0.30}, "rest_heal_disabled": true},
+	{"id": "relic_eternal_night", "name": "永夜怀表", "category": "drawback", "desc": "全卡CD-25% / 初阳+100 ｜ 代价：永久黑夜无天阳（禁天阳大脑改涨价25%且命上限-1）", "rarity": "legend", "accent": Color(0.64, 0.50, 1.0), "icon_path": "res://assets/ui/icon_brain.png", "sun_bonus": 100, "forced_night": true},
 ]
 
 
@@ -65,20 +68,32 @@ static func get_boss_relic(relic_id: String) -> Dictionary:
 	return {}
 
 
-static func roll_boss_relic_choices(owned_relics: Array, count: int = 3) -> Array[Dictionary]:
-	var pool: Array[Dictionary] = []
+static func roll_boss_relic_choices(owned_relics: Array, count: int = 3, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
+	var pool: Array[Dictionary] = []; var drawbacks: Array[Dictionary] = []; var mechs: Array[Dictionary] = []; var gens: Array[Dictionary] = []
 	for r in BOSS_RELICS:
-		var rd := r as Dictionary
+		var rd := (r as Dictionary).duplicate(true)
 		if not (str(rd["id"]) in owned_relics):
-			pool.append(rd.duplicate(true))
+			pool.append(rd)
+			if str(rd.get("category", "")) == "drawback": drawbacks.append(rd)
+			elif BuildArchetypeService.RELIC_MECHANICS.has(str(rd["id"])): mechs.append(rd)
+			else: gens.append(rd)
 	if pool.size() < count:
 		pool.clear()
-		for r in BOSS_RELICS:
-			pool.append((r as Dictionary).duplicate(true))
-	pool.shuffle()
-	var out: Array[Dictionary] = []
-	for i in range(mini(count, pool.size())):
-		out.append(pool[i])
+		for r in BOSS_RELICS: pool.append((r as Dictionary).duplicate(true))
+		RunRngService.shuffle_array(pool, rng)
+		return pool.slice(0, mini(count, pool.size()))
+	var out: Array[Dictionary] = []; var used: Dictionary = {}
+	if count >= 3:
+		RunRngService.shuffle_array(drawbacks, rng); RunRngService.shuffle_array(mechs, rng); RunRngService.shuffle_array(gens, rng)
+		for bucket in [drawbacks, mechs, gens]:
+			if out.size() < count and not (bucket as Array).is_empty():
+				var picked := (bucket as Array)[0] as Dictionary
+				out.append(picked); used[str(picked["id"])] = true
+	RunRngService.shuffle_array(pool, rng)
+	for rd in pool:
+		if out.size() >= count: break
+		if not used.has(str(rd["id"])): out.append(rd); used[str(rd["id"])] = true
+	RunRngService.shuffle_array(out, rng)
 	return out
 
 
@@ -104,6 +119,16 @@ static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
 	var slot_b := int(relic.get("slot_bonus", 0))
 	if slot_b > 0 and run_data.has_method("add_card_slots"):
 		run_data.call("add_card_slots", slot_b)
+	if relic.has("remove_mower_rows"):
+		RunModifierHelper.add_removed_mower_rows(run_data, relic["remove_mower_rows"] as Array)
+	if bool(relic.get("rest_heal_disabled", false)):
+		RunModifierHelper.set_mod(run_data, "rest_heal_disabled", true)
+	if bool(relic.get("forced_night", false)):
+		if BrainTraitService.is_sky_sun_disabled(run_data):
+			RunModifierHelper.set_mod(run_data, "shop_price_mult", RunModifierHelper.get_shop_price_mult(run_data) * 1.25)
+			RunModifierHelper.add_max_lives_penalty(run_data, 1)
+		else:
+			RunModifierHelper.set_mod(run_data, "forced_night", true)
 	if run_data.has_method("record_buff_acquired"):
 		run_data.call("record_buff_acquired", str(relic["name"]), str(relic["desc"]), "relic")
 	return relic
@@ -213,7 +238,11 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	var start_l := int(rd.get("wave_start_lives"))
 	var mow_u := int(rd.get("wave_mowers_used"))
 	var harvest := float(StatPipeline.get_total_stats()["harvesting"])
-	var settle := BrainExpService.settle_wave(cur_w, w_mod, e_haz, lives, start_l, harvest, mow_u)
+	var pending: MapNode = rd.call("get_pending_map_node")
+	var pending_col := pending.col if pending != null else 0
+	var is_boss_n := pending != null and pending.node_type == MapNode.NodeType.BOSS
+	var is_elite_n := pending != null and pending.node_type == MapNode.NodeType.ELITE
+	var settle := BrainExpService.settle_wave(cur_w, w_mod, e_haz, lives, start_l, harvest, mow_u, is_boss_n, is_elite_n)
 	var exp_m := float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0)
 	if not is_equal_approx(exp_m, 1.0): settle["total_exp"] = int(round(float(settle["total_exp"]) * exp_m))
 	settle["exp_result"] = rd.call("add_brain_cells", int(settle["total_exp"]))
@@ -222,7 +251,8 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 		g_set["total_gold"] = int(round(float(g_set["total_gold"]) * float(act_cfg["gold_mult"])))
 	rd.call("add_gold", int(g_set["total_gold"]))
 	settle["gold_settlement"] = g_set
-	var pending: MapNode = rd.call("get_pending_map_node")
+	var last_bm := BattleMetricsService.get_last_metrics()
+	if not last_bm.is_empty(): settle["battle_metrics"] = last_bm
 	settle["act_index"] = act_idx; settle["act_name"] = str(act_cfg["name"])
 	settle["node_name"] = pending.node_name if pending != null else ("第 %d 波" % cur_w)
 	settle["node_type"] = int(pending.node_type) if pending != null else 0
@@ -239,6 +269,8 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	else:
 		rd.set("act_boss_pending_advance", false)
 		settle["act_boss_cleared"] = false
+		if not is_final_win and act_idx == 1 and pending_col >= 2 and str(rd.get("selected_brain_id")) != "" and RunModifierHelper.get_specialty_id(rd) == "":
+			RunModifierHelper.set_specialty_pending(rd, true)
 	if is_final_win:
 		var cleared: Array = rd.get("cleared_acts")
 		if not (act_idx in cleared): cleared.append(act_idx)

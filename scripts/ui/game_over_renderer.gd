@@ -51,9 +51,26 @@ static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rati
 		str(defeat.get("node_name", "防线失守")), str(defeat.get("hazard_name", "晴朗草坪"))
 	])
 
-	var sub_l := _make_lbl("【%s · %s难度】 · %s" % [h_name, d_name, status_line], 15, Color(0.95, 0.94, 0.84))
-	sub_l.position = Vector2(22, 16); sub_l.size = Vector2(820, 38); sub_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var seed_val := int(run_data.get("run_seed"))
+	var seed_str := RunRngService.format_seed(seed_val)
+	var seed_suffix := (" · 种子 %s" % seed_str) if seed_str != "" else ""
+	var sub_l := _make_lbl("【%s · %s难度】 · %s%s" % [h_name, d_name, status_line, seed_suffix], 14, Color(0.95, 0.94, 0.84))
+	sub_l.position = Vector2(22, 16); sub_l.size = Vector2(708, 38); sub_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sub_l.clip_text = true; sub_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	summary.add_child(sub_l)
+
+	if seed_str != "":
+		var cbtn := Button.new()
+		cbtn.name = "CopySeedButton"
+		cbtn.position = Vector2(736, 18); cbtn.size = Vector2(110, 34)
+		cbtn.text = "复制种子"; cbtn.process_mode = Node.PROCESS_MODE_ALWAYS
+		cbtn.add_theme_font_size_override("font_size", 13)
+		VisualAssets.apply_stone_button_style(cbtn); VisualAssets.add_hover_pop(cbtn, 1.04)
+		cbtn.pressed.connect(func() -> void:
+			DisplayServer.clipboard_set(seed_str)
+			cbtn.text = "已复制!"
+		)
+		summary.add_child(cbtn)
 
 	var r_col: Color = rating["color"] as Color
 	var badge := Panel.new(); badge.name = "RatingBadge"
@@ -122,12 +139,15 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 	var buff_box := _make_section(summary, Vector2(550, 144), Vector2(520, buff_h), "🎁 圣物 / 饰品 / 属性加成总览", Color(0.46, 0.88, 1.0))
 	buff_box.name = "BuffSummarySection"
 	var totals := StatPipeline.get_total_stats()
-	var stat_txt := "伤害 %s · 攻速 %s · 暴击 %s · 生命 %s · 阳光 %s" % [
+	var agg := BattleMetricsService.get_run_aggregate()
+	var dps_suffix := (" · 均时%.0fs/DPS %.0f" % [float(agg["avg_duration_sec"]), float(agg["avg_dps"])]) if int(agg.get("battles", 0)) > 0 else ""
+	var stat_txt := "伤 %s · 速 %s · 暴 %s · 血 %s · 阳 %s%s" % [
 		StatPipeline.format_stat_value("damage_pct", float(totals["damage_pct"])),
 		StatPipeline.format_stat_value("attack_speed_pct", float(totals["attack_speed_pct"])),
 		StatPipeline.format_stat_value("crit_chance", float(totals["crit_chance"])),
 		StatPipeline.format_stat_value("plant_hp_pct", float(totals["plant_hp_pct"])),
 		StatPipeline.format_stat_value("sun_efficiency", float(totals["sun_efficiency"])),
+		dps_suffix,
 	]
 	var sl := _make_lbl(stat_txt, 12, Color(0.92, 0.96, 0.82))
 	sl.position = Vector2(12, 30); sl.size = Vector2(496, 22); buff_box.add_child(sl)

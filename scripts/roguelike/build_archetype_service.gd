@@ -49,7 +49,7 @@ const ARCHETYPES := {
 		"hero_id": "night_shroomer", "color": Color(0.76, 0.54, 1.0, 1.0),
 		"core_plants": ["puff_shroom", "fume_shroom", "gloom_shroom", "sun_shroom", "ice_shroom", "imitater"],
 		"core_items": ["mycelium_network", "spore_censer", "night_dew", "fast_roots"],
-		"core_tags": ["shooter", "producer"],
+		"core_tags": ["mushroom", "shooter"],
 		"loop_desc": "铺场共鸣叠攻速 + 低血孢子斩杀并刷短卡槽冷却",
 	},
 }
@@ -145,8 +145,14 @@ static func get_active_profile(run_data: Node = null) -> Dictionary:
 	if rd == null:
 		return p
 	var hid := str(rd.get("selected_hero_id"))
-	if HERO_PASSIVES.has(hid):
+	var bid := str(rd.get("selected_brain_id")) if rd.get("selected_brain_id") != null else ""
+	var spec_id := RunModifierHelper.get_specialty_id(rd)
+	if bid == "" and HERO_PASSIVES.has(hid):
 		_merge_mods(p, HERO_PASSIVES[hid] as Dictionary)
+	elif spec_id != "":
+		var sp_p := SpecialtyCatalog.get_passive(spec_id)
+		if not sp_p.is_empty():
+			_merge_mods(p, sp_p)
 
 	var deck: Array = rd.call("get_battle_deck") if rd.has_method("get_battle_deck") else (rd.get("deck") if rd.get("deck") is Array else [])
 	var items: Array = rd.get("owned_items") if rd.get("owned_items") is Array else []
@@ -203,7 +209,10 @@ static func apply_mutator_chip(run_data: Node, chip: Dictionary) -> void:
 static func detect_archetype(run_data: Node = null) -> Dictionary:
 	var rd := _resolve_rd(run_data)
 	var hid := str(rd.get("selected_hero_id")) if rd else "gardener"
-	var base_arch := str(HERO_TO_ARCHETYPE.get(hid, "barrage"))
+	var bid := str(rd.get("selected_brain_id")) if (rd and rd.get("selected_brain_id") != null) else ""
+	var spec_id := RunModifierHelper.get_specialty_id(rd) if rd else ""
+	var base_arch := spec_id if spec_id != "" else ("" if bid != "" else str(HERO_TO_ARCHETYPE.get(hid, "barrage")))
+	var base_bias := 2.6 if spec_id != "" else (2.2 if base_arch != "" else 0.0)
 	var deck: Array = rd.call("get_battle_deck") if (rd and rd.has_method("get_battle_deck")) else (rd.get("deck") if (rd and rd.get("deck") is Array) else [])
 	var items: Array = rd.get("owned_items") if (rd and rd.get("owned_items") is Array) else []
 	var ups: Dictionary = rd.get("run_upgrades") if (rd and rd.get("run_upgrades") is Dictionary) else {}
@@ -211,10 +220,10 @@ static func detect_archetype(run_data: Node = null) -> Dictionary:
 	for s in deck: owned_p[str((s as Dictionary).get("plant_id", ""))] = int((s as Dictionary).get("star", 1))
 	var tags := StatPipeline.get_tag_counts(deck, items)
 
-	var best_id := base_arch; var best_score := -1.0
+	var best_id := base_arch if base_arch != "" else "control"; var best_score := -1.0
 	for aid: String in ARCHETYPES:
 		var a: Dictionary = ARCHETYPES[aid]
-		var sc := 2.2 if aid == base_arch else 0.0
+		var sc := base_bias if (base_arch != "" and aid == base_arch) else 0.0
 		for pid: String in (a["core_plants"] as Array):
 			if owned_p.has(pid): sc += 1.8 + float(int(owned_p[pid]) - 1) * 0.5
 		for iid: String in (a["core_items"] as Array):
@@ -232,10 +241,10 @@ static func detect_archetype(run_data: Node = null) -> Dictionary:
 	for pid: String in (arch["core_plants"] as Array):
 		if not owned_p.has(pid):
 			missing = pid; break
-	return {"primary_id": best_id, "primary_name": "%s·%s" % [str(arch["name"]), str(arch["title"])], "short_name": str(arch["name"]), "color": arch["color"], "stage_label": stage_lbl, "score": best_score, "missing_plant_id": missing, "core_plants": arch["core_plants"], "core_items": arch["core_items"], "loop_desc": str(arch["loop_desc"])}
+	return {"primary_id": best_id, "specialty_id": spec_id, "primary_name": "%s·%s" % [str(arch["name"]), str(arch["title"])], "short_name": str(arch["name"]), "color": arch["color"], "stage_label": stage_lbl, "score": best_score, "missing_plant_id": missing, "core_plants": arch["core_plants"], "core_items": arch["core_items"], "loop_desc": str(arch["loop_desc"])}
 
 
-static func pick_level_up_chips(run_data: Node, count: int = 2) -> Array[Dictionary]:
+static func pick_level_up_chips(run_data: Node, count: int = 2, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var det := detect_archetype(run_data)
 	var pid := str(det["primary_id"])
 	var pri: Array[Dictionary] = []; var other: Array[Dictionary] = []
@@ -245,7 +254,8 @@ static func pick_level_up_chips(run_data: Node, count: int = 2) -> Array[Diction
 		c["kind"] = "mutator"; c["arch_name"] = aname; c["stat"] = "mutator"; c["val"] = 1.0
 		if str(c["arch"]) == pid: pri.append(c)
 		else: other.append(c)
-	pri.shuffle(); other.shuffle()
+	var r := rng if rng != null else RunRngService.next_for_run(run_data, "level_up_chip")
+	RunRngService.shuffle_array(pri, r); RunRngService.shuffle_array(other, r)
 	var out: Array[Dictionary] = []
 	if not pri.is_empty(): out.append(pri[0])
 	if out.size() < count and not other.is_empty(): out.append(other[0])
@@ -276,4 +286,5 @@ static func format_shop_build_header(run_data: Node = null) -> String:
 	if float(prof["sun_to_dmg_per_100"]) > 0.0: badges.append("阳能增伤")
 	if float(prof["swarm_exec_pct"]) > 0.0: badges.append("斩杀%d%%" % int(round(float(prof["swarm_exec_pct"]) * 100.0)))
 	var b_str := " | ".join(badges.slice(0, 3)) if not badges.is_empty() else str(det["loop_desc"])
-	return "【%s · %s】%s" % [str(det["short_name"]), str(det["stage_label"]), b_str]
+	var pfx := "✦" if str(det.get("specialty_id", "")) != "" else ""
+	return "【%s%s · %s】%s" % [pfx, str(det["short_name"]), str(det["stage_label"]), b_str]

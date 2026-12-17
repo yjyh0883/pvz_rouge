@@ -54,6 +54,7 @@ static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_cri
 			if proj.get_parent() and not (nearest.has_method("is_hidden_in_fog") and bool(nearest.call("is_hidden_in_fog"))):
 				FeedbackFX.spawn_hit_spark(proj.get_parent(), nearest.position + Vector2(0, -14), Color(1.0, 0.90, 0.25))
 			Sfx.play("focus_fire", 0.14, -7.0)
+	DuoSynergyService.on_projectile_hit(proj, z2d, final_dmg, is_crit)
 	try_spore_execute(zombie, proj.get_parent())
 
 
@@ -106,7 +107,8 @@ static func get_live_attack_speed_mult(run_data: Node = null) -> float:
 	return 1.0 + float(mini(18, plants.size())) * per_p
 
 
-static func on_sun_collected(gm: Node, _amount: int) -> void:
+static func on_sun_collected(gm: Node, amount: int) -> void:
+	DuoSynergyEffects.on_sun_collected(gm, amount)
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	var every := float(prof["sun_beam_every"])
 	if every <= 0.0 or _tree() == null:

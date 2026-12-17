@@ -11,7 +11,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择强化植物、回收金币或补充初阳。",
 		"icon_path": "res://assets/ui/icon_upgrade.png",
 		"choices": [
-			{"label": "付费超频催熟（💰40G）", "effect_desc": "花 40G 随机 1 张未满阶植物+1阶（全满则全队伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_card_cost_sun", "gold_cost": 40},
+			{"label": "付费超频催熟（💰40G）", "effect_desc": "花 40G 指定 1 张未满阶植物 +1 阶（全满则全队伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_plant_tier_pick", "gold_cost": 40},
 			{"label": "提取培养液（+45G）", "effect_desc": "获得 +45 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 45},
 			{"label": "拆解储能罐", "effect_desc": "永久开局阳光 +40", "risk_tag": "零风险", "effect_type": "add_sun_bonus", "amount": 40},
 		],
@@ -126,24 +126,39 @@ const EVENTS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/events/vase_mystery.png",
 		"choices": [],
 	},
+	{
+		"id": "gene_anvil",
+		"title": "基因铭文铁砧",
+		"teaser": "免费为 1 株植物刻录前哨/狙击/殉爆铭文，或回收 50G",
+		"desc": "为 1 张植物卡槽免费刻录 1 条专属基因铭文（单株限 1 条，重刻会覆盖旧铭文）：",
+		"icon_path": "res://assets/ui/icon_upgrade.png",
+		"choices": [
+			{"label": "免费刻录基因铭文", "effect_desc": "任选前哨（前排增伤）/ 狙击（后排暴击穿透）/ 殉爆（亡语自爆）", "risk_tag": "构筑质变", "effect_type": "inscribe_plant_pick"},
+			{"label": "拆解稀有矿砧（+50G）", "effect_desc": "放弃刻录，改为获得 +50 金币", "risk_tag": "稳健变现", "effect_type": "add_gold", "amount": 50},
+		],
+	},
 ]
 
 
 static func get_rest_event(run_data: Node = null) -> Dictionary:
 	var cur_hp := int(run_data.get("run_lives")) if run_data else 5
-	var max_hp := 5
+	var max_hp := RunModifierHelper.get_max_lives(run_data)
 	var dmg_rows: Array = run_data.get("damaged_mower_rows") if run_data and run_data.get("damaged_mower_rows") is Array else []
-	var ok_mowers := 5 - dmg_rows.size()
+	var rem_rows := RunModifierHelper.get_removed_mower_rows(run_data)
+	var max_mowers := maxi(0, 5 - rem_rows.size())
+	var ok_mowers := maxi(0, max_mowers - dmg_rows.size())
+	var heal_off := RunModifierHelper.is_rest_heal_disabled(run_data)
+	var heal_amt := AscensionConfig.get_rest_heal_amount(run_data)
 	return {
 		"id": "garden_rest",
 		"title": "花园休整营地",
 		"teaser": "安全休整节点",
-		"desc": "当前 ♥ %d/%d · 推车 %d/5。选择回血修车、脑充能或植物升阶：" % [cur_hp, max_hp, ok_mowers],
+		"desc": "当前 ♥ %d/%d · 推车 %d/%d。选择回血修车、脑充能或指定植物特训：" % [cur_hp, max_hp, ok_mowers, max_mowers],
 		"icon_path": "res://assets/ui/icon_brain.png",
 		"choices": [
-			{"label": "修复防线 · 回血修车", "effect_desc": "恢复 +2 生命并修满推车（全满转 +45G 与初阳 +30）", "risk_tag": "续航保命", "effect_type": "heal_lives", "amount": 2},
+			{"label": "修复防线 · 回血修车", "effect_desc": "【过度施肥】禁用休整营回血与修车" if heal_off else "恢复 +%d 生命并修满推车（全满转 +45G 与初阳 +30）" % heal_amt, "risk_tag": "圣物禁用" if heal_off else "续航保命", "effect_type": "heal_lives", "amount": heal_amt, "disabled": heal_off, "disabled_reason": "过度施肥禁用"},
 			{"label": "深度冥想充能", "effect_desc": "获得 +140 脑细胞经验", "risk_tag": "经验成长", "effect_type": "add_cells", "amount": 140},
-			{"label": "园丁进阶特训", "effect_desc": "随机 1 张未满阶植物+1阶（全满则伤+20%）", "risk_tag": "战力飞跃", "effect_type": "upgrade_card_cost_sun", "sun_delta": 0},
+			{"label": "园丁进阶特训（指定 +2 经验）", "effect_desc": "指定 1 张未满阶植物获得 +2 点进阶经验（全满则伤+12%）", "risk_tag": "精准培养", "effect_type": "grant_plant_exp_pick", "exp_amount": 2},
 		],
 	}
 
