@@ -120,7 +120,7 @@ func _update_health_bar() -> void:
 func take_damage(amount: float, damage_type: String = "normal") -> void:
 	if not is_active: return
 	_last_damage_type = damage_type
-	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() else 1.0)
+	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res := ZombieTraits.modify_incoming_damage(self, amount, damage_type)
 	var armor_dmg := float(dmg_res.get("armor_dmg", 0.0))

@@ -80,6 +80,10 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 		for t in pd.tags:
 			counts[t] = int(counts.get(t, 0)) + 1
 
+	var plant_tags: Dictionary = counts.duplicate()
+	if BrainTraitService.get_active_brain_id() == "warlord":
+		counts.erase("producer")
+		plant_tags.erase("producer")
 	var seen_items: Dictionary = {}
 	for item_v in owned_items:
 		var iid := str(item_v)
@@ -90,7 +94,8 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 		if it == null:
 			continue
 		for st in it.synergy_tags:
-			counts[st] = int(counts.get(st, 0)) + 1
+			if int(plant_tags.get(st, 0)) >= 1:
+				counts[st] = int(counts.get(st, 0)) + 1
 	return counts
 
 
@@ -205,7 +210,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 		"sun_cost":
 			var rd := _get_run_data()
 			var flat_delta: float = float(rd.call("get_flat_plant_bonus", pd.plant_id, "sun_cost")) if rd else 0.0
-			var disc := PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s)
+			var disc := PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s, pd.plant_id)
 			return clampf(float(pd.sun_cost - disc) + flat_delta, 25.0, 999.0)
 		"sun_production":
 			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)

@@ -6,9 +6,9 @@
 script = ExtResource("1_item")
 item_id = "aegis_resonator"
 item_name = "铁壁共振核"
-description = "生命+32%/速-6% · 反伤8%HP，承伤180震退回血8%"
-price = 34
-rarity = "rare"
+description = "生命+32%/速-6% · 反伤8%HP，承伤18%MaxHP震退回血4%"
+price = 44
+rarity = "epic"
 stat_mods = {"attack_speed_pct": -0.06, "plant_hp_pct": 0.32}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["defender", "hardy"])

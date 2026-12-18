@@ -5,7 +5,7 @@ class_name GardenRake
 
 const RAKE_TEX_PATH := "res://assets/items/pvz/rake.png"
 const DEFAULT_DAMAGE := 600.0
-const BOSS_DAMAGE := 400.0
+const BOSS_DAMAGE := 800.0
 
 var triggered: bool = false
 var _sprite: Sprite2D = null
@@ -75,14 +75,18 @@ func trigger_on(target: ZombieBase) -> float:
 	if triggered or target == null or not is_instance_valid(target) or not target.is_active or target.current_health <= 0.0:
 		return 0.0
 	triggered = true
-	var dmg := BOSS_DAMAGE if target.is_boss else DEFAULT_DAMAGE
+	var ehp := maxf(0.0, target.current_health) + maxf(0.0, target.current_armor_health)
+	var dmg := (BOSS_DAMAGE + ehp * 0.08) if target.is_boss else (ehp + 9999.0)
+	if not target.is_boss:
+		target.current_armor_health = 0.0
 	target.take_damage(dmg, "trap")
 	Sfx.play("armor_break", 0.05)
 	var tree := get_tree()
 	if tree != null:
 		var hud := tree.get_first_node_in_group("hud")
 		if hud != null and hud.has_method("show_toast"):
-			hud.call("show_toast", "防盗钉耙触发！猛击僵尸 -%d 伤害" % int(dmg), Color(1.0, 0.82, 0.35))
+			var msg := "防盗钉耙触发！猛击首领 -%d 伤害" % int(dmg) if target.is_boss else "防盗钉耙触发！一耙秒杀首只僵尸"
+			hud.call("show_toast", msg, Color(1.0, 0.82, 0.35))
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "rotation", -1.45, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "position:y", position.y - 26.0, 0.24)

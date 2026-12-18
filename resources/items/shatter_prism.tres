@@ -12,4 +12,4 @@ rarity = "rare"
 stat_mods = {"damage_pct": 0.12, "plant_hp_pct": -0.08}
 theme_tags = Array[String](["common", "frostbite_cave"])
 synergy_tags = Array[String](["frost"])
-icon_path = "res://assets/plants/snow_pea/frame_00.png"
+icon_path = "res://assets/items/generated/shatter_prism.png"

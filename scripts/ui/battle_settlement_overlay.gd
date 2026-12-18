@@ -125,8 +125,9 @@ func open_settlement(st: Dictionary) -> void:
 	var act_name := str(st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"]))
 	var node_name := str(st.get("node_name", "第 %d 波" % int(st.get("wave", 1))))
 	_title_lbl.text = ("★ 阶段首领击破 · %s ★" if is_act_boss_mode else "★ 战斗胜利 · %s ★") % node_name
-	_sub_lbl.text = "%s · 防线评级【%s级·%s】· 剩余生命 ♥ %d/%d · 结转余阳 +%d☀" % [
-		act_name, grade, g_lbl, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun
+	var voucher_txt := " · 🎟 下家商店回血/修车5折（一次）" if bool(gs.get("recovery_voucher", false)) else ""
+	_sub_lbl.text = "%s · 防线评级【%s级·%s】· 剩余生命 ♥ %d/%d · 结转余阳 +%d☀%s" % [
+		act_name, grade, g_lbl, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun, voucher_txt
 	]
 
 	for c in _spire_host.get_children(): c.queue_free()

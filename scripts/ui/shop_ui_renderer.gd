@@ -198,14 +198,14 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void:
 	var dmg_mowers := RunData.damaged_mower_rows.size()
 	var max_mowers := maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
 	var m_btn := Button.new(); m_btn.custom_minimum_size = Vector2(88, 40); m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m_btn.text = "修车(%d)💰%d" % [dmg_mowers, EconomyService.MOWER_REPAIR_COST] if dmg_mowers > 0 else "推车(%d/%d)" % [max_mowers, max_mowers]
-	m_btn.disabled = dmg_mowers <= 0 or not RunData.can_afford_gold(EconomyService.MOWER_REPAIR_COST)
+	m_btn.text = "修车(%d)💰%d" % [dmg_mowers, EconomyService.get_mower_repair_cost(RunData)] if dmg_mowers > 0 else "推车(%d/%d)" % [max_mowers, max_mowers]
+	m_btn.disabled = dmg_mowers <= 0 or not RunData.can_afford_gold(EconomyService.get_mower_repair_cost(RunData))
 	m_btn.add_theme_font_size_override("font_size", 11); VisualAssets.apply_stone_button_style(m_btn)
 	m_btn.pressed.connect(shop_ui._on_repair_mower_pressed); box.add_child(m_btn)
 
 	var max_hp := RunModifierHelper.get_max_lives(RunData)
 	var need_heal := RunData.run_lives < max_hp
-	var heal_cost := EconomyService.get_heal_life_cost()
+	var heal_cost := EconomyService.get_heal_life_cost(RunData)
 	var h_btn := Button.new(); h_btn.custom_minimum_size = Vector2(88, 40); h_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_btn.text = "已回血" if RunData.shop_heal_used else ("+1♥💰%d" % heal_cost if need_heal else "满(%d/%d)" % [RunData.run_lives, max_hp])
 	h_btn.disabled = RunData.shop_heal_used or (not need_heal) or not RunData.can_afford_gold(heal_cost)
@@ -213,11 +213,12 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void:
 	h_btn.pressed.connect(shop_ui._on_heal_life_pressed); box.add_child(h_btn)
 	ShopThemeHelper.decorate_logistics_buttons(m_btn, h_btn)
 
+	var ins_cost := CardInscriptionService.get_workshop_cost(RunData)
 	var ins_btn := Button.new(); ins_btn.custom_minimum_size = Vector2(84, 40); ins_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ins_btn.text = "已刻铭文" if shop_ui.inscription_used else ("铭文💰%d" % CardInscriptionService.WORKSHOP_COST)
-	ins_btn.disabled = shop_ui.inscription_used or RunData.deck.is_empty() or not RunData.can_afford_gold(CardInscriptionService.WORKSHOP_COST)
+	ins_btn.text = "已刻铭文" if shop_ui.inscription_used else ("铭文(免费)" if ins_cost == 0 else ("铭文💰%d" % ins_cost))
+	ins_btn.disabled = shop_ui.inscription_used or RunData.deck.is_empty() or (ins_cost > 0 and not RunData.can_afford_gold(ins_cost))
 	ins_btn.add_theme_font_size_override("font_size", 11); VisualAssets.apply_small_button_style(ins_btn)
-	ins_btn.tooltip_text = "花 45G 为卡组中 1 株植物刻录基因铭文（每店限 1 次）"
+	ins_btn.tooltip_text = "花 %dG 为卡组中 1 株植物刻录基因铭文（随已刻录数递增，每店限 1 次）" % ins_cost
 	ins_btn.pressed.connect(shop_ui._on_inscribe_pressed); box.add_child(ins_btn)
 
 

@@ -54,9 +54,10 @@ static func adjust_prep_delay(base_delay: float, sub_wave_idx: int, rd: Node = n
 	if sub_wave_idx != 0 or base_delay <= 1.5:
 		return base_delay
 	var red := get_prep_delay_reduction(rd)
-	if red <= 0.0:
+	var bonus := ItemRelicBonusHelper.get_prep_delay_bonus(rd)
+	if red <= 0.0 and bonus <= 0.0:
 		return base_delay
-	return maxf(1.5, base_delay - red)
+	return maxf(1.5, base_delay - red + bonus)
 
 
 static func maybe_darken_tod(tod: String, act_index: int, col: int, ntype: int, ascension: int, rng: RandomNumberGenerator) -> String:

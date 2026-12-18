@@ -12,4 +12,4 @@ rarity = "common"
 stat_mods = {"plant_hp_pct": -0.1, "sun_efficiency": 0.25}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer"])
-icon_path = "res://assets/effects/sun/frame_00.png"
+icon_path = "res://assets/items/generated/sun_prism.png"

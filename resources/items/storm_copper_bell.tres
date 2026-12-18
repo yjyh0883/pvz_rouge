@@ -11,5 +11,5 @@ price = 34
 rarity = "rare"
 stat_mods = {"crit_chance": 0.06, "plant_hp_pct": -0.08}
 theme_tags = Array[String](["common", "mist_night"])
-synergy_tags = Array[String](["defender", "shooter", "aquatic"])
+synergy_tags = Array[String](["shooter", "aquatic"])
 icon_path = "res://assets/items/weather/storm_copper_bell.png"

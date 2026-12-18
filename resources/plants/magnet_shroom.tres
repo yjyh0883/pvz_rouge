@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "magnet_shroom"
 plant_name = "磁力菇"
-description = "吸除320px金属防具；雷暴引雷重置冷却并放感电链"
+description = "按比例吸除320px金属防具(普55%/首领22%，保底450)；缴械工具+15☀；雷暴引雷感电"
 max_health = 240.0
 attack_damage = 65.0
 attack_cooldown = 12.0

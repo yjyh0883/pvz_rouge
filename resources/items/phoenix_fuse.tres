@@ -12,4 +12,4 @@ rarity = "rare"
 stat_mods = {"damage_pct": 0.16, "sun_efficiency": -0.08}
 theme_tags = Array[String](["common", "frostbite_cave"])
 synergy_tags = Array[String](["bomber"])
-icon_path = "res://assets/effects/boom.png"
+icon_path = "res://assets/items/generated/phoenix_fuse.png"

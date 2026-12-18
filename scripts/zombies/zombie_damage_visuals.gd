@@ -29,7 +29,7 @@ static var _tex_cache: Dictionary = {}
 static func get_part_texture(part_id: String) -> Texture2D:
 	if _tex_cache.has(part_id):
 		return _tex_cache[part_id] as Texture2D
-	var mapped := str(PART_FILE_MAP.get(part_id, part_id + ".png"))
+	var mapped := str(ZombieDlcCatalog.PART_FILE_MAP.get(part_id, PART_FILE_MAP.get(part_id, part_id + ".png")))
 	for base_dir: String in ["res://assets/zombies/parts/", "res://assets/zombies/_parts/"]:
 		var p := base_dir + mapped
 		if ResourceLoader.exists(p):
@@ -41,6 +41,9 @@ static func get_part_texture(part_id: String) -> Texture2D:
 
 
 static func get_broken_armor_texture(zombie_id: String) -> Texture2D:
+	var dlc_f := ZombieDlcCatalog.get_armor_part_file(zombie_id, "broken")
+	if dlc_f != "":
+		return get_part_texture(dlc_f.get_basename())
 	if zombie_id == "frost_bucket":
 		return get_part_texture("frost_bucket_broken")
 	if zombie_id == "frost_cone":
@@ -154,6 +157,8 @@ static func get_anim_name(zb: Node, base_action: String) -> String:
 static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 	if zb != null and float(zb.get("current_armor_health")) > 0.0 and zb.get("zombie_data") != null:
 		var zid := str((zb.get("zombie_data") as Resource).get("zombie_id"))
+		if ZombieDlcCatalog.ARMOR_STYLE.has(zid):
+			return str((ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["sfx"])
 		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled"]:
 			return "hit_metal"
 		if "newspaper" in zid:
@@ -165,7 +170,7 @@ static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 static func _spawn_armor_chips(parent: Node, pos: Vector2, zid: String) -> void:
 	if parent == null:
 		return
-	var col := Color(0.95, 0.94, 0.85) if "newspaper" in zid else (Color(0.58, 0.86, 1.0) if "frost" in zid else (Color(0.75, 0.78, 0.82) if ("bucket" in zid or "screendoor" in zid) else Color(0.96, 0.56, 0.16)))
+	var col := (ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["chip"] as Color if ZombieDlcCatalog.ARMOR_STYLE.has(zid) else (Color(0.95, 0.94, 0.85) if "newspaper" in zid else (Color(0.58, 0.86, 1.0) if "frost" in zid else (Color(0.75, 0.78, 0.82) if ("bucket" in zid or "screendoor" in zid) else Color(0.96, 0.56, 0.16))))
 	for i: int in range(4):
 		var chip := ColorRect.new()
 		chip.size = Vector2(5, 4); chip.color = col; chip.position = pos; chip.z_index = 7

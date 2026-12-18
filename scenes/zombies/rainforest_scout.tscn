@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://dlcz_rainforest_scout"]
+
+[ext_resource type="Script" path="res://scripts/zombies/zombie_base.gd" id="1_script"]
+
+[node name="RainforestScoutZombie" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(50, 80)
+color = Color(0.32, 0.72, 0.44, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(50, 80)
+text = "丛林羽旗"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(50, 10)
+value = 175.0
+show_percentage = false

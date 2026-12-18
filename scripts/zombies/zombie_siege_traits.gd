@@ -127,7 +127,8 @@ static func _execute_smash(zb: ZombieBase) -> void:
 	if target_obj != null and is_instance_valid(target_obj) and bool(target_obj.get("is_active")):
 		var pd: PlantData = target_obj.get("plant_data") as PlantData
 		var heavy_target := pd != null and pd.plant_id in ["wallnut", "tall_nut", "pumpkin", "spikeweed"]
-		var dmg := 1200.0 if heavy_target else 9999.0
+		var max_hp := float(target_obj.get("max_effective_health"))
+		var dmg := maxf(900.0, max_hp * 0.65) if heavy_target else 9999.0
 		target_obj.call("take_damage", dmg, zb)
 
 

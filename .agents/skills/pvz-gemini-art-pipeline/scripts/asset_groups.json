@@ -109,7 +109,8 @@
         {
           "id": "shatter_prism",
           "label": "碎冰棱镜 (Shatter Prism)",
-          "subject": "a cracked translucent triangular ice-crystal prism framed in silver corners splitting a bright beam into icy cyan shards"
+          "subject": "a cracked translucent triangular ice-crystal prism framed in silver corners splitting a bright beam into icy cyan shards",
+          "soft_beam_left": [233, 200, -0.59, 140, 340, 50, 160]
         },
         {
           "id": "spiky_bark",
@@ -124,7 +125,7 @@
       ]
     },
     "boss_relics": {
-      "label": "三幕 Boss 传奇圣物 (13 件)",
+      "label": "三幕 Boss 传奇圣物 (16 件)",
       "kind": "item_128",
       "wire_type": "boss_relic_gd",
       "refs": ["03_item_barometer.jpg", "03_item_taco.png"],
@@ -194,6 +195,21 @@
           "id": "relic_sun_vault",
           "label": "曜阳圣库 (Sun Vault)",
           "subject": "a miniature heavily riveted golden safe-vault chest with a blazing sun emblem lock cracked slightly open with warm sunlight glowing from within"
+        },
+        {
+          "id": "relic_burn_bridges",
+          "label": "破釜沉舟 (Burn the Bridges)",
+          "subject": "a blazing cracked iron lawnmower emblem crossed with a glowing charred crimson flame banner and shattered brass chains, bold dramatic silhouette"
+        },
+        {
+          "id": "relic_overfertilize",
+          "label": "过度施肥 (Overfertilize)",
+          "subject": "a bulging bursting burlap-and-iron sack of glowing toxic-emerald super-fertilizer granules overflowing with volatile golden-green sparks and strapped with a brass hazard belt"
+        },
+        {
+          "id": "relic_eternal_night",
+          "label": "永夜怀表 (Eternal Night Pocket Watch)",
+          "subject": "a gothic tarnished-silver and indigo-gold pocket watch flipped open showing a glowing crescent moon and starry midnight-purple sky dial with ornate frozen violet hands"
         }
       ]
     },
@@ -234,16 +250,19 @@
         {
           "id": "lawn_rainforest",
           "label": "失落雨林草坪 (Lost Rainforest)",
+          "crop_y0": 225,
           "subject": "lush tropical jungle atmosphere, moss-covered ancient Mayan stone ruins/temple porch on the far left, dense vibrant emerald-jade 5x9 checkerboard jungle grass tiles in the center, carved wooden totem fence with hanging tropical vines and giant ferns along the top, and a mossy flagstone jungle trail on the right"
         },
         {
           "id": "lawn_chinese_garden",
           "label": "中式园林草坪 (Chinese Bamboo Garden)",
+          "crop_y0": 349,
           "subject": "bright classic cartoon Chinese courtyard garden, ornate upturned-eave timber pavilion porch with red lanterns on the far left, crisp emerald bamboo-moss 5x9 checkerboard lawn tiles in the center, carved white-jade stone balustrade with bamboo groves and distant misty karst peaks along the top, and a stone courtyard path on the right"
         },
         {
           "id": "lawn_baiguling",
           "label": "月夜荒原白骨岭 (Moonlit Bone Ridge)",
+          "crop_y0": 346,
           "subject": "spooky atmospheric moonlight fantasy ridge in crisp PvZ1 cartoon style (not grimdark realistic), gnarled crooked wooden crypt porch with eerie purple lantern on the far left, cool slate-indigo and mossy-teal 5x9 checkerboard turf tiles in the center, weathered stone wall with twisted dead pines and glowing full moon cliffs behind, and a misty cobblestone path on the right"
         }
       ]

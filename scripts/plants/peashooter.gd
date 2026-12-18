@@ -216,7 +216,10 @@ func _apply_tier_projectile_traits(pea: ProjectileBase) -> void:
 	if Tier4BranchService.apply_projectile_traits(self, pea):
 		return
 	match plant_data.plant_id:
-		"peashooter", "puff_shroom":
+		"peashooter":
+			pea.pierce_remaining = 2 if star_level >= 4 else 1
+			pea.pierce_damage_mult = 0.80
+		"puff_shroom":
 			pea.pierce_remaining = 2 if star_level >= 4 else 1
 		"threepeater":
 			pea.splash_radius = 85.0 if star_level >= 4 else 70.0

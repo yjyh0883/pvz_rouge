@@ -12,16 +12,16 @@ const ACTS := {
 		"subtitle": "平衡阳光与火力，迎战铁桶督军",
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(1.0, 1.0, 1.0, 1.0),
 		"accent_color": Color(0.42, 0.92, 0.36, 1.0), "hp_mult": 1.00, "speed_mult": 1.00,
-		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 5.0, "gold_mult": 1.00, "exp_mult": 1.00,
+		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 4.2, "gold_mult": 1.00, "exp_mult": 1.00,
 		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift"],
-		"boss_id": "bucket", "boss_name": "铁桶督军", "boss_guard": "cone", "boss_escorts": ["polevault"],
+		"boss_id": "bucket", "boss_name": "铁桶督军", "boss_guard": "cone", "boss_escorts": ["polevault", "cone"],
 	},
 	2: {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原",
 		"subtitle": "冰道加速来袭，善用岩浆与减速压制",
 		"bg_path": "res://assets/backgrounds/lawn_frostbite.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0),
-		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.16, "speed_mult": 1.02,
-		"budget_mult": 1.12, "dmg_mult": 1.35, "boss_hp_mult": 6.5, "gold_mult": 1.25, "exp_mult": 1.25,
+		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.12, "speed_mult": 1.02,
+		"budget_mult": 1.12, "dmg_mult": 1.65, "boss_hp_mult": 5.2, "gold_mult": 1.25, "exp_mult": 1.25,
 		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles"],
 		"boss_id": "frost_bucket", "boss_name": "极寒铁桶领主", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "zomboni"],
 	},
@@ -29,30 +29,31 @@ const ACTS := {
 		"act": 3, "id": "act_3_eternal_night", "short": "第III幕", "name": "第 III 幕 · 永夜荒墓",
 		"subtitle": "永夜与墓阵交错，迎战永夜狂潮统帅",
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.90, 1.04, 1.0),
-		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.34, "speed_mult": 1.04,
-		"budget_mult": 1.24, "dmg_mult": 1.80, "boss_hp_mult": 16.0, "gold_mult": 1.50, "exp_mult": 1.55,
+		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.25, "speed_mult": 1.04,
+		"budget_mult": 1.24, "dmg_mult": 2.50, "boss_hp_mult": 12.5, "gold_mult": 1.50, "exp_mult": 1.55,
 		"presets": ["graves", "cursed_crypt", "lava_rift", "frost_basin"],
 		"boss_id": "newspaper", "boss_name": "永夜狂潮统帅", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor", "dancing"],
 	},
 }
 
 const BOSS_RELICS := [
-	{"id": "relic_sun_crown", "name": "日冕圣冠", "desc": "产阳+28%，初阳+40", "rarity": "legend", "accent": Color(1.0, 0.86, 0.24), "icon_path": "res://assets/effects/sun/frame_00.png", "stat_mods": {"sun_efficiency": 0.28}, "sun_bonus": 40},
-	{"id": "relic_overclock_core", "name": "超频晶核", "desc": "攻速+22%，伤害+12%", "rarity": "legend", "accent": Color(0.40, 0.92, 1.0), "icon_path": "res://assets/ui/icon_upgrade.png", "stat_mods": {"attack_speed_pct": 0.22, "damage_pct": 0.12}},
-	{"id": "relic_aegis_seed", "name": "圣盾古种", "desc": "生命+35%，恢复+1生命", "rarity": "legend", "accent": Color(0.45, 0.96, 0.52), "icon_path": "res://assets/ui/icon_brain.png", "stat_mods": {"plant_hp_pct": 0.35}, "heal_lives": 1},
-	{"id": "relic_crimson_fuse", "name": "赤焰引信", "desc": "伤害+24%，暴击+12%", "rarity": "legend", "accent": Color(1.0, 0.44, 0.28), "icon_path": "res://assets/ui/icon_trophy.png", "stat_mods": {"damage_pct": 0.24, "crit_chance": 0.12}},
-	{"id": "relic_greed_chalice", "name": "贪婪金杯", "desc": "金币+80G，脑收益+25", "rarity": "legend", "accent": Color(1.0, 0.78, 0.18), "icon_path": "res://assets/ui/icon_shop.png", "stat_mods": {"harvesting": 25.0}, "gold_bonus": 80},
-	{"id": "relic_chrono_petal", "name": "时序花瓣", "desc": "攻速+14% / 伤害+14% / 生命+18%", "rarity": "legend", "accent": Color(0.84, 0.58, 1.0), "icon_path": "res://assets/ui/icon_gift.png", "stat_mods": {"attack_speed_pct": 0.14, "damage_pct": 0.14, "plant_hp_pct": 0.18}},
-	{"id": "relic_botanical_belt", "name": "百草战术腰带", "desc": "卡槽上限+2(上限12格)，初阳+30", "rarity": "legend", "accent": Color(0.42, 0.95, 0.62), "icon_path": "res://assets/ui/seed_bank.png", "slot_bonus": 2, "sun_bonus": 30},
-	{"id": "relic_butter_crown", "name": "黄油霜冠", "desc": "控制流：定身+18% / 受控易伤+35% / 碎冰+95", "rarity": "legend", "accent": Color(0.42, 0.90, 1.0), "icon_path": "res://assets/plants/snow_pea/frame_00.png", "stat_mods": {"crit_chance": 0.08}},
-	{"id": "relic_ash_core", "name": "涅槃灰烬核", "desc": "灰烬流：CD-28% / 击杀+16☀ / 50%余震", "rarity": "legend", "accent": Color(1.0, 0.45, 0.22), "icon_path": "res://assets/plants/cherry_bomb/frame_00.png", "stat_mods": {"damage_pct": 0.12}},
-	{"id": "relic_bastion_heart", "name": "不朽铁壁心", "desc": "堡垒流：反伤+10%HP / 承伤160震退回血10%", "rarity": "legend", "accent": Color(0.95, 0.74, 0.28), "icon_path": "res://assets/plants/wallnut/idle/frame_00.png", "stat_mods": {"plant_hp_pct": 0.25}},
-	{"id": "relic_barrage_storm", "name": "狂风弹幕枢", "desc": "弹幕/菌潮：齐射+25% / 暴击弹射70% / 铺场+2%/株", "rarity": "legend", "accent": Color(0.50, 0.98, 0.44), "icon_path": "res://assets/effects/pea.png", "stat_mods": {"attack_speed_pct": 0.15}},
-	{"id": "relic_star_emblem", "name": "星轨圣徽", "desc": "暴击+12% / 攻速+16% / 齐射+16% / 暴击弹射45%", "rarity": "legend", "accent": Color(1.0, 0.88, 0.30), "icon_path": "res://assets/items/relic_star_emblem.svg", "stat_mods": {"crit_chance": 0.12, "attack_speed_pct": 0.16}},
-	{"id": "relic_sun_vault", "name": "曜阳圣库", "desc": "阳能核心：产阳+24% / 每100☀伤+8% / 每2阳天罚70", "rarity": "legend", "accent": Color(1.0, 0.76, 0.18), "icon_path": "res://assets/items/relic_sun_vault.svg", "stat_mods": {"sun_efficiency": 0.24}, "sun_bonus": 50},
-	{"id": "relic_burn_bridges", "name": "破釜沉舟", "category": "drawback", "desc": "伤害+42% / 攻速+15% ｜ 代价：永久拆2/4行推车（跨幕不修）", "rarity": "legend", "accent": Color(1.0, 0.36, 0.24), "icon_path": "res://assets/ui/icon_trophy.png", "stat_mods": {"damage_pct": 0.42, "attack_speed_pct": 0.15}, "remove_mower_rows": [1, 3]},
-	{"id": "relic_overfertilize", "name": "过度施肥", "category": "drawback", "desc": "伤害+32% / 产阳+30% ｜ 代价：休整营禁回血与修车", "rarity": "legend", "accent": Color(0.68, 0.96, 0.28), "icon_path": "res://assets/ui/icon_upgrade.png", "stat_mods": {"damage_pct": 0.32, "sun_efficiency": 0.30}, "rest_heal_disabled": true},
-	{"id": "relic_eternal_night", "name": "永夜怀表", "category": "drawback", "desc": "全卡CD-25% / 初阳+100 ｜ 代价：永久黑夜无天阳（禁天阳大脑改涨价25%且命上限-1）", "rarity": "legend", "accent": Color(0.64, 0.50, 1.0), "icon_path": "res://assets/ui/icon_brain.png", "sun_bonus": 100, "forced_night": true},
+	{"id": "relic_sun_crown", "name": "日冕圣冠", "desc": "产阳+30%，初阳+60，余阳结转上限+50☀", "rarity": "legend", "accent": Color(1.0, 0.86, 0.24), "icon_path": "res://assets/items/relics/relic_sun_crown.png", "stat_mods": {"sun_efficiency": 0.30}, "sun_bonus": 60},
+	{"id": "relic_overclock_core", "name": "超频晶核", "desc": "攻速+22%，伤害+12%", "rarity": "legend", "accent": Color(0.40, 0.92, 1.0), "icon_path": "res://assets/items/relics/relic_overclock_core.png", "stat_mods": {"attack_speed_pct": 0.22, "damage_pct": 0.12}},
+	{"id": "relic_aegis_seed", "name": "圣盾古种", "desc": "生命+45%，生命上限+1并回满，修复全部推车", "rarity": "legend", "accent": Color(0.45, 0.96, 0.52), "icon_path": "res://assets/items/relics/relic_aegis_seed.png", "stat_mods": {"plant_hp_pct": 0.45}, "max_lives_bonus": 1, "heal_full": true, "repair_all_mowers": true},
+	{"id": "relic_crimson_fuse", "name": "赤焰引信", "desc": "伤害+24%，暴击+12%", "rarity": "legend", "accent": Color(1.0, 0.44, 0.28), "icon_path": "res://assets/items/relics/relic_crimson_fuse.png", "stat_mods": {"damage_pct": 0.24, "crit_chance": 0.12}},
+	{"id": "relic_greed_chalice", "name": "贪婪金杯", "desc": "金币+120G，利息上限40G，每战金币+15%，脑收益+25", "rarity": "legend", "accent": Color(1.0, 0.78, 0.18), "icon_path": "res://assets/items/relics/relic_greed_chalice.png", "stat_mods": {"harvesting": 25.0}, "gold_bonus": 120},
+	{"id": "relic_chrono_petal", "name": "时序花瓣", "desc": "攻速+18% / 伤害+18% / 生命+20%，首波准备时间+2.5s", "rarity": "legend", "accent": Color(0.84, 0.58, 1.0), "icon_path": "res://assets/items/relics/relic_chrono_petal.png", "stat_mods": {"attack_speed_pct": 0.18, "damage_pct": 0.18, "plant_hp_pct": 0.20}},
+	{"id": "relic_botanical_belt", "name": "百草战术腰带", "desc": "卡槽上限+1(满槽转伤+15%)，初阳+50，赠1次免费基因铭文", "rarity": "legend", "accent": Color(0.42, 0.95, 0.62), "icon_path": "res://assets/items/relics/relic_botanical_belt.png", "slot_bonus": 1, "sun_bonus": 50, "free_inscriptions": 1, "slot_overflow_dmg": 0.15},
+	{"id": "relic_butter_crown", "name": "黄油霜冠", "desc": "控制流：定身+18% / 受控易伤+35% / 碎冰+95", "rarity": "legend", "accent": Color(0.42, 0.90, 1.0), "icon_path": "res://assets/items/relics/relic_butter_crown.png", "stat_mods": {"crit_chance": 0.08}},
+	{"id": "relic_ash_core", "name": "涅槃灰烬核", "desc": "灰烬流：CD-28% / 击杀+16☀ / 50%余震", "rarity": "legend", "accent": Color(1.0, 0.45, 0.22), "icon_path": "res://assets/items/relics/relic_ash_core.png", "stat_mods": {"damage_pct": 0.12}},
+	{"id": "relic_bastion_heart", "name": "不朽铁壁心", "desc": "堡垒流：反伤+10%HP / 承伤160震退回血10%", "rarity": "legend", "accent": Color(0.95, 0.74, 0.28), "icon_path": "res://assets/items/relics/relic_bastion_heart.png", "stat_mods": {"plant_hp_pct": 0.25}},
+	{"id": "relic_barrage_storm", "name": "狂风弹幕枢", "desc": "弹幕流：攻速+15% / 齐射+25% / 暴击弹射50%", "rarity": "legend", "accent": Color(0.50, 0.98, 0.44), "icon_path": "res://assets/items/relics/relic_barrage_storm.png", "stat_mods": {"attack_speed_pct": 0.15}},
+	{"id": "relic_mycelium_heart", "name": "菌脉之心", "desc": "菌潮流：铺场+1.8%/株速 / 斩杀+8% / 菌菇阵亡35%孢子炸100伤", "rarity": "legend", "accent": Color(0.76, 0.50, 1.0), "icon_path": "res://assets/items/generated/mycelium_network.png", "stat_mods": {}},
+	{"id": "relic_star_emblem", "name": "星轨圣徽", "desc": "暴击+12% / 攻速+16% / 齐射+16% / 暴击弹射45%", "rarity": "legend", "accent": Color(1.0, 0.88, 0.30), "icon_path": "res://assets/items/relics/relic_star_emblem.png", "stat_mods": {"crit_chance": 0.12, "attack_speed_pct": 0.16}},
+	{"id": "relic_sun_vault", "name": "曜阳圣库", "desc": "阳能核心：产阳+24% / 每100☀伤+8% / 每2阳天罚70", "rarity": "legend", "accent": Color(1.0, 0.76, 0.18), "icon_path": "res://assets/items/relics/relic_sun_vault.png", "stat_mods": {"sun_efficiency": 0.24}, "sun_bonus": 50},
+	{"id": "relic_burn_bridges", "name": "破釜沉舟", "category": "drawback", "desc": "伤害+34% / 攻速+15% ｜ 代价：永久拆2/4行推车（跨幕不修）", "rarity": "legend", "accent": Color(1.0, 0.36, 0.24), "icon_path": "res://assets/items/relics/relic_burn_bridges.png", "stat_mods": {"damage_pct": 0.34, "attack_speed_pct": 0.15}, "remove_mower_rows": [1, 3]},
+	{"id": "relic_overfertilize", "name": "过度施肥", "category": "drawback", "desc": "伤害+32% / 产阳+30% ｜ 代价：休整营禁回血与修车", "rarity": "legend", "accent": Color(0.68, 0.96, 0.28), "icon_path": "res://assets/items/relics/relic_overfertilize.png", "stat_mods": {"damage_pct": 0.32, "sun_efficiency": 0.30}, "rest_heal_disabled": true},
+	{"id": "relic_eternal_night", "name": "永夜怀表", "category": "drawback", "desc": "全卡CD-25% / 初阳+100 ｜ 代价：永久黑夜无天阳且生命-15%(禁天阳大脑改涨价25%且命上限-1)", "rarity": "legend", "accent": Color(0.64, 0.50, 1.0), "icon_path": "res://assets/items/relics/relic_eternal_night.png", "stat_mods": {"plant_hp_pct": -0.15}, "sun_bonus": 100, "forced_night": true},
 ]
 
 
@@ -117,8 +118,10 @@ static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
 	if heal_b > 0 and run_data.has_method("heal_run_lives"):
 		run_data.call("heal_run_lives", heal_b)
 	var slot_b := int(relic.get("slot_bonus", 0))
+	var slot_gained := 0
 	if slot_b > 0 and run_data.has_method("add_card_slots"):
-		run_data.call("add_card_slots", slot_b)
+		slot_gained = int(run_data.call("add_card_slots", slot_b))
+	ItemRelicBonusHelper.apply_extra_boss_relic_effects(run_data, relic, slot_gained)
 	if relic.has("remove_mower_rows"):
 		RunModifierHelper.add_removed_mower_rows(run_data, relic["remove_mower_rows"] as Array)
 	if bool(relic.get("rest_heal_disabled", false)):
@@ -246,10 +249,15 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	var exp_m := float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0)
 	if not is_equal_approx(exp_m, 1.0): settle["total_exp"] = int(round(float(settle["total_exp"]) * exp_m))
 	settle["exp_result"] = rd.call("add_brain_cells", int(settle["total_exp"]))
-	var g_set := EconomyService.settle_wave_gold(cur_w, w_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")))
-	if has_map and float(act_cfg["gold_mult"]) > 1.01:
-		g_set["total_gold"] = int(round(float(g_set["total_gold"]) * float(act_cfg["gold_mult"])))
+	var gold_pw := pending_col if (has_map and pending_col > 0) else cur_w
+	var g_set := EconomyService.settle_wave_gold(cur_w, w_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")), gold_pw)
+	EconomyService.apply_battle_grade_side_effects(rd, str(g_set.get("grade", "B")))
+	var g_mult := (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd)
+	if not is_equal_approx(g_mult, 1.0):
+		g_set["total_gold"] = int(round(float(g_set["total_gold"]) * g_mult))
 	rd.call("add_gold", int(g_set["total_gold"]))
+	var fert_res := ItemRelicBonusHelper.try_golden_fertilizer_exp(rd)
+	if not fert_res.is_empty(): settle["golden_fertilizer"] = fert_res
 	settle["gold_settlement"] = g_set
 	var last_bm := BattleMetricsService.get_last_metrics()
 	if not last_bm.is_empty(): settle["battle_metrics"] = last_bm

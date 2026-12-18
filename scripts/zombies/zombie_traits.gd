@@ -81,6 +81,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 	if ZombieExtendedTraits.on_armor_broken(zb):
 		ZombieDamageVisuals.sync_damage_state(zb)
 		return
+	ZombieDlcTraits.on_armor_broken(zb)
 	if trait_id == "heavy_charge" or (zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("walk_alt")):
 		zb.trait_state["helmet_lost"] = true
 		var h_anim := ZombieDamageVisuals.get_anim_name(zb, get_eat_anim(zb) if zb.is_eating else get_walk_anim(zb))
@@ -158,7 +159,7 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb)))
 		return true
 
-	if zb.zombie_data.trait_id == "jack_boom":
+	if zb.zombie_data.trait_id == "jack_boom" and not bool(zb.trait_state.get("jack_disarmed", false)):
 		return _process_jack_boom(zb, delta)
 	var ext_p: Variant = ZombieExtendedTraits.process_state(zb, delta)
 	if ext_p != null:
@@ -225,7 +226,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 		out *= 0.70
 	elif tr in ["night_haste", "heavy_charge"]:
 		out *= 0.50
-	var resist := float(zb.trait_state.get("affix_slow_resist", 0.0))
+	var resist := float(zb.trait_state.get("affix_slow_resist", 0.0)) * ItemRelicBonusHelper.get_slow_resist_mult()
 	return out * maxf(0.0, 1.0 - resist) * TravelEnemyContracts.adjust_slow_mult(zb)
 
 
@@ -245,6 +246,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 		for plant in grid.get_all_plants():
 			if is_instance_valid(plant) and plant.position.distance_to(zb.position) <= 130.0:
 				plant.attack_timer += 0.8
+	ZombieDlcTraits.on_death(zb, grid)
 
 
 static func get_fog_visibility(zb: ZombieBase) -> float:

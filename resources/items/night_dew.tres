@@ -6,9 +6,9 @@
 script = ExtResource("1_item")
 item_id = "night_dew"
 item_name = "月夜露珠"
-description = "产阳+30% / 收获+10 / 生命-12%"
-price = 34
-rarity = "epic"
+description = "产阳+30% / 收获+10 / 生命-12% · 夜/昏开局额外+35☀"
+price = 32
+rarity = "rare"
 stat_mods = {"harvesting": 10.0, "plant_hp_pct": -0.12, "sun_efficiency": 0.3}
 theme_tags = Array[String](["common", "mist_night"])
 synergy_tags = Array[String](["producer", "mushroom"])

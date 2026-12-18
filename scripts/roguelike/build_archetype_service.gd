@@ -50,7 +50,7 @@ const ARCHETYPES := {
 		"core_plants": ["puff_shroom", "fume_shroom", "gloom_shroom", "sun_shroom", "ice_shroom", "imitater"],
 		"core_items": ["mycelium_network", "spore_censer", "night_dew", "fast_roots"],
 		"core_tags": ["mushroom", "shooter"],
-		"loop_desc": "铺场共鸣叠攻速 + 低血孢子斩杀并刷短卡槽冷却",
+		"loop_desc": "铺场共鸣叠攻速 + 低血孢子斩杀",
 	},
 }
 
@@ -69,22 +69,21 @@ const HERO_PASSIVES := {
 }
 
 const ITEM_MECHANICS := {
-	"butter_jar": {"butter_chance": 0.16, "cc_vuln_pct": 0.15},
+	"butter_jar": {"butter_chance": 0.10, "cc_vuln_pct": 0.10},
 	"shatter_prism": {"shatter_dmg": 75.0, "cc_vuln_pct": 0.18},
 	"frost_core": {"cc_vuln_pct": 0.22},
 	"ash_hourglass": {"ash_cdr_pct": 0.22, "ash_kill_sun": 12.0},
 	"phoenix_fuse": {"ash_kill_cd": 0.80, "ash_aftershock": 0.45},
-	"aegis_resonator": {"thorns_hp_pct": 0.08, "fortress_wave_thresh": 180.0, "fortress_heal_pct": 0.08},
-	"spiky_bark": {"thorns_hp_pct": 0.06},
-	"iron_pot": {"fortress_heal_pct": 0.05},
-	"ricochet_pod": {"extra_shot_chance": 0.15, "crit_ricochet": 0.65},
+	"aegis_resonator": {"thorns_hp_pct": 0.08, "fortress_wave_thresh": 180.0, "fortress_heal_pct": 0.04},
+	"spiky_bark": {"thorns_hp_pct": 0.05},
+	"ricochet_pod": {"extra_shot_chance": 0.12, "crit_ricochet": 0.45},
 	"solar_capacitor": {"sun_to_dmg_per_100": 0.07, "sun_beam_every": 2.0, "sun_beam_dmg": 65.0},
 	"sun_prism": {"sun_to_dmg_per_100": 0.04},
-	"mycelium_network": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.25},
+	"mycelium_network": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.15},
 	"night_dew": {"swarm_spd_per_plant": 0.015},
 	"star_compass": {"extra_shot_chance": 0.10},
 	"blaze_brazier": {"ash_aftershock": 0.30, "crit_ricochet": 0.30},
-	"bastion_plate": {"bastion_back_spd": 0.16, "thorns_hp_pct": 0.06},
+	"bastion_plate": {"bastion_back_spd": 0.16, "thorns_hp_pct": 0.04},
 	"spore_censer": {"swarm_spd_per_plant": 0.015},
 	"blast_detonator": {"ash_cdr_pct": 0.14, "ash_kill_sun": 8.0},
 	"cryo_crystal": {"cc_vuln_pct": 0.20, "shatter_dmg": 55.0},
@@ -94,7 +93,8 @@ const RELIC_MECHANICS := {
 	"relic_butter_crown": {"butter_chance": 0.18, "cc_vuln_pct": 0.35, "shatter_dmg": 95.0},
 	"relic_ash_core": {"ash_cdr_pct": 0.28, "ash_kill_sun": 16.0, "ash_aftershock": 0.50},
 	"relic_bastion_heart": {"thorns_hp_pct": 0.10, "fortress_wave_thresh": 160.0, "fortress_heal_pct": 0.10},
-	"relic_barrage_storm": {"extra_shot_chance": 0.25, "crit_ricochet": 0.70, "swarm_spd_per_plant": 0.02},
+	"relic_barrage_storm": {"extra_shot_chance": 0.25, "crit_ricochet": 0.50},
+	"relic_mycelium_heart": {"swarm_spd_per_plant": 0.018, "swarm_exec_pct": 0.08},
 	"relic_star_emblem": {"extra_shot_chance": 0.16, "crit_ricochet": 0.45},
 	"relic_sun_vault": {"sun_to_dmg_per_100": 0.08, "sun_beam_every": 2.0, "sun_beam_dmg": 70.0},
 }
@@ -168,8 +168,11 @@ static func get_active_profile(run_data: Node = null) -> Dictionary:
 	if int(tags.get("producer", 0)) >= 2: _merge_mods(p, {"sun_to_dmg_per_100": 0.04})
 	if int(tags.get("producer", 0)) >= 3: _merge_mods(p, {"sun_beam_every": 3.0, "sun_beam_dmg": 50.0})
 
+	var seen_items: Dictionary = {}
 	for iid_v in items:
 		var iid := str(iid_v)
+		if seen_items.has(iid): continue
+		seen_items[iid] = true
 		if ITEM_MECHANICS.has(iid): _merge_mods(p, ITEM_MECHANICS[iid] as Dictionary)
 	var relics: Array = rd.get("boss_relics") if rd.get("boss_relics") is Array else []
 	for rid_v in relics:
@@ -181,13 +184,15 @@ static func get_active_profile(run_data: Node = null) -> Dictionary:
 		for _i: int in range(cnt):
 			_merge_mods(p, ch["mods"] as Dictionary)
 
-	p["butter_chance"] = clampf(float(p["butter_chance"]), 0.0, 0.55)
-	p["cc_vuln_pct"] = clampf(float(p["cc_vuln_pct"]), 0.0, 1.40)
+	p["butter_chance"] = clampf(float(p["butter_chance"]), 0.0, 0.38)
+	p["cc_vuln_pct"] = clampf(float(p["cc_vuln_pct"]), 0.0, 0.85)
 	p["ash_cdr_pct"] = clampf(float(p["ash_cdr_pct"]), 0.0, 0.65)
 	p["ash_aftershock"] = clampf(float(p["ash_aftershock"]), 0.0, 1.0)
-	p["extra_shot_chance"] = clampf(float(p["extra_shot_chance"]), 0.0, 0.75)
-	p["crit_ricochet"] = clampf(float(p["crit_ricochet"]), 0.0, 1.0)
-	p["swarm_exec_pct"] = clampf(float(p["swarm_exec_pct"]), 0.0, 0.45)
+	p["thorns_hp_pct"] = clampf(float(p["thorns_hp_pct"]), 0.0, 0.20)
+	p["fortress_heal_pct"] = clampf(float(p["fortress_heal_pct"]), 0.0, 0.14)
+	p["extra_shot_chance"] = clampf(float(p["extra_shot_chance"]), 0.0, 0.55)
+	p["crit_ricochet"] = clampf(float(p["crit_ricochet"]), 0.0, 0.65)
+	p["swarm_exec_pct"] = clampf(float(p["swarm_exec_pct"]), 0.0, 0.32)
 	return p
 
 
@@ -264,7 +269,7 @@ static func pick_level_up_chips(run_data: Node, count: int = 2, rng: RandomNumbe
 
 static func get_carryover_sun_cap(run_data: Node = null) -> int:
 	var prof := get_active_profile(run_data)
-	return 95 if float(prof.get("sun_to_dmg_per_100", 0.0)) > 0.0 else 50
+	return (95 if float(prof.get("sun_to_dmg_per_100", 0.0)) > 0.0 else 50) + ItemRelicBonusHelper.get_carryover_sun_bonus(run_data)
 
 
 static func get_hero_archetype_summary(hero_id: String) -> String:

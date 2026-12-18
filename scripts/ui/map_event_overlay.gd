@@ -1,5 +1,6 @@
 extends Control
 class_name MapEventOverlay
+const EventTier2PickerHelper = preload("res://scripts/ui/event_tier2_picker_helper.gd")
 
 ## 奇遇与休整营地交互弹窗（支持多选一策略抉择及就地触发大脑进化升级 4 选 1）
 
@@ -139,7 +140,7 @@ func open_event(event_data: Dictionary) -> void:
 	var choices: Array = event_data.get("choices", [])
 	for i in range(choices.size()):
 		var ch: Dictionary = choices[i]
-		var g_cost := int(ch.get("gold_cost", 0))
+		var g_cost := EventPlantPickerHelper.get_min_pod_upgrade_cost(RunData.deck) if bool(ch.get("tiered_cost", false)) else int(ch.get("gold_cost", 0))
 		var can_pay := g_cost <= 0 or RunData.can_afford_gold(g_cost)
 		var is_dis := bool(ch.get("disabled", false))
 		var btn := Button.new()
@@ -169,7 +170,17 @@ func _on_choice_picked(idx: int) -> void:
 	if idx >= 0 and idx < choices.size():
 		var ch := choices[idx] as Dictionary
 		var etype := str(ch.get("effect_type", ""))
-		var g_cost := int(ch.get("gold_cost", 0))
+		var is_tiered := bool(ch.get("tiered_cost", false))
+		var g_cost := EventPlantPickerHelper.get_min_pod_upgrade_cost(RunData.deck) if is_tiered else int(ch.get("gold_cost", 0))
+		if etype == "buy_tier2_card_pick" and RunData.can_afford_gold(g_cost):
+			_choices_box.visible = false; _custom_host.visible = true
+			var picks := MapEventChainHelper.roll_tier2_card_choices(RunData, RunRngService.next_for_run(RunData, "event_black_market_pick"))
+			EventTier2PickerHelper.show_picker(_custom_host, picks, g_cost, func(summary: String) -> void:
+				_custom_host.visible = false; _show_outcome_summary(summary)
+			, func() -> void:
+				_custom_host.visible = false; _choices_box.visible = true
+			)
+			return
 		if etype == "inscribe_plant_pick" and not RunData.deck.is_empty():
 			_choices_box.visible = false; _custom_host.visible = true
 			EventPlantPickerHelper.show_inscription_picker(_custom_host, "基因铭文铁砧 · 选择 1 条铭文", g_cost, func(sum_txt: String) -> void:
@@ -180,7 +191,7 @@ func _on_choice_picked(idx: int) -> void:
 			return
 		if etype == "chain_seed_bloom" and EventPlantPickerHelper.has_non_max_plant(RunData.deck):
 			_choices_box.visible = false; _custom_host.visible = true
-			EventPlantPickerHelper.show_plant_picker(_custom_host, "传奇古种盛放 · 选择 +1 阶植物：", "upgrade_plant_tier_pick", 1, func(slot_idx: int) -> void:
+			EventPlantPickerHelper.show_plant_picker(_custom_host, "传奇古种盛放 · 选择 +2 经验植物：", "grant_plant_exp_pick", 2, func(slot_idx: int) -> void:
 				_custom_host.visible = false
 				var res := MapEventChainHelper.apply_seed_bloom(RunData, slot_idx)
 				_show_outcome_summary(str(res.get("summary", "古种盛放！")))
@@ -190,16 +201,17 @@ func _on_choice_picked(idx: int) -> void:
 			return
 		if etype in ["grant_plant_exp_pick", "upgrade_plant_tier_pick"] and EventPlantPickerHelper.has_non_max_plant(RunData.deck) and RunData.can_afford_gold(g_cost):
 			var amt := int(ch.get("exp_amount", 2))
-			var hdr := "选择获得 +%d 经验的植物：" % amt if etype == "grant_plant_exp_pick" else "选择花费 %dG 升 +1 阶的植物：" % g_cost
+			var hdr := "选择获得 +%d 经验的植物：" % amt if etype == "grant_plant_exp_pick" else ("选择要付费升 +1 阶的植物（35/60/95G）：" if is_tiered else "选择花费 %dG 升 +1 阶的植物：" % g_cost)
 			_choices_box.visible = false
 			_custom_host.visible = true
 			EventPlantPickerHelper.show_plant_picker(_custom_host, hdr, etype, amt, func(slot_idx: int) -> void:
 				_custom_host.visible = false
-				var res := MapEventService.apply_plant_pick(RunData, etype, slot_idx, amt, g_cost)
+				var pay := -1 if is_tiered else g_cost
+				var res := MapEventService.apply_plant_pick(RunData, etype, slot_idx, amt, pay, null, bool(ch.get("rarity_exp_bonus", false)))
 				_show_outcome_summary(str(res.get("summary", "培养完成。")))
 			, func() -> void:
 				_custom_host.visible = false; _choices_box.visible = true
-			)
+			, is_tiered, bool(ch.get("rarity_exp_bonus", false)))
 			return
 	var res := MapEventService.apply_choice(RunData, _current_event, idx)
 	_show_outcome_summary(str(res.get("summary", "探索完成。")))

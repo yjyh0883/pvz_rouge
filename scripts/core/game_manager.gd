@@ -95,7 +95,7 @@ func _start_wave_battle() -> void:
 	var totals := StatPipeline.get_total_stats()
 	var carry := RunData.consume_carryover_sun()
 	var diff_sun := int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = maxi(50, int(round(150.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + diff_sun)
+	current_sun = maxi(50, int(round(150.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData))
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
 

@@ -17,9 +17,13 @@ static func build_draft_pool(trait_id: String, diff_id: String, dr: Node, rng: R
 	var defenders: Array[String] = []
 	var others: Array[String] = []
 
+	var tr := BrainTraitCatalog.get_trait(trait_id)
+	var rec: Array = tr.get("recommended", []) as Array
 	for pid in all_sorted:
 		var pd := dr.call("get_plant", pid) as PlantData
 		if pd == null or not BrainTraitCatalog.is_plant_allowed(trait_id, pd):
+			continue
+		if StarterShopService.get_plant_rarity(pd) == "legend" or pid == "marigold" or (pid == "imitater" and not (pid in rec)):
 			continue
 		allowed[pid] = pd
 		var price := StarterShopService.get_plant_starter_price(pd)
@@ -38,20 +42,41 @@ static func build_draft_pool(trait_id: String, diff_id: String, dr: Node, rng: R
 	RunRngService.shuffle_array(others, r)
 
 	var drafted: Array[String] = []
-	if trait_id != "warlord":
-		for i in range(mini(2, producers.size())):
-			drafted.append(producers[i])
-	for i in range(mini(4, openers.size())):
-		if not (openers[i] in drafted): drafted.append(openers[i])
-	for i in range(mini(3, defenders.size())):
-		if not (defenders[i] in drafted): drafted.append(defenders[i])
-
-	var tr := BrainTraitCatalog.get_trait(trait_id)
-	var rec: Array = tr.get("recommended", []) as Array
+	var epic_n := 0
 	for rpid_v in rec:
 		var rpid := str(rpid_v)
 		if drafted.size() < target_size and allowed.has(rpid) and not (rpid in drafted):
+			var r_pd := allowed[rpid] as PlantData
+			if StarterShopService.get_plant_rarity(r_pd) == "epic":
+				if epic_n >= 1: continue
+				epic_n += 1
 			drafted.append(rpid)
+
+	if trait_id != "warlord":
+		var p_cnt := 0
+		for pid in producers:
+			if p_cnt >= 2: break
+			var p_pd := allowed[pid] as PlantData
+			if StarterShopService.get_plant_rarity(p_pd) == "epic" and epic_n >= 1: continue
+			if not (pid in drafted):
+				drafted.append(pid); p_cnt += 1
+				if StarterShopService.get_plant_rarity(p_pd) == "epic": epic_n += 1
+	var o_cnt := 0
+	for pid in openers:
+		if o_cnt >= 4: break
+		var o_pd := allowed[pid] as PlantData
+		if StarterShopService.get_plant_rarity(o_pd) == "epic" and epic_n >= 1: continue
+		if not (pid in drafted):
+			drafted.append(pid); o_cnt += 1
+			if StarterShopService.get_plant_rarity(o_pd) == "epic": epic_n += 1
+	var d_cnt := 0
+	for pid in defenders:
+		if d_cnt >= 3: break
+		var d_pd := allowed[pid] as PlantData
+		if StarterShopService.get_plant_rarity(d_pd) == "epic" and epic_n >= 1: continue
+		if not (pid in drafted):
+			drafted.append(pid); d_cnt += 1
+			if StarterShopService.get_plant_rarity(d_pd) == "epic": epic_n += 1
 
 	var rest: Array[String] = []
 	for pid in all_sorted:
@@ -61,6 +86,11 @@ static func build_draft_pool(trait_id: String, diff_id: String, dr: Node, rng: R
 	for pid in rest:
 		if drafted.size() >= target_size:
 			break
+		var rp_pd := allowed[pid] as PlantData
+		if StarterShopService.get_plant_rarity(rp_pd) == "epic" and epic_n >= 1:
+			continue
+		if StarterShopService.get_plant_rarity(rp_pd) == "epic":
+			epic_n += 1
 		drafted.append(pid)
 
 	# 若选中紫卡升级株，保证前置底卡也在草案中（且遵循大脑禁区）

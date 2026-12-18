@@ -11,5 +11,5 @@ price = 42
 rarity = "epic"
 stat_mods = {"crit_chance": 0.06, "harvesting": 10.0, "plant_hp_pct": -0.08}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["producer", "shooter", "support"])
+synergy_tags = Array[String](["shooter", "support"])
 icon_path = "res://assets/items/weather/barometer_dial.png"

@@ -7,8 +7,8 @@ class_name ZombieAffix
 const AFFIX_META := {
 	"frenzied": {"tag": "狂", "color": Color(1.0, 0.30, 0.25), "desc": "狂暴疾行：移速+25%，啃食速度+38%"},
 	"armored_plus": {"tag": "甲", "color": Color(0.55, 0.80, 1.0), "desc": "重装强化：额外+45%护甲"},
-	"frost_immune": {"tag": "抗", "color": Color(0.40, 0.96, 0.90), "desc": "抗寒护体：减速抗性+55%"},
-	"giant": {"tag": "巨", "color": Color(1.0, 0.82, 0.22), "desc": "巨化体魄：生命+50%，体型与啃食伤害+40%"},
+	"frost_immune": {"tag": "抗", "color": Color(0.40, 0.96, 0.90), "desc": "抗寒护体：减速抗性+40%"},
+	"giant": {"tag": "巨", "color": Color(1.0, 0.82, 0.22), "desc": "巨化体魄：生命与护甲+35%，体型与啃食伤害+40%"},
 }
 
 
@@ -46,9 +46,11 @@ static func apply_to_zombie(zb: ZombieBase) -> void:
 			var bonus := zb.current_armor_health * 0.45 if zb.current_armor_health > 0.0 else (zb.current_health * 0.45)
 			zb.current_armor_health += bonus
 		"frost_immune":
-			zb.trait_state["affix_slow_resist"] = 0.55
+			zb.trait_state["affix_slow_resist"] = 0.40
 		"giant":
-			zb.current_health *= 1.50
+			zb.current_health *= 1.35
+			if zb.current_armor_health > 0.0:
+				zb.current_armor_health *= 1.35
 			zb.custom_dmg_mult *= 1.40
 			zb.scale *= 1.16
 

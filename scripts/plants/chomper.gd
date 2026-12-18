@@ -7,6 +7,10 @@ var is_chewing: bool = false
 var chew_timer: float = 0.0
 
 
+func take_damage(amount: float, attacker: Node = null) -> void:
+	super.take_damage(amount * 0.65 if is_chewing else amount, attacker)
+
+
 func _attack_process(delta: float) -> void:
 	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
 	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0)
@@ -46,10 +50,10 @@ func _chomp(target: Node2D) -> void:
 	var zd: ZombieData = target.get("zombie_data") as ZombieData
 	var is_huge := bool(target.get("is_boss")) or (zd != null and zd.trait_id in ["ice_crusher", "gargantuar_smash", "catapult_siege"])
 	if is_huge:
-		var bite_dmg := get_effective_stat("attack_damage") * 2.0
+		var bite_dmg := get_effective_stat("attack_damage")
 		target.call("take_damage", bite_dmg, "normal")
 		if is_instance_valid(target) and bool(target.get("is_active")) and target.has_method("apply_stun"):
-			target.call("apply_stun", 1.5, "chomp")
+			target.call("apply_stun", 1.2, "chomp")
 		chew_timer = 3.8 * cd_scale
 	else:
 		target.set("current_armor_health", 0.0)

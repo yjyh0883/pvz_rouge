@@ -143,6 +143,25 @@ static func get_event_for_run(event_id: String, run_data: Node) -> Dictionary:
 	return ev
 
 
+static func roll_tier2_card_choices(run_data: Node, rng: RandomNumberGenerator) -> Array[String]:
+	var dr := _dr()
+	var pool: Array[String] = []
+	var candidates := ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood", "potato_mine"]
+	for pid in candidates:
+		var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr else null
+		if pd != null and not BrainTraitService.is_plant_banned(run_data, pd):
+			pool.append(pid)
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp := pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	var out: Array[String] = []
+	for i in range(mini(3, pool.size())):
+		out.append(pool[i])
+	return out
+
+
 static func grant_item_prefer_rarity(run_data: Node, min_rarity: String, rng: RandomNumberGenerator) -> String:
 	var dr := _dr()
 	if dr == null or run_data == null:
@@ -176,11 +195,11 @@ static func apply_seed_bloom(run_data: Node, slot_idx: int, rng: RandomNumberGen
 		return {"summary": "未产生任何变化。", "gained_levels": 0}
 	var r := rng if rng != null else RunRngService.next_for_run(run_data, "event_mystery_seed_3")
 	var it_txt := grant_item_prefer_rarity(run_data, "epic", r)
-	run_data.call("add_gold", 100)
-	var up_res := MapEventService.apply_plant_pick(run_data, "upgrade_plant_tier_pick", slot_idx, 1, 0, r)
+	run_data.call("add_gold", 50)
+	var up_res := MapEventService.apply_plant_pick(run_data, "grant_plant_exp_pick", slot_idx, 2, 0, r)
 	RunMetaHelper.set_event_chain(run_data, "mystery_seed", 3)
 	RunMetaHelper.mark_chain_completed(run_data, "mystery_seed")
-	var sum := "传奇古种彻底盛放！%s；+100G；%s" % [it_txt, str(up_res.get("summary", ""))]
+	var sum := "传奇古种彻底盛放！%s；+50G；%s" % [it_txt, str(up_res.get("summary", ""))]
 	return {"summary": sum, "gained_levels": 0}
 
 
@@ -223,6 +242,9 @@ static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGe
 				run_data.set("run_lives", cur_hp2 - lc2)
 			var cid := str(ch.get("chain_id", "mystery_seed"))
 			var nxt := int(ch.get("next_stage", 1))
+			var heal := int(ch.get("heal_lives", 0))
+			if heal > 0:
+				run_data.call("heal_run_lives", heal)
 			RunMetaHelper.set_event_chain(run_data, cid, nxt)
 			if bool(ch.get("complete", false)):
 				RunMetaHelper.mark_chain_completed(run_data, cid)
@@ -236,8 +258,32 @@ static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGe
 			if not ast.is_empty():
 				run_data.call("apply_stat_deltas", ast)
 			summary = str(ch.get("summary", "事件链已推进！"))
+		"add_card_slots_risk":
+			var r_amt := int(ch.get("amount", 1))
+			var lc_r := int(ch.get("life_cost", 1))
+			var cur_lr := int(run_data.get("run_lives"))
+			if lc_r > 0 and cur_lr - lc_r < 1:
+				return {"summary": "生命不足，至少需保留 1 点生命。", "gained_levels": 0}
+			var r_gained := int(run_data.call("add_card_slots", r_amt))
+			if lc_r > 0:
+				run_data.set("run_lives", cur_lr - lc_r)
+			var gb := int(ch.get("gold_bonus", 0))
+			if r_gained > 0:
+				if gb > 0: run_data.call("add_gold", gb)
+				summary = "血契改装完成！-%d♥，卡槽 +%d（当前 %d/%d 格）并获 +%dG！" % [lc_r, r_gained, int(run_data.get("card_slots")), LoadoutService.MAX_CARD_SLOTS, gb]
+			else:
+				run_data.call("add_gold", 60)
+				summary = "卡槽已满 12 格！-%d♥，改为获得 +60G！" % lc_r
 		"chain_seed_bloom":
 			return apply_seed_bloom(run_data, -1, rng)
+		"crit_or_gold":
+			if rng.randf() < float(ch.get("chance", 0.12)):
+				run_data.call("apply_stat_deltas", {"crit_chance": float(ch.get("crit", 0.12))})
+				summary = "五星连线成功！全队永久暴击 +12%。"
+			else:
+				var amount := int(ch.get("amount", 35))
+				run_data.call("add_gold", amount)
+				summary = "星辉未完全共鸣，转化为 +%dG。" % amount
 		_:
 			summary = "探索未发现额外变化。"
 	return {"summary": summary, "gained_levels": gained}

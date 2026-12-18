@@ -6,9 +6,9 @@
 script = ExtResource("1_item")
 item_id = "dave_taco"
 item_name = "戴夫的墨西哥卷饼"
-description = "商店永久85折；进商店回+1♥（满血+20G），产阳+8%"
-price = 38
-rarity = "rare"
+description = "商店永久88折；每幕首次进店回+1♥（满血+15G），产阳+8%"
+price = 56
+rarity = "epic"
 stat_mods = {"sun_efficiency": 0.08}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer", "defender"])

@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "brain_magnet"
 item_name = "脑细胞增幅器"
-description = "脑收益+18 / 伤害-8%"
+description = "脑收益+24 / 伤害-8% · 每幕首次免费重随芯片"
 price = 28
-rarity = "rare"
-stat_mods = {"damage_pct": -0.08, "harvesting": 18.0}
+rarity = "common"
+stat_mods = {"damage_pct": -0.08, "harvesting": 24.0}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["frost", "bomber", "homing"])
+synergy_tags = Array[String](["support"])
 icon_path = "res://assets/items/pvz/big_brain.png"

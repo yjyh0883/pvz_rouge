@@ -7,6 +7,8 @@ const SKIP_GOLD := 20
 
 
 static func get_reroll_cost(run_data: Node) -> int:
+	if ItemRelicBonusHelper.has_free_chip_reroll(run_data):
+		return 0
 	return 15 + RunModifierHelper.get_chip_rerolls(run_data) * 10
 
 
@@ -29,6 +31,9 @@ static func apply_picked_chip(run_data: Node, choice: Dictionary) -> void:
 static func try_reroll(run_data: Node) -> bool:
 	if run_data == null:
 		return false
+	if ItemRelicBonusHelper.has_free_chip_reroll(run_data):
+		ItemRelicBonusHelper.consume_free_chip_reroll(run_data)
+		return true
 	var cost := get_reroll_cost(run_data)
 	if not bool(run_data.call("spend_gold", cost)):
 		return false
@@ -63,7 +68,7 @@ static func ensure_action_bar(parent: Control, pos: Vector2, width: float, on_re
 		return bar
 	var cost := get_reroll_cost(RunData)
 	var rr := Button.new(); rr.custom_minimum_size = Vector2(210, 38)
-	rr.text = "🎲 重随芯片 (💰%dG)" % cost
+	rr.text = "🎲 免费重随芯片 (脑磁)" if cost == 0 else ("🎲 重随芯片 (💰%dG)" % cost)
 	rr.disabled = not RunData.can_afford_gold(cost)
 	rr.add_theme_font_size_override("font_size", 15)
 	VisualAssets.apply_stone_button_style(rr)

@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "bastion_plate"
 item_name = "巨垒钢板"
-description = "生命+42%/速-6% · 掩护后排速+16%，反伤+6%HP"
+description = "生命+42%/速-6% · 掩护后排速+16%，反伤+4%HP"
 price = 34
 rarity = "rare"
 stat_mods = {"attack_speed_pct": -0.06, "plant_hp_pct": 0.42}

@@ -24,8 +24,10 @@ func _ready() -> void:
 
 
 func _attack_process(delta: float) -> void:
+	var tod := str(WeatherAdaptability.get_weather_snapshot(self).get("time_of_day", "day"))
 	if plant_data.grow_time > 0.0 and not is_grown:
-		grow_timer -= delta * WeatherAdaptability.get_grow_speed_mult(self)
+		var night_exempt := 1.30 if (plant_data.plant_id == "sun_shroom" and tod in ["night", "dusk"]) else 1.0
+		grow_timer -= delta * WeatherAdaptability.get_grow_speed_mult(self) * night_exempt
 		if grow_timer <= 0.0:
 			_grow_up()
 
@@ -34,7 +36,8 @@ func _attack_process(delta: float) -> void:
 	sun_timer -= delta
 	if sun_timer <= 0.0:
 		_produce_sun()
-		sun_timer = plant_data.sun_production_interval * WeatherAdaptability.get_sun_interval_mult(self)
+		var day_spd := (1.0 / 1.10) if (plant_data.plant_id == "sunflower" and tod == "day") else 1.0
+		sun_timer = plant_data.sun_production_interval * WeatherAdaptability.get_sun_interval_mult(self) * day_spd
 
 
 func _grow_up() -> void:

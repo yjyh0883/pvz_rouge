@@ -67,7 +67,7 @@ static func get_cc_damage_mult(zb: Node, is_spike: bool = false) -> float:
 	if zb == null or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))):
 		return 1.0
 	var prof := BuildArchetypeService.get_active_profile(_rd())
-	var bonus := float(prof["cc_vuln_pct"]) + minf(0.40, float(wave_cc_procs / 5) * 0.04)
+	var bonus := minf(1.15, float(prof["cc_vuln_pct"]) + minf(0.40, float(wave_cc_procs / 5) * 0.04))
 	if is_spike:
 		bonus += float(prof["spike_cc_mult"])
 	return 1.0 + bonus
@@ -80,7 +80,7 @@ static func try_proc_butter(zb: Node, boost_if_slowed: bool, _parent: Node) -> b
 	if chance <= 0.0:
 		return false
 	if boost_if_slowed or bool(zb.get("is_slowed")):
-		chance = minf(0.75, chance * 1.65)
+		chance = minf(0.75, chance * 1.35)
 	return apply_stun_to_zombie(zb, 1.75, "butter") if randf() < chance else false
 
 
@@ -95,9 +95,13 @@ static func on_zombie_died(zb: Node, parent: Node) -> void:
 	if shatter <= 0.0 or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))) or _tree() == null:
 		return
 	var final_s := shatter * (1.0 + float(StatPipeline.get_total_stats().get("damage_pct", 0.0)))
+	var now_ms := Time.get_ticks_msec()
 	for other_v in _tree().get_nodes_in_group("zombies"):
 		var other := other_v as Node2D
 		if other != null and is_instance_valid(other) and other != zb and bool(other.get("is_active")) and other.position.distance_to(z2d.position) <= 115.0:
+			if now_ms - int(other.get_meta("shatter_icd_ms", -99999)) < 1500:
+				continue
+			other.set_meta("shatter_icd_ms", now_ms)
 			other.call("take_damage", final_s, "ice")
 			if is_instance_valid(other) and bool(other.get("is_active")) and other.has_method("apply_slow"):
 				other.call("apply_slow", 0.45, 2.5)
@@ -184,12 +188,15 @@ static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
 
 	var thresh := float(prof["fortress_wave_thresh"])
 	if is_def and thresh > 0.0 and bool(plant.get("is_active")):
+		var eff_thresh := maxf(maxf(220.0, thresh), max_hp * 0.18)
 		var acc := float(plant.get_meta("absorbed_dmg", 0.0)) + amount
-		if acc >= thresh:
-			plant.set_meta("absorbed_dmg", acc - thresh)
+		var now_ms := Time.get_ticks_msec()
+		if acc >= eff_thresh and now_ms - int(plant.get_meta("bastion_wave_icd_ms", -99999)) >= 1500:
+			plant.set_meta("absorbed_dmg", minf(acc - eff_thresh, eff_thresh))
+			plant.set_meta("bastion_wave_icd_ms", now_ms)
 			_trigger_bastion_shockwave(plant as Node2D, max_hp, float(prof["fortress_heal_pct"]))
 		else:
-			plant.set_meta("absorbed_dmg", acc)
+			plant.set_meta("absorbed_dmg", minf(acc, eff_thresh))
 
 
 static func _trigger_bastion_shockwave(plant: Node2D, max_hp: float, heal_pct: float) -> void:

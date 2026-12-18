@@ -5,6 +5,28 @@ class_name MapEventCatalogExt
 
 const EVENTS := [
 	{
+		"id": "star_align", "title": "五星连线", "min_act": 1, "max_act": 3,
+		"teaser": "五颗流星悬于草尖，排成一线可借用星光；孤星则可换取补给。",
+		"desc": "选择稳定的资源补给，或承受失配风险追求永久暴击。",
+		"icon_path": "res://assets/ui/icon_trophy.png",
+		"choices": [
+			{"label": "摘下孤星", "effect_desc": "获得 +45G 与 +120 脑细胞经验。", "risk_tag": "稳定资源", "effect_type": "cells_and_gold", "gold": 45, "cells": 120},
+			{"label": "五星连线", "effect_desc": "12% 概率触发星辉共鸣：全队永久暴击 +12%；未共鸣获得 +35G。", "risk_tag": "概率爆发", "effect_type": "crit_or_gold", "amount": 35, "chance": 0.12, "crit": 0.12},
+		],
+	},
+	{
+		"id": "fungal_residue", "title": "菌毯残迹", "min_act": 1, "max_act": 3,
+		"teaser": "战场残留活性菌丝，可萃取经验，或放任其附着强化下一次生长。",
+		"desc": "稳定获取经验，或以少量产阳效率换取攻速与冷却。",
+		"icon_path": "res://assets/ui/icon_brain.png",
+		"choices": [
+			{"label": "萃取养分", "effect_desc": "获得 +150 脑细胞经验。", "risk_tag": "稳定经验", "effect_type": "add_cells", "amount": 150},
+			{"label": "让菌毯附着", "effect_desc": "全队攻击速度 +8%、冷却缩减 8%；阳光效率永久 -5%。", "risk_tag": "产阳代价", "effect_type": "stat_bundle",
+				"stats": {"attack_speed_pct": 0.08, "cooldown_reduction": 0.08, "sun_efficiency": -0.05},
+				"atk_mult": 1.08, "cd_mult": 0.92, "sun_mult": 0.92, "stat_key": "sun_efficiency"},
+		],
+	},
+	{
 		"id": "frozen_chest",
 		"title": "冰封秘藏箱",
 		"min_act": 1, "max_act": 3,
@@ -113,16 +135,16 @@ const EVENTS := [
 		"icon_path": "res://assets/ui/icon_trophy.png",
 		"choices": [
 			{
-				"label": "采摘传奇晶果（史诗遗物+指定升阶+100G）", "risk_tag": "终局硕果",
-				"effect_type": "chain_seed_bloom", "gold": 100,
-				"effect_desc": "获得 1 件史诗饰品 + 指定 1 张植物升 +1 阶 + 100G（计入跨幕成就）",
+				"label": "采摘传奇晶果（史诗饰品+指定+2EXP+50G）", "risk_tag": "终局硕果",
+				"effect_type": "chain_seed_bloom", "gold": 50,
+				"effect_desc": "获得 1 件史诗饰品 + 指定 1 张植物 +2 EXP + 50G（计入跨幕成就）",
 			},
 			{
-				"label": "委托黑市拍卖珍稀花朵（+180G / +100脑细胞）", "risk_tag": "巨额财富",
+				"label": "委托黑市拍卖珍稀花朵（+220G / +180脑细胞 / +1♥）", "risk_tag": "财富与续航",
 				"effect_type": "advance_chain", "chain_id": "mystery_seed", "next_stage": 3, "complete": true,
-				"gold": 180, "cells": 100,
-				"summary": "稀世金花拍出天价！获得 +180G 与 +100 脑细胞！",
-				"effect_desc": "立即获得 +180G 与 +100 脑细胞经验并完成事件链",
+				"gold": 220, "cells": 180, "heal_lives": 1,
+				"summary": "稀世金花拍出天价！获得 +220G、+180 脑细胞并恢复 +1♥！",
+				"effect_desc": "立即获得 +220G、+180 脑细胞经验并恢复 +1 生命，完成事件链",
 			},
 		],
 	},

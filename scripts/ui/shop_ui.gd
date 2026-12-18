@@ -44,6 +44,7 @@ func _ready() -> void:
 	_ensure_dynamic_widgets(); ShopThemeHelper.decorate_shop(self)
 	reroll_button.pressed.connect(_on_reroll_pressed); save_exit_button.pressed.connect(_on_save_exit_pressed); next_wave_button.pressed.connect(_on_next_wave_pressed)
 	RunData.shop_reroll_count = 0; var fresh_entry := RunData.saved_shop_offers.is_empty()
+	EconomyService.begin_shop_visit(RunData)
 	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true); RunData.saved_shop_offers.clear()
 	else: _init_shop_offers()
 	if fresh_entry: ShopThemeHelper.apply_enter_shop_relics(self)
@@ -123,7 +124,7 @@ func _refresh_all() -> void:
 		next_wave_banner.text = "第 %d/%d 波预告: 【%s】" % [RunData.current_wave, RunData.max_waves, str(mod.get("name", "常规"))]
 		next_wave_button.text = "进入第 %d 波" % RunData.current_wave
 
-	var disc_tag := ("【黑市8折】" if RunData.shop_discount_mult < 0.99 else "") + ("【卷饼85折】" if EconomyService.get_item_discount_mult() < 0.99 else "")
+	var disc_tag := ("【黑市8折】" if RunData.shop_discount_mult < 0.99 else "") + ("【卷饼85折】" if EconomyService.get_item_discount_mult() < 0.99 else "") + ("【补偿券5折】" if EconomyService.has_recovery_voucher(RunData) else "")
 	shop_title.text = "戴夫后备箱%s · %s" % [disc_tag, BuildArchetypeService.format_shop_build_header(RunData)]
 	if _gold_pill_lbl:
 		_gold_pill_lbl.text = "💰 %d 金币" % RunData.gold
@@ -213,11 +214,15 @@ func _on_deck_slot_clicked(slot_idx: int) -> void:
 
 func _on_repair_mower_pressed() -> void:
 	if RunData.damaged_mower_rows.is_empty(): return
-	if RunData.spend_gold(EconomyService.MOWER_REPAIR_COST): RunData.damaged_mower_rows.remove_at(0); _refresh_all()
+	if RunData.spend_gold(EconomyService.get_mower_repair_cost(RunData)):
+		EconomyService.consume_recovery_voucher(RunData)
+		RunData.damaged_mower_rows.remove_at(0); _refresh_all()
 
 func _on_heal_life_pressed() -> void:
 	if RunData.shop_heal_used or RunData.run_lives >= RunModifierHelper.get_max_lives(RunData): return
-	if RunData.spend_gold(EconomyService.get_heal_life_cost()): RunData.shop_heal_used = true; RunData.heal_run_lives(1); _refresh_all()
+	if RunData.spend_gold(EconomyService.get_heal_life_cost(RunData)):
+		EconomyService.consume_recovery_voucher(RunData)
+		RunData.shop_heal_used = true; RunData.heal_run_lives(1); _refresh_all()
 
 func _on_inscribe_pressed() -> void: EventPlantPickerHelper.open_shop_inscription_modal(self)
 
@@ -266,9 +271,11 @@ func _on_save_exit_pressed() -> void:
 	if not RunData.current_map.is_empty(): RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 func _on_act_advance_requested() -> void:
+	EconomyService.end_shop_visit(RunData)
 	if RunData.advance_to_next_act(): RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
 func _on_next_wave_pressed() -> void:
+	EconomyService.end_shop_visit(RunData)
 	if TravelBattleBridge.handle_shop_exit(RunData, current_offers, false): return
 	RunData.locked_shop_offers.clear()
 	for o in current_offers:

@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "mycelium_network"
 item_name = "菌丝网络"
-description = "攻速+10%/血-8% · 每株+2.5%速，斩杀<25%血普僵并刷冷"
-price = 30
-rarity = "common"
+description = "攻速+10%/血-8% · 每株+2.5%速，斩杀<15%血普僵"
+price = 46
+rarity = "epic"
 stat_mods = {"attack_speed_pct": 0.1, "plant_hp_pct": -0.08}
 theme_tags = Array[String](["common", "mist_night"])
-synergy_tags = Array[String](["shooter", "producer", "mushroom"])
+synergy_tags = Array[String](["mushroom", "shooter"])
 icon_path = "res://assets/items/generated/mycelium_network.png"

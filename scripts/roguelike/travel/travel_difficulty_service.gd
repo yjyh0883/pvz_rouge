@@ -16,13 +16,13 @@ static func get_round_profile(round_idx: int, difficulty_id: String, contracts: 
 	var slot := (r - 1) % 6 + 1
 	var d_cfg := DifficultyConfig.get_tier(difficulty_id)
 
-	var base_hp := 6.8 + rf * 0.55
+	var base_hp := 6.80 + rf * 0.50
 	if r > 36:
-		base_hp = minf(90.0, 35.3 + float(r - 36) * 1.10)
+		base_hp = minf(90.0, 34.56 + float(r - 36) * 1.10)
 	elif r > 18:
-		base_hp = 18.2 + float(r - 18) * 0.95
+		base_hp = 17.46 + float(r - 18) * 0.95
 	elif r > 6:
-		base_hp = 9.55 + float(r - 6) * 0.72
+		base_hp = 9.30 + float(r - 6) * 0.68
 	var hp_mult := base_hp * float(d_cfg["hp_mult"])
 
 	var raw_budget := int(round((1150.0 + rf * 165.0) * float(d_cfg["budget_mult"])))
@@ -33,7 +33,7 @@ static func get_round_profile(round_idx: int, difficulty_id: String, contracts: 
 	var max_total := mini(MAX_TOTAL_CAP, 22 + r + (4 if slot == 6 else 0))
 	var sub_waves := 4 if (slot == 6 or slot == 3 or slot == 5) else 3
 	var speed_mult := minf(1.48, (1.18 + minf(rf, 30.0) * 0.008) * float(d_cfg["speed_mult"]))
-	var dmg_mult := minf(3.20, 1.80 + rf * 0.05)
+	var dmg_mult := minf(4.20, 2.50 + rf * 0.06)
 	var boss_hp_mult := 14.0 + minf(float(cycle - 1), 10.0) * 2.5
 	var spawn_interval := maxf(0.55, (1.35 - minf(rf, 24.0) * 0.025) * float(d_cfg["interval_mult"]))
 

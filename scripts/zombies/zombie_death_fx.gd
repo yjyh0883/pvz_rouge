@@ -173,6 +173,7 @@ static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String, 
 
 
 static func _get_broken_armor_file(armor_id: String) -> String:
+	var dlc_b := ZombieDlcCatalog.get_armor_part_file(armor_id, "broken"); if dlc_b != "": return dlc_b
 	if armor_id == "frost_bucket":
 		return "frost_bucket_broken.png"
 	if armor_id == "frost_cone":
@@ -193,6 +194,7 @@ static func _get_broken_armor_file(armor_id: String) -> String:
 
 static func get_armor_damage_part(armor_id: String, stage: int) -> Texture2D:
 	var s := clampi(stage, 1, 2)
+	var dlc_d := ZombieDlcCatalog.get_armor_part_file(armor_id, "dmg%d" % s); if dlc_d != "": return _load_part(dlc_d)
 	if armor_id == "frost_bucket":
 		return _load_part("frost_bucket_dmg%d.png" % s)
 	if armor_id == "frost_cone":

@@ -14,7 +14,7 @@ class_name NodeWaveDirector
 
 const INTERMISSION := 2.0
 const INTERMISSION_FINAL := 3.0
-const HP_ESCALATION := 0.12
+const HP_ESCALATION := 0.05
 const EARLY_CALL_MAX_ALIVE := 3
 
 var batches: Array = []

@@ -99,7 +99,7 @@ static func update_shop_visuals(shop_ui: ShopUI, offers: Array[Dictionary]) -> v
 		if all_sold:
 			shop_ui.next_wave_banner.text = "戴夫：这车全卖光啦！点击刷新或返回路线图继续推进！"
 		elif "dave_taco" in RunData.owned_items:
-			shop_ui.next_wave_banner.text = "戴夫：卷饼85折生效中！点锁头可把心仪货品免费留到下波！"
+			shop_ui.next_wave_banner.text = "戴夫：卷饼88折生效中！点锁头可把心仪货品免费留到下波！"
 		elif RunData.run_lives <= 2:
 			shop_ui.next_wave_banner.text = "戴夫：大脑生命告急！右下角可以购买坚果急救包回血哦！"
 		else:
@@ -107,15 +107,16 @@ static func update_shop_visuals(shop_ui: ShopUI, offers: Array[Dictionary]) -> v
 
 
 static func apply_enter_shop_relics(shop_ui: ShopUI) -> void:
-	if shop_ui == null or not ("dave_taco" in RunData.owned_items):
+	if shop_ui == null or not ItemRelicBonusHelper.can_trigger_dave_taco(RunData):
 		return
+	ItemRelicBonusHelper.mark_dave_taco_used(RunData)
 	var healed := RunData.heal_run_lives(1)
 	var msg := ""
 	if healed > 0:
-		msg = "进店触发回血 +1♥（当前 %d/%d）" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData)]
+		msg = "本幕首次进店回血 +1♥（当前 %d/%d）" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData)]
 	else:
-		RunData.add_gold(20)
-		msg = "生命已满，额外返还 +20 金币！"
+		RunData.add_gold(15)
+		msg = "本幕首次进店且生命已满，返还 +15 金币！"
 	FeedbackFX.spawn_buff_banner(shop_ui, "戴夫的墨西哥卷饼", msg, Color(1.0, 0.85, 0.35), VisualAssets.get_texture("res://assets/items/pvz/taco.png"))
 
 

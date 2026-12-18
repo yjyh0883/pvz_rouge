@@ -21,7 +21,7 @@ static func get_event_preview_text(event_id: String) -> String:
 	return "%s\n%s" % [str(ev.get("title", "神秘奇遇")), str(ev.get("teaser", "无战斗事件：提供多选一风险或增益抉择。"))]
 
 static func get_rest_event(run_data: Node = null) -> Dictionary: return MapEventCatalog.get_rest_event(run_data)
-static func get_treasure_event() -> Dictionary: return MapEventCatalog.get_treasure_event()
+static func get_treasure_event(run_data: Node = null) -> Dictionary: return MapEventCatalog.get_treasure_event(run_data)
 
 
 static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int) -> Dictionary:
@@ -52,8 +52,8 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			gained_levels = int(run_data.call("add_brain_cells", p_cells).get("gained_levels", 0))
 			summary = "花费 %dG：%s（并获得 +%d 脑细胞）" % [g_cost, _grant_random_item(run_data, ev_rng), p_cells]
 		"item_plus_gold":
-			var ig := int(ch.get("gold", 25)); run_data.call("add_gold", ig)
-			summary = "%s 额外附赠 +%dG！" % [_grant_random_item(run_data, ev_rng), ig]
+			var ig := int(ch.get("gold", 0)); var item_text := _grant_random_item(run_data, ev_rng)
+			run_data.call("add_gold", ig); summary = "%s 额外附赠 +%dG！" % [item_text, ig] if ig > 0 else item_text
 		"add_card_slots":
 			var amt := int(ch.get("amount", 1))
 			var gained := int(run_data.call("add_card_slots", amt))
@@ -65,18 +65,9 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			else:
 				run_data.call("add_gold", 45)
 				summary = "卡槽已达 12 格上限！改为获得 +45G！"
-		"add_card_slots_risk":
-			var r_amt := int(ch.get("amount", 2))
-			var r_gained := int(run_data.call("add_card_slots", r_amt))
-			run_data.call("apply_stat_deltas", {"plant_hp_pct": float(ch.get("hp_penalty", -0.10))})
-			if r_gained > 0:
-				summary = "改装完成！出战卡槽上限 +%d（当前 %d/%d 格，植物生命 -10%%）！" % [r_gained, int(run_data.get("card_slots")), LoadoutService.MAX_CARD_SLOTS]
-			else:
-				run_data.call("add_gold", 60)
-				summary = "卡槽已满 12 格！改为获得 +60G（植物生命 -10%）！"
-		"buy_tier2_card":
-			var bpool := ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood", "potato_mine"]
-			var bpid := pick_allowed_plant_id(run_data, bpool, ev_rng)
+		"buy_tier2_card_pick":
+			var picks := MapEventChainHelper.roll_tier2_card_choices(run_data, ev_rng)
+			var bpid := picks[0] if not picks.is_empty() else "peashooter"
 			summary = "花费 %dG 购入 2 阶幼苗：%s" % [g_cost, _try_give_card(run_data, bpid, 2)]
 		"blood_for_gold":
 			run_data.call("apply_stat_deltas", {"plant_hp_pct": -0.10}); run_data.call("add_gold", 80)
@@ -91,9 +82,9 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			run_data.set("starting_sun_bonus", int(run_data.get("starting_sun_bonus")) + s_amt)
 			summary = "整备完成！本局每战开局阳光永久 +%d。" % s_amt
 		"grant_plant_exp_pick":
-			summary = str(apply_plant_pick(run_data, "grant_plant_exp_pick", -1, int(ch.get("exp_amount", 2)), 0, ev_rng).get("summary", ""))
+			summary = str(apply_plant_pick(run_data, "grant_plant_exp_pick", -1, int(ch.get("exp_amount", 1)), 0, ev_rng, bool(ch.get("rarity_exp_bonus", false))).get("summary", ""))
 		"upgrade_plant_tier_pick":
-			summary = str(apply_plant_pick(run_data, "upgrade_plant_tier_pick", -1, 1, 0, ev_rng).get("summary", ""))
+			summary = str(apply_plant_pick(run_data, "upgrade_plant_tier_pick", -1, 1, -1 if bool(ch.get("tiered_cost", false)) else 0, ev_rng).get("summary", ""))
 		"inscribe_plant_pick":
 			var ins_ids := CardInscriptionService.get_all_ids()
 			summary = str(CardInscriptionService.apply_to_slot(run_data, 0, ins_ids[ev_rng.randi() % ins_ids.size()], 0).get("summary", "完成铭文刻录。"))
@@ -109,7 +100,7 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 		"sun_economy":
 			run_data.set("starting_sun_bonus", int(run_data.get("starting_sun_bonus")) + int(ch.get("sun", 45)))
 			run_data.call("apply_stat_deltas", {"sun_efficiency": float(ch.get("eff", 0.10))})
-			summary = "吸收花田星辉！开局阳光 +45，阳光效率 +10%！"
+			summary = "吸收花田星辉！开局阳光 +%d，阳光效率 +%d%%！" % [int(ch.get("sun", 35)), int(round(float(ch.get("eff", 0.12)) * 100.0))]
 		"stat_bundle":
 			var st: Dictionary = ch.get("stats", {})
 			run_data.call("apply_stat_deltas", st)
@@ -128,12 +119,20 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var g_ext := int(ch.get("gold", 35))
 			run_data.call("add_gold", g_ext)
 			summary = "%s；额外获得 +%dG！" % ["；".join(cg_notes), g_ext]
-		"grave_gamble":
-			var gres: Dictionary = run_data.call("add_brain_cells", 120)
+		"random_card":
+			var dr := _get_data_registry()
+			var card_pool: Array = dr.call("get_all_plant_ids") if dr != null else ["peashooter"]
+			summary = _try_give_card(run_data, pick_allowed_plant_id(run_data, card_pool, ev_rng))
+		"grave_gamble", "life_for_gold":
+			var life_cost := maxi(1, int(ch.get("life_cost", 1)))
+			var cur_lives := int(run_data.get("run_lives"))
+			if cur_lives - life_cost < 1:
+				return {"summary": "生命不足，至少需保留 1 点生命。", "gained_levels": 0}
+			run_data.set("run_lives", cur_lives - life_cost)
+			var gres: Dictionary = run_data.call("add_brain_cells", int(ch.get("cells", 140)))
 			gained_levels = int(gres.get("gained_levels", 0))
-			run_data.call("add_gold", 65)
-			run_data.call("apply_stat_deltas", {"plant_hp_pct": -0.10})
-			summary = "破译禁术成功！获得 +120 脑细胞与 +65G（植物生命 -10%）。"
+			run_data.call("add_gold", int(ch.get("gold", 95)))
+			summary = ("破译禁术成功！-%d♥，获得 +%d 脑细胞与 +%dG。" % [life_cost, int(ch.get("cells", 140)), int(ch.get("gold", 95))]) if etype == "grave_gamble" else ("赏金契约完成：-%d♥，获得 +%dG。" % [life_cost, int(ch.get("gold", 95))])
 		"card_plus_cells":
 			var pool := ["repeater", "snow_pea", "threepeater", "spikeweed", "jalapeno", "cherry_bomb", "sun_shroom", "potato_mine", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood"]
 			var picked := pick_allowed_plant_id(run_data, pool, ev_rng)
@@ -152,9 +151,8 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 				if healed > 0 or repaired > 0:
 					summary = "防线修复完毕！大脑生命 +%d（当前 ♥ %d/%d），修复小推车 %d 辆（现 %d/%d 辆）。" % [healed, int(run_data.get("run_lives")), max_hp, repaired, max_mowers, max_mowers]
 				else:
-					run_data.call("add_gold", 45)
-					run_data.set("starting_sun_bonus", int(run_data.get("starting_sun_bonus")) + 30)
-					summary = "生命与推车均完好！改为获得 +45G 与永久开局阳光 +30。"
+					run_data.call("add_gold", 25)
+					summary = "生命与推车均完好！改为获得 +25G。"
 		_:
 			var ext_res := MapEventChainHelper.apply_ext_choice(run_data, ch, ev_rng)
 			summary = str(ext_res.get("summary", "")); gained_levels = int(ext_res.get("gained_levels", 0))
@@ -164,33 +162,35 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 	return {"summary": summary, "gained_levels": gained_levels}
 
 
-static func apply_plant_pick(run_data: Node, effect_type: String, slot_idx: int, amount: int = 2, gold_cost: int = 0, rng: RandomNumberGenerator = null) -> Dictionary:
+static func apply_plant_pick(run_data: Node, effect_type: String, slot_idx: int, amount: int = 1, gold_cost: int = 0, rng: RandomNumberGenerator = null, rarity_exp_bonus: bool = false) -> Dictionary:
 	if run_data == null:
 		return {"summary": "未产生任何变化。", "gained_levels": 0, "ok": false}
-	if gold_cost > 0 and not bool(run_data.call("spend_gold", gold_cost)):
-		return {"summary": "金币不足（需要 %dG），交易取消。" % gold_cost, "gained_levels": 0, "ok": false}
 	var deck: Array = run_data.get("deck")
 	var dr := _get_data_registry()
 	var indices: Array[int] = []
 	for i in range(deck.size()):
 		if int((deck[i] as Dictionary).get("star", 1)) < PlantGrowthService.MAX_TIER:
 			indices.append(i)
+	var target_idx := -1 if indices.is_empty() else (slot_idx if (slot_idx in indices) else (indices[rng.randi() % indices.size()] if rng != null else indices[0]))
+	var eff_cost := (40 if target_idx < 0 else PlantGrowthService.get_pod_upgrade_cost(int((deck[target_idx] as Dictionary).get("star", 1)))) if gold_cost < 0 else gold_cost
+	if eff_cost > 0 and not bool(run_data.call("spend_gold", eff_cost)):
+		return {"summary": "金币不足（需要 %dG），交易取消。" % eff_cost, "gained_levels": 0, "ok": false}
 	if indices.is_empty():
 		var pct := 0.18 if effect_type == "upgrade_plant_tier_pick" else 0.12
 		run_data.call("apply_stat_deltas", {"damage_pct": pct})
 		return {"summary": "全植物均已满阶！转化为全队植物伤害 +%d%%！" % int(round(pct * 100.0)), "gained_levels": 0, "ok": true}
-	var target_idx := slot_idx if (slot_idx in indices) else (indices[rng.randi() % indices.size()] if rng != null else indices[0])
 	var slot := PlantGrowthService.normalize_slot(deck[target_idx] as Dictionary)
 	var pid := str(slot["plant_id"])
 	var old_t := int(slot["star"])
 	var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr else null
 	var pname := pd.plant_name if pd else pid
 	if effect_type == "grant_plant_exp_pick":
-		var sim := PlantGrowthService.simulate_exp_gain(old_t, int(slot["exp"]), maxi(1, amount))
+		var actual_amount := maxi(1, amount) + (1 if rarity_exp_bonus and pd != null and StarterShopService.get_plant_rarity(pd) in ["common", "rare"] else 0)
+		var sim := PlantGrowthService.simulate_exp_gain(old_t, int(slot["exp"]), actual_amount)
 		slot["star"] = int(sim["tier"]); slot["exp"] = int(sim["exp"])
 		deck[target_idx] = slot
 		var up_txt := ("并晋升至 %d阶！" % int(sim["tier"])) if int(sim["tier"]) > old_t else ("（现 %d阶 %s）" % [int(sim["tier"]), PlantGrowthService.format_exp_text(int(sim["tier"]), int(sim["exp"]))])
-		return {"summary": "特训完成！【%s】获得 +%d 经验，%s" % [pname, maxi(1, amount), up_txt], "gained_levels": 0, "ok": true}
+		return {"summary": "特训完成！【%s】获得 +%d 经验，%s" % [pname, actual_amount, up_txt], "gained_levels": 0, "ok": true}
 	deck[target_idx] = PlantGrowthService.upgrade_slot_tier(slot, 1)
 	return {"summary": "超频催熟成功！【%s】晋升至 %d阶！" % [pname, int((deck[target_idx] as Dictionary)["star"])], "gained_levels": 0, "ok": true}
 
@@ -281,7 +281,10 @@ static func _grant_random_item(run_data: Node, rng: RandomNumberGenerator = null
 				continue
 			pool.append(it)
 	if pool.is_empty():
-		pool = items
+		for it_f in items:
+			var itd := it_f as ItemData
+			if itd != null and not (itd.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS) and PostBattleLootHelper.can_offer_item(itd, owned):
+				pool.append(itd)
 	if pool.is_empty():
 		run_data.call("add_brain_cells", 120)
 		return "转化 +120 脑细胞。"

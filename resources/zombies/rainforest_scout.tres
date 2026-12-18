@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_rainforest_scout"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "rainforest_scout"
+zombie_name = "丛林羽旗僵尸"
+max_health = 175.0
+speed = 68.0
+attack_damage = 11.0
+attack_cooldown = 0.9
+color = Color(0.32, 0.72, 0.44, 1)
+min_difficulty = 1
+is_armored = false
+armor_health = 0.0
+threat_cost = 18
+brain_drop = 18
+theme_tags = Array[String](["rainforest"])
+trait_id = "jungle_agile"

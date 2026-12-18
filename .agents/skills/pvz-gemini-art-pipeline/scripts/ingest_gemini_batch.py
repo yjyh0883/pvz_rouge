@@ -40,6 +40,7 @@ def remove_white_background(
     sat_max: int = 28,
     max_work_dim: int = 640,
     punch_ring_holes: bool = False,
+    soft_beam_left: list[float] | None = None,
 ) -> Image.Image:
     """Edge-seeded BFS flood-fill removes outer white background while preserving inner whites."""
     rgba = im.convert("RGBA")
@@ -50,6 +51,7 @@ def remove_white_background(
             Image.Resampling.LANCZOS,
         )
     w, h = rgba.size
+    orig_px = rgba.copy().load() if soft_beam_left else None
     px = rgba.load()
 
     corners = [
@@ -102,7 +104,7 @@ def remove_white_background(
 
     if punch_ring_holes:
         hole_vis = bytearray(w * h)
-        max_hole_area = int(w * h * 0.06)
+        max_hole_area = int(w * h * 0.16)
 
         def is_exact_bg(x: int, y: int) -> bool:
             r, g, b, a = px[x, y]
@@ -124,24 +126,36 @@ def remove_white_background(
                 while hq:
                     cx, cy = hq.popleft()
                     comp.append((cx, cy))
-                    for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        nx, ny = cx + dx, cy + dy
                         if not (0 <= nx < w and 0 <= ny < h):
                             continue
                         nidx = ny * w + nx
-                        if hole_vis[nidx]:
-                            continue
                         if is_exact_bg(nx, ny):
-                            hole_vis[nidx] = 1
-                            hq.append((nx, ny))
+                            if not hole_vis[nidx]:
+                                hole_vis[nidx] = 1
+                                hq.append((nx, ny))
                         else:
                             nr, ng, nb, na = px[nx, ny]
                             if na > 0:
+                                best = max(nr, ng, nb)
+                                for step in (2, 3):
+                                    ox, oy = cx + dx * step, cy + dy * step
+                                    if 0 <= ox < w and 0 <= oy < h and px[ox, oy][3] > 0:
+                                        orr, ogg, obb, _ = px[ox, oy]
+                                        best = min(best, max(orr, ogg, obb))
                                 total_neighbors += 1
-                                if max(nr, ng, nb) < 125:
+                                if best < 130:
                                     dark_neighbors += 1
-                if 16 <= len(comp) <= max_hole_area and total_neighbors > 0 and (dark_neighbors / float(total_neighbors)) >= 0.52:
-                    for hx, hy in comp:
-                        px[hx, hy] = (0, 0, 0, 0)
+                if 16 <= len(comp) <= max_hole_area and total_neighbors > 0 and (dark_neighbors / float(total_neighbors)) >= 0.72:
+                    mean_sat = sum(max(px[hx, hy][:3]) - min(px[hx, hy][:3]) for hx, hy in comp) / float(len(comp))
+                    mean_dist = sum(
+                        max(abs(px[hx, hy][0] - bg_r), abs(px[hx, hy][1] - bg_g), abs(px[hx, hy][2] - bg_b))
+                        for hx, hy in comp
+                    ) / float(len(comp))
+                    if mean_sat <= 6.0 and mean_dist <= 12.0:
+                        for hx, hy in comp:
+                            px[hx, hy] = (0, 0, 0, 0)
 
     # Soft 1-pixel anti-halo cleanup along outer & punched hole boundaries
     halo_pixels: list[tuple[int, int, int, int, int, int]] = []
@@ -165,12 +179,39 @@ def remove_white_background(
     for x, y, r, g, b, na in halo_pixels:
         px[x, y] = (0, 0, 0, 0) if na < 24 else (r, g, b, na)
 
+    if soft_beam_left and orig_px is not None:
+        x0, y0, slope, y_min, y_max, x_fade0, x_fade1 = soft_beam_left
+        for y in range(max(0, int(y_min)), min(h, int(y_max) + 1)):
+            x_edge = int(round(x0 + (y - y0) * slope))
+            for x in range(0, min(w, x_edge)):
+                r, g, b, _ = orig_px[x, y]
+                mn = min(r, g, b)
+                alpha_col = min(1.0, max(0.0, (255.0 - mn) / 95.0))
+                t_fade = min(1.0, max(0.0, (x - x_fade0) / max(1.0, x_fade1 - x_fade0)))
+                a = alpha_col * t_fade
+                if a < 0.03:
+                    px[x, y] = (0, 0, 0, 0)
+                else:
+                    denom = max(alpha_col, 0.08)
+                    fg_r = int(min(255, max(0, round((r - (1.0 - alpha_col) * 255.0) / denom))))
+                    fg_g = int(min(255, max(0, round((g - (1.0 - alpha_col) * 255.0) / denom))))
+                    fg_b = int(min(255, max(0, round((b - (1.0 - alpha_col) * 255.0) / denom))))
+                    px[x, y] = (fg_r, fg_g, fg_b, int(round(a * 255.0)))
+
     return rgba
 
 
-def process_item_128(src: Path, dst: Path) -> None:
+def process_item_128(
+    src: Path,
+    dst: Path,
+    soft_beam_left: list[float] | None = None,
+) -> None:
     with Image.open(src) as im:
-        cutout = remove_white_background(im, punch_ring_holes=True)
+        cutout = remove_white_background(
+            im,
+            punch_ring_holes=True,
+            soft_beam_left=soft_beam_left,
+        )
     bbox = cutout.getbbox()
     if bbox is None:
         raise ValueError(f"Empty cutout after white background removal: {src}")
@@ -186,7 +227,11 @@ def process_item_128(src: Path, dst: Path) -> None:
     canvas.save(dst, "PNG")
 
 
-def process_lawn_1400x600(src: Path, dst: Path) -> None:
+def process_lawn_1400x600(
+    src: Path,
+    dst: Path,
+    crop_y0: int | None = None,
+) -> None:
     target_w, target_h = 1400, 600
     target_ratio = float(target_w) / float(target_h)
     with Image.open(src) as im:
@@ -199,7 +244,10 @@ def process_lawn_1400x600(src: Path, dst: Path) -> None:
                 rgb = rgb.crop((x0, 0, x0 + new_w, rgb.height))
             else:
                 new_h = int(round(rgb.width / target_ratio))
-                y0 = (rgb.height - new_h) // 2
+                if crop_y0 is not None:
+                    y0 = max(0, min(rgb.height - new_h, int(crop_y0)))
+                else:
+                    y0 = (rgb.height - new_h) // 2
                 rgb = rgb.crop((0, y0, rgb.width, y0 + new_h))
         resized = rgb.resize((target_w, target_h), Image.Resampling.LANCZOS)
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -368,9 +416,9 @@ def main() -> int:
             shutil.copy2(src, raw_dir / f"{iid}{src.suffix.lower()}")
 
         if kind == "item_128":
-            process_item_128(src, dst_path)
+            process_item_128(src, dst_path, soft_beam_left=it.get("soft_beam_left"))
         elif kind == "lawn_1400x600":
-            process_lawn_1400x600(src, dst_path)
+            process_lawn_1400x600(src, dst_path, crop_y0=it.get("crop_y0"))
         elif kind == "zombie_sprite":
             process_zombie_sprite(src, dst_path)
 

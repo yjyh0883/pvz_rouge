@@ -92,6 +92,31 @@ static func handle_masochist_bitten(rt: Node, gm: Node, plant: Node, amount: flo
 	rt.set("maso_dmg_acc", acc); rt.set("maso_stacks", stacks)
 
 
+static func handle_masochist_plant_died(rt: Node, plant: Node) -> void:
+	if rt == null or plant == null or not is_instance_valid(plant):
+		return
+	var pd := plant.get("plant_data") as PlantData
+	if pd == null or not ("defender" in pd.tags):
+		return
+	var stacks := mini(8, int(rt.get("maso_stacks")) + 2)
+	rt.set("maso_stacks", stacks)
+	var p2d := plant as Node2D
+	if p2d != null and p2d.get_parent() != null:
+		FeedbackFX.spawn_floating_text(p2d.get_parent(), p2d.position + Vector2(0, -40), "痛觉激涌 +2 (%d/8)!" % stacks, Color(1.0, 0.56, 0.34), 14)
+
+
+static func handle_tactician_action(tree: SceneTree, gm: Node, action: String, plant: Node) -> void:
+	if action == "glove_drop":
+		handle_tactical_overclock(tree, plant)
+	elif action == "focus" and gm != null and gm.get("grid_manager") != null:
+		var now := Time.get_ticks_msec()
+		for pv in (gm.get("grid_manager") as Node).call("get_all_plants"):
+			var p := pv as Node
+			if p != null and is_instance_valid(p):
+				var cur := int(p.get_meta("last_moved_ms", now))
+				p.set_meta("last_moved_ms", mini(now, cur + 15000))
+
+
 static func grant_gambler_power_tile(grid: Node) -> void:
 	if grid == null:
 		return
@@ -154,12 +179,16 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 			status = "秩序 %d/8层 · 永久 %d/10 · %s" % [int(rt.get("ocd_stacks")), perm, state_s]
 		"minimalist":
 			var gm_grid := gm.get("grid_manager") as Node if gm else null
-			var cnt := (gm_grid.call("get_all_plants") as Array).size() if gm_grid else 0
+			var cnt := 0
+			if gm_grid != null:
+				for pv in gm_grid.call("get_all_plants"):
+					if not CarrierHelper.is_carrier_plant(pv as Node):
+						cnt += 1
 			status = "在场 %d/12 株%s" % [cnt, " · 暴击+12%生效" if cnt <= 8 else ""]
 		"miser":
 			var s_n := int(gm.get("current_sun")) if gm else 0
 			var stacks := mini(8, int(floor(float(maxi(0, s_n)) / 100.0)))
-			status = "囤阳增伤 +%d%% (上限48%%)%s" % [stacks * 6, " · 萎靡中" if float(rt.get("miser_ache_timer")) > 0.0 else ""]
+			status = "囤阳增伤 +%.1f%% (上限36%%)%s" % [float(stacks) * 4.5, " · 萎靡中" if float(rt.get("miser_ache_timer")) > 0.0 else ""]
 		"hyperactive":
 			status = "多动 %d/8层 · %s" % [int(rt.get("hyper_stacks")), "走神中!" if float(rt.get("hyper_idle_timer")) >= 6.0 else "连击蓄能 %d/4" % (int(rt.get("hyper_actions")) % 4)]
 		"masochist":

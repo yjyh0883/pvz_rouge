@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_baiguling_skull"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "baiguling_skull"
+zombie_name = "白骨颅盔僵尸"
+max_health = 240.0
+speed = 42.0
+attack_damage = 13.0
+attack_cooldown = 1.0
+color = Color(0.68, 0.62, 0.80, 1)
+min_difficulty = 2
+is_armored = true
+armor_health = 420.0
+threat_cost = 34
+brain_drop = 30
+theme_tags = Array[String](["baiguling"])
+trait_id = "bone_chill"

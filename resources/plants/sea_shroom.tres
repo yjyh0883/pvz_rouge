@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "sea_shroom"
 plant_name = "水兵菇"
-description = "低费水生菌菇，享黑夜/积水加成，干涸15s枯萎"
+description = "低费水生菌菇，享黑夜/积水加成，缺水时攻速-25%/射程-15%"
 max_health = 110.0
 attack_damage = 22.0
 attack_cooldown = 1.45
@@ -18,7 +18,7 @@ projectile_scene = "res://scenes/projectile/pea.tscn"
 color = Color(0.32, 0.78, 0.64, 1)
 tags = Array[String](["aquatic", "mushroom", "shooter"])
 theme_tags = Array[String](["common", "mist_night"])
-shop_price = 22
+shop_price = 18
 rarity = "common"
 sun_production = 0
 sun_production_interval = 0.0

@@ -125,7 +125,7 @@ func _apply_water_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(1.0, 0.90, 0.35, 0.9) if golden else Color(0.45, 0.90, 1.0, 0.9), 76.0 if golden else 44.0, 0.30)
 	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -26), "黄金浇灌×%d!" % plants.size() if golden else "滋润回血!", Color(0.55, 0.96, 1.0), 15)
 	Sfx.play("plant_water", 0.05)
-	cds["water"] = WATER_CD
+	var wcd := WATER_CD * (0.85 if golden else 1.0); cds["water"] = wcd; max_cds["water"] = wcd
 	cancel_tool()
 	return {"ok": true, "tool": "water", "affected": plants.size(), "golden": golden}
 

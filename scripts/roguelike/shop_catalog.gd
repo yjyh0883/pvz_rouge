@@ -24,6 +24,6 @@ const LEVEL_UP_POOL := [
 	{"stat": "attack_speed_pct", "title": "涡轮连发", "val": 0.16, "rarity": "rare", "min_wave": 3, "min_level": 3},
 	{"stat": "sun_efficiency", "title": "高压储能", "val": 0.20, "rarity": "rare", "min_wave": 3, "min_level": 3},
 	{"stat": "harvesting", "title": "超级脑细胞", "val": 18.0, "rarity": "rare", "min_wave": 3, "min_level": 3},
-	{"stat": "damage_pct", "title": "超级阳光炮", "val": 0.25, "rarity": "epic", "min_wave": 5, "min_level": 4},
-	{"stat": "all", "title": "全能进化核心", "val": 0.25, "rarity": "epic", "min_wave": 5, "min_level": 4},
+	{"stat": "damage_pct", "title": "超级阳光炮", "val": 0.30, "rarity": "epic", "min_wave": 5, "min_level": 4},
+	{"stat": "all", "title": "全能进化核心", "val": 0.12, "rarity": "epic", "min_wave": 5, "min_level": 4},
 ]

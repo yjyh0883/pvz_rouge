@@ -71,11 +71,11 @@ static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: Str
 
 static func get_carryover_sun_cap(run_data: Node = null) -> int:
 	var rd := _rd(run_data)
-	return 125 if get_active_brain_id(rd) == "miser" else BuildArchetypeService.get_carryover_sun_cap(rd)
+	return (125 + ItemRelicBonusHelper.get_carryover_sun_bonus(rd)) if get_active_brain_id(rd) == "miser" else BuildArchetypeService.get_carryover_sun_cap(rd)
 
 
 static func get_sun_gold_params(run_data: Node = null) -> Dictionary:
-	return {"step": 100.0, "rate": 4, "cap": 25} if get_active_brain_id(run_data) == "miser" else {"step": 100.0, "rate": 3, "cap": 15}
+	return {"step": 100.0, "rate": 4, "cap": 20} if get_active_brain_id(run_data) == "miser" else {"step": 100.0, "rate": 3, "cap": 15}
 
 
 static func get_shop_price_mult(run_data: Node = null) -> float:
@@ -111,9 +111,10 @@ static func get_live_crit_bonus(run_data: Node = null) -> float:
 
 
 static func get_crit_dmg_mult(is_crit: bool, run_data: Node = null) -> float:
+	var bonus := ItemRelicBonusHelper.get_crit_damage_bonus(run_data) if is_crit else 0.0
 	if get_active_brain_id(run_data) == "gambler":
-		return 2.25 if is_crit else 0.78
-	return 2.0 if is_crit else 1.0
+		return (2.25 + bonus) if is_crit else 0.78
+	return (2.0 + bonus) if is_crit else 1.0
 
 
 static func get_shovel_refund_ratio(run_data: Node = null) -> float:
@@ -158,12 +159,12 @@ static func get_zombie_bite_mult(run_data: Node = null) -> float:
 	if get_active_brain_id(run_data) == "bipolar":
 		var rt := get_runtime()
 		if rt != null and str(rt.get("bipolar_stance")) == "red":
-			return 1.40
+			return 1.25
 	return 1.0
 
 
 static func get_zombie_cc_dur_mult(run_data: Node = null) -> float:
-	return 0.80 if get_active_brain_id(run_data) == "masochist" else 1.0
+	return 0.90 if get_active_brain_id(run_data) == "masochist" else 1.0
 
 
 static func get_glove_cd(run_data: Node = null) -> float:
@@ -214,17 +215,24 @@ static func get_placement_sun_discount(_gm: Node) -> int:
 	return 0
 
 
-static func maybe_misfire_plant_id(_gm: Node, orig_id: String) -> String:
+static func maybe_misfire_plant_id(gm: Node, orig_id: String) -> String:
 	if get_active_brain_id() != "gambler" or orig_id == "imitater":
 		return orig_id
 	var rd := _rd()
-	if rd == null or randf() >= 0.12:
+	if rd == null or randf() >= 0.10:
 		return orig_id
+	var tr := _tree()
+	var dr := tr.root.get_node_or_null("DataRegistry") if tr else null
+	var cur_sun := int(gm.get("current_sun")) if gm != null else 99999
 	var pool: Array[String] = []
 	for s in (rd.get("deck") as Array):
 		var pid := str((s as Dictionary).get("plant_id", ""))
-		if pid != "" and pid != orig_id and pid != "imitater" and not (pid in pool):
-			pool.append(pid)
+		if pid == "" or pid == orig_id or pid == "imitater" or (pid in pool):
+			continue
+		var pd := dr.call("get_plant", pid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
+		if pd != null and (StarterShopService.get_plant_rarity(pd) in ["epic", "legend"]) and pd.sun_cost > cur_sun + 50:
+			continue
+		pool.append(pid)
 	return pool[randi() % pool.size()] if not pool.is_empty() else orig_id
 
 

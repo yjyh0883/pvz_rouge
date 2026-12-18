@@ -5,6 +5,7 @@ class_name SeaShroom
 
 var projectile_scene: PackedScene = null
 var dehydrate_timer: float = -1.0
+var is_dry: bool = false
 var _dry_toast_cd: float = 0.0
 
 
@@ -24,7 +25,7 @@ func _attack_process(delta: float) -> void:
 	if not is_active:
 		return
 	var tac := _get_tactical()
-	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager())
+	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager()) * (0.75 if is_dry else 1.0)
 	if not _has_target(tac):
 		attack_timer = minf(attack_timer, 0.22)
 		return
@@ -41,34 +42,37 @@ func _attack_process(delta: float) -> void:
 
 func _tick_dehydration(delta: float) -> void:
 	if cell_terrain == TerrainRule.TerrainType.WATER:
-		dehydrate_timer = -1.0
+		_clear_dry_state()
 		return
 	var env := get_tree().get_first_node_in_group("environment_controller")
 	var plv := 0
 	if env != null and env.has_method("get_cell_eco"):
 		plv = int((env.call("get_cell_eco", grid_pos.y, grid_pos.x) as Dictionary).get("puddle_level", 0))
 	if plv >= 1:
-		dehydrate_timer = -1.0
+		_clear_dry_state()
 		return
-	if dehydrate_timer < 0.0:
-		dehydrate_timer = 30.0 if star_level >= 4 else 15.0
-	dehydrate_timer -= delta
+	var first_dry := not is_dry
+	is_dry = true
+	dehydrate_timer = -1.0
 	_dry_toast_cd -= delta
 	set_eco_status("dehydrated")
-	if _dry_toast_cd <= 0.0 and get_parent() != null:
-		_dry_toast_cd = 4.5
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "☀ 脱水 %.0fs" % maxf(1.0, dehydrate_timer), Color(1.0, 0.78, 0.28), 13)
-	if dehydrate_timer <= 0.0:
-		if get_parent() != null:
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -34), "☀ 脱水枯萎!", Color(1.0, 0.45, 0.25), 14)
-		die()
+	if (first_dry or _dry_toast_cd <= 0.0) and get_parent() != null:
+		_dry_toast_cd = 6.0
+		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "☀ 缺水(-25%速/-15%程)", Color(1.0, 0.78, 0.28), 13)
+
+
+func _clear_dry_state() -> void:
+	is_dry = false
+	dehydrate_timer = -1.0
+	if eco_status == "dehydrated":
+		set_eco_status("")
 
 
 func _effective_range() -> float:
 	var base_r := plant_data.attack_range if plant_data != null else 320.0
 	if star_level >= 3:
 		base_r *= 1.40
-	return base_r * WeatherAdaptability.get_range_mult(self)
+	return base_r * WeatherAdaptability.get_range_mult(self) * (0.85 if is_dry else 1.0)
 
 
 func _has_target(tac: TacticalController) -> bool:

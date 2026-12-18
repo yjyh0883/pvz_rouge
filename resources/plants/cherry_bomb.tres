@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "cherry_bomb"
 plant_name = "樱桃炸弹"
-description = "短暂延迟后范围大爆炸，一次性"
+description = "短暂延迟后范围大爆炸，一次性（附带目标当前血甲18%，首领6%上限2500）"
 max_health = 100.0
 attack_damage = 0.0
 attack_cooldown = 0.0

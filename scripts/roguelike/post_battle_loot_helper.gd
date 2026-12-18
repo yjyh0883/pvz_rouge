@@ -5,6 +5,23 @@ class_name PostBattleLootHelper
 ## 注意：不静态引用 Autoload 全局符号，以兼容 --script 数据校验
 
 const ELITE_SKIP_GOLD := 35
+const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_watering_can", "tree_wisdom_food"]
+
+
+static func is_unique_item(item_id: String) -> bool:
+	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or (item_id in UNIQUE_UTILITY_ITEMS)
+
+
+static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
+	if it == null:
+		return false
+	if it.slot_bonus > 0:
+		return true
+	var cnt := 0
+	for ov in owned_items:
+		if str(ov) == it.item_id:
+			cnt += 1
+	return cnt == 0 if is_unique_item(it.item_id) else cnt < 2
 
 
 static func _get_data_registry() -> Node:
@@ -37,16 +54,17 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 		owned_exps[spid] = int(slot["exp"])
 		owned_idx_map[spid] = idx
 
+	var up_tags: Array = MapGenerator.get_upcoming_counter_tags(run_data.call("get_current_map_node") as MapNode, 3) if (run_data != null and run_data.has_method("get_current_map_node")) else []
+	var is_pool := TravelRunService.is_active(run_data) and str(TravelRunService.get_state(run_data).get("scene_id", "")) == "pool_canal"
+	var sea_ok := ItemRelicBonusHelper.is_sea_shroom_offer_allowed(run_data, theme_id, up_tags, is_pool)
 	var cands: Array[PlantData] = []
 	for pv in raw_plants:
 		var pd := pv as PlantData
-		if pd == null:
-			continue
-		if BrainTraitService.is_plant_banned(run_data, pd):
+		if pd == null or BrainTraitService.is_plant_banned(run_data, pd) or (pd.plant_id == "sea_shroom" and not sea_ok):
 			continue
 		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER:
 			continue
-		if pd.upgrade_from != "" and wave < 3 and not owned_tiers.has(pd.upgrade_from):
+		if not LootRarityHelper.is_plant_eligible_for_wave(pd, wave, owned_tiers):
 			continue
 		cands.append(pd)
 
@@ -60,32 +78,21 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 
 	var arch_det := BuildArchetypeService.detect_archetype(run_data)
 	var core_plants: Array = arch_det.get("core_plants", [])
+	var pity := LootRarityHelper.get_plant_pity(run_data)
 	var picked_ids: Dictionary = {}
+	var rolled_rarities: Array[String] = []
 
 	for _i in range(count):
-		var pool: Array[PlantData] = []
-		var weights: Array[float] = []
-		var total_w := 0.0
+		var rem_cands: Array[PlantData] = []
 		for pd in cands:
-			if picked_ids.has(pd.plant_id):
-				continue
-			var w := 1.45 if (pd.plant_id in core_plants) else (1.30 if owned_idx_map.has(pd.plant_id) else 1.0)
-			w *= PlantUsageTracker.get_plant_weight_mult(run_data, pd.plant_id)
-			pool.append(pd)
-			weights.append(w)
-			total_w += w
-		if pool.is_empty():
+			if not picked_ids.has(pd.plant_id):
+				rem_cands.append(pd)
+		var chosen := LootRarityHelper.pick_weighted_plant(rem_cands, owned_tiers, core_plants, wave, is_elite, pity, r, run_data, true)
+		if chosen == null:
 			break
-		var roll := r.randf() * total_w
-		var acc := 0.0
-		var chosen: PlantData = pool[pool.size() - 1]
-		for k in range(pool.size()):
-			acc += weights[k]
-			if roll <= acc:
-				chosen = pool[k]
-				break
 		picked_ids[chosen.plant_id] = true
-		var star := 2 if ((is_elite and r.randf() < 0.35) or (wave >= 5 and r.randf() < 0.25) or (wave >= 3 and r.randf() < 0.12)) else 1
+		rolled_rarities.append(StarterShopService.get_plant_rarity(chosen))
+		var star := 2 if r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, is_elite) else 1
 		var pid := chosen.plant_id
 		var o_idx := int(owned_idx_map.get(pid, -1))
 		out.append({
@@ -100,6 +107,7 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 			"owned_tier": int(owned_tiers.get(pid, 0)),
 			"owned_exp": int(owned_exps.get(pid, 0)),
 		})
+	LootRarityHelper.record_plant_loot_pity(run_data, rolled_rarities, wave)
 	return out
 
 
@@ -140,26 +148,21 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 			continue
 		if it.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS:
 			continue
+		if not can_offer_item(it, owned_items):
+			continue
 		if it.rarity == "epic" and wave < 5:
 			continue
 		cands.append(it)
 	var core_items: Array = BuildArchetypeService.detect_archetype(run_data).get("core_items", [])
 	var picked: Dictionary = {}
 	for _i in range(count):
-		var pool: Array[ItemData] = []; var ws: Array[float] = []; var tw := 0.0
+		var rem_it: Array[ItemData] = []
 		for it in cands:
-			if picked.has(it.item_id):
-				continue
-			var unowned := not (it.item_id in owned_items)
-			var w := (1.55 if (it.item_id in core_items) else 1.0) if unowned else 0.15
-			pool.append(it); ws.append(w); tw += w
-		if pool.is_empty():
+			if not picked.has(it.item_id):
+				rem_it.append(it)
+		var chosen := LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15)
+		if chosen == null:
 			break
-		var roll := r.randf() * tw; var acc := 0.0; var chosen: ItemData = pool[pool.size() - 1]
-		for k in range(pool.size()):
-			acc += ws[k]
-			if roll <= acc:
-				chosen = pool[k]; break
 		picked[chosen.item_id] = true
 		out.append({
 			"kind": "item", "item_id": chosen.item_id, "name": chosen.item_name, "rarity": chosen.rarity,

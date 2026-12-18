@@ -23,11 +23,11 @@ static func _gm() -> Node:
 
 static func roll_extra_shots(run_data: Node = null) -> int:
 	var prof := BuildArchetypeService.get_active_profile(run_data if run_data != null else _rd())
-	var ch := minf(0.85, float(prof["extra_shot_chance"]) + WeatherTrinketHelper.get_tailwind_extra_shot_chance(run_data))
+	var ch := minf(0.65, float(prof["extra_shot_chance"]) + WeatherTrinketHelper.get_tailwind_extra_shot_chance(run_data))
 	if ch <= 0.0:
 		return 0
 	var extra := 1 if randf() < ch else 0
-	if ch > 0.45 and randf() < (ch - 0.45) * 0.6:
+	if ch > 0.50 and randf() < (ch - 0.50) * 0.6:
 		extra += 1
 	return extra
 
@@ -104,7 +104,7 @@ static func get_live_attack_speed_mult(run_data: Node = null) -> float:
 	if gm == null or gm.get("grid_manager") == null:
 		return 1.0
 	var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
-	return 1.0 + float(mini(18, plants.size())) * per_p
+	return 1.0 + minf(0.90, float(mini(18, plants.size())) * per_p)
 
 
 static func on_sun_collected(gm: Node, amount: int) -> void:

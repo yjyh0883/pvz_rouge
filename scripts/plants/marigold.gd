@@ -28,7 +28,7 @@ func _get_wave_gold_cap() -> int:
 				var pd := p.get("plant_data") as PlantData
 				if pd != null and pd.plant_id == "marigold":
 					best_star = maxi(best_star, int(p.get("star_level")))
-	return 55 if best_star >= 4 else (45 if best_star >= 3 else 35)
+	return 36 if best_star >= 4 else (28 if best_star >= 3 else 20)
 
 
 func _attack_process(delta: float) -> void:
@@ -63,11 +63,11 @@ func _spawn_coin() -> void:
 		coin.gold_amount = gain
 		coin.position = position + Vector2(randf_range(-18, 18), -20)
 		get_parent().add_child(coin)
-	if star_level >= 3:
+	if star_level >= 4:
 		if _sun_scene == null:
 			_sun_scene = load("res://scenes/effects/sun.tscn")
 		if _sun_scene != null and get_parent() != null:
 			var sun := _sun_scene.instantiate() as Sun
 			sun.position = position + Vector2(randf_range(-20, 20), -30)
-			sun.sun_amount = 25 if star_level >= 4 else 15
+			sun.sun_amount = 25
 			get_parent().add_child(sun)

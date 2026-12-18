@@ -120,6 +120,8 @@ static func on_plant_died(plant: Node, by_combat: bool) -> void:
 	var t := _tree()
 	var pnode := plant.get_parent()
 	var p2d := plant as Node2D
+	if "mushroom" in pd.tags:
+		ItemRelicBonusHelper.trigger_mycelium_heart_death(plant, t)
 	if int(counts.get("mushroom", 0)) >= 2 and ("mushroom" in pd.tags):
 		var eb := t.root.get_node_or_null("EventBus") if t else null
 		if eb != null:

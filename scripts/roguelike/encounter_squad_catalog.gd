@@ -94,13 +94,36 @@ static func _resolve_ids(ids: Array, dr: Node, act: int, col: int, tod: String, 
 	return out
 
 
-static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], exclude_mech: String, rng: RandomNumberGenerator) -> Dictionary:
+static func get_zombie_level_cap(zid: String, act: int, is_elite: bool, is_boss: bool = false) -> int:
+	match zid:
+		"gargantuar": return 0 if act <= 1 else ((1 if is_elite else 0) if act == 2 else (3 if (is_elite or is_boss) else 2))
+		"zomboni", "catapult": return 3 if (is_elite or is_boss) else 2
+		"jackinthebox": return 999 if is_boss else (3 if is_elite else 2)
+		_: return 999
+
+
+static func enforce_level_cap(picked: ZombieData, counts: Dictionary, fallback_arr: Array, node: MapNode, rng: RandomNumberGenerator) -> ZombieData:
+	if picked == null or fallback_arr.is_empty():
+		return picked
+	var is_travel := node != null and bool(node.wave_mod.get("travel_mode", false))
+	var eff_act := 3 if is_travel else (node.act_index if node != null else 1)
+	var is_el := node != null and node.node_type == MapNode.NodeType.ELITE
+	var is_bs := node != null and node.node_type == MapNode.NodeType.BOSS
+	var cap := get_zombie_level_cap(picked.zombie_id, eff_act, is_el, is_bs)
+	if int(counts.get(picked.zombie_id, 0)) >= cap:
+		return fallback_arr[rng.randi() % fallback_arr.size()] as ZombieData
+	return picked
+
+
+static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], exclude_mech: String, rng: RandomNumberGenerator, is_elite: bool = false) -> Dictionary:
 	var fresh: Array[Dictionary] = []; var all_ok: Array[Dictionary] = []
 	for sq_v in SQUADS:
 		var sq := sq_v as Dictionary
 		if exclude_mech != "" and str(sq["mechanic"]) == exclude_mech:
 			continue
 		if act < int(sq["min_act"]) or (act == int(sq["min_act"]) and col < int(sq["min_col"])):
+			continue
+		if str(sq["id"]) == "garg_legion" and act == 2 and not is_elite:
 			continue
 		all_ok.append(sq)
 		if not (str(sq["id"]) in used_ids):
@@ -110,14 +133,16 @@ static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], ex
 
 
 static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr: Node, rng: RandomNumberGenerator, act: int, col: int, allow_water: bool, used_ids: Array[String] = [], allow_dual_override: bool = false) -> bool:
-	var primary := _pick_eligible_squad(act, col, used_ids, "", rng)
+	var is_elite := node.node_type == MapNode.NodeType.ELITE
+	var is_boss := node.node_type == MapNode.NodeType.BOSS
+	var eff_act := 3 if bool(node.wave_mod.get("travel_mode", false)) else act
+	var primary := _pick_eligible_squad(act, col, used_ids, "", rng, is_elite)
 	if primary.is_empty():
 		return false
 	var pri_id := str(primary["id"])
 	if not (pri_id in used_ids):
 		used_ids.append(pri_id)
-	var is_elite := node.node_type == MapNode.NodeType.ELITE
-	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng) if (is_elite or allow_dual_override) else {}
+	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng, is_elite) if (is_elite or allow_dual_override) else {}
 	if not secondary.is_empty() and not (str(secondary["id"]) in used_ids):
 		used_ids.append(str(secondary["id"]))
 
@@ -150,8 +175,7 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	for _bi in range(5):
 		node.spawn_entries.append({"id": "basic", "golden": false})
 	var rem_total := maxi(20, total_budget - 50)
-	var gargs := 0
-	var garg_cap := (4 if is_elite else maxi(2, total_budget / 550))
+	var cap_counts: Dictionary = {}
 	var sig := _resolve_ids([(primary["core"] as Array)[0]], dr, act, col, node.time_of_day, allow_water)
 	var quotas: Array = []
 	if not sec_core.is_empty():
@@ -174,20 +198,16 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 		for s_v in (q["sig"] as Array):
 			var szd := s_v as ZombieData
 			var scost := maxi(8, szd.threat_cost)
-			if rem >= scost:
+			if int(cap_counts.get(szd.zombie_id, 0)) < get_zombie_level_cap(szd.zombie_id, eff_act, is_elite, is_boss) and rem >= scost:
 				node.spawn_entries.append({"id": szd.zombie_id, "golden": false})
 				rem -= scost
-				if szd.zombie_id == "gargantuar":
-					gargs += 1
+				cap_counts[szd.zombie_id] = int(cap_counts.get(szd.zombie_id, 0)) + 1
 		while rem >= 10 and not arr.is_empty():
-			var picked := arr[rng.randi() % arr.size()] as ZombieData
-			if picked.zombie_id == "gargantuar" and gargs >= garg_cap:
-				picked = fodder_arr[rng.randi() % fodder_arr.size()]
+			var picked := enforce_level_cap(arr[rng.randi() % arr.size()] as ZombieData, cap_counts, fodder_arr, node, rng)
 			var cost := maxi(8, picked.threat_cost)
 			if rem >= cost:
 				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= cost
-				if picked.zombie_id == "gargantuar":
-					gargs += 1
+				cap_counts[picked.zombie_id] = int(cap_counts.get(picked.zombie_id, 0)) + 1
 			elif rem >= 22:
 				node.spawn_entries.append({"id": "cone", "golden": false}); rem -= 22
 			else:

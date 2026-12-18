@@ -53,7 +53,7 @@ func _explode() -> void:
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
 					if zombie.get_row() == grid_pos.y:
-						zombie.take_damage(explosion_damage * flame_mult, "burn")
+						zombie.take_damage(explosion_damage * flame_mult + _calc_pct_bonus(zombie), "burn")
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
 			var grid_ref := _get_grid_manager()
@@ -81,10 +81,10 @@ func _explode() -> void:
 			var base_range := plant_data.explosion_range if plant_data != null else 150.0
 			dmg_range = base_range * (1.55 if star_level >= 4 else (1.35 if star_level >= 3 else 1.0))
 			if star_level >= 3:
-				refund_sun = 75 if star_level >= 4 else 50
+				refund_sun = 50
 			for zombie in zombies:
 				if is_instance_valid(zombie) and position.distance_to(zombie.position) <= dmg_range:
-					zombie.take_damage(explosion_damage, "burn")
+					zombie.take_damage(explosion_damage + _calc_pct_bonus(zombie), "burn")
 					if not is_instance_valid(zombie) or not zombie.is_active:
 						killed_count += 1
 			_show_explosion_effect(dmg_range)
@@ -107,6 +107,11 @@ func _explode() -> void:
 	if grid:
 		grid.remove_plant(grid_pos.y, grid_pos.x)
 	queue_free()
+
+
+func _calc_pct_bonus(z: Node) -> float:
+	var ehp := maxf(0.0, float(z.get("current_health"))) + maxf(0.0, float(z.get("current_armor_health")))
+	return minf(2500.0, ehp * 0.06) if bool(z.get("is_boss")) else (ehp * 0.18)
 
 
 func _show_explosion_effect(explosion_range: float) -> void:

@@ -11,5 +11,5 @@ price = 34
 rarity = "rare"
 stat_mods = {"damage_pct": 0.10, "sun_efficiency": -0.08}
 theme_tags = Array[String](["common", "frostbite_cave"])
-synergy_tags = Array[String](["frost", "defender", "hardy"])
+synergy_tags = Array[String](["frost", "hardy"])
 icon_path = "res://assets/items/weather/frost_thermos.png"

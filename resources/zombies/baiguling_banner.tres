@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_baiguling_banner"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "baiguling_banner"
+zombie_name = "招魂幡僵尸"
+max_health = 180.0
+speed = 66.0
+attack_damage = 12.0
+attack_cooldown = 0.9
+color = Color(0.54, 0.44, 0.82, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 20
+brain_drop = 20
+theme_tags = Array[String](["baiguling"])
+trait_id = "soul_haste"

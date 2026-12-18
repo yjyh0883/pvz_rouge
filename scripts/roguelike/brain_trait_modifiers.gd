@@ -8,7 +8,11 @@ static func get_live_crit_bonus(gm: Node, brain_id: String) -> float:
 	if brain_id != "minimalist" or gm == null or gm.get("grid_manager") == null:
 		return 0.0
 	var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
-	return 0.12 if plants.size() <= 8 else 0.0
+	var cnt := 0
+	for p_v in plants:
+		if not CarrierHelper.is_carrier_plant(p_v as Node):
+			cnt += 1
+	return 0.12 if cnt <= 8 else 0.0
 
 
 static func get_global_damage_mult(rd: Node, gm: Node, rt: Node, brain_id: String) -> float:
@@ -25,14 +29,15 @@ static func get_global_damage_mult(rd: Node, gm: Node, rt: Node, brain_id: Strin
 				var kinds := {}
 				for p_v in (gm.get("grid_manager") as Node).call("get_all_plants"):
 					var pd: PlantData = p_v.get("plant_data") as PlantData
-					if pd != null:
-						kinds[pd.plant_id] = true
-				if kinds.size() > 2:
-					mult -= float(kinds.size() - 2) * 0.12
+					if pd != null and not CarrierHelper.is_carrier_data(pd) and pd.plant_type != "bomber":
+						var key := pd.upgrade_from if pd.upgrade_from != "" else pd.plant_id
+						kinds[key] = true
+				if kinds.size() > 3:
+					mult -= float(kinds.size() - 3) * 0.10
 		"miser":
 			if gm != null:
 				var sun_n := int(gm.get("current_sun"))
-				mult += float(mini(8, int(floor(float(maxi(0, sun_n)) / 100.0)))) * 0.06
+				mult += float(mini(8, int(floor(float(maxi(0, sun_n)) / 100.0)))) * 0.045
 		"hyperactive":
 			if rt != null:
 				mult += float(int(rt.get("hyper_stacks"))) * 0.03
@@ -43,7 +48,7 @@ static func get_global_damage_mult(rd: Node, gm: Node, rt: Node, brain_id: Strin
 				mult += float(int(rt.get("maso_stacks"))) * 0.04
 		"bipolar":
 			if rt != null:
-				mult += (0.40 if str(rt.get("bipolar_stance")) == "red" else -0.20)
+				mult += (0.32 if str(rt.get("bipolar_stance")) == "red" else -0.20)
 	return maxf(0.45, mult)
 
 
@@ -105,9 +110,9 @@ static func get_plant_local_mult(plant: Node, stat: String, gm: Node, brain_id: 
 			if now <= int(plant.get_meta("oc_until_ms", 0)):
 				dmg_m += 0.15
 				spd_m += 0.35
-			elif pd.plant_type in ["attacker", "trap"]:
+			elif pd.plant_type in ["attacker", "trap"] and plant.has_meta("last_moved_ms"):
 				var last_mv := int(plant.get_meta("last_moved_ms", 0))
-				if last_mv > 0 and (now - last_mv) > 25000:
+				if (now - last_mv) > 35000:
 					dmg_m -= 0.12
 	if stat == "attack_cooldown":
 		return 1.0 / maxf(0.45, spd_m)

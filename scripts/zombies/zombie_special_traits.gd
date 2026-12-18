@@ -51,7 +51,14 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		if pd2 != null and pd2.plant_id == "garlic" and int(plant.get("star_level")) >= 3:
 			plant.call("take_damage", float(plant.get("max_effective_health")) * 0.55, zb)
 			return true
-		plant.call("take_damage", 9999.0, zb)
+		var heavy_def := pd2 != null and pd2.plant_id in ["wallnut", "tall_nut", "pumpkin"]
+		if heavy_def:
+			var max_hp := float(plant.get("max_effective_health"))
+			plant.call("take_damage", maxf(350.0, max_hp * 0.50), zb)
+			if is_instance_valid(plant) and bool(plant.get("is_active")):
+				zb.trait_state["crush_cd"] = 0.85
+		else:
+			plant.call("take_damage", 9999.0, zb)
 		Sfx.play("zomboni_crush", 0.08, -2.0)
 		if zb.get_parent() != null:
 			FeedbackFX.shake_node(zb.get_parent(), 3.2, 0.14)
@@ -78,12 +85,17 @@ static func _process_zomboni(zb: ZombieBase, delta: float = 0.0) -> bool:
 			Sfx.play("zomboni_engine", 0.04, -6.0)
 		zb.trait_state["engine_sfx_cd"] = ecd
 	var grid := zb._get_grid_manager()
+	if grid != null:
+		var spike := _find_overlapping_spikeweed(zb, grid)
+		if spike != null:
+			_puncture_zomboni(zb, spike)
+			return true
+	var ccd := float(zb.trait_state.get("crush_cd", 0.0))
+	if ccd > 0.0:
+		zb.trait_state["crush_cd"] = ccd - delta
+		return true
 	if grid == null:
 		return false
-	var spike := _find_overlapping_spikeweed(zb, grid)
-	if spike != null:
-		_puncture_zomboni(zb, spike)
-		return true
 	var col := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 	var last_col := int(zb.trait_state.get("last_ice_col", -1))
 	if col != last_col:
@@ -122,7 +134,7 @@ static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void:
 	if int(spike.get("star_level")) < 3:
 		spike.call("die")
 	else:
-		spike.call("take_damage", float(spike.get("max_effective_health")) * 0.55, zb)
+		spike.call("take_damage", float(spike.get("max_effective_health")) * 0.50, zb)
 	zb.current_armor_health = 0.0
 	zb.set("_last_damage_type", "burn")
 	zb.take_damage(zb.current_health + 9999.0, "burn")

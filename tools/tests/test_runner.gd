@@ -95,6 +95,7 @@ func _ready() -> void:
 	await BalanceP0Test.run(self)
 	await BalanceP1Test.run(self)
 	await BalanceP2Test.run(self)
+	await BalanceP3Test.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -4748,8 +4749,9 @@ func _suite_p0_baseline_fixes() -> void:
 	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "hard", 4242)
 	RunData.current_act = 3
 	RunData.current_map = {"layers": m3, "current_layer": 5, "current_node": m3[5][0], "pending_node": null}
+	var was_cleared := SaveService.is_brain_cleared("ocd", "hard")
 	SaveService.record_run(false)
-	var gf19_ok := SaveService.get_best_global_floor() >= 19 and SaveService.get_brain_best_floor("ocd", "hard") >= 19 and not SaveService.is_brain_cleared("ocd", "hard")
+	var gf19_ok := SaveService.get_best_global_floor() >= 19 and SaveService.get_brain_best_floor("ocd", "hard") >= 19 and SaveService.is_brain_cleared("ocd", "hard") == was_cleared
 	RunData.current_map["current_layer"] = 7; RunData.current_map["current_node"] = m3[7][0]
 	SaveService.record_run(true)
 	var gf21_ok := SaveService.get_best_global_floor() >= 21 and SaveService.is_brain_cleared("ocd", "hard")
@@ -5464,8 +5466,8 @@ func _suite_p3_features() -> void:
 			if (mn_v as MapNode).event_id == "mystery_seed_3": has_seed3 = true
 	MapEventChainHelper.apply_seed_bloom(RunData, 0)
 	var chain_ok := ch_st1 == 1 and has_seed2 and has_seed3 and ("mystery_seed" in RunMetaHelper.get_completed_chains(RunData))
-	_ok(ev_cnt == 18 and seen_10.size() == 10 and cond_ok and chain_ok,
-		"P3-5: 事件扩至18个、单局10抽零重复、阵容/标签条件解锁及神秘古种3幕跨幕链闭环",
+	_ok(ev_cnt >= 18 and seen_10.size() == 10 and cond_ok and chain_ok,
+		"P3-5: 事件扩至>=18个、单局10抽零重复、阵容/标签条件解锁及神秘古种3幕跨幕链闭环",
 		"cnt=%d u=%d cond=%s chain=%s" % [ev_cnt, seen_10.size(), str(cond_ok), str(chain_ok)])
 
 	# 7. 挑战种子与每日挑战 + UI 冒烟

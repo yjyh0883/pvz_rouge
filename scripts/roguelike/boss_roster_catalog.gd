@@ -7,13 +7,13 @@ const ACT_BOSSES := {
 	1: [
 		{
 			"variant_id": "a1_bucket_warlord", "boss_id": "bucket", "boss_name": "铁桶督军",
-			"boss_hp_mult": 5.0, "boss_affix": "armored_plus", "boss_guard": "cone", "boss_escorts": ["polevault"],
+			"boss_hp_mult": 4.2, "boss_affix": "armored_plus", "boss_guard": "cone", "boss_escorts": ["polevault", "cone"],
 			"boss_tip": "厚重铁桶护甲配撑杆先锋，备好磁力菇或穿透输出。",
 			"boss_taunt": "别再躲在那些豌豆后面了！\n我是 铁桶督军，撑杆先锋与路障军团已经在前院外集结完毕——准备好交出脑子了吗？",
 		},
 		{
 			"variant_id": "a1_football_captain", "boss_id": "football", "boss_name": "狂锋橄榄球长",
-			"boss_hp_mult": 2.8, "boss_affix": "frost_immune", "boss_guard": "cone", "boss_escorts": ["polevault", "imp"],
+			"boss_hp_mult": 3.0, "boss_speed_mult": 0.82, "boss_affix": "frost_immune", "boss_guard": "cone", "boss_escorts": ["polevault", "imp"],
 			"boss_tip": "高速抗寒冲锋！减速衰减显著，建议备齐高坚果、土豆雷或窝瓜点杀。",
 			"boss_taunt": "哨声已经吹响！\n我是 狂锋橄榄球长，你那些冰豌豆拦不住我的抗寒冲锋——十秒内撞碎你的防线！",
 		},
@@ -21,13 +21,13 @@ const ACT_BOSSES := {
 	2: [
 		{
 			"variant_id": "a2_frost_lord", "boss_id": "frost_bucket", "boss_name": "极寒铁桶领主",
-			"boss_hp_mult": 6.5, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "zomboni"],
+			"boss_hp_mult": 5.2, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "zomboni"],
 			"boss_tip": "寒霜光环降攻速并伴随重甲护卫，优先火炬供暖与破甲穿透。",
 			"boss_taunt": "寒风正在冻结你的阳光防线。\n极寒铁桶领主 将率领冰霜铁桶、冰车与橄榄重装踏平冻土，你的火炬能撑几轮？",
 		},
 		{
 			"variant_id": "a2_zomboni_emperor", "boss_id": "zomboni", "boss_name": "霜碾冰车巨霸",
-			"boss_hp_mult": 3.8, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["bobsled", "frost_bucket", "screendoor"],
+			"boss_hp_mult": 3.4, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["bobsled", "frost_bucket", "screendoor"],
 			"boss_tip": "全路碾压铺冰并伴随雪橇队！地刺可重创其 20% 血甲，火爆辣椒融冰极佳。",
 			"boss_taunt": "引擎轰鸣，冰道铺就！\n霜碾冰车巨霸 将把你的草坪压成滑冰场——地刺？顶多刮花我的防滑链！",
 		},
@@ -35,13 +35,13 @@ const ACT_BOSSES := {
 	3: [
 		{
 			"variant_id": "a3_night_marshal", "boss_id": "newspaper", "boss_name": "永夜狂潮统帅",
-			"boss_hp_mult": 16.0, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor", "dancing"],
+			"boss_hp_mult": 12.5, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor", "dancing"],
 			"boss_tip": "破报后移速暴涨，配合小丑爆破手与暗夜疾跑，务必备好定身与爆发。",
 			"boss_taunt": "房子里的守护者：\n你拒绝了我们的全部条件。永夜狂潮统帅 与小丑爆破手已兵临城下——把脑子与家园拱手献上吧！",
 		},
 		{
 			"variant_id": "a3_dancing_duke", "boss_id": "dancing", "boss_name": "午夜舞王大公",
-			"boss_hp_mult": 11.0, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["backup_dancer", "jackinthebox", "football"],
+			"boss_hp_mult": 9.5, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["backup_dancer", "jackinthebox", "football"],
 			"boss_tip": "持续召唤伴舞制造多路杂兵海，优先忧郁菇/大喷菇/寒冰菇/灰烬大范围清场。",
 			"boss_taunt": "灯光暗下，舞步响起！\n午夜舞王大公 邀请你的植物共赴最后一支午夜华尔兹——伴舞团永不落幕！",
 		},
@@ -90,7 +90,7 @@ static func merge_into_act_cfg(act_cfg: Dictionary, variant: Dictionary) -> Dict
 	var out := act_cfg.duplicate(true)
 	if variant.is_empty():
 		return out
-	for k in ["variant_id", "boss_id", "boss_name", "boss_hp_mult", "boss_affix", "boss_guard", "boss_escorts", "boss_tip", "boss_taunt"]:
+	for k in ["variant_id", "boss_id", "boss_name", "boss_hp_mult", "boss_speed_mult", "boss_affix", "boss_guard", "boss_escorts", "boss_tip", "boss_taunt"]:
 		if variant.has(k):
 			out["boss_variant_id" if k == "variant_id" else k] = variant[k]
 	return out
@@ -133,7 +133,9 @@ static func populate_boss_entries(node: MapNode, act_index: int, act_cfg: Dictio
 	node.wave_mod["boss_variant_id"] = str(act_cfg.get("boss_variant_id", ""))
 	node.wave_mod["boss_id"] = b_id
 	node.wave_mod["boss_name"] = str(act_cfg.get("boss_name", "阶段首领"))
-	node.wave_mod["boss_hp_mult"] = float(act_cfg.get("boss_hp_mult", 5.0))
+	node.wave_mod["boss_hp_mult"] = float(act_cfg.get("boss_hp_mult", 4.2))
+	if act_cfg.has("boss_speed_mult"):
+		node.wave_mod["boss_speed_mult"] = float(act_cfg["boss_speed_mult"])
 	node.wave_mod["boss_tip"] = str(act_cfg.get("boss_tip", ""))
 	if act_cfg.has("boss_taunt"):
 		node.wave_mod["boss_taunt"] = str(act_cfg["boss_taunt"])

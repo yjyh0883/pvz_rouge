@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "butter_jar"
 item_name = "黄油罐"
-description = "暴击+6%/速+6% · 16%黄油定身，受控易伤+15%"
-price = 28
-rarity = "common"
-stat_mods = {"attack_speed_pct": 0.06, "crit_chance": 0.06}
+description = "暴击+6%/速+6%/阳-6% · 10%黄油定身，受控易伤+10%"
+price = 36
+rarity = "rare"
+stat_mods = {"attack_speed_pct": 0.06, "crit_chance": 0.06, "sun_efficiency": -0.06}
 theme_tags = Array[String](["common", "frostbite_cave"])
 synergy_tags = Array[String](["frost", "defender"])
 icon_path = "res://assets/items/generated/butter_jar.png"

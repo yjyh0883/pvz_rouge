@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "imitater"
 plant_name = "模仿者"
-description = "复制指定植物享独立冷却，整备站可换目标"
+description = "复制指定植物享独立冷却，整备站可换目标（复制传奇卡需+50☀且冷却×1.25）"
 max_health = 100.0
 attack_damage = 0.0
 attack_cooldown = 0.0
@@ -18,7 +18,7 @@ projectile_scene = ""
 color = Color(0.75, 0.72, 0.88, 1)
 tags = Array[String]([])
 theme_tags = Array[String](["common"])
-shop_price = 44
+shop_price = 60
 rarity = "epic"
 sun_production = 0
 sun_production_interval = 0.0

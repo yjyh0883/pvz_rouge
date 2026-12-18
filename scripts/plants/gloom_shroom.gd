@@ -49,16 +49,17 @@ func _fire_pulse_burst() -> void:
 		if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
 			anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
 	var pulses := 5 if star_level >= 4 else 4
-	_pulse_hit()
+	_pulse_hit(false)
 	for i in range(1, pulses):
+		var is_last := (i == pulses - 1)
 		var tw := create_tween()
 		tw.tween_interval(0.13 * float(i))
 		tw.tween_callback(func() -> void:
-			if is_active and is_inside_tree(): _pulse_hit()
+			if is_active and is_inside_tree(): _pulse_hit(is_last)
 		)
 
 
-func _pulse_hit() -> void:
+func _pulse_hit(is_final: bool = true) -> void:
 	var targets := _find_targets_in_3x3()
 	if targets.is_empty():
 		return
@@ -73,7 +74,7 @@ func _pulse_hit() -> void:
 		var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(z))
 		var dmg := base_dmg * BrainTraitService.get_crit_dmg_mult(is_crit)
 		if star_level >= 3 and float(z.get("current_armor_health")) > 0.0:
-			dmg *= 1.35
+			dmg *= 1.20
 		if star_level >= 4:
 			var zd := z.get("zombie_data") as ZombieData
 			var max_hp := (zd.max_health if zd != null else 100.0) * float(z.get("custom_hp_mult"))
@@ -84,7 +85,8 @@ func _pulse_hit() -> void:
 			BrainTraitService.on_crit_hit(self, z)
 		if star_level >= 3 and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
 			z.call("apply_slow", 0.25, 1.6)
-		BuildCombatEngine.try_spore_execute(z, get_parent())
+		if is_final:
+			BuildCombatEngine.try_spore_execute(z, get_parent())
 
 
 func _on_attack_anim_done() -> void:

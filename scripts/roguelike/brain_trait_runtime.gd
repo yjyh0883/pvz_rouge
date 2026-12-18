@@ -158,7 +158,7 @@ func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void:
 			queue_redraw()
 		"miser":
 			if spent_sun > 0:
-				miser_ache_timer = 1.5
+				miser_ache_timer = 1.2
 		"hyperactive":
 			_trigger_hyper_action(plant.position if plant is Node2D else Vector2(400, 300))
 		"gambler":
@@ -190,6 +190,7 @@ func on_plant_died(plant: Node) -> void:
 	if brain_id == "ocd":
 		ocd_wave_broken = true
 		_trigger_ocd_break("植物阵亡！强迫症秩序清零，本波无法继承无伤")
+	elif brain_id == "masochist": BrainTraitRuntimeFx.handle_masochist_plant_died(self, plant)
 
 
 func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
@@ -245,8 +246,8 @@ func on_crit_hit(_proj: Node, zombie: Node) -> void:
 func on_tactical_action(action: String, plant: Node = null) -> void:
 	if brain_id == "hyperactive":
 		hyper_idle_timer = 0.0
-	if brain_id == "tactician" and action == "glove_drop":
-		BrainTraitRuntimeFx.handle_tactical_overclock(get_tree(), plant)
+	if brain_id == "tactician":
+		BrainTraitRuntimeFx.handle_tactician_action(get_tree(), game_manager, action, plant)
 
 
 func _trigger_hyper_action(origin: Vector2) -> void:
@@ -263,13 +264,13 @@ func toggle_bipolar_stance() -> bool:
 		bipolar_stance = "red"
 		if bipolar_blue_dwell >= 4.0:
 			EventBus.sun_collected.emit(25)
-			_toast("切入【红态·爆发】伤+40% 速+15% · 出蓝态迸发 +25☀！", Color(1.0, 0.45, 0.36))
+			_toast("切入【红态·爆发】伤+32% 速+15% · 出蓝态迸发 +25☀！", Color(1.0, 0.45, 0.36))
 		else:
-			_toast("切入【红态·爆发】伤+40% 速+15%（停产阳 · 僵尸强化）", Color(1.0, 0.45, 0.36))
+			_toast("切入【红态·爆发】伤+32% 速+15%（停产阳 · 僵尸强化）", Color(1.0, 0.45, 0.36))
 	else:
 		bipolar_stance = "blue"
 		_toast("切入【蓝态·蓄能】产阳+35% 冷却-20%（满4s切出+25☀）", Color(0.48, 0.86, 1.0))
-	bipolar_cd = 6.0; bipolar_blue_dwell = 0.0; queue_redraw()
+	bipolar_cd = 4.0; bipolar_blue_dwell = 0.0; queue_redraw()
 	return true
 
 

@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "garden_rake"
 item_name = "防盗钉耙"
-description = "每战首只入场僵尸触发钉耙猛击（普怪600伤/BOSS 400伤），伤害+6%"
+description = "每战首只入场非BOSS僵尸直接秒杀（BOSS 800+8%当前血甲），伤害+8%"
 price = 34
 rarity = "rare"
-stat_mods = {"damage_pct": 0.06}
+stat_mods = {"damage_pct": 0.08}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["defender", "bomber"])
 icon_path = "res://assets/items/pvz/rake.png"

@@ -240,7 +240,8 @@ func set_eco_status(status: String) -> void:
 func take_eco_damage(amount: float, kind: String) -> void:
 	if not is_active or amount <= 0.0:
 		return
-	current_health -= amount * ExtendedSynergyHelper.get_eco_damage_mult()
+	var eff_eco := amount * ExtendedSynergyHelper.get_eco_damage_mult()
+	current_health -= eff_eco
 	refresh_damage_visuals()
 	_update_health_bar()
 	if _eco_toast_cd <= 0.0 and get_parent() != null:
@@ -251,6 +252,8 @@ func take_eco_damage(amount: float, kind: String) -> void:
 	if current_health <= 0.0:
 		_suppress_combat_death = true
 		die()
+	elif is_active:
+		BrainTraitService.on_plant_bitten(self, eff_eco, null)
 
 
 func heal_eco(amount: float) -> void:

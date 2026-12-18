@@ -5,6 +5,7 @@ class_name Cattail
 
 var projectile_scene: PackedScene = null
 var _shoot_tween: Tween = null
+var _volley_count: int = 0
 
 
 func _ready() -> void:
@@ -27,21 +28,24 @@ func _attack_process(delta: float) -> void:
 		return
 	attack_timer -= eff_delta
 	if attack_timer <= 0.0:
-		var shots := (2 if star_level >= 3 else 1) + BuildCombatEngine.roll_extra_shots()
-		_fire_spike(target, tac != null and tac.has_focus_enemies() and target == tac.get_focus_target_node())
+		_volley_count += 1
+		var extra_t3 := star_level >= 3 and _volley_count % 3 == 0
+		var shots := 2 + (1 if extra_t3 else 0) + BuildCombatEngine.roll_extra_shots()
+		_fire_spike(target, tac != null and tac.has_focus_enemies() and target == tac.get_focus_target_node(), false)
 		for i in range(1, shots):
+			var is_bonus := extra_t3 and i == 2
 			var tw := create_tween()
 			tw.tween_interval(0.14 * float(i))
-			tw.tween_callback(_fire_delayed.bind(tac))
+			tw.tween_callback(_fire_delayed.bind(tac, is_bonus))
 		attack_timer = get_effective_stat("attack_cooldown")
 
 
-func _fire_delayed(tac: TacticalController) -> void:
+func _fire_delayed(tac: TacticalController, is_bonus: bool = false) -> void:
 	if not is_active or not is_inside_tree():
 		return
 	var target := _pick_target(tac)
 	if target != null:
-		_fire_spike(target, tac != null and tac.has_focus_enemies() and target == tac.get_focus_target_node())
+		_fire_spike(target, tac != null and tac.has_focus_enemies() and target == tac.get_focus_target_node(), is_bonus)
 
 
 func _pick_target(tac: TacticalController) -> Node2D:
@@ -67,7 +71,7 @@ func _pick_target(tac: TacticalController) -> Node2D:
 	return best
 
 
-func _fire_spike(target: Node2D, is_tac_focus: bool) -> void:
+func _fire_spike(target: Node2D, is_tac_focus: bool, is_bonus: bool = false) -> void:
 	if not is_active or projectile_scene == null or target == null or not is_inside_tree():
 		return
 	var parent_node := get_parent()
@@ -82,6 +86,10 @@ func _fire_spike(target: Node2D, is_tac_focus: bool) -> void:
 	var dmg := get_effective_stat("attack_damage")
 	if is_tac_focus:
 		dmg *= BrainTraitService.get_focus_dmg_mult()
+	if is_bonus:
+		spike.armor_damage_mult = maxf(spike.armor_damage_mult, 1.35)
+		if ZombieExtendedTraits.is_flying(target):
+			dmg *= 1.35
 	spike.damage = dmg
 	spike.row = grid_pos.y
 	if "wet_bonus_4star" in spike:

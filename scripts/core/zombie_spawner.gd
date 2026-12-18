@@ -19,7 +19,9 @@ var is_waiting_for_wave: bool = false
 var speed_mult: float = 1.0
 var hp_mult: float = 1.0
 var dmg_mult: float = 1.0
-var boss_hp_mult: float = 3.4
+var boss_hp_mult: float = 4.2
+var boss_speed_mult: float = 1.0
+var _hp_boost: float = 1.0
 var _sub_wave_idx: int = 0
 var row_selector: RowSpawnSelector = RowSpawnSelector.new()
 
@@ -64,25 +66,25 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	if sub_wave_idx == 0 or not row_selector._initialized:
 		var gm_node := get_parent()
 		row_selector.configure_from_grid(gm_node.get("grid_manager") as GridManager if gm_node != null else null, GridManager.ROWS)
-	var diff := theme.difficulty_scale if theme else 1.0
+	var diff := 1.0 if not RunData.current_map.is_empty() else (theme.difficulty_scale if theme else 1.0)
 	var d_cfg := DifficultyConfig.get_tier(RunData.difficulty_id)
 	var is_elite := str(wave_mod.get("id", "")) == "elite"
 	var is_boss_mod := str(wave_mod.get("id", "")) == "boss"
 	var act_hp := 1.0; var act_spd := 1.0; var g := maxi(1, wave)
-	dmg_mult = 1.0; boss_hp_mult = 5.0
+	dmg_mult = 1.0; boss_hp_mult = 4.2; boss_speed_mult = float(wave_mod.get("boss_speed_mult", 1.0)); _hp_boost = maxf(0.01, hp_boost)
 	if not RunData.current_map.is_empty():
 		var act_cfg := TowerActConfig.get_act(RunData.current_act)
 		act_hp = float(act_cfg.get("hp_mult", 1.0))
 		act_spd = float(act_cfg.get("speed_mult", 1.0))
 		dmg_mult = float(act_cfg.get("dmg_mult", 1.0))
-		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 5.0)))
+		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
 	var gf := float(g - 1)
 	var node_hp_m := (1.20 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else (1.18 if is_boss_mod else 1.0)
 	speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.96 + gf * 0.014) * float(d_cfg["speed_mult"]))
-	hp_mult = diff * act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0085) * node_hp_m * float(d_cfg["hp_mult"]) * hp_boost
+	hp_mult = diff * act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0045) * node_hp_m * float(d_cfg["hp_mult"]) * _hp_boost
 	spawn_interval = maxf(0.48, (2.55 - gf * 0.105) * float(d_cfg["interval_mult"]))
 	if bool(wave_mod.get("travel_mode", false)):
-		hp_mult = float(wave_mod.get("travel_hp_mult", hp_mult)) * hp_boost
+		hp_mult = float(wave_mod.get("travel_hp_mult", hp_mult)) * _hp_boost
 		speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("travel_speed_mult", speed_mult)))
 		dmg_mult = float(wave_mod.get("travel_dmg_mult", dmg_mult))
 		boss_hp_mult = float(wave_mod.get("travel_boss_hp_mult", boss_hp_mult))
@@ -165,8 +167,9 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 		affinity = "land"
 	zombie.is_golden = bool(entry.get("golden", false))
 	zombie.is_boss = bool(entry.get("boss", false))
-	zombie.custom_hp_mult = hp_mult * (boss_hp_mult if zombie.is_boss else 1.0)
-	zombie.custom_speed_mult = speed_mult
+	var eff_hp_m := (hp_mult / maxf(0.01, _hp_boost)) if zombie.is_boss else hp_mult
+	zombie.custom_hp_mult = eff_hp_m * (boss_hp_mult if zombie.is_boss else 1.0)
+	zombie.custom_speed_mult = speed_mult * (boss_speed_mult if zombie.is_boss else 1.0)
 	zombie.custom_dmg_mult = dmg_mult
 	var local_w := maxi(1, ((current_wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
 	var is_el := str(RunData.next_wave_mod.get("id", "")) == "elite"

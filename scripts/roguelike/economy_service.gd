@@ -7,7 +7,7 @@ const BASE_STARTING_GOLD := 35
 const INTEREST_STEP := 50
 const INTEREST_PER_STEP := 5
 const INTEREST_CAP := 20
-const MOWER_REPAIR_COST := 25
+const MOWER_REPAIR_COST := 20
 const HEAL_LIFE_COST := 45
 const MAX_OVERFLOW_GOLD := 20
 
@@ -30,7 +30,7 @@ static func get_item_discount_mult(run_data: Node = null) -> float:
 	var extra := RunModifierHelper.get_shop_price_mult(rd)
 	var items: Variant = rd.get("owned_items") if rd else null
 	if items is Array and "dave_taco" in items:
-		return 0.85 * extra
+		return 0.88 * extra
 	return 1.0 * extra
 
 
@@ -38,15 +38,15 @@ static func get_plant_offer_price(pd: PlantData, offer_tier: int, wave: int, dis
 	if pd == null:
 		return 25
 	var tier_mult := 1.75 if offer_tier >= 2 else 1.0
-	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
+	var wave_mult := minf(1.85, 1.0 + float(maxi(0, wave - 1)) * 0.04)
 	return maxi(10, round_to_5(float(pd.shop_price) * tier_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult() * get_item_discount_mult()))
 
 
 static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float = 1.0) -> int:
 	if it == null:
 		return 25
-	var r_mult := 1.55 if it.rarity == "epic" else (1.25 if it.rarity == "rare" else 1.0)
-	var wave_mult := 1.0 + float(maxi(0, wave - 1)) * 0.06
+	var r_mult := 1.35 if it.rarity == "epic" else (1.15 if it.rarity == "rare" else 1.0)
+	var wave_mult := minf(1.85, 1.0 + float(maxi(0, wave - 1)) * 0.04)
 	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult() * get_item_discount_mult()))
 
 
@@ -56,9 +56,63 @@ static func get_reroll_cost(reroll_count: int) -> int:
 	return maxi(5, int(round(float(base) * BrainTraitService.get_shop_reroll_mult() * AscensionConfig.get_reroll_cost_mult())))
 
 
+const RECOVERY_VOUCHER_MOD := "p3_recovery_voucher"
+
+
+static func _resolve_run(run_data: Node = null) -> Node:
+	if run_data != null:
+		return run_data
+	var loop := Engine.get_main_loop() as SceneTree
+	return loop.root.get_node_or_null("RunData") if loop else null
+
+
+static func apply_battle_grade_side_effects(run_data: Node, grade: String) -> void:
+	if run_data == null or grade != "B":
+		return
+	var mods := RunModifierHelper.get_mods(run_data)
+	if mods.has(RECOVERY_VOUCHER_MOD):
+		return
+	RunModifierHelper.set_mod(run_data, RECOVERY_VOUCHER_MOD, {"state": "pending"})
+	run_data.call("record_buff_acquired", "险胜补给", "下家商店回血/修车五折（一次）", "battle_grade")
+
+
+static func begin_shop_visit(run_data: Node) -> void:
+	var mods := RunModifierHelper.get_mods(run_data)
+	var voucher: Dictionary = mods.get(RECOVERY_VOUCHER_MOD, {})
+	if str(voucher.get("state", "")) == "pending":
+		voucher["state"] = "active"
+
+
+static func end_shop_visit(run_data: Node) -> void:
+	if run_data != null:
+		RunModifierHelper.get_mods(run_data).erase(RECOVERY_VOUCHER_MOD)
+
+
+static func has_recovery_voucher(run_data: Node = null) -> bool:
+	var rd := _resolve_run(run_data)
+	if rd == null:
+		return false
+	var voucher: Dictionary = RunModifierHelper.get_mods(rd).get(RECOVERY_VOUCHER_MOD, {})
+	return str(voucher.get("state", "")) == "active"
+
+
+static func consume_recovery_voucher(run_data: Node) -> void:
+	if has_recovery_voucher(run_data):
+		RunModifierHelper.get_mods(run_data).erase(RECOVERY_VOUCHER_MOD)
+
+
+static func _discounted_recovery_cost(base_cost: int, run_data: Node = null) -> int:
+	return round_to_5(float(base_cost) * 0.5) if has_recovery_voucher(run_data) else base_cost
+
+
+static func get_mower_repair_cost(run_data: Node = null) -> int:
+	return _discounted_recovery_cost(MOWER_REPAIR_COST, run_data)
+
+
 static func get_heal_life_cost(run_data: Node = null) -> int:
 	var mult := AscensionConfig.get_heal_cost_mult(run_data)
-	return HEAL_LIFE_COST if mult <= 1.0 else round_to_5(float(HEAL_LIFE_COST) * mult)
+	var base := HEAL_LIFE_COST if mult <= 1.0 else round_to_5(float(HEAL_LIFE_COST) * mult)
+	return _discounted_recovery_cost(base, run_data)
 
 
 static func get_plant_refund_gold(base_shop_price: int, tier: int, exp: int = 0) -> int:
@@ -86,25 +140,14 @@ static func should_inject_yeti(col: int, node_type: int, wave_mod_id: String, rn
 	return 0
 
 
-static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictionary, lives: int, start_lives: int, mowers_used: int, rem_sun: int, cur_gold: int, difficulty_id: String, yeti_gold: int = 0) -> Dictionary:
+static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictionary, lives: int, start_lives: int, mowers_used: int, rem_sun: int, cur_gold: int, difficulty_id: String, yeti_gold: int = 0, pricing_wave: int = -1) -> Dictionary:
 	var mod_id := str(wave_mod.get("id", "calm"))
-	var w := maxi(1, wave)
-	var raw_base := 28.0 + float(w - 1) * 6.0
-	if mod_id == "boss":
-		raw_base = 100.0
-	elif mod_id in ["elite", "horde"]:
-		raw_base = ceil(raw_base * 1.45)
 	var diff_mult := float(DifficultyConfig.get_tier(difficulty_id).get("gold_mult", 1.0))
-	var base_gold := int(round(raw_base * diff_mult))
+	var base_gold := BalanceCurveService.get_base_gold(wave, mod_id, diff_mult, pricing_wave)
 
-	var grade := "B"
-	var grade_label := "险胜破防"
-	var perf_gold := 0
-	if lives >= start_lives and start_lives > 0:
-		if mowers_used == 0:
-			grade = "S"; grade_label = "完美无伤"; perf_gold = int(round(float(base_gold) * 0.40))
-		else:
-			grade = "A"; grade_label = "稳健守线"; perf_gold = int(round(float(base_gold) * 0.15))
+	var grade := BalanceCurveService.get_grade(lives, start_lives, mowers_used)
+	var grade_label := "完美无伤" if grade == "S" else ("稳健守线" if grade == "A" else "险胜破防")
+	var perf_gold := BalanceCurveService.get_performance_gold(base_gold, grade)
 
 	var haz_ratio := maxf(0.0, float(env_hazard.get("exp_mult", 1.0)) - 1.0)
 	if mod_id in ["rush", "horde", "grave_ambush"]:
@@ -114,14 +157,14 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 
 	var sg := BrainTraitService.get_sun_gold_params()
 	var sun_gold := mini(int(sg["cap"]), int(floor(float(maxi(0, rem_sun)) / float(sg["step"]))) * int(sg["rate"]))
-	var interest_gold := 0 if w <= 1 else mini(INTEREST_CAP, int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
+	var interest_gold := 0 if wave <= 1 else mini(ItemRelicBonusHelper.get_interest_cap(), int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
 	var total_gold := base_gold + perf_gold + hazard_gold + sun_gold + interest_gold
 
 	return {
 		"base_gold": base_gold, "perf_gold": perf_gold, "hazard_gold": hazard_gold,
 		"sun_gold": sun_gold, "interest_gold": interest_gold,
 		"yeti_gold": yeti_gold, "total_gold": total_gold,
-		"grade": grade, "grade_label": grade_label,
+		"grade": grade, "grade_label": grade_label, "recovery_voucher": grade == "B",
 	}
 
 

@@ -11,7 +11,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择强化植物、回收金币或补充初阳。",
 		"icon_path": "res://assets/ui/icon_upgrade.png",
 		"choices": [
-			{"label": "付费超频催熟（💰40G）", "effect_desc": "花 40G 指定 1 张未满阶植物 +1 阶（全满则全队伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_plant_tier_pick", "gold_cost": 40},
+			{"label": "付费超频催熟（💰35/60/95G）", "effect_desc": "按当前阶数付费（1→2:35G / 2→3:60G / 3→4:95G）指定 1 张未满阶植物 +1 阶（全满 40G 转伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_plant_tier_pick", "gold_cost": 0, "tiered_cost": true},
 			{"label": "提取培养液（+45G）", "effect_desc": "获得 +45 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 45},
 			{"label": "拆解储能罐", "effect_desc": "永久开局阳光 +40", "risk_tag": "零风险", "effect_type": "add_sun_bonus", "amount": 40},
 		],
@@ -34,8 +34,8 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择强化阳光经济或植物攻防。",
 		"icon_path": "res://assets/effects/sun/frame_00.png",
 		"choices": [
-			{"label": "沐浴光合星辉", "effect_desc": "永久开局阳光 +45，全队产阳 +10%", "risk_tag": "经济起飞", "effect_type": "sun_economy", "sun": 45, "eff": 0.10},
-			{"label": "汲取坚韧根系", "effect_desc": "全队植物生命 +18%、伤害 +10%", "risk_tag": "攻防兼备", "effect_type": "stat_bundle", "stats": {"plant_hp_pct": 0.18, "damage_pct": 0.10}},
+			{"label": "沐浴光合星辉", "effect_desc": "永久开局阳光 +35，全队产阳 +12%", "risk_tag": "经济起飞", "effect_type": "sun_economy", "sun": 35, "eff": 0.12},
+			{"label": "汲取坚韧根系", "effect_desc": "全队植物生命 +15%、伤害 +8%", "risk_tag": "攻防兼备", "effect_type": "stat_bundle", "stats": {"plant_hp_pct": 0.15, "damage_pct": 0.08}},
 		],
 	},
 	{
@@ -46,7 +46,7 @@ const EVENTS: Array[Dictionary] = [
 		"icon_path": "res://assets/plants/ice_shroom/frame_00.png",
 		"choices": [
 			{"label": "招募夜战菇类", "effect_desc": "获得【小喷菇】与【寒冰菇】（同卡转经验）", "risk_tag": "扩充阵容", "effect_type": "grant_cards", "cards": ["puff_shroom", "ice_shroom"]},
-			{"label": "提炼孢子毒素", "effect_desc": "全队暴击 +12%、攻速 +12%", "risk_tag": "爆发输出", "effect_type": "stat_bundle", "stats": {"crit_chance": 0.12, "attack_speed_pct": 0.12}},
+			{"label": "提炼孢子毒素", "effect_desc": "全队暴击 +8%、攻速 +8%，产阳效率 -5%", "risk_tag": "带代价的输出", "effect_type": "stat_bundle", "stats": {"crit_chance": 0.08, "attack_speed_pct": 0.08, "sun_efficiency": -0.05}},
 		],
 	},
 	{
@@ -56,8 +56,8 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择冒险破译禁术或稳妥拓印碑文。",
 		"icon_path": "res://assets/ui/grave.png",
 		"choices": [
-			{"label": "强行破译禁术（风险）", "effect_desc": "+120 脑细胞 + 65 金币（植物生命 -10%）", "risk_tag": "高风险高金", "effect_type": "grave_gamble"},
-			{"label": "稳妥拓印碑文", "effect_desc": "无代价，+40 金币 + 55 脑细胞", "risk_tag": "稳妥", "effect_type": "cells_and_gold", "cells": 55, "gold": 40},
+			{"label": "强行破译禁术（-1♥）", "effect_desc": "生命 -1，获得 +95G +140 脑细胞（至少保留 1 命）", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 140, "gold": 95, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
+			{"label": "稳妥拓印碑文", "effect_desc": "无代价，+30 金币 + 45 脑细胞", "risk_tag": "稳妥", "effect_type": "cells_and_gold", "cells": 45, "gold": 30},
 		],
 	},
 	{
@@ -79,8 +79,8 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "按金币交易获取 2 阶植物或换取资金。",
 		"icon_path": "res://assets/ui/icon_shop.png",
 		"choices": [
-			{"label": "抢购 2 阶幼苗（💰50G）", "effect_desc": "花 50G 随机获得 1 张 2 阶植物（同卡+2经验）", "risk_tag": "黑市直购", "effect_type": "buy_tier2_card", "gold_cost": 50},
-			{"label": "签下赏金契约", "effect_desc": "植物生命上限 -10%，获得 +80 金币", "risk_tag": "以血换金", "effect_type": "blood_for_gold"},
+			{"label": "选购 2 阶幼苗（💰45G）", "effect_desc": "花 45G 展示 3 张候选，任选 1 张 2 阶植物（同卡+2经验）", "risk_tag": "黑市三选一", "effect_type": "buy_tier2_card_pick", "gold_cost": 45},
+			{"label": "签下赏金契约（-1♥）", "effect_desc": "消耗 1 点生命（至少留 1 命），获得 +95 金币", "risk_tag": "生命换金", "effect_type": "life_for_gold", "life_cost": 1, "gold": 95, "cells": 0, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
 			{"label": "领取试吃金币袋", "effect_desc": "免费获得 +35 金币", "risk_tag": "稳赚", "effect_type": "add_gold", "amount": 35},
 		],
 	},
@@ -91,8 +91,8 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "扩展出战卡槽上限或直接领取金币。",
 		"icon_path": "res://assets/ui/seed_bank.png",
 		"choices": [
-			{"label": "扩建 1 格卡槽（💰35G）", "effect_desc": "花 35G 卡槽 +1（上限12；满则全队伤+15%）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "gold_cost": 35},
-			{"label": "改装双联卡槽（风险）", "effect_desc": "卡槽 +2（满则 +60G），植物生命 -10%", "risk_tag": "高收益扩容", "effect_type": "add_card_slots_risk", "amount": 2, "hp_penalty": -0.10},
+			{"label": "扩建 1 格卡槽（💰50G）", "effect_desc": "花 50G 卡槽 +1（上限12；满则全队伤+15%）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "gold_cost": 50},
+			{"label": "改装血契卡槽（-1♥ / +20G）", "effect_desc": "消耗 1 点生命（至少留 1 命），卡槽 +1 并获 +20G（满则 +60G）", "risk_tag": "血契扩容", "effect_type": "add_card_slots_risk", "amount": 1, "life_cost": 1, "gold_bonus": 20, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
 			{"label": "拿走工具箱（+40G）", "effect_desc": "获得 +40 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 40},
 		],
 	},
@@ -129,12 +129,23 @@ const EVENTS: Array[Dictionary] = [
 	{
 		"id": "gene_anvil",
 		"title": "基因铭文铁砧",
-		"teaser": "免费为 1 株植物刻录前哨/狙击/殉爆铭文，或回收 50G",
+		"teaser": "免费为 1 株植物刻录前哨/狙击/殉爆铭文，或回收 65G",
 		"desc": "为 1 张植物卡槽免费刻录 1 条专属基因铭文（单株限 1 条，重刻会覆盖旧铭文）：",
 		"icon_path": "res://assets/ui/icon_upgrade.png",
 		"choices": [
 			{"label": "免费刻录基因铭文", "effect_desc": "任选前哨（前排增伤）/ 狙击（后排暴击穿透）/ 殉爆（亡语自爆）", "risk_tag": "构筑质变", "effect_type": "inscribe_plant_pick"},
-			{"label": "拆解稀有矿砧（+50G）", "effect_desc": "放弃刻录，改为获得 +50 金币", "risk_tag": "稳健变现", "effect_type": "add_gold", "amount": 50},
+			{"label": "拆解稀有矿砧（+65G）", "effect_desc": "放弃刻录，改为获得 +65 金币", "risk_tag": "稳健变现", "effect_type": "add_gold", "amount": 65},
+		],
+	},
+	{
+		"id": "gene_mutation",
+		"title": "转基因实验室",
+		"teaser": "付费强化脑核，或抽取未拥有的植株样本",
+		"desc": "选择稳定的经验强化，或尝试获取随机植物卡。",
+		"icon_path": "res://assets/ui/icon_upgrade.png",
+		"choices": [
+			{"label": "改装基因序列（💰65G）", "effect_desc": "花 65G 获得 +150 脑细胞经验", "risk_tag": "付费成长", "effect_type": "add_cells", "gold_cost": 65, "amount": 150},
+			{"label": "抽取未解锁植物样本", "effect_desc": "随机获得 1 张植物卡（以战养战禁用产阳植物）", "risk_tag": "样本收集", "effect_type": "random_card"},
 		],
 	},
 ]
@@ -148,7 +159,8 @@ static func get_rest_event(run_data: Node = null) -> Dictionary:
 	var max_mowers := maxi(0, 5 - rem_rows.size())
 	var ok_mowers := maxi(0, max_mowers - dmg_rows.size())
 	var heal_off := RunModifierHelper.is_rest_heal_disabled(run_data)
-	var heal_amt := AscensionConfig.get_rest_heal_amount(run_data)
+	var act := clampi(int(run_data.get("current_act")) if run_data else 1, 1, 3)
+	var heal_amt := BalanceCurveService.get_rest_heal(act, max_hp, AscensionConfig.get_level(run_data))
 	return {
 		"id": "garden_rest",
 		"title": "花园休整营地",
@@ -156,23 +168,27 @@ static func get_rest_event(run_data: Node = null) -> Dictionary:
 		"desc": "当前 ♥ %d/%d · 推车 %d/%d。选择回血修车、脑充能或指定植物特训：" % [cur_hp, max_hp, ok_mowers, max_mowers],
 		"icon_path": "res://assets/ui/icon_brain.png",
 		"choices": [
-			{"label": "修复防线 · 回血修车", "effect_desc": "【过度施肥】禁用休整营回血与修车" if heal_off else "恢复 +%d 生命并修满推车（全满转 +45G 与初阳 +30）" % heal_amt, "risk_tag": "圣物禁用" if heal_off else "续航保命", "effect_type": "heal_lives", "amount": heal_amt, "disabled": heal_off, "disabled_reason": "过度施肥禁用"},
-			{"label": "深度冥想充能", "effect_desc": "获得 +140 脑细胞经验", "risk_tag": "经验成长", "effect_type": "add_cells", "amount": 140},
-			{"label": "园丁进阶特训（指定 +2 经验）", "effect_desc": "指定 1 张未满阶植物获得 +2 点进阶经验（全满则伤+12%）", "risk_tag": "精准培养", "effect_type": "grant_plant_exp_pick", "exp_amount": 2},
+			{"label": "修复防线 · 回血修车", "effect_desc": "【过度施肥】禁用休整营回血与修车" if heal_off else "恢复 +%d 生命并修满推车（全满转 +25G）" % heal_amt, "risk_tag": "圣物禁用" if heal_off else "续航保命", "effect_type": "heal_lives", "amount": heal_amt, "disabled": heal_off, "disabled_reason": "过度施肥禁用"},
+			{"label": "深度冥想充能", "effect_desc": "获得 +%d 脑细胞经验" % BalanceCurveService.get_rest_cells(act), "risk_tag": "经验成长", "effect_type": "add_cells", "amount": BalanceCurveService.get_rest_cells(act)},
+			{"label": "园丁进阶特训（指定 +1 经验）", "effect_desc": "指定 +1 EXP；绿/蓝品质额外 +1 EXP（全满则伤+12%）", "risk_tag": "精准培养", "effect_type": "grant_plant_exp_pick", "exp_amount": 1, "rarity_exp_bonus": true},
 		],
 	}
 
 
-static func get_treasure_event() -> Dictionary:
+static func get_treasure_event(run_data: Node = null) -> Dictionary:
+	var act := clampi(int(run_data.get("current_act")) if run_data else 1, 1, 3)
+	var rewards := BalanceCurveService.get_treasure_rewards(act)
+	var gold_amt := int(rewards["gold"])
+	var cell_amt := int(rewards["cells"])
 	return {
 		"id": "garden_treasure",
 		"title": "后院秘藏宝箱",
-		"teaser": "免费三选一：金币、饰品或脑细胞",
+		"teaser": "免费三选一：金币、饰品或按幕成长的脑细胞",
 		"desc": "免费任选一项补给：",
 		"icon_path": "res://assets/ui/icon_gift.png",
 		"choices": [
-			{"label": "洗劫戴夫金库（+75G）", "effect_desc": "获得 +75 金币", "risk_tag": "巨额财富", "effect_type": "add_gold", "amount": 75},
-			{"label": "开启饰品匣（+饰品 +25G）", "effect_desc": "获得 1 件未拥有饰品 + 25 金币", "risk_tag": "核心遗物", "effect_type": "item_plus_gold", "gold": 25},
-			{"label": "吸收脑细胞结晶", "effect_desc": "获得 +155 脑细胞经验", "risk_tag": "经验跃升", "effect_type": "add_cells", "amount": 155},
+			{"label": "洗劫戴夫金库（+%dG）" % gold_amt, "effect_desc": "获得 +%d 金币" % gold_amt, "risk_tag": "巨额财富", "effect_type": "add_gold", "amount": gold_amt},
+			{"label": "开启饰品匣（+未拥有饰品）", "effect_desc": "获得 1 件未拥有饰品，无额外金币", "risk_tag": "核心遗物", "effect_type": "item_plus_gold", "gold": 0},
+			{"label": "吸收脑细胞结晶（+%d）" % cell_amt, "effect_desc": "获得 +%d 脑细胞经验" % cell_amt, "risk_tag": "经验跃升", "effect_type": "add_cells", "amount": cell_amt},
 		],
 	}

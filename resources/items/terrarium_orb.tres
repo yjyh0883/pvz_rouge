@@ -11,5 +11,5 @@ price = 44
 rarity = "epic"
 stat_mods = {"damage_pct": -0.06, "plant_hp_pct": 0.18, "sun_efficiency": 0.10}
 theme_tags = Array[String](["common"])
-synergy_tags = Array[String](["defender", "producer", "support"])
+synergy_tags = Array[String](["defender", "support"])
 icon_path = "res://assets/items/weather/terrarium_orb.png"

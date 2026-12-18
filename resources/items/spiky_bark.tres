@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "spiky_bark"
 item_name = "荆棘树皮"
-description = "生命+30% / 攻速-8%"
-price = 25
+description = "生命+30% / 攻速-8% · 反伤5%HP"
+price = 22
 rarity = "common"
 stat_mods = {"attack_speed_pct": -0.08, "plant_hp_pct": 0.3}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["defender", "hardy"])
-icon_path = "res://assets/plants/wallnut/idle/frame_00.png"
+icon_path = "res://assets/items/generated/spiky_bark.png"

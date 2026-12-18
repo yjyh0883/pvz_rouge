@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "golden_fertilizer"
 item_name = "金坷垃"
-description = "收获+14 / 伤害-6%"
+description = "收获+18 / 生命-5% · 战后25%随机1株未满阶卡+1 EXP"
 price = 24
 rarity = "common"
-stat_mods = {"damage_pct": -0.06, "harvesting": 14.0}
+stat_mods = {"harvesting": 18.0, "plant_hp_pct": -0.05}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer"])
 icon_path = "res://assets/items/pvz/fertilizer.png"

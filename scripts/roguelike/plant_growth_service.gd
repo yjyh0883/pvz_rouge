@@ -19,7 +19,7 @@ const TIER_COLORS := {
 }
 
 const TIER_TRAITS := {
-	"peashooter": {3: {"title": "穿透豌豆", "desc": "3阶：豌豆穿透 1 敌(后续75%伤)"}, 4: {"title": "重型穿透", "desc": "4阶：豌豆穿透 2 敌，阳光-50"}},
+	"peashooter": {3: {"title": "穿透豌豆", "desc": "3阶：豌豆穿透 1 敌(后续80%伤)"}, 4: {"title": "重型穿透", "desc": "4阶：豌豆穿透 2 敌，阳光-50"}},
 	"sunflower": {3: {"title": "双生向阳", "desc": "3阶：产阳45%额外产出1颗"}, 4: {"title": "烈阳丰收", "desc": "4阶：80%双产阳光，消耗降至25☀"}},
 	"wallnut": {3: {"title": "荆棘反伤", "desc": "3阶：被啃反伤28并减速30%"}, 4: {"title": "再生铁壁", "desc": "4阶：反伤48，每4s回血6%，消耗25☀"}},
 	"snow_pea": {3: {"title": "寒霜溅射", "desc": "3阶：命中85px溅射40%伤并减速"}, 4: {"title": "极寒暴雪", "desc": "4阶：105px溅射55%伤且减速更久"}},
@@ -28,10 +28,10 @@ const TIER_TRAITS := {
 	"puff_shroom": {3: {"title": "远程贯通", "desc": "3阶：射程×1.45，孢子穿透1敌"}, 4: {"title": "超距孢子", "desc": "4阶：射程×1.45，孢子穿透2敌"}},
 	"sun_shroom": {3: {"title": "速熟双孢", "desc": "3阶：成熟时间减半，大号35%双产"}, 4: {"title": "瞬熟丰产", "desc": "4阶：3s极速成熟，大号65%双产"}},
 	"spikeweed": {3: {"title": "倒刺破甲", "desc": "3阶：减速25%(1.5s)，对护甲×1.40"}, 4: {"title": "重型钢刺", "desc": "4阶：减速35%(2.0s)，对护甲×1.75"}},
-	"cherry_bomb": {3: {"title": "扩爆回收", "desc": "3阶：范围×1.35，引爆返50☀"}, 4: {"title": "核能回收", "desc": "4阶：范围×1.55，引爆返75☀"}},
+	"cherry_bomb": {3: {"title": "扩爆回收", "desc": "3阶：范围×1.35，引爆返50☀"}, 4: {"title": "核能回收", "desc": "4阶：范围×1.55，引爆返50☀"}},
 	"jalapeno": {3: {"title": "余烬回流", "desc": "3阶：伤×1.25，驱雾7s并返25☀"}, 4: {"title": "炼狱回流", "desc": "4阶：伤×1.50，驱雾7s并返50☀"}},
 	"ice_shroom": {3: {"title": "深寒冻土", "desc": "3阶：冻结+2.0s，全屏伤×2.0"}, 4: {"title": "绝对零度", "desc": "4阶：冻结+3.2s，全屏伤×2.8"}},
-	"imitater": {3: {"title": "匠心仿制", "desc": "3阶：冷却-25%，阳光-25☀"}, 4: {"title": "大师拟态", "desc": "4阶：冷-35%/阳-25☀，仿制阶数+1(满阶+25%属性)"}},
+	"imitater": {3: {"title": "匠心仿制", "desc": "3阶：冷却-25%，阳光-25☀"}, 4: {"title": "大师拟态", "desc": "4阶：冷-35%/阳-25☀，仿制阶数+1(满阶+12%属性)"}},
 	"potato_mine": {3: {"title": "速熟爆雷", "desc": "3阶：蓄力3.6s，范围×1.35返20☀"}, 4: {"title": "震荡核雷", "desc": "4阶：2.0s破土，范围×1.50返35☀并定身"}},
 	"fume_shroom": {3: {"title": "寒毒浓雾", "desc": "3阶：射程×1.25，附带20%减速"}, 4: {"title": "破甲腐蚀", "desc": "4阶：射程×1.35/减速30%，对甲×1.45"}},
 	"tall_nut": {3: {"title": "震荡高壁", "desc": "3阶：反伤38减速35%，承伤180震退同路"}, 4: {"title": "不朽圣壁", "desc": "4阶：反伤60，每3.5s回血7%"}},
@@ -40,8 +40,8 @@ const TIER_TRAITS := {
 	"torchwood": {3: {"title": "烈焰焚城", "desc": "3阶：火豆伤2.1×(78px溅射)，反灼42"}, 4: {"title": "幽冥冰焰", "desc": "4阶：普通豆2.4×，冰豆升级1.35×霜焰溅射"}},
 	"lily_pad": {3: {"title": "生机托莲", "desc": "3阶：上方攻速+18%，每2s回血4%"}, 4: {"title": "碧波护盾", "desc": "4阶：为上方植物提供120点护盾"}},
 	"flower_pot": {3: {"title": "沃土滋养", "desc": "3阶：盆栽直伤与爆破伤+12%"}, 4: {"title": "聚财盆栽", "desc": "4阶：种植/套底返15☀，全土质通吃"}},
-	"cattail": {3: {"title": "双尾齐刺", "desc": "3阶：每次齐射2枚追踪尖刺"}, 4: {"title": "水泽猎手", "desc": "4阶：命中水上僵尸减速35%且伤+20%"}},
-	"sea_shroom": {3: {"title": "海潮穿透", "desc": "3阶：射程+40%，孢子穿透1敌"}, 4: {"title": "蓄水耐旱", "desc": "4阶：干涸脱水枯萎延长至30s"}},
+	"cattail": {3: {"title": "三刺破盾", "desc": "3阶：每第3轮齐射附加第3刺，对护甲/飞行+35%"}, 4: {"title": "水泽猎手", "desc": "4阶：命中水上僵尸减速35%且伤+20%"}},
+	"sea_shroom": {3: {"title": "海潮穿透", "desc": "3阶：射程+40%，孢子穿透1敌"}, 4: {"title": "蓄水耐旱", "desc": "4阶：缺水时不枯萎，射程与攻速受轻度减益"}},
 	"plantern": {3: {"title": "灼目强光", "desc": "3阶：破雾320px，照亮僵尸易伤+12%"}, 4: {"title": "聚光生阳", "desc": "4阶：自身每18s额外产25☀"}},
 	"umbrella_leaf": {3: {"title": "弹叶反击", "desc": "3阶：挡雹向140px内弹射45伤"}, 4: {"title": "巨伞穹顶", "desc": "4阶：庇护范围扩至3×5"}},
 	"magnet_shroom": {3: {"title": "双极磁吸", "desc": "3阶：冷却前可连续吸除2件金属甲"}, 4: {"title": "雷暴超载", "desc": "4阶：完成消化时释放3目标感电链"}},
@@ -51,9 +51,9 @@ const TIER_TRAITS := {
 	"kernel_pult": {3: {"title": "重磅黄油", "desc": "3阶：黄油率35%且65px范围溅射定身1.6s"}, 4: {"title": "双粒黄油", "desc": "4阶：黄油率45%且每次额外追投1枚玉米粒"}},
 	"melon_pult": {3: {"title": "碎甲巨瓜", "desc": "3阶：3×3大溅射65%伤，对护甲×1.25"}, 4: {"title": "双瓜齐落", "desc": "4阶：溅射升至75%，28%概率双连投"}},
 	"winter_melon": {3: {"title": "凛冬碎冰", "desc": "3阶：溅射68%，命中已减速目标伤+20%"}, 4: {"title": "极冻寒瓜", "desc": "4阶：30%概率直接冻结主目标1.4s"}},
-	"gloom_shroom": {3: {"title": "致残孢雾", "desc": "3阶：3×3范围+20%，减速25%且对护甲×1.35"}, 4: {"title": "五连绝杀", "desc": "4阶：每次5段连喷，对低血目标伤+30%"}},
+	"gloom_shroom": {3: {"title": "致残孢雾", "desc": "3阶：3×3范围+20%，减速25%且对护甲×1.20"}, 4: {"title": "五连绝杀", "desc": "4阶：每次5段连喷，对低血目标伤+30%"}},
 	"garlic": {3: {"title": "破阵毒蒜", "desc": "3阶：附加4s易伤18%，可撞偏冰车"}, 4: {"title": "腐毒驱散", "desc": "4阶：被啃释放125px毒雾(45伤+30%减速)"}},
-	"marigold": {3: {"title": "金辉聚宝", "desc": "3阶：55%金币且附带15☀，波上限升至45G"}, 4: {"title": "皇冠金盏", "desc": "4阶：80%大金币+25☀，波上限升至55G"}},
+	"marigold": {3: {"title": "金辉聚宝", "desc": "3阶：55%金币，波上限升至28G"}, 4: {"title": "皇冠金盏", "desc": "4阶：80%大金币+25☀，波上限升至36G"}},
 }
 
 
@@ -82,17 +82,21 @@ static func get_tier_stat_mult(tier: int, exp: int = 0) -> float:
 	return lerpf(base, nxt, ratio * 0.6)
 
 
-static func get_tier_sun_discount(base_cost: int, tier: int) -> int:
+static func get_tier_sun_discount(base_cost: int, tier: int, plant_id: String = "") -> int:
 	var t := clampi(tier, 1, MAX_TIER)
 	var disc := 0
 	if t >= 2 and base_cost >= 75:
 		disc += 25
 	if t >= 4:
-		if base_cost >= 150:
+		if base_cost >= 150 or plant_id == "peashooter":
 			disc += 25
 		elif base_cost == 50:
 			disc += 25
 	return disc
+
+
+static func get_pod_upgrade_cost(tier: int) -> int:
+	return 35 if tier <= 1 else (60 if tier == 2 else (95 if tier == 3 else 40))
 
 
 static func get_decompose_exp(tier: int, exp: int = 0) -> int:
@@ -278,11 +282,12 @@ static func resolve_slot_effective(deck: Array, slot_idx: int) -> Dictionary:
 		if eff_star < MAX_TIER:
 			eff_star += 1
 		else:
-			bonus_mult = 1.25
+			bonus_mult = 1.12
 	elif im_tier >= 2:
 		bonus_mult = 1.10
 	var cd_mult := 1.0 if im_tier == 1 else (0.85 if im_tier == 2 else (0.75 if im_tier == 3 else 0.65))
 	var cost_discount := 25 if im_tier >= 3 else 0
+	var lp := ItemRelicBonusHelper.get_imitater_legend_penalty(target_id); cd_mult *= float(lp["cd_mult"]); cost_discount -= int(lp["cost_surcharge"])
 	return {
 		"plant_id": target_id, "star": eff_star, "exp": eff_exp,
 		"is_imitater": true, "imitater_tier": im_tier,

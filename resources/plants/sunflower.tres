@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "sunflower"
 plant_name = "向日葵"
-description = "定期产出阳光"
+description = "定期产出阳光，白天产阳速度+10%"
 max_health = 80.0
 attack_damage = 0.0
 attack_cooldown = 0.0

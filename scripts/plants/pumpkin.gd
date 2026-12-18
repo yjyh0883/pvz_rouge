@@ -82,11 +82,14 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 
 func die() -> void:
 	if is_active and star_level >= 4 and current_health <= 0.0 and is_inside_tree():
+		var now_ms := Time.get_ticks_msec()
 		for zv in get_tree().get_nodes_in_group("zombies"):
 			var z := zv as Node2D
 			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(position) <= 120.0:
 				z.position.x = minf(1180.0, z.position.x + 36.0)
-				z.call("apply_stun", 1.0, "pumpkin_burst")
+				if now_ms - int(z.get_meta("pumpkin_stun_icd_ms", -99999)) >= 3000:
+					z.set_meta("pumpkin_stun_icd_ms", now_ms)
+					z.call("apply_stun", 1.0, "pumpkin_burst")
 		if get_parent() != null:
 			FeedbackFX.spawn_ring_burst(get_parent(), position, Color(1.0, 0.72, 0.24, 0.85), 110.0, 0.26)
 			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "🎃 护壳震爆!", Color(1.0, 0.82, 0.30), 14)

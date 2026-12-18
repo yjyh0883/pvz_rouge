@@ -11,7 +11,16 @@ static func has_non_max_plant(deck: Array) -> bool:
 	return false
 
 
-static func show_plant_picker(host: Control, title_txt: String, mode: String, amount: int, on_pick_slot: Callable, on_cancel: Callable) -> void:
+static func get_min_pod_upgrade_cost(deck: Array) -> int:
+	var best := 99999
+	for s_v in deck:
+		var t := int((s_v as Dictionary).get("star", 1))
+		if t < PlantGrowthService.MAX_TIER:
+			best = mini(best, PlantGrowthService.get_pod_upgrade_cost(t))
+	return best if best < 99999 else 40
+
+
+static func show_plant_picker(host: Control, title_txt: String, mode: String, amount: int, on_pick_slot: Callable, on_cancel: Callable, tiered_cost: bool = false, rarity_exp_bonus: bool = false) -> void:
 	for c in host.get_children():
 		c.queue_free()
 	var hdr := Label.new()
@@ -49,10 +58,12 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		var pd := DataRegistry.get_plant(pid)
 		var pname := pd.plant_name if pd else pid
 		var is_max := tier >= PlantGrowthService.MAX_TIER
+		var tier_cost := PlantGrowthService.get_pod_upgrade_cost(tier) if (tiered_cost and mode == "upgrade_plant_tier_pick" and not is_max) else 0
+		var cant_afford := tier_cost > 0 and not RunData.can_afford_gold(tier_cost)
 
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(232, 86); btn.flat = false
-		btn.disabled = need_non_max and is_max
+		btn.disabled = (need_non_max and is_max) or cant_afford
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.20, 0.16, 0.08, 0.96), Color(0.55, 0.88, 0.45) if not btn.disabled else Color(0.45, 0.38, 0.30, 0.6)))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.24, 0.12, 0.98), Color(1.0, 0.90, 0.28)))
 
@@ -72,9 +83,11 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 
 		var sub_txt := ""
 		if mode == "grant_plant_exp_pick":
-			sub_txt = "已满阶" if is_max else PlantGrowthService.format_upgrade_preview(pid, tier, exp, amount)
+			sub_txt = "已满阶" if is_max else PlantGrowthService.format_upgrade_preview(pid, tier, exp, amount + (1 if rarity_exp_bonus and pd != null and StarterShopService.get_plant_rarity(pd) in ["common", "rare"] else 0))
 		elif mode == "upgrade_plant_tier_pick":
-			sub_txt = "已满阶" if is_max else "→ 晋升至 %d阶" % mini(PlantGrowthService.MAX_TIER, tier + 1)
+			if is_max: sub_txt = "已满阶"
+			elif tier_cost > 0: sub_txt = "→ 晋升至 %d阶 (💰%dG)%s" % [mini(PlantGrowthService.MAX_TIER, tier + 1), tier_cost, "\n(金币不足)" if cant_afford else ""]
+			else: sub_txt = "→ 晋升至 %d阶" % mini(PlantGrowthService.MAX_TIER, tier + 1)
 		else:
 			var ins := str(slot.get("inscription", ""))
 			sub_txt = ("当前铭文：【%s】" % ins) if ins != "" else "可刻录 1 条铭文"
@@ -90,7 +103,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		grid.add_child(btn)
 
 
-static func show_inscription_picker(host: Control, title_txt: String, gold_cost: int, on_done: Callable, on_cancel: Callable) -> void:
+static func show_inscription_picker(host: Control, title_txt: String, gold_cost: int, on_done: Callable, on_cancel: Callable, consume_free: bool = false) -> void:
 	for c in host.get_children():
 		c.queue_free()
 	var hdr := Label.new()
@@ -124,10 +137,10 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 			vb.add_child(l)
 		btn.pressed.connect(func() -> void:
 			show_plant_picker(host, "选择要刻录【%s】的植物：" % str(def["name"]), "inscribe_plant_pick", 0, func(slot_idx: int) -> void:
-				var res := CardInscriptionService.apply_to_slot(RunData, slot_idx, ins_id, gold_cost)
+				var res := CardInscriptionService.apply_to_slot(RunData, slot_idx, ins_id, gold_cost, consume_free)
 				on_done.call(str(res.get("summary", "刻录完成。")))
 			, func() -> void:
-				show_inscription_picker(host, title_txt, gold_cost, on_done, on_cancel)
+				show_inscription_picker(host, title_txt, gold_cost, on_done, on_cancel, consume_free)
 			)
 		)
 		row.add_child(btn)
@@ -136,7 +149,9 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 static func open_shop_inscription_modal(shop_ui: ShopUI) -> void:
 	if shop_ui == null or shop_ui.inscription_used or RunData.deck.is_empty():
 		return
-	if not RunData.can_afford_gold(CardInscriptionService.WORKSHOP_COST):
+	var is_free := ItemRelicBonusHelper.get_free_inscriptions(RunData) > 0
+	var cost := CardInscriptionService.get_workshop_cost(RunData)
+	if cost > 0 and not RunData.can_afford_gold(cost):
 		Sfx.play("ui_error", 0.03); return
 	var ov := Control.new()
 	ov.name = "ShopInscriptionModal"; ov.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -146,9 +161,10 @@ static func open_shop_inscription_modal(shop_ui: ShopUI) -> void:
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.07, 0.98), Color(0.86, 0.64, 0.24)))
 	ov.add_child(panel)
 	var host := Control.new(); host.position = Vector2(30, 26); host.size = Vector2(740, 418); panel.add_child(host)
-	show_inscription_picker(host, "基因铭文工坊（花费 💰%dG 为 1 株植物刻录铭文）" % CardInscriptionService.WORKSHOP_COST, CardInscriptionService.WORKSHOP_COST, func(sum_txt: String) -> void:
+	var title_s := "基因铭文工坊（百草腰带免费赠送 1 次铭文）" if is_free else ("基因铭文工坊（花费 💰%dG 为 1 株植物刻录铭文）" % cost)
+	show_inscription_picker(host, title_s, cost, func(sum_txt: String) -> void:
 		shop_ui.inscription_used = true
 		FeedbackFX.spawn_buff_banner(shop_ui, "铭文工坊", sum_txt, Color(1.0, 0.78, 0.32), VisualAssets.get_texture("res://assets/ui/icon_upgrade.png"))
 		Sfx.play("shop_buy", 0.04); ov.queue_free(); shop_ui._refresh_all()
-	, func() -> void: ov.queue_free())
+	, func() -> void: ov.queue_free(), is_free)
 	shop_ui.add_child(ov)
