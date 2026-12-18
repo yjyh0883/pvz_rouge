@@ -127,7 +127,7 @@ static func _build_preview(node: MapNode, dr: Node, scene: Dictionary, r: int, c
 	node.zombie_preview.clear()
 	for zid in counts:
 		var zi: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
-		node.zombie_preview.append({"id": zid, "name": zi.zombie_name if zi else zid, "count": int(counts[zid]), "threat": zi.threat_cost if zi else 10, "is_boss": bool(bosses.get(zid, false)), "trait_tag": "首领" if bool(bosses.get(zid, false)) else ""})
+		node.zombie_preview.append({"id": zid, "name": zi.zombie_name if zi else zid, "count": int(counts[zid]), "threat": zi.threat_cost if zi else 10, "is_boss": bool(bosses.get(zid, false)), "trait_tag": MapEncounterBuilder._get_zombie_trait_label(zid, bool(bosses.get(zid, false)))})
 	node.zombie_preview.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a["is_boss"]) != bool(b["is_boss"]): return bool(a["is_boss"])
 		return int(a["threat"]) > int(b["threat"])

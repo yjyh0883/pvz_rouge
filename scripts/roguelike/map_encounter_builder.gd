@@ -54,7 +54,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var gf := float(g - 1)
 	var dr := _get_data_registry()
 	var d_cfg := DifficultyConfig.get_tier(difficulty_id)
-	var diff := (theme.difficulty_scale if theme else 1.0) * float(act_cfg.get("budget_mult", 1.0))
+	var diff := float(act_cfg.get("budget_mult", 1.0))
 	var count_mult := float(node.wave_mod.get("count_mult", 1.0))
 	var base_b := 200.0 + gf * 52.0 + gf * gf * 3.0
 	var budget := int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"])))
@@ -161,6 +161,11 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"catapult": return "远程抛射篮球"
 		"dolphin_rider": return "水路跃袭"
 		"bobsled": return "冰道极速雪橇"
+		"canal_netter": return "撒网封口"
+		"canal_sailor": return "锚甲·碎锚暴走"
+		"canal_lifeguard": return "集合哨加速"
+		"canal_diver": return "水路·铜盔抗减速"
+		"canal_harpooner": return "中距鱼叉突刺"
 		"flag": return "疾行先锋"
 		"yeti_treasure": return "💰宝箱怪"
 		_: return "常规"
@@ -278,13 +283,14 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 		{"arr": pressure, "b": int(round(float(rem_total) * p_prs))},
 		{"arr": disrupt, "b": int(round(float(rem_total) * p_dis))},
 	]
+	var cap_counts: Dictionary = {}
 	for q in quotas:
 		var arr: Array = q["arr"]
 		var rem: int = int(q["b"])
 		while rem >= 10 and arr.size() > 0:
-			var picked: ZombieData = arr[rng.randi() % arr.size()]
+			var picked: ZombieData = EncounterSquadCatalog.enforce_level_cap(arr[rng.randi() % arr.size()] as ZombieData, cap_counts, fodder, node, rng)
 			var cost := maxi(8, picked.threat_cost)
 			if rem >= cost:
-				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= cost
+				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= cost; cap_counts[picked.zombie_id] = int(cap_counts.get(picked.zombie_id, 0)) + 1
 			else:
 				node.spawn_entries.append({"id": "basic", "golden": false}); rem -= 10
