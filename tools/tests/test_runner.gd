@@ -26,6 +26,10 @@ extends Node
 ## =============================================================================
 
 const P4TestSuite = preload("res://tools/tests/p4_test_suite.gd")
+const BalanceP0Test = preload("res://tools/tests/balance_p0_test.gd")
+const BalanceP1Test = preload("res://tools/tests/balance_p1_test.gd")
+const BalanceP2Test = preload("res://tools/tests/balance_p2_test.gd")
+const BalanceP3Test = preload("res://tools/tests/balance_p3_test.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -48,6 +52,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_backup_save()
+	if "--only-balance-p3" in OS.get_cmdline_user_args():
+		await BalanceP3Test.run(self)
+		_report()
+		get_tree().quit(1 if _fail > 0 else 0)
+		return
 	print("========== PVZ Roguelike 自动化测试 ==========")
 	await _suite_data()
 	await _suite_roguelike()
@@ -83,6 +92,9 @@ func _ready() -> void:
 	await _suite_p0_p1_p2_assets_and_shaders()
 	await _suite_dream_architecture_upgrades()
 	await P4TestSuite.run(self)
+	await BalanceP0Test.run(self)
+	await BalanceP1Test.run(self)
+	await BalanceP2Test.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -314,9 +326,10 @@ func _suite_roguelike() -> void:
 	_ok(RunData.card_slots == 9, "饰品扩展出战卡槽 6->9", "实际 %d" % RunData.card_slots)
 	var ws_ev := MapEventService.get_event("seed_slot_workshop")
 	RunData.gold = 100
+	var ws_l0: int = RunData.run_lives
 	MapEventService.apply_choice(RunData, ws_ev, 0)
 	MapEventService.apply_choice(RunData, ws_ev, 1)
-	_ok(RunData.card_slots == 12, "事件与饰品叠加卡槽上限封顶 12", "实际 %d" % RunData.card_slots)
+	_ok(RunData.card_slots == 11 and RunData.gold == 70 and RunData.run_lives == ws_l0 - 1, "卡槽工坊：50G 换 +1 槽、-1♥ 换 +1 槽并 +20G", "slots=%d gold=%d lives=%d" % [RunData.card_slots, RunData.gold, RunData.run_lives])
 	RunData.add_card_slots(5)
 	_ok(RunData.card_slots == 12, "卡槽严格封顶 12 格")
 	RunData.set_battle_loadout(["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "cherry_bomb", "jalapeno", "spikeweed", "threepeater"])
@@ -416,7 +429,7 @@ func _suite_roguelike() -> void:
 	var c1: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 1)
 	var c2: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 2)
 	var c4: float = StatPipeline.get_plant_stat(pd1, "sun_cost", 4)
-	_ok(c2 == 75.0 and c4 == 75.0, "豌豆 2阶/4阶阳光正确折减至 75", "%.0f / %.0f" % [c2, c4])
+	_ok(c2 == 75.0 and c4 == 50.0, "豌豆 2阶/4阶阳光正确折减至 75 / 50", "%.0f / %.0f" % [c2, c4])
 	var rep_pd = DataRegistry.get_plant("repeater")
 	_ok(StatPipeline.get_plant_stat(rep_pd, "sun_cost", 4) == 150.0, "双发 4阶阳光 -50 至 150")
 	var sf_pd = DataRegistry.get_plant("sunflower")
@@ -902,15 +915,15 @@ func _suite_shop() -> void:
 	var net_spent := gold_b_rep - RunData.gold
 	_ok(net_spent > 0 and net_spent < 55, "替换扣新卡价并返还旧卡金币（防套利）", "net_spent=%d" % net_spent)
 
-	# 后勤维修（修推车 25G + 回血 45G 限 1 次）
+	# 后勤维修（修推车 20G + 回血 45G 限 1 次）
 	RunData.damaged_mower_rows = [1]
 	RunData.run_lives = 3
 	RunData.shop_heal_used = false
 	var g_log := RunData.gold
 	shop.call("_on_repair_mower_pressed")
-	_ok(RunData.damaged_mower_rows.is_empty() and RunData.gold == g_log - 25, "花 25G 修复受损小推车")
+	_ok(RunData.damaged_mower_rows.is_empty() and RunData.gold == g_log - 20, "花 20G 修复受损小推车")
 	shop.call("_on_heal_life_pressed")
-	_ok(RunData.run_lives == 4 and RunData.gold == g_log - 70, "花 45G 恢复 1 点大脑生命")
+	_ok(RunData.run_lives == 4 and RunData.gold == g_log - 65, "花 45G 恢复 1 点大脑生命")
 	shop.call("_on_heal_life_pressed")
 	_ok(RunData.run_lives == 4, "单次商店回血限购 1 次")
 
@@ -2046,7 +2059,7 @@ func _suite_build_archetypes() -> void:
 	RunData.start_brotato_run("gardener", "day_frontyard")
 	RunData.add_item("ricochet_pod")
 	var b_prof := BuildArchetypeService.get_active_profile(RunData)
-	_ok(float(b_prof["extra_shot_chance"]) >= 0.30 and float(b_prof["crit_ricochet"]) >= 0.60,
+	_ok(float(b_prof["extra_shot_chance"]) >= 0.27 and float(b_prof["crit_ricochet"]) >= 0.44,
 		"弹幕流激活额外齐射概率与暴击弹射系数")
 
 	# 5. 阳能流：结转上限提高、存阳实时增伤与拾阳天罚
@@ -2243,7 +2256,7 @@ func _suite_brain_traits() -> void:
 			rec_ok = false
 	_ok(rec_ok, "10 套大脑推荐开局均满足 125G 金币预算与防死局校验")
 	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal")
-	_ok(RunData.gold == 125 - (24 + 28 + 24), "未花完开局军费 100%% 结转为局内金币 (%dG)" % RunData.gold)
+	_ok(RunData.gold == 125 - (24 + 22 + 24), "未花完开局军费 100%% 结转为局内金币 (%dG)" % RunData.gold)
 
 	# 2. 纯色偏执重复选卡直达 2 阶 & >2 种植物降伤
 	RunData.start_brain_run("monochrome", ["repeater", "repeater", "sunflower"], "day_frontyard")
@@ -2254,13 +2267,14 @@ func _suite_brain_traits() -> void:
 	if gm_mono != null:
 		gm_mono.lives = 99; gm_mono.current_sun = 2000
 		RunData.add_plant_card("wallnut", 1, true)
+		RunData.add_plant_card("peashooter", 1, true)
 		var g_m := gm_mono.get("grid_manager") as GridManager
-		for i_m in range(3):
-			var pid_m: String = str(["repeater", "sunflower", "wallnut"][i_m])
+		for i_m in range(4):
+			var pid_m: String = str(["repeater", "sunflower", "wallnut", "peashooter"][i_m])
 			var p_m := (load("res://scenes/plants/%s.tscn" % pid_m) as PackedScene).instantiate() as PlantBase
 			p_m.setup(DataRegistry.get_plant(pid_m), 1, 0, 0)
 			g_m.place_plant(p_m, 0, i_m); gm_mono.add_child(p_m)
-		_ok(BrainTraitService.get_global_damage_mult(RunData) < 0.90, "纯色偏执场上 >2 种植物触发 -12% 降伤")
+		_ok(BrainTraitService.get_global_damage_mult(RunData) < 0.92, "纯色偏执场上 >3 种植物触发 -10% 降伤")
 		await _free_game(gm_mono)
 
 	# 3. 强迫症大脑：宽限、镜像加成、6s 叠层、阵亡破功、无伤永久与掉血扣永久
@@ -2311,8 +2325,8 @@ func _suite_brain_traits() -> void:
 	var gm_mis := await _spawn_game()
 	if gm_mis != null:
 		gm_mis.lives = 99; gm_mis.current_sun = 500
-		_ok(is_equal_approx(BrainTraitService.get_global_damage_mult(RunData), 1.30) and BrainTraitService.get_carryover_sun_cap(RunData) == 125 and EconomyService.get_plant_offer_price(DataRegistry.get_plant("peashooter"), 1, 1) > 28,
-			"守财奴 500☀ +30%伤、125☀结转上限与物价 +10% 生效")
+		_ok(is_equal_approx(BrainTraitService.get_global_damage_mult(RunData), 1.225) and BrainTraitService.get_carryover_sun_cap(RunData) == 125 and EconomyService.get_plant_offer_price(DataRegistry.get_plant("peashooter"), 1, 1) > 22,
+			"守财奴 500☀ +22.5%伤、125☀结转上限与物价 +10% 生效")
 		await _free_game(gm_mis)
 
 	RunData.start_brain_run("gambler", ["repeater", "spikeweed", "sunflower"], "day_frontyard")
@@ -2367,12 +2381,12 @@ func _suite_brain_traits() -> void:
 		gm_bip.lives = 99; var rt_bip := gm_bip.get("brain_runtime") as BrainTraitRuntime
 		rt_bip.bipolar_blue_dwell = 4.2; var b_sun0: int = int(gm_bip.current_sun)
 		rt_bip.toggle_bipolar_stance(); await get_tree().process_frame
-		_ok(rt_bip.bipolar_stance == "red" and int(gm_bip.current_sun) == b_sun0 + 25 and BrainTraitService.is_sun_production_paused(RunData) and is_equal_approx(BrainTraitService.get_zombie_speed_mult(RunData), 1.15) and is_equal_approx(BrainTraitService.get_zombie_bite_mult(RunData), 1.40),
-			"双相蓝态满4s切红得+25☀，红态停产阳且僵尸提速+15%/伤害+40%")
+		_ok(rt_bip.bipolar_stance == "red" and int(gm_bip.current_sun) == b_sun0 + 25 and BrainTraitService.is_sun_production_paused(RunData) and is_equal_approx(BrainTraitService.get_zombie_speed_mult(RunData), 1.15) and is_equal_approx(BrainTraitService.get_zombie_bite_mult(RunData), 1.25),
+			"双相蓝态满4s切红得+25☀，红态停产阳且僵尸提速+15%/伤害+25%")
 		await _free_game(gm_bip)
 
 	RunData.start_brain_run("tactician", ["snow_pea", "repeater", "sun_shroom"], "day_frontyard")
-	_ok(RunData.card_slots == 5 and is_equal_approx(BrainTraitService.get_glove_cd(RunData), 6.0), "战术大师初始 5 卡槽且手套 CD 降至 6s")
+	_ok(RunData.card_slots == 6 and is_equal_approx(BrainTraitService.get_glove_cd(RunData), 6.0), "战术大师保持 6 卡槽且手套 CD 降至 6s")
 	var gm_tac := await _spawn_game()
 	if gm_tac != null:
 		gm_tac.lives = 99; gm_tac.current_sun = 1000
@@ -2625,13 +2639,13 @@ func _suite_balance_curve_batch1() -> void:
 	var basic_hp_a1_l2 := z_bas.max_health * float(a1_l2["hp_mult"])
 	var basic_hp_a2_l1 := z_bas.max_health * float(a2_l1["hp_mult"])
 	_ok(basic_hp_a1_l2 >= 160.0, "标准 A1-L2 普通僵尸血量 >= 160（拒绝2颗3阶豌豆秒杀）", "实得=%.1f" % basic_hp_a1_l2)
-	_ok(basic_hp_a2_l1 >= 350.0, "标准 A2-L1 普通僵尸血量 >= 350（拒绝2颗高伤3阶豌豆秒杀）", "实得=%.1f" % basic_hp_a2_l1)
+	_ok(basic_hp_a2_l1 >= 290.0, "标准 A2-L1 普通僵尸血量 >= 290（拒绝2颗高伤3阶豌豆秒杀）", "实得=%.1f" % basic_hp_a2_l1)
 
 	var z_fb := DataRegistry.get_zombie("frost_bucket")
 	var ehp_b1 := (z_buc.max_health + z_buc.armor_health) * float(a1_l7["hp_mult"]) * float(a1_l7["boss_hp_mult"])
 	var ehp_b2 := (z_fb.max_health + z_fb.armor_health) * float(a2_l7["hp_mult"]) * float(a2_l7["boss_hp_mult"])
 	var ehp_b3 := (z_new.max_health + z_new.armor_health) * float(a3_l7["hp_mult"]) * float(a3_l7["boss_hp_mult"])
-	_ok(ehp_b1 < ehp_b2 and ehp_b2 < ehp_b3 and ehp_b3 >= 50000.0, "三幕首领等效血量递进且终局 >= 50000", "B1=%.0f, B2=%.0f, B3=%.0f" % [ehp_b1, ehp_b2, ehp_b3])
+	_ok(ehp_b1 < ehp_b2 and ehp_b2 < ehp_b3 and ehp_b3 >= 30000.0, "三幕首领等效血量递进且终局 >= 30000", "B1=%.0f, B2=%.0f, B3=%.0f" % [ehp_b1, ehp_b2, ehp_b3])
 
 	sp.queue_free()
 	await get_tree().process_frame
@@ -2920,7 +2934,7 @@ func _suite_eco_plants_phase2() -> void:
 	_ok(ss != null, "水兵菇可在 Lv.1 浅水坑成功种植")
 	env.soil.set_cell_puddle_for_test(3, 1, 0)
 	await _wait(0.25)
-	_ok(ss != null and is_instance_valid(ss) and ss.dehydrate_timer > 0.0 and ss.eco_status == "dehydrated", "水坑干涸后水兵菇进入 15s 脱水倒计时")
+	_ok(ss != null and is_instance_valid(ss) and ss.is_dry and ss.eco_status == "dehydrated", "水坑干涸后水兵菇进入缺水减益状态且不会枯萎死亡")
 
 	# 5. 路灯花破雾 + 3x3 向日葵产阳 +25% + 3阶照亮易伤
 	env.apply_hazard(EnvironmentService.get_hazard_template("fog"), g)
@@ -3065,7 +3079,7 @@ func _suite_phase1_pvz_port() -> void:
 	var base_price := EconomyService.get_plant_offer_price(sample_pd, 1, 1, 1.0)
 	RunData.acquire_item(DataRegistry.get_item("dave_taco"))
 	var taco_price := EconomyService.get_plant_offer_price(sample_pd, 1, 1, 1.0)
-	_ok(taco_price < base_price, "戴夫卷饼提供商店永久 85 折 (%d -> %d)" % [base_price, taco_price])
+	_ok(taco_price < base_price, "戴夫卷饼提供商店永久 88 折 (%d -> %d)" % [base_price, taco_price])
 	RunData.acquire_item(DataRegistry.get_item("tree_wisdom_food"))
 	var bc_res := RunData.add_brain_cells(100)
 	_ok(int(bc_res.get("added", 0)) == 135 and RunData.total_brain_cells >= 135, "智慧树养料将脑细胞经验提升至 135%% (累计=%d)" % RunData.total_brain_cells)
@@ -3702,11 +3716,11 @@ func _suite_starter_supply_shop() -> void:
 			price_ok = false; break
 		match pd.rarity:
 			"common":
-				if pd.shop_price < 15 or pd.shop_price > 26: price_ok = false
+				if pd.shop_price < 15 or pd.shop_price > 34: price_ok = false
 			"rare":
-				if pd.shop_price < 28 or pd.shop_price > 40: price_ok = false
+				if pd.shop_price < 28 or pd.shop_price > 52: price_ok = false
 			"epic":
-				if pd.shop_price < 42 or pd.shop_price > 54: price_ok = false
+				if pd.shop_price < 40 or pd.shop_price > 60: price_ok = false
 			"legend":
 				if pd.shop_price < 58: price_ok = false
 			_:
@@ -3716,7 +3730,7 @@ func _suite_starter_supply_shop() -> void:
 	# 2. 难度军费、守财奴免开局溢价与防裸奔第 1 波零利息
 	_ok(StarterShopService.get_starter_budget("ocd", "casual") == 145 and StarterShopService.get_starter_budget("ocd", "normal") == 125 and StarterShopService.get_starter_budget("ocd", "nightmare") == 110, "四档难度开局军费配置正确")
 	RunData.start_brain_run("miser", ["sun_shroom", "peashooter"], "day_frontyard", "normal")
-	_ok(RunData.gold == 125 - (22 + 28), "守财奴大脑开局购卡免受 +10%% 溢价并全额结转 (%dG)" % RunData.gold)
+	_ok(RunData.gold == 125 - (22 + 22), "守财奴大脑开局购卡免受 +10%% 溢价并全额结转 (%dG)" % RunData.gold)
 	var w1_set := EconomyService.settle_wave_gold(1, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 100, 120, "normal", 0)
 	var w2_set := EconomyService.settle_wave_gold(2, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 100, 120, "normal", 0)
 	_ok(int(w1_set["interest_gold"]) == 0 and int(w2_set["interest_gold"]) == 10, "防裸奔护栏：第 1 波零利息，第 2 波正常计息")
@@ -3888,7 +3902,7 @@ func _suite_phase_a_plants() -> void:
 	_ok(RunData.gold > gold_pre and BuildCombatEngine.marigold_wave_gold > 0, "金盏花周期弹出硬币拾取后正常增加局内金币")
 	for _m in range(12):
 		mari._spawn_coin()
-	_ok(BuildCombatEngine.marigold_wave_gold <= 45, "金盏花 3★ 单波产金严格受上限 45G 封顶 (实际 %dG)" % BuildCombatEngine.marigold_wave_gold)
+	_ok(BuildCombatEngine.marigold_wave_gold <= 28, "金盏花 3★ 单波产金严格受上限 28G 封顶 (实际 %dG)" % BuildCombatEngine.marigold_wave_gold)
 	BuildCombatEngine.reset_wave_counters()
 	_ok(BuildCombatEngine.marigold_wave_gold == 0, "波次计数器重置后清零金盏花波次产金上限")
 
@@ -4077,6 +4091,126 @@ func _suite_new_zombies() -> void:
 	_ok(z_fc.arm_dropped and String(z_fc.anim_sprite.animation) == "walk_alt_armless", \
 		"frost_cone 半血掉臂切换至 walk_alt_armless")
 	z_fc.queue_free()
+
+	# 10. DLC 地图专属特殊僵尸（失落雨林 / 中式园林 / 白骨岭）：图集、碎片、刷怪池隔离与专属特性
+	var base_pool_ids: Array[String] = []
+	for bz: ZombieData in DataRegistry.query_zombies_by_tags(["common", "day_frontyard", "frostbite_cave", "mist_night"]):
+		base_pool_ids.append(bz.zombie_id)
+	for dzid: String in ["rainforest_totem", "garden_official", "garden_lantern", "baiguling_skull"]:
+		var dzd: ZombieData = DataRegistry.get_zombie(dzid)
+		_ok(dzd != null and not (dzid in base_pool_ids), "%s 已注册且未污染常规刷怪池" % dzid)
+		var dsf := ZombieVisualAssets.get_zombie_frames(dzid)
+		var ddf := ZombieVisualAssets.get_death_frames(dzid)
+		var dlay := ZombieVisualAssets.get_sprite_layout(dzid)
+		_ok(dsf.has_animation("walk") and dsf.has_animation("walk_dmg1") and dsf.has_animation("walk_dmg2") \
+			and dsf.has_animation("walk_alt") and dsf.has_animation("walk_alt_armless") and dsf.has_animation("eat_alt_armless"), \
+			"%s 具备完整 DLC 护甲/破甲/断臂精灵图" % dzid)
+		_ok(ddf.has_animation("lost_head_walk") and ddf.has_animation("lost_head_eat") and ddf.has_animation("die") \
+			and str(dlay.get("arm_part", "")) != "zombie_arm.png" and str(dlay.get("head_part", "")) != "zombie_head.png" \
+			and ZombieDeathFX.get_armor_damage_part(dzid, 1) != null and ZombieDamageVisuals.get_broken_armor_texture(dzid) != null, \
+			"%s 具备专属断臂/落头/碎甲部件与死亡序列" % dzid)
+	for fzid: String in ["rainforest_scout", "baiguling_banner"]:
+		var fzd: ZombieData = DataRegistry.get_zombie(fzid)
+		_ok(fzd != null and not (fzid in base_pool_ids), "%s 已注册且未污染常规刷怪池" % fzid)
+		var fsf := ZombieVisualAssets.get_zombie_frames(fzid)
+		var fdf := ZombieVisualAssets.get_death_frames(fzid)
+		var flay := ZombieVisualAssets.get_sprite_layout(fzid)
+		_ok(fsf.has_animation("walk") and fsf.has_animation("eat") and fsf.has_animation("walk_armless") and fsf.has_animation("eat_armless") \
+			and fdf.has_animation("lost_head_walk") and fdf.has_animation("die") \
+			and str(flay.get("arm_part", "")) != "zombie_arm.png" and str(flay.get("head_part", "")) != "zombie_head.png", \
+			"%s 具备完整 DLC 旗帜精灵图、断臂与死亡序列" % fzid)
+	var z_go := (load("res://scenes/zombies/garden_official.tscn") as PackedScene).instantiate() as ZombieBase
+	z_go.setup(DataRegistry.get_zombie("garden_official")); z_go.row = 1; z_go.custom_speed_mult = 0.0
+	z_go.position = grid.grid_to_world(1, 7); g.add_child(z_go); await get_tree().process_frame
+	z_go.take_damage(z_go.current_armor_health + 5.0, "normal")
+	_ok(z_go.armor_broken and String(z_go.anim_sprite.animation) == "walk_alt" and z_go.speed_factors.get_product() >= 1.4, \
+		"garden_official 破甲后触发符破加速并切换 walk_alt")
+	z_go.take_damage(z_go.current_health * 0.60, "normal")
+	_ok(z_go.arm_dropped and String(z_go.anim_sprite.animation) == "walk_alt_armless", \
+		"garden_official 半血掉臂切换 walk_alt_armless")
+	z_go.queue_free()
+	var z_gl := (load("res://scenes/zombies/garden_lantern.tscn") as PackedScene).instantiate() as ZombieBase
+	z_gl.setup(DataRegistry.get_zombie("garden_lantern")); z_gl.row = 2; g.add_child(z_gl)
+	_ok(ZombieTraits.adjust_slow_amount(z_gl, 0.5) < 0.25, "garden_lantern 持青铜斗笠期间具备高减速抗性")
+	z_gl.queue_free()
+	for azid: String in ["rainforest_scout", "baiguling_banner"]:
+		var z_az := (load("res://scenes/zombies/%s.tscn" % azid) as PackedScene).instantiate() as ZombieBase
+		z_az.setup(DataRegistry.get_zombie(azid)); z_az.row = 0; g.add_child(z_az)
+		_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_az, 0.5), 0.25), "%s 具备 50%% 减速抗性" % azid)
+		z_az.queue_free()
+
+	# 11. 运河泳池专属僵尸（拖网渔夫/船锚水手/救生哨手/铜盔深潜/鱼叉手）：图集、标签隔离与差异化特性
+	grid.clear_all(); await get_tree().process_frame
+	for kzid: String in ["canal_netter", "canal_sailor", "canal_lifeguard", "canal_diver", "canal_harpooner"]:
+		var kzd: ZombieData = DataRegistry.get_zombie(kzid)
+		_ok(kzd != null and ResourceLoader.exists("res://scenes/zombies/%s.tscn" % kzid) and "aquatic" in kzd.theme_tags and not (kzid in base_pool_ids), "%s 已注册、带 aquatic 标签且未污染常规刷怪池" % kzid)
+		var ksf := ZombieVisualAssets.get_zombie_frames(kzid)
+		var kdf := ZombieVisualAssets.get_death_frames(kzid)
+		var klay := ZombieVisualAssets.get_sprite_layout(kzid)
+		_ok(ksf.has_animation("walk") and ksf.has_animation("eat") and ksf.get_frame_count("walk") >= 4 \
+			and kdf.has_animation("die") and str(klay.get("arm_part", "")) == kzid + "_arm.png" and str(klay.get("head_part", "")) == kzid + "_head.png", \
+			"%s 具备运河专属图集、倒地序列与头/臂部件" % kzid)
+	for kazid: String in ["canal_sailor", "canal_lifeguard"]:
+		var kasf := ZombieVisualAssets.get_zombie_frames(kazid)
+		_ok(kasf.has_animation("walk_alt") and kasf.has_animation("eat_alt") and ZombieDeathFX.get_armor_damage_part(kazid, 1) != null and ZombieDamageVisuals.get_broken_armor_texture(kazid) != null, \
+			"%s 具备破甲后无甲图集与碎甲部件" % kazid)
+	_ok(RowSpawnSelector.resolve_zombie_affinity(DataRegistry.get_zombie("canal_diver")) == "water" and RowSpawnSelector.resolve_zombie_affinity(DataRegistry.get_zombie("canal_netter")) == "both", \
+		"铜盔深潜限定水路，其余运河僵尸水陆两栖")
+	g.try_place_selected_at(Vector2i(3, 2), _deck_index("peashooter"))
+	var k_net_plant := grid.get_plant_at(2, 3) as PlantBase
+	k_net_plant.attack_timer = 0.0
+	var z_knet := (load("res://scenes/zombies/canal_netter.tscn") as PackedScene).instantiate() as ZombieBase
+	z_knet.setup(DataRegistry.get_zombie("canal_netter")); z_knet.row = 2; z_knet.custom_speed_mult = 0.0
+	z_knet.position = k_net_plant.position + Vector2(110.0, 0.0); g.add_child(z_knet)
+	z_knet.trait_state["net_cd"] = 0.05
+	await _wait(0.25)
+	_ok(k_net_plant.attack_timer > 1.0 and float(z_knet.trait_state.get("net_cd", 0.0)) > 5.0, "拖网渔夫撒网让前方植物攻击计时推迟 2 秒并进入 6 秒冷却")
+	z_knet.queue_free()
+	g.try_place_selected_at(Vector2i(5, 1), _deck_index("peashooter"))
+	var k_sail_plant := grid.get_plant_at(1, 5) as PlantBase
+	var z_ksail := (load("res://scenes/zombies/canal_sailor.tscn") as PackedScene).instantiate() as ZombieBase
+	z_ksail.setup(DataRegistry.get_zombie("canal_sailor")); z_ksail.row = 1; z_ksail.custom_speed_mult = 0.0
+	z_ksail.position = k_sail_plant.position + Vector2(90.0, 0.0); g.add_child(z_ksail); await get_tree().process_frame
+	var k_sail_atk := float(k_sail_plant.attack_timer)
+	z_ksail.take_damage(z_ksail.current_armor_health + 5.0, "normal")
+	_ok(z_ksail.armor_broken and String(z_ksail.anim_sprite.animation) == "walk_alt" and z_ksail.speed_factors.get_product() >= 1.35 \
+		and float(k_sail_plant.attack_timer) >= k_sail_atk + 0.8, "船锚水手碎锚后暴走提速、切换无甲图集并砸停前方植物")
+	z_ksail.take_damage(z_ksail.current_health * 0.60, "normal")
+	_ok(z_ksail.arm_dropped and String(z_ksail.anim_sprite.animation).begins_with("walk_alt") \
+		and str(ZombieVisualAssets.get_sprite_layout("canal_sailor").get("arm_part", "")) == "canal_sailor_arm.png", "船锚水手半血断臂后保留无甲动画并飞出专属断臂部件")
+	z_ksail.queue_free()
+	var z_kbuf := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_kbuf.setup(DataRegistry.get_zombie("basic")); z_kbuf.row = 3; z_kbuf.custom_speed_mult = 0.0
+	z_kbuf.position = grid.grid_to_world(3, 6); g.add_child(z_kbuf)
+	var z_klife := (load("res://scenes/zombies/canal_lifeguard.tscn") as PackedScene).instantiate() as ZombieBase
+	z_klife.setup(DataRegistry.get_zombie("canal_lifeguard")); z_klife.row = 3; z_klife.custom_speed_mult = 0.0
+	z_klife.position = z_kbuf.position + Vector2(-90.0, 0.0); g.add_child(z_klife)
+	z_klife.trait_state["whistle_cd"] = 0.05
+	await _wait(0.35)
+	var k_buff_on := z_kbuf.speed_factors.get_product()
+	await _wait(3.25)
+	var k_buff_off := z_kbuf.speed_factors.get_product()
+	_ok(k_buff_on >= 1.15 and k_buff_off <= 1.02, "救生哨手吹响集合哨令附近同行僵尸短时提速，3 秒后失效")
+	z_klife.queue_free(); z_kbuf.queue_free()
+	grid.get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.WATER)
+	var z_kdiv := (load("res://scenes/zombies/canal_diver.tscn") as PackedScene).instantiate() as ZombieBase
+	z_kdiv.setup(DataRegistry.get_zombie("canal_diver")); z_kdiv.row = 2; z_kdiv.custom_speed_mult = 0.0
+	z_kdiv.position = grid.grid_to_world(2, 6); g.add_child(z_kdiv); await _wait(0.12)
+	var k_div_water := z_kdiv.speed_factors.get_product()
+	z_kdiv.position = grid.grid_to_world(2, 4); await _wait(0.12)
+	var k_div_land := z_kdiv.speed_factors.get_product()
+	_ok(k_div_water >= 1.15 and k_div_land <= 1.02 and ZombieTraits.adjust_slow_amount(z_kdiv, 0.5) < 0.3, "铜盔深潜在水路提速、上岸恢复且具备 50%% 减速抗性")
+	z_kdiv.queue_free()
+	g.try_place_selected_at(Vector2i(4, 2), _deck_index("peashooter"))
+	var k_harp_plant := grid.get_plant_at(2, 4) as PlantBase
+	var k_harp_hp := k_harp_plant.current_health
+	var z_kharp := (load("res://scenes/zombies/canal_harpooner.tscn") as PackedScene).instantiate() as ZombieBase
+	z_kharp.setup(DataRegistry.get_zombie("canal_harpooner")); z_kharp.row = 2; z_kharp.custom_speed_mult = 0.0
+	z_kharp.position = k_harp_plant.position + Vector2(100.0, 0.0); g.add_child(z_kharp)
+	z_kharp.trait_state["harpoon_cd"] = 0.05
+	await _wait(0.25)
+	_ok(k_harp_plant.current_health < k_harp_hp - 15.0, "鱼叉手在啃食距离外中距鱼叉突刺前方植物")
+	z_kharp.queue_free()
 
 	await _free_game(g)
 	RunData.reset_run()
@@ -4978,8 +5112,8 @@ func _suite_p2_features() -> void:
 		for tg in i_cnt.keys():
 			if tg in it.synergy_tags: i_cnt[tg] = int(i_cnt[tg]) + 1
 	_ok(p_mush >= 7 and p_car >= 3 and p_sup >= 8 and p_har >= 7
-		and int(i_cnt["mushroom"]) >= 3 and int(i_cnt["support"]) >= 6 and int(i_cnt["carrier"]) >= 3
-		and int(i_cnt["hardy"]) >= 4 and int(i_cnt["aquatic"]) >= 3 and int(i_cnt["homing"]) >= 3,
+		and int(i_cnt["mushroom"]) >= 3 and int(i_cnt["support"]) >= 6 and int(i_cnt["carrier"]) >= 2
+		and int(i_cnt["hardy"]) >= 4 and int(i_cnt["aquatic"]) >= 2 and int(i_cnt["homing"]) >= 2,
 		"P2-2a: 植物与饰品 6 类新标签来源已全部补齐")
 
 	RunData.start_brain_run("ocd", ["puff_shroom", "fume_shroom", "sun_shroom", "umbrella_leaf", "garlic", "torchwood", "pumpkin", "lily_pad", "flower_pot"], "day_frontyard", "normal", 8803)
@@ -5090,7 +5224,7 @@ func _suite_p2_features() -> void:
 		p_vg.inscription = "vanguard"; p_vg.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0); gm_ins.add_child(p_vg)
 		p_vg.grid_pos = Vector2i(2, 0); var dmg_back := p_vg.get_effective_stat("attack_damage")
 		p_vg.grid_pos = Vector2i(6, 0); var dmg_front := p_vg.get_effective_stat("attack_damage")
-		vg_ok = dmg_front > dmg_back * 1.40
+		vg_ok = dmg_front > dmg_back * 1.30
 
 		var p_sn := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
 		p_sn.inscription = "sniper"; p_sn.grid_pos = Vector2i(0, 0); gm_ins.add_child(p_sn)
@@ -5098,7 +5232,7 @@ func _suite_p2_features() -> void:
 		CardInscriptionService.apply_to_projectile(p_sn, pr_str)
 		var pr_lob := ProjectileBase.new(); pr_lob.is_lobbed = true; pr_lob.damage = 100.0; gm_ins.add_child(pr_lob)
 		CardInscriptionService.apply_to_projectile(p_sn, pr_lob)
-		sn_ok = is_equal_approx(float(pr_str.get_meta("bonus_crit", 0.0)), 0.20) and pr_str.pierce_remaining == 1 and pr_lob.damage > 114.0
+		sn_ok = is_equal_approx(float(pr_str.get_meta("bonus_crit", 0.0)), 0.12) and pr_str.pierce_remaining == 1 and pr_str.pierce_damage_mult <= 0.651 and pr_lob.damage > 111.0
 
 		var z_mt := (load("res://scenes/zombies/bucket.tscn") as PackedScene).instantiate() as ZombieBase
 		z_mt.zombie_data = DataRegistry.get_zombie("bucket"); z_mt.position = Vector2(540, 300); gm_ins.add_child(z_mt)
