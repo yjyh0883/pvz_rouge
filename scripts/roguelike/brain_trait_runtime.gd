@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 	_pulse += real_dt * 4.0
 	match brain_id:
 		"ocd":
-			_tick_ocd(delta)
+			BrainTraitOcdHelper.tick(self, delta)
 		"miser":
 			if miser_ache_timer > 0.0:
 				miser_ache_timer = maxf(0.0, miser_ache_timer - delta)
@@ -84,63 +84,8 @@ func _process(delta: float) -> void:
 			queue_redraw()
 
 
-func _tick_ocd(delta: float) -> void:
-	var grid := game_manager.get("grid_manager") as Node
-	if ocd_tilt_timer > 0.0:
-		ocd_tilt_timer = maxf(0.0, ocd_tilt_timer - delta)
-	var expired := false
-	for gp_v in ocd_grace.keys():
-		var gp: Vector2i = gp_v
-		if grid == null or grid.call("get_plant_at", gp.y, gp.x) == null:
-			ocd_grace.erase(gp)
-			continue
-		var t := float(ocd_grace[gp]) - delta
-		if t <= 0.0:
-			ocd_grace.erase(gp)
-			if not _is_pair_matched(grid, gp.y, gp.x):
-				expired = true
-		else:
-			ocd_grace[gp] = t
-	if expired:
-		_trigger_ocd_break("对称超时！秩序层数清零，焦躁 3s")
-	elif ocd_grace.is_empty() and ocd_tilt_timer <= 0.0 and _is_lawn_symmetric(grid):
-		ocd_tick_timer -= delta
-		if ocd_tick_timer <= 0.0:
-			ocd_tick_timer = 6.0
-			if ocd_stacks < 8:
-				ocd_stacks += 1
-				_toast("强迫症【秩序执念】%d/8 层！" % ocd_stacks, Color(0.42, 0.90, 1.0))
-	if not ocd_grace.is_empty():
-		queue_redraw()
-
-
 func _is_pair_matched(grid: Node, row: int, col: int) -> bool:
-	if row == 2:
-		return true
-	var p1 := grid.call("get_plant_at", row, col) as Node
-	var p2 := grid.call("get_plant_at", 4 - row, col) as Node
-	if p1 == null and p2 == null:
-		return true
-	if p1 == null or p2 == null or p1.get("plant_data") == null or p2.get("plant_data") == null:
-		return false
-	return (p1.get("plant_data") as PlantData).plant_id == (p2.get("plant_data") as PlantData).plant_id
-
-
-func _is_lawn_symmetric(grid: Node) -> bool:
-	if grid == null or (grid.call("get_all_plants") as Array).is_empty():
-		return false
-	for r in [0, 1]:
-		for c in range(GridManager.COLS):
-			if not _is_pair_matched(grid, r, c):
-				return false
-	return true
-
-
-func _trigger_ocd_break(msg: String) -> void:
-	ocd_stacks = 0
-	ocd_tick_timer = 6.0
-	ocd_tilt_timer = 3.0
-	_toast(msg, Color(1.0, 0.52, 0.36))
+	return BrainTraitOcdHelper.is_pair_matched(grid, row, col)
 
 
 func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void:
@@ -148,14 +93,7 @@ func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void:
 		plant.set_meta("last_moved_ms", BattleClock.now_ms())
 	match brain_id:
 		"ocd":
-			var grid := game_manager.get("grid_manager") as Node if game_manager else null
-			if gp.y != 2 and grid != null:
-				var mirror := Vector2i(gp.x, 4 - gp.y)
-				if _is_pair_matched(grid, gp.y, gp.x):
-					ocd_grace.erase(gp); ocd_grace.erase(mirror)
-				else:
-					ocd_grace[gp] = TravelRunService.get_ocd_grace_sec()
-			queue_redraw()
+			BrainTraitOcdHelper.on_plant_placed(self, gp)
 		"miser":
 			if spent_sun > 0:
 				miser_ache_timer = 1.2
@@ -167,11 +105,7 @@ func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void:
 
 func on_plant_shoveled(_plant: Node, gp: Vector2i) -> void:
 	if brain_id == "ocd":
-		ocd_grace.erase(gp)
-		var grid := game_manager.get("grid_manager") as Node if game_manager else null
-		if gp.y != 2 and grid != null and grid.call("get_plant_at", 4 - gp.y, gp.x) != null:
-			ocd_grace[Vector2i(gp.x, 4 - gp.y)] = TravelRunService.get_ocd_grace_sec()
-		queue_redraw()
+		BrainTraitOcdHelper.on_plant_shoveled(self, gp)
 	elif brain_id == "hyperactive":
 		var pos: Vector2 = (game_manager.get("grid_manager") as Node).call("grid_to_world", gp.y, gp.x) if game_manager and game_manager.get("grid_manager") else Vector2(400, 300)
 		_trigger_hyper_action(pos)
@@ -189,7 +123,7 @@ func on_plant_died(plant: Node) -> void:
 		return
 	if brain_id == "ocd":
 		ocd_wave_broken = true
-		_trigger_ocd_break("植物阵亡！强迫症秩序清零，本波无法继承无伤")
+		BrainTraitOcdHelper.trigger_break(self, "植物阵亡！强迫症秩序清零，本波无法继承无伤")
 	elif brain_id == "masochist": BrainTraitRuntimeFx.handle_masochist_plant_died(self, plant)
 
 
@@ -214,10 +148,7 @@ func on_life_lost() -> void:
 		return
 	var bs: Dictionary = rd.get("brain_state") if rd.get("brain_state") is Dictionary else {}
 	if brain_id == "ocd":
-		ocd_wave_broken = true
-		bs["ocd_perm"] = maxi(0, int(bs.get("ocd_perm", 0)) - 2)
-		rd.set("brain_state", bs)
-		_trigger_ocd_break("防线失血！强迫症永久层数 -2")
+		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "防线失血！强迫症永久层数 -2")
 	elif brain_id == "masochist":
 		var procs := int(bs.get("maso_life_procs", 0))
 		if procs < 3:
@@ -231,11 +162,7 @@ func on_life_lost() -> void:
 func on_mower_triggered() -> void:
 	var rd := get_tree().root.get_node_or_null("RunData") if get_tree() else null
 	if brain_id == "ocd" and rd != null:
-		ocd_wave_broken = true
-		var bs: Dictionary = rd.get("brain_state") if rd.get("brain_state") is Dictionary else {}
-		bs["ocd_perm"] = maxi(0, int(bs.get("ocd_perm", 0)) - 2)
-		rd.set("brain_state", bs)
-		_trigger_ocd_break("小推车启动！强迫症永久层数 -2")
+		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "小推车启动！强迫症永久层数 -2")
 
 
 func on_crit_hit(_proj: Node, zombie: Node) -> void:
@@ -275,13 +202,8 @@ func toggle_bipolar_stance() -> bool:
 
 
 func on_wave_finished() -> void:
-	if brain_id != "ocd" or ocd_wave_broken:
-		return
-	var rd := get_tree().root.get_node_or_null("RunData") if get_tree() else null
-	if rd != null and int(game_manager.get("lives")) >= int(rd.get("wave_start_lives")) and int(rd.get("wave_mowers_used")) == 0:
-		var bs: Dictionary = rd.get("brain_state") if rd.get("brain_state") is Dictionary else {}
-		bs["ocd_perm"] = mini(10, int(bs.get("ocd_perm", 0)) + 1)
-		rd.set("brain_state", bs)
+	if brain_id == "ocd":
+		BrainTraitOcdHelper.on_wave_finished(self)
 
 
 func get_hud_summary() -> Dictionary:

@@ -52,22 +52,10 @@ func _ready() -> void:
 	z_index = 41
 	add_to_group("tactical_controller")
 	_bt_ripple_tex = VisualAssets.get_texture(BT_RIPPLE_TEX_PATH)
-	_build_bt_overlay()
-
-
-func _build_bt_overlay() -> void:
-	_bt_copy = BackBufferCopy.new()
-	_bt_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	_bt_copy.rect = Rect2(0.0, 0.0, 1280.0, 720.0)
-	_bt_copy.visible = false
-	add_child(_bt_copy)
-	_bt_overlay = ColorRect.new()
-	_bt_overlay.position = Vector2.ZERO; _bt_overlay.size = Vector2(1280.0, 720.0)
-	_bt_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE; _bt_overlay.visible = false
-	var sh: Shader = load(BT_SHADER_PATH) as Shader if ResourceLoader.exists(BT_SHADER_PATH) else null
-	if sh != null:
-		_bt_mat = ShaderMaterial.new(); _bt_mat.shader = sh; _bt_overlay.material = _bt_mat
-	add_child(_bt_overlay)
+	var ov: Dictionary = TacticalSkillHelper.build_bt_overlay(self, BT_SHADER_PATH)
+	_bt_copy = ov.get("copy", null) as BackBufferCopy
+	_bt_overlay = ov.get("overlay", null) as ColorRect
+	_bt_mat = ov.get("mat", null) as ShaderMaterial
 
 
 func _exit_tree() -> void: reset_time_scale()
@@ -122,32 +110,15 @@ func activate_or_toggle_bullet_time() -> void:
 	if game_manager == null or game_manager.game_state != GameManager.GameState.PLAYING: return
 	if bt_active: _end_bullet_time("已恢复常速"); return
 	bt_active = true; bt_timer = 0.0; bt_cd = 0.0; _sync_time_scale()
-	_spawn_bt_ripple(true)
+	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, true)
 	Sfx.play("bullet_time_on", 0.03)
 	_toast("⏱ 子弹时间开启！", Color(0.45, 0.88, 1.0)); queue_redraw()
 
 
 func _end_bullet_time(msg: String) -> void:
 	bt_active = false; bt_timer = 0.0; bt_cd = 0.0; _sync_time_scale()
-	_spawn_bt_ripple(false)
+	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, false)
 	Sfx.play("bullet_time_off", 0.03); _toast(msg, Color(0.82, 0.90, 1.0)); queue_redraw()
-
-
-func _spawn_bt_ripple(expand_out: bool) -> void:
-	if _bt_ripple_tex == null:
-		return
-	var sp := Sprite2D.new()
-	sp.texture = _bt_ripple_tex; sp.position = Vector2(640.0, 360.0); sp.z_index = 2
-	var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; sp.material = mat
-	sp.scale = Vector2(0.35, 0.35) if expand_out else Vector2(2.10, 2.10)
-	sp.modulate = Color(0.28, 0.80, 1.0, 0.44 if expand_out else 0.34)
-	add_child(sp)
-	var tw := sp.create_tween().set_ignore_time_scale(true).set_parallel(true)
-	var dur := 0.30 if expand_out else 0.22
-	tw.tween_property(sp, "scale", Vector2(2.75, 2.75) if expand_out else Vector2(0.30, 0.30), dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(sp, "rotation", 0.32 if expand_out else -0.26, dur)
-	tw.tween_property(sp, "modulate:a", 0.0, dur)
-	tw.chain().tween_callback(sp.queue_free)
 
 
 func toggle_glove_mode() -> void:
@@ -181,51 +152,7 @@ func _clear_other_tools() -> void:
 
 
 func handle_glove_click(grid_pos: Vector2i) -> void:
-	if game_manager == null or game_manager.grid_manager == null: return
-	var grid := game_manager.grid_manager
-	var cell := grid.get_cell(grid_pos.y, grid_pos.x)
-	if cell == null: return
-
-	if picked_plant == null or not is_instance_valid(picked_plant):
-		var target := grid.get_plant_at(grid_pos.y, grid_pos.x) as PlantBase
-		if target == null or not is_instance_valid(target): _toast("该格没有可移动的植物", Color(0.95, 0.85, 0.55)); return
-		if target.plant_data != null and target.plant_data.plant_type == "bomber": _toast("爆破植物引爆中，无法移动！", Color(1.0, 0.45, 0.35)); return
-		picked_plant = target; picked_origin = grid_pos
-		picked_plant.modulate.a = 0.24; Sfx.play("glove_pick", 0.05)
-		FeedbackFX.spawn_ring_burst(game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.55, 0.96, 0.92, 0.65), 34.0, 0.20)
-		_toast("已抓起 %s，拖放或点击目标格落位（点原格取消）" % target.plant_data.plant_name, Color(0.55, 0.96, 0.92))
-		queue_redraw(); return
-
-	if grid_pos == picked_origin:
-		cancel_modes(); _toast("已放回原位，未消耗冷却", Color(0.85, 0.92, 0.85)); return
-	if not cell.can_place_plant(picked_plant.plant_data):
-		_toast("目标格不可放置该植物！", Color(1.0, 0.42, 0.36)); return
-	if game_manager.environment_controller != null:
-		var ech := game_manager.environment_controller.can_place_plant_eco(grid_pos.y, grid_pos.x, picked_plant.plant_data)
-		if not bool(ech.get("ok", true)):
-			_toast(str(ech.get("reason", "积水过深！")), Color(1.0, 0.42, 0.36)); return
-
-	var moved := picked_plant
-	CarrierHelper.move_plant_with_carrier(grid, moved, picked_origin, grid_pos)
-	moved.modulate.a = 1.0; Sfx.play("glove_drop", 0.05)
-	_play_zen_landing_pop(moved); BrainTraitService.notify_tactical_action("glove_drop", moved)
-	var wpos := grid.grid_to_world(grid_pos.y, grid_pos.x)
-	FeedbackFX.spawn_ring_burst(game_manager, wpos, Color(0.45, 0.96, 0.92, 0.9), 48.0, 0.28)
-	FeedbackFX.spawn_floating_text(game_manager, wpos + Vector2(0, -24), "移位!", Color(0.55, 0.98, 0.95), 16)
-	picked_plant = null; picked_origin = Vector2i(-1, -1); glove_mode = false
-	glove_cd = BrainTraitService.get_glove_cd(); queue_redraw()
-
-
-func _play_zen_landing_pop(plant: PlantBase) -> void:
-	if plant == null or not is_instance_valid(plant) or plant.anim_sprite == null:
-		return
-	var base_s := 1.06 + float(plant.star_level - 1) * 0.04
-	var sp := plant.anim_sprite
-	sp.scale = Vector2(base_s * 1.22, base_s * 0.78)
-	var tw := plant.create_tween()
-	tw.set_ignore_time_scale(true)
-	tw.tween_property(sp, "scale", Vector2(base_s * 0.92, base_s * 1.12), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(sp, "scale", Vector2(base_s, base_s), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	TacticalSkillHelper.handle_glove_click(self, grid_pos)
 
 
 func cancel_active_focus(refund_cd: bool = true, reason_prefix: String = "已取消集火") -> void:

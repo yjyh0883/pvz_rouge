@@ -1,0 +1,93 @@
+extends RefCounted
+class_name HudWidgetHelper
+
+## HUD 样式初始化、反馈控件装配与植物卡槽创建辅助类
+
+
+static func setup_styles(hud: HUD) -> void:
+	if hud == null:
+		return
+	hud.brain_hud_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.20, 0.12, 0.16, 0.88), Color(0.75, 0.44, 0.60, 1.0)))
+	hud.lives_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.11, 0.11, 0.88), Color(0.66, 0.36, 0.30, 1.0)))
+
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(1.0, 0.4, 0.2, 0.22)
+	sh_sb.border_color = Color(1.0, 0.45, 0.2, 1.0)
+	sh_sb.set_border_width_all(3); sh_sb.set_corner_radius_all(8)
+	hud.shovel_border.add_theme_stylebox_override("panel", sh_sb)
+	var empty_sb := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus"]:
+		hud.shovel_button.add_theme_stylebox_override(st, empty_sb)
+	VisualAssets.add_hover_pop(hud.shovel_button, 1.06)
+	VisualAssets.apply_stone_button_style(hud.pause_button)
+	VisualAssets.add_hover_pop(hud.pause_button, 1.05)
+
+
+static func ensure_feedback_widgets(hud: HUD) -> void:
+	if hud == null:
+		return
+	if hud._toast_label == null:
+		hud._toast_label = FeedbackFX.create_toast_label(hud)
+	if hud._brain_exp_bar == null:
+		hud._brain_exp_bar = ProgressBar.new()
+		hud._brain_exp_bar.position = Vector2(10, 44); hud._brain_exp_bar.size = Vector2(138, 13)
+		hud._brain_exp_bar.show_percentage = false; hud._brain_exp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bs := VisualAssets.make_health_bar_styles(Color(0.95, 0.48, 0.72))
+		hud._brain_exp_bar.add_theme_stylebox_override("background", bs["background"])
+		hud._brain_exp_bar.add_theme_stylebox_override("fill", bs["fill"])
+		hud.brain_hud_panel.add_child(hud._brain_exp_bar)
+	if hud._gold_panel == null:
+		hud._gold_panel = Panel.new()
+		hud._gold_panel.position = Vector2(794, 10); hud._gold_panel.size = Vector2(106, 62)
+		hud._gold_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud._gold_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.06, 0.90), Color(0.92, 0.72, 0.18, 1.0)))
+		var g_ico := TextureRect.new(); g_ico.position = Vector2(8, 16); g_ico.size = Vector2(28, 28)
+		g_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; g_ico.texture = GoldCoin.get_coin_texture()
+		g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hud._gold_panel.add_child(g_ico)
+		hud._gold_label = Label.new(); hud._gold_label.position = Vector2(36, 12); hud._gold_label.size = Vector2(64, 38)
+		hud._gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hud._gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hud._gold_label.add_theme_font_size_override("font_size", 19); hud._gold_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.30))
+		hud._gold_panel.add_child(hud._gold_label); hud.add_child(hud._gold_panel)
+		hud._gold_label.text = str(RunData.gold)
+	if hud.tactical_bar == null:
+		hud.tactical_bar = TacticalHudBar.new()
+		hud.tactical_bar.position = Vector2(532, 12)
+		hud.add_child(hud.tactical_bar)
+	if hud.terrain_hint_panel == null:
+		hud.terrain_hint_panel = TerrainHintPanel.new()
+		hud.add_child(hud.terrain_hint_panel)
+	if hud.wave_meter == null:
+		hud.wave_meter = PvzWaveMeter.new()
+		hud.add_child(hud.wave_meter)
+	if hud.weather_pill == null: hud.weather_pill = WeatherHudPill.new(); hud.add_child(hud.weather_pill)
+	if hud.zen_bar == null: hud.zen_bar = ZenToolHudBar.new(); hud.add_child(hud.zen_bar)
+	if hud.conveyor_bar == null: hud.conveyor_bar = ConveyorBeltBar.new(); hud.add_child(hud.conveyor_bar)
+	FontStyles.apply_hud_fonts(hud)
+
+
+static func create_plant_cards(hud: HUD, on_card_pressed: Callable) -> void:
+	if hud == null:
+		return
+	for child in hud.plant_cards_container.get_children():
+		child.queue_free()
+	hud.plant_cards.clear()
+	var plant_card_scene: PackedScene = load("res://scenes/ui/plant_card.tscn")
+	if plant_card_scene == null:
+		return
+	var deck_list := RunData.get_battle_deck()
+	if deck_list.is_empty():
+		RunData.reset_run()
+		deck_list = RunData.get_battle_deck()
+	for i in range(deck_list.size()):
+		var eff := RunData.resolve_battle_slot(i)
+		var pid := str(eff.get("plant_id", "peashooter"))
+		var card := plant_card_scene.instantiate() as PlantCard
+		card.plant_id = pid
+		card.card_pressed.connect(on_card_pressed)
+		hud.plant_cards_container.add_child(card)
+		hud.plant_cards.append(card)
+		var pd := DataRegistry.get_plant(pid)
+		if pd:
+			card.set_plant_data(pd, int(eff.get("star", 1)), i, int(eff.get("exp", 0)), eff)
+	HudLayoutHelper.apply_top_bar_layout(hud)

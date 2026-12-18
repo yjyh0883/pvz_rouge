@@ -65,7 +65,7 @@
 - **开发构成与节奏**：`1` 名核心开发者（`FL`）+ AI 辅助编码/策划 + 豆包 Seedream 5.5 异步出图；全库共 `50` 次提交（`2026-09-02` 至今），其中 `2026-12-10` ～ `12-18`（9 天）产出 `33` 次高密度提交。后续按周末业余节奏推进，必须避免高强度冲刺导致返工或倦怠。
 - **工程健康度**：
   - ✅ **良好基线**：全脚本零 `TODO/FIXME`；[event_bus.gd](../scripts/core/event_bus.gd) 信号 `11/15`（尚余 4 槽）；最新 `qa_check.ps1` **1,415/1,415 项全通过、0 泄漏**。
-  - ⚠️ **高紧绷水位**：`239` 个 `.gd` 脚本（已新增 [battle_clock.gd](../scripts/core/battle_clock.gd)，仍全部 `≤ 299L`）中 **`41` 个 `≥ 260` 行、`26` 个 `≥ 285` 行**，其中 **`15` 个挤在 `295–299` 行**（[placement_preview.gd](../scripts/ui/placement_preview.gd)、[map_encounter_builder.gd](../scripts/roguelike/map_encounter_builder.gd)、[brain_trait_runtime.gd](../scripts/roguelike/brain_trait_runtime.gd)、[map_event_service.gd](../scripts/roguelike/map_event_service.gd) 均为 `299/300`；[tactical_controller.gd](../scripts/core/tactical_controller.gd)、[hud.gd](../scripts/ui/hud.gd) 为 `298/300`）。
+  - ⚠️ **高紧绷水位**：`244` 个 `.gd` 脚本（含 Phase 0 新增 [battle_clock.gd](../scripts/core/battle_clock.gd) 与 Phase 1 W2 拆分新增 5 个 Helper，全库 `≤ 299L`）中 **`37` 个 `≥ 260` 行、`21` 个 `≥ 285` 行**，其中 **`10` 个仍在 `295–299` 行**（[placement_preview.gd](../scripts/ui/placement_preview.gd) 为 `299/300`；原 `298–299L` 的 5 个热点已压至 `179–225L`）。
   - ⚠️ **单体测试文件与归档收口**：[test_runner.gd](../tools/tests/test_runner.gd) 已达 `5,700+` 行，新测试正陆续拆入独立脚本（如 `balance_v2_p0_test.gd`、`balance_v2_p1_test.gd`）；Phase 0 已将运河/雨林/盘丝洞与 V2 P0+P1 拆分提交并打 `v0.5.0-rc1` 基线。
 
 ### 2.5 为何先校尺子再调参（V2 5 项规则差：已于 `v0.5.0-rc1` 落地修复并保留对照）
@@ -104,9 +104,14 @@
 
 #### Phase 1｜规则修偏、可观测性与脚本减压（P0 · W2–W5 · `2026-12-21` – `2027-01-17` · M1 `v0.5.1`）
 > **铁律**：本阶段**只修规则口径与信息呈现，不动全局数值强度**。（P0 规则修复已提前完成，本阶段重心聚焦拆薄脚本、遥测落盘与图鉴引导。）
-- **W2（拆薄红线脚本 + 测试分流）**：
-  - [ ] 使用 `pvz-refactor` Skill 拆薄 5 个高危脚本：[map_encounter_builder.gd](../scripts/roguelike/map_encounter_builder.gd)（299L）、[brain_trait_runtime.gd](../scripts/roguelike/brain_trait_runtime.gd)（299L）、[map_event_service.gd](../scripts/roguelike/map_event_service.gd)（299L）、[tactical_controller.gd](../scripts/core/tactical_controller.gd)（298L）、[hud.gd](../scripts/ui/hud.gd)（298L），全部压至 `≤ 250` 行。
-  - [ ] 建立工程约定：后续新增测试统一创建独立 `tools/tests/*_suite.gd`，禁止继续往 `5,700+` 行的 [test_runner.gd](../tools/tests/test_runner.gd) 追加用例。
+- **W2（拆薄红线脚本 + 测试分流 · 已完成）**：
+  - [x] 使用 `pvz-refactor` 拆薄 5 个高危脚本并全部压至 `≤ 225` 行：
+    - [map_encounter_builder.gd](../scripts/roguelike/map_encounter_builder.gd)（`299L → 194L`）→ 抽离 [map_encounter_text_helper.gd](../scripts/roguelike/map_encounter_text_helper.gd)（`115L`）
+    - [brain_trait_runtime.gd](../scripts/roguelike/brain_trait_runtime.gd)（`299L → 221L`）→ 抽离 [brain_trait_ocd_helper.gd](../scripts/roguelike/brain_trait_ocd_helper.gd)（`108L`）
+    - [map_event_service.gd](../scripts/roguelike/map_event_service.gd)（`299L → 179L`）→ 抽离 [map_event_reward_helper.gd](../scripts/roguelike/map_event_reward_helper.gd)（`139L`）
+    - [tactical_controller.gd](../scripts/core/tactical_controller.gd)（`298L → 225L`）→ 抽离 [tactical_skill_helper.gd](../scripts/core/tactical_skill_helper.gd)（`92L`）
+    - [hud.gd](../scripts/ui/hud.gd)（`298L → 219L`）→ 抽离 [hud_widget_helper.gd](../scripts/ui/hud_widget_helper.gd)（`94L`）
+  - [x] 已在 [tools/tests/README.md](../tools/tests/README.md) 确立测试拆分约定：禁止继续往 `5,700+` 行的 [test_runner.gd](../tools/tests/test_runner.gd) 追加大段新测试函数，新系统/新 DLC 测试统一新建独立 `tools/tests/*_suite.gd` / `*_test.gd`。
 - **W3（平衡 V2 P0.1：统一结算与战斗计时口径 · 已完成）**：
   - [x] 修复 [balance_monte_carlo.gd](../tools/tests/balance_monte_carlo.gd) 与 [tower_act_config.gd](../scripts/roguelike/tower_act_config.gd) 口径一致，并支持地图真实路线抽样模式（`schema = "balance_p3_v2"`，`f18_col4_calm_b = 65G`）。
   - [x] 修复 [boss_fsm_controller.gd](../scripts/boss/boss_fsm_controller.gd) 转阶段分母（词缀生效、首次受伤前锁初始血甲）。
@@ -114,7 +119,8 @@
   - [x] 接通 [map_event_catalog_ext.gd](../scripts/roguelike/map_event_catalog_ext.gd) 菌毯 `cooldown_reduction = 0.08` 消费链，对齐波次经验预览与实际结算。
 - **W4（平衡 V2 P0.2 过滤已完成 · 补齐离线 JSONL 遥测）**：
   - [x] 统一商店与战利品（含刷新与推荐位）对无底卡传奇、满槽、禁产阳、满阶及数值上限的过滤规则，确保零非法选项（已由 `BalanceV2P0Test` 覆盖）。
-  - [ ] 基于 [battle_metrics_service.gd](../scripts/roguelike/battle_metrics_service.gd) 新增独立 `RunTelemetryService`，将每局元信息（版本/种子/大脑/主题/难度/进阶）、每屏**候选/拿取/跳过**、商店余额、事件分支与死前层数追加写入 `user://telemetry/<run_id>.jsonl`，在主菜单/设置新增「一键打开日志目录」。
+  - [x] 基于 [battle_metrics_service.gd](../scripts/roguelike/battle_metrics_service.gd) 新增独立 `RunTelemetryService`，将每局元信息（版本/种子/大脑/主题/难度/进阶）、每屏**候选/拿取/跳过**、商店余额、事件分支与死前层数追加写入 `user://telemetry/<run_id>.jsonl`，在主菜单/设置新增「一键打开日志目录」。
+  - 已接入 [RunTelemetryService](../scripts/roguelike/run_telemetry_service.gd)、主线/旅行存档续写与主菜单日志目录入口，记录范围和分析口径见 [本地对局日志](RUN_TELEMETRY.md)，专项回归见 [run_telemetry_test.gd](../tools/tests/run_telemetry_test.gd)。 全量五阶段 QA 已通过，**1,435 项通过、0 失败、0 错误/泄漏**。
 - **W5（玩家侧可读性补齐 + M1 验收）**：
   - [ ] 新增「僵尸图鉴」弹窗（复用现有立绘/图集与 [deck_advisor.gd](../scripts/roguelike/deck_advisor.gd) 弱点提示），减少盲打挫败。
   - [ ] 补 1 页极简核心机制提示卡（大脑规则、专精觉醒、地形适应、余阳与 `0.3×` 战术缓时）。

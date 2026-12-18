@@ -5,10 +5,13 @@ Godot 无头（headless）测试套件，不弹游戏窗口，全部在后台运
 ## 运行
 
 ```powershell
-# 方式一：一键脚本（自动用 PATH 里的 godot_console）
+# 方式一（推荐）：完整 5 步无头 QA（含 <=300 行检查、EventBus 上限、--import、validate_data 与全套回归）
+powershell -ExecutionPolicy Bypass -File .agents/skills/godot-headless-qa/scripts/qa_check.ps1
+
+# 方式二：仅运行测试脚本
 .\tools\tests\run_tests.cmd
 
-# 方式二：直接调用
+# 方式三：直接调用
 godot_console --headless --path . --fixed-fps 60 res://tools/tests/test_runner.tscn
 ```
 
@@ -38,10 +41,19 @@ godot_console --headless --path . --fixed-fps 60 res://tools/tests/test_runner.t
 ## 注意
 
 - 测试会触发 `SaveService` 写入 `user://pvz_brotato_save.cfg`，运行器在开始前备份、结束后还原，不会污染你的局外进度。
-- 项目素材目录 `assets/` 不入库，缺图只影响画面表现，不影响本套件的逻辑判定。
+- 项目仅将 `tmp/` 与 `assets/generated_raw/` 排除在 Git 追踪外；`assets/` 中已入库资源随仓库分发，测试运行不依赖 `tmp/`。
 - 若出现 `[FAIL]`，stderr 中通常伴随具体脚本报错，可据此定位。
 
-## 扩展
+## 扩展（Phase 1 W2 测试拆分约定）
 
-- 新增植物/僵尸的回归断言：在 `_suite_data()` 的循环里自动覆盖，无需改代码。
-- 新增玩法系统：在 `test_runner.gd` 里加一个 `_suite_xxx()` 并在 `_ready()` 中 `await` 调用。
+- 新增植物/僵尸基础校验：在 `_suite_data()` 与 `tools/validate_data.gd` 的循环中自动覆盖，无需额外手写样板测试。
+- **禁止继续往 `test_runner.gd`（已超 5,700 行）追加大段新测试函数**：
+  - 新增玩法系统、平衡补丁或 DLC 专项测试时，统一在 `tools/tests/` 下新建独立脚本 `*_suite.gd` 或 `*_test.gd`（`extends RefCounted`，提供 `static func run(r: Node) -> void`，可参考 `p4_test_suite.gd`、`balance_v2_p0_test.gd`）。
+  - 在 `test_runner.gd` 中仅保留 1 行 `const XxxSuite = preload(...)` 与 1 行 `await XxxSuite.run(self)` 注册。
+  - `test_runner.gd` 内既有用例遵循“改到哪拆到哪”渐进迁出，不做无收益的一刀切重写。
+
+## Phase 1 W4 遥测回归
+
+- `run_telemetry_test.gd` 已注册到全量运行器，覆盖候选关联、实际芯片应用、重复结算、主线与旅行存读档、旧档和路径校验。
+- 测试使用独立的 `user://telemetry_test_*/` 目录，完成后清理。其他全量回归期间关闭对局日志，避免混入试玩数据。
+- 日志字段及分析边界见 [RUN_TELEMETRY.md](../../docs/RUN_TELEMETRY.md)。
