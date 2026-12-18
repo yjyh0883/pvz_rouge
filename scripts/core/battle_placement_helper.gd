@@ -104,6 +104,7 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	cell.on_plant_freshly_placed(gm)
 	if gm.brain_runtime:
 		gm.brain_runtime.on_plant_placed(plant, grid_pos, eff_cost)
+	DlcItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
 	var wpos := gm.grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	if misfired:
 		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -48), "🎲走火变身!", Color(1.0, 0.72, 0.24), 14)

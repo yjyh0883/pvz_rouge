@@ -264,3 +264,13 @@
   - 11 张 `64×64` HUD 图标（其中 `icon_rain` / `icon_thunder` / `icon_snow` / `icon_wind` 为统一画风的高清重绘替换，补全 `icon_clear` / `icon_heatwave` / `icon_overcast` / `icon_blizzard` / `icon_hail` / `icon_haze_fog` / `icon_dense_fog`）；
   - 10 张天空云层、地面覆层与粒子特效（`cloud_overcast.png`、`cloud_storm.png`、`puddle_var.png`、`frost_patch.png`、`wind_leaf.png`；品红 `#FF00FF` / 纯青 `#00E5FF` 色键去底 `hailstone.png`、`petal_flake.png`；纯黑 `#000000` 去黑电平转 Alpha `fog_puff.png`、`hail_impact.png`、`lightning_bolt.png`）。
 - 提示词文档：`docs/DOUBAO_TEXTURE_PROMPT_GUIDE.md`、`docs/DOUBAO_ART_PROMPTS.md`。
+
+## 18. 新增 6 件高协同 DLC 饰品图标
+- 生成方式：豆包 / Seedream 生成白底原图（原件归档于 `assets/generated_raw/items_dlc_batch/`，不入 Git 追踪），再由 `tools/process_items_dlc.py` 复用 `remove_white_background()` 批处理为 `128×128` RGBA PNG（`pad=8`；其中 `anchor_amulet` 与 `amber_lure` 开启 `punch_ring_holes=True` 抠透吊环与缠绳白洞，其余 4 件 `spore_bell` / `lotus_cradle` / `lucky_dice` / `hail_anvil` 为封闭实体无贯穿环孔，关闭 `punch_ring_holes=False` 以保护内部高光与浅色骰面）。
+- `assets/items/generated/anchor_amulet.png`（镇海船锚符）
+- `assets/items/generated/spore_bell.png`（唤菌铜铃）
+- `assets/items/generated/lotus_cradle.png`（浮翠莲座）
+- `assets/items/generated/amber_lure.png`（琥珀诱蜂哨）
+- `assets/items/generated/lucky_dice.png`（戴夫的灌铅骰子）
+- `assets/items/generated/hail_anvil.png`（寒霜锻铁砧）
+- 数值机制、标签分布与全部 6 件内孔说明见 `docs/DLC_ITEMS_V1.md`。

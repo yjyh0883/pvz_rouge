@@ -158,25 +158,26 @@ static func roll_helios_extra_sun(plant: Node, forced_roll: float = -1.0) -> boo
 
 
 static func get_zombie_vuln_mult(zombie: Node) -> float:
+	var mult := DlcItemEffects.get_anchor_vuln_mult(zombie)
 	if not has_item("storm_copper_bell") or not (zombie is Node2D):
-		return 1.0
+		return mult
 	var env := _env(zombie)
 	var grid := _grid(zombie)
 	if env == null or grid == null or not env.has_method("get_weather_state"):
-		return 1.0
+		return mult
 	var ws := env.call("get_weather_state") as Dictionary
 	if not (str(ws.get("primary", "clear")) in ["rain", "thunderstorm"]):
-		return 1.0
+		return mult
 	if not grid.has_method("world_to_grid") or not grid.has_method("get_terrain_at"):
-		return 1.0
+		return mult
 	var gp: Vector2i = grid.call("world_to_grid", (zombie as Node2D).position) as Vector2i
 	if int(grid.call("get_terrain_at", gp.y, gp.x)) == WATER_TERRAIN:
-		return 1.12
+		return mult * 1.12
 	if env.has_method("get_cell_eco"):
 		var eco := env.call("get_cell_eco", gp.y, gp.x) as Dictionary
 		if int(eco.get("puddle_level", 0)) >= 1:
-			return 1.12
-	return 1.0
+			return mult * 1.12
+	return mult
 
 
 static func consume_storm_bell_sun(amount: int = 15) -> int:

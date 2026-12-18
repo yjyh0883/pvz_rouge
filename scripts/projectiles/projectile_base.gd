@@ -226,7 +226,7 @@ func _hit_zombie(zombie: Node) -> void:
 		return
 	_hit_ids.append(zid)
 	var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
-	var final_dmg := damage * BrainTraitService.get_crit_dmg_mult(is_crit) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self)
+	var final_dmg := damage * BrainTraitService.get_crit_dmg_mult(is_crit) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self) * DlcItemEffects.get_amber_lure_dmg_mult(self, zombie)
 	var sb := float(get_meta("slowed_bonus_mult", 1.0))
 	if sb > 1.0 and (bool(zombie.get("is_slowed")) or bool(zombie.get("is_stunned"))): final_dmg *= sb
 	if armor_damage_mult > 1.0 and float(zombie.get("current_armor_health")) > 0.0:

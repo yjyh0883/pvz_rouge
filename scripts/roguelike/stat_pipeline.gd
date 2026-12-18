@@ -169,9 +169,9 @@ static func get_total_stats() -> Dictionary:
 
 	var wt_live := WeatherTrinketHelper.get_live_stat_bonuses(rd)
 	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"])
-	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"])
+	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd)
 
-	var crit_raw := float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd)
+	var crit_raw := float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd) + DlcItemEffects.get_spore_bell_crit_bonus(rd)
 	var loop := Engine.get_main_loop() as SceneTree
 	var env := loop.get_first_node_in_group("environment_controller") if loop else null
 	if env != null and env.has_method("has_tailwind_crit") and bool(env.call("has_tailwind_crit")):

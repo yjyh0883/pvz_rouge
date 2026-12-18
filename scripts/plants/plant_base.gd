@@ -271,7 +271,7 @@ func get_effective_stat(stat: String) -> float:
 	var val := plant_data.get_effective_stat(stat, star_level, cell_terrain, exp_level)
 	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
 		val *= imitater_bonus_mult
-	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat)
+	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat) * DlcItemEffects.get_lotus_cradle_mult(self, stat)
 
 
 func _get_grid_manager() -> GridManager:

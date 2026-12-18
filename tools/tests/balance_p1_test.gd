@@ -31,7 +31,7 @@ static func _test_p1_1_rarity_and_pity(r: Node) -> void:
 		i_cnt[ir] = int(i_cnt.get(ir, 0)) + 1
 	var counts_ok := (
 		int(p_cnt["common"]) == 14 and int(p_cnt["rare"]) == 12 and int(p_cnt["epic"]) == 7 and int(p_cnt["legend"]) == 2
-		and int(i_cnt["common"]) == 16 and int(i_cnt["rare"]) == 16 and int(i_cnt["epic"]) == 9
+		and int(i_cnt["common"]) == 18 and int(i_cnt["rare"]) == 18 and int(i_cnt["epic"]) == 11
 	)
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 20201)

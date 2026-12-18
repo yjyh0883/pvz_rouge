@@ -55,6 +55,7 @@ static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_cri
 				FeedbackFX.spawn_hit_spark(proj.get_parent(), nearest.position + Vector2(0, -14), Color(1.0, 0.90, 0.25))
 			Sfx.play("focus_fire", 0.14, -7.0)
 	DuoSynergyService.on_projectile_hit(proj, z2d, final_dmg, is_crit)
+	DlcItemEffects.on_projectile_hit(proj, z2d, is_crit)
 	try_spore_execute(zombie, proj.get_parent())
 
 

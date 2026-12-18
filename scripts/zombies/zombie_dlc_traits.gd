@@ -83,7 +83,7 @@ static func _process_net_bind(zb: ZombieBase, delta: float) -> bool:
 		zb.trait_state["net_cd"] = 0.8
 		return false
 	zb.trait_state["net_cd"] = 6.0
-	target.set("attack_timer", float(target.get("attack_timer")) + 2.0)
+	target.set("attack_timer", float(target.get("attack_timer")) + 2.0 * DlcItemEffects.get_delay_resist_mult())
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), target.position + Vector2(0, -12), Color(0.94, 0.80, 0.36, 0.86), 48.0, 0.30)
 		FeedbackFX.spawn_floating_text(zb.get_parent(), target.position + Vector2(0, -44), "撒网束缚!", Color(1.0, 0.86, 0.38), 15)
@@ -171,7 +171,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		if grid != null:
 			for plant in grid.get_all_plants():
 				if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= 140.0:
-					plant.attack_timer += 0.9
+					plant.attack_timer += 0.9 * DlcItemEffects.get_delay_resist_mult()
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -18), Color(0.42, 0.92, 0.36, 0.88), 72.0, 0.34)
 			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -56), "孢子!", Color(0.55, 1.0, 0.45), 14)
@@ -191,7 +191,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 					continue
 				var dx := zb.position.x - p.position.x
 				if dx > 0.0 and dx <= 150.0:
-					p.set("attack_timer", float(p.get("attack_timer")) + 1.0)
+					p.set("attack_timer", float(p.get("attack_timer")) + 1.0 * DlcItemEffects.get_delay_resist_mult())
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.shake_node(zb.get_parent(), 3.0, 0.16)
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -12), Color(0.78, 0.60, 0.42, 0.86), 66.0, 0.30)
@@ -206,7 +206,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 	if tr == "bone_chill" and grid != null:
 		for plant in grid.get_all_plants():
 			if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= 135.0:
-				plant.attack_timer += 1.0
+				plant.attack_timer += 1.0 * DlcItemEffects.get_delay_resist_mult()
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -16), Color(0.72, 0.58, 1.0, 0.90), 68.0, 0.34)
 	elif tr == "soul_haste" and zb.get_tree() != null:

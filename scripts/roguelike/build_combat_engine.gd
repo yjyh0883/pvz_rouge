@@ -27,6 +27,7 @@ static func reset_wave_counters() -> void:
 	marigold_wave_gold = 0
 	WeatherTrinketHelper.reset_wave_state()
 	DuoSynergyEffects.reset_wave_counters()
+	DlcItemEffects.reset_wave_counters()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "butter") -> bool:
@@ -180,6 +181,7 @@ static func _trigger_aftershock(gm: Node, wpos: Vector2, row_i: int, mode: Strin
 static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
+	DlcItemEffects.on_plant_damaged(plant, amount)
 	DuoSynergyEffects.on_thorn_proc(attacker, plant.get_parent())
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	var pd: Resource = plant.get("plant_data") as Resource

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_anchor_amulet"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "anchor_amulet"
+item_name = "镇海船锚符"
+description = "生命+18% / 攻速-5% · 对水路/水坑僵尸伤+18%，受撒网/震停等攻击延迟-50%"
+price = 28
+rarity = "common"
+stat_mods = {"attack_speed_pct": -0.05, "plant_hp_pct": 0.18}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["aquatic", "defender"])
+icon_path = "res://assets/items/generated/anchor_amulet.png"

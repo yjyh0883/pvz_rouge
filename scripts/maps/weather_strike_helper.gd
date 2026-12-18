@@ -115,7 +115,7 @@ static func drop_hail_impact(tree: SceneTree, gm: GameManager, fx: WeatherFxHelp
 	var plant := gm.grid_manager.get_bite_target_at(r, c)
 	if plant != null and is_instance_valid(plant) and bool(plant.get("is_active")):
 		var pd := plant.get("plant_data") as PlantData
-		if pd != null and not (pd.plant_id in ["potato_mine", "spikeweed"]):
+		if pd != null and not (pd.plant_id in ["potato_mine", "spikeweed"]) and not DlcItemEffects.is_hail_immune():
 			var dmg := 10.0 if pd.plant_id in ["wallnut", "tall_nut", "pumpkin"] else 20.0
 			if plant.has_method("take_eco_damage"):
 				plant.call("take_eco_damage", dmg, "hail")

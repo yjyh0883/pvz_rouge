@@ -115,6 +115,7 @@ func _ready() -> void:
 	await Phase2SynergyInscriptionSuite.run(self)
 	await Phase2TravelCapSuite.run(self)
 	await Phase2DifficultyAscensionSuite.run(self)
+	await _suite_dlc_items_batch()
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -5765,6 +5766,158 @@ func _suite_p3_features() -> void:
 	FactorComposer.clear_all_pause_factors(get_tree())
 	RunData.reset_run()
 
+
+
+func _suite_dlc_items_batch() -> void:
+	var new_ids := ["anchor_amulet", "spore_bell", "lotus_cradle", "amber_lure", "lucky_dice", "hail_anvil"]
+	var reg_ok := DataRegistry.get_all_items().size() == 47
+	for iid in new_ids:
+		var it := DataRegistry.get_item(iid)
+		if it == null or it.synergy_tags.size() != 2 or not ResourceLoader.exists(it.icon_path):
+			reg_ok = false
+			continue
+		var tex := load(it.icon_path) as Texture2D
+		if tex == null or tex.get_size() != Vector2(128, 128):
+			reg_ok = false
+	_ok(reg_ok, "DLC-Items-1: 6 件新饰品已注册(总计47件)、均含2个协同标签与128x128有效图标")
+
+	RunData.start_brain_run("ocd", ["peashooter", "puff_shroom", "lily_pad", "pumpkin", "cattail", "starfruit"], "day_frontyard", "normal", 9901)
+	for iid in new_ids:
+		RunData.add_item(iid)
+	RunData.ensure_map_initialized()
+	BuildCombatEngine.reset_wave_counters()
+	var gm := await _spawn_game() as GameManager
+	if gm == null:
+		_ok(false, "DLC-Items-2: 无法生成 GameManager")
+		RunData.reset_run()
+		return
+	gm.grid_manager.apply_battle_map(load("res://resources/maps/pool_canal_5row.tres") as BattleMapData, {})
+
+	var zb_scene := load("res://scenes/zombies/basic.tscn") as PackedScene
+	var zb_w := zb_scene.instantiate() as ZombieBase
+	zb_w.zombie_data = DataRegistry.get_zombie("basic")
+	zb_w.position = gm.grid_manager.grid_to_world(2, 5)
+	gm.add_child(zb_w)
+	var zb_g := zb_scene.instantiate() as ZombieBase
+	zb_g.zombie_data = DataRegistry.get_zombie("basic")
+	zb_g.position = gm.grid_manager.grid_to_world(0, 5)
+	gm.add_child(zb_g)
+	var anchor_ok := is_equal_approx(DlcItemEffects.get_delay_resist_mult(), 0.5) and is_equal_approx(DlcItemEffects.get_anchor_vuln_mult(zb_w), 1.18) and is_equal_approx(DlcItemEffects.get_anchor_vuln_mult(zb_g), 1.0)
+	_ok(anchor_ok, "DLC-Items-anchor: 延迟减半(0.5x)、水格易伤1.18x、草格1.0x",
+		"delay=%.2f w=%.2f g=%.2f" % [DlcItemEffects.get_delay_resist_mult(), DlcItemEffects.get_anchor_vuln_mult(zb_w), DlcItemEffects.get_anchor_vuln_mult(zb_g)])
+	zb_w.is_active = false; zb_w.remove_from_group("zombies"); zb_w.queue_free()
+	zb_g.is_active = false; zb_g.remove_from_group("zombies"); zb_g.queue_free()
+
+	var m_pd := DataRegistry.get_plant("puff_shroom")
+	var m_scene := load("res://scenes/plants/puff_shroom.tscn") as PackedScene
+	var mush_nodes: Array[PlantBase] = []
+	for col in [1, 2, 3]:
+		var mp := m_scene.instantiate() as PlantBase
+		mp.setup(m_pd, 1, 0, 0)
+		mp.position = gm.grid_manager.grid_to_world(0, col)
+		gm.add_child(mp)
+		gm.grid_manager.place_plant(mp, 0, col)
+		mush_nodes.append(mp)
+	gm.current_sun = 100
+	DlcItemEffects.on_plant_placed(gm, mush_nodes[0], m_pd, gm.grid_manager.get_cell(0, 1))
+	var s_first := gm.current_sun
+	DlcItemEffects.on_plant_placed(gm, mush_nodes[1], m_pd, gm.grid_manager.get_cell(0, 2))
+	var s_second := gm.current_sun
+	var spore_crit := DlcItemEffects.get_spore_bell_crit_bonus()
+	_ok(s_first == 125 and s_second == 125 and is_equal_approx(spore_crit, 0.03),
+		"DLC-Items-spore: 首株菌菇返25☀且不重复，3株全队暴击+3%",
+		"s1=%d s2=%d crit=%.3f" % [s_first, s_second, spore_crit])
+
+	var lp_pd := DataRegistry.get_plant("lily_pad")
+	var pea_pd := DataRegistry.get_plant("peashooter")
+	var lp := (load("res://scenes/plants/lily_pad.tscn") as PackedScene).instantiate() as PlantBase
+	lp.setup(lp_pd, 1, 0, 0)
+	lp.position = gm.grid_manager.grid_to_world(2, 2)
+	gm.add_child(lp)
+	gm.grid_manager.place_plant(lp, 2, 2)
+	var pea := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+	pea.setup(pea_pd, 1, 0, 0)
+	pea.position = gm.grid_manager.grid_to_world(2, 2)
+	gm.add_child(pea)
+	gm.grid_manager.place_plant(pea, 2, 2)
+	gm.current_sun = 100
+	DlcItemEffects.on_plant_placed(gm, lp, lp_pd, gm.grid_manager.get_cell(2, 2))
+	var l_dmg := DlcItemEffects.get_lotus_cradle_mult(pea, "attack_damage")
+	var l_cd := DlcItemEffects.get_lotus_cradle_mult(pea, "attack_cooldown")
+	var l_self := DlcItemEffects.get_lotus_cradle_mult(lp, "attack_damage")
+	_ok(is_equal_approx(l_dmg, 1.20) and is_equal_approx(l_cd, 1.0 / 1.12) and is_equal_approx(l_self, 1.0) and gm.current_sun == 110,
+		"DLC-Items-lotus: 载体上植物伤1.20x/冷却(1/1.12)x，种下载体返+10☀",
+		"dmg=%.2f cd=%.3f self=%.2f sun=%d" % [l_dmg, l_cd, l_self, gm.current_sun])
+
+	var cat := (load("res://scenes/plants/cattail.tscn") as PackedScene).instantiate() as PlantBase
+	cat.setup(DataRegistry.get_plant("cattail"), 1, 0, 0)
+	gm.add_child(cat)
+	var sf := (load("res://scenes/plants/starfruit.tscn") as PackedScene).instantiate() as PlantBase
+	sf.setup(DataRegistry.get_plant("starfruit"), 1, 0, 0)
+	gm.add_child(sf)
+	var proj_c := Node2D.new(); gm.add_child(proj_c)
+	var proj_s := Node2D.new(); gm.add_child(proj_s)
+	DlcItemEffects.tag_projectile(cat, proj_c)
+	DlcItemEffects.tag_projectile(sf, proj_s)
+	var zb_l := zb_scene.instantiate() as ZombieBase
+	zb_l.zombie_data = DataRegistry.get_zombie("basic")
+	zb_l.position = gm.grid_manager.grid_to_world(0, 4)
+	gm.add_child(zb_l)
+	zb_l.current_health = 300.0
+	var zb_r := zb_scene.instantiate() as ZombieBase
+	zb_r.zombie_data = DataRegistry.get_zombie("basic")
+	zb_r.position = gm.grid_manager.grid_to_world(0, 7)
+	gm.add_child(zb_r)
+	zb_r.current_health = 300.0
+	var mult_l := DlcItemEffects.get_amber_lure_dmg_mult(proj_c, zb_l)
+	var mult_r := DlcItemEffects.get_amber_lure_dmg_mult(proj_c, zb_r)
+	var hp0 := zb_l.current_health
+	var hit_proc := DlcItemEffects.on_projectile_hit(proj_c, zb_l, true, 0.0)
+	_ok(bool(proj_c.get_meta("amber_lure_homing", false)) and bool(proj_s.get_meta("amber_lure_homing", false))
+		and is_equal_approx(mult_l, 1.22) and is_equal_approx(mult_r, 1.0)
+		and hit_proc and is_equal_approx(hp0 - zb_l.current_health, 30.0),
+		"DLC-Items-amber: 追踪/杨桃打标、最左僵尸1.22x/右侧1.0x、暴击追加30穿刺伤",
+		"ml=%.2f mr=%.2f proc=%s dh=%.1f" % [mult_l, mult_r, str(hit_proc), hp0 - zb_l.current_health])
+	zb_l.is_active = false; zb_l.remove_from_group("zombies"); zb_l.queue_free()
+	zb_r.is_active = false; zb_r.remove_from_group("zombies"); zb_r.queue_free()
+
+	gm.current_sun = 100
+	var g0 := RunData.gold
+	var r6 := DlcItemEffects.on_wave_cleared(gm, RunData, 6)
+	var r6_ok := int(r6.get("roll", 0)) == 6 and gm.current_sun == 150 and RunData.gold == g0 + 25 and not str(r6.get("picked", "")).is_empty()
+	var spd0 := DlcItemEffects.get_lucky_dice_speed_bonus(RunData)
+	DlcItemEffects.on_wave_cleared(gm, RunData, 5)
+	var spd1 := DlcItemEffects.get_lucky_dice_speed_bonus(RunData)
+	_ok(r6_ok and is_equal_approx(spd1, spd0 + 0.04),
+		"DLC-Items-dice: 骰6得+50☀/+25G/随机+1EXP，骰5本幕全队攻速+4%",
+		"r6=%s spd0=%.2f spd1=%.2f" % [str(r6_ok), spd0, spd1])
+
+	var immune_ok := DlcItemEffects.is_hail_immune()
+	var p_h := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+	p_h.setup(pea_pd, 1, 0, 0)
+	p_h.position = gm.grid_manager.grid_to_world(1, 1)
+	gm.add_child(p_h)
+	gm.grid_manager.place_plant(p_h, 1, 1)
+	var php0 := p_h.current_health
+	WeatherStrikeHelper.drop_hail_impact(get_tree(), gm, gm.environment_controller.get("_fx"), Vector2i(1, 1))
+	var no_hail_dmg := is_equal_approx(p_h.current_health, php0)
+	BuildCombatEngine.reset_wave_counters()
+	var zb_n := zb_scene.instantiate() as ZombieBase
+	zb_n.zombie_data = DataRegistry.get_zombie("basic")
+	zb_n.position = gm.grid_manager.grid_to_world(1, 3)
+	gm.add_child(zb_n)
+	zb_n.current_health = 300.0
+	var nh0 := zb_n.current_health
+	var trig1 := DlcItemEffects.on_plant_damaged(p_h, 150.0)
+	var trig2 := DlcItemEffects.on_plant_damaged(p_h, 120.0)
+	_ok(immune_ok and no_hail_dmg and (not trig1) and trig2 and is_equal_approx(nh0 - zb_n.current_health, 35.0) and zb_n.is_slowed,
+		"DLC-Items-anvil: 免疫冰雹砸伤、累计250承伤召冰雹对最近僵尸35冰伤并减速",
+		"imm=%s nohail=%s t1=%s t2=%s dh=%.1f slow=%s" % [str(immune_ok), str(no_hail_dmg), str(trig1), str(trig2), nh0 - zb_n.current_health, str(zb_n.is_slowed)])
+
+	await _free_game(gm)
+	await get_tree().process_frame
+	BuildCombatEngine.reset_wave_counters()
+	RunData.reset_run()
 
 
 # =============================================================================

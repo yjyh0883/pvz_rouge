@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_spore_bell"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "spore_bell"
+item_name = "唤菌铜铃"
+description = "脑收益+12 / 生命-6% · 每战首株菌菇返还+25☀，每3株菌菇全队暴击+3%(上限+18%)"
+price = 28
+rarity = "common"
+stat_mods = {"harvesting": 12.0, "plant_hp_pct": -0.06}
+theme_tags = Array[String](["common", "mist_night"])
+synergy_tags = Array[String](["mushroom", "support"])
+icon_path = "res://assets/items/generated/spore_bell.png"

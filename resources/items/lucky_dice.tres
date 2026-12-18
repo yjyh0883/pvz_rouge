@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_lucky_dice"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "lucky_dice"
+item_name = "戴夫的灌铅骰子"
+description = "暴击+12%/脑收益+15/血-10% · 每战结算掷1–6点：1-2得25☀、3-4得18G、5本幕速+4%、6大吉(+50☀/+25G/随机卡+1EXP)"
+price = 46
+rarity = "epic"
+stat_mods = {"crit_chance": 0.12, "harvesting": 15.0, "plant_hp_pct": -0.10}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["support", "producer"])
+icon_path = "res://assets/items/generated/lucky_dice.png"

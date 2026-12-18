@@ -77,6 +77,8 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 
 
 static func apply_to_projectile(plant: Node, proj: Node) -> void:
+	if plant != null and proj != null:
+		DlcItemEffects.tag_projectile(plant, proj)
 	if plant == null or proj == null or str(plant.get("inscription")) != "sniper":
 		return
 	var gp: Variant = plant.get("grid_pos")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_amber_lure"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "amber_lure"
+item_name = "琥珀诱蜂哨"
+description = "暴击+10% / 生命-8% · 追踪/杨桃对最近僵尸伤+22%，暴击20%追加30穿刺伤"
+price = 36
+rarity = "rare"
+stat_mods = {"crit_chance": 0.10, "plant_hp_pct": -0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["homing", "shooter"])
+icon_path = "res://assets/items/generated/amber_lure.png"

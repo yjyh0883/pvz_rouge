@@ -166,6 +166,7 @@ func _on_all_zombies_defeated() -> void:
 	if wave_director != null and wave_director.on_cleared(): return
 	game_state = GameState.WAVE_CLEAR
 	EventBus.wave_cleared.emit(RunData.current_wave)
+	DlcItemEffects.on_wave_cleared(self, RunData)
 	_finish_wave_and_transition()
 
 

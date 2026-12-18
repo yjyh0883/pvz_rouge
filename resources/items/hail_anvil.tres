@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_hail_anvil"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "hail_anvil"
+item_name = "寒霜锻铁砧"
+description = "生命+25%/伤+10%/阳-10% · 植物免疫冰雹砸伤；全队每累计承伤250在最近僵尸头顶召冰雹(35冰伤+减速)"
+price = 46
+rarity = "epic"
+stat_mods = {"damage_pct": 0.10, "plant_hp_pct": 0.25, "sun_efficiency": -0.10}
+theme_tags = Array[String](["common", "frostbite_cave"])
+synergy_tags = Array[String](["frost", "hardy"])
+icon_path = "res://assets/items/generated/hail_anvil.png"
