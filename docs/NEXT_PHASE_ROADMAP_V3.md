@@ -3,6 +3,8 @@
 > **状态**：`v0.5.0-rc1` 基线更新 · 已完成并发 **平衡 V2 P0（5 项规则基线）+ P1（P1.1 经济与 P1.2 通用强件/三线）** 落地与全量 QA（**1,415/1,415 项全通过、0 泄漏**），见 [battle_clock.gd](../scripts/core/battle_clock.gd)、[balance_v2_p0_test.gd](../tools/tests/balance_v2_p0_test.gd)、[balance_v2_p1_test.gd](../tools/tests/balance_v2_p1_test.gd)；**P2（节奏/事件/芯片）与 P3（困难/进阶/无尽 18 轮封顶）仍待实施**。  
 > **排期口径**：周末/业余节奏（约 `6–10 小时/周`，以周末整块时间为主、工作日零散异步补图；按全职 10 周路线图 `2×` 缩放为 **20 周**，覆盖 `2026-12-19` ～ `2027-05-02`，春节前后额外预留 `1–2` 个周末弹性顺延；因 V2 P0+P1 已于 `2026-12-18` 提前合入，后续剩余工作量可压缩约 `3–4` 个周末）  
 > **分发边界**：仅限 **3–8 名熟人/同好极小范围非商用私下试玩**（不公开分发、不上线商店、不开打赏/商业化；本周期不安排历史解包素材 `assets/pvz` 的全量替换）
+> **第三批 P2 更新** · 本轮已接入升级四用途、六路线机制圣物、灰烬首领返阳、菌潮追伤 0.9%/360、大嘴花 9 秒、养料 25% 与四组事件调参。实验室采用 35G/150 经验，详见 [P2 实施记录](BALANCE_V2_P2_IMPLEMENTATION.md)。 全量 QA **1,466 项通过、0 失败、0 错误/泄漏**。波次节奏、事件类别权重与 P3 曲线继续保留后续待办。
+
 
 ---
 
@@ -64,9 +66,9 @@
 ### 2.4 开发资源与工程水位
 - **开发构成与节奏**：`1` 名核心开发者（`FL`）+ AI 辅助编码/策划 + 豆包 Seedream 5.5 异步出图；全库共 `50` 次提交（`2026-09-02` 至今），其中 `2026-12-10` ～ `12-18`（9 天）产出 `33` 次高密度提交。后续按周末业余节奏推进，必须避免高强度冲刺导致返工或倦怠。
 - **工程健康度**：
-  - ✅ **良好基线**：全脚本零 `TODO/FIXME`；[event_bus.gd](../scripts/core/event_bus.gd) 信号 `11/15`（尚余 4 槽）；最新 `qa_check.ps1` **1,415/1,415 项全通过、0 泄漏**。
-  - ⚠️ **高紧绷水位**：`244` 个 `.gd` 脚本（含 Phase 0 新增 [battle_clock.gd](../scripts/core/battle_clock.gd) 与 Phase 1 W2 拆分新增 5 个 Helper，全库 `≤ 299L`）中 **`37` 个 `≥ 260` 行、`21` 个 `≥ 285` 行**，其中 **`10` 个仍在 `295–299` 行**（[placement_preview.gd](../scripts/ui/placement_preview.gd) 为 `299/300`；原 `298–299L` 的 5 个热点已压至 `179–225L`）。
-  - ⚠️ **单体测试文件与归档收口**：[test_runner.gd](../tools/tests/test_runner.gd) 已达 `5,700+` 行，新测试正陆续拆入独立脚本（如 `balance_v2_p0_test.gd`、`balance_v2_p1_test.gd`）；Phase 0 已将运河/雨林/盘丝洞与 V2 P0+P1 拆分提交并打 `v0.5.0-rc1` 基线。
+  - ✅ **良好基线**：全脚本零 `TODO/FIXME`；[event_bus.gd](../scripts/core/event_bus.gd) 信号 `11/15`（尚余 4 槽）；最新 `qa_check.ps1` **1,466/1,466 项全通过、0 泄漏**。
+  - ⚠️ **高紧绷水位**：`252` 个 `.gd` 脚本（含 [battle_clock.gd](../scripts/core/battle_clock.gd)、W2 拆分 5 Helper、W4 遥测、W5 图鉴/速查卡、天气扩展及第三批 P2 服务类，全库 `≤ 299L`）中 **`36` 个 `≥ 260` 行、`19` 个 `≥ 285` 行**，其中 **`10` 个仍在 `295–299` 行**（[placement_preview.gd](../scripts/ui/placement_preview.gd) 与 [shop_ui_renderer.gd](../scripts/ui/shop_ui_renderer.gd) 为 `299/300`；原 W2 5 个热点已压至 `179–225L`）。
+  - ⚠️ **单体测试文件与归档收口**：[test_runner.gd](../tools/tests/test_runner.gd) 已达 `5,700+` 行，新测试统一拆入独立脚本（如 `balance_v2_p0_test.gd`、`balance_v2_p1_test.gd`、`balance_v2_p2_test.gd`、`run_telemetry_test.gd`、`phase1_w5_suite.gd`）；Phase 0–W2 已按专题提交归档。
 
 ### 2.5 为何先校尺子再调参（V2 5 项规则差：已于 `v0.5.0-rc1` 落地修复并保留对照）
 以下 `5` 项规则差在最初基线评估时尚未合入，**现已于 `2026-12-18`（`v0.5.0-rc1`）落地修复并由 [balance_v2_p0_test.gd](../tools/tests/balance_v2_p0_test.gd)（`BalanceV2P0Test`）回归锁定**，此处保留记录作对照：
@@ -119,25 +121,27 @@
   - [x] 接通 [map_event_catalog_ext.gd](../scripts/roguelike/map_event_catalog_ext.gd) 菌毯 `cooldown_reduction = 0.08` 消费链，对齐波次经验预览与实际结算。
 - **W4（平衡 V2 P0.2 过滤已完成 · 补齐离线 JSONL 遥测）**：
   - [x] 统一商店与战利品（含刷新与推荐位）对无底卡传奇、满槽、禁产阳、满阶及数值上限的过滤规则，确保零非法选项（已由 `BalanceV2P0Test` 覆盖）。
-  - [x] 基于 [battle_metrics_service.gd](../scripts/roguelike/battle_metrics_service.gd) 新增独立 `RunTelemetryService`，将每局元信息（版本/种子/大脑/主题/难度/进阶）、每屏**候选/拿取/跳过**、商店余额、事件分支与死前层数追加写入 `user://telemetry/<run_id>.jsonl`，在主菜单/设置新增「一键打开日志目录」。
-  - 已接入 [RunTelemetryService](../scripts/roguelike/run_telemetry_service.gd)、主线/旅行存档续写与主菜单日志目录入口，记录范围和分析口径见 [本地对局日志](RUN_TELEMETRY.md)，专项回归见 [run_telemetry_test.gd](../tools/tests/run_telemetry_test.gd)。 全量五阶段 QA 已通过，**1,435 项通过、0 失败、0 错误/泄漏**。
-- **W5（玩家侧可读性补齐 + M1 验收）**：
-  - [ ] 新增「僵尸图鉴」弹窗（复用现有立绘/图集与 [deck_advisor.gd](../scripts/roguelike/deck_advisor.gd) 弱点提示），减少盲打挫败。
-  - [ ] 补 1 页极简核心机制提示卡（大脑规则、专精觉醒、地形适应、余阳与 `0.3×` 战术缓时）。
-  - [ ] 完成首个打包导出冒烟 + 1 万屏抽样核对，打 `v0.5.1`。
+  - [x] 基于 [battle_metrics_service.gd](../scripts/roguelike/battle_metrics_service.gd) 新增独立 `RunTelemetryService` 与 [run_telemetry_menu_helper.gd](../scripts/ui/run_telemetry_menu_helper.gd)，将每局元信息（版本/种子/大脑/主题/难度/进阶）、每屏**候选/拿取/跳过**、商店余额、事件分支与死前层数追加写入 `user://telemetry/<run_id>.jsonl`，在主菜单左下角新增「打开对局日志目录」。
+  - 已接入 [RunTelemetryService](../scripts/roguelike/run_telemetry_service.gd)、主线/旅行存档续写与主菜单日志目录入口，记录范围和分析口径见 [本地对局日志](RUN_TELEMETRY.md)，专项回归见 [run_telemetry_test.gd](../tools/tests/run_telemetry_test.gd)（最新合并 QA **1,466/1,466** 项全通过）。
+- **W5（玩家侧可读性补齐 · 代码与抽样已完成，待导出模板实机冒烟）**：
+  - [x] 新增「僵尸图鉴」弹窗（[zombie_almanac_overlay.gd](../scripts/ui/zombie_almanac_overlay.gd)，`240L`，全量 45 僵尸立绘与弱点对策，与植物图鉴互切并接入暂停菜单），减少盲打挫败。
+  - [x] 补 1 页极简核心机制提示卡（[core_guide_overlay.gd](../scripts/ui/core_guide_overlay.gd)，`98L`，覆盖大脑规则、专精觉醒、地形适应、余阳与动态快捷键及本地日志说明）。
+  - [x] 候选与抽样验证已通过（[phase1_w5_suite.gd](../tools/tests/phase1_w5_suite.gd) 400 次轻量非法候选抽样 0 非法，另见 [balance_v2_p2_test.gd](../tools/tests/balance_v2_p2_test.gd) 1 万屏四用途抽样）。
+  - [ ] 安装 Godot `4.7.2.stable` 导出模板后完成首个打包导出实机冒烟并打 `v0.5.1` tag。
 
 #### Phase 2｜玩法补强、平衡 V2 调参 & 熟人首轮封测（P0 · W6–W11 · `2027-01-18` – `2027-02-28` · M2 `v0.6.0-beta`）
-> **调度策略**：`P1.1` / `P1.2` 已提前落地并由 [balance_v2_p1_test.gd](../tools/tests/balance_v2_p1_test.gd) 回归锁定；剩余焦点为玩法深度补强、V2 `P2/P3` 与熟人首测。封测回收窗口允许跨越春节（不强行按周赶工，保证反馈样本量）。
+> **调度策略**：`P1.1` / `P1.2` 与第三批 `P2` 构筑/事件调参已提前落地并由 `BalanceV2P1Test` / `BalanceV2P2Test` 回归锁定；剩余焦点为战后统计、构筑钩子、波次/无尽曲线调整与熟人首测。封测回收窗口允许跨越春节（不强行按周赶工，保证反馈样本量）。
 - **W6（经济 P1.1 已完成 · 落地战后植物贡献统计）**：
   - [x] 落地 `P1.1`（雪人递减/上限、利息剥离、守财奴×阳能上限等经济止血改动，见 [balance_v2_p1_test.gd](../tools/tests/balance_v2_p1_test.gd)）。
   - [ ] 落地 V2 路线图暂缓项「**战后植物贡献统计**」（结算面板展示伤害/击杀/产阳/承伤 Top 贡献）。
 - **W7（通用强件 P1.2 已完成 · 横向构筑钩子扩充）**：
   - [x] 落地 `P1.2`（香炉、引信盒、锐利尖刺、三线射手、棱镜/露珠等通用强件与花瓣/金杯平衡）。
   - [ ] 扩充现有深度接口：**+2～3 组双核共振**（`3 → 5–6` 组）、**+2～3 条单卡铭文**（`3 → 5–6` 条）。
-- **W8（P2 节奏/事件/芯片 + P3 困难/无尽曲线封顶 + 首测包发布）**：
-  - 调优精英压力、后期波次、事件权重、芯片出率；并按 V2 附录合并旅行无尽 18 轮后的预算补偿与数量裁剪为 `max` 并封顶（普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`）。
-  - 视需要补齐 1–2 张玩家侧高价值植物（如水路功能卡或 `shell`/`upgrade_from` 卡），可选顺手接通 `canal_diver_bare` 破甲态。
-  - 导出 `v0.6.0-alpha` Windows ZIP，私发 **3–8 名熟人/同好** 并附第 4.2 节 5 问短问卷。
+- **W8（第三批 P2 构筑/事件已完成 · 剩余节奏与 P3/发包）**：
+  - [x] 落地**第三批 P2 构筑与事件调参**（升级四用途、六路线机制圣物、灰烬首领返阳、菌潮追伤、大嘴花 9 秒与四组事件，详见 [BALANCE_V2_P2_IMPLEMENTATION.md](BALANCE_V2_P2_IMPLEMENTATION.md) 与 [balance_v2_p2_test.gd](../tools/tests/balance_v2_p2_test.gd)）。
+  - [ ] 调优波次节奏、全局事件类别权重、困难/进阶及旅行无尽 18 轮后预算与数量裁剪封顶（普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`）。
+  - [ ] 视需要补齐 1–2 张玩家侧高价值植物（如水路功能卡或 `shell`/`upgrade_from` 卡），可选顺手接通 `canal_diver_bare` 破甲态。
+  - [ ] 导出 `v0.6.0-alpha` Windows ZIP，私发 **3–8 名熟人/同好** 并附第 4.2 节 5 问短问卷。
 - **W9–W11（春节弹性窗 + 熟人试玩回收与两轮小步热修）**：
   - 预留 3–4 个自然周让熟人零散游玩（含春节假期缓冲），回收 `user://telemetry/*.jsonl` 与文字反馈。
   - 编写 Python 分析脚本汇总卡/饰品拿取率、各幕死亡点与 Wilson 区间；针对最突出的卡关点或断层做 1–2 轮小步调优，最终确认 **M2 `v0.6.0-beta`** 放行。

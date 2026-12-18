@@ -20,6 +20,7 @@ static func _rd() -> Node:
 
 static func reset_wave_counters() -> void:
 	BattleClock.reset()
+	AshBossRefundService.reset()
 	wave_cc_procs = 0
 	wave_ash_kills = 0
 	BuildCombatOffense.wave_sun_pickups = 0
@@ -111,11 +112,12 @@ static func on_zombie_died(zb: Node, parent: Node) -> void:
 		Sfx.play("ice_freeze", 0.12, -5.0)
 
 
-static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float) -> void:
+static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float, hit_boss: bool = false) -> void:
 	DuoSynergyService.on_ash_detonate(plant, gm, mode, base_range)
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	wave_ash_kills += killed_count
 	var sun_per := float(prof["ash_kill_sun"])
+	AshBossRefundService.try_refund(gm, _rd(), killed_count, hit_boss, sun_per > 0.0)
 	var p2d := plant as Node2D
 	var pnode := plant.get_parent() if plant != null else gm
 	if sun_per > 0.0 and killed_count > 0:

@@ -139,6 +139,8 @@ static func get_event_for_run(event_id: String, run_data: Node) -> Dictionary:
 				ch["disabled"] = true
 				ch["disabled_reason"] = str(chk["reason"])
 		choices[i] = ch
+	if event_id == "lost_cart" and run_data != null and int(run_data.get("card_slots")) >= LoadoutService.MAX_CARD_SLOTS:
+		choices = choices.filter(func(ch: Dictionary) -> bool: return str(ch.get("effect_type", "")) != "add_card_slots")
 	ev["choices"] = choices
 	return ev
 
@@ -279,7 +281,9 @@ static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGe
 		"crit_or_gold":
 			if rng.randf() < float(ch.get("chance", 0.12)):
 				run_data.call("apply_stat_deltas", {"crit_chance": float(ch.get("crit", 0.12))})
-				summary = "五星连线成功！全队永久暴击 +12%。"
+				var bonus: int = int(ch.get("success_gold", 0))
+				run_data.call("add_gold", bonus)
+				summary = "五星连线成功！全队永久暴击 +12%%，获得 +%dG。" % bonus
 			else:
 				var amount := int(ch.get("amount", 35))
 				run_data.call("add_gold", amount)

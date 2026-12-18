@@ -76,7 +76,7 @@ static func try_spore_execute(zb: Node, parent: Node) -> void:
 		if now_ms - int(zb.get_meta("exec_icd_ms", -9999)) < 1500:
 			return
 		zb.set_meta("exec_icd_ms", now_ms)
-		zb.call("take_damage", 65.0, "normal")
+		zb.call("take_damage", clampf(max_hp * 0.009, 65.0, 360.0), "normal")
 		return
 	zb.call("take_damage", float(zb.get("current_health")) + 999.0, "normal")
 	var z2d := zb as Node2D

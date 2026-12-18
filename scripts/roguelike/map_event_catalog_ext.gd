@@ -10,8 +10,8 @@ const EVENTS := [
 		"desc": "选择稳定的资源补给，或承受失配风险追求永久暴击。",
 		"icon_path": "res://assets/ui/icon_trophy.png",
 		"choices": [
-			{"label": "摘下孤星", "effect_desc": "获得 +45G 与 +120 脑细胞经验。", "risk_tag": "稳定资源", "effect_type": "cells_and_gold", "gold": 45, "cells": 120},
-			{"label": "五星连线", "effect_desc": "12% 概率触发星辉共鸣：全队永久暴击 +12%；未共鸣获得 +35G。", "risk_tag": "概率爆发", "effect_type": "crit_or_gold", "amount": 35, "chance": 0.12, "crit": 0.12},
+			{"label": "摘下孤星", "effect_desc": "获得 +35G 与 +80 脑细胞经验。", "risk_tag": "稳定资源", "effect_type": "cells_and_gold", "gold": 35, "cells": 80},
+			{"label": "五星连线", "effect_desc": "40% 概率获得全队永久暴击 +12% 与 +30G；未共鸣获得 +35G。", "risk_tag": "概率爆发", "effect_type": "crit_or_gold", "amount": 35, "chance": 0.40, "crit": 0.12, "success_gold": 30},
 		],
 	},
 	{

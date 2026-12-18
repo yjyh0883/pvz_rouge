@@ -24,8 +24,8 @@ static func _fresh_run(act: int = 1) -> Node:
 static func _test_event_curve(r: Node) -> void:
 	var star: Dictionary = MapEventService.get_event("star_align")
 	var star_power: Dictionary = star["choices"][1]
-	r._ok(int(star_power.get("amount", 0)) == 35 and is_equal_approx(float(star_power.get("chance", 0.0)), 0.12),
-		"P3-1: 五星连线生效奖励收敛为35G/暴击+12%")
+	r._ok(int(star_power.get("amount", 0)) == 35 and is_equal_approx(float(star_power.get("chance", 0.0)), 0.40),
+		"P3-1: 五星连线40%暴击+12%及30G，失败35G")
 	var fungal: Dictionary = MapEventService.get_event("fungal_residue")
 	var grow: Dictionary = fungal["choices"][1]
 	r._ok(is_equal_approx(float(grow.get("atk_mult", 0.0)), 1.08)
@@ -40,8 +40,8 @@ static func _test_event_curve(r: Node) -> void:
 	rd.gold = 0
 	rd.brain_cells = 0
 	MapEventService.apply_choice(rd, ancient, 0)
-	r._ok(rd.run_lives == 3 and rd.gold == 95 and rd.total_brain_cells == 140,
-		"P3-4: 古墓献祭真实扣1命并结算95G/140细胞")
+	r._ok(rd.run_lives == 3 and rd.gold == 75 and rd.total_brain_cells == 85,
+		"P3-4: 古墓献祭真实扣1命并结算75G/85细胞")
 	rd = _fresh_run()
 	rd.run_lives = 1
 	rd.gold = 0
@@ -138,8 +138,8 @@ static func _test_remaining_event_contracts(r: Node) -> void:
 	rd.gold = 100
 	var gene: Dictionary = MapEventService.get_event("gene_mutation")
 	MapEventService.apply_choice(rd, gene, 0)
-	r._ok(rd.gold == 35 and rd.total_brain_cells == 150,
-		"P3-20: 基因实验室65G兑换150经验")
+	r._ok(rd.gold == 65 and rd.total_brain_cells == 150,
+		"P3-20: 基因实验室35G兑换150经验")
 
 	rd = _fresh_run()
 	rd.gold = 0

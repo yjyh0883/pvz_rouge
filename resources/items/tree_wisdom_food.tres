@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "tree_wisdom_food"
 item_name = "智慧树养料"
-description = "脑细胞经验获取+35%，全队植物生命+10%"
+description = "脑细胞经验获取+25%，全队植物生命+10%"
 price = 36
 rarity = "rare"
 stat_mods = {"plant_hp_pct": 0.10}

@@ -245,47 +245,4 @@ static func roll_level_up_choices(count: int = 4, wave: int = -1, player_lv: int
 	var eff_lv := player_lv if player_lv >= 0 else (int(rd.get("player_level")) if rd else 1)
 	var r_rng := rng if rng != null else RunRngService.next_for_run(rd, "level_up", eff_wave)
 
-	var commons: Array[Dictionary] = []
-	var rares: Array[Dictionary] = []
-	var epics: Array[Dictionary] = []
-	for item in LEVEL_UP_POOL:
-		var req_w := int(item.get("min_wave", 1))
-		var req_lv := int(item.get("min_level", 1))
-		var r := str(item.get("rarity", "common"))
-		if r == "epic":
-			if eff_wave >= req_w and eff_lv >= req_lv: epics.append(item)
-		elif r == "rare":
-			if eff_wave >= req_w or eff_lv >= req_lv: rares.append(item)
-		else:
-			commons.append(item)
-	for pool in [commons, rares, epics]:
-		RunRngService.shuffle_array(pool, r_rng)
-		PlantUsageTracker.sort_chips_by_usage(rd, pool, r_rng)
-
-	var picked_pool: Array[Dictionary] = []
-	if epics.size() > 0 and r_rng.randf() < 0.30:
-		picked_pool.append(epics[0])
-	var rare_cap := mini(2 if eff_wave >= 4 else 1, rares.size())
-	for ri in range(rare_cap):
-		if picked_pool.size() < count: picked_pool.append(rares[ri])
-	for c_item in commons:
-		if picked_pool.size() >= count: break
-		picked_pool.append(c_item)
-	RunRngService.shuffle_array(picked_pool, r_rng)
-
-	var muts: Array[Dictionary] = BuildArchetypeService.pick_level_up_chips(rd, mini(2, count), r_rng)
-	var choices: Array[Dictionary] = []
-	for m: Dictionary in muts:
-		choices.append(m)
-	if choices.size() < count and r_rng.randf() < 0.45:
-		var duo := DuoSynergyService.roll_eligible_duo(rd, r_rng)
-		if not duo.is_empty():
-			choices.append(duo)
-	for entry_src in picked_pool:
-		if choices.size() >= count: break
-		var entry: Dictionary = entry_src.duplicate()
-		var k := str(entry["stat"]); var v := float(entry["val"])
-		entry["stat_label"] = ("全属性 +%d%%" % int(round(v * 100.0))) if k == "all" else ("%s %s" % [StatPipeline.STAT_NAMES.get(k, k), StatPipeline.format_stat_value(k, v)])
-		choices.append(entry)
-	RunRngService.shuffle_array(choices, r_rng)
-	return choices
+	return LevelUpChoiceService.roll(rd, count, eff_wave, eff_lv, r_rng)

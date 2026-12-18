@@ -194,7 +194,7 @@ static func _test_p0_5_chips_and_events(r: Node) -> void:
 	for ch in ShopCatalog.LEVEL_UP_POOL:
 		if str((ch as Dictionary)["title"]) == "超级阳光炮": cannon_v = float((ch as Dictionary)["val"])
 		elif str((ch as Dictionary)["title"]) == "全能进化核心": omni_v = float((ch as Dictionary)["val"])
-	var chips_ok := is_equal_approx(cannon_v, 0.30) and is_equal_approx(omni_v, 0.12)
+	var chips_ok := is_equal_approx(cannon_v, 0.30) and is_equal_approx(omni_v, 0.10)
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower"], "day_frontyard", "normal", 10109)
 	rd.set("gold", 200)
@@ -234,5 +234,5 @@ static func _test_p0_5_chips_and_events(r: Node) -> void:
 	MapEventService.apply_choice(rd, MapEventService.get_rest_event(rd), 0)
 	var rest_ok := int(rd.get("gold")) == 25 and int(rd.get("starting_sun_bonus")) == sun0
 	_ok(r, chips_ok and pod_ok and guard_ok and rest_ok,
-		"P0-5: 芯片0.30/0.12、培养舱35/60/95G、工坊1血禁用且不掉血、休整满血仅+25G",
+		"P0-5: 芯片0.30/0.10、培养舱35/60/95G、工坊1血禁用且不掉血、休整满血仅+25G",
 		"ch=%s pod=%s gd=%s rst=%s" % [str(chips_ok), str(pod_ok), str(guard_ok), str(rest_ok)])

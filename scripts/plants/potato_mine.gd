@@ -59,9 +59,12 @@ func _detonate() -> void:
 	var dmg_range := base_r * (1.50 if star_level >= 4 else (1.35 if star_level >= 3 else 1.0))
 	var dmg := get_effective_stat("explosion_damage")
 	var killed := 0
+	var hit_boss: bool = false
 	for zombie in get_tree().get_nodes_in_group("zombies"):
 		if is_instance_valid(zombie) and zombie.is_active and position.distance_to(zombie.position) <= dmg_range:
+			var boss_before: float = AshBossRefundService.boss_hp(zombie)
 			zombie.take_damage(dmg, "burn")
+			hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 			if not is_instance_valid(zombie) or not zombie.is_active:
 				killed += 1
 			elif star_level >= 4 and zombie.has_method("apply_stun"):
@@ -76,7 +79,7 @@ func _detonate() -> void:
 	if env_ctrl and env_ctrl.has_method("dispel_fog"):
 		env_ctrl.call("dispel_fog", 3.0)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
-	BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range)
+	BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range, hit_boss)
 	BrainTraitService.on_ash_detonate(self)
 	if gm:
 		FeedbackFX.shake_node(gm, 5.5, 0.22)

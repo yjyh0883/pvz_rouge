@@ -58,11 +58,14 @@ func _on_slam_impact() -> void:
 		base_dmg *= (1.30 if star_level >= 4 else 0.75)
 	var rng_px := plant_data.explosion_range if plant_data != null else 88.0
 	var killed := 0
+	var hit_boss: bool = false
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node2D
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not ZombieExtendedTraits.is_flying(z) and z.has_method("get_row") and int(z.call("get_row")) == grid_pos.y:
 			if absf(z.position.x - position.x) <= rng_px:
+				var boss_before: float = AshBossRefundService.boss_hp(z)
 				z.call("take_damage", base_dmg, "trap")
+				hit_boss = AshBossRefundService.was_hit(z, boss_before) or hit_boss
 				if not is_instance_valid(z) or not bool(z.get("is_active")):
 					killed += 1
 	Sfx.play("stamp_hit", 0.05, 0.0)
@@ -70,7 +73,7 @@ func _on_slam_impact() -> void:
 		FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.68, 0.96, 0.36, 0.90), rng_px * 0.95, 0.24)
 		FeedbackFX.shake_node(get_parent(), 4.5, 0.18)
 	var gm := get_tree().get_first_node_in_group("game_manager")
-	BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", base_dmg, rng_px)
+	BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", base_dmg, rng_px, hit_boss)
 	if star_level >= 4 and killed > 0:
 		var sun_back := killed * 20
 		var eb := get_tree().root.get_node_or_null("EventBus")

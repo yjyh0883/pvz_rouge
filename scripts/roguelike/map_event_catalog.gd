@@ -56,7 +56,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择冒险破译禁术或稳妥拓印碑文。",
 		"icon_path": "res://assets/ui/grave.png",
 		"choices": [
-			{"label": "强行破译禁术（-1♥）", "effect_desc": "生命 -1，获得 +95G +140 脑细胞（至少保留 1 命）", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 140, "gold": 95, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
+			{"label": "强行破译禁术（-1♥）", "effect_desc": "生命 -1，获得 +75G +85 脑细胞（至少保留 1 命）", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 85, "gold": 75, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
 			{"label": "稳妥拓印碑文", "effect_desc": "无代价，+30 金币 + 45 脑细胞", "risk_tag": "稳妥", "effect_type": "cells_and_gold", "cells": 45, "gold": 30},
 		],
 	},
@@ -68,7 +68,7 @@ const EVENTS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/icon_gift.png",
 		"choices": [
 			{"label": "带走幼苗与笔记本", "effect_desc": "随机 1 张植物卡 + 65 脑细胞", "risk_tag": "卡牌成长", "effect_type": "card_plus_cells"},
-			{"label": "拆装手推车卡槽（+1卡槽）", "effect_desc": "卡槽上限 +1（上限12；满则 +45G）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1},
+			{"label": "拆装手推车卡槽（+1卡槽）", "effect_desc": "卡槽上限 +1（上限12；满则合并为 +55G）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "full_slot_gold": 55},
 			{"label": "拿走钱箱（+55G）", "effect_desc": "获得 +55 金币", "risk_tag": "财富补给", "effect_type": "add_gold", "amount": 55},
 		],
 	},
@@ -144,7 +144,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择稳定的经验强化，或尝试获取随机植物卡。",
 		"icon_path": "res://assets/ui/icon_upgrade.png",
 		"choices": [
-			{"label": "改装基因序列（💰65G）", "effect_desc": "花 65G 获得 +150 脑细胞经验", "risk_tag": "付费成长", "effect_type": "add_cells", "gold_cost": 65, "amount": 150},
+			{"label": "改装基因序列（💰35G）", "effect_desc": "花 35G 获得 +150 脑细胞经验", "risk_tag": "付费成长", "effect_type": "add_cells", "gold_cost": 35, "amount": 150},
 			{"label": "抽取未解锁植物样本", "effect_desc": "随机获得 1 张植物卡（以战养战禁用产阳植物）", "risk_tag": "样本收集", "effect_type": "random_card"},
 		],
 	},

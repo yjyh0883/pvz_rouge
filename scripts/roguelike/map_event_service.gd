@@ -63,8 +63,9 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 				run_data.call("apply_stat_deltas", {"damage_pct": 0.15})
 				summary = "卡槽已达 12 格上限！转化为全队植物伤害 +15%！"
 			else:
-				run_data.call("add_gold", 45)
-				summary = "卡槽已达 12 格上限！改为获得 +45G！"
+				var fallback: int = int(ch.get("full_slot_gold", 45))
+				run_data.call("add_gold", fallback)
+				summary = "卡槽已达 12 格上限！改为获得 +%dG！" % fallback
 		"buy_tier2_card_pick":
 			var picks := MapEventChainHelper.roll_tier2_card_choices(run_data, ev_rng)
 			var bpid := picks[0] if not picks.is_empty() else "peashooter"

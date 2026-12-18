@@ -57,3 +57,8 @@ godot_console --headless --path . --fixed-fps 60 res://tools/tests/test_runner.t
 - `run_telemetry_test.gd` 已注册到全量运行器，覆盖候选关联、实际芯片应用、重复结算、主线与旅行存读档、旧档和路径校验。
 - 测试使用独立的 `user://telemetry_test_*/` 目录，完成后清理。其他全量回归期间关闭对局日志，避免混入试玩数据。
 - 日志字段及分析边界见 [RUN_TELEMETRY.md](../../docs/RUN_TELEMETRY.md)。
+
+## 第三批 P2 构筑与事件
+
+- `balance_v2_p2_test.gd` 已注册到全量运行器，覆盖四用途抽取、通用紫曝光、机制圣物流派分布、返阳与首领追伤、大嘴花及事件结算。
+- 调参口径见 [P2 实施记录](../../docs/BALANCE_V2_P2_IMPLEMENTATION.md)。

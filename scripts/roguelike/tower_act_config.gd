@@ -73,32 +73,10 @@ static func get_boss_relic(relic_id: String) -> Dictionary:
 
 
 static func roll_boss_relic_choices(owned_relics: Array, count: int = 3, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
-	var pool: Array[Dictionary] = []; var drawbacks: Array[Dictionary] = []; var mechs: Array[Dictionary] = []; var gens: Array[Dictionary] = []
-	for r in BOSS_RELICS:
-		var rd := (r as Dictionary).duplicate(true)
-		if not (str(rd["id"]) in owned_relics):
-			pool.append(rd)
-			if str(rd.get("category", "")) == "drawback": drawbacks.append(rd)
-			elif BuildArchetypeService.RELIC_MECHANICS.has(str(rd["id"])): mechs.append(rd)
-			else: gens.append(rd)
-	if pool.size() < count:
-		pool.clear()
-		for r in BOSS_RELICS: pool.append((r as Dictionary).duplicate(true))
-		RunRngService.shuffle_array(pool, rng)
-		return pool.slice(0, mini(count, pool.size()))
-	var out: Array[Dictionary] = []; var used: Dictionary = {}
-	if count >= 3:
-		RunRngService.shuffle_array(drawbacks, rng); RunRngService.shuffle_array(mechs, rng); RunRngService.shuffle_array(gens, rng)
-		for bucket in [drawbacks, mechs, gens]:
-			if out.size() < count and not (bucket as Array).is_empty():
-				var picked := (bucket as Array)[0] as Dictionary
-				out.append(picked); used[str(picked["id"])] = true
-	RunRngService.shuffle_array(pool, rng)
-	for rd in pool:
-		if out.size() >= count: break
-		if not used.has(str(rd["id"])): out.append(rd); used[str(rd["id"])] = true
-	RunRngService.shuffle_array(out, rng)
-	return out
+	var loop: SceneTree = Engine.get_main_loop() as SceneTree
+	var rd: Node = loop.root.get_node_or_null("RunData") if loop != null else null
+	var relic_rng: RandomNumberGenerator = rng if rng != null else RunRngService.next_for_run(rd, "boss_relic")
+	return BossRelicChoiceService.roll(BOSS_RELICS, owned_relics, count, relic_rng, rd)
 
 
 static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
@@ -284,5 +262,6 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	if is_final_win:
 		var cleared: Array = rd.get("cleared_acts")
 		if not (act_idx in cleared): cleared.append(act_idx)
+	RunTelemetryService.record(rd, "settlement", settle)
 	rd.set("last_wave_settlement", settle)
 	return is_final_win

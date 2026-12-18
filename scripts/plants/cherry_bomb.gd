@@ -41,6 +41,7 @@ func _explode() -> void:
 	var refund_sun := 0
 	var fog_dur := 3.5
 	var killed_count := 0
+	var hit_boss: bool = false
 	var dmg_range := plant_data.explosion_range if plant_data != null else 150.0
 
 	match mode:
@@ -53,7 +54,9 @@ func _explode() -> void:
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
 					if zombie.get_row() == grid_pos.y:
+						var boss_before: float = AshBossRefundService.boss_hp(zombie)
 						zombie.take_damage(explosion_damage * flame_mult + _calc_pct_bonus(zombie), "burn")
+						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
 			var grid_ref := _get_grid_manager()
@@ -70,7 +73,9 @@ func _explode() -> void:
 			var slow_amt := plant_data.slow_effect if plant_data != null else 0.85
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active:
+					var boss_before: float = AshBossRefundService.boss_hp(zombie)
 					zombie.take_damage(explosion_damage * ice_mult, "ice")
+					hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 					if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("apply_slow"):
 						zombie.apply_slow(slow_amt, freeze_dur)
 					else:
@@ -83,8 +88,10 @@ func _explode() -> void:
 			if star_level >= 3:
 				refund_sun = 50
 			for zombie in zombies:
-				if is_instance_valid(zombie) and position.distance_to(zombie.position) <= dmg_range:
+				if is_instance_valid(zombie) and zombie.is_active and position.distance_to(zombie.position) <= dmg_range:
+					var boss_before: float = AshBossRefundService.boss_hp(zombie)
 					zombie.take_damage(explosion_damage + _calc_pct_bonus(zombie), "burn")
+					hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 					if not is_instance_valid(zombie) or not zombie.is_active:
 						killed_count += 1
 			_show_explosion_effect(dmg_range)
@@ -97,7 +104,7 @@ func _explode() -> void:
 	if env_ctrl and env_ctrl.has_method("dispel_fog"):
 		env_ctrl.call("dispel_fog", fog_dur)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
-	BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range)
+	BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss)
 	BrainTraitService.on_ash_detonate(self)
 	if gm:
 		FeedbackFX.shake_node(gm, 6.0, 0.22)

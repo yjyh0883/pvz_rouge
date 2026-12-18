@@ -31,7 +31,10 @@ const BalanceP1Test = preload("res://tools/tests/balance_p1_test.gd")
 const BalanceP2Test = preload("res://tools/tests/balance_p2_test.gd")
 const BalanceP3Test = preload("res://tools/tests/balance_p3_test.gd")
 const BalanceV2P0Test = preload("res://tools/tests/balance_v2_p0_test.gd")
+const RunTelemetryTest = preload("res://tools/tests/run_telemetry_test.gd")
+const BalanceV2P2Test = preload("res://tools/tests/balance_v2_p2_test.gd")
 const BalanceV2P1Test = preload("res://tools/tests/balance_v2_p1_test.gd")
+const Phase1W5Suite = preload("res://tools/tests/phase1_w5_suite.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -48,6 +51,7 @@ const EXTRA_SAVE_PATHS := [
 
 
 func _ready() -> void:
+	RunTelemetryService.enabled = false
 	# 让游戏内的 change_scene 不会把测试运行器当作当前场景销毁
 	get_tree().current_scene = null
 	# 等待 root 完成首帧子节点搭建，否则 add_child 会被拒绝
@@ -100,6 +104,9 @@ func _ready() -> void:
 	await BalanceP3Test.run(self)
 	await BalanceV2P0Test.run(self)
 	await BalanceV2P1Test.run(self)
+	await BalanceV2P2Test.run(self)
+	await RunTelemetryTest.run(self)
+	await Phase1W5Suite.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -2113,8 +2120,8 @@ func _suite_build_archetypes() -> void:
 	var lv_choices := ShopService.roll_level_up_choices(4, 3, 2)
 	var mut_cnt := 0
 	for lc: Dictionary in lv_choices:
-		if str(lc.get("kind", "")) == "mutator": mut_cnt += 1
-	_ok(mut_cnt >= 2, "大脑升级 4 选 1 稳定包含流派变异芯片", "mut=%d" % mut_cnt)
+		if str(lc.get("kind", "")) in ["mutator", "duo"]: mut_cnt += 1
+	_ok(mut_cnt >= 2, "大脑升级 4 选 1 稳定包含两项构筑用途", "mut=%d" % mut_cnt)
 
 	RunData.start_brotato_run("gardener", "day_frontyard")
 	RunData.add_plant_card("cherry_bomb", 2, true)
@@ -2716,12 +2723,45 @@ func _suite_p0_visual_assets() -> void:
 	for wp: String in weather_paths:
 		if VisualAssets.get_texture(wp) == null:
 			wx_ok = false
+	var w_icons_ok := true
+	for wip: String in [
+		"res://assets/weather/icon_clear.png", "res://assets/weather/icon_heatwave.png",
+		"res://assets/weather/icon_overcast.png", "res://assets/weather/icon_rain.png",
+		"res://assets/weather/icon_thunder.png", "res://assets/weather/icon_snow.png",
+		"res://assets/weather/icon_blizzard.png", "res://assets/weather/icon_hail.png",
+		"res://assets/weather/icon_haze_fog.png", "res://assets/weather/icon_dense_fog.png",
+		"res://assets/weather/icon_wind.png",
+	]:
+		var wit := VisualAssets.get_texture(wip)
+		if wit == null or wit.get_size() != Vector2(64, 64):
+			w_icons_ok = false
+	var w_vfx_ok := true
+	for wvp: String in [
+		"res://assets/weather/cloud_overcast.png", "res://assets/weather/cloud_storm.png",
+		"res://assets/weather/puddle_var.png", "res://assets/weather/frost_patch.png",
+		"res://assets/weather/wind_leaf.png", "res://assets/weather/hailstone.png",
+		"res://assets/weather/petal_flake.png", "res://assets/weather/fog_puff.png",
+		"res://assets/weather/hail_impact.png", "res://assets/weather/lightning_bolt.png",
+	]:
+		if VisualAssets.get_texture(wvp) == null:
+			w_vfx_ok = false
+	var wcat_icon_ok := true
+	for pk: String in WeatherCatalog.PRIMARY_DEFS.keys():
+		var pip := str((WeatherCatalog.PRIMARY_DEFS[pk] as Dictionary).get("icon", ""))
+		if not pip.begins_with("res://assets/weather/icon_") or VisualAssets.get_texture(pip) == null:
+			wcat_icon_ok = false
+	for ok_id: String in ["haze_fog", "dense_fog"]:
+		var oip := str((WeatherCatalog.OVERLAY_DEFS[ok_id] as Dictionary).get("icon", ""))
+		if not oip.begins_with("res://assets/weather/icon_") or VisualAssets.get_texture(oip) == null:
+			wcat_icon_ok = false
+	wcat_icon_ok = wcat_icon_ok and str((WeatherCatalog.PRIMARY_DEFS["blizzard"] as Dictionary).get("icon", "")) != str((WeatherCatalog.PRIMARY_DEFS["snow"] as Dictionary).get("icon", ""))
+	wcat_icon_ok = wcat_icon_ok and str((WeatherCatalog.PRIMARY_DEFS["hail"] as Dictionary).get("icon", "")) != "res://assets/weather/icon_wind.png"
 	var grave_ok := true
 	for gi in range(6):
 		var gtx := VisualAssets.get_texture("res://assets/tiles/grave_var_%d.png" % gi)
 		if gtx == null:
 			grave_ok = false
-	_ok(wx_ok and grave_ok, "天气贴图集与 6 款原生墓碑变体均有效加载")
+	_ok(wx_ok and grave_ok and w_icons_ok and w_vfx_ok and wcat_icon_ok, "天气贴图集、21 张新版天候贴图/HUD图标映射与 6 款原生墓碑变体均有效加载")
 
 
 func _suite_weather_ecology_phase1() -> void:
@@ -3090,7 +3130,7 @@ func _suite_phase1_pvz_port() -> void:
 		var it := DataRegistry.get_item(iid)
 		_ok(it != null and it.price > 0 and not it.synergy_tags.is_empty() and VisualAssets.get_texture(it.icon_path) != null, "饰品配置与原版图标有效: " + iid)
 
-	# 3. 卷饼85折与智慧树养料+35%经验
+	# 3. 卷饼85折与智慧树养料+25%经验
 	var sample_pd := DataRegistry.get_plant("repeater")
 	var base_price := EconomyService.get_plant_offer_price(sample_pd, 1, 1, 1.0)
 	RunData.acquire_item(DataRegistry.get_item("dave_taco"))
@@ -3098,7 +3138,7 @@ func _suite_phase1_pvz_port() -> void:
 	_ok(taco_price < base_price, "戴夫卷饼提供商店永久 88 折 (%d -> %d)" % [base_price, taco_price])
 	RunData.acquire_item(DataRegistry.get_item("tree_wisdom_food"))
 	var bc_res := RunData.add_brain_cells(100)
-	_ok(int(bc_res.get("added", 0)) == 135 and RunData.total_brain_cells >= 135, "智慧树养料将脑细胞经验提升至 135%% (累计=%d)" % RunData.total_brain_cells)
+	_ok(int(bc_res.get("added", 0)) == 125 and RunData.total_brain_cells >= 125, "智慧树养料将脑细胞经验提升至 125%% (累计=%d)" % RunData.total_brain_cells)
 
 	# 4. 商店戴夫后备箱UI与进店回血/全满返金
 	RunData.run_lives = 4
@@ -5381,7 +5421,7 @@ func _suite_p2_features() -> void:
 	var duo_chips := ShopService.roll_level_up_choices(4, 3, 2)
 	var mut_n := 0
 	for dc in duo_chips:
-		if str(dc.get("kind", "")) == "mutator": mut_n += 1
+		if str(dc.get("kind", "")) in ["mutator", "duo"]: mut_n += 1
 	RunModifierHelper.add_duo(RunData, "duo_garlic_vortex")
 	RunModifierHelper.add_duo(RunData, "duo_prism_refract")
 	RunModifierHelper.add_duo(RunData, "duo_thermal_shock")
