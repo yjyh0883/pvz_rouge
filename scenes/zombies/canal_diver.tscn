@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://canal_diver_scene"]
+
+[ext_resource type="Script" path="res://scripts/zombies/zombie_base.gd" id="1_script"]
+
+[node name="CanalDiverZombie" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(50, 80)
+color = Color(0.68, 0.52, 0.24, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(50, 80)
+text = "铜盔深潜"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(50, 10)
+value = 320.0
+show_percentage = false

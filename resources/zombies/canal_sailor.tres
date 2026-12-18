@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_canal_sailor"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "canal_sailor"
+zombie_name = "船锚水手僵尸"
+max_health = 280.0
+speed = 33.0
+attack_damage = 24.0
+attack_cooldown = 1.35
+color = Color(0.26, 0.42, 0.68, 1)
+min_difficulty = 2
+is_armored = true
+armor_health = 360.0
+threat_cost = 46
+brain_drop = 38
+theme_tags = Array[String](["aquatic"])
+trait_id = "anchor_break"
+lane_affinity = "both"

@@ -36,6 +36,7 @@ static func on_spawn(zb: ZombieBase) -> void:
 		ZombieGadgetHelper.attach_sled_sprite(zb)
 	else:
 		ZombieSiegeTraits.on_spawn(zb, tr)
+	ZombieDlcTraits.on_spawn(zb)
 
 
 static func can_plant_target_zombie(plant: Node, zb: Node) -> bool:
@@ -66,7 +67,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 		if damage_type in ["trap", "burn", "fume", "lob"]:
 			return {"armor_dmg": 0.0, "hp_dmg": amount}
 		return {"armor_dmg": amount * 0.85, "hp_dmg": 0.0}
-	return null
+	return ZombieDlcTraits.modify_incoming_damage(zb, amount, damage_type)
 
 
 static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> void:
@@ -246,6 +247,9 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 		var ht := float(zb.trait_state.get("hop_t", 0.0)) + delta * 7.2
 		zb.trait_state["hop_t"] = ht
 		zb.anim_sprite.position.y = zb._base_sprite_pos.y - absf(sin(ht)) * 12.0
+	var dlc_state: Variant = ZombieDlcTraits.process_state(zb, delta)
+	if dlc_state != null:
+		return dlc_state
 	return ZombieSiegeTraits.process_state(zb, delta, tr)
 
 
@@ -255,4 +259,4 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
 	if tr == "gargantuar_smash": return amount * 0.50
 	if tr == "ladder_place" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"]): return 0.0
 	if tr == "bobsled_slide" and zb.current_armor_health > 0.0 and ZombieGadgetHelper.is_on_ice(zb): return 0.0
-	return null
+	return ZombieDlcTraits.adjust_slow_amount(zb, amount)

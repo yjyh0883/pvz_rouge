@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_canal_diver"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "canal_diver"
+zombie_name = "铜盔深潜僵尸"
+max_health = 320.0
+speed = 46.0
+attack_damage = 16.0
+attack_cooldown = 1.1
+color = Color(0.68, 0.52, 0.24, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 38
+brain_drop = 30
+theme_tags = Array[String](["aquatic"])
+trait_id = "brass_deep"
+lane_affinity = "water"

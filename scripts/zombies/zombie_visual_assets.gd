@@ -131,12 +131,16 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 		"night_sprinter":
 			layout = {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "night_arm.png", "head_part": "night_head.png"}
 		_:
-			layout = {
-				"pos": Vector2(-12.1, -13.0), "scale": Vector2(0.78, 0.78),
-				"head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0),
-				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
-			}
+			var dlc_l := ZombieDlcCatalog.get_layout(base_id)
+			if not dlc_l.is_empty():
+				layout = dlc_l
+			else:
+				layout = {
+					"pos": Vector2(-12.1, -13.0), "scale": Vector2(0.78, 0.78),
+					"head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO,
+					"arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0),
+					"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
+				}
 	var meta := _get_sheet_meta(base_id)
 	if not meta.is_empty():
 		var p_arr: Array = meta.get("pos", []) as Array
@@ -227,7 +231,7 @@ static func _load_sheet_frames(sf: SpriteFrames, base_id: String) -> bool:
 
 static func get_death_frames(zombie_id: String) -> SpriteFrames:
 	var base_id := _resolve_base_id(zombie_id)
-	var d_id := str(DEATH_BASE_ALIAS.get(base_id, base_id))
+	var d_id := str(ZombieDlcCatalog.DEATH_BASE_ALIAS.get(base_id, DEATH_BASE_ALIAS.get(base_id, base_id)))
 	if _death_cache.has(d_id):
 		return _death_cache[d_id]
 
@@ -236,8 +240,8 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 		sf.remove_animation("default")
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
-	var skip_lh := d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]
-	var skip_hd := d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]
+	var skip_lh := d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "canal_netter", "canal_sailor", "canal_lifeguard", "canal_diver", "canal_harpooner"]
+	var skip_hd := (d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP)
 	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, skip_lh)
 	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, skip_lh)
 	_add_with_fallback(sf, "die", d_id, fallback, 12.0, false)

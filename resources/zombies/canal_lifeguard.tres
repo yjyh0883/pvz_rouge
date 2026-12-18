@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_canal_lifeguard"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "canal_lifeguard"
+zombie_name = "救生哨手僵尸"
+max_health = 200.0
+speed = 56.0
+attack_damage = 10.0
+attack_cooldown = 0.95
+color = Color(0.92, 0.34, 0.28, 1)
+min_difficulty = 2
+is_armored = true
+armor_health = 160.0
+threat_cost = 30
+brain_drop = 24
+theme_tags = Array[String](["aquatic"])
+trait_id = "lifeguard_whistle"
+lane_affinity = "both"
