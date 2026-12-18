@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://pansidong_guard_scene"]
+
+[ext_resource type="Script" path="res://scripts/zombies/zombie_base.gd" id="1_script"]
+
+[node name="PansidongGuardZombie" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(54, 86)
+color = Color(0.36, 0.24, 0.48, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(54, 86)
+text = "蛛甲盾卫"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(52, 10)
+value = 300.0
+show_percentage = false

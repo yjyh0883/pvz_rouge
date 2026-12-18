@@ -1,0 +1,43 @@
+{
+  "zombie_id": "pansidong_cocoon",
+  "cell_w": 200,
+  "cell_h": 188,
+  "pos": [
+    0.0,
+    -32.7
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 4,
+      "fps": 8.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 1,
+      "count": 4,
+      "fps": 9.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 2,
+      "count": 4,
+      "fps": 8.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt",
+      "row": 3,
+      "count": 4,
+      "fps": 9.0,
+      "loop": true
+    }
+  ]
+}

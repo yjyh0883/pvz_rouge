@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ThemeData" load_steps=2 format=3 uid="uid://theme_pansidong"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/theme_data.gd" id="1_theme"]
+
+[resource]
+script = ExtResource("1_theme")
+theme_id = "pansidong"
+display_name = "盘丝洞幽谷"
+rule_summary = "洞窟无天空阳光且蛛网缠身，但脑细胞经验 +35%！"
+background_path = "res://assets/backgrounds/lawn_pansidong.jpg"
+ambient_tint = Color(0.95, 0.94, 1, 1)
+bgm_id = "world_pansidong"
+boss_bgm_id = "world_west_boss"
+battle_map_id = "pansidong_cavern"
+plant_pool_tags = Array[String](["common", "pansidong"])
+zombie_pool_tags = Array[String](["common", "pansidong"])
+boss_zombie_id = "pansidong_queen"
+sky_sun_interval = 0.0
+brain_bonus_mult = 1.35
+difficulty_scale = 1.25
+is_dlc = true
+dlc_pack_id = "dlc_world_pansidong"
+unlock_condition_text = "PvZ2 世界扩展包 · 盘丝洞"

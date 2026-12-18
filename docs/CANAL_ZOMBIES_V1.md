@@ -56,13 +56,13 @@
 
 ### 3.4 铜盔深潜僵尸 `canal_diver` — 铜盔潜行 `brass_deep`
 
-- **造型**：老式黄铜球形潜水头盔（铆钉、皮质视窗框、顶部泄压阀），正面圆窗里的绿脸双眼发出幽光；头盔右侧接出波纹软管连到背后的黄铜气瓶；深蓝帆布潜服、厚重铅靴上缠着水草。整体是矮胖的圆润剪影，与细长型僵尸区分明显。
+- **造型**：老式黄铜球形潜水头盔（铆钉、皮质视窗框、顶部泄压阀），正面圆窗里的绿脸是小鬼僵尸（Imp）的大眼咧嘴笑脸，双眼发出幽光；头盔右侧接出波纹软管连到背后的黄铜气瓶；深蓝帆布潜服、厚重铅靴上缠着水草。整体是矮胖的圆润剪影，与细长型僵尸区分明显；无盔裸态为小鬼僵尸（Imp）大头，与矮胖身材的比例相配。
 - **机制**：
   - `lane_affinity = "water"`：只走水路（`RowSpawnSelector.resolve_zombie_affinity` 判为 `water`）。
   - `adjust_slow_amount` 返回 `amount * 0.50`：冰系/减速效果减半（铜盔内是循环温水）。
   - `process_state` 中若 `ZombieGadgetHelper.is_on_water_or_puddle(zb)` 为真，则写入 `speed_factors.set_factor("brass_deep", 1.18)`，否则清回 1.0——在水路中额外 +18% 移速。
 - **定位**：水路专属精英型肉盾（HP 320），威胁值 38（仅次于船锚水手），专门惩罚「水路只放一排荷叶豌豆」的偷懒布防。
-- **克制**：缠绕水草（直接拖入水底）、猫尾草（跨行追击点杀）、水路高坚果 + 地面火力。
+- **克制**：猫尾草（跨行追击点杀）、荷叶 + 高坚果拦停 + 地面火力、或樱桃炸弹等爆破植物瞬杀。
 
 ### 3.5 鱼叉手僵尸 `canal_harpooner` — 中距突刺 `harpoon_reach`
 
@@ -90,9 +90,9 @@
 
 - **风格参考**：原版 PvZ1 白底贴图（路障僵尸、旗帜僵尸、铁桶僵尸）作为 `image_edit` 参考图，统一灰绿皮肤、粗黑描边、高饱和道具配色的原版质感。
 - **生成**：逐张生成 1536² 白底立绘 7 张——5 个主态 + `canal_sailor_bare.png`（无锚态）与 `canal_lifeguard_bare.png`（无圈态）。
-- **批处理**：`tools/process_canal_zombies.py` 复用 `.agents/skills/pvz-gemini-art-pipeline/scripts/ingest_gemini_batch.py` 的 `remove_white_background(max_work_dim=0)` 做白底抠图，按 `SPECS` 的 `body_frac` 将躯干对准动画格中心（格高 208，脚底对齐），用 4 帧轻微位移/旋转生成 `walk` / `eat` 行（护甲僵尸另加 `walk_alt` / `eat_alt`）；`die/` 为 8 帧旋转渐隐倒地序列（12fps，约 0.67s）。
+- **批处理**：`tools/process_canal_zombies.py` 复用 `.agents/skills/pvz-gemini-art-pipeline/scripts/ingest_gemini_batch.py` 的 `remove_white_background(max_work_dim=800, punch_ring_holes=True)` 做白底与封闭内孔抠图；按各僵尸身高基准 `target_h` 统一缩放（`CELL_H = 180`、`pos = [0.0, -29.6]`、脚底对齐 `y = 37.5`），护甲僵尸的 `bare` 态锁定本体高度并对齐锚点；用 4 帧轻微位移/旋转生成 `walk` / `eat` 行（护甲僵尸另加 `walk_alt` / `eat_alt`）；`die/` 使用无甲态并对画布做对称外扩避免旋转裁切，输出 8 帧旋转渐隐倒地序列（12fps，约 0.67s）。
 - **部件**：`assets/zombies/parts/canal_{netter,sailor,lifeguard,diver,harpooner}_{head,arm}.png`（56×56 头、28×52 臂），护甲僵尸另有 `canal_{sailor,lifeguard}_{dmg1,dmg2,broken}.png`（68×82，按受损程度压暗降饱和）。
-- **图集文件**：`assets/zombies/<id>/{sheet.png, sheet.json, die/frame_00..07.png}`；`sheet.json` 的 `pos = [-12.1, -26.0]`、`scale = [0.78, 0.78]`。
+- **图集文件**：`assets/zombies/<id>/{sheet.png, sheet.json, die/frame_00..07.png}`；`sheet.json` 的 `pos = [0.0, -29.6]`、`scale = [0.78, 0.78]`。
 
 ## 6. 测试与验收
 
@@ -110,6 +110,6 @@
 
 ## 7. 已知局限与后续可选
 
-- 5 个运河僵尸暂无 `*_armless` 断臂图集行（与铁桶 / 路障等原版僵尸一致）；半血掉臂会飞出专属 `canal_*_arm.png` 部件，身体动画沿用当前 `walk / walk_alt`。
+- 5 个运河僵尸暂无 `*_armless` 断臂图集行；半血掉臂会飞出专属 `canal_*_arm.png` 部件，身体动画沿用当前 `walk / walk_alt`。
 - 图集 `pos / scale` 按躯干比例估算，未在游戏窗口内做逐帧对齐微调；如需精修可运行时截图对照后调整 `sheet.json` 或 `ZombieDlcCatalog.get_layout`。
 - 未新增专属 squad / Boss；后续如需强化存在感可在 `EncounterSquadCatalog` 补运河专属编队。

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_webber"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_webber"
+zombie_name = "蛛笠行者"
+max_health = 220.0
+speed = 40.0
+attack_damage = 12.0
+attack_cooldown = 1.0
+color = Color(0.48, 0.34, 0.62, 1)
+min_difficulty = 2
+is_armored = true
+armor_health = 300.0
+threat_cost = 28
+brain_drop = 24
+theme_tags = Array[String](["pansidong"])
+trait_id = "web_hat"

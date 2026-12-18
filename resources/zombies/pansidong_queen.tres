@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_queen"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_queen"
+zombie_name = "盘丝蛛母"
+max_health = 1200.0
+speed = 30.0
+attack_damage = 28.0
+attack_cooldown = 1.15
+color = Color(0.52, 0.22, 0.68, 1)
+min_difficulty = 4
+is_armored = false
+armor_health = 0.0
+threat_cost = 95
+brain_drop = 85
+theme_tags = Array[String](["pansidong"])
+trait_id = "queen_web"

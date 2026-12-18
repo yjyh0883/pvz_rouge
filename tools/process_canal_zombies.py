@@ -17,9 +17,12 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 from PIL import Image, ImageEnhance
+
+sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
 INGEST_PATH = ROOT / ".agents" / "skills" / "pvz-gemini-art-pipeline" / "scripts" / "ingest_gemini_batch.py"
@@ -27,46 +30,55 @@ INBOX = ROOT / "tmp" / "素材合集" / "gemini" / "inbox" / "canal_zombies"
 ZOMBIE_OUT = ROOT / "assets" / "zombies"
 PARTS_OUT = ZOMBIE_OUT / "parts"
 
-CELL_H = 208
+CELL_H = 180
 BOTTOM_PAD = 4
-MAX_H = 190
 CELL_W_MIN = 200
-SCRIPT_BASE_POS = [-12.1, -26.0]
+TARGET_FOOT_Y = 37.5
 SCRIPT_SCALE = [0.78, 0.78]
+SCRIPT_BASE_POS = [0.0, round(TARGET_FOOT_Y - (CELL_H / 2.0 - BOTTOM_PAD) * SCRIPT_SCALE[1], 1)]
 
+# target_h: 目标站姿高度（按身高基准缩放，避免窄高/宽幅角色失真）
 # body_frac: 角色躯干在抠图 bbox 宽度中的归一化位置（用于把身体对准动画格中心）
 # head/arm/armor: 归一化裁剪框 (x0, y0, x1, y1)
 SPECS = {
     "canal_netter": {
-        "body_frac": 0.32,
+        "target_h": 132,
+        "body_frac": 0.30,
         "head": (0.07, 0.00, 0.43, 0.45),
         "arm": (0.12, 0.62, 0.27, 0.86),
         "bare": False,
         "armor": None,
     },
     "canal_sailor": {
+        "target_h": 158,
         "body_frac": 0.37,
         "head": (0.00, 0.20, 0.31, 0.58),
         "arm": (0.00, 0.56, 0.20, 0.80),
         "bare": True,
+        "bare_target_h": 126,
+        "bare_body_frac": 0.58,
         "armor": {"crop": (0.32, 0.00, 1.00, 0.90), "base": "canal_sailor"},
     },
     "canal_lifeguard": {
-        "body_frac": 0.46,
+        "target_h": 134,
+        "body_frac": 0.50,
         "head": (0.00, 0.00, 0.76, 0.36),
         "arm": (0.03, 0.31, 0.26, 0.53),
         "bare": True,
+        "bare_align_canvas": True,
         "armor": {"crop": (0.27, 0.36, 1.00, 0.65), "base": "canal_lifeguard"},
     },
     "canal_diver": {
-        "body_frac": 0.44,
+        "target_h": 136,
+        "body_frac": 0.48,
         "head": (0.00, 0.00, 0.78, 0.52),
         "arm": (0.16, 0.68, 0.35, 0.87),
         "bare": False,
         "armor": None,
     },
     "canal_harpooner": {
-        "body_frac": 0.56,
+        "target_h": 128,
+        "body_frac": 0.62,
         "head": (0.36, 0.00, 0.69, 0.40),
         "arm": (0.33, 0.44, 0.50, 0.63),
         "bare": False,
@@ -86,18 +98,18 @@ def load_ingest_module():
     return mod
 
 
-def cutout_figure(path: Path, ingest) -> Image.Image:
+def cutout_figure_with_meta(path: Path, ingest) -> tuple[Image.Image, tuple[int, int, int, int]]:
     with Image.open(path) as im:
-        cut = ingest.remove_white_background(im, max_work_dim=0)
+        cut = ingest.remove_white_background(im, max_work_dim=800, punch_ring_holes=True)
     bbox = cut.getbbox()
     if bbox is None:
         raise ValueError(f"Empty cutout: {path}")
-    return cut.crop(bbox)
+    return cut.crop(bbox), bbox
 
 
-def layout_cell(fig: Image.Image, body_frac: float) -> tuple[Image.Image, int, float]:
+def layout_cell(fig: Image.Image, body_frac: float, target_h: float) -> tuple[Image.Image, int, float, int]:
     w, h = fig.size
-    scale = min(MAX_H / float(h), MAX_H / float(w))
+    scale = float(target_h) / float(h)
     nw = max(1, int(round(w * scale)))
     nh = max(1, int(round(h * scale)))
     resized = fig.resize((nw, nh), Image.Resampling.LANCZOS)
@@ -110,7 +122,30 @@ def layout_cell(fig: Image.Image, body_frac: float) -> tuple[Image.Image, int, f
     px = int(round(cell_w / 2.0 - left))
     py = CELL_H - BOTTOM_PAD - nh
     cell.alpha_composite(resized, (px, py))
-    return cell, cell_w, float(scale)
+    return cell, cell_w, scale, px
+
+
+def layout_bare_aligned(
+    bare_fig: Image.Image,
+    bare_bbox: tuple[int, int, int, int],
+    main_bbox: tuple[int, int, int, int],
+    main_scale: float,
+    main_px: int,
+    cell_w: int,
+) -> tuple[Image.Image, int]:
+    w, h = bare_fig.size
+    nw = max(1, int(round(w * main_scale)))
+    nh = max(1, int(round(h * main_scale)))
+    resized = bare_fig.resize((nw, nh), Image.Resampling.LANCZOS)
+    px = main_px + int(round((bare_bbox[0] - main_bbox[0]) * main_scale))
+    py = CELL_H - BOTTOM_PAD - nh - int(round((main_bbox[3] - bare_bbox[3]) * main_scale))
+    req_w = max(cell_w, CELL_W_MIN, 2 * max(cell_w // 2 - px, (px + nw) - cell_w // 2) + 4)
+    if req_w % 2 == 1:
+        req_w += 1
+    cell = Image.new("RGBA", (req_w, CELL_H), (0, 0, 0, 0))
+    shift = (req_w - cell_w) // 2
+    cell.alpha_composite(resized, (px + shift, py))
+    return cell, req_w
 
 
 def make_frame(cell: Image.Image, dx: float, dy: float, rot_deg: float) -> Image.Image:
@@ -127,13 +162,36 @@ def make_frame(cell: Image.Image, dx: float, dy: float, rot_deg: float) -> Image
 
 def make_die_frames(cell: Image.Image) -> list[Image.Image]:
     angles = [0.0, -14.0, -30.0, -46.0, -62.0, -76.0, -86.0, -92.0]
-    frames: list[Image.Image] = []
     pivot = (cell.width / 2.0, CELL_H - BOTTOM_PAD - 2.0)
+    bb = cell.getbbox() or (0, 0, cell.width, cell.height)
+    corners = [(bb[0], bb[1]), (bb[2], bb[1]), (bb[2], bb[3]), (bb[0], bb[3])]
+    min_x, max_x = float(bb[0]), float(bb[2])
+    min_y, max_y = float(bb[1]), float(bb[3])
+    px, py = pivot
+    for ang in angles:
+        a = math.radians(ang)
+        ca, sa = math.cos(a), math.sin(a)
+        for cx, cy in corners:
+            dx, dy = cx - px, cy - py
+            xr = px + dx * ca + dy * sa
+            yr = py - dx * sa + dy * ca
+            min_x = min(min_x, xr)
+            max_x = max(max_x, xr)
+            min_y = min(min_y, yr)
+            max_y = max(max_y, yr)
+
+    pad_x = max(0, int(math.ceil(max(-min_x, max_x - cell.width))) + 4)
+    pad_y = max(0, int(math.ceil(max(-min_y, max_y - cell.height))) + 4)
+    base_canvas = Image.new("RGBA", (cell.width + 2 * pad_x, cell.height + 2 * pad_y), (0, 0, 0, 0))
+    base_canvas.alpha_composite(cell, (pad_x, pad_y))
+    padded_pivot = (pad_x + px, pad_y + py)
+
+    frames: list[Image.Image] = []
     for i, ang in enumerate(angles):
-        img = cell.rotate(ang, resample=Image.Resampling.BICUBIC, center=pivot)
+        img = base_canvas.rotate(ang, resample=Image.Resampling.BICUBIC, center=padded_pivot)
         if i >= len(angles) - 2:
             fade = 0.86 if i == len(angles) - 2 else 0.66
-            alpha = img.getchannel("A").point(lambda a: int(a * fade))
+            alpha = img.getchannel("A").point(lambda v: int(v * fade))
             img.putalpha(alpha)
         frames.append(img)
     return frames
@@ -170,27 +228,42 @@ def tint_damage(img: Image.Image, brightness: float, desat: float, alpha: float 
     return out
 
 
+def _center_pad_x(cell: Image.Image, target_w: int) -> Image.Image:
+    if cell.width == target_w:
+        return cell
+    padded = Image.new("RGBA", (target_w, cell.height), (0, 0, 0, 0))
+    padded.alpha_composite(cell, ((target_w - cell.width) // 2, 0))
+    return padded
+
+
 def process_zombie(zid: str, spec: dict, ingest) -> None:
     src = INBOX / f"{zid}.png"
     if not src.exists():
         print(f"[SKIP] missing raw art: {src}")
         return
-    fig = cutout_figure(src, ingest)
-    cell, cell_w, _ = layout_cell(fig, float(spec["body_frac"]))
+    fig, main_bbox = cutout_figure_with_meta(src, ingest)
+    cell, cell_w, main_scale, main_px = layout_cell(fig, float(spec["body_frac"]), float(spec["target_h"]))
+
+    bare_src = INBOX / f"{zid}_bare.png"
+    bare_cell: Image.Image | None = None
+    if spec["bare"] and bare_src.exists():
+        bare_fig, bare_bbox = cutout_figure_with_meta(bare_src, ingest)
+        if spec.get("bare_align_canvas"):
+            bare_cell, bare_w = layout_bare_aligned(bare_fig, bare_bbox, main_bbox, main_scale, main_px, cell_w)
+        else:
+            bare_h = float(spec.get("bare_target_h", spec["target_h"]))
+            bare_frac = float(spec.get("bare_body_frac", spec["body_frac"]))
+            bare_cell, bare_w, _, _ = layout_cell(bare_fig, bare_frac, bare_h)
+        final_w = max(cell_w, bare_w)
+        cell = _center_pad_x(cell, final_w)
+        bare_cell = _center_pad_x(bare_cell, final_w)
+        cell_w = final_w
 
     rows: list[tuple[str, list[Image.Image]]] = [
         ("walk", [make_frame(cell, dx, dy, rot) for dx, dy, rot in WALK_MOTION]),
         ("eat", [make_frame(cell, dx, dy, rot) for dx, dy, rot in EAT_MOTION]),
     ]
-    bare_src = INBOX / f"{zid}_bare.png"
-    bare_cell: Image.Image | None = None
-    if spec["bare"] and bare_src.exists():
-        bare_fig = cutout_figure(bare_src, ingest)
-        bare_cell, bare_w, _ = layout_cell(bare_fig, float(spec["body_frac"]))
-        if bare_w != cell_w:
-            padded = Image.new("RGBA", (cell_w, CELL_H), (0, 0, 0, 0))
-            padded.alpha_composite(bare_cell, ((cell_w - bare_w) // 2, 0))
-            bare_cell = padded
+    if bare_cell is not None:
         rows.append(("walk_alt", [make_frame(bare_cell, dx, dy, rot) for dx, dy, rot in WALK_MOTION]))
         rows.append(("eat_alt", [make_frame(bare_cell, dx, dy, rot) for dx, dy, rot in EAT_MOTION]))
 
@@ -223,7 +296,8 @@ def process_zombie(zid: str, spec: dict, ingest) -> None:
     die_dir.mkdir(parents=True, exist_ok=True)
     for old in die_dir.glob("*.png"):
         old.unlink()
-    for i, fr in enumerate(make_die_frames(cell)):
+    die_source = bare_cell if bare_cell is not None else cell
+    for i, fr in enumerate(make_die_frames(die_source)):
         fr.save(die_dir / f"frame_{i:02d}.png", "PNG")
 
     PARTS_OUT.mkdir(parents=True, exist_ok=True)

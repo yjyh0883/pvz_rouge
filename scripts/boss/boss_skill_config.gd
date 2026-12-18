@@ -50,6 +50,10 @@ static func _build_by_theme_id(tid: String) -> BossSkillConfig:
 			cfg.profile_id = "frost_overlord"
 			cfg.element_mode = "ice"
 			cfg.summon_zombie_ids = ["frost_cone", "imp"]
+		"pansidong":
+			cfg.profile_id = "spider_queen"
+			cfg.element_mode = "grave"
+			cfg.summon_zombie_ids = ["pansidong_spiderling", "pansidong_scout"]
 		_:
 			cfg.profile_id = "lawn_overlord"
 			cfg.element_mode = "fire"

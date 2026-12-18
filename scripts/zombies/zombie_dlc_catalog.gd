@@ -15,6 +15,15 @@ const DEATH_BASE_ALIAS := {
 	"canal_lifeguard": "canal_lifeguard",
 	"canal_diver": "canal_diver",
 	"canal_harpooner": "canal_harpooner",
+	"pansidong_webber": "pansidong_webber",
+	"pansidong_scout": "pansidong_scout",
+	"pansidong_cocoon": "pansidong_cocoon",
+	"pansidong_queen": "pansidong_queen",
+	"pansidong_spinner": "pansidong_spinner",
+	"pansidong_rappler": "pansidong_rappler",
+	"pansidong_guard": "pansidong_guard",
+	"pansidong_shaman": "pansidong_shaman",
+	"pansidong_spiderling": "pansidong_spiderling",
 }
 
 const NO_HEAD_DROP := [
@@ -29,6 +38,30 @@ const NO_HEAD_DROP := [
 	"canal_lifeguard",
 	"canal_diver",
 	"canal_harpooner",
+	"pansidong_webber",
+	"pansidong_scout",
+	"pansidong_cocoon",
+	"pansidong_queen",
+	"pansidong_spinner",
+	"pansidong_rappler",
+	"pansidong_guard",
+	"pansidong_shaman",
+	"pansidong_spiderling",
+]
+
+const SKIP_LOST_HEAD := [
+	"canal_netter",
+	"canal_sailor",
+	"canal_lifeguard",
+	"canal_diver",
+	"canal_harpooner",
+	"pansidong_cocoon",
+	"pansidong_queen",
+	"pansidong_spinner",
+	"pansidong_rappler",
+	"pansidong_guard",
+	"pansidong_shaman",
+	"pansidong_spiderling",
 ]
 
 const ARMOR_STYLE := {
@@ -38,6 +71,9 @@ const ARMOR_STYLE := {
 	"baiguling_skull": {"sfx": "hit_plastic", "chip": Color(0.86, 0.84, 0.78), "prefix": "baiguling_skull"},
 	"canal_sailor": {"sfx": "hit_metal", "chip": Color(0.58, 0.42, 0.28), "prefix": "canal_sailor"},
 	"canal_lifeguard": {"sfx": "hit_plastic", "chip": Color(0.92, 0.36, 0.30), "prefix": "canal_lifeguard"},
+	"pansidong_webber": {"sfx": "hit_plastic", "chip": Color(0.52, 0.38, 0.56), "prefix": "pansidong_webber"},
+	"pansidong_cocoon": {"sfx": "hit_plastic", "chip": Color(0.86, 0.76, 0.52), "prefix": "pansidong_cocoon"},
+	"pansidong_guard": {"sfx": "hit_plastic", "chip": Color(0.42, 0.28, 0.56), "prefix": "pansidong_guard"},
 }
 
 const PART_FILE_MAP := {
@@ -59,13 +95,22 @@ const PART_FILE_MAP := {
 	"canal_lifeguard_dmg1": "canal_lifeguard_dmg1.png",
 	"canal_lifeguard_dmg2": "canal_lifeguard_dmg2.png",
 	"canal_lifeguard_broken": "canal_lifeguard_broken.png",
+	"pansidong_webber_dmg1": "pansidong_webber_dmg1.png",
+	"pansidong_webber_dmg2": "pansidong_webber_dmg2.png",
+	"pansidong_webber_broken": "pansidong_webber_broken.png",
+	"pansidong_cocoon_dmg1": "pansidong_cocoon_dmg1.png",
+	"pansidong_cocoon_dmg2": "pansidong_cocoon_dmg2.png",
+	"pansidong_cocoon_broken": "pansidong_cocoon_broken.png",
+	"pansidong_guard_dmg1": "pansidong_guard_dmg1.png",
+	"pansidong_guard_dmg2": "pansidong_guard_dmg2.png",
+	"pansidong_guard_broken": "pansidong_guard_broken.png",
 }
 
 
 static func get_layout(base_id: String) -> Dictionary:
 	match base_id:
 		"rainforest_totem":
-			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "rainforest_arm.png", "head_part": "rainforest_head.png"}
+			return {"pos": Vector2(-10.6, -24.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "rainforest_arm.png", "head_part": "rainforest_head.png"}
 		"rainforest_scout":
 			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "rainforest_arm.png", "head_part": "rainforest_head.png"}
 		"garden_official", "garden_lantern":
@@ -75,17 +120,49 @@ static func get_layout(base_id: String) -> Dictionary:
 		"baiguling_banner":
 			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "baiguling_arm.png", "head_part": "baiguling_head.png"}
 		"canal_netter":
-			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "canal_netter_arm.png", "head_part": "canal_netter_head.png"}
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "canal_netter_arm.png", "head_part": "canal_netter_head.png"}
 		"canal_sailor":
-			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "canal_sailor_arm.png", "head_part": "canal_sailor_head.png"}
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "canal_sailor_arm.png", "head_part": "canal_sailor_head.png"}
 		"canal_lifeguard":
-			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "canal_lifeguard_arm.png", "head_part": "canal_lifeguard_head.png"}
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "canal_lifeguard_arm.png", "head_part": "canal_lifeguard_head.png"}
 		"canal_diver":
-			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "canal_diver_arm.png", "head_part": "canal_diver_head.png"}
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "canal_diver_arm.png", "head_part": "canal_diver_head.png"}
 		"canal_harpooner":
-			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "canal_harpooner_arm.png", "head_part": "canal_harpooner_head.png"}
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "canal_harpooner_arm.png", "head_part": "canal_harpooner_head.png"}
+		"pansidong_webber":
+			return {"pos": Vector2(-10.6, -21.7), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "pansidong_arm.png", "head_part": "pansidong_head.png"}
+		"pansidong_scout":
+			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_arm.png", "head_part": "pansidong_head.png"}
+		"pansidong_cocoon":
+			return {"pos": Vector2(0.0, -32.7), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "pansidong_cocoon_arm.png", "head_part": "pansidong_cocoon_head.png"}
+		"pansidong_queen":
+			return {"pos": Vector2(0.0, -37.4), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_queen_arm.png", "head_part": "pansidong_queen_head.png"}
+		"pansidong_spinner":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_spinner_arm.png", "head_part": "pansidong_spinner_head.png"}
+		"pansidong_rappler":
+			return {"pos": Vector2(0.0, -41.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_rappler_arm.png", "head_part": "pansidong_rappler_head.png"}
+		"pansidong_guard":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "pansidong_guard_arm.png", "head_part": "pansidong_guard_head.png"}
+		"pansidong_shaman":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_shaman_arm.png", "head_part": "pansidong_shaman_head.png"}
+		"pansidong_spiderling":
+			return {"pos": Vector2(0.0, -14.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(36.0, 12.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-4.0, -10.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_spiderling_arm.png", "head_part": "pansidong_spiderling_head.png"}
 		_:
 			return {}
+
+
+static func get_trait_label(zombie_id: String) -> String:
+	match zombie_id:
+		"pansidong_webber": return "蛛笠·破笠缠丝"
+		"pansidong_scout": return "盘丝抗减速"
+		"pansidong_cocoon": return "卵甲·破茧孵怪"
+		"pansidong_queen": return "蛛母·千丝缚阵"
+		"pansidong_spinner": return "远程吐丝滞攻"
+		"pansidong_rappler": return "悬丝荡越前排"
+		"pansidong_guard": return "重盾·抛投可绕"
+		"pansidong_shaman": return "幽灯回血/召蛛"
+		"pansidong_spiderling": return "疾行抗减速小鬼"
+		_: return ""
 
 
 static func is_dlc_armored(zombie_id: String) -> bool:

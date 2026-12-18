@@ -11,7 +11,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 		return null
 	if zb.zombie_data.trait_id == "bronze_guard" and damage_type in ["normal", "ice"]:
 		return {"armor_dmg": amount * 0.85, "hp_dmg": 0.0}
-	return null
+	return ZombiePansidongTraits.modify_incoming_damage(zb, amount, damage_type)
 
 
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
@@ -24,7 +24,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
 		return amount * 0.50
 	if tr in ["jungle_agile", "soul_haste"]:
 		return amount * 0.50
-	return null
+	return ZombiePansidongTraits.adjust_slow_amount(zb, amount)
 
 
 static func on_spawn(zb: ZombieBase) -> void:
@@ -39,6 +39,11 @@ static func on_spawn(zb: ZombieBase) -> void:
 		zb.trait_state["harpoon_cd"] = 1.2
 	elif tr == "brass_deep":
 		zb.trait_state["brass_deep_t"] = 0.0
+	ZombiePansidongTraits.on_spawn(zb)
+
+
+static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
+	return ZombiePansidongTraits.on_before_bite(zb, plant)
 
 
 static func process_state(zb: ZombieBase, delta: float) -> Variant:
@@ -60,8 +65,12 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 		return _process_harpoon_reach(zb, delta)
 	if tr == "brass_deep":
 		var on_w := ZombieGadgetHelper.is_on_water_or_puddle(zb)
-		zb.speed_factors.set_factor("brass_deep", 1.18 if on_w else 1.0)
-	return null
+		var prev_w: Variant = zb.trait_state.get("brass_on_w", null)
+		if prev_w == null or bool(prev_w) != on_w:
+			zb.trait_state["brass_on_w"] = on_w
+			zb.speed_factors.set_factor("brass_deep", 1.18 if on_w else 1.0)
+			zb._sync_anim_speed()
+	return ZombiePansidongTraits.process_state(zb, delta)
 
 
 static func _process_net_bind(zb: ZombieBase, delta: float) -> bool:
@@ -69,7 +78,7 @@ static func _process_net_bind(zb: ZombieBase, delta: float) -> bool:
 	zb.trait_state["net_cd"] = cd
 	if cd > 0.0 or zb.is_eating:
 		return false
-	var target := _find_plant_ahead(zb, 150.0, 8.0)
+	var target := find_plant_ahead(zb, 150.0, 8.0)
 	if target == null:
 		zb.trait_state["net_cd"] = 0.8
 		return false
@@ -119,7 +128,7 @@ static func _process_harpoon_reach(zb: ZombieBase, delta: float) -> bool:
 	zb.trait_state["harpoon_cd"] = cd
 	if cd > 0.0:
 		return false
-	var target := _find_plant_ahead(zb, 132.0, 52.0)
+	var target := find_plant_ahead(zb, 132.0, 52.0)
 	if target == null:
 		zb.trait_state["harpoon_cd"] = 0.5
 		return false
@@ -131,7 +140,7 @@ static func _process_harpoon_reach(zb: ZombieBase, delta: float) -> bool:
 	return false
 
 
-static func _find_plant_ahead(zb: ZombieBase, max_dist: float, min_dist: float) -> Node2D:
+static func find_plant_ahead(zb: ZombieBase, max_dist: float, min_dist: float) -> Node2D:
 	var grid := zb._get_grid_manager()
 	if grid == null:
 		return null
@@ -187,6 +196,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 			FeedbackFX.shake_node(zb.get_parent(), 3.0, 0.16)
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -12), Color(0.78, 0.60, 0.42, 0.86), 66.0, 0.30)
 			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -58), "锚碎暴走!", Color(1.0, 0.72, 0.34), 16)
+	ZombiePansidongTraits.on_armor_broken(zb)
 
 
 static func on_death(zb: ZombieBase, grid: GridManager) -> void:

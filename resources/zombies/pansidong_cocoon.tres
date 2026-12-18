@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_cocoon"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_cocoon"
+zombie_name = "盘丝背卵僵尸"
+max_health = 290.0
+speed = 34.0
+attack_damage = 18.0
+attack_cooldown = 1.2
+color = Color(0.76, 0.66, 0.42, 1)
+min_difficulty = 2
+is_armored = true
+armor_health = 460.0
+threat_cost = 48
+brain_drop = 40
+theme_tags = Array[String](["pansidong"])
+trait_id = "cocoon_burst"

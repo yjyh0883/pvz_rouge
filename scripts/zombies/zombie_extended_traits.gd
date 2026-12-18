@@ -217,7 +217,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 				climbed.append(cid); zb.trait_state["climbed_cells"] = climbed
 				ZombieGadgetHelper.start_vault(zb, plant.position.x - 54.0, 0.32, 34.0, "", "")
 				return true
-	return null
+	return ZombieDlcTraits.on_before_bite(zb, plant)
 
 
 static func process_state(zb: ZombieBase, delta: float) -> Variant:

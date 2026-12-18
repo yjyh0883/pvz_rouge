@@ -53,7 +53,7 @@ func _find_metal_zombie() -> Node2D:
 			continue
 		var zd := z.get("zombie_data") as ZombieData
 		var st: Dictionary = z.get("trait_state") as Dictionary if z.get("trait_state") is Dictionary else {}
-		var has_armor_metal := float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder"])
+		var has_armor_metal := float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"])
 		var has_jack_box := zd != null and zd.trait_id == "jack_boom" and not bool(st.get("jack_disarmed", false)) and not bool(st.get("opening", false))
 		var has_tool_metal := bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false)) or has_jack_box
 		if not has_armor_metal and not has_tool_metal:

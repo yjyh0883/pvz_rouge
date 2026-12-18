@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3 uid="uid://pansidong_queen_scene"]
+
+[ext_resource type="Script" path="res://scripts/zombies/zombie_base.gd" id="1_script"]
+
+[node name="PansidongQueenZombie" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="SpriteRect" type="ColorRect" parent="."]
+size = Vector2(64, 96)
+color = Color(0.52, 0.22, 0.68, 1)
+
+[node name="Label" type="Label" parent="."]
+size = Vector2(64, 96)
+text = "盘丝蛛母"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 10
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+size = Vector2(56, 10)
+value = 1200.0
+show_percentage = false

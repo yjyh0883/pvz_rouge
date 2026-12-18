@@ -240,7 +240,7 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 		sf.remove_animation("default")
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
-	var skip_lh := d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "canal_netter", "canal_sailor", "canal_lifeguard", "canal_diver", "canal_harpooner"]
+	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD)
 	var skip_hd := (d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP)
 	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, skip_lh)
 	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, skip_lh)

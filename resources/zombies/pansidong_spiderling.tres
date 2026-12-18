@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_spiderling"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_spiderling"
+zombie_name = "盘丝蛛腿小鬼"
+max_health = 115.0
+speed = 78.0
+attack_damage = 9.0
+attack_cooldown = 0.85
+color = Color(0.50, 0.32, 0.62, 1)
+min_difficulty = 1
+is_armored = false
+armor_health = 0.0
+threat_cost = 14
+brain_drop = 12
+theme_tags = Array[String](["pansidong"])
+trait_id = "spider_dart"

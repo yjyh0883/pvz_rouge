@@ -1,10 +1,10 @@
 {
 	"zombie_id": "rainforest_totem",
 	"cell_w": 146,
-	"cell_h": 182,
+	"cell_h": 193,
 	"pos": [
 		-10.6,
-		-20.5
+		-24.8
 	],
 	"scale": [
 		0.78,

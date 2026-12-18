@@ -242,3 +242,18 @@
 - `assets/zombies/canal_harpooner/{sheet.png, sheet.json, die/}`（鱼叉手僵尸：深青针织渔夫帽 + 橄榄绿旧毛衣 + 棕色背带裤胶靴 + 带倒刺长木鱼叉；2 行）
 - `assets/zombies/parts/canal_{netter,sailor,lifeguard,diver,harpooner}_{head,arm}.png`（专属落头 / 断臂飞落部件）与 `assets/zombies/parts/canal_{sailor,lifeguard}_{dmg1,dmg2,broken}.png`（护甲受损 / 破碎部件），均裁剪自同一张白底立绘并经着色生成。
 - 设计说明见 `docs/CANAL_ZOMBIES_V1.md`，阵容图见 `docs/images/canal_zombies_lineup.png`。
+
+## 16. 盘丝洞 DLC（`pansidong`）背景、僵尸与部件
+- 生成方式：豆包 `seedream_5.5`（`image_edit`）按 `docs/DOUBAO_ART_PROMPTS.md` 批次 2 生成实底原图（原件归档于 `assets/generated_raw/gemini_batches/{themes_dlc,dlc_props_pansidong,zombies_custom_pansidong}/`，不入 Git 追踪），经本地批处理完成背景压图、白底/蛛网纯白内孔清理、`.reanim` 混合骨骼烘焙与路线 B 拆件排版。
+- `assets/backgrounds/lawn_pansidong.jpg`（`1400×600`，锁定 `lawn_day.jpg` 5×9 石砖棋盘透视）。
+- `assets/zombies/pansidong_webber/{sheet.png, sheet.json, lost_head_walk/, lost_head_eat/, die/}`（蛛笠行者：12 行全态，豆包原生 `dmg1/dmg2` 破笠 + `.reanim` 混合烘焙）。
+- `assets/zombies/pansidong_scout/{sheet.png, sheet.json, lost_head_walk/, lost_head_eat/, die/}`（盘丝斥候：4 行，盘丝战旗 + `.reanim` 混合烘焙）。
+- `assets/zombies/pansidong_cocoon/{sheet.png, sheet.json, die/}`（盘丝背卵僵尸：4 行含无卵 `walk_alt/eat_alt` 与无甲 `die/`）。
+- `assets/zombies/pansidong_queen/{sheet.png, sheet.json, die/}`（盘丝蛛母 Boss：迈步双姿与扑咬帧 + 对称无裁切 `die/`，薄蛛网纯白网孔已清理）。
+- `assets/zombies/parts/{pansidong_arm, pansidong_head, pansidong_webber_dmg1, pansidong_webber_dmg2, pansidong_webber_broken, pansidong_cocoon_arm, pansidong_cocoon_head, pansidong_cocoon_dmg1, pansidong_cocoon_dmg2, pansidong_cocoon_broken, pansidong_queen_arm, pansidong_queen_head}.png`（独立断臂/落头/碎甲部件）。
+- `assets/zombies/pansidong_spinner/{sheet.png, sheet.json, die/}`（盘丝纺锤僵尸：远程吐丝滞攻）。
+- `assets/zombies/pansidong_rappler/{sheet.png, sheet.json, die/}`（盘丝悬丝盗贼：裁剪顶部枯枝，运行时动态挂接洞顶双层 `Line2D` 蛛丝）。
+- `assets/zombies/pansidong_guard/{sheet.png, sheet.json, die/}`（盘丝蛛甲盾卫：含像素锁定 `_bare` 无甲态与无甲 `die/`、`pansidong_guard_{dmg1,dmg2,broken}.png` 独立破盾部件）。
+- `assets/zombies/pansidong_shaman/{sheet.png, sheet.json, die/}`（盘丝灯巫僵尸：蛛网纯白内孔与灯笼外发光去边处理）。
+- `assets/zombies/pansidong_spiderling/{sheet.png, sheet.json, die/}`（盘丝蛛腿小鬼：小体型高速、保留黄/米白异色瞳；作为 `pansidong_cocoon`、`pansidong_shaman` 与 `pansidong_queen` 召唤单位）。
+- `assets/zombies/parts/pansidong_{spinner,rappler,guard,shaman,spiderling}_{head,arm}.png` 及 `pansidong_guard_{dmg1,dmg2,broken}.png`。

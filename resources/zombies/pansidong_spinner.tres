@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_spinner"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_spinner"
+zombie_name = "盘丝纺锤僵尸"
+max_health = 210.0
+speed = 36.0
+attack_damage = 11.0
+attack_cooldown = 1.05
+color = Color(0.56, 0.44, 0.64, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 30
+brain_drop = 26
+theme_tags = Array[String](["pansidong"])
+trait_id = "silk_spit"

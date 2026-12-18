@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_scout"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_scout"
+zombie_name = "盘丝斥候"
+max_health = 180.0
+speed = 64.0
+attack_damage = 11.0
+attack_cooldown = 0.95
+color = Color(0.58, 0.36, 0.78, 1)
+min_difficulty = 1
+is_armored = false
+armor_health = 0.0
+threat_cost = 20
+brain_drop = 18
+theme_tags = Array[String](["pansidong"])
+trait_id = "silk_stride"

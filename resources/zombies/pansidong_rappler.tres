@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pansidong_rappler"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pansidong_rappler"
+zombie_name = "盘丝悬丝盗贼"
+max_health = 190.0
+speed = 58.0
+attack_damage = 13.0
+attack_cooldown = 0.95
+color = Color(0.42, 0.30, 0.56, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 34
+brain_drop = 28
+theme_tags = Array[String](["pansidong"])
+trait_id = "rappler_swing"
