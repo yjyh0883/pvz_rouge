@@ -1,0 +1,28 @@
+{
+  "cell_w": 218,
+  "cell_h": 208,
+  "pos": [
+    -12.1,
+    -26.0
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 4,
+      "fps": 8.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 1,
+      "count": 4,
+      "fps": 9.0,
+      "loop": true
+    }
+  ]
+}

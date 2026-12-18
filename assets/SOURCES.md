@@ -205,3 +205,40 @@
 - `assets/items/generated/frost_core.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（极寒核心 (Frost Core), group=`items_borrowed`）
 - `assets/items/generated/heavy_pea.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（重型豆弹 (Heavy Pea Shell), group=`items_borrowed`）
 - `assets/items/generated/mycelium_network.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（菌丝网络 (Mycelium Network), group=`items_borrowed`）
+- `assets/items/generated/phoenix_fuse.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（余烬导火索 (Phoenix Fuse), group=`items_borrowed`）
+- `assets/items/generated/pressure_nozzle.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（高压喷嘴 (Pressure Nozzle), group=`items_borrowed`）
+- `assets/items/generated/ricochet_pod.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（弹射豆荚 (Ricochet Pea Pod), group=`items_borrowed`）
+- `assets/items/generated/sharp_thorns.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（锐利尖刺 (Sharp Thorns), group=`items_borrowed`）
+- `assets/items/generated/shatter_prism.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（碎冰棱镜 (Shatter Prism), group=`items_borrowed`）
+- `assets/items/generated/spiky_bark.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（荆棘树皮 (Spiky Bark), group=`items_borrowed`）
+- `assets/items/generated/sun_prism.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（聚光棱镜 (Sun Prism), group=`items_borrowed`）
+- `assets/items/relics/relic_sun_crown.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（日冕圣冠 (Sun Crown), group=`boss_relics`）
+- `assets/items/relics/relic_overclock_core.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（超频晶核 (Overclock Core), group=`boss_relics`）
+- `assets/items/relics/relic_aegis_seed.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（圣盾古种 (Aegis Ancient Seed), group=`boss_relics`）
+- `assets/items/relics/relic_crimson_fuse.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（赤焰引信 (Crimson Fuse), group=`boss_relics`）
+- `assets/items/relics/relic_greed_chalice.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（贪婪金杯 (Greed Chalice), group=`boss_relics`）
+- `assets/items/relics/relic_chrono_petal.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（时序花瓣 (Chrono Petal), group=`boss_relics`）
+- `assets/items/relics/relic_botanical_belt.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（百草战术腰带 (Botanical Tactical Belt), group=`boss_relics`）
+- `assets/items/relics/relic_butter_crown.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（黄油霜冠 (Butter Frost Crown), group=`boss_relics`）
+- `assets/items/relics/relic_ash_core.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（涅槃灰烬核 (Nirvana Ash Core), group=`boss_relics`）
+- `assets/items/relics/relic_bastion_heart.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（不朽铁壁心 (Immortal Bastion Heart), group=`boss_relics`）
+- `assets/items/relics/relic_barrage_storm.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（狂风弹幕枢 (Barrage Storm Hub), group=`boss_relics`）
+- `assets/items/relics/relic_star_emblem.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（星轨圣徽 (Star Emblem), group=`boss_relics`）
+- `assets/items/relics/relic_sun_vault.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（曜阳圣库 (Sun Vault), group=`boss_relics`）
+- `assets/items/relics/relic_burn_bridges.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（破釜沉舟 (Burn the Bridges), group=`boss_relics`）
+- `assets/items/relics/relic_overfertilize.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（过度施肥 (Overfertilize), group=`boss_relics`）
+- `assets/items/relics/relic_eternal_night.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（永夜怀表 (Eternal Night Pocket Watch), group=`boss_relics`）
+- `assets/backgrounds/lawn_rainforest.jpg` <- Gemini 网页端参考图风格锁定生成并批处理入库（失落雨林草坪 (Lost Rainforest), group=`themes_dlc`）
+- `assets/backgrounds/lawn_chinese_garden.jpg` <- Gemini 网页端参考图风格锁定生成并批处理入库（中式园林草坪 (Chinese Bamboo Garden), group=`themes_dlc`）
+- `assets/backgrounds/lawn_baiguling.jpg` <- Gemini 网页端参考图风格锁定生成并批处理入库（月夜荒原白骨岭 (Moonlit Bone Ridge), group=`themes_dlc`）
+- `assets/zombies/{rainforest_totem, rainforest_scout, garden_official, garden_lantern, baiguling_skull, baiguling_banner}/` + 18 件 `assets/zombies/parts/*.png` <- Gemini 网页端定制头饰/旗帜 + 原版 `Zombie.reanim` / `Zombie_flagpole.reanim` 混合骨骼离线烘焙（含 3 级破损态、掉臂、无头与倒地序列）
+
+## 15. 运河泳池（`pool_canal`）专属僵尸立绘、图集与部件
+- 生成方式：内置 `image_edit`（seedream_5.5）以原版 PvZ1 白底贴图（路障 / 旗帜 / 铁桶僵尸）为风格参考逐张生成白底立绘（原件存 `tmp/素材合集/gemini/inbox/canal_zombies/*.png`，不入库），再由 `tools/process_canal_zombies.py` 批处理：复用 `.agents/skills/pvz-gemini-art-pipeline/scripts/ingest_gemini_batch.py` 的 `remove_white_background()` 白底抠图 → 统一 208px 格高排版 → 输出 `sheet.png / sheet.json`、`die/frame_00..07.png` 与 `parts/*.png`。全流程原创生成，未复制第三方素材。
+- `assets/zombies/canal_netter/{sheet.png, sheet.json, die/}`（拖网渔夫僵尸：亮黄油布雨衣 + 宽檐渔夫帽 + 拖大渔网；`walk / eat` 2 行）
+- `assets/zombies/canal_sailor/{sheet.png, sheet.json, die/}`（船锚水手僵尸：蓝白海魂衫 + 水手帽 + 红领巾 + 生锈大船锚；`walk / eat / walk_alt / eat_alt` 4 行，含无锚态）
+- `assets/zombies/canal_lifeguard/{sheet.png, sheet.json, die/}`（救生哨手僵尸：红檐白遮阳帽 + 红背心 + 红白救生圈 + 银哨子；4 行，含无圈态）
+- `assets/zombies/canal_diver/{sheet.png, sheet.json, die/}`（铜盔深潜僵尸：老式黄铜球形潜水头盔 + 圆窗发光绿脸 + 波纹软管 + 黄铜气瓶；2 行）
+- `assets/zombies/canal_harpooner/{sheet.png, sheet.json, die/}`（鱼叉手僵尸：深青针织渔夫帽 + 橄榄绿旧毛衣 + 棕色背带裤胶靴 + 带倒刺长木鱼叉；2 行）
+- `assets/zombies/parts/canal_{netter,sailor,lifeguard,diver,harpooner}_{head,arm}.png`（专属落头 / 断臂飞落部件）与 `assets/zombies/parts/canal_{sailor,lifeguard}_{dmg1,dmg2,broken}.png`（护甲受损 / 破碎部件），均裁剪自同一张白底立绘并经着色生成。
+- 设计说明见 `docs/CANAL_ZOMBIES_V1.md`，阵容图见 `docs/images/canal_zombies_lineup.png`。
