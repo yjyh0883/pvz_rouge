@@ -28,7 +28,7 @@
 
 ## Batch B｜波次节奏与全局事件类别权重（`P0` · 第 1 个周末 · 已完成）
 
-> 对应 [BALANCE_DESIGN_V2.md](BALANCE_DESIGN_V2.md) 第 4 节与第 6.1 节；目标：**稳住主线标准档节奏并校正 21 个事件的幕次分布**。（全量无头 QA **1,477/1,477** 项通过、0 失败、0 泄漏）
+> 对应 [BALANCE_DESIGN_V2.md](BALANCE_DESIGN_V2.md) 第 4 节与第 6.1 节；目标：**稳住主线标准档节奏并校正 21 个事件的幕次分布**。（全量无头 QA **1,479/1,479** 项通过、0 失败、0 错误/泄漏）
 
 - [x] **B1. 跨幕前 2 层啃伤平滑过渡**
   - 在 [balance_curve_service.gd](../scripts/roguelike/balance_curve_service.gd) 新增纯函数 `get_floor_dmg_mult(act_index, global_floor, base_act_dmg)`：F8–9 降至 `1.45`（F10 恢复 `1.65`）、F15–16 降至 `2.15`（F17 恢复 `2.50`），保持零 Autoload 静态引用。
@@ -50,6 +50,8 @@
   - 保留「链优先 → 去重 → 类别加权（空类自动重新归一）→ 类内均匀 → 兜底回退」，在 [map_event_chain_helper.gd](../scripts/roguelike/map_event_chain_helper.gd) 委托调用（守住 `295/300` 行）。
 - [x] **B5. 独立回归套件 [phase2_pacing_events_suite.gd](../tools/tests/phase2_pacing_events_suite.gd) 与验收**
   - 在 [test_runner.gd](../tools/tests/test_runner.gd) 仅加 2 行注册；覆盖啃伤阶梯、F17–20 压缩与 `P1-3` 时长仿真、10s 威胁峰值 `≤ +10%` 护栏、F14/F21 首领护栏、19/21 事件全覆盖 + 空类归一 + 链优先 + 固定种子复现 + 每幕 10,000 次抽样偏差 `≤ ±2.5pp`。
+
+**Batch B 复核补齐**：第二幕起始终返回独立首领配置副本，原前摇已达 1.5s 时同样隔离共享资源。末两波错峰护栏仅作用于主线 F21，排除其他层及旅行模式。专项套件新增共享配置隔离与场景分组范围回归，完整五阶段 QA 通过。
 
 *Batch B 明确暂缓项（待遥测/试玩样本支持后再做）*：精英变体数值微调（`el_iron_guard`、`el_swarm_vanguard`、`el_swift_raider`）、首领变体微调，以及 §6.1 剩余单个事件数值（黑市 `95→85G`、工坊去 `20G`、三条件事件降附赠、摇奖机/砸罐子、古种结尾）。
 

@@ -3,6 +3,9 @@ class_name Phase2PacingEventsSuite
 
 ## Phase 2 Batch B 独立回归套件：波次节奏过渡、F14/F21 首领护栏与全局事件类别权重
 
+class GuardGame extends Node:
+	var wave_director: NodeWaveDirector = NodeWaveDirector.new()
+
 
 static func _ok(r: Node, cond: bool, name: String, extra: String = "") -> void:
 	r.call("_ok", cond, name, extra)
@@ -15,6 +18,7 @@ static func run(r: Node) -> void:
 	_test_floor_dmg_and_late_pacing(r)
 	await _test_spawner_and_10s_threat_peak(r)
 	_test_boss_f14_f21_guardrails(r)
+	_test_boss_config_isolation_and_guard_scope(r)
 	_test_event_category_weights(r)
 	RunTelemetryService.enabled = old_tel
 	r.get_node("/root/RunData").call("reset_run")
@@ -193,6 +197,54 @@ static func _test_boss_f14_f21_guardrails(r: Node) -> void:
 	guard_ok = guard_ok and not BossSkillExecutor.is_skill_blocked_by_final_wave_guard("summon_squad", "shockwave_stomp", 4000, true)
 	guard_ok = guard_ok and not BossSkillExecutor.is_skill_blocked_by_final_wave_guard("summon_squad", "shockwave_stomp", 500, false)
 	_ok(r, guard_ok, "Batch B3: F21 末两波召唤与强位移错峰护栏边界准确")
+
+
+static func _test_boss_config_isolation_and_guard_scope(r: Node) -> void:
+	var path: String = "user://batch_b_boss_%d.tres" % Time.get_ticks_usec()
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_ok(r, false, "Batch B3: 创建独立首领配置测试夹具")
+		return
+	file.store_string('[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1"]\n[resource]\nscript = ExtResource("1")\nprepare_duration = 2.0\n')
+	file.close()
+	var theme: ThemeData = ThemeData.new()
+	theme.theme_id = "frostbite_cave"
+	theme.boss_skill_config_path = path
+	var source: BossSkillConfig = load(path) as BossSkillConfig
+	var first: BossSkillConfig = BossSkillConfig.resolve_for_spawn(true, 2, "frost_bucket", theme)
+	var second: BossSkillConfig = BossSkillConfig.resolve_for_spawn(true, 2, "frost_bucket", theme)
+	first.prepare_duration = 0.1
+	_ok(r, first != source and second != source and first != second and is_equal_approx(source.prepare_duration, 2.0) and is_equal_approx(second.prepare_duration, 2.0) and BossSkillConfig.resolve_for_spawn(false, 2, "frost_bucket", theme) == source,
+		"Batch B3: 已达安全前摇的共享配置也逐次复制，互不污染且旅行保持原配置")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("reset_run")
+	rd.set("current_act", 3)
+	rd.set("current_wave", 21)
+	rd.set("current_map", {"layers": []})
+	var gm: GuardGame = GuardGame.new()
+	r.add_child(gm)
+	gm.add_to_group("game_manager")
+	gm.add_child(gm.wave_director)
+	gm.wave_director.total_waves = 8
+	gm.wave_director.sub_index = 6
+	var ctrl: BossFsmController = BossFsmController.new()
+	r.add_child(ctrl)
+	var scoped: bool = ctrl._is_in_final_two_waves()
+	gm.wave_director.sub_index = 5
+	scoped = scoped and not ctrl._is_in_final_two_waves()
+	gm.wave_director.sub_index = 7
+	rd.set("current_wave", 20)
+	scoped = scoped and not ctrl._is_in_final_two_waves()
+	rd.set("current_wave", 21)
+	rd.set("current_map", {})
+	scoped = scoped and not ctrl._is_in_final_two_waves()
+	rd.set("current_wave", 27)
+	scoped = scoped and not ctrl._is_in_final_two_waves()
+	_ok(r, scoped, "Batch B3: 真实场景分组护栏仅限主线F21末两波，排除其他层和旅行")
+	ctrl.free()
+	gm.free()
 
 
 static func _test_event_category_weights(r: Node) -> void:

@@ -224,7 +224,7 @@ func _is_in_final_two_waves() -> bool:
 	if tree == null:
 		return false
 	var rd := tree.root.get_node_or_null("RunData")
-	if rd == null or int(rd.get("current_act")) < 3:
+	if rd == null or int(rd.get("current_act")) != 3 or int(rd.get("current_wave")) != 21 or (rd.get("current_map") as Dictionary).is_empty():
 		return false
 	var gm := tree.get_first_node_in_group("game_manager")
 	var wd: Node = gm.get("wave_director") as Node if gm != null else null

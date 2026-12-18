@@ -39,9 +39,9 @@ static func resolve_for_spawn(is_map_mode: bool, act_index: int, boss_id: String
 		cfg = load(theme.boss_skill_config_path) as BossSkillConfig
 	if cfg == null:
 		cfg = _build_by_theme_id(tid)
-	if act_index >= 2 and cfg.prepare_duration < ACT2_PLUS_MIN_PREPARE_DURATION:
+	if act_index >= 2:
 		var copy := cfg.duplicate(true) as BossSkillConfig
-		copy.prepare_duration = ACT2_PLUS_MIN_PREPARE_DURATION
+		copy.prepare_duration = maxf(copy.prepare_duration, ACT2_PLUS_MIN_PREPARE_DURATION)
 		return copy
 	return cfg
 
