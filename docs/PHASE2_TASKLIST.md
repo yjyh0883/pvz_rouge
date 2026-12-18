@@ -4,8 +4,9 @@
 > **排期口径**：周末/业余节奏（`6–10 小时/周`），按 **`B → A → C → D`** 顺序分批交付与提交（每批独立回归与本地 commit，不与未验证变量混改）。
 > **已拍板范围与取舍**：
 > - **取消 / 不做**：「战后植物贡献统计」明确移除，不占用本轮周末工时。
-> - **Batch A 拍板**：`+3` 组双核共振（`duo_solar_volley` `barrage×solar`、`duo_ember_barrage` `barrage×ash`、`duo_solar_mycelium` `solar×swarm`，总计 **`7 → 10` 组**）+ `+3` 条单卡铭文（`bastion`、`breaker`、`recycle`，总计 **`3 → 6` 条**）。
-> - **Batch C 拍板**：采用 **18 轮封顶（选项 2）**——完整保留 R1–18 曲线；R19+ 基础血量封顶于 R18 的 `17.46`、独立 `boss_hp_mult` 封顶于 `19.0`；预算补偿与数量裁剪合并取 `max(budget_comp, trim_comp)` 并封顶（普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`，契约单独计算）；达到上限后每 6 轮通过护卫/天气/禁区/可选契约提供增量挑战。
+> - **Batch A 最终口径**：保留 `0a54788` 的 `+3` 组双核共振（`duo_solar_volley` `barrage×solar`、`duo_ember_barrage` `barrage×ash`、`duo_solar_mycelium` `solar×swarm`，总计 **`7 → 10` 组**）；**取消单卡铭文扩容**，于 `d4ac4f2` 回退 3 条新铭文及 3×2 网格弹窗，**保持原有 `3` 条铭文**。
+> - **Batch C 最终口径（精简版 · 纯数值封顶）**：完整保留 R1–18 曲线；R19+ 基础血量封顶于 `17.46`、独立 `boss_hp_mult` 封顶于 `19.0`；预算补偿与数量裁剪合并取 `max(budget_comp, trim_comp)` 并封顶（普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`，契约单独计算），不新增禁区、6 轮周期契约或轮换子系统。
+> - **Batch D 最终口径（精简版 · 体检与去重）**：核对难度与开局经济未双扣、统一 `AscensionConfig.get_rest_heal_amount()` 与路线图预告至 `BalanceCurveService.get_rest_heal()`，不额外修改难度数值或加新规则。
 > - **已前置合入（不重复排期）**：平衡 V2 P0/P1（[battle_clock.gd](../scripts/core/battle_clock.gd)）、第三批 P2（[BALANCE_V2_P2_IMPLEMENTATION.md](BALANCE_V2_P2_IMPLEMENTATION.md)）、W4 离线 JSONL 遥测（[RUN_TELEMETRY.md](RUN_TELEMETRY.md)）及 W5 僵尸图鉴/核心速查卡。
 
 ---
@@ -57,58 +58,51 @@
 
 ---
 
-## Batch A｜+3 组双核共振与 +3 条单卡铭文（`P1` · 第 2 个周末 · 已完成）
+## Batch A｜+3 组双核共振（`P1` · 第 2 个周末 · 铭文扩容已取消/回退）
 
-> 扩充横向构筑钩子至 **10 组双核共振 + 6 条单卡铭文**，全部复用既有战斗钩子与 `BattleClock` ICD，禁止递归触发与修改主控脚本上限。
+> 横向构筑钩子收敛为 **10 组双核共振 + 保持 3 条单卡铭文**，全部复用既有战斗钩子与 `BattleClock` ICD，禁止递归触发与修改主控脚本上限。
 
-- [x] **A1. 新建 `duo_synergy_effects_ext.gd` 实装 3 组新双核（`7 → 10` 组）**
+- [x] **A1. 新建 [duo_synergy_effects_ext.gd](../scripts/roguelike/duo_synergy_effects_ext.gd) 与 [battle_sun_service.gd](../scripts/roguelike/battle_sun_service.gd) 实装 3 组新双核（`7 → 10` 组）**
   - `duo_solar_volley`（**耀斑齐射** · `barrage × solar`）：每累计拾取 `75☀` 充能 1 层（上限 2 层），下次暴击或穿透弹道命中时消耗 1 层对 `95px` 内造成 `45%` 火焰溅射（单目标 `0.6s` `BattleClock` ICD，直接火焰伤不回流 `on_projectile_hit`）。
   - `duo_ember_barrage`（**余烬连射** · `barrage × ash`）：灰烬引爆后 `4.0s` 内全队弹道命中附带 `18%` 火焰追伤（Boss 减半，单目标 `0.5s` ICD）。
-  - `duo_solar_mycelium`（**光合菌潮** · `solar × swarm`）：友方植物被啃死（`by_combat == true`）时返还 `15☀`（每波上限 `5` 次）并标记下一次拾取阳光触发对最低血敌人 `1.2s` 减速 + `65` 伤害。
-  - 在 [duo_synergy_service.gd](../scripts/roguelike/duo_synergy_service.gd) `get_all_duos()` 并入并由 [duo_synergy_effects.gd](../scripts/roguelike/duo_synergy_effects.gd) 转发钩子与波次计数器清理；修复 [shop_lab_modal.gd](../scripts/ui/shop_lab_modal.gd) 第 83 行硬编码 `"7 组"` 文案。
-- [x] **A2. 扩展 [card_inscription_service.gd](../scripts/roguelike/card_inscription_service.gd) 至 6 条通用铭文**
-  - `bastion`（**壁垒** · `壁`）：部署在 3–6 列（`x in [2, 5]`）时最大生命 `×1.30`，被啃死时对 `110px` 敌人施加 `2.0s` 减速。
-  - `breaker`（**破甲** · `破`）：弹道对护甲伤害倍率提升至至少 `1.35×`（原倍率已 `≥ 1.35×` 则额外 `×1.12`）。
-  - `recycle`（**回流** · `回`）：仅被啃死（`by_combat == true`）且 `sun_cost > 0` 时返还 `45%` 阳光（上限 `75☀`）。
-- [x] **A3. 铭文选择弹窗改为 3×2 网格布局**
-  - 修改 [event_plant_picker_helper.gd](../scripts/ui/event_plant_picker_helper.gd) `show_inscription_picker()` 为 3 列 `GridContainer`（2 行共 6 项无溢出），确保 `RunTelemetryService` 继续记录完整展示/选择。
-- [x] **A4. 独立回归测试 `tools/tests/phase2_synergy_inscription_suite.gd`**
-  - 覆盖 10 组双核计数与资格/实验室价格、ICD 冷却与防递归、`by_combat` 门控与每波 5 次上限、6 条铭文位置/数值边界与 UI 弹窗无溢出实例化。
+  - `duo_solar_mycelium`（**光合菌潮** · `solar × swarm`）：友方植物被啃死（`by_combat == true`）时通过 `BattleSunService.grant_refund(15)` 返还 `15☀`（每波上限 `5` 次）并标记下一次拾取阳光触发对最低血敌人 `1.2s` 减速 + `65` 伤害。
+  - 在 [duo_synergy_service.gd](../scripts/roguelike/duo_synergy_service.gd) `get_all_duos()` 并入并由 [duo_synergy_effects.gd](../scripts/roguelike/duo_synergy_effects.gd) 转发钩子与波次计数器清理；[shop_lab_modal.gd](../scripts/ui/shop_lab_modal.gd) 第 83 行已改为动态显示总数。
+- [x] ~~**A2. 扩展 [card_inscription_service.gd](../scripts/roguelike/card_inscription_service.gd) 至 6 条通用铭文**~~（已按减少认知冗余决策**取消**，并于 `d4ac4f2` 恢复原有 `vanguard` / `sniper` / `martyr` 3 条）
+- [x] ~~**A3. 铭文选择弹窗改为 3×2 网格布局**~~（随铭文扩容一并**取消**，于 `d4ac4f2` 恢复单行 3 卡 `HBoxContainer`）
+- [x] **A4. 独立回归测试 [phase2_synergy_inscription_suite.gd](../tools/tests/phase2_synergy_inscription_suite.gd)**
+  - `d4ac4f2` 已更新为覆盖 10 组双核计数/资格/实验室价格/ICD/防递归/`by_combat` 与每波 5 次上限，以及 3 条铭文单行弹窗、遥测与拒收已移除铭文；完整 QA **1,492/1,492** 项通过、0 失败/泄漏。
 
-**Batch A 验收记录**：已接入 10 组共振、6 条铭文、动态实验室计数与 3×2 弹窗。完整五阶段 QA **1,496 项通过、0 失败、0 错误/泄漏**，弹窗已渲染目检。新增 [phase2_synergy_inscription_suite.gd](../tools/tests/phase2_synergy_inscription_suite.gd) 覆盖资格与价格、冷却/递归、真实部署与死亡、六选项实际刻录及遥测。
-
-**本批数值口径**：新增减速幅度统一为 50%。回流按植物基础 `PlantData.sun_cost` 的 45% 四舍五入、最多 75☀。光合菌潮和回流使用非拾取返阳入口，避免自身返阳消耗下一次拾阳标记或触发连锁，余额/HUD/统计同步更新。光合菌潮的待触发标记不叠层，选取当前生命值最低的存活敌人，场上没有敌人时保留标记。耀斑超过两层的整层充能不储存，保留不足 75☀ 的余数。
+**本批数值口径**：光合菌潮减速幅度为 `50%`，使用 `BattleSunService` 非拾取返阳避免自触发下一次拾阳标记；待触发标记不叠层，场上无活敌时保留；耀斑超 2 层的整层充能不储存，保留不足 `75☀` 的余数。
 
 ---
 
-## Batch C｜旅行无尽 18 轮封顶与 6 轮轮换（`P1` · 第 3 个周末）
+## Batch C｜旅行无尽 18 轮纯数值封顶（`P1` · 第 3 个周末 · 已完成）
 
-> 对应 [BALANCE_DESIGN_V2.md](BALANCE_DESIGN_V2.md) 附录，采用 **选项 2（R18 全面封顶 + 6 轮机制轮换）**。
+> 对应 [BALANCE_DESIGN_V2.md](BALANCE_DESIGN_V2.md) 附录，按精简版执行 **18 轮纯数值封顶**（提交 `f8fae04`，全量 QA **1,498/1,498** 项通过、0 失败/泄漏）。
 
-- [ ] **C1. R18 曲线封顶与补偿口径合并**
-  - 修改 [travel_difficulty_service.gd](../scripts/roguelike/travel/travel_difficulty_service.gd)：R1–18 数值完全不变；R19+ `base_hp` 封顶于 `17.46`、`boss_hp_mult` 封顶于 `19.0`，拆分输出 `base_hp_mult`、`budget_comp`、`contract_hp_mult`、`boss_hp_mult`。
-  - 修改 [travel_round_director.gd](../scripts/roguelike/travel/travel_round_director.gd) 与 [zombie_spawner.gd](../scripts/core/zombie_spawner.gd)：R19+ 合并为 `normal_comp = minf(2.2, maxf(budget_comp, trim_comp))` 与 `boss_body_comp = minf(1.4, maxf(budget_comp, trim_comp))`，Boss 独立读取 `travel_boss_base_hp_mult` 不再继承 `2.2×`。
-- [ ] **C2. R19+ 每 6 轮轮换机制**
-  - 新建 `scripts/roguelike/travel/travel_cycle_rotation_helper.gd`：按 `cycle >= 4`（R19+）确定性轮换**护卫编队、周期天气覆层、2–3 格禁区（开战复原前将格上植物安全转入 `pending_relocation` 托盘，不销毁玩家植物）与每 6 轮可跳过周期加压契约**，存入 `run_modifiers["travel"]` 保持存档 `version = 1` 零迁移成本。
-- [ ] **C3. 营地展示拆分与契约时钟统一**
-  - 更新 [travel_round_director.gd](../scripts/roguelike/travel/travel_round_director.gd) 与 [travel_hub_ui.gd](../scripts/ui/travel_hub_ui.gd) 展示拆分倍率（基础 / 普通补偿 / 首领本体补偿 / 契约 / 独立首领倍率）及当前轮换词条；将 [travel_enemy_contracts.gd](../scripts/roguelike/travel/travel_enemy_contracts.gd) 的 `iron_will` 迁至 `BattleClock.now_ms()`、`grave_rise` 去裸随机。
-- [ ] **C4. 独立回归测试 `tools/tests/phase2_travel_cap_suite.gd`**
-  - 快照校验 R1/6/18/19/24/36/100（`normal` & `nightmare`）、Boss 不吃 `2.2×`、6 轮周期一致性、禁区既有植物转入托盘无丢失、存档读写往返。
+- [x] **C1. R18 曲线封顶与补偿口径合并**
+  - 修改 [travel_difficulty_service.gd](../scripts/roguelike/travel/travel_difficulty_service.gd)：R1–18 曲线不变；R19+ `base_hp` 封顶于 `17.46`、独立 `boss_hp_mult` 封顶于 `19.0`；新增 `resolve_comp_mults()` 将 R19+ 预算补偿与裁剪补偿合并取 `max(budget_comp, trim_comp)` 并封顶普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`，返回拆分字段 `base_hp_mult` / `budget_comp` / `normal_comp` / `boss_body_comp` / `contract_hp_mult` / `boss_base_hp_mult`。
+  - 修改 [travel_round_director.gd](../scripts/roguelike/travel/travel_round_director.gd) 与 [zombie_spawner.gd](../scripts/core/zombie_spawner.gd)：裁剪同步通过 `resolve_comp_mults()` 计算，Boss 独立读取 `travel_boss_base_hp_mult` 不再继承 `2.2×` 普通补偿。
+- [x] ~~**C2. R19+ 每 6 轮禁区/周期契约与独立轮换子系统**~~（精简版**取消/不做**，避免在副模式叠造新机制）
+- [x] **C3. 节点摘要拆分展示与契约时钟统一**
+  - 更新 [travel_round_director.gd](../scripts/roguelike/travel/travel_round_director.gd) `wave_summary` 拆分展示基础/普补/契约/首领补/独立 Boss 倍率与 `R18封顶` 标识（[travel_hub_ui.gd](../scripts/ui/travel_hub_ui.gd) 自动渲染）；将 [travel_enemy_contracts.gd](../scripts/roguelike/travel/travel_enemy_contracts.gd) 的 `iron_will` 判定迁至 `BattleClock.now_ms()`。
+- [x] **C4. 独立回归测试 [phase2_travel_cap_suite.gd](../tools/tests/phase2_travel_cap_suite.gd)**
+  - 已更新 [balance_p1_test.gd](../tools/tests/balance_p1_test.gd) 并新增 `Phase2TravelCapSuite`：校验 R1/6/18/19/24/36/100（`normal` & `nightmare` + `elite_doctrine`）、`resolve_comp_mults`、`ZombieSpawner` Boss 不吃 `2.2×` 补偿与旧字段回退、`iron_will` 战斗时钟及 `TravelSaveService` R24 存档往返。
 
 ---
 
-## Batch D｜困难 / 进阶曲线 P3 调校（`P1` · 第 4 个周末）
+## Batch D｜困难 / 进阶曲线体检与去重（`P1` · 第 4 个周末 · 已完成）
 
-> 遵循 V2 原则：保持 `casual` / `normal` 与 `A0` 基线冻结，先核对叠乘与双份实现，再收敛结构性难度梯度。
+> 按精简版只做体检、去重与回归锁定（最终全量 QA **1,503/1,503** 项通过、0 失败/0 错误与泄漏）。
 
-- [ ] **D1. 困难 / 噩梦叠乘与双扣审计**
-  - 审计 [difficulty_config.gd](../scripts/roguelike/difficulty_config.gd) 中 `hard`（`1.42×` 有效血量、`-25☀`、3 命）与 `nightmare`（`1.96×`、`-25☀`、`-10G`、3 命），核查 [economy_service.gd](../scripts/roguelike/economy_service.gd) 与 `brain_trait_service.gd` 开局预算偏移是否重复扣减，以及叠加 `A4/A5` 拆推车后的最小可玩底线。
-- [ ] **D2. 统一 `AscensionConfig` 单一事实源**
-  - 将 [ascension_config.gd](../scripts/roguelike/ascension_config.gd) `get_rest_heal_amount()` 委托给 `BalanceCurveService.get_rest_heal()`，消除双份逻辑；核查 A2 夜化叠加永夜怀表与旅行模式继承 A3 的边界。
-- [ ] **D3. 定向调参并同步文案**
-  - 按审计结论微调 [difficulty_config.gd](../scripts/roguelike/difficulty_config.gd) / [ascension_config.gd](../scripts/roguelike/ascension_config.gd)（坚持 A1–A5 **纯结构性**，不堆纯血量通胀）并同步说明文案。
-- [ ] **D4. 独立回归测试 `tools/tests/phase2_difficulty_ascension_suite.gd`**
-  - 校验 4 档严格单调且 `normal` 冻结、A0–A5 边界、单源休整回血一致性。
+- [x] **D1. 困难 / 噩梦叠乘与开局经济审计**
+  - 已核对 [economy_service.gd](../scripts/roguelike/economy_service.gd) 与 [brain_trait_service.gd](../scripts/roguelike/brain_trait_service.gd)：大脑开局仅消费 [starter_shop_service.gd](../scripts/roguelike/starter_shop_service.gd) `125G + {casual:+20, normal:0, hard:-10, nightmare:-15}`，不叠加英雄起步金币（`35G + {casual:+15, normal:0, hard:0, nightmare:-10}`），**不存在双重扣减**。
+  - 已核对 `A4` 与推车底线：`A4` 降低 [run_modifier_helper.gd](../scripts/roguelike/run_modifier_helper.gd) `MAX_BASE_LIVES`（`5 → 4`），不会把困难/噩梦初始 `3` 命误降到 `2`；`A5` + `relic_burn_bridges` 共封锁 `[0, 1, 3]` 行推车，仍保留第 `3/5` 行推车底线；旅行模式商店入口（[travel_hub_ui.gd](../scripts/ui/travel_hub_ui.gd#L212)）按当前设计继承 `A3` 禁用免费刷新。
+- [x] **D2. 统一休整回血单一事实源**
+  - 将 [ascension_config.gd](../scripts/roguelike/ascension_config.gd) `get_rest_heal_amount()` 与 [map_encounter_text_helper.gd](../scripts/roguelike/map_encounter_text_helper.gd) 休整预览统一委托给 [balance_curve_service.gd](../scripts/roguelike/balance_curve_service.gd) `get_rest_heal()`，消除双份判断。
+- [x] ~~**D3. 额外改写难度数值或新增进阶机制**~~（体检确认无双重扣减且底线安全，**保持 [difficulty_config.gd](../scripts/roguelike/difficulty_config.gd) 与 A1–A5 原值冻结**，不引入额外调整）
+- [x] **D4. 独立回归测试 [phase2_difficulty_ascension_suite.gd](../tools/tests/phase2_difficulty_ascension_suite.gd)**
+  - 校验 4 档难度严格单调且标准档冻结、大脑/英雄开局金币独立无双扣、`get_rest_heal_amount()` 与 `get_rest_heal()` 全组合一致、A4/A5 底线与 A2/A3 边界。
 
 ---
 

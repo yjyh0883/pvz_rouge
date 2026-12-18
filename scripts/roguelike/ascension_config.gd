@@ -88,7 +88,10 @@ static func get_heal_cost_mult(rd: Node = null) -> float:
 
 
 static func get_rest_heal_amount(rd: Node = null) -> int:
-	return 1 if get_level(rd) >= 5 else 2
+	var r := _resolve_rd(rd)
+	var act := int(r.get("current_act")) if r != null else 1
+	var max_hp := RunModifierHelper.get_max_lives(r)
+	return BalanceCurveService.get_rest_heal(act, max_hp, get_level(r))
 
 
 static func apply_run_start(rd: Node, level: int) -> void:

@@ -100,7 +100,7 @@ static func populate_non_combat(node: MapNode, rng: RandomNumberGenerator, opts:
 		node.tactical_tip = "每幕中后段固定刷新2座商店，攒足金币后集中补强或修车"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.REST:
-		var rest_hp := 1 if int(opts.get("ascension", 0)) >= 5 else 2
+		var rest_hp := BalanceCurveService.get_rest_heal(node.act_index, RunModifierHelper.MAX_BASE_LIVES, int(opts.get("ascension", 0)))
 		node.node_name = "花园休整营"
 		node.wave_summary = "三选一休整节点"
 		node.reward_preview = "可选：回血+%d修满车 / +%d脑细胞 / 指定绿蓝+2(紫传+1)经验" % [rest_hp, BalanceCurveService.get_rest_cells(node.act_index)]

@@ -63,7 +63,9 @@ godot_console --headless --path . --fixed-fps 60 res://tools/tests/test_runner.t
 - `balance_v2_p2_test.gd` 已注册到全量运行器，覆盖四用途抽取、通用紫曝光、机制圣物流派分布、返阳与首领追伤、大嘴花及事件结算。
 - 调参口径见 [P2 实施记录](../../docs/BALANCE_V2_P2_IMPLEMENTATION.md)。
 
-## Phase 2 Batch A
+## Phase 2 Batch A / B / C / D
 
-- `phase2_synergy_inscription_suite.gd` 验证 10 组共振、6 条铭文、实验室资格与价格、战斗冷却、非递归伤害、真实植物部署与死亡、六选项布局和实际刻录遥测。
-- 本批完整五阶段 QA 通过 1,496 项，零失败、零错误和泄漏。
+- `phase2_pacing_events_suite.gd` 验证主线波次啃伤平滑、F17–20 压缩与 10s 威胁峰值护栏、F14/F21 首领安全护栏及三幕事件类别权重（全量 QA **1,479/1,479** 通过）。
+- `phase2_synergy_inscription_suite.gd` 验证 10 组共振、3 条原版铭文序列化与单行弹窗遥测（铭文扩容已取消并于 `d4ac4f2` 退回 3 条，全量 QA **1,492/1,492** 通过）。
+- `phase2_travel_cap_suite.gd` 验证旅行无尽 18 轮纯数值封顶、普补 `2.2×` / Boss 本体 `1.4×` 隔离、`iron_will` 战斗时钟与 R24 存档往返（全量 QA **1,498/1,498** 通过）。
+- `phase2_difficulty_ascension_suite.gd` 验证四档难度单调性与标准档冻结、开局经济无双扣、A0–A5 边界与单源休整回血一致性（最终全量 QA **1,503/1,503** 通过，零失败、零错误与泄漏）。

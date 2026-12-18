@@ -130,17 +130,17 @@
   - [ ] 安装 Godot `4.7.2.stable` 导出模板后完成首个打包导出实机冒烟并打 `v0.5.1` tag。
 
 #### Phase 2｜玩法补强、平衡 V2 调参 & 熟人首轮封测（P0 · W6–W11 · `2027-01-18` – `2027-02-28` · M2 `v0.6.0-beta`）
-> **调度策略**：`P1.1` / `P1.2` 与第三批 `P2` 构筑/事件调参已提前落地并由 `BalanceV2P1Test` / `BalanceV2P2Test` 回归锁定；剩余焦点按 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) 的 `B → A → C → D` 顺序推进波次节奏/事件权重、双核与铭文扩容、旅行无尽 18 轮封顶与困难/进阶曲线，再进行熟人首测（已取消「战后植物贡献统计」）。封测回收窗口允许跨越春节（不强行按周赶工，保证反馈样本量）。
+> **调度策略**：`P1.1` / `P1.2` 与第三批 `P2` 构筑/事件调参已提前落地并由 `BalanceV2P1Test` / `BalanceV2P2Test` 回归锁定；[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) 的 `B → A(10双核) → C(18轮纯数值封顶) → D(体检去重)` 已全部完成（全量 QA **1,503/1,503** 项通过），单卡铭文扩容与旅行无尽 6 轮额外子系统按精简原则取消；当前剩余焦点为按需补卡与熟人首测。封测回收窗口允许跨越春节（不强行按周赶工，保证反馈样本量）。
 - **W6（经济 P1.1 已完成 · 战后植物贡献统计已取消）**：
   - [x] 落地 `P1.1`（雪人递减/上限、利息剥离、守财奴×阳能上限等经济止血改动，见 [balance_v2_p1_test.gd](../tools/tests/balance_v2_p1_test.gd)）。
   - [x] ~~落地 V2 路线图暂缓项「**战后植物贡献统计**」~~（已按 `2026-12-18` 决定取消/不做，见第 5.2 节与 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)）。
 - **W7（通用强件 P1.2 已完成 · 横向构筑钩子扩充）**：
   - [x] 落地 `P1.2`（香炉、引信盒、锐利尖刺、三线射手、棱镜/露珠等通用强件与花瓣/金杯平衡）。
-  - [x] 扩充现有深度接口（Batch A，QA 1,496 项通过）：**+3 组双核共振**（`7 → 10` 组）、**+3 条单卡铭文**（`3 → 6` 条），详见 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)。
+  - [x] 扩充双核共振（Batch A 精简版，`d4ac4f2` 确认 QA 1,492 项通过）：**+3 组双核共振**（`7 → 10` 组）；单卡铭文扩容已取消/回退并保持现有 `3` 条，详见 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)。
 - **W8（第三批 P2 构筑/事件已完成 · 剩余节奏与 P3/发包）**：
   - [x] 落地**第三批 P2 构筑与事件调参**（升级四用途、六路线机制圣物、灰烬首领返阳、菌潮追伤、大嘴花 9 秒与四组事件，详见 [BALANCE_V2_P2_IMPLEMENTATION.md](BALANCE_V2_P2_IMPLEMENTATION.md) 与 [balance_v2_p2_test.gd](../tools/tests/balance_v2_p2_test.gd)）。
-  - [x] 调优波次节奏与全局事件类别权重（[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch B · 已完成，全量 QA **1,477/1,477** 通过）。
-  - [ ] 调优困难/进阶及旅行无尽 18 轮封顶与 6 轮轮换（普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`，R19+ 基础倍率同步封顶，[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch C/D）。
+  - [x] 调优波次节奏与全局事件类别权重（[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch B · 已完成，`63512d2` 全量 QA **1,479/1,479** 通过）。
+  - [x] 落地精简版 Batch C（旅行无尽 18 轮纯数值封顶：普补 `≤ 2.2×`、首领本体 `≤ 1.4×`、基础封顶 `17.46` / 独立 Boss `19.0`，不叠造禁区/周期契约）与 Batch D（困难/进阶体检与休整回血去重），全量 QA **1,503/1,503** 通过（见 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch C/D）。
   - [ ] 视需要补齐 1–2 张玩家侧高价值植物（如水路功能卡或 `shell`/`upgrade_from` 卡），可选顺手接通 `canal_diver_bare` 破甲态。
   - [ ] 导出 `v0.6.0-alpha` Windows ZIP，私发 **3–8 名熟人/同好** 并附第 4.2 节 5 问短问卷。
 - **W9–W11（春节弹性窗 + 熟人试玩回收与两轮小步热修）**：
@@ -232,6 +232,8 @@
 - **不做** 一次性推倒重写 `5,720` 行的 `test_runner.gd`（采用“新测独立建文件，旧测改到哪拆到哪”的渐进策略）。
 - **不做** 针对熟人内部试玩的 `assets/pvz` 全量替换（仅在未来决定公开发布时启动）。
 - **不做** 战后植物贡献统计（已于 `2026-12-18` 拍板取消，集中精力在构筑钩子与波次/无尽曲线）。
+- **不做** 单卡铭文扩容（维持现有 3 条清晰定位，避免 UI 拥挤与属性插件化冗余）。
+- **不做** 旅行无尽 6 轮禁区/周期契约扩展（副模式仅做 18 轮纯数值封顶与倍率拆解，不额外堆新系统）。
 
 ### 5.3 四层质量保证防线（QA Pyramid）与发包冒烟清单
 1. **L1 静态与导入门禁（每次代码/资源提交）**：运行完整 `powershell -ExecutionPolicy Bypass -File .agents/skills/godot-headless-qa/scripts/qa_check.ps1`（≤300 行、EventBus ≤15、[tmp/.gdignore](../tmp/.gdignore)、`--import`、`validate_data.gd`、主菜单与战斗 180 帧冒烟）。

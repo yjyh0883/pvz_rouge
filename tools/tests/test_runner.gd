@@ -38,6 +38,7 @@ const Phase1W5Suite = preload("res://tools/tests/phase1_w5_suite.gd")
 const Phase2SynergyInscriptionSuite = preload("res://tools/tests/phase2_synergy_inscription_suite.gd")
 const Phase2PacingEventsSuite = preload("res://tools/tests/phase2_pacing_events_suite.gd")
 const Phase2TravelCapSuite = preload("res://tools/tests/phase2_travel_cap_suite.gd")
+const Phase2DifficultyAscensionSuite = preload("res://tools/tests/phase2_difficulty_ascension_suite.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -113,6 +114,7 @@ func _ready() -> void:
 	await Phase2PacingEventsSuite.run(self)
 	await Phase2SynergyInscriptionSuite.run(self)
 	await Phase2TravelCapSuite.run(self)
+	await Phase2DifficultyAscensionSuite.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
