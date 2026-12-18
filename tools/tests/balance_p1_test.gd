@@ -134,9 +134,14 @@ static func _test_p1_2_hp_curves_and_boss(r: Node) -> void:
 	var p1 := TravelDifficultyService.get_round_profile(1, "normal")
 	var prev_hp := -1.0
 	var travel_mono := true
-	for r_idx in [1, 6, 7, 18, 19, 36, 37]:
+	for r_idx in [1, 6, 7, 18]:
 		var pr := TravelDifficultyService.get_round_profile(r_idx, "normal")
 		if float(pr["hp_mult"]) <= prev_hp:
+			travel_mono = false
+		prev_hp = float(pr["hp_mult"])
+	for r_idx in [19, 36, 37]:
+		var pr := TravelDifficultyService.get_round_profile(r_idx, "normal")
+		if float(pr["hp_mult"]) < prev_hp or float(pr["hp_mult"]) > TravelDifficultyService.MAX_BASE_HP_MULT * TravelDifficultyService.MAX_NORMAL_COMP + 0.01:
 			travel_mono = false
 		prev_hp = float(pr["hp_mult"])
 	var travel_ok := float(p1["hp_mult"]) >= a3_b_hp and is_equal_approx(float(p1["dmg_mult"]), 2.50) and travel_mono

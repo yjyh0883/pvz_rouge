@@ -67,7 +67,13 @@ static func _build_wave_mod(ntype: int, _cycle: int, _act_i: int, scene: Diction
 	wm["travel_mode"] = true
 	wm["travel_round"] = int(prof["round"])
 	wm["travel_scene_id"] = str(scene.get("id", "sun_frontyard"))
+	wm["travel_base_hp_mult"] = float(prof["base_hp_mult"])
+	wm["travel_budget_comp"] = float(prof["budget_comp"])
+	wm["travel_normal_comp"] = float(prof["normal_comp"])
+	wm["travel_boss_body_comp"] = float(prof["boss_body_comp"])
+	wm["travel_contract_hp_mult"] = float(prof["contract_hp_mult"])
 	wm["travel_hp_mult"] = float(prof["hp_mult"])
+	wm["travel_boss_base_hp_mult"] = float(prof["boss_base_hp_mult"])
 	wm["travel_speed_mult"] = float(prof["speed_mult"])
 	wm["travel_dmg_mult"] = float(prof["dmg_mult"])
 	wm["travel_boss_hp_mult"] = float(prof["boss_hp_mult"])
@@ -95,11 +101,22 @@ static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, 
 	var regs: Array[Dictionary] = []
 	for e in node.spawn_entries:
 		regs.append((e as Dictionary).duplicate(true))
+	var trim_comp := 1.0
 	if regs.size() > max_total and max_total > 0:
 		var raw_cnt := regs.size()
 		RunRngService.shuffle_array(regs, rng)
 		regs = regs.slice(0, max_total)
-		node.wave_mod["travel_hp_mult"] = float(node.wave_mod["travel_hp_mult"]) * clampf(float(raw_cnt) / float(max_total), 1.0, 2.2)
+		trim_comp = clampf(float(raw_cnt) / float(max_total), 1.0, TravelDifficultyService.MAX_NORMAL_COMP)
+	var r_now := int(node.wave_mod.get("travel_round", 1))
+	var base_m := float(node.wave_mod.get("travel_base_hp_mult", float(node.wave_mod.get("travel_hp_mult", 1.0))))
+	var b_comp := float(node.wave_mod.get("travel_budget_comp", 1.0))
+	var c_mult := float(node.wave_mod.get("travel_contract_hp_mult", 1.0))
+	var comps := TravelDifficultyService.resolve_comp_mults(r_now, b_comp, trim_comp)
+	node.wave_mod["travel_trim_comp"] = trim_comp
+	node.wave_mod["travel_normal_comp"] = float(comps["normal"])
+	node.wave_mod["travel_boss_body_comp"] = float(comps["boss_body"])
+	node.wave_mod["travel_hp_mult"] = base_m * float(comps["normal"]) * c_mult
+	node.wave_mod["travel_boss_base_hp_mult"] = base_m * float(comps["boss_body"]) * c_mult
 	node.spawn_entries.clear()
 	for r_e in regs:
 		node.spawn_entries.append(r_e)
@@ -134,5 +151,15 @@ static func _build_preview(node: MapNode, dr: Node, scene: Dictionary, r: int, c
 	)
 	var kind_s := ("首领战【%s】" % str(act_cfg.get("boss_name", "领袖"))) if node.node_type == MapNode.NodeType.BOSS else ("精英战" if node.node_type == MapNode.NodeType.ELITE else "常规战")
 	node.node_name = "第 %d 轮（周期%d · %d/6）· %s · %s" % [r, cycle, slot, str(scene.get("name", "")), kind_s]
-	node.wave_summary = "词条【%s】 · 僵尸上限 %d · 生命 %.1f×" % [str(node.wave_mod.get("name", "常规")), int(node.wave_mod.get("max_alive_zombies", 28)), float(node.wave_mod.get("travel_hp_mult", 1.0))]
+	var base_m := float(node.wave_mod.get("travel_base_hp_mult", 1.0))
+	var n_comp := float(node.wave_mod.get("travel_normal_comp", 1.0))
+	var b_comp := float(node.wave_mod.get("travel_boss_body_comp", 1.0))
+	var c_mult := float(node.wave_mod.get("travel_contract_hp_mult", 1.0))
+	var boss_m := float(node.wave_mod.get("travel_boss_hp_mult", 14.0))
+	var cap_s := "·R18封顶" if r > TravelDifficultyService.CAP_ROUND else ""
+	var boss_s := (" 首领补%.2f× 独立%.1f×" % [b_comp, boss_m]) if node.node_type == MapNode.NodeType.BOSS else ""
+	node.wave_summary = "词条【%s】 · 上限 %d · 生命 %.1f×（基础%.1f× 普补%.2f× 契约%.2f×%s%s）" % [
+		str(node.wave_mod.get("name", "常规")), int(node.wave_mod.get("max_alive_zombies", 28)),
+		float(node.wave_mod.get("travel_hp_mult", 1.0)), base_m, n_comp, c_mult, boss_s, cap_s,
+	]
 	node.tactical_tip = "场景提示：%s" % str(scene.get("desc", "合理布阵并保留关键高阶植物"))

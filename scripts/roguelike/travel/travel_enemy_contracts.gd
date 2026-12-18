@@ -135,13 +135,13 @@ static func _grant_unowned_item(rd: Node, dr: Node) -> String:
 static func on_armor_broken(zb: Node) -> void:
 	if zb == null or not has_contract(null, "iron_will"):
 		return
-	zb.set_meta("iron_will_until", Time.get_ticks_msec() + 2500)
+	zb.set_meta("iron_will_until", BattleClock.now_ms() + 2500)
 
 
 static func modify_damage_mult(zb: Node) -> float:
 	if zb == null or not has_contract(null, "iron_will"):
 		return 1.0
-	return 0.60 if int(zb.get_meta("iron_will_until", 0)) > Time.get_ticks_msec() else 1.0
+	return 0.60 if int(zb.get_meta("iron_will_until", 0)) > BattleClock.now_ms() else 1.0
 
 
 static func adjust_slow_mult(zb: Node) -> float:

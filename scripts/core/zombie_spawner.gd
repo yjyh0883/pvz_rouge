@@ -22,6 +22,7 @@ var dmg_mult: float = 1.0
 var boss_hp_mult: float = 4.2
 var boss_speed_mult: float = 1.0
 var _hp_boost: float = 1.0
+var _travel_boss_base_hp_mult: float = -1.0
 var _sub_wave_idx: int = 0
 var row_selector: RowSpawnSelector = RowSpawnSelector.new()
 
@@ -71,7 +72,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	var is_elite := str(wave_mod.get("id", "")) == "elite"
 	var is_boss_mod := str(wave_mod.get("id", "")) == "boss"
 	var act_hp := 1.0; var act_spd := 1.0; var g := maxi(1, wave)
-	dmg_mult = 1.0; boss_hp_mult = 4.2; boss_speed_mult = float(wave_mod.get("boss_speed_mult", 1.0)); _hp_boost = maxf(0.01, hp_boost)
+	dmg_mult = 1.0; boss_hp_mult = 4.2; boss_speed_mult = float(wave_mod.get("boss_speed_mult", 1.0)); _hp_boost = maxf(0.01, hp_boost); _travel_boss_base_hp_mult = -1.0
 	if not RunData.current_map.is_empty():
 		var act_cfg := TowerActConfig.get_act(RunData.current_act)
 		act_hp = float(act_cfg.get("hp_mult", 1.0))
@@ -88,6 +89,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("travel_speed_mult", speed_mult)))
 		dmg_mult = float(wave_mod.get("travel_dmg_mult", dmg_mult))
 		boss_hp_mult = float(wave_mod.get("travel_boss_hp_mult", boss_hp_mult))
+		_travel_boss_base_hp_mult = float(wave_mod.get("travel_boss_base_hp_mult", hp_mult / maxf(0.01, _hp_boost)))
 		spawn_interval = float(wave_mod.get("travel_spawn_interval", spawn_interval))
 	max_alive_zombies = int(wave_mod.get("max_alive_zombies", DEFAULT_MAX_ALIVE_ZOMBIES))
 
@@ -167,7 +169,7 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 		affinity = "land"
 	zombie.is_golden = bool(entry.get("golden", false))
 	zombie.is_boss = bool(entry.get("boss", false))
-	var eff_hp_m := (hp_mult / maxf(0.01, _hp_boost)) if zombie.is_boss else hp_mult
+	var eff_hp_m := (_travel_boss_base_hp_mult if _travel_boss_base_hp_mult > 0.0 else (hp_mult / maxf(0.01, _hp_boost))) if zombie.is_boss else hp_mult
 	zombie.custom_hp_mult = eff_hp_m * (boss_hp_mult if zombie.is_boss else 1.0)
 	zombie.custom_speed_mult = speed_mult * (boss_speed_mult if zombie.is_boss else 1.0)
 	zombie.custom_dmg_mult = dmg_mult
