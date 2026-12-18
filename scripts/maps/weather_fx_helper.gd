@@ -254,15 +254,8 @@ func draw_weather(canvas: CanvasItem, primary: String, flash_alpha: float, bolt_
 			canvas.draw_texture_rect_region(_rain_tex, Rect2(-7.0, -24.0, 14.0, 48.0), Rect2(float(fr * 14), 0.0, 14.0, 48.0), Color(0.86, 0.94, 1.0, 0.66 * rain_w))
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	if hail_w > 0.02:
-		for hs in hailstones:
-			var hp := hs["pos"] as Vector2
-			var sz := float(hs["size"])
-			canvas.draw_line(hp, hp + Vector2(6.0, -18.0), Color(0.75, 0.92, 1.0, 0.55 * hail_w), 2.2)
-			canvas.draw_circle(hp, sz, Color(0.90, 0.97, 1.0, 0.90 * hail_w))
-	for hi in hail_impacts:
-		var pr := clampf(float(hi["age"]) / float(hi["dur"]), 0.0, 1.0)
-		canvas.draw_arc(hi["pos"] as Vector2, 10.0 + pr * 24.0, 0.0, TAU, 18, Color(0.82, 0.96, 1.0, (1.0 - pr) * 0.78), 2.2)
+	if hail_w > 0.02: WeatherFxExtras.draw_hailstones(canvas, hailstones, hail_w)
+	if not hail_impacts.is_empty(): WeatherFxExtras.draw_hail_impacts(canvas, hail_impacts)
 	if heat_w > 0.02:
 		for hm in heat_motes: canvas.draw_circle(hm["pos"] as Vector2, float(hm["r"]), Color(1.0, 0.78, 0.28, 0.36 * heat_w))
 	for g in gust_debris:
@@ -272,10 +265,7 @@ func draw_weather(canvas: CanvasItem, primary: String, flash_alpha: float, bolt_
 		canvas.draw_set_transform(g["pos"] as Vector2, float(g["rot"]), Vector2(gsc, gsc))
 		canvas.draw_texture_rect_region(gtex, Rect2(-fw * 0.5, -fh * 0.5, fw, fh), Rect2(float(int(g["frame"])) * fw, 0.0, fw, fh), Color(1.0, 1.0, 1.0, 0.85))
 	if not gust_debris.is_empty(): canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if cloud_w > 0.02:
-		for cl in clouds:
-			var ctex := cl["tex"] as Texture2D; var csz := ctex.get_size() * float(cl["scale"])
-			canvas.draw_texture_rect(ctex, Rect2((cl["pos"] as Vector2) - csz * 0.5, csz), false, Color(0.32, 0.40, 0.52, 0.34 * cloud_w))
+	if cloud_w > 0.02: WeatherFxExtras.draw_clouds(canvas, clouds, primary, cloud_w)
 	if _light_glow_tex != null and primary in ["thunderstorm", "overcast"]:
 		for lp in light_points:
 			var rad := lp.z * 1.15

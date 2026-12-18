@@ -92,10 +92,10 @@ func _sync() -> void:
 
 	var def := WeatherCatalog.get_primary_def(primary)
 	var ipath := str(def.get("icon", ""))
-	if ipath == "" and overlay != "none":
-		ipath = "res://assets/weather/cloud_1.png"
+	if primary == "clear" and overlay != "none":
+		ipath = str(WeatherCatalog.get_overlay_def(overlay).get("icon", "res://assets/weather/icon_haze_fog.png"))
 	if ipath == "":
-		ipath = "res://assets/effects/sun/frame_00.png"
+		ipath = "res://assets/weather/icon_clear.png"
 	var tx := VisualAssets.get_texture(ipath)
 	_icon.texture = tx
 	_icon.visible = tx != null

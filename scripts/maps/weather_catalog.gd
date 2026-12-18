@@ -7,19 +7,19 @@ const PRIMARY_DEFS := {
 	"clear": {
 		"name": "晴朗草坪", "sky_sun_mult": 1.0, "darkness": [0.0, 0.0, 0.0],
 		"temp_day": 22.0, "temp_night": 15.0, "tint": Color(1.0, 1.0, 1.0, 0.0),
-		"dur": [28.0, 44.0], "exp_bonus": 0.0, "wind": 0.0, "icon": "",
+		"dur": [28.0, 44.0], "exp_bonus": 0.0, "wind": 0.0, "icon": "res://assets/weather/icon_clear.png",
 		"desc": "视野清晰，阳光正常，稳步发育",
 	},
 	"heatwave": {
 		"name": "晴热酷暑", "sky_sun_mult": 0.80, "darkness": [0.0, 0.0, 0.0],
 		"temp_day": 37.0, "temp_night": 28.0, "tint": Color(1.0, 0.58, 0.16, 0.16),
-		"dur": [22.0, 32.0], "exp_bonus": 0.12, "wind": 0.0, "icon": "res://assets/effects/sun/frame_00.png",
+		"dur": [22.0, 32.0], "exp_bonus": 0.12, "wind": 0.0, "icon": "res://assets/weather/icon_heatwave.png",
 		"desc": "高温蒸发加速；向日葵+20%产阳，非耐旱/菌菇触发烧根",
 	},
 	"overcast": {
 		"name": "阴云蔽日", "sky_sun_mult": 1.20, "darkness": [0.12, 0.22, 0.28],
 		"temp_day": 16.0, "temp_night": 11.0, "tint": Color(0.14, 0.20, 0.28, 0.16),
-		"dur": [18.0, 26.0], "exp_bonus": 0.05, "wind": 0.15, "icon": "res://assets/weather/cloud_1.png",
+		"dur": [18.0, 26.0], "exp_bonus": 0.05, "wind": 0.15, "icon": "res://assets/weather/icon_overcast.png",
 		"desc": "阴云汇聚，天降阳光减慢20%，降水/雷暴前兆",
 	},
 	"rain": {
@@ -43,13 +43,13 @@ const PRIMARY_DEFS := {
 	"blizzard": {
 		"name": "极寒暴雪", "sky_sun_mult": 1.45, "darkness": [0.16, 0.32, 0.46],
 		"temp_day": -16.0, "temp_night": -20.0, "tint": Color(0.58, 0.80, 1.0, 0.24),
-		"dur": [18.0, 28.0], "exp_bonus": 0.28, "wind": 0.90, "icon": "res://assets/weather/icon_snow.png",
+		"dur": [18.0, 28.0], "exp_bonus": 0.28, "wind": 0.90, "icon": "res://assets/weather/icon_blizzard.png",
 		"desc": "寒冷Lv2：强增冰系，无热源速-20%且冻伤，概率结冰",
 	},
 	"hail": {
 		"name": "冰雹突袭", "sky_sun_mult": 1.35, "darkness": [0.22, 0.36, 0.46],
 		"temp_day": 2.0, "temp_night": -2.0, "tint": Color(0.18, 0.28, 0.40, 0.22),
-		"dur": [18.0, 26.0], "exp_bonus": 0.20, "wind": 0.60, "icon": "res://assets/weather/icon_wind.png",
+		"dur": [18.0, 26.0], "exp_bonus": 0.20, "wind": 0.60, "icon": "res://assets/weather/icon_hail.png",
 		"desc": "冷锋冰雹砸击无防植物与无甲僵尸，地面微寒",
 	},
 }
@@ -59,10 +59,10 @@ const OVERLAY_DEFS := {
 		"name": "", "d_start": 1.0, "d_end": 1.0, "rho": 0.0, "power": 1.0, "v_min": 1.0, "exp_bonus": 0.0,
 	},
 	"haze_fog": {
-		"name": "轻度雾霾", "d_start": 0.22, "d_end": 1.0, "rho": 0.72, "power": 1.35, "v_min": 0.28, "exp_bonus": 0.10,
+		"name": "轻度雾霾", "d_start": 0.22, "d_end": 1.0, "rho": 0.72, "power": 1.35, "v_min": 0.28, "exp_bonus": 0.10, "icon": "res://assets/weather/icon_haze_fog.png",
 	},
 	"dense_fog": {
-		"name": "浓重雾霾", "d_start": 0.16, "d_end": 0.88, "rho": 1.0, "power": 1.0, "v_min": 0.0, "exp_bonus": 0.18,
+		"name": "浓重雾霾", "d_start": 0.16, "d_end": 0.88, "rho": 1.0, "power": 1.0, "v_min": 0.0, "exp_bonus": 0.18, "icon": "res://assets/weather/icon_dense_fog.png",
 	},
 }
 

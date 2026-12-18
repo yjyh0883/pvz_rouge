@@ -26,7 +26,7 @@ func reset(grid: Node = null) -> void:
 	_cells.clear()
 	for r in range(ROWS):
 		for c in range(COLS):
-			_cells.append({"wetness": 0.0, "puddle_level": 0, "puddle_tex_idx": (r * 3 + c * 5) % 3, "temp_c": 22.0, "temp_zone": TempZone.COMFORT, "temp_ice_timer": 0.0, "warmed": false, "cooled": false})
+			_cells.append({"wetness": 0.0, "puddle_level": 0, "puddle_tex_idx": (r * 3 + c * 5) % 4, "temp_c": 22.0, "temp_zone": TempZone.COMFORT, "temp_ice_timer": 0.0, "warmed": false, "cooled": false})
 	for r in range(5): row_warmth_timers[r] = 0.0
 	_puddle_spawn_timer = 6.5; _blizzard_ice_timer = 9.0; _temp_timer = 0.0; _eco_tick_timer = 0.0
 	if grid != null: refresh_temperature(grid, "clear", "day")
@@ -34,8 +34,8 @@ func reset(grid: Node = null) -> void:
 func _ensure_puddle_textures() -> void:
 	if _tex_loaded: return
 	_tex_loaded = true
-	for i in range(1, 4):
-		var p := "res://assets/weather/puddle_%d.png" % i
+	for fn: String in ["puddle_1.png", "puddle_2.png", "puddle_3.png", "puddle_var.png"]:
+		var p := "res://assets/weather/" + fn
 		if ResourceLoader.exists(p):
 			var tx := load(p) as Texture2D
 			if tx != null: _puddle_textures.append(tx)
