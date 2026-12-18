@@ -28,6 +28,7 @@ var _detail_eco: RichTextLabel = null
 
 func _init() -> void:
 	layer = 60
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func _ready() -> void:
@@ -80,7 +81,23 @@ func _build_ui() -> void:
 	FontStyles.apply_title(_title_lbl)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45)); win.add_child(_title_lbl)
 
-	var close_btn := Button.new(); close_btn.position = Vector2(952, 12); close_btn.size = Vector2(118, 36)
+	var zombie_btn := Button.new(); zombie_btn.position = Vector2(656, 12); zombie_btn.size = Vector2(140, 36)
+	zombie_btn.text = "🧟 僵尸图鉴"; zombie_btn.add_theme_font_size_override("font_size", 14)
+	VisualAssets.apply_stone_button_style(zombie_btn)
+	zombie_btn.pressed.connect(func() -> void:
+		Sfx.play("ui_click", 0.04)
+		ZombieAlmanacOverlay.open(get_parent(), layer)
+		queue_free()
+	)
+	win.add_child(zombie_btn)
+
+	var guide_btn := Button.new(); guide_btn.position = Vector2(804, 12); guide_btn.size = Vector2(138, 36)
+	guide_btn.text = "❓ 玩法速查"; guide_btn.add_theme_font_size_override("font_size", 14)
+	VisualAssets.apply_stone_button_style(guide_btn)
+	guide_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); CoreGuideOverlay.open(get_parent(), maxi(layer + 2, 122)))
+	win.add_child(guide_btn)
+
+	var close_btn := Button.new(); close_btn.position = Vector2(950, 12); close_btn.size = Vector2(118, 36)
 	close_btn.text = "关闭 [ESC]"; VisualAssets.apply_stone_button_style(close_btn)
 	close_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); queue_free())
 	win.add_child(close_btn)

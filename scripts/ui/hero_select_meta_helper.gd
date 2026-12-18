@@ -8,15 +8,25 @@ static func setup(ui: HeroSelectUI) -> void:
 	if ui == null:
 		return
 	ui.back_button.size.x = 128.0
-	ui.summary_panel.position.x = 268.0
-	ui.summary_panel.size.x = 718.0
+	ui.summary_panel.position.x = 366.0
+	ui.summary_panel.size.x = 620.0
 
 	var alm := Button.new()
 	alm.position = Vector2(164.0, 620.0); alm.size = Vector2(94.0, 64.0)
 	alm.text = "📖 图鉴"; alm.add_theme_font_size_override("font_size", 17)
+	alm.tooltip_text = "查看植物与僵尸图鉴及玩法速查"
 	VisualAssets.apply_stone_button_style(alm); VisualAssets.add_hover_pop(alm, 1.05)
 	alm.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); ui.add_child(PlantAlmanacOverlay.new()))
 	ui.add_child(alm)
+
+	var guide_btn := Button.new()
+	guide_btn.name = "CoreGuideButton"
+	guide_btn.position = Vector2(264.0, 620.0); guide_btn.size = Vector2(94.0, 64.0)
+	guide_btn.text = "❓ 速查"; guide_btn.add_theme_font_size_override("font_size", 17)
+	guide_btn.tooltip_text = "打开 1 页核心玩法与快捷键速查卡"
+	VisualAssets.apply_stone_button_style(guide_btn); VisualAssets.add_hover_pop(guide_btn, 1.05)
+	guide_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); CoreGuideOverlay.open(ui))
+	ui.add_child(guide_btn)
 
 	var ach := Button.new()
 	ach.name = "AchievementsButton"

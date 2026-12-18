@@ -31,8 +31,37 @@ func _ready() -> void:
 	restart_button.pressed.connect(_on_restart_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 	keybind_button.pressed.connect(_on_keybind_pressed)
+	_install_guide_row()
 	_refresh_keybind_summary()
 	hide()
+
+
+func _install_guide_row() -> void:
+	var vbox := keybind_button.get_parent()
+	if vbox == null:
+		return
+	var row := HBoxContainer.new()
+	row.name = "GuideRow"
+	row.custom_minimum_size = Vector2(0, 40)
+	row.add_theme_constant_override("separation", 8)
+	var z_btn := Button.new()
+	z_btn.name = "ZombieAlmanacBtn"
+	z_btn.text = "🧟 僵尸图鉴"
+	z_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	z_btn.add_theme_font_size_override("font_size", 16)
+	VisualAssets.apply_stone_button_style(z_btn)
+	z_btn.pressed.connect(func() -> void: ZombieAlmanacOverlay.open(get_tree().root, 120))
+	row.add_child(z_btn)
+	var g_btn := Button.new()
+	g_btn.name = "CoreGuideBtn"
+	g_btn.text = "❓ 玩法速查"
+	g_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	g_btn.add_theme_font_size_override("font_size", 16)
+	VisualAssets.apply_stone_button_style(g_btn)
+	g_btn.pressed.connect(func() -> void: CoreGuideOverlay.open(get_tree().root, 122))
+	row.add_child(g_btn)
+	vbox.add_child(row)
+	vbox.move_child(row, keybind_button.get_index() + 1)
 
 
 func _refresh_keybind_summary() -> void:

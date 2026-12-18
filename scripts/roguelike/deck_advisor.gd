@@ -108,6 +108,10 @@ static func format_zombie_hover_detail(z_entry: Dictionary, wave_num: int) -> St
 	return "【%s】血:%d%s 移速:%d | %s" % [zname, hp, armor_str, spd, weak]
 
 
+static func get_weakness_hint(zid: String) -> String:
+	return _get_weakness_hint(zid)
+
+
 static func _get_weakness_hint(zid: String) -> String:
 	match zid:
 		"bucket": return "重甲铁桶 · 弱：磁力菇/爆破/地刺"
