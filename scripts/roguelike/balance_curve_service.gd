@@ -3,6 +3,18 @@ class_name BalanceCurveService
 
 ## P3 纯数值曲线：不引用 Autoload、场景树或实体，供真实结算与独立抽样共用。
 
+const LAYERS_PER_ACT := 7
+const ACT_GOLD_MULTS := {1: 1.00, 2: 1.25, 3: 1.50}
+const ACT_EXP_MULTS := {1: 1.00, 2: 1.25, 3: 1.55}
+
+
+static func get_act_gold_mult(act: int) -> float:
+	return float(ACT_GOLD_MULTS.get(clampi(act, 1, 3), 1.0))
+
+
+static func get_act_exp_mult(act: int) -> float:
+	return float(ACT_EXP_MULTS.get(clampi(act, 1, 3), 1.0))
+
 
 static func get_grade(lives: int, start_lives: int, mowers_used: int) -> String:
 	if lives >= start_lives and start_lives > 0:
@@ -26,16 +38,35 @@ static func get_performance_gold(base_gold: int, grade: String) -> int:
 	return int(round(float(base_gold) * mult))
 
 
+const WAVE_MOD_EXP_MULTS := {
+	"calm": 1.0,
+	"energy_surge": 1.10,
+	"grave_ambush": 1.25,
+	"horde": 1.25,
+	"rush": 1.30,
+	"treasure": 1.35,
+	"conveyor": 1.40,
+	"elite": 1.45,
+	"boss": 1.85,
+}
+
+
+static func get_wave_mod_exp_mult(mod_id: String, is_boss: bool = false, is_elite: bool = false) -> float:
+	if is_boss or mod_id == "boss":
+		return float(WAVE_MOD_EXP_MULTS["boss"])
+	if is_elite or mod_id == "elite":
+		return float(WAVE_MOD_EXP_MULTS["elite"])
+	return float(WAVE_MOD_EXP_MULTS.get(mod_id, 1.0))
+
+
 static func get_base_exp(wave: int, mod_id: String, is_boss: bool = false, is_elite: bool = false) -> int:
 	var w := maxi(1, wave)
 	var normal_base := (52 + (w - 1) * 14) if w <= 7 else (136 + (w - 7) * 8)
+	var mult := get_wave_mod_exp_mult(mod_id, is_boss, is_elite)
+	var scaled := int(round(float(normal_base) * mult))
 	if is_boss or mod_id == "boss":
-		return maxi(260, int(round(float(normal_base) * 1.85)))
-	if is_elite or mod_id == "elite":
-		return int(round(float(normal_base) * 1.45))
-	if mod_id == "horde":
-		return int(round(float(normal_base) * 1.25))
-	return normal_base
+		return maxi(260, scaled)
+	return scaled
 
 
 static func get_performance_exp(base_exp: int, env_bonus: int, grade: String) -> int:

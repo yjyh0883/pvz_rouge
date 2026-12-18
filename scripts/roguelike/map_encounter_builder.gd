@@ -29,8 +29,8 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg, used_squad_ids, asc)
 
 	var tier_rew := ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= TowerActConfig.TOTAL_ACTS) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与饰品 2 选 1（可跳过换 35G）" if node.node_type == MapNode.NodeType.ELITE else "战后金币、脑细胞与免费植物3选1"))
-	var has_yeti := node.zombie_preview.any(func(z: Dictionary) -> bool: return str(z.get("id", "")) == "yeti_treasure")
-	node.reward_preview = "预期收益：%s%s" % [tier_rew, " · 💰含宝藏雪人" if has_yeti else ""]
+	var yeti_tag := EconomyService.format_yeti_preview_suffix(node.zombie_preview, act_index)
+	node.reward_preview = "预期收益：%s%s" % [tier_rew, yeti_tag]
 	node.tactical_tip = _build_tactical_tip(node)
 	node.node_name = _build_node_title(node, act_cfg)
 
@@ -38,9 +38,9 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	if ntype == MapNode.NodeType.BOSS:
 		var is_final := int(act_cfg["act"]) >= TowerActConfig.TOTAL_ACTS
-		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.30 if is_final else 1.25, "exp_mult": 2.0, "speed_mult": 1.08 if is_final else 1.06}
+		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.30 if is_final else 1.25, "exp_mult": 1.85, "speed_mult": 1.08 if is_final else 1.06}
 	if ntype == MapNode.NodeType.ELITE:
-		var wm := {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报", "count_mult": 1.25, "exp_mult": 1.55, "speed_mult": 1.06}
+		var wm := {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报", "count_mult": 1.25, "exp_mult": 1.45, "speed_mult": 1.06}
 		BossRosterCatalog.apply_elite_mod_defaults(wm, BossRosterCatalog.roll_elite_variant(rng))
 		return wm
 	if int(act_cfg["act"]) == 1 and lv <= 2:
@@ -168,7 +168,9 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"canal_harpooner": return "中距鱼叉突刺"
 		"flag": return "疾行先锋"
 		"yeti_treasure": return "💰宝箱怪"
-		_: return "常规"
+		_:
+			var dlc_lbl := ZombieDlcCatalog.get_trait_label(zid)
+			return dlc_lbl if dlc_lbl != "" else "常规"
 
 
 static func _build_tactical_tip(node: MapNode) -> String:
@@ -231,13 +233,13 @@ static func _populate_non_combat(node: MapNode, rng: RandomNumberGenerator, opts
 		var rest_hp := 1 if int(opts.get("ascension", 0)) >= 5 else 2
 		node.node_name = "花园休整营"
 		node.wave_summary = "三选一休整节点"
-		node.reward_preview = "可选：回血+%d修满车 / +140脑细胞 / 指定植物+2经验" % rest_hp
+		node.reward_preview = "可选：回血+%d修满车 / +%d脑细胞 / 指定绿蓝+2(紫传+1)经验" % [rest_hp, BalanceCurveService.get_rest_cells(node.act_index)]
 		node.tactical_tip = "恢复防线或推进高阶植物的安全区"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.TREASURE:
 		node.node_name = "秘藏宝箱"
 		node.wave_summary = "免费宝藏节点"
-		node.reward_preview = "免费三选一：+75G / 稀有饰品(+25G) / +155脑细胞"
+		var tr := BalanceCurveService.get_treasure_rewards(node.act_index); node.reward_preview = "免费三选一：+%dG / 未拥有饰品 / +%d脑细胞" % [int(tr["gold"]), int(tr["cells"])]
 		node.tactical_tip = "免费领取金币、饰品或脑细胞"
 		node.risk_level = 0
 

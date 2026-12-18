@@ -45,7 +45,7 @@ const TRAITS: Array[Dictionary] = [
 		"id": "miser", "name": "守财奴大脑", "tag": "囤阳复利", "icon_plant_id": "sun_shroom",
 		"accent": Color(1.0, 0.84, 0.20, 1.0),
 		"recommended": ["sun_shroom", "repeater", "wallnut"],
-		"pros": "每100☀伤+4.5%(上限36%)；结转上限125☀，余阳转金(上限20G)",
+		"pros": "每100☀伤+4.5%(上限36%，与阳能增伤合计封顶1.9×)；结转上限125☀，余阳转金(上限20G)",
 		"cons": "种植后全队萎靡1.2s(速-20%)；初阳-25，商店+10%价",
 		"summary": "囤阳增伤 · 高结转高利息",
 		"stat_mods": {}, "xp_mult": 1.0, "starting_sun_bonus": -25, "starting_gold_bonus": 0,

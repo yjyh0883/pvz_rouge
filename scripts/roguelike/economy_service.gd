@@ -124,8 +124,51 @@ static func get_plant_refund_gold(base_shop_price: int, tier: int, exp: int = 0)
 		_: return maxi(5, int(round(p * 0.45)))
 
 
-static func get_yeti_kill_gold(wave: int) -> int:
-	return 25 + maxi(1, wave) * 5
+static var _wave_yeti_kills: int = 0
+
+
+static func reset_wave_yeti_kills() -> void:
+	_wave_yeti_kills = 0
+
+
+static func get_wave_yeti_kills() -> int:
+	return _wave_yeti_kills
+
+
+static func get_yeti_kill_gold(wave: int, act_index: int = 0, kill_index: int = 0, is_travel: bool = false) -> int:
+	if is_travel:
+		return 25 + maxi(1, wave) * 5
+	var act := clampi(act_index, 1, 3) if act_index > 0 else clampi((maxi(1, wave) - 1) / BalanceCurveService.LAYERS_PER_ACT + 1, 1, 3)
+	var base := 25 if act == 1 else (40 if act == 2 else 55)
+	if kill_index <= 0:
+		return base
+	if kill_index == 1:
+		return int(ceil(float(base) * 0.5))
+	return 0
+
+
+static func claim_yeti_kill_gold(wave: int, act_index: int = 0, is_travel: bool = false) -> int:
+	var idx := _wave_yeti_kills
+	_wave_yeti_kills += 1
+	return get_yeti_kill_gold(wave, act_index, idx, is_travel)
+
+
+static func get_yeti_preview_total_gold(yeti_count: int, act_index: int) -> int:
+	var total := 0
+	for i in range(maxi(0, yeti_count)):
+		total += get_yeti_kill_gold(1, act_index, i, false)
+	return total
+
+
+static func format_yeti_preview_suffix(zombie_preview: Array, act_index: int) -> String:
+	var cnt := 0
+	for zp in zombie_preview:
+		if zp is Dictionary and str((zp as Dictionary).get("id", "")) == "yeti_treasure":
+			cnt += int((zp as Dictionary).get("count", 0))
+	if cnt <= 0:
+		return ""
+	var tot := get_yeti_preview_total_gold(cnt, act_index)
+	return (" · 💰含宝藏雪人(+%dG)" % tot) if cnt == 1 else (" · 💰含宝藏雪人×%d(+%dG)" % [cnt, tot])
 
 
 static func should_inject_yeti(col: int, node_type: int, wave_mod_id: String, rng: RandomNumberGenerator) -> int:
@@ -166,6 +209,14 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 		"yeti_gold": yeti_gold, "total_gold": total_gold,
 		"grade": grade, "grade_label": grade_label, "recovery_voucher": grade == "B",
 	}
+
+
+static func apply_settlement_gold_mult(g_set: Dictionary, g_mult: float) -> void:
+	if is_equal_approx(g_mult, 1.0):
+		return
+	var int_g := int(g_set.get("interest_gold", 0))
+	var scalable := maxi(0, int(g_set.get("total_gold", 0)) - int_g)
+	g_set["total_gold"] = int(round(float(scalable) * g_mult)) + int_g
 
 
 static func build_settlement_banner(st: Dictionary, carry_sun: int, cleared_wave: int) -> String:

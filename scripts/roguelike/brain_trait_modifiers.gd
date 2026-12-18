@@ -106,8 +106,8 @@ static func get_plant_local_mult(plant: Node, stat: String, gm: Node, brain_id: 
 				dmg_m += float(adj) * 0.05
 				spd_m += float(adj) * 0.06
 		"tactician":
-			var now := Time.get_ticks_msec()
-			if now <= int(plant.get_meta("oc_until_ms", 0)):
+			var now := BattleClock.now_ms()
+			if plant.has_meta("oc_until_ms") and now < int(plant.get_meta("oc_until_ms", -1)):
 				dmg_m += 0.15
 				spd_m += 0.35
 			elif pd.plant_type in ["attacker", "trap"] and plant.has_meta("last_moved_ms"):

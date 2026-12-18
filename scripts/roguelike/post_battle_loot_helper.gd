@@ -146,7 +146,7 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 		var it := iv as ItemData
 		if it == null:
 			continue
-		if it.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS:
+		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 			continue
 		if not can_offer_item(it, owned_items):
 			continue

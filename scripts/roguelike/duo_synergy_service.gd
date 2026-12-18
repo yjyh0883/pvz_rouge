@@ -112,7 +112,7 @@ static func on_garlic_divert(zb: Node, parent: Node) -> void:
 	if zb == null or not is_instance_valid(zb) or not RunModifierHelper.has_duo(_rd(), "duo_garlic_vortex"):
 		return
 	BuildCombatEngine.apply_stun_to_zombie(zb, 1.1, "garlic_vortex")
-	zb.set_meta("garlic_vuln_until", maxi(int(zb.get_meta("garlic_vuln_until", 0)), Time.get_ticks_msec() + 4500))
+	zb.set_meta("garlic_vuln_until", maxi(int(zb.get_meta("garlic_vuln_until", 0)), BattleClock.now_ms() + 4500))
 	zb.set_meta("garlic_vuln_mult", 1.25)
 	var z2d := zb as Node2D
 	if parent != null and z2d != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
@@ -159,7 +159,7 @@ static func on_ash_detonate(plant: Node, gm: Node, mode: String, base_range: flo
 	var wpos := p2d.position if p2d != null else Vector2.ZERO
 	var gp: Variant = plant.get("grid_pos") if plant != null else Vector2i.ZERO
 	var row_i := int((gp as Vector2i).y) if gp is Vector2i else 0
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := BattleClock.now_ms()
 	var pnode := plant.get_parent() if plant != null else gm
 	var z_list: Array = ZombieSpatialCache.get_in_row(t, row_i) if mode == "row_flame" else ZombieSpatialCache.get_all(t)
 	for zv in z_list:

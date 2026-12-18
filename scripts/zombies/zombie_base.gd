@@ -56,7 +56,7 @@ func _setup_visuals() -> void:
 	current_health = zombie_data.max_health * custom_hp_mult
 	speed = zombie_data.speed * custom_speed_mult
 	armor_broken = false; is_enraged = false; arm_dropped = false; _armor_dmg_stage = 0
-	trait_state.clear()
+	trait_state.clear(); remove_meta("affix_max_hp"); remove_meta("affix_max_armor")
 	if sprite_rect: sprite_rect.visible = false
 	if label: label.visible = false
 	_ensure_sprite_nodes()
@@ -111,7 +111,7 @@ func _ensure_sprite_nodes() -> void:
 
 func _update_health_bar() -> void:
 	if health_bar and zombie_data:
-		var total_max := (zombie_data.max_health + zombie_data.armor_health) * custom_hp_mult
+		var total_max := ZombieAffix.get_effective_max_total_hp(self)
 		var total_current := current_health + current_armor_health
 		health_bar.max_value = maxf(total_max, total_current)
 		health_bar.value = total_current
@@ -120,7 +120,7 @@ func _update_health_bar() -> void:
 func take_damage(amount: float, damage_type: String = "normal") -> void:
 	if not is_active: return
 	_last_damage_type = damage_type
-	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0)
+	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res := ZombieTraits.modify_incoming_damage(self, amount, damage_type)
 	var armor_dmg := float(dmg_res.get("armor_dmg", 0.0))

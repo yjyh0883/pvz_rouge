@@ -80,11 +80,20 @@ static func is_plant_eligible_for_wave(pd: PlantData, wave: int, owned_tiers: Di
 	var r := StarterShopService.get_plant_rarity(pd)
 	if r == "legend" and wave <= 3:
 		return false
-	if r == "legend" and wave <= 7 and (pd.upgrade_from == "" or not owned_tiers.has(pd.upgrade_from)):
-		return false
-	if pd.upgrade_from != "" and wave < 3 and not owned_tiers.has(pd.upgrade_from):
+	if pd.upgrade_from != "" and not owned_tiers.has(pd.upgrade_from):
 		return false
 	return true
+
+
+static func has_upgrade_base_in_run(rd: Node, pd: PlantData) -> bool:
+	if pd == null or pd.upgrade_from == "" or rd == null:
+		return pd == null or pd.upgrade_from == ""
+	var deck: Variant = rd.get("deck")
+	if deck is Array:
+		for sv in (deck as Array):
+			if sv is Dictionary and str((sv as Dictionary).get("plant_id", "")) == pd.upgrade_from:
+				return true
+	return false
 
 
 static func _pick_bucketed(buckets: Dictionary, tier_order: Array[String], tier_weights: Dictionary, rng: RandomNumberGenerator) -> Variant:

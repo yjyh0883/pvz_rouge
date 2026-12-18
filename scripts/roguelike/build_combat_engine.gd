@@ -19,6 +19,7 @@ static func _rd() -> Node:
 
 
 static func reset_wave_counters() -> void:
+	BattleClock.reset()
 	wave_cc_procs = 0
 	wave_ash_kills = 0
 	BuildCombatOffense.wave_sun_pickups = 0
@@ -95,7 +96,7 @@ static func on_zombie_died(zb: Node, parent: Node) -> void:
 	if shatter <= 0.0 or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))) or _tree() == null:
 		return
 	var final_s := shatter * (1.0 + float(StatPipeline.get_total_stats().get("damage_pct", 0.0)))
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := BattleClock.now_ms()
 	for other_v in _tree().get_nodes_in_group("zombies"):
 		var other := other_v as Node2D
 		if other != null and is_instance_valid(other) and other != zb and bool(other.get("is_active")) and other.position.distance_to(z2d.position) <= 115.0:
@@ -190,7 +191,7 @@ static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
 	if is_def and thresh > 0.0 and bool(plant.get("is_active")):
 		var eff_thresh := maxf(maxf(220.0, thresh), max_hp * 0.18)
 		var acc := float(plant.get_meta("absorbed_dmg", 0.0)) + amount
-		var now_ms := Time.get_ticks_msec()
+		var now_ms := BattleClock.now_ms()
 		if acc >= eff_thresh and now_ms - int(plant.get_meta("bastion_wave_icd_ms", -99999)) >= 1500:
 			plant.set_meta("absorbed_dmg", minf(acc - eff_thresh, eff_thresh))
 			plant.set_meta("bastion_wave_icd_ms", now_ms)

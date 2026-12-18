@@ -110,7 +110,7 @@ static func on_thorn_proc(zb: Node, parent: Node) -> void:
 		return
 	if not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))):
 		return
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := BattleClock.now_ms()
 	if now_ms - int(zb.get_meta("thorn_corridor_icd_ms", -99999)) < 2000:
 		return
 	zb.set_meta("thorn_corridor_icd_ms", now_ms)
@@ -143,7 +143,7 @@ static func on_projectile_hit(proj: Node, zombie: Node2D, is_crit: bool) -> void
 		return
 	if float(zombie.get("current_armor_health")) <= 0.0 and not bool(zombie.get("is_slowed")):
 		return
-	var now_ms := Time.get_ticks_msec()
+	var now_ms := BattleClock.now_ms()
 	if now_ms - int(zombie.get_meta("tempest_icd_ms", -99999)) < 1500:
 		return
 	zombie.set_meta("tempest_icd_ms", now_ms)

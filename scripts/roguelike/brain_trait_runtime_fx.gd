@@ -57,7 +57,7 @@ static func handle_crit_hit(rt: Node, gm: Node, zombie: Node) -> void:
 static func handle_tactical_overclock(tree: SceneTree, plant: Node) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
-	var now := Time.get_ticks_msec()
+	var now := BattleClock.now_ms()
 	plant.set_meta("oc_until_ms", now + 3500); plant.set_meta("last_moved_ms", now)
 	var p2d := plant as Node2D
 	if p2d != null and tree != null:
@@ -109,7 +109,7 @@ static func handle_tactician_action(tree: SceneTree, gm: Node, action: String, p
 	if action == "glove_drop":
 		handle_tactical_overclock(tree, plant)
 	elif action == "focus" and gm != null and gm.get("grid_manager") != null:
-		var now := Time.get_ticks_msec()
+		var now := BattleClock.now_ms()
 		for pv in (gm.get("grid_manager") as Node).call("get_all_plants"):
 			var p := pv as Node
 			if p != null and is_instance_valid(p):
@@ -188,7 +188,8 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 		"miser":
 			var s_n := int(gm.get("current_sun")) if gm else 0
 			var stacks := mini(8, int(floor(float(maxi(0, s_n)) / 100.0)))
-			status = "囤阳增伤 +%.1f%% (上限36%%)%s" % [float(stacks) * 4.5, " · 萎靡中" if float(rt.get("miser_ache_timer")) > 0.0 else ""]
+			var capped := (1.0 + float(stacks) * 0.045) * BuildCombatEngine.get_live_damage_mult(rd) > StatPipeline.MISER_SOLAR_DAMAGE_CAP + 0.0001
+			status = "囤阳增伤 +%.1f%% (上限36%%)%s%s" % [float(stacks) * 4.5, " · 共鸣封顶1.9×" if capped else "", " · 萎靡中" if float(rt.get("miser_ache_timer")) > 0.0 else ""]
 		"hyperactive":
 			status = "多动 %d/8层 · %s" % [int(rt.get("hyper_stacks")), "走神中!" if float(rt.get("hyper_idle_timer")) >= 6.0 else "连击蓄能 %d/4" % (int(rt.get("hyper_actions")) % 4)]
 		"masochist":

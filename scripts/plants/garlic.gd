@@ -34,7 +34,7 @@ func divert_zombie(attacker: Node) -> bool:
 		zb.call("_stop_eating")
 	if star_level >= 3:
 		var dur_ms := 6000 if star_level >= 4 else 4000
-		zb.set_meta("garlic_vuln_until", Time.get_ticks_msec() + dur_ms)
+		zb.set_meta("garlic_vuln_until", BattleClock.now_ms() + dur_ms)
 	var target_y := GridManager.GRID_START_Y + float(new_row) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5
 	var tw := zb.create_tween()
 	tw.tween_property(zb, "position:y", target_y, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)

@@ -84,7 +84,7 @@ const ITEM_MECHANICS := {
 	"star_compass": {"extra_shot_chance": 0.10},
 	"blaze_brazier": {"ash_aftershock": 0.30, "crit_ricochet": 0.30},
 	"bastion_plate": {"bastion_back_spd": 0.16, "thorns_hp_pct": 0.04},
-	"spore_censer": {"swarm_spd_per_plant": 0.015},
+	"spore_censer": {"swarm_spd_per_plant": 0.010},
 	"blast_detonator": {"ash_cdr_pct": 0.14, "ash_kill_sun": 8.0},
 	"cryo_crystal": {"cc_vuln_pct": 0.20, "shatter_dmg": 55.0},
 }

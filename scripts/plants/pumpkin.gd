@@ -82,7 +82,7 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 
 func die() -> void:
 	if is_active and star_level >= 4 and current_health <= 0.0 and is_inside_tree():
-		var now_ms := Time.get_ticks_msec()
+		var now_ms := BattleClock.now_ms()
 		for zv in get_tree().get_nodes_in_group("zombies"):
 			var z := zv as Node2D
 			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(position) <= 120.0:

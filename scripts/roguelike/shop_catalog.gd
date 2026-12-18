@@ -5,7 +5,7 @@ class_name ShopCatalog
 
 const WAVE_MODS := [
 	{"id": "calm", "name": "常规进攻", "desc": "标准波次，无额外词条", "count_mult": 1.0, "exp_mult": 1.0, "speed_mult": 1.0},
-	{"id": "horde", "name": "双倍狂潮", "desc": "僵尸数量+35%，脑细胞+50%", "count_mult": 1.35, "exp_mult": 1.50, "speed_mult": 1.0},
+	{"id": "horde", "name": "双倍狂潮", "desc": "僵尸数量+35%，脑细胞+25%", "count_mult": 1.35, "exp_mult": 1.25, "speed_mult": 1.0},
 	{"id": "energy_surge", "name": "能量涌动", "desc": "随机生成2格能量砖(伤+25%/速+20%)", "count_mult": 1.05, "exp_mult": 1.10, "speed_mult": 1.0},
 	{"id": "treasure", "name": "黄金突袭", "desc": "额外出现金光精英，脑细胞+35%", "count_mult": 1.0, "exp_mult": 1.35, "speed_mult": 1.0},
 	{"id": "grave_ambush", "name": "墓碑突袭", "desc": "右侧临时冒出2座墓碑，战后送1次刷新", "count_mult": 1.10, "exp_mult": 1.25, "speed_mult": 1.0},

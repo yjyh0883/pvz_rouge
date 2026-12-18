@@ -138,7 +138,7 @@ static func get_carryover_sun_bonus(rd: Node = null) -> int:
 
 
 static func get_interest_cap(rd: Node = null) -> int:
-	return 40 if has_relic("relic_greed_chalice", rd) else 20
+	return 30 if has_relic("relic_greed_chalice", rd) else 20
 
 
 static func get_battle_gold_mult(rd: Node = null) -> float:

@@ -65,7 +65,7 @@ func _start_wave_battle() -> void:
 	RunData.wave_start_lives = lives
 	RunData.wave_mowers_used = 0
 	RunData.wave_yeti_gold = 0
-	is_shovel_mode = false; BuildCombatEngine.reset_wave_counters(); PlantUsageTracker.begin_battle()
+	is_shovel_mode = false; BuildCombatEngine.reset_wave_counters(); EconomyService.reset_wave_yeti_kills(); PlantUsageTracker.begin_battle()
 	LawnMower.spawn_row_mowers(self, RunModifierHelper.get_blocked_mower_rows(RunData), _on_mower_triggered); GardenRake.spawn_if_owned(self)
 
 	var theme := DataRegistry.get_theme(RunData.selected_theme_id)
@@ -133,7 +133,7 @@ func cancel_active_tool() -> void:
 
 func _process(delta: float) -> void:
 	if game_state != GameState.PLAYING: return
-	BattleMetricsService.tick(delta); PlantUsageTracker.tick(delta, grid_manager)
+	BattleClock.tick(delta); BattleMetricsService.tick(delta); PlantUsageTracker.tick(delta, grid_manager)
 	if sky_sun_interval <= 0.0: return
 	var env_mult := environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
 	if env_mult <= 0.0: return

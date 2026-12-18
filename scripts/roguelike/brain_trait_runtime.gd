@@ -145,7 +145,7 @@ func _trigger_ocd_break(msg: String) -> void:
 
 func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void:
 	if plant != null:
-		plant.set_meta("last_moved_ms", Time.get_ticks_msec())
+		plant.set_meta("last_moved_ms", BattleClock.now_ms())
 	match brain_id:
 		"ocd":
 			var grid := game_manager.get("grid_manager") as Node if game_manager else null

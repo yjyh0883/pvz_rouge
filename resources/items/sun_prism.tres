@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "sun_prism"
 item_name = "聚光棱镜"
-description = "产阳+25% / 生命-10%"
+description = "产阳+25% / 生命-10% · 每100☀伤+4%"
 price = 26
 rarity = "common"
 stat_mods = {"plant_hp_pct": -0.1, "sun_efficiency": 0.25}

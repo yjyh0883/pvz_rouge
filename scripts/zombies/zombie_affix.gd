@@ -54,8 +54,30 @@ static func apply_to_zombie(zb: ZombieBase) -> void:
 			zb.custom_dmg_mult *= 1.40
 			zb.scale *= 1.16
 
+	zb.set_meta("affix_max_hp", zb.current_health)
+	zb.set_meta("affix_max_armor", zb.current_armor_health)
 	zb.call("_update_health_bar")
 	_attach_badge(zb, AFFIX_META[zb.affix_id] as Dictionary)
+	var bctrl := zb.get_node_or_null("BossFsmController")
+	if bctrl != null and bctrl.has_method("sync_max_total_hp"):
+		bctrl.call("sync_max_total_hp")
+
+
+static func get_effective_max_hp(zb: ZombieBase) -> float:
+	if zb == null:
+		return 1.0
+	if zb.has_meta("affix_max_hp"):
+		return maxf(1.0, float(zb.get_meta("affix_max_hp", 1.0)))
+	var base_hp := zb.zombie_data.max_health * zb.custom_hp_mult if zb.zombie_data else zb.current_health
+	return maxf(1.0, base_hp)
+
+
+static func get_effective_max_total_hp(zb: ZombieBase) -> float:
+	if zb == null:
+		return 1.0
+	var hp := get_effective_max_hp(zb)
+	var armor := float(zb.get_meta("affix_max_armor", 0.0)) if zb.has_meta("affix_max_armor") else (zb.zombie_data.armor_health * zb.custom_hp_mult if (zb.zombie_data and zb.zombie_data.is_armored) else 0.0)
+	return maxf(1.0, hp + maxf(0.0, armor))
 
 
 static func _attach_badge(zb: ZombieBase, meta: Dictionary) -> void:

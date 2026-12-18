@@ -4,7 +4,7 @@ class_name TowerActConfig
 ## 三幕 21 层爬塔战役配置、阶段首领圣物与战后评级/复盘服务（无 Autoload 直接引用）
 
 const TOTAL_ACTS := 3
-const LAYERS_PER_ACT := 7
+const LAYERS_PER_ACT := BalanceCurveService.LAYERS_PER_ACT
 
 const ACTS := {
 	1: {
@@ -41,8 +41,8 @@ const BOSS_RELICS := [
 	{"id": "relic_overclock_core", "name": "超频晶核", "desc": "攻速+22%，伤害+12%", "rarity": "legend", "accent": Color(0.40, 0.92, 1.0), "icon_path": "res://assets/items/relics/relic_overclock_core.png", "stat_mods": {"attack_speed_pct": 0.22, "damage_pct": 0.12}},
 	{"id": "relic_aegis_seed", "name": "圣盾古种", "desc": "生命+45%，生命上限+1并回满，修复全部推车", "rarity": "legend", "accent": Color(0.45, 0.96, 0.52), "icon_path": "res://assets/items/relics/relic_aegis_seed.png", "stat_mods": {"plant_hp_pct": 0.45}, "max_lives_bonus": 1, "heal_full": true, "repair_all_mowers": true},
 	{"id": "relic_crimson_fuse", "name": "赤焰引信", "desc": "伤害+24%，暴击+12%", "rarity": "legend", "accent": Color(1.0, 0.44, 0.28), "icon_path": "res://assets/items/relics/relic_crimson_fuse.png", "stat_mods": {"damage_pct": 0.24, "crit_chance": 0.12}},
-	{"id": "relic_greed_chalice", "name": "贪婪金杯", "desc": "金币+120G，利息上限40G，每战金币+15%，脑收益+25", "rarity": "legend", "accent": Color(1.0, 0.78, 0.18), "icon_path": "res://assets/items/relics/relic_greed_chalice.png", "stat_mods": {"harvesting": 25.0}, "gold_bonus": 120},
-	{"id": "relic_chrono_petal", "name": "时序花瓣", "desc": "攻速+18% / 伤害+18% / 生命+20%，首波准备时间+2.5s", "rarity": "legend", "accent": Color(0.84, 0.58, 1.0), "icon_path": "res://assets/items/relics/relic_chrono_petal.png", "stat_mods": {"attack_speed_pct": 0.18, "damage_pct": 0.18, "plant_hp_pct": 0.20}},
+	{"id": "relic_greed_chalice", "name": "贪婪金杯", "desc": "金币+80G，利息上限30G，每战金币+15%，脑收益+25", "rarity": "legend", "accent": Color(1.0, 0.78, 0.18), "icon_path": "res://assets/items/relics/relic_greed_chalice.png", "stat_mods": {"harvesting": 25.0}, "gold_bonus": 80},
+	{"id": "relic_chrono_petal", "name": "时序花瓣", "desc": "攻速+12% / 伤害+12% / 生命+20%，首波准备时间+2.5s", "rarity": "legend", "accent": Color(0.84, 0.58, 1.0), "icon_path": "res://assets/items/relics/relic_chrono_petal.png", "stat_mods": {"attack_speed_pct": 0.12, "damage_pct": 0.12, "plant_hp_pct": 0.20}},
 	{"id": "relic_botanical_belt", "name": "百草战术腰带", "desc": "卡槽上限+1(满槽转伤+15%)，初阳+50，赠1次免费基因铭文", "rarity": "legend", "accent": Color(0.42, 0.95, 0.62), "icon_path": "res://assets/items/relics/relic_botanical_belt.png", "slot_bonus": 1, "sun_bonus": 50, "free_inscriptions": 1, "slot_overflow_dmg": 0.15},
 	{"id": "relic_butter_crown", "name": "黄油霜冠", "desc": "控制流：定身+18% / 受控易伤+35% / 碎冰+95", "rarity": "legend", "accent": Color(0.42, 0.90, 1.0), "icon_path": "res://assets/items/relics/relic_butter_crown.png", "stat_mods": {"crit_chance": 0.08}},
 	{"id": "relic_ash_core", "name": "涅槃灰烬核", "desc": "灰烬流：CD-28% / 击杀+16☀ / 50%余震", "rarity": "legend", "accent": Color(1.0, 0.45, 0.22), "icon_path": "res://assets/items/relics/relic_ash_core.png", "stat_mods": {"damage_pct": 0.12}},
@@ -59,7 +59,10 @@ const BOSS_RELICS := [
 
 static func get_act(act_index: int) -> Dictionary:
 	var idx := clampi(act_index, 1, TOTAL_ACTS)
-	return (ACTS[idx] as Dictionary).duplicate(true)
+	var out := (ACTS[idx] as Dictionary).duplicate(true)
+	out["gold_mult"] = BalanceCurveService.get_act_gold_mult(idx)
+	out["exp_mult"] = BalanceCurveService.get_act_exp_mult(idx)
+	return out
 
 
 static func get_boss_relic(relic_id: String) -> Dictionary:
@@ -253,8 +256,7 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	var g_set := EconomyService.settle_wave_gold(cur_w, w_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")), gold_pw)
 	EconomyService.apply_battle_grade_side_effects(rd, str(g_set.get("grade", "B")))
 	var g_mult := (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd)
-	if not is_equal_approx(g_mult, 1.0):
-		g_set["total_gold"] = int(round(float(g_set["total_gold"]) * g_mult))
+	EconomyService.apply_settlement_gold_mult(g_set, g_mult)
 	rd.call("add_gold", int(g_set["total_gold"]))
 	var fert_res := ItemRelicBonusHelper.try_golden_fertilizer_exp(rd)
 	if not fert_res.is_empty(): settle["golden_fertilizer"] = fert_res

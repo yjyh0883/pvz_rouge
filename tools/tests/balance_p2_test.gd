@@ -147,7 +147,7 @@ static func _test_p2_1_plants(r: Node) -> void:
 	var pmk2 := (load("res://scenes/plants/pumpkin.tscn") as PackedScene).instantiate() as Pumpkin
 	pmk2.position = Vector2(880, 300); pmk2.setup(dr.call("get_plant", "pumpkin") as PlantData, 4, 0, 0)
 	host.add_child(pmk2); pmk2.current_health = 0.0; pmk2.die()
-	var pmk_ok := icd1 > 0 and int(zb_pct.get_meta("pumpkin_stun_icd_ms", -1)) == icd1
+	var pmk_ok := icd1 >= 0 and int(zb_pct.get_meta("pumpkin_stun_icd_ms", -1)) == icd1
 
 	host.queue_free()
 	await tree.process_frame
@@ -229,7 +229,7 @@ static func _test_p2_2_items_and_relics(r: Node) -> void:
 	var hp_b := float((rd.get("stats") as Dictionary).get("plant_hp_pct", 0.0))
 	TowerActConfig.apply_boss_relic(rd, "relic_eternal_night")
 	var night_hp_ok := is_equal_approx(float((rd.get("stats") as Dictionary)["plant_hp_pct"]) - hp_b, -0.15)
-	var cap_ok := ItemRelicBonusHelper.get_interest_cap(rd) == 40 and is_equal_approx(ItemRelicBonusHelper.get_battle_gold_mult(rd), 1.15) and BuildArchetypeService.get_carryover_sun_cap(rd) >= 100
+	var cap_ok := ItemRelicBonusHelper.get_interest_cap(rd) == 30 and is_equal_approx(ItemRelicBonusHelper.get_battle_gold_mult(rd), 1.15) and BuildArchetypeService.get_carryover_sun_cap(rd) >= 100
 	var prep_ok := AscensionConfig.adjust_prep_delay(5.0, 0, rd) >= 7.49
 	var rel_ok := storm_ok and burn_ok and night_hp_ok
 
@@ -329,7 +329,7 @@ static func _test_p2_3_brains(r: Node) -> void:
 		var tp := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
 		tp.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0)
 		gm_t.grid_manager.place_plant(tp, 0, 0); gm_t.add_child(tp)
-		tp.set_meta("last_moved_ms", Time.get_ticks_msec() - 40000)
+		tp.set_meta("last_moved_ms", BattleClock.now_ms() - 40000)
 		var dmg_stale := is_equal_approx(BrainTraitService.get_plant_local_mult(tp, "attack_damage"), 0.88)
 		BrainTraitService.notify_tactical_action("focus", null)
 		var dmg_refreshed := is_equal_approx(BrainTraitService.get_plant_local_mult(tp, "attack_damage"), 1.0)

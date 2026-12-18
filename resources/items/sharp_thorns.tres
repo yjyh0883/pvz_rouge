@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "sharp_thorns"
 item_name = "锐利尖刺"
-description = "伤害+15% / 暴击+10% / 收获-5 · 暴击伤害+15%"
+description = "伤害+10% / 暴击+10% / 生命-8% · 暴击伤害+15%"
 price = 34
 rarity = "common"
-stat_mods = {"crit_chance": 0.1, "damage_pct": 0.15, "harvesting": -5.0}
+stat_mods = {"crit_chance": 0.1, "damage_pct": 0.10, "plant_hp_pct": -0.08}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["bomber", "defender"])
 icon_path = "res://assets/items/generated/sharp_thorns.png"

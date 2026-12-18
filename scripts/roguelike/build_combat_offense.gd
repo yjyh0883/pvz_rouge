@@ -68,11 +68,11 @@ static func try_spore_execute(zb: Node, parent: Node) -> void:
 	if thr <= 0.0:
 		return
 	var zd: Resource = zb.get("zombie_data") as Resource
-	var max_hp := maxf(1.0, float(zd.get("max_health")) * float(zb.get("custom_hp_mult")))
+	var max_hp := maxf(1.0, float(zb.get_meta("affix_max_hp", 0.0)) if zb.has_meta("affix_max_hp") else (float(zd.get("max_health")) * float(zb.get("custom_hp_mult"))))
 	if float(zb.get("current_health")) / max_hp > thr:
 		return
 	if bool(zb.get("is_boss")):
-		var now_ms := Time.get_ticks_msec()
+		var now_ms := BattleClock.now_ms()
 		if now_ms - int(zb.get_meta("exec_icd_ms", -9999)) < 1500:
 			return
 		zb.set_meta("exec_icd_ms", now_ms)

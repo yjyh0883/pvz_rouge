@@ -53,7 +53,7 @@ static func build_round_node(rd: Node, dr: Node) -> MapNode:
 static func _build_wave_mod(ntype: int, _cycle: int, _act_i: int, scene: Dictionary, prof: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var wm: Dictionary = {}
 	if ntype == MapNode.NodeType.BOSS:
-		wm = {"id": "boss", "name": "旅行首领", "desc": "强敌统帅压境", "count_mult": 1.15, "exp_mult": 1.8, "speed_mult": 1.0}
+		wm = {"id": "boss", "name": "旅行首领", "desc": "强敌统帅压境", "count_mult": 1.15, "exp_mult": 1.85, "speed_mult": 1.0}
 	elif ntype == MapNode.NodeType.ELITE:
 		wm = {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵", "count_mult": 1.10, "exp_mult": 1.45, "speed_mult": 1.0}
 		BossRosterCatalog.apply_elite_mod_defaults(wm, BossRosterCatalog.roll_elite_variant(rng))

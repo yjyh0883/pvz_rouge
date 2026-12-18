@@ -11,9 +11,9 @@ static func roll_wave_mod(wave: int, _theme_id: String, rng: RandomNumberGenerat
 	if wave == 1:
 		return WAVE_MODS[0].duplicate()
 	if wave == 5:
-		return {"id": "elite", "name": "精英围城", "desc": "第5波精英大潮，高额脑细胞回报", "count_mult": 1.45, "exp_mult": 1.60, "speed_mult": 1.08}
+		return {"id": "elite", "name": "精英围城", "desc": "第5波精英大潮，高额脑细胞回报", "count_mult": 1.45, "exp_mult": 1.45, "speed_mult": 1.08}
 	if wave >= RunData.max_waves:
-		return {"id": "boss", "name": "终极尸潮", "desc": "最终决战，守住防线即可通关", "count_mult": 1.70, "exp_mult": 2.0, "speed_mult": 1.12}
+		return {"id": "boss", "name": "终极尸潮", "desc": "最终决战，守住防线即可通关", "count_mult": 1.70, "exp_mult": 1.85, "speed_mult": 1.12}
 	var r := rng if rng != null else RunRngService.next_for_run(null, "wave_mod", wave)
 	return WAVE_MODS[r.randi() % WAVE_MODS.size()].duplicate()
 
@@ -47,7 +47,7 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var filtered_items: Array[ItemData] = []
 	for it_v in items:
 		var it: ItemData = it_v
-		if it.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS:
+		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(rd):
 			continue
 		if not PostBattleLootHelper.can_offer_item(it, owned_items): continue
 		if it.rarity == "common" or (it.rarity == "rare" and wave >= 3) or (it.rarity == "epic" and wave >= 5):
@@ -204,7 +204,7 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 	for item in plants:
 		if item is PlantData:
 			var pd := item as PlantData
-			if pd.plant_id in target_ids and int(owned_tiers.get(pd.plant_id, 0)) < PlantGrowthService.MAX_TIER and not (wave <= 3 and StarterShopService.get_plant_rarity(pd) in ["epic", "legend"]):
+			if pd.plant_id in target_ids and int(owned_tiers.get(pd.plant_id, 0)) < PlantGrowthService.MAX_TIER and not (wave <= 3 and StarterShopService.get_plant_rarity(pd) in ["epic", "legend"]) and LootRarityHelper.is_plant_eligible_for_wave(pd, wave, owned_tiers):
 				cands.append(pd)
 	if cands.is_empty():
 		return {}

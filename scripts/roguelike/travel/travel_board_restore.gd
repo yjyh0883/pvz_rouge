@@ -118,7 +118,7 @@ static func _apply_post_spawn_state(plant: PlantBase, entry: Dictionary) -> void
 	plant.current_health = clampf(plant.max_effective_health * hp_ratio, 1.0, plant.max_effective_health)
 	plant.eco_status = ""
 	plant.eco_cold_exposure = 0.0
-	for mk in ["_zen_water_t", "_zen_fert_t", "_zen_cleanse_t", "want_fert", "_zen_need_kind", "absorbed_dmg", "last_moved_ms"]:
+	for mk in ["_zen_water_t", "_zen_fert_t", "_zen_cleanse_t", "want_fert", "_zen_need_kind", "absorbed_dmg", "last_moved_ms", "oc_until_ms"]:
 		if plant.has_meta(mk):
 			plant.remove_meta(mk)
 	plant._update_health_bar()

@@ -12,6 +12,7 @@ var skills_cast_count: int = 0
 var _skill_cursor: int = 0
 var _forced_skill_id: String = ""
 var _max_total_hp: float = 100.0
+var _hp_locked: bool = false
 var _skill_composite: BossCompositeState = null
 
 
@@ -142,12 +143,18 @@ func setup(p_boss: ZombieBase, p_cfg: BossSkillConfig = null) -> void:
 		_initialize_fsm()
 
 
+func sync_max_total_hp() -> void:
+	if boss == null or _hp_locked:
+		return
+	_max_total_hp = maxf(1.0, maxf(ZombieAffix.get_effective_max_total_hp(boss), boss.current_health + boss.current_armor_health))
+
+
 func _initialize_fsm() -> void:
 	if boss == null or fsm.is_running:
 		return
-	var base_hp := boss.zombie_data.max_health if boss.zombie_data else boss.current_health
-	var armor_hp := boss.zombie_data.armor_health if (boss.zombie_data and boss.zombie_data.is_armored) else 0.0
-	_max_total_hp = maxf(1.0, (base_hp + armor_hp) * boss.custom_hp_mult)
+	_hp_locked = false
+	_max_total_hp = 1.0
+	sync_max_total_hp()
 
 	fsm.register_state(_EnterState.new())
 	fsm.register_state(_AdvanceState.new(self))
@@ -181,7 +188,12 @@ func _process(delta: float) -> void:
 func _update_phase() -> void:
 	if boss == null or config == null:
 		return
-	var ratio := clampf((boss.current_health + boss.current_armor_health) / maxf(1.0, _max_total_hp), 0.0, 1.0)
+	var cur_total := boss.current_health + boss.current_armor_health
+	if not _hp_locked and cur_total < _max_total_hp - 0.01:
+		_hp_locked = true
+	elif not _hp_locked and cur_total > _max_total_hp:
+		_max_total_hp = cur_total
+	var ratio := clampf(cur_total / maxf(1.0, _max_total_hp), 0.0, 1.0)
 	var target_phase := 3 if ratio <= config.phase3_hp_ratio else (2 if ratio <= config.phase2_hp_ratio else 1)
 	if target_phase <= phase:
 		return

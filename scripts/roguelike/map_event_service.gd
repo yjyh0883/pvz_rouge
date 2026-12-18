@@ -223,14 +223,14 @@ static func pick_allowed_plant_id(run_data: Node, candidates: Array, rng: Random
 		if pid == "":
 			continue
 		var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr != null else null
-		if pd != null and BrainTraitService.is_plant_banned(run_data, pd):
+		if pd != null and (BrainTraitService.is_plant_banned(run_data, pd) or not LootRarityHelper.has_upgrade_base_in_run(run_data, pd)):
 			continue
 		allowed.append(pid)
 	if allowed.is_empty() and dr != null:
 		var fallback: Array = dr.call("query_plants_by_tags", ["common"] as Array[String])
 		for pv in fallback:
 			var fpd := pv as PlantData
-			if fpd != null and not BrainTraitService.is_plant_banned(run_data, fpd):
+			if fpd != null and not BrainTraitService.is_plant_banned(run_data, fpd) and LootRarityHelper.has_upgrade_base_in_run(run_data, fpd):
 				allowed.append(fpd.plant_id)
 	if allowed.is_empty():
 		return "peashooter"
@@ -277,13 +277,13 @@ static func _grant_random_item(run_data: Node, rng: RandomNumberGenerator = null
 	var pool: Array = []
 	for it in items:
 		if it is ItemData and not (it.item_id in owned):
-			if it.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS:
+			if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 				continue
 			pool.append(it)
 	if pool.is_empty():
 		for it_f in items:
 			var itd := it_f as ItemData
-			if itd != null and not (itd.slot_bonus > 0 and cur_slots >= LoadoutService.MAX_CARD_SLOTS) and PostBattleLootHelper.can_offer_item(itd, owned):
+			if itd != null and not (itd.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data)) and PostBattleLootHelper.can_offer_item(itd, owned):
 				pool.append(itd)
 	if pool.is_empty():
 		run_data.call("add_brain_cells", 120)

@@ -30,6 +30,8 @@ const BalanceP0Test = preload("res://tools/tests/balance_p0_test.gd")
 const BalanceP1Test = preload("res://tools/tests/balance_p1_test.gd")
 const BalanceP2Test = preload("res://tools/tests/balance_p2_test.gd")
 const BalanceP3Test = preload("res://tools/tests/balance_p3_test.gd")
+const BalanceV2P0Test = preload("res://tools/tests/balance_v2_p0_test.gd")
+const BalanceV2P1Test = preload("res://tools/tests/balance_v2_p1_test.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -96,6 +98,8 @@ func _ready() -> void:
 	await BalanceP1Test.run(self)
 	await BalanceP2Test.run(self)
 	await BalanceP3Test.run(self)
+	await BalanceV2P0Test.run(self)
+	await BalanceV2P1Test.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()
@@ -1405,9 +1409,15 @@ func _run_campaign(hero_id: String, theme_id: String) -> Dictionary:
 			spawner.wave_delay_timer = 0.0
 			spawner.spawn_queue.clear()
 			spawner.is_spawning = false
-		for z in get_tree().get_nodes_in_group("zombies"):
-			if is_instance_valid(z):
-				z.take_damage(999999.0)
+		for _clear_pass in range(8):
+			var killed_any := false
+			for z in get_tree().get_nodes_in_group("zombies"):
+				if is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("take_damage"):
+					z.take_damage(999999.0)
+					killed_any = true
+			await get_tree().process_frame
+			if not killed_any:
+				break
 
 		await _wait(2.5)
 		result["wave"] = wave
@@ -1417,7 +1427,12 @@ func _run_campaign(hero_id: String, theme_id: String) -> Dictionary:
 		if wave < RunData.max_waves:
 			if not path.ends_with("shop_ui.tscn"):
 				result["ok"] = false
-				result["fail"] = "第 %d 波结束后未进入商店（当前 %s）" % [wave, path]
+				var alive_ids: Array[String] = []
+				for az in get_tree().get_nodes_in_group("zombies"):
+					if is_instance_valid(az) and bool(az.get("is_active")):
+						var zd: Resource = az.get("zombie_data") as Resource
+						alive_ids.append(str(zd.get("zombie_id")) if zd != null else az.name)
+				result["fail"] = "第 %d 波结束后未进入商店（当前 %s，存活 %s）" % [wave, path, str(alive_ids)]
 				return result
 			cur.call("_on_next_wave_pressed")
 			await _wait(0.8)
@@ -4148,9 +4163,26 @@ func _suite_new_zombies() -> void:
 		var ksf := ZombieVisualAssets.get_zombie_frames(kzid)
 		var kdf := ZombieVisualAssets.get_death_frames(kzid)
 		var klay := ZombieVisualAssets.get_sprite_layout(kzid)
+		var walk_t := ksf.get_frame_texture("walk", 0)
+		var die_t := kdf.get_frame_texture("die", 7)
+		var sc_y := (klay.get("scale", Vector2.ONE) as Vector2).y
+		var die_border_ok := true
+		if die_t != null:
+			var d_img := die_t.get_image()
+			if d_img != null:
+				var dw := d_img.get_width(); var dh := d_img.get_height()
+				for bx: int in range(dw):
+					if d_img.get_pixel(bx, 0).a > 0.01 or d_img.get_pixel(bx, dh - 1).a > 0.01:
+						die_border_ok = false; break
+				if die_border_ok:
+					for by: int in range(dh):
+						if d_img.get_pixel(0, by).a > 0.01 or d_img.get_pixel(dw - 1, by).a > 0.01:
+							die_border_ok = false; break
 		_ok(ksf.has_animation("walk") and ksf.has_animation("eat") and ksf.get_frame_count("walk") >= 4 \
-			and kdf.has_animation("die") and str(klay.get("arm_part", "")) == kzid + "_arm.png" and str(klay.get("head_part", "")) == kzid + "_head.png", \
-			"%s 具备运河专属图集、倒地序列与头/臂部件" % kzid)
+			and kdf.has_animation("die") and str(klay.get("arm_part", "")) == kzid + "_arm.png" and str(klay.get("head_part", "")) == kzid + "_head.png" \
+			and walk_t != null and int(walk_t.get_height()) == 180 and walk_t.get_height() * sc_y <= 145.0 \
+			and die_t != null and die_t.get_width() >= walk_t.get_width() and die_t.get_height() >= walk_t.get_height() and die_border_ok, \
+			"%s 具备运河专属图集、规范高度、无裁切倒地序列与头/臂部件" % kzid)
 	for kazid: String in ["canal_sailor", "canal_lifeguard"]:
 		var kasf := ZombieVisualAssets.get_zombie_frames(kazid)
 		_ok(kasf.has_animation("walk_alt") and kasf.has_animation("eat_alt") and ZombieDeathFX.get_armor_damage_part(kazid, 1) != null and ZombieDamageVisuals.get_broken_armor_texture(kazid) != null, \
@@ -4212,6 +4244,189 @@ func _suite_new_zombies() -> void:
 	await _wait(0.25)
 	_ok(k_harp_plant.current_health < k_harp_hp - 15.0, "鱼叉手在啃食距离外中距鱼叉突刺前方植物")
 	z_kharp.queue_free()
+	await get_tree().process_frame
+	var mag_p := (load("res://scenes/plants/magnet_shroom.tscn") as PackedScene).instantiate() as PlantBase
+	mag_p.setup(DataRegistry.get_plant("magnet_shroom"))
+	mag_p.position = grid.grid_to_world(1, 3); mag_p.set_process(false); g.add_child(mag_p)
+	var z_mlife := (load("res://scenes/zombies/canal_lifeguard.tscn") as PackedScene).instantiate() as ZombieBase
+	z_mlife.setup(DataRegistry.get_zombie("canal_lifeguard")); z_mlife.row = 1; z_mlife.custom_speed_mult = 0.0
+	z_mlife.position = grid.grid_to_world(1, 4); g.add_child(z_mlife)
+	var mag_pick_life: Variant = mag_p.call("_find_metal_zombie")
+	z_mlife.queue_free(); await get_tree().process_frame
+	var z_msail := (load("res://scenes/zombies/canal_sailor.tscn") as PackedScene).instantiate() as ZombieBase
+	z_msail.setup(DataRegistry.get_zombie("canal_sailor")); z_msail.row = 1; z_msail.custom_speed_mult = 0.0
+	z_msail.position = grid.grid_to_world(1, 4); g.add_child(z_msail)
+	var mag_pick_sail: Variant = mag_p.call("_find_metal_zombie")
+	_ok(mag_pick_life == null and mag_pick_sail == z_msail, "磁力菇可锁定带锚船锚水手且不误吸救生圈")
+	z_msail.queue_free(); mag_p.queue_free()
+	var diver_hint := DeckAdvisor.format_zombie_hover_detail({"id": "canal_diver", "name": "铜盔深潜僵尸"}, 1)
+	_ok((not ("缠绕水草" in diver_hint)) and ("猫尾草" in diver_hint), "铜盔深潜克制提示指向已实装植物且不含未实装植物名")
+
+	# 12. 盘丝洞 DLC 世界与 9 种专属僵尸
+	var p_th := DataRegistry.get_theme("pansidong")
+	var p_map := DataRegistry.get_battle_map("pansidong_cavern")
+	var p_cfg := BossSkillConfig.build_for_theme(p_th)
+	_ok(p_th != null and p_th.is_dlc and p_th.boss_zombie_id == "pansidong_queen" and p_th.bgm_id == "world_pansidong" \
+		and ResourceLoader.exists(p_th.background_path) and p_map != null and p_map.rows == 5 and p_map.cols == 9 \
+		and p_map.terrain_grid.size() == 45 and p_cfg.profile_id == "spider_queen" and "pansidong_spiderling" in p_cfg.summon_zombie_ids, \
+		"盘丝洞 DLC 主题、5x9 地图、背景贴图与蛛母 Boss 配置全部就绪")
+	for pzid: String in ["pansidong_webber", "pansidong_scout", "pansidong_cocoon", "pansidong_queen", \
+			"pansidong_spinner", "pansidong_rappler", "pansidong_guard", "pansidong_shaman", "pansidong_spiderling"]:
+		var pzd: ZombieData = DataRegistry.get_zombie(pzid)
+		_ok(pzd != null and ResourceLoader.exists("res://scenes/zombies/%s.tscn" % pzid) and "pansidong" in pzd.theme_tags and not (pzid in base_pool_ids), \
+			"%s 已注册、带 pansidong 标签且未污染常规刷怪池" % pzid)
+		var psf := ZombieVisualAssets.get_zombie_frames(pzid)
+		var pdf := ZombieVisualAssets.get_death_frames(pzid)
+		var play := ZombieVisualAssets.get_sprite_layout(pzid)
+		var p_has_lh := pdf.has_animation("lost_head_walk")
+		var lh_expect := (pzid in ["pansidong_webber", "pansidong_scout"])
+		var p_walk_t := psf.get_frame_texture("walk", 0)
+		var p_die_t := pdf.get_frame_texture("die", 7)
+		var die_sz_ok := p_die_t != null and (lh_expect or (p_die_t.get_width() >= p_walk_t.get_width() and p_die_t.get_height() >= p_walk_t.get_height()))
+		if die_sz_ok and not lh_expect:
+			var d_im := p_die_t.get_image()
+			if d_im != null:
+				var dw := d_im.get_width(); var dh := d_im.get_height()
+				for bx: int in range(dw):
+					if d_im.get_pixel(bx, 0).a > 0.01 or d_im.get_pixel(bx, dh - 1).a > 0.01:
+						die_sz_ok = false; break
+				if die_sz_ok:
+					for by: int in range(dh):
+						if d_im.get_pixel(0, by).a > 0.01 or d_im.get_pixel(dw - 1, by).a > 0.01:
+							die_sz_ok = false; break
+		_ok(psf.has_animation("walk") and psf.has_animation("eat") and pdf.has_animation("die") \
+			and p_has_lh == lh_expect and die_sz_ok \
+			and ResourceLoader.exists("res://assets/zombies/parts/" + str(play.get("arm_part", ""))) \
+			and ResourceLoader.exists("res://assets/zombies/parts/" + str(play.get("head_part", ""))), \
+			"%s 具备盘丝洞完整动画、无裁切死亡与专属头/臂部件" % pzid)
+	for pazid: String in ["pansidong_webber", "pansidong_cocoon", "pansidong_guard"]:
+		var pasf := ZombieVisualAssets.get_zombie_frames(pazid)
+		_ok(pasf.has_animation("walk_alt") and pasf.has_animation("eat_alt") \
+			and ZombieDeathFX.get_armor_damage_part(pazid, 1) != null \
+			and ZombieDamageVisuals.get_broken_armor_texture(pazid) != null, \
+			"%s 具备无甲图集与原生碎甲部件" % pazid)
+	for przid: String in ["pansidong_scout", "pansidong_queen"]:
+		var z_pr := (load("res://scenes/zombies/%s.tscn" % przid) as PackedScene).instantiate() as ZombieBase
+		z_pr.setup(DataRegistry.get_zombie(przid))
+		_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_pr, 0.5), 0.25), "%s 具备 50%% 减速抗性" % przid)
+		z_pr.queue_free()
+	var z_spdl := (load("res://scenes/zombies/pansidong_spiderling.tscn") as PackedScene).instantiate() as ZombieBase
+	z_spdl.setup(DataRegistry.get_zombie("pansidong_spiderling"))
+	_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_spdl, 0.5), 0.325), "pansidong_spiderling 具备 35%% 减速抗性")
+	z_spdl.queue_free()
+
+	grid.clear_all(); await get_tree().process_frame
+	g.try_place_selected_at(Vector2i(3, 1), _deck_index("peashooter"))
+	var p_web_plant := grid.get_plant_at(1, 3) as PlantBase
+	p_web_plant.attack_timer = 0.0
+	var z_pweb := (load("res://scenes/zombies/pansidong_webber.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pweb.setup(DataRegistry.get_zombie("pansidong_webber")); z_pweb.row = 1; z_pweb.custom_speed_mult = 0.0
+	z_pweb.position = p_web_plant.position + Vector2(95.0, 0.0); g.add_child(z_pweb)
+	z_pweb.take_damage(z_pweb.current_armor_health + 5.0, "normal")
+	_ok(z_pweb.armor_broken and p_web_plant.attack_timer >= 1.0, "蛛笠行者破笠后缠丝推迟前方植物攻击")
+	z_pweb.queue_free()
+
+	var before_imps: Array = []
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		before_imps.append(zv)
+	var z_pcoc := (load("res://scenes/zombies/pansidong_cocoon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pcoc.setup(DataRegistry.get_zombie("pansidong_cocoon")); z_pcoc.row = 2; z_pcoc.custom_speed_mult = 0.0
+	z_pcoc.position = grid.grid_to_world(2, 6); g.add_child(z_pcoc)
+	z_pcoc.take_damage(z_pcoc.current_armor_health + 5.0, "normal")
+	var spawned_imp: ZombieBase = null
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		if not (zv in before_imps) and zv != z_pcoc and (zv as ZombieBase).zombie_data != null and (zv as ZombieBase).zombie_data.zombie_id == "pansidong_spiderling":
+			spawned_imp = zv as ZombieBase
+	_ok(z_pcoc.armor_broken and String(z_pcoc.anim_sprite.animation) == "walk_alt" and spawned_imp != null, \
+		"盘丝背卵破茧切换无甲动画并孵出 1 只蛛腿小鬼")
+	if spawned_imp != null:
+		spawned_imp.queue_free()
+	z_pcoc.queue_free()
+
+	g.try_place_selected_at(Vector2i(4, 3), _deck_index("peashooter"))
+	var p_q_plant := grid.get_plant_at(3, 4) as PlantBase
+	p_q_plant.attack_timer = 0.0
+	var z_pqueen := (load("res://scenes/zombies/pansidong_queen.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pqueen.setup(DataRegistry.get_zombie("pansidong_queen")); z_pqueen.row = 3; z_pqueen.custom_speed_mult = 0.0
+	z_pqueen.position = p_q_plant.position + Vector2(180.0, 0.0); g.add_child(z_pqueen)
+	z_pqueen.trait_state["queen_web_cd"] = 0.05
+	await _wait(0.25)
+	_ok(p_q_plant.attack_timer >= 1.2 and float(z_pqueen.trait_state.get("queen_web_cd", 0.0)) > 6.0, \
+		"盘丝蛛母千丝缚阵在 180px 外推迟前方植物攻击并进入冷却")
+	z_pqueen.queue_free()
+
+	var z_pguard := (load("res://scenes/zombies/pansidong_guard.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pguard.setup(DataRegistry.get_zombie("pansidong_guard")); z_pguard.row = 4; z_pguard.custom_speed_mult = 0.0
+	g.add_child(z_pguard)
+	var g_fume := ZombieTraits.modify_incoming_damage(z_pguard, 50.0, "fume")
+	var g_lob := ZombieTraits.modify_incoming_damage(z_pguard, 50.0, "lob")
+	var g_norm := ZombieTraits.modify_incoming_damage(z_pguard, 50.0, "normal")
+	z_pguard.take_damage(z_pguard.current_armor_health * 1.4 + 20.0, "normal")
+	_ok(float(g_fume.get("armor_dmg", 1.0)) == 0.0 and float(g_fume.get("hp_dmg", 0.0)) == 50.0 \
+		and float(g_lob.get("armor_dmg", 1.0)) == 0.0 and is_equal_approx(float(g_norm.get("armor_dmg", 0.0)), 40.0) \
+		and z_pguard.armor_broken and String(z_pguard.anim_sprite.animation) == "walk_alt", \
+		"蛛甲盾卫支持喷溅/抛投绕盾直伤、常规受盾 0.8x 且碎盾切无甲")
+	z_pguard.queue_free()
+
+	g.try_place_selected_at(Vector2i(5, 2), _deck_index("peashooter"))
+	var p_sp_plant := grid.get_plant_at(2, 5) as PlantBase
+	p_sp_plant.attack_timer = 0.0
+	var sp_hp0 := p_sp_plant.current_health
+	var z_pspin := (load("res://scenes/zombies/pansidong_spinner.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pspin.setup(DataRegistry.get_zombie("pansidong_spinner")); z_pspin.row = 2; z_pspin.custom_speed_mult = 0.0
+	z_pspin.position = p_sp_plant.position + Vector2(240.0, 0.0); g.add_child(z_pspin)
+	z_pspin.trait_state["spinner_cd"] = 0.05
+	await _wait(0.25)
+	_ok(p_sp_plant.current_health < sp_hp0 and p_sp_plant.attack_timer >= 1.0, "盘丝纺锤在 240px 外远程吐丝伤害并滞攻")
+	z_pspin.queue_free()
+
+	var z_prap := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
+	z_prap.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap.row = 1; z_prap.custom_speed_mult = 0.0
+	g.add_child(z_prap)
+	var has_rope := z_prap.anim_sprite != null and z_prap.anim_sprite.get_node_or_null("SilkRope") != null
+	var swing_pea := ZombieTraits.on_before_bite(z_prap, p_web_plant)
+	var z_prap2 := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
+	z_prap2.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap2.row = 0; z_prap2.custom_speed_mult = 0.0
+	g.add_child(z_prap2)
+	g.try_place_selected_at(Vector2i(2, 0), _deck_index("tall_nut"))
+	var p_tall := grid.get_plant_at(0, 2) as PlantBase
+	var swing_tall := ZombieTraits.on_before_bite(z_prap2, p_tall)
+	_ok(has_rope and swing_pea and bool(z_prap.trait_state.get("vaulted", false)) and not swing_tall, \
+		"悬丝盗贼挂接洞顶蛛丝，可荡越普通植物并被高坚果拦停")
+	z_prap.queue_free(); z_prap2.queue_free()
+
+	await get_tree().process_frame
+	var z_ally := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_ally.setup(DataRegistry.get_zombie("basic")); z_ally.row = 4; z_ally.custom_speed_mult = 0.0
+	z_ally.position = grid.grid_to_world(4, 5); g.add_child(z_ally)
+	z_ally.current_health = z_ally.zombie_data.max_health * 0.4
+	var ally_hp0 := z_ally.current_health
+	var z_psha := (load("res://scenes/zombies/pansidong_shaman.tscn") as PackedScene).instantiate() as ZombieBase
+	z_psha.setup(DataRegistry.get_zombie("pansidong_shaman")); z_psha.row = 4; z_psha.custom_speed_mult = 0.0
+	z_psha.position = z_ally.position + Vector2(120.0, 0.0); g.add_child(z_psha)
+	z_psha.trait_state["shaman_cd"] = 0.05
+	await _wait(0.25)
+	var heal_ok := z_ally.current_health > ally_hp0 + 30.0
+	z_ally.queue_free(); await get_tree().process_frame
+	z_psha.trait_state["shaman_cd"] = 0.05
+	await _wait(0.25)
+	var summoned_sl: ZombieBase = null
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		var oz := zv as ZombieBase
+		if oz != null and is_instance_valid(oz) and oz.zombie_data != null and oz.zombie_data.zombie_id == "pansidong_spiderling":
+			summoned_sl = oz; break
+	_ok(heal_ok and int(z_psha.trait_state.get("shaman_summons", 0)) >= 2 and summoned_sl != null, \
+		"盘丝灯巫可治疗附近友军并召唤盘丝蛛腿小鬼")
+	for zv in get_tree().get_nodes_in_group("zombies"):
+		var oz := zv as ZombieBase
+		if oz != null and is_instance_valid(oz) and oz.zombie_data != null and oz.zombie_data.zombie_id == "pansidong_spiderling":
+			oz.queue_free()
+	z_psha.queue_free()
+
+	_ok(MapEncounterBuilder._get_zombie_trait_label("pansidong_cocoon", false) != "常规" \
+		and MapEncounterBuilder._get_zombie_trait_label("pansidong_guard", false) != "常规" \
+		and ("大喷菇" in DeckAdvisor.format_zombie_hover_detail({"id": "pansidong_guard", "name": "盘丝蛛甲盾卫"}, 1)), \
+		"盘丝洞僵尸遭遇词条与克制提示均已注册")
 
 	await _free_game(g)
 	RunData.reset_run()
@@ -5181,7 +5396,7 @@ func _suite_p2_features() -> void:
 		var zb1 := zps.instantiate() as ZombieBase; zb1.zombie_data = DataRegistry.get_zombie("bucket")
 		zb1.position = Vector2(760, 260); zb1.row = 1; gm_duo.add_child(zb1)
 		DuoSynergyService.on_garlic_divert(zb1, gm_duo)
-		gv_ok = zb1.is_stunned and int(zb1.get_meta("garlic_vuln_until", 0)) > Time.get_ticks_msec() and is_equal_approx(float(zb1.get_meta("garlic_vuln_mult", 1.0)), 1.25)
+		gv_ok = zb1.is_stunned and int(zb1.get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() and is_equal_approx(float(zb1.get_meta("garlic_vuln_mult", 1.0)), 1.25)
 
 		var zb2 := zps.instantiate() as ZombieBase; zb2.zombie_data = DataRegistry.get_zombie("bucket")
 		zb2.position = Vector2(790, 360); zb2.row = 2; gm_duo.add_child(zb2)

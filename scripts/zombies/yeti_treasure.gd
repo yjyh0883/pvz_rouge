@@ -89,6 +89,8 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 	var max_hp := zombie_data.max_health * custom_hp_mult
 	if max_hp <= 0.0:
 		return
+	if not TravelRunService.is_active(RunData) and EconomyService.get_wave_yeti_kills() >= 2:
+		return
 	var ratio := current_health / max_hp
 	if not _drop_66_done and ratio <= 0.66:
 		_drop_66_done = true
@@ -101,7 +103,7 @@ func take_damage(amount: float, damage_type: String = "normal") -> void:
 func die() -> void:
 	if not is_active:
 		return
-	var total_drop := EconomyService.get_yeti_kill_gold(RunData.current_wave)
+	var total_drop := EconomyService.claim_yeti_kill_gold(RunData.current_wave, RunData.current_act, TravelRunService.is_active(RunData))
 	var part1 := total_drop / 3
 	var part2 := total_drop / 3
 	var part3 := total_drop - part1 - part2

@@ -38,6 +38,7 @@ const TAG_NAMES := {
 const STAR_MULT := PlantGrowthService.TIER_MULT
 const STAR_CD_MULT := PlantGrowthService.TIER_CD_MULT
 const STAR_COLORS := PlantGrowthService.TIER_COLORS
+const MISER_SOLAR_DAMAGE_CAP := 1.90
 
 
 static func get_star_color(star: int) -> Color:
@@ -195,7 +196,10 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 	match stat:
 		"attack_damage", "explosion_damage":
 			var base := float(pd.get(stat))
-			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * BuildCombatEngine.get_live_damage_mult(null) * BrainTraitService.get_global_damage_mult(null)
+			var live_m := BuildCombatEngine.get_live_damage_mult(null)
+			var brain_m := BrainTraitService.get_global_damage_mult(null)
+			var live_brain_m := minf(MISER_SOLAR_DAMAGE_CAP, live_m * brain_m) if BrainTraitService.get_active_brain_id() == "miser" else (live_m * brain_m)
+			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * live_brain_m
 			return maxf(1.0, base * mult)
 		"attack_cooldown":
 			var base_cd := float(pd.attack_cooldown)
@@ -216,9 +220,12 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
 		"cooldown_time":
+			var rd := _get_run_data()
+			var rd_stats: Variant = rd.get("stats") if rd != null else null
+			var cdr_stat := clampf(float((rd_stats as Dictionary).get("cooldown_reduction", 0.0)), -0.50, 0.50) if rd_stats is Dictionary else 0.0
 			var ash_m := (1.0 - float(BuildArchetypeService.get_active_profile(null).get("ash_cdr_pct", 0.0))) if ("bomber" in pd.tags) else 1.0
 			var min_cd := 4.0 if ("bomber" in pd.tags) else 1.5
-			var ext_cd := ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(_get_run_data())
+			var ext_cd := ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(rd) * (1.0 - cdr_stat)
 			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd, min_cd, 60.0)
 		_:
 			return float(pd.get(stat))
