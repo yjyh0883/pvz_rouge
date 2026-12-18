@@ -166,6 +166,7 @@ func smash_vase(idx: int) -> Dictionary:
 				short_tag = "🧟 突袭失金"
 			loot_tex = VisualAssets.get_zombie_portrait("basic")
 
+	RunTelemetryService.record(RunData, "interactive_step", {"event_id": "vase_breaker", "index": idx, "kind": kind, "payload": payload, "summary": line})
 	_logs.append("罐 #%d：%s" % [idx + 1, line])
 	Sfx.play("vase_break", 0.06, -1.0)
 	if payload == "ambush":

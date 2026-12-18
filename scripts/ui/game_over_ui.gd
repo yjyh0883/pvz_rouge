@@ -22,6 +22,7 @@ func _ready() -> void:
 	if RunData.last_run_victory:
 		victory = true
 		RunData.last_run_victory = false
+	RunTelemetryService.finish(RunData, victory)
 	stats_panel.visible = false
 	stats_label.visible = false
 	_layout_header_and_buttons()

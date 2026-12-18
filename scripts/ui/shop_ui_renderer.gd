@@ -266,7 +266,9 @@ static func _get_pick_button_text(sold: bool, can_afford: bool, can_upgrade: boo
 static func render_level_up_cards(shop_ui: Node, container: HBoxContainer, on_picked: Callable) -> void:
 	for child in container.get_children():
 		child.queue_free()
-	for choice in ShopService.roll_level_up_choices(4):
+	var telemetry_choices: Array[Dictionary] = ShopService.roll_level_up_choices(4)
+	RunTelemetryService.present(RunData, "chip", telemetry_choices)
+	for choice in telemetry_choices:
 		var btn := Button.new(); btn.custom_minimum_size = Vector2(226, 330)
 		var kind := str(choice.get("kind", ""))
 		var is_mut := kind == "mutator"; var is_duo := kind == "duo"

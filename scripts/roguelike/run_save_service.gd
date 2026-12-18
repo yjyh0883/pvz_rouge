@@ -68,6 +68,7 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 
 	var data := {
 		"version": 1,
+		"telemetry": RunTelemetryService.save_state(run_data),
 		"resume_scene": resume_scene,
 		"selected_hero_id": str(run_data.get("selected_hero_id")),
 		"selected_brain_id": str(run_data.get("selected_brain_id")),
@@ -239,6 +240,7 @@ static func load_into_run_data(run_data: Node) -> String:
 
 	_restore_map(run_data, d.get("map", {}))
 	run_data.call("_sync_unlocked_plants")
+	RunTelemetryService.resume(run_data, d.get("telemetry", {}))
 	return str(d.get("resume_scene", "res://scenes/level_select.tscn"))
 
 

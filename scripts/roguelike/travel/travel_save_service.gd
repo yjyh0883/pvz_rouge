@@ -67,6 +67,7 @@ static func save_travel(rd: Node) -> bool:
 				serialized_offers.append((o as Dictionary).duplicate(true))
 	var data := {
 		"version": 1,
+		"telemetry": RunTelemetryService.save_state(rd),
 		"selected_hero_id": str(rd.get("selected_hero_id")),
 		"selected_brain_id": str(rd.get("selected_brain_id")),
 		"brain_state": (rd.get("brain_state") as Dictionary).duplicate(true),
@@ -174,5 +175,6 @@ static func load_into_run_data(rd: Node) -> bool:
 	rd.set("current_map", {})
 	rd.set("visited_nodes", [])
 	rd.set("path_history", [])
+	RunTelemetryService.resume(rd, d.get("telemetry", {}))
 	rd.call("_sync_unlocked_plants")
 	return true

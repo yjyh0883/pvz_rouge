@@ -52,6 +52,7 @@ static func try_open(host: Control, on_picked: Callable) -> bool:
 	panel.add_child(row)
 
 	var choices := SpecialtyCatalog.roll_awakening_choices(RunData, 3)
+	RunTelemetryService.present(RunData, "specialty", choices)
 	for sp in choices:
 		var sid := str(sp["id"]); var col: Color = sp["color"] as Color
 		var btn := Button.new()
@@ -70,6 +71,7 @@ static func try_open(host: Control, on_picked: Callable) -> bool:
 		vb.add_child(_lbl(str(sp["desc"]), 16, Color(0.96, 0.95, 0.88)))
 		btn.pressed.connect(func() -> void:
 			RunModifierHelper.set_specialty_id(RunData, sid)
+			RunTelemetryService.choose(RunData, "specialty", "pick", sp)
 			RunData.record_buff_acquired("流派专精：" + str(sp["name"]), str(sp["desc"]), "specialty")
 			FeedbackFX.spawn_buff_banner(host, "流派觉醒：" + str(sp["name"]), str(sp["desc"]), col, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
 			Sfx.play("relic_gain", 0.04)

@@ -216,6 +216,7 @@ func _settle_reels(reels: Array[String]) -> Dictionary:
 		line = "安慰奖：获得 +25 脑细胞"
 		Sfx.play("ui_click", 0.04)
 
+	RunTelemetryService.record(RunData, "interactive_step", {"event_id": "dave_slot_machine", "step": spins_used, "cost": SPIN_COSTS[maxi(0, spins_used - 1)], "reels": reels, "summary": line})
 	_logs.append("第%d次：%s" % [spins_used, line])
 	if _marquee_lbl: _marquee_lbl.text = line
 	if _log_lbl: _log_lbl.text = "\n".join(_logs)

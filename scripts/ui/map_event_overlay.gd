@@ -6,6 +6,7 @@ const EventTier2PickerHelper = preload("res://scripts/ui/event_tier2_picker_help
 
 signal event_resolved()
 
+var _telemetry_choice: Dictionary = {}
 var _current_event: Dictionary = {}
 var _panel: Panel
 var _title_lbl: Label
@@ -104,6 +105,8 @@ func _ensure_ui() -> void:
 
 func open_event(event_data: Dictionary) -> void:
 	_ensure_ui()
+	_telemetry_choice = {}
+	RunTelemetryService.present(RunData, "event", event_data.get("choices", []), {"event_id": event_data.get("id", "")})
 	_current_event = event_data
 	visible = true
 	_title_lbl.text = str(event_data.get("title", "神秘奇遇"))
@@ -169,6 +172,7 @@ func _on_choice_picked(idx: int) -> void:
 	var choices: Array = _current_event.get("choices", [])
 	if idx >= 0 and idx < choices.size():
 		var ch := choices[idx] as Dictionary
+		_telemetry_choice = ch
 		var etype := str(ch.get("effect_type", ""))
 		var is_tiered := bool(ch.get("tiered_cost", false))
 		var g_cost := EventPlantPickerHelper.get_min_pod_upgrade_cost(RunData.deck) if is_tiered else int(ch.get("gold_cost", 0))
@@ -224,6 +228,8 @@ func _on_interactive_finished(sum_txt: String) -> void:
 
 
 func _show_outcome_summary(sum_txt: String) -> void:
+	RunTelemetryService.choose(RunData, "event", "resolve", _telemetry_choice)
+	RunTelemetryService.record(RunData, "event_outcome", {"event_id": _current_event.get("id", ""), "summary": sum_txt})
 	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
 	_choices_box.visible = false
 	_result_lbl.visible = true

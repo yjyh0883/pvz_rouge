@@ -20,6 +20,7 @@ var acquired_buff_log: Array[Dictionary] = []; var last_defeat_context: Dictiona
 var act_boss_pending_advance: bool = false
 var brain_cells: int = 0; var player_level: int = 1; var pending_level_ups: int = 0
 var xp_mult: float = 1.0; var starting_sun_bonus: int = 0
+var telemetry_state: Dictionary = {}
 var gold: int = 35; var total_gold_earned: int = 0; var total_gold_spent: int = 0; var wave_yeti_gold: int = 0
 var card_slots: int = BASE_CARD_SLOTS; var battle_loadout: Array[String] = []
 var deck: Array[Dictionary] = []; var owned_items: Array[String] = []
@@ -48,6 +49,7 @@ func reset_run() -> void: start_brotato_run("gardener", "day_frontyard", "normal
 
 
 func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "normal", seed_val: int = 0) -> void:
+	telemetry_state = {}
 	RunRngService.reset_run_rng(self, seed_val); BattleMetricsService.reset_run_history(); selected_hero_id = hero_id; selected_brain_id = ""; brain_state = {}; run_modifiers = {}
 	selected_theme_id = theme_id
 	difficulty_id = diff_id
@@ -91,7 +93,7 @@ func add_brain_cells(amount: int) -> Dictionary:
 	var old_lv := player_level
 	var old_cells := brain_cells
 	if amount > 0:
-		if "tree_wisdom_food" in owned_items: amount = int(round(float(amount) * 1.35))
+		if "tree_wisdom_food" in owned_items: amount = int(round(float(amount) * 1.25))
 		brain_cells += amount
 		total_brain_cells += amount
 		while brain_cells >= get_xp_for_next_level():

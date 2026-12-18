@@ -35,7 +35,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 	back.text = "← 返回"
 	back.add_theme_font_size_override("font_size", 14)
 	VisualAssets.apply_stone_button_style(back)
-	back.pressed.connect(on_cancel)
+	back.pressed.connect(func() -> void: RunTelemetryService.choose(RunData, "event_plant", "cancel"); on_cancel.call())
 	host.add_child(back)
 
 	var sc := ScrollContainer.new()
@@ -49,6 +49,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 	grid.add_theme_constant_override("v_separation", 10)
 	sc.add_child(grid)
 
+	var telemetry_options: Array[Dictionary] = []
 	var need_non_max := mode in ["grant_plant_exp_pick", "upgrade_plant_tier_pick"]
 	for i in range(RunData.deck.size()):
 		var slot := PlantGrowthService.normalize_slot(RunData.deck[i] as Dictionary)
@@ -99,8 +100,10 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		sl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.84))
 		btn.add_child(sl)
 
-		btn.pressed.connect(on_pick_slot.bind(i))
+		telemetry_options.append({"plant_id": pid, "star": tier, "price": tier_cost, "disabled": btn.disabled})
+		btn.pressed.connect(func() -> void: RunTelemetryService.choose(RunData, "event_plant", "pick", {"plant_id": pid}); on_pick_slot.call(i))
 		grid.add_child(btn)
+	RunTelemetryService.present(RunData, "event_plant", telemetry_options, {"mode": mode})
 
 
 static func show_inscription_picker(host: Control, title_txt: String, gold_cost: int, on_done: Callable, on_cancel: Callable, consume_free: bool = false) -> void:
@@ -121,6 +124,10 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 16)
 	host.add_child(row)
 
+	var telemetry_inscriptions: Array[Dictionary] = []
+	for telemetry_id: String in CardInscriptionService.get_all_ids():
+		telemetry_inscriptions.append({"id": telemetry_id, "price": gold_cost})
+	RunTelemetryService.present(RunData, "inscription", telemetry_inscriptions)
 	for ins_id in CardInscriptionService.get_all_ids():
 		var def := CardInscriptionService.get_def(ins_id)
 		var col: Color = def["color"] as Color
@@ -137,6 +144,7 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 			vb.add_child(l)
 		btn.pressed.connect(func() -> void:
 			show_plant_picker(host, "选择要刻录【%s】的植物：" % str(def["name"]), "inscribe_plant_pick", 0, func(slot_idx: int) -> void:
+				RunTelemetryService.choose(RunData, "inscription", "pick", {"id": ins_id})
 				var res := CardInscriptionService.apply_to_slot(RunData, slot_idx, ins_id, gold_cost, consume_free)
 				on_done.call(str(res.get("summary", "刻录完成。")))
 			, func() -> void:

@@ -168,6 +168,7 @@ func _populate_bottom_section(st: Dictionary) -> void:
 		_continue_btn.disabled = true
 		_continue_btn.text = "请先选择 1 件传奇圣物"
 		var choices := TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3, RunRngService.next_for_run(RunData, "boss_relic", RunData.current_act))
+		RunTelemetryService.present(RunData, "boss_relic", choices)
 		for rc in choices:
 			_bottom_row.add_child(_build_relic_choice_card(rc, next_name))
 	elif not RunData.current_map.is_empty():
@@ -219,6 +220,7 @@ func _on_pick_relic(rid: String, picked_btn: Button, relic: Dictionary, next_act
 	if _selected_relic_id != "": return
 	_selected_relic_id = rid
 	RunData.apply_boss_relic(rid)
+	RunTelemetryService.choose(RunData, "boss_relic", "pick", relic)
 	for b in _relic_buttons:
 		b.disabled = true
 		b.modulate = Color.WHITE if b == picked_btn else Color(0.55, 0.55, 0.58, 0.72)
@@ -239,6 +241,8 @@ func _play_entrance_rhythm(target_g: int, target_exp: int) -> void:
 
 
 func _on_continue_pressed() -> void:
+	if not is_act_boss_mode and _picked_loot_pid == "" and not RunData.current_map.is_empty():
+		RunTelemetryService.choose(RunData, "elite_loot" if _is_elite_loot else "plant_loot", "skip")
 	if not is_act_boss_mode and _is_elite_loot and _picked_loot_pid == "":
 		_picked_loot_pid = "_skipped"
 		RunData.add_gold(PostBattleLootHelper.ELITE_SKIP_GOLD)

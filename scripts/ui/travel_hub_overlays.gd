@@ -32,6 +32,7 @@ static func _make_overlay(parent: Control, title_txt: String, panel_sz: Vector2)
 
 static func open_contract_modal(parent: Control, rd: Node, dr: Node, on_done: Callable) -> void:
 	var choices := TravelEnemyContracts.roll_choices(rd, 3)
+	RunTelemetryService.present(rd, "travel_contract", choices)
 	var ui := _make_overlay(parent, "⚠ 危险契约 · 接受一项敌方进化，换取高阶回报", Vector2(960, 430))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
@@ -58,6 +59,7 @@ static func open_contract_modal(parent: Control, rd: Node, dr: Node, on_done: Ca
 		vb.add_child(_lbl("你的收益：\n" + str(c_d["reward"]), 14, Color(0.55, 0.96, 0.62)))
 		btn.pressed.connect(func() -> void:
 			TravelEnemyContracts.apply_contract(rd, cid, dr)
+			RunTelemetryService.choose(rd, "travel_contract", "pick", c_d)
 			root.queue_free()
 			Sfx.play("shop_buy", 0.05)
 			on_done.call()
@@ -70,6 +72,7 @@ static func open_contract_modal(parent: Control, rd: Node, dr: Node, on_done: Ca
 	skip.add_theme_font_size_override("font_size", 16)
 	VisualAssets.apply_stone_button_style(skip)
 	skip.pressed.connect(func() -> void:
+		RunTelemetryService.choose(rd, "travel_contract", "skip")
 		var st := TravelRunService.get_state(rd)
 		st["pending_contract"] = false
 		TravelRunService.set_state(rd, st)
@@ -83,6 +86,7 @@ static func open_migration_modal(parent: Control, rd: Node, dr: Node, on_done: C
 	var st := TravelRunService.get_state(rd)
 	var cur_id := str(st.get("scene_id", "sun_frontyard"))
 	var choices := TravelSceneCatalog.roll_migration_choices(cur_id, rd, 2)
+	RunTelemetryService.present(rd, "travel_migration", choices)
 	var ui := _make_overlay(parent, "🧭 世界迁移 · 选择下一阶段战场（3 轮周期）", Vector2(880, 420))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
@@ -109,6 +113,7 @@ static func open_migration_modal(parent: Control, rd: Node, dr: Node, on_done: C
 		vb.add_child(_lbl("抵达奖励：" + str(sc["reward_hint"]), 15, Color(0.55, 0.96, 0.62)))
 		btn.pressed.connect(func() -> void:
 			_apply_migration_pick(rd, sid, dr)
+			RunTelemetryService.choose(rd, "travel_migration", "pick", sc)
 			root.queue_free()
 			Sfx.play("ui_click", 0.04)
 			on_done.call()
@@ -123,6 +128,7 @@ static func _apply_migration_pick(rd: Node, scene_id: String, dr: Node) -> void:
 static func open_relic_modal(parent: Control, rd: Node, on_done: Callable) -> void:
 	var owned: Array = rd.get("boss_relics") as Array
 	var picks := TowerActConfig.roll_boss_relic_choices(owned, 3, RunRngService.next_for_run(rd, "travel_relic"))
+	RunTelemetryService.present(rd, "boss_relic", picks)
 	var ui := _make_overlay(parent, "👑 首领战利品 · 三选一传奇圣物", Vector2(960, 410))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
@@ -149,6 +155,7 @@ static func open_relic_modal(parent: Control, rd: Node, on_done: Callable) -> vo
 		vb.add_child(_lbl(str(r_d["desc"]), 15, Color(0.96, 0.94, 0.86)))
 		btn.pressed.connect(func() -> void:
 			rd.call("apply_boss_relic", rid)
+			RunTelemetryService.choose(rd, "boss_relic", "pick", r_d)
 			var st := TravelRunService.get_state(rd)
 			st["pending_boss_relic"] = false
 			TravelRunService.set_state(rd, st)

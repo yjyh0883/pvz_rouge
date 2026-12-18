@@ -19,8 +19,12 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 	back.position = Vector2(620, 8)
 	back.size = Vector2(108, 36)
 	VisualAssets.apply_stone_button_style(back)
-	back.pressed.connect(on_cancel)
+	back.pressed.connect(func() -> void: RunTelemetryService.choose(RunData, "event_card", "cancel"); on_cancel.call())
 	host.add_child(back)
+	var telemetry_options: Array[Dictionary] = []
+	for pid: String in plant_ids:
+		telemetry_options.append({"plant_id": pid, "star": 2, "price": gold_cost})
+	RunTelemetryService.present(RunData, "event_card", telemetry_options)
 	for i in range(plant_ids.size()):
 		var pid := plant_ids[i]
 		var pd := DataRegistry.get_plant(pid)
@@ -48,5 +52,6 @@ static func _confirm_pick(plant_id: String, gold_cost: int, on_done: Callable) -
 	if not RunData.spend_gold(gold_cost):
 		on_done.call("金币不足，交易取消。")
 		return
+	RunTelemetryService.choose(RunData, "event_card", "pick", {"plant_id": plant_id})
 	var summary := MapEventService.grant_plant_card(RunData, plant_id, 2)
 	on_done.call("黑市交易完成！%s" % summary)

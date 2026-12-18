@@ -55,6 +55,7 @@ static func can_continue_from_victory(rd: Node) -> bool:
 static func enter_from_victory(rd: Node) -> bool:
 	if not can_continue_from_victory(rd):
 		return false
+	rd.set("telemetry_state", {})
 	var mods := RunModifierHelper.get_mods(rd)
 	var raw_snap: Variant = mods.get("travel_continue_snapshot", [])
 	var healed := TravelBoardSnapshot.heal_snapshot(raw_snap as Array if raw_snap is Array else [], 0.20)
@@ -134,6 +135,7 @@ static func on_round_cleared(gm: Node, rd: Node, lives: int, rem_sun: int) -> Di
 	settle["gold_settlement"] = g_set
 	settle["overlay_dismissed"] = true
 	settle["travel_round"] = r
+	RunTelemetryService.record(rd, "settlement", settle)
 	rd.set("last_wave_settlement", settle)
 
 	st["max_cleared_round"] = maxi(int(st.get("max_cleared_round", 0)), r)

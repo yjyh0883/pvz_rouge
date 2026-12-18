@@ -25,6 +25,7 @@ func _ready() -> void:
 	_setup_styles()
 	_refresh_save_state()
 	_setup_meta_buttons()
+	RunTelemetryMenuHelper.add_log_button(self)
 	_setup_decor_animations()
 	_play_intro_animation()
 	Sfx.bgm("menu")

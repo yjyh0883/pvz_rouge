@@ -48,6 +48,7 @@ func _ready() -> void:
 	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true); RunData.saved_shop_offers.clear()
 	else: _init_shop_offers()
 	if fresh_entry: ShopThemeHelper.apply_enter_shop_relics(self)
+	RunTelemetryService.present(RunData, "shop", current_offers, {"resumed": not fresh_entry})
 	_refresh_all(); var st := RunData.last_wave_settlement
 	if not st.is_empty() and not bool(st.get("overlay_dismissed", false)) and _settlement_overlay: _settlement_overlay.open_settlement(st)
 	else: Sfx.bgm("shop"); _check_level_up_popup()
@@ -138,7 +139,10 @@ func _refresh_all() -> void:
 
 
 func _check_level_up_popup() -> void:
-	if RunData.pending_level_ups <= 0: level_up_overlay.visible = false; return
+	if RunData.pending_level_ups <= 0:
+		level_up_overlay.visible = false
+		if _settlement_overlay == null or not _settlement_overlay.visible: RunTelemetryService.mark_shop_available(RunData)
+		return
 	level_up_overlay.visible = true; level_up_cards.offset_bottom = 422.0
 	level_up_title.text = "★ 大脑进化至 Lv.%d！全队潜能提升，选 1 项强化芯片 (剩 %d 次) ★" % [RunData.player_level, RunData.pending_level_ups]
 	ShopUIRenderer.render_level_up_cards(self, level_up_cards, _on_level_up_chip_picked)
@@ -192,6 +196,7 @@ func _on_pick_offer(idx: int) -> void:
 			FeedbackFX.spawn_buff_banner(self, "获得饰品：%s" % it.item_name, it.description + extra, Color(0.45, 0.88, 1.0), VisualAssets.get_texture(it.icon_path))
 	FeedbackFX.pulse_control(stats_panel, 1.03); Sfx.play("shop_buy", 0.04)
 	_pending_replace_offer_idx = -1
+	RunTelemetryService.choose(RunData, "shop", "pick", offer)
 	offer["sold"] = true; offer["locked"] = false
 	_refresh_all(); _check_level_up_popup()
 
@@ -204,6 +209,7 @@ func _on_deck_slot_clicked(slot_idx: int) -> void:
 			if RunData.spend_gold(price):
 				var rep := RunData.replace_plant_slot(slot_idx, str(offer["plant_id"]), int(offer["star"]))
 				if bool(rep.get("ok", false)):
+					RunTelemetryService.choose(RunData, "shop", "pick", offer)
 					offer["sold"] = true; offer["locked"] = false; _pending_replace_offer_idx = -1
 					_refresh_all(); _check_level_up_popup()
 		return
@@ -234,6 +240,7 @@ func _on_reroll_pressed() -> void:
 		var cost := EconomyService.get_reroll_cost(RunData.shop_reroll_count)
 		if not RunData.spend_gold(cost): Sfx.play("ui_error", 0.03); return
 		RunData.shop_reroll_count += 1
+	RunTelemetryService.choose(RunData, "shop", "reroll")
 	Sfx.play("shop_reroll", 0.05); _pending_replace_offer_idx = -1; _pending_decompose_slot = -1
 	var target_n := maxi(4, current_offers.size())
 	var fresh := ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, target_n, RunData.shop_discount_mult)
@@ -244,6 +251,8 @@ func _on_reroll_pressed() -> void:
 			if i < current_offers.size(): current_offers[i] = fresh[i]
 			else: current_offers.append(fresh[i])
 	if not RunData.current_map.is_empty() or TravelRunService.is_active(RunData): PostBattleLootHelper.apply_on_sale_tag(current_offers)
+	RunTelemetryService.present(RunData, "shop", current_offers)
+	RunTelemetryService.mark_shop_available(RunData)
 	_refresh_all()
 
 
@@ -275,6 +284,7 @@ func _on_act_advance_requested() -> void:
 	if RunData.advance_to_next_act(): RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 	get_tree().change_scene_to_file("res://scenes/level_select.tscn")
 func _on_next_wave_pressed() -> void:
+	RunTelemetryService.choose(RunData, "shop", "leave")
 	EconomyService.end_shop_visit(RunData)
 	if TravelBattleBridge.handle_shop_exit(RunData, current_offers, false): return
 	RunData.locked_shop_offers.clear()

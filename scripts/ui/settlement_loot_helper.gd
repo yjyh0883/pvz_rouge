@@ -7,7 +7,9 @@ class_name SettlementLootHelper
 static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button, is_elite: bool = false) -> void:
 	title_lbl.text = "🎁 战利品植物卡：免费任选 1 张加入卡组 / 同名升阶（也可跳过）"
 	cont_btn.disabled = false; cont_btn.text = owner_ov.call("_get_map_continue_text", false)
-	for item in PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3):
+	var picks: Array[Dictionary] = PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3)
+	RunTelemetryService.present(RunData, "plant_loot", picks)
+	for item in picks:
 		row.add_child(build_plant_loot_card(owner_ov, item))
 
 
@@ -38,6 +40,7 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 	var pid := str(item["plant_id"])
 	owner_ov.set("_picked_loot_pid", pid)
 	RunData.add_plant_card(pid, int(item.get("star", 1)), true)
+	RunTelemetryService.choose(RunData, "plant_loot", "pick", item)
 	var loot_btns := owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
 		for b_v in loot_btns:
@@ -56,6 +59,7 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	cont_btn.disabled = false
 	cont_btn.text = owner_ov.call("_get_map_continue_text", false)
 	var picks: Array[Dictionary] = PostBattleLootHelper.roll_elite_item_rewards(RunData, 2)
+	RunTelemetryService.present(RunData, "elite_loot", picks)
 	if picks.is_empty():
 		var empty_l := Label.new()
 		empty_l.text = "暂无可选饰品，继续前进将折现 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD
@@ -107,6 +111,7 @@ static func pick_elite_item(owner_ov: Control, item: Dictionary, picked_btn: But
 	var it := DataRegistry.get_item(iid)
 	if it != null:
 		RunData.acquire_item(it)
+	RunTelemetryService.choose(RunData, "elite_loot", "pick", item)
 	var loot_btns := owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
 		for b_v in loot_btns:

@@ -23,6 +23,8 @@ static func begin_battle(run_data: Node, active_node: Resource, wave_mod: Dictio
 		brain_id = str(run_data.get("selected_hero_id"))
 	var run_seed := int(run_data.get("run_seed")) if run_data != null else 0
 	var ntype := str(active_node.call("get_type_name")) if (active_node != null and active_node.has_method("get_type_name")) else "无地图波次"
+	var rd: Node = run_data
+	RunTelemetryService.record(rd, "battle_start", {"wave_mod": wave_mod.get("id", "calm"), "sub_waves": sub_waves})
 	_active = {
 		"act": act_i,
 		"global_floor": g_floor,
@@ -170,6 +172,9 @@ static func finish_battle(victory: bool, lives_left: int, mowers_used: int) -> D
 		int(snap["zombies_killed"]), int(snap["zombies_spawned"]),
 		float(snap["boss_initial_ehp"]), float(snap["boss_kill_duration"]),
 	])
+	var loop: SceneTree = Engine.get_main_loop() as SceneTree
+	if loop != null:
+		RunTelemetryService.record(loop.root.get_node_or_null("RunData"), "battle_end", snap)
 	return snap
 
 

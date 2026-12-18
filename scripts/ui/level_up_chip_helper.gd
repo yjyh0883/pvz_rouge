@@ -15,6 +15,7 @@ static func get_reroll_cost(run_data: Node) -> int:
 static func apply_picked_chip(run_data: Node, choice: Dictionary) -> void:
 	if run_data == null or choice.is_empty():
 		return
+	RunTelemetryService.choose(run_data, "chip", "pick", choice)
 	RunModifierHelper.reset_chip_rerolls(run_data)
 	var kind := str(choice.get("kind", ""))
 	if kind == "mutator":
@@ -32,11 +33,13 @@ static func try_reroll(run_data: Node) -> bool:
 	if run_data == null:
 		return false
 	if ItemRelicBonusHelper.has_free_chip_reroll(run_data):
+		RunTelemetryService.choose(run_data, "chip", "reroll")
 		ItemRelicBonusHelper.consume_free_chip_reroll(run_data)
 		return true
 	var cost := get_reroll_cost(run_data)
 	if not bool(run_data.call("spend_gold", cost)):
 		return false
+	RunTelemetryService.choose(run_data, "chip", "reroll")
 	RunModifierHelper.inc_chip_rerolls(run_data)
 	return true
 
@@ -47,6 +50,7 @@ static func skip_chip(run_data: Node) -> int:
 	RunModifierHelper.reset_chip_rerolls(run_data)
 	run_data.call("add_gold", SKIP_GOLD)
 	run_data.set("pending_level_ups", maxi(0, int(run_data.get("pending_level_ups")) - 1))
+	RunTelemetryService.choose(run_data, "chip", "skip")
 	run_data.call("record_buff_acquired", "跳过大脑芯片", "+%dG 补偿" % SKIP_GOLD, "chip")
 	return SKIP_GOLD
 
@@ -87,7 +91,9 @@ static func ensure_action_bar(parent: Control, pos: Vector2, width: float, on_re
 static func render_compact_chips(container: Container, on_picked: Callable) -> void:
 	for c in container.get_children():
 		c.queue_free()
-	for ch in ShopService.roll_level_up_choices(4):
+	var telemetry_choices: Array[Dictionary] = ShopService.roll_level_up_choices(4)
+	RunTelemetryService.present(RunData, "chip", telemetry_choices)
+	for ch in telemetry_choices:
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(174, 178); btn.flat = false
 		var kind := str(ch.get("kind", ""))
