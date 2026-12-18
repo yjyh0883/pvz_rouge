@@ -96,7 +96,7 @@
 > 按精简版只做体检、去重与回归锁定（最终全量 QA **1,503/1,503** 项通过、0 失败/0 错误与泄漏）。
 
 - [x] **D1. 困难 / 噩梦叠乘与开局经济审计**
-  - 已核对 [economy_service.gd](../scripts/roguelike/economy_service.gd) 与 [brain_trait_service.gd](../scripts/roguelike/brain_trait_service.gd)：大脑开局仅消费 [starter_shop_service.gd](../scripts/roguelike/starter_shop_service.gd) `125G + {casual:+20, normal:0, hard:-10, nightmare:-15}`，不叠加英雄起步金币（`35G + {casual:+15, normal:0, hard:0, nightmare:-10}`），**不存在双重扣减**。
+  - 已核对 [economy_service.gd](../scripts/roguelike/economy_service.gd) 与 [brain_trait_service.gd](../scripts/roguelike/brain_trait_service.gd)：大脑开局仅消费 [starter_shop_service.gd](../scripts/roguelike/starter_shop_service.gd) `125G + {casual:+20, normal:0, hard:-10, nightmare:-15}`，不叠加英雄起步金币（`35G + {casual:+15, normal:0, hard:0, nightmare:-10}`），**不存在双重扣减**（注：`difficulty_config.gd` 的 `nightmare` 文案仍写 `-10G`，对应英雄起步金而非大脑草案 `-15G`，本次保持原值与文案未改）。
   - 已核对 `A4` 与推车底线：`A4` 降低 [run_modifier_helper.gd](../scripts/roguelike/run_modifier_helper.gd) `MAX_BASE_LIVES`（`5 → 4`），不会把困难/噩梦初始 `3` 命误降到 `2`；`A5` + `relic_burn_bridges` 共封锁 `[0, 1, 3]` 行推车，仍保留第 `3/5` 行推车底线；旅行模式商店入口（[travel_hub_ui.gd](../scripts/ui/travel_hub_ui.gd#L212)）按当前设计继承 `A3` 禁用免费刷新。
 - [x] **D2. 统一休整回血单一事实源**
   - 将 [ascension_config.gd](../scripts/roguelike/ascension_config.gd) `get_rest_heal_amount()` 与 [map_encounter_text_helper.gd](../scripts/roguelike/map_encounter_text_helper.gd) 休整预览统一委托给 [balance_curve_service.gd](../scripts/roguelike/balance_curve_service.gd) `get_rest_heal()`，消除双份判断。
@@ -111,5 +111,5 @@
 - **独立提交**：每批完成后独立提交（`Batch B` / `Batch A` / `Batch C` / `Batch D`），保持 `docs/images/canal_zombies_lineup.png` 不被误暂存。
 - **全量 QA**：每批改动后运行完整 `powershell -ExecutionPolicy Bypass -File .agents/skills/godot-headless-qa/scripts/qa_check.ps1`（新增 `class_name` 时禁用 `-SkipImport`），确认全库脚本 `≤ 300` 行、`EventBus` 信号 `≤ 15`、`validate_data.gd` 0 错、`test_runner.tscn` 全绿、0 ObjectDB 泄漏。
 - **顺手收口清单（可合并入收尾 commit）**：
-  - [ ] 修复 [SOURCES.md](../assets/SOURCES.md) 连续重复的 `## 16` 标题。
+  - [x] 修复 [SOURCES.md](../assets/SOURCES.md) 连续重复的 `## 16` 标题（第 262 行改为 `## 17.`）。
   - [ ] 熟人首轮私发压缩包前：在 Godot 编辑器安装 `4.7.2.stable` 导出模板并核实 `project.godot` 是否保留/关闭 `CheatPanel`。

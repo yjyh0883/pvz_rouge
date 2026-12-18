@@ -259,7 +259,7 @@
 - `assets/zombies/parts/pansidong_{spinner,rappler,guard,shaman,spiderling}_{head,arm}.png` 及 `pansidong_guard_{dmg1,dmg2,broken}.png`。
 
 
-## 16. 天气 HUD 图标与气候特效贴图（21 张）
+## 17. 天气 HUD 图标与气候特效贴图（21 张）
 - 生成方式：豆包 / Seedream `image_edit` 按 `docs/DOUBAO_TEXTURE_PROMPT_GUIDE.md` 第 4 章规范生成均匀四色实底原图（原件归档 `assets/generated_raw/weather_batch/`，不入 Git），再由 `tools/process_weather_assets.py` 统一批处理为标准尺寸 RGBA PNG：
   - 11 张 `64×64` HUD 图标（其中 `icon_rain` / `icon_thunder` / `icon_snow` / `icon_wind` 为统一画风的高清重绘替换，补全 `icon_clear` / `icon_heatwave` / `icon_overcast` / `icon_blizzard` / `icon_hail` / `icon_haze_fog` / `icon_dense_fog`）；
   - 10 张天空云层、地面覆层与粒子特效（`cloud_overcast.png`、`cloud_storm.png`、`puddle_var.png`、`frost_patch.png`、`wind_leaf.png`；品红 `#FF00FF` / 纯青 `#00E5FF` 色键去底 `hailstone.png`、`petal_flake.png`；纯黑 `#000000` 去黑电平转 Alpha `fog_puff.png`、`hail_impact.png`、`lightning_bolt.png`）。
