@@ -136,7 +136,7 @@
   - [x] ~~落地 V2 路线图暂缓项「**战后植物贡献统计**」~~（已按 `2026-12-18` 决定取消/不做，见第 5.2 节与 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)）。
 - **W7（通用强件 P1.2 已完成 · 横向构筑钩子扩充）**：
   - [x] 落地 `P1.2`（香炉、引信盒、锐利尖刺、三线射手、棱镜/露珠等通用强件与花瓣/金杯平衡）。
-  - [ ] 扩充现有深度接口（Batch A）：**+3 组双核共振**（`7 → 10` 组）、**+3 条单卡铭文**（`3 → 6` 条），详见 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)。
+  - [x] 扩充现有深度接口（Batch A，QA 1,496 项通过）：**+3 组双核共振**（`7 → 10` 组）、**+3 条单卡铭文**（`3 → 6` 条），详见 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)。
 - **W8（第三批 P2 构筑/事件已完成 · 剩余节奏与 P3/发包）**：
   - [x] 落地**第三批 P2 构筑与事件调参**（升级四用途、六路线机制圣物、灰烬首领返阳、菌潮追伤、大嘴花 9 秒与四组事件，详见 [BALANCE_V2_P2_IMPLEMENTATION.md](BALANCE_V2_P2_IMPLEMENTATION.md) 与 [balance_v2_p2_test.gd](../tools/tests/balance_v2_p2_test.gd)）。
   - [x] 调优波次节奏与全局事件类别权重（[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch B · 已完成，全量 QA **1,477/1,477** 通过）。

@@ -119,9 +119,10 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 	back.add_theme_font_size_override("font_size", 14); VisualAssets.apply_stone_button_style(back)
 	back.pressed.connect(on_cancel); host.add_child(back)
 
-	var row := HBoxContainer.new()
-	row.position = Vector2(12, 62); row.size = Vector2(716, 260)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 16)
+	var row := GridContainer.new()
+	row.name = "InscriptionGrid"; row.columns = 3
+	row.position = Vector2(12, 52); row.size = Vector2(716, 352)
+	row.add_theme_constant_override("h_separation", 16); row.add_theme_constant_override("v_separation", 12)
 	host.add_child(row)
 
 	var telemetry_inscriptions: Array[Dictionary] = []
@@ -131,13 +132,13 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 	for ins_id in CardInscriptionService.get_all_ids():
 		var def := CardInscriptionService.get_def(ins_id)
 		var col: Color = def["color"] as Color
-		var btn := Button.new(); btn.custom_minimum_size = Vector2(224, 240); btn.flat = false
+		var btn := Button.new(); btn.custom_minimum_size = Vector2(224, 168); btn.flat = false
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.14, 0.22, 0.98), col))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.20, 0.14, 0.99), Color(1.0, 0.90, 0.30)))
 		var vb := VBoxContainer.new(); vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 14; vb.offset_top = 18; vb.offset_right = -14; vb.offset_bottom = -16
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 14); btn.add_child(vb)
-		for pair in [[13, col, "【单卡铭文】"], [22, Color(1.0, 0.94, 0.42), str(def["name"])], [14, Color(0.95, 0.94, 0.88), str(def["desc"])]]:
+		vb.offset_left = 12; vb.offset_top = 10; vb.offset_right = -12; vb.offset_bottom = -10
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 6); btn.add_child(vb)
+		for pair in [[11, col, "【单卡铭文】"], [20, Color(1.0, 0.94, 0.42), str(def["name"])], [12, Color(0.95, 0.94, 0.88), str(def["desc"])]]:
 			var l := Label.new(); l.text = str(pair[2]); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			l.add_theme_font_size_override("font_size", int(pair[0])); l.add_theme_color_override("font_color", pair[1] as Color)

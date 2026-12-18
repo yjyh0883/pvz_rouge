@@ -62,3 +62,8 @@ godot_console --headless --path . --fixed-fps 60 res://tools/tests/test_runner.t
 
 - `balance_v2_p2_test.gd` 已注册到全量运行器，覆盖四用途抽取、通用紫曝光、机制圣物流派分布、返阳与首领追伤、大嘴花及事件结算。
 - 调参口径见 [P2 实施记录](../../docs/BALANCE_V2_P2_IMPLEMENTATION.md)。
+
+## Phase 2 Batch A
+
+- `phase2_synergy_inscription_suite.gd` 验证 10 组共振、6 条铭文、实验室资格与价格、战斗冷却、非递归伤害、真实植物部署与死亡、六选项布局和实际刻录遥测。
+- 本批完整五阶段 QA 通过 1,496 项，零失败、零错误和泄漏。

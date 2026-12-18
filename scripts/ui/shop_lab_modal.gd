@@ -80,7 +80,7 @@ static func open(shop_ui: ShopUI) -> Control:
 
 	var items := DuoSynergyService.get_lab_catalog(RunData)
 	if items.is_empty():
-		var empty_l := _lbl("所有 7 组双核共振均已解锁！", 18, Color(0.55, 0.96, 0.58))
+		var empty_l := _lbl("所有 %d 组双核共振均已解锁！" % DuoSynergyService.get_all_duos().size(), 18, Color(0.55, 0.96, 0.58))
 		empty_l.custom_minimum_size = Vector2(840, 120)
 		grid.add_child(empty_l)
 	for d in items:

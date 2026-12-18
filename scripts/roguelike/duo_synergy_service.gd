@@ -55,6 +55,7 @@ static func get_all_duos() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for d in DUOS: out.append((d as Dictionary).duplicate(true))
 	for ed in DuoSynergyEffects.EXTRA_DUOS: out.append((ed as Dictionary).duplicate(true))
+	for ed: Dictionary in DuoSynergyEffectsExt.EXTRA_DUOS: out.append(ed.duplicate(true))
 	return out
 
 
@@ -120,7 +121,7 @@ static func on_garlic_divert(zb: Node, parent: Node) -> void:
 
 
 static func on_projectile_hit(proj: Node, zombie: Node2D, final_dmg: float, is_crit: bool) -> void:
-	DuoSynergyEffects.on_projectile_hit(proj, zombie, is_crit)
+	DuoSynergyEffects.on_projectile_hit(proj, zombie, is_crit, final_dmg)
 	if proj == null or zombie == null or not is_instance_valid(zombie):
 		return
 	if not RunModifierHelper.has_duo(_rd(), "duo_prism_refract"):
@@ -150,6 +151,7 @@ static func on_projectile_hit(proj: Node, zombie: Node2D, final_dmg: float, is_c
 
 
 static func on_ash_detonate(plant: Node, gm: Node, mode: String, base_range: float) -> void:
+	DuoSynergyEffects.on_ash_detonate()
 	if mode == "global_freeze" or not RunModifierHelper.has_duo(_rd(), "duo_thermal_shock"):
 		return
 	var t := _tree()

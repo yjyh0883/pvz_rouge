@@ -57,23 +57,27 @@
 
 ---
 
-## Batch A｜+3 组双核共振与 +3 条单卡铭文（`P1` · 第 2 个周末）
+## Batch A｜+3 组双核共振与 +3 条单卡铭文（`P1` · 第 2 个周末 · 已完成）
 
 > 扩充横向构筑钩子至 **10 组双核共振 + 6 条单卡铭文**，全部复用既有战斗钩子与 `BattleClock` ICD，禁止递归触发与修改主控脚本上限。
 
-- [ ] **A1. 新建 `duo_synergy_effects_ext.gd` 实装 3 组新双核（`7 → 10` 组）**
+- [x] **A1. 新建 `duo_synergy_effects_ext.gd` 实装 3 组新双核（`7 → 10` 组）**
   - `duo_solar_volley`（**耀斑齐射** · `barrage × solar`）：每累计拾取 `75☀` 充能 1 层（上限 2 层），下次暴击或穿透弹道命中时消耗 1 层对 `95px` 内造成 `45%` 火焰溅射（单目标 `0.6s` `BattleClock` ICD，直接火焰伤不回流 `on_projectile_hit`）。
   - `duo_ember_barrage`（**余烬连射** · `barrage × ash`）：灰烬引爆后 `4.0s` 内全队弹道命中附带 `18%` 火焰追伤（Boss 减半，单目标 `0.5s` ICD）。
   - `duo_solar_mycelium`（**光合菌潮** · `solar × swarm`）：友方植物被啃死（`by_combat == true`）时返还 `15☀`（每波上限 `5` 次）并标记下一次拾取阳光触发对最低血敌人 `1.2s` 减速 + `65` 伤害。
   - 在 [duo_synergy_service.gd](../scripts/roguelike/duo_synergy_service.gd) `get_all_duos()` 并入并由 [duo_synergy_effects.gd](../scripts/roguelike/duo_synergy_effects.gd) 转发钩子与波次计数器清理；修复 [shop_lab_modal.gd](../scripts/ui/shop_lab_modal.gd) 第 83 行硬编码 `"7 组"` 文案。
-- [ ] **A2. 扩展 [card_inscription_service.gd](../scripts/roguelike/card_inscription_service.gd) 至 6 条通用铭文**
+- [x] **A2. 扩展 [card_inscription_service.gd](../scripts/roguelike/card_inscription_service.gd) 至 6 条通用铭文**
   - `bastion`（**壁垒** · `壁`）：部署在 3–6 列（`x in [2, 5]`）时最大生命 `×1.30`，被啃死时对 `110px` 敌人施加 `2.0s` 减速。
   - `breaker`（**破甲** · `破`）：弹道对护甲伤害倍率提升至至少 `1.35×`（原倍率已 `≥ 1.35×` 则额外 `×1.12`）。
   - `recycle`（**回流** · `回`）：仅被啃死（`by_combat == true`）且 `sun_cost > 0` 时返还 `45%` 阳光（上限 `75☀`）。
-- [ ] **A3. 铭文选择弹窗改为 3×2 网格布局**
+- [x] **A3. 铭文选择弹窗改为 3×2 网格布局**
   - 修改 [event_plant_picker_helper.gd](../scripts/ui/event_plant_picker_helper.gd) `show_inscription_picker()` 为 3 列 `GridContainer`（2 行共 6 项无溢出），确保 `RunTelemetryService` 继续记录完整展示/选择。
-- [ ] **A4. 独立回归测试 `tools/tests/phase2_synergy_inscription_suite.gd`**
+- [x] **A4. 独立回归测试 `tools/tests/phase2_synergy_inscription_suite.gd`**
   - 覆盖 10 组双核计数与资格/实验室价格、ICD 冷却与防递归、`by_combat` 门控与每波 5 次上限、6 条铭文位置/数值边界与 UI 弹窗无溢出实例化。
+
+**Batch A 验收记录**：已接入 10 组共振、6 条铭文、动态实验室计数与 3×2 弹窗。完整五阶段 QA **1,496 项通过、0 失败、0 错误/泄漏**，弹窗已渲染目检。新增 [phase2_synergy_inscription_suite.gd](../tools/tests/phase2_synergy_inscription_suite.gd) 覆盖资格与价格、冷却/递归、真实部署与死亡、六选项实际刻录及遥测。
+
+**本批数值口径**：新增减速幅度统一为 50%。回流按植物基础 `PlantData.sun_cost` 的 45% 四舍五入、最多 75☀。光合菌潮和回流使用非拾取返阳入口，避免自身返阳消耗下一次拾阳标记或触发连锁，余额/HUD/统计同步更新。光合菌潮的待触发标记不叠层，选取当前生命值最低的存活敌人，场上没有敌人时保留标记。耀斑超过两层的整层充能不储存，保留不足 75☀ 的余数。
 
 ---
 

@@ -31,6 +31,7 @@ static var _solar_aegis_procs: int = 0
 
 
 static func reset_wave_counters() -> void:
+	DuoSynergyEffectsExt.reset_wave_counters()
 	_solar_sun_acc = 0
 	_solar_aegis_procs = 0
 
@@ -48,6 +49,7 @@ static func _rd(run_data: Node = null) -> Node:
 
 
 static func on_sun_collected(gm: Node, amount: int) -> void:
+	DuoSynergyEffectsExt.on_sun_collected(gm, amount)
 	if gm == null or amount <= 0 or _solar_aegis_procs >= 25 or not RunModifierHelper.has_duo(_rd(), "duo_solar_aegis"):
 		return
 	_solar_sun_acc += amount
@@ -83,6 +85,7 @@ static func on_sun_collected(gm: Node, amount: int) -> void:
 
 
 static func on_plant_died(plant: Node, by_combat: bool) -> void:
+	DuoSynergyEffectsExt.on_plant_died(plant, by_combat)
 	if not by_combat or plant == null or not RunModifierHelper.has_duo(_rd(), "duo_blazing_spores"):
 		return
 	var pd := plant.get("plant_data") as PlantData
@@ -123,7 +126,12 @@ static func on_thorn_proc(zb: Node, parent: Node) -> void:
 		FeedbackFX.spawn_hit_spark(parent, z2d.position + Vector2(0, -18), Color(0.62, 0.96, 0.44))
 
 
-static func on_projectile_hit(proj: Node, zombie: Node2D, is_crit: bool) -> void:
+static func on_ash_detonate() -> void:
+	DuoSynergyEffectsExt.on_ash_detonate()
+
+
+static func on_projectile_hit(proj: Node, zombie: Node2D, is_crit: bool, final_damage: float = 0.0) -> void:
+	DuoSynergyEffectsExt.on_projectile_hit(proj, zombie, final_damage, is_crit)
 	if proj == null or zombie == null or not is_instance_valid(zombie) or not RunModifierHelper.has_duo(_rd(), "duo_tempest_arc"):
 		return
 	var t := _tree()
