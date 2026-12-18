@@ -76,7 +76,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		var act_cfg := TowerActConfig.get_act(RunData.current_act)
 		act_hp = float(act_cfg.get("hp_mult", 1.0))
 		act_spd = float(act_cfg.get("speed_mult", 1.0))
-		dmg_mult = float(act_cfg.get("dmg_mult", 1.0))
+		dmg_mult = BalanceCurveService.get_floor_dmg_mult(RunData.current_act, g, float(act_cfg.get("dmg_mult", 1.0)))
 		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
 	var gf := float(g - 1)
 	var node_hp_m := (1.20 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else (1.18 if is_boss_mod else 1.0)

@@ -6,6 +6,25 @@ class_name BalanceCurveService
 const LAYERS_PER_ACT := 7
 const ACT_GOLD_MULTS := {1: 1.00, 2: 1.25, 3: 1.50}
 const ACT_EXP_MULTS := {1: 1.00, 2: 1.25, 3: 1.55}
+const LATE_NORMAL_WAVE_CAP_ENABLED := true
+
+
+static func get_floor_dmg_mult(act_index: int, global_floor: int, base_act_dmg: float) -> float:
+	var act := clampi(act_index, 1, 3)
+	var local_col := global_floor - (act - 1) * LAYERS_PER_ACT
+	if act == 2 and local_col >= 1 and local_col <= 2:
+		return minf(base_act_dmg, 1.45)
+	if act == 3 and local_col >= 1 and local_col <= 2:
+		return minf(base_act_dmg, 2.15)
+	return base_act_dmg
+
+
+static func adjust_late_normal_pacing(global_floor: int, is_normal_battle: bool, base_sub_waves: int, budget: int, enabled: bool = LATE_NORMAL_WAVE_CAP_ENABLED) -> Dictionary:
+	if enabled and is_normal_battle and global_floor >= 17 and global_floor <= 20 and base_sub_waves > 6:
+		var capped_sub := 6
+		var scaled_budget := int(round(float(budget) * float(capped_sub) / float(base_sub_waves)))
+		return {"sub_waves": capped_sub, "budget": scaled_budget, "compressed": true}
+	return {"sub_waves": base_sub_waves, "budget": budget, "compressed": false}
 
 
 static func get_act_gold_mult(act: int) -> float:

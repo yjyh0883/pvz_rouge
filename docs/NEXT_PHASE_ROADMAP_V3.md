@@ -139,7 +139,7 @@
   - [ ] 扩充现有深度接口（Batch A）：**+3 组双核共振**（`7 → 10` 组）、**+3 条单卡铭文**（`3 → 6` 条），详见 [PHASE2_TASKLIST.md](PHASE2_TASKLIST.md)。
 - **W8（第三批 P2 构筑/事件已完成 · 剩余节奏与 P3/发包）**：
   - [x] 落地**第三批 P2 构筑与事件调参**（升级四用途、六路线机制圣物、灰烬首领返阳、菌潮追伤、大嘴花 9 秒与四组事件，详见 [BALANCE_V2_P2_IMPLEMENTATION.md](BALANCE_V2_P2_IMPLEMENTATION.md) 与 [balance_v2_p2_test.gd](../tools/tests/balance_v2_p2_test.gd)）。
-  - [ ] 调优波次节奏与全局事件类别权重（[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch B）。
+  - [x] 调优波次节奏与全局事件类别权重（[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch B · 已完成，全量 QA **1,477/1,477** 通过）。
   - [ ] 调优困难/进阶及旅行无尽 18 轮封顶与 6 轮轮换（普通怪 `≤ 2.2×`、Boss 本体 `≤ 1.4×`，R19+ 基础倍率同步封顶，[PHASE2_TASKLIST.md](PHASE2_TASKLIST.md) Batch C/D）。
   - [ ] 视需要补齐 1–2 张玩家侧高价值植物（如水路功能卡或 `shell`/`upgrade_from` 卡），可选顺手接通 `canal_diver_bare` 破甲态。
   - [ ] 导出 `v0.6.0-alpha` Windows ZIP，私发 **3–8 名熟人/同好** 并附第 4.2 节 5 问短问卷。

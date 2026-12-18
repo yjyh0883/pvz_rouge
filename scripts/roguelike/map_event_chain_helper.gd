@@ -55,11 +55,12 @@ static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1,
 		if not (eid in seen_ids):
 			fresh_pool.append(eid)
 
-	var pool := chain_pool if not chain_pool.is_empty() else (fresh_pool if not fresh_pool.is_empty() else fallback_pool)
+	if not chain_pool.is_empty():
+		return chain_pool[(rng.randi() % chain_pool.size()) if rng != null else 0]
+	var pool: Array[String] = fresh_pool if not fresh_pool.is_empty() else fallback_pool
 	if pool.is_empty():
 		return str((MapEventCatalog.EVENTS[0] as Dictionary).get("id", "dave_pod"))
-	var idx := (rng.randi() % pool.size()) if rng != null else 0
-	return pool[idx]
+	return MapEventWeightHelper.pick_weighted_from_pool(pool, act_index, rng)
 
 
 static func pick_event_for_map_node(rng: RandomNumberGenerator, act_index: int, opts: Dictionary) -> String:

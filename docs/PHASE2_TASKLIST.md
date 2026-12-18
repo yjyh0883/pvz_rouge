@@ -26,30 +26,30 @@
 
 ---
 
-## Batch B｜波次节奏与全局事件类别权重（`P0` · 第 1 个周末）
+## Batch B｜波次节奏与全局事件类别权重（`P0` · 第 1 个周末 · 已完成）
 
-> 对应 [BALANCE_DESIGN_V2.md](BALANCE_DESIGN_V2.md) 第 4 节与第 6.1 节；目标：**稳住主线标准档节奏并校正 21 个事件的幕次分布**。
+> 对应 [BALANCE_DESIGN_V2.md](BALANCE_DESIGN_V2.md) 第 4 节与第 6.1 节；目标：**稳住主线标准档节奏并校正 21 个事件的幕次分布**。（全量无头 QA **1,477/1,477** 项通过、0 失败、0 泄漏）
 
-- [ ] **B1. 跨幕前 2 层啃伤平滑过渡**
+- [x] **B1. 跨幕前 2 层啃伤平滑过渡**
   - 在 [balance_curve_service.gd](../scripts/roguelike/balance_curve_service.gd) 新增纯函数 `get_floor_dmg_mult(act_index, global_floor, base_act_dmg)`：F8–9 降至 `1.45`（F10 恢复 `1.65`）、F15–16 降至 `2.15`（F17 恢复 `2.50`），保持零 Autoload 静态引用。
   - 在 [zombie_spawner.gd](../scripts/core/zombie_spawner.gd) 地图模式刷怪分支接入（旅行模式保留 `travel_dmg_mult` 覆写），不修改 `TowerActConfig.ACTS` 基线常数。
-- [ ] **B2. F17–20 常规战后期波次压缩（带开关与峰值护栏）**
+- [x] **B2. F17–20 常规战后期波次压缩（带开关与峰值护栏）**
   - 在 [balance_curve_service.gd](../scripts/roguelike/balance_curve_service.gd) 新增 `LATE_NORMAL_WAVE_CAP_ENABLED := true` 与 `adjust_late_normal_pacing()`：F17–20 常规战 `sub_waves` 封顶 `6`，预算同比缩放 `× 6/7`（F18 `~2073`、F20 `~2414`）；F17–20 精英与 F21 Boss（8 小波）保持原样。
   - 在 [map_encounter_builder.gd](../scripts/roguelike/map_encounter_builder.gd) 接入 `adjust_late_normal_pacing()`，并在回归中校验压缩后连续 10s 刷怪威胁峰值增幅 `≤ +10%`。
-- [ ] **B3. F14 / F21 首领战安全护栏**
+- [x] **B3. F14 / F21 首领战安全护栏**
   - **F14 预警与防双封路**：[boss_skill_config.gd](../scripts/boss/boss_skill_config.gd) `resolve_for_spawn()` 对地图模式 `act_index >= 2` 强制复制副本并保障 `prepare_duration >= 1.5s`（不脏改 `.tres`）；[map_encounter_builder.gd](../scripts/roguelike/map_encounter_builder.gd) 对 `act=2` 冰面/寒盆 Boss 节点将 `blizzard` 降级为 `snow`，且避免为已含 `bobsled` 护卫的首领重复追加额外雪橇车。
   - **F21 末两波错峰**：[boss_skill_executor.gd](../scripts/boss/boss_skill_executor.gd) 与 [boss_fsm_controller.gd](../scripts/boss/boss_fsm_controller.gd) 增加基于 `BattleClock.now_ms()` 与 `"game_manager"` 组的护栏——Act III 末两小波期间，转阶段即时施法禁止在 `4.0s` 窗口内同时组合 `summon_squad` 与强位移技能（`shockwave_stomp`/`elemental_barrage`）。
-- [ ] **B4. 拆出全局事件类别权重调度器**
-  - 新建 `scripts/roguelike/map_event_weight_helper.gd`（`MapEventWeightHelper`，`RefCounted`，零 Autoload 静态引用），将 19 个非链式后续事件按第 I/II/III 幕权重抽取：
+- [x] **B4. 拆出全局事件类别权重调度器**
+  - 新建 [map_event_weight_helper.gd](../scripts/roguelike/map_event_weight_helper.gd)（`MapEventWeightHelper`，`RefCounted`，零 Autoload 静态引用），将 19 个非链式后续事件按第 I/II/III 幕权重抽取：
     - 补给与经济（`25 / 20 / 15`）：`abandoned_lab`、`lost_cart`、`gold_gambler`
     - 定向强化（`35 / 35 / 40`）：`dave_pod`、`star_sunfield`、`fungal_cellar`、`star_greenhouse`、`gene_anvil`、`gene_mutation`、`fungal_residue`
     - 风险（`15 / 20 / 20`）：`ancient_grave`、`seed_slot_workshop`、`star_align`
     - 条件（`10 / 15 / 15`）：`frozen_chest`、`mech_wreckage`、`moonlit_greenhouse`
     - 互动（`10 / 10 / 10`）：`dave_slot_machine`、`vase_breaker`
     - 神秘古种起点（`5 / 0 / 0`）：`mystery_seed_1`（第 2/3 阶段 `mystery_seed_2`/`mystery_seed_3` 继续走 `chain_pool` 优先，不消耗上表概率）
-  - 保留「链优先 → 去重 → 类别加权（空类自动重新归一）→ 类内均匀 → 兜底回退」，在 [map_event_chain_helper.gd](../scripts/roguelike/map_event_chain_helper.gd) 委托调用（守住 `≤ 300` 行）。
-- [ ] **B5. 独立回归套件 `tools/tests/phase2_pacing_events_suite.gd` 与验收**
-  - 在 `tools/tests/test_runner.gd` 仅加 2 行注册；覆盖啃伤阶梯、F17–20 压缩与 `P1-3` 时长仿真、10s 威胁峰值 `≤ +10%` 护栏、F14/F21 首领护栏、19/21 事件全覆盖 + 空类归一 + 链优先 + 固定种子复现 + 每幕 10,000 次抽样偏差 `≤ ±2.5pp`。
+  - 保留「链优先 → 去重 → 类别加权（空类自动重新归一）→ 类内均匀 → 兜底回退」，在 [map_event_chain_helper.gd](../scripts/roguelike/map_event_chain_helper.gd) 委托调用（守住 `295/300` 行）。
+- [x] **B5. 独立回归套件 [phase2_pacing_events_suite.gd](../tools/tests/phase2_pacing_events_suite.gd) 与验收**
+  - 在 [test_runner.gd](../tools/tests/test_runner.gd) 仅加 2 行注册；覆盖啃伤阶梯、F17–20 压缩与 `P1-3` 时长仿真、10s 威胁峰值 `≤ +10%` 护栏、F14/F21 首领护栏、19/21 事件全覆盖 + 空类归一 + 链优先 + 固定种子复现 + 每幕 10,000 次抽样偏差 `≤ ±2.5pp`。
 
 *Batch B 明确暂缓项（待遥测/试玩样本支持后再做）*：精英变体数值微调（`el_iron_guard`、`el_swarm_vanguard`、`el_swift_raider`）、首领变体微调，以及 §6.1 剩余单个事件数值（黑市 `95→85G`、工坊去 `20G`、三条件事件降附赠、摇奖机/砸罐子、古种结尾）。
 

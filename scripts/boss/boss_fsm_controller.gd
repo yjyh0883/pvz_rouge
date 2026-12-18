@@ -11,6 +11,8 @@ var phase: int = 1
 var skills_cast_count: int = 0
 var _skill_cursor: int = 0
 var _forced_skill_id: String = ""
+var _last_skill_id: String = ""
+var _last_skill_ms: int = -1
 var _max_total_hp: float = 100.0
 var _hp_locked: bool = false
 var _skill_composite: BossCompositeState = null
@@ -81,6 +83,8 @@ class _ExecuteSubState extends BossState:
 	func enter(ctx: Dictionary = {}) -> void:
 		var sid := str(ctx.get("skill_id", "shockwave_stomp"))
 		_ctrl.skills_cast_count += 1
+		_ctrl._last_skill_id = sid
+		_ctrl._last_skill_ms = BattleClock.now_ms()
 		BossSkillExecutor.execute_skill(_ctrl, sid, boss as ZombieBase, _ctrl.config, _ctrl.phase)
 		machine.request_state("recover")
 
@@ -154,6 +158,8 @@ func _initialize_fsm() -> void:
 		return
 	_hp_locked = false
 	_max_total_hp = 1.0
+	_last_skill_id = ""
+	_last_skill_ms = -1
 	sync_max_total_hp()
 
 	fsm.register_state(_EnterState.new())
@@ -205,9 +211,28 @@ func _update_phase() -> void:
 	if boss.get_parent() != null:
 		FeedbackFX.shake_node(boss.get_parent() as Node2D, 6.5, 0.25)
 		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -84.0), "⚡ BOSS 狂暴 P%d!" % phase, Color(1.0, 0.42, 0.25), 17)
-	# 转阶段立刻刷新一次攻击节奏：强制下一技能
+	# 转阶段立刻刷新一次攻击节奏：强制下一技能（F21 末两波错峰护栏防召唤与强位移并发）
 	if get_state_id() == "advance":
-		fsm.request_state("skill_cast", {"skill_id": _consume_next_skill()})
+		var peek_sid := _forced_skill_id if _forced_skill_id != "" else BossSkillExecutor.pick_next_skill(_skill_cursor)
+		var elapsed := (BattleClock.now_ms() - _last_skill_ms) if _last_skill_ms >= 0 else BossSkillExecutor.FINAL_WAVE_COMBO_LOCK_MS
+		if not BossSkillExecutor.is_skill_blocked_by_final_wave_guard(peek_sid, _last_skill_id, elapsed, _is_in_final_two_waves()):
+			fsm.request_state("skill_cast", {"skill_id": _consume_next_skill()})
+
+
+func _is_in_final_two_waves() -> bool:
+	var tree := get_tree()
+	if tree == null:
+		return false
+	var rd := tree.root.get_node_or_null("RunData")
+	if rd == null or int(rd.get("current_act")) < 3:
+		return false
+	var gm := tree.get_first_node_in_group("game_manager")
+	var wd: Node = gm.get("wave_director") as Node if gm != null else null
+	if wd == null:
+		return false
+	var tot := int(wd.get("total_waves"))
+	var idx := int(wd.get("sub_index"))
+	return tot >= 2 and idx >= tot - 2
 
 
 func _consume_next_skill() -> String:

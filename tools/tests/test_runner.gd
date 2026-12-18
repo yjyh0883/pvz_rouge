@@ -35,6 +35,7 @@ const RunTelemetryTest = preload("res://tools/tests/run_telemetry_test.gd")
 const BalanceV2P2Test = preload("res://tools/tests/balance_v2_p2_test.gd")
 const BalanceV2P1Test = preload("res://tools/tests/balance_v2_p1_test.gd")
 const Phase1W5Suite = preload("res://tools/tests/phase1_w5_suite.gd")
+const Phase2PacingEventsSuite = preload("res://tools/tests/phase2_pacing_events_suite.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -107,6 +108,7 @@ func _ready() -> void:
 	await BalanceV2P2Test.run(self)
 	await RunTelemetryTest.run(self)
 	await Phase1W5Suite.run(self)
+	await Phase2PacingEventsSuite.run(self)
 	await _suite_plants()
 	await _suite_save()
 	await _suite_ui_smoke()

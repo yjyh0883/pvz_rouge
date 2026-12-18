@@ -3,6 +3,17 @@ class_name BossSkillExecutor
 
 ## Boss 三大核心技能执行器（召唤小队 / 震荡践踏 / 元素飞弹+保护伞联动）
 
+const FINAL_WAVE_COMBO_LOCK_MS := 4000
+const _REPOSITION_SKILLS: Array[String] = ["shockwave_stomp", "elemental_barrage"]
+
+
+static func is_skill_blocked_by_final_wave_guard(next_skill: String, last_skill: String, elapsed_ms: int, in_final_two_waves: bool) -> bool:
+	if not in_final_two_waves or last_skill == "" or elapsed_ms >= FINAL_WAVE_COMBO_LOCK_MS:
+		return false
+	var next_repo := next_skill in _REPOSITION_SKILLS
+	var last_repo := last_skill in _REPOSITION_SKILLS
+	return (next_skill == "summon_squad" and last_repo) or (next_repo and last_skill == "summon_squad")
+
 
 static func pick_next_skill(cursor: int) -> String:
 	var pool := ["summon_squad", "shockwave_stomp", "elemental_barrage"]

@@ -3,6 +3,8 @@ class_name BossSkillConfig
 
 ## Boss 只读技能配置资源：一套 Boss FSM 控制器通过配置适应不同世界主题与 DLC 包
 
+const ACT2_PLUS_MIN_PREPARE_DURATION := 1.5
+
 @export var profile_id: String = "lawn_overlord"
 @export var phase2_hp_ratio: float = 0.65
 @export var phase3_hp_ratio: float = 0.30
@@ -32,11 +34,16 @@ static func resolve_for_spawn(is_map_mode: bool, act_index: int, boss_id: String
 		tid = "mist_night"
 	elif act_index == 2 or boss_id == "frost_bucket":
 		tid = "frostbite_cave"
+	var cfg: BossSkillConfig = null
 	if theme != null and theme.theme_id == tid and theme.boss_skill_config_path != "" and ResourceLoader.exists(theme.boss_skill_config_path):
-		var loaded := load(theme.boss_skill_config_path) as BossSkillConfig
-		if loaded != null:
-			return loaded
-	return _build_by_theme_id(tid)
+		cfg = load(theme.boss_skill_config_path) as BossSkillConfig
+	if cfg == null:
+		cfg = _build_by_theme_id(tid)
+	if act_index >= 2 and cfg.prepare_duration < ACT2_PLUS_MIN_PREPARE_DURATION:
+		var copy := cfg.duplicate(true) as BossSkillConfig
+		copy.prepare_duration = ACT2_PLUS_MIN_PREPARE_DURATION
+		return copy
+	return cfg
 
 
 static func _build_by_theme_id(tid: String) -> BossSkillConfig:

@@ -26,6 +26,8 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if str(node.wave_mod.get("id", "")) == "conveyor" and node.terrain_preset == "sun_ruins":
 		node.terrain_preset = "power_tiles"
 	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id)
+	if act_index == 2 and node.node_type == MapNode.NodeType.BOSS and node.terrain_preset in ["ice_lanes", "frost_basin"] and str(node.env_hazard.get("primary", "")) == "blizzard":
+		node.env_hazard = _downgrade_f14_blizzard(node.env_hazard)
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg, used_squad_ids, asc)
 
 	var tier_rew := ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= TowerActConfig.TOTAL_ACTS) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与饰品 2 选 1（可跳过换 35G）" if node.node_type == MapNode.NodeType.ELITE else "战后金币、脑细胞与免费植物3选1"))
@@ -72,7 +74,9 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 
 	# 先确定单关小波数，便于预览精确匹配大波次旗帜僵尸数
 	var base_sub := clampi(3 + floori(float(g - 1) / 4.0), 3, 7)
-	node.sub_waves = clampi(base_sub + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 3, 8)
+	var pacing := BalanceCurveService.adjust_late_normal_pacing(g, node.node_type == MapNode.NodeType.BATTLE, base_sub, budget)
+	budget = int(pacing["budget"])
+	node.sub_waves = clampi(int(pacing["sub_waves"]) + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 3, 8)
 	if node.node_type == MapNode.NodeType.BOSS:
 		node.sub_waves = clampi(5 + act_index, 6, 8)
 
@@ -88,7 +92,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		node.spawn_entries.append({"id": "night_sprinter", "golden": false})
 	if (node.terrain_preset in ["ice_lanes", "frost_basin"]) and (act_index >= 2 or node.col >= 3):
 		node.spawn_entries.append({"id": "frost_bucket" if (act_index >= 2 and node.col >= 3) else "frost_cone", "golden": false})
-		if act_index >= 2 and (node.node_type == MapNode.NodeType.BOSS or ("ice_vehicle" in (node.wave_mod.get("mechanic_tags", []) as Array))):
+		var skip_extra_bobsled := node.node_type == MapNode.NodeType.BOSS and act_index == 2 and (str(act_cfg.get("boss_id", "")) == "zomboni" or ("bobsled" in (act_cfg.get("boss_escorts", []) as Array)))
+		if act_index >= 2 and not skip_extra_bobsled and (node.node_type == MapNode.NodeType.BOSS or ("ice_vehicle" in (node.wave_mod.get("mechanic_tags", []) as Array))):
 			node.spawn_entries.append({"id": "bobsled", "golden": false})
 	if node.node_type == MapNode.NodeType.ELITE:
 		BossRosterCatalog.append_elite_entries(node, act_index)
@@ -133,6 +138,30 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var sq_pfx := ("编队【%s】· " % sq_name) if sq_name != "" else ""
 	var threat_str := "终极决战" if node.node_type == MapNode.NodeType.BOSS else ("极高" if node.node_type == MapNode.NodeType.ELITE else ("较高" if node.col >= 3 else "中等偏高"))
 	node.wave_summary = "%s强度：%s · 词条【%s】" % [sq_pfx, threat_str, str(node.wave_mod.get("name", "常规"))]
+
+
+static func _downgrade_f14_blizzard(hazard: Dictionary) -> Dictionary:
+	var out := hazard.duplicate(true)
+	var tod := str(out.get("time_of_day", "dusk"))
+	var clean_tl: Array = []
+	for ph_v in (out.get("timeline", []) as Array):
+		var ph := (ph_v as Dictionary).duplicate(true)
+		if str(ph.get("primary", "")) == "blizzard":
+			ph["primary"] = "snow"
+			ph["overlay"] = WeatherCatalog.resolve_overlay_for_primary("snow", str(ph.get("overlay", "none")), tod)
+		clean_tl.append(ph)
+	var overlay0 := str((clean_tl[0] as Dictionary).get("overlay", "none")) if not clean_tl.is_empty() else "none"
+	out["primary"] = "snow"
+	out["overlay"] = overlay0
+	out["timeline"] = clean_tl
+	out["id"] = "fog" if overlay0 == "dense_fog" else ("light_fog" if overlay0 == "haze_fog" else "snow")
+	var title := WeatherCatalog.format_weather_title("snow", overlay0)
+	out["name"] = title
+	out["forecast_short"] = title
+	out["desc"] = str(WeatherCatalog.get_primary_def("snow").get("desc", ""))
+	var exp_b := float(WeatherCatalog.get_primary_def("snow").get("exp_bonus", 0.0)) + float(WeatherCatalog.get_overlay_def(overlay0).get("exp_bonus", 0.0))
+	out["exp_mult"] = clampf(1.0 + exp_b + (0.15 if tod == "night" else 0.0), 1.0, 1.45)
+	return out
 
 
 static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
