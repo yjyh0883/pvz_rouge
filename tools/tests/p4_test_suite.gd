@@ -317,7 +317,7 @@ static func _test_p42(runner: Node) -> void:
 	Tier4BranchService.set_branch(rd, "wallnut", "b")
 	var t4_ok := def_b == "a" and Tier4BranchService.get_branch(rd, "peashooter") == "b" and Tier4BranchService.get_branch(rd, "wallnut") == "b" and Tier4BranchService.get_supported_ids().size() == 4
 	_ok(runner, w_sf > 1.0 and chip_pool.size() == ShopCatalog.LEVEL_UP_POOL.size() and all_duos.size() == 10 and relic_p > base_p and relic_p % 5 == 0 and lab_ok and t4_ok,
-		"P4.2: 实战加权无只读报错/7组双核/实验室受价格倍率影响/4植物4阶AB改造",
+		"P4.2: 实战加权无只读报错/10组双核/实验室受价格倍率影响/4植物4阶AB改造",
 		"wsf=%.2f duos=%d p=%d->%d lab=%s t4=%s" % [w_sf, all_duos.size(), base_p, relic_p, str(lab_ok), str(t4_ok)])
 	var _unused := dr
 

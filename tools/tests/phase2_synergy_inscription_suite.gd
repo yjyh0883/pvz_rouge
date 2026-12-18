@@ -32,7 +32,7 @@ class InscribedPlant extends Node2D:
 
 
 static func run(r: Node) -> void:
-	print("\n---------- Phase 2 Batch A 共振与铭文 ----------")
+	print("\n---------- Phase 2 Batch A 共振（10组）与铭文保持（3条） ----------")
 	var rd: Node = r.get_node("/root/RunData")
 	_test_catalog(r, rd)
 	_test_volley_and_ember(r, rd)
@@ -65,7 +65,7 @@ static func _test_catalog(r: Node, rd: Node) -> void:
 	var ids: Dictionary = {}
 	for duo: Dictionary in all:
 		ids[str(duo["id"])] = true
-	r.call("_ok", all.size() == 10 and ids.size() == 10 and CardInscriptionService.get_all_ids().size() == 6, "Batch A: 10组共振与6条铭文注册且无重复")
+	r.call("_ok", all.size() == 10 and ids.size() == 10 and CardInscriptionService.get_all_ids() == ["vanguard", "sniper", "martyr"], "Batch A: 10组共振与3条铭文注册且无重复")
 	var ok: bool = true
 	for case: Array in [
 		["duo_solar_volley", ["peashooter", "repeater", "sunflower", "sun_shroom"]],
@@ -88,10 +88,17 @@ static func _test_catalog(r: Node, rd: Node) -> void:
 	ok = ok and not DuoSynergyService.is_duo_eligible(rd, "duo_solar_volley")
 	r.call("_ok", ok, "Batch A: 新共振资格、135G价格、已有过滤与缺标签拦截")
 	rd.set("gold", 200)
-	var applied: Dictionary = CardInscriptionService.apply_to_slot(rd, 0, "recycle", 45)
+	var applied: Dictionary = CardInscriptionService.apply_to_slot(rd, 0, "martyr", 45)
 	var saved: Dictionary = (rd.get("deck") as Array)[0]
 	var normalized: Dictionary = PlantGrowthService.normalize_slot(saved)
-	r.call("_ok", applied["ok"] and normalized["inscription"] == "recycle" and int(rd.get("gold")) == 155, "Batch A: 新铭文扣费并沿用卡槽序列化字段")
+	var rejected: bool = true
+	for removed_id: String in ["bastion", "breaker", "recycle"]:
+		if CardInscriptionService.is_valid(removed_id):
+			rejected = false
+		var fail_res: Dictionary = CardInscriptionService.apply_to_slot(rd, 0, removed_id, 0)
+		if bool(fail_res.get("ok", false)):
+			rejected = false
+	r.call("_ok", applied["ok"] and normalized["inscription"] == "martyr" and int(rd.get("gold")) == 155 and rejected, "Batch A: 保持3条铭文序列化并拒绝已砍除铭文")
 
 
 static func _test_volley_and_ember(r: Node, rd: Node) -> void:
@@ -175,38 +182,6 @@ static func _test_deaths_and_inscriptions(r: Node, rd: Node) -> void:
 	DuoSynergyEffects.reset_wave_counters()
 	DuoSynergyEffects.on_plant_died(plant, true)
 	r.call("_ok", host.current_sun == 90, "Batch A: 光合菌潮波次计数器复位")
-
-	plant.inscription = "bastion"
-	var bounds: bool = true
-	for col: int in [1, 2, 5, 6]:
-		plant.grid_pos = Vector2i(col, 2)
-		bounds = bounds and is_equal_approx(CardInscriptionService.get_plant_local_mult(plant, "max_health"), 1.30 if col in [2, 5] else 1.0)
-	CardInscriptionService.on_plant_died(plant, false)
-	var before: float = low.slow_seconds
-	CardInscriptionService.on_plant_died(plant, true)
-	r.call("_ok", bounds and is_equal_approx(before, 1.2) and is_equal_approx(low.slow_seconds, 2.0) and is_equal_approx(high.slow_seconds, 2.0), "Batch A: 壁垒3–6列边界与110px战斗亡语")
-	plant.inscription = "breaker"
-	var proj: ProjectileBase = ProjectileBase.new()
-	var armor_ok: bool = true
-	for base: float in [1.0, 1.25, 1.35, 1.45]:
-		proj.armor_damage_mult = base
-		CardInscriptionService.apply_to_projectile(plant, proj)
-		armor_ok = armor_ok and is_equal_approx(proj.armor_damage_mult, 1.35 if base < 1.35 else base * 1.12)
-	r.call("_ok", armor_ok, "Batch A: 破甲倍率补至1.35或高倍率额外乘1.12")
-	plant.inscription = "recycle"
-	plant.plant_data.sun_cost = 100
-	var gold_before: int = host.current_sun
-	CardInscriptionService.on_plant_died(plant, false)
-	var recycle_ok: bool = host.current_sun == gold_before
-	CardInscriptionService.on_plant_died(plant, true)
-	recycle_ok = recycle_ok and host.current_sun == gold_before + 45
-	plant.plant_data.sun_cost = 300
-	CardInscriptionService.on_plant_died(plant, true)
-	recycle_ok = recycle_ok and host.current_sun == gold_before + 120
-	plant.plant_data.sun_cost = 0
-	CardInscriptionService.on_plant_died(plant, true)
-	r.call("_ok", recycle_ok and host.current_sun == gold_before + 120, "Batch A: 回流仅战斗死亡、45%费用、75封顶及零费不返")
-	proj.free()
 	host.free()
 	ZombieSpatialCache.invalidate()
 	await r.get_tree().process_frame
@@ -220,27 +195,16 @@ static func _test_live_plant_deaths(r: Node, rd: Node) -> void:
 	host.add_to_group("game_manager")
 	var ps: PackedScene = load("res://scenes/plants/wallnut.tscn") as PackedScene
 	var data: PlantData = r.get_node("/root/DataRegistry").call("get_plant", "wallnut") as PlantData
-	var base: PlantBase = ps.instantiate() as PlantBase
-	base.setup(data)
-	host.add_child(base)
-	var bastion: PlantBase = ps.instantiate() as PlantBase
-	bastion.grid_pos = Vector2i(2, 2)
-	bastion.inscription = "bastion"
-	bastion.setup(data)
-	host.add_child(bastion)
-	r.call("_ok", is_equal_approx(bastion.max_effective_health, base.max_effective_health * 1.30), "Batch A: 真实部署壁垒植物生命上限增加30%")
 	var eco: PlantBase = ps.instantiate() as PlantBase
-	eco.inscription = "recycle"
 	eco.setup(data)
 	host.add_child(eco)
 	eco.take_eco_damage(1000000.0, "heat")
 	var no_eco: bool = host.current_sun == 0
 	var bitten: PlantBase = ps.instantiate() as PlantBase
-	bitten.inscription = "recycle"
 	bitten.setup(data)
 	host.add_child(bitten)
 	bitten.take_damage(1000000.0)
-	r.call("_ok", no_eco and host.current_sun == 15 + int(round(data.sun_cost * 0.45)), "Batch A: 真实生态死亡不返阳，战斗死亡叠加光合菌潮与回流")
+	r.call("_ok", no_eco and host.current_sun == 15, "Batch A: 真实生态死亡不返阳，战斗死亡触发光合菌潮")
 	host.queue_free()
 	await r.get_tree().process_frame
 
@@ -253,21 +217,24 @@ static func _test_picker(r: Node, rd: Node) -> void:
 	RunTelemetryService.directory = "user://batch_a_test_%d" % Time.get_ticks_usec()
 	var selection: Dictionary = {"summary": ""}
 	var host: Control = Control.new()
-	host.size = Vector2(740, 418)
+	host.size = Vector2(740, 360)
 	r.add_child(host)
 	EventPlantPickerHelper.show_inscription_picker(host, "基因铭文", 0, func(summary: String) -> void: selection["summary"] = summary, func() -> void: pass)
 	await r.get_tree().process_frame
 	await r.get_tree().process_frame
-	var grid: GridContainer = host.get_node("InscriptionGrid") as GridContainer
-	var fits: bool = grid.columns == 3 and grid.get_child_count() == 6
-	for button: Control in grid.get_children():
-		fits = fits and host.get_global_rect().encloses(button.get_global_rect())
-	r.call("_ok", fits, "Batch A: 铭文六选项实际布局为3×2且不超740×418弹窗")
+	var boxes: Array[Node] = host.find_children("*", "HBoxContainer", false, false)
+	var row: HBoxContainer = boxes[0] as HBoxContainer if not boxes.is_empty() else null
+	var fits: bool = row != null and row.get_child_count() == 3
+	if row != null:
+		for button: Control in row.get_children():
+			fits = fits and host.get_global_rect().encloses(button.get_global_rect())
+	r.call("_ok", fits, "Batch A: 铭文三选项保持单行HBox且不超弹窗")
 	var state: Dictionary = rd.get("telemetry_state") as Dictionary
 	var options: Array = state["screens"]["inscription"]["options"]
 	var log_path: String = RunTelemetryService.directory.path_join(str(state["run_id"]) + ".jsonl")
-	var shown: bool = options.size() == 6
-	(grid.get_child(5) as Button).pressed.emit()
+	var shown: bool = options.size() == 3
+	if row != null and row.get_child_count() >= 3:
+		(row.get_child(2) as Button).pressed.emit()
 	await r.get_tree().process_frame
 	await r.get_tree().process_frame
 	var grids: Array[Node] = host.find_children("*", "GridContainer", true, false)
@@ -280,11 +247,11 @@ static func _test_picker(r: Node, rd: Node) -> void:
 			var line: String = file.get_line()
 			if line.is_empty():
 				continue
-			var row: Dictionary = JSON.parse_string(line) as Dictionary
-			if row.get("event") == "decision" and row["data"].get("channel") == "inscription" and int(row["data"].get("index", -1)) == 5:
+			var row_json: Dictionary = JSON.parse_string(line) as Dictionary
+			if row_json.get("event") == "decision" and row_json["data"].get("channel") == "inscription" and int(row_json["data"].get("index", -1)) == 2:
 				logged = true
 		file.close()
-	r.call("_ok", shown and logged and str((rd.get("deck") as Array)[0].get("inscription", "")) == "recycle" and not str(selection["summary"]).is_empty(), "Batch A: 弹窗六项展示与第六项实际刻录均进入遥测")
+	r.call("_ok", shown and logged and str((rd.get("deck") as Array)[0].get("inscription", "")) == "martyr" and not str(selection["summary"]).is_empty(), "Batch A: 弹窗三项展示与第三项实际刻录均进入遥测")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(log_path))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(RunTelemetryService.directory))
 	RunTelemetryService.enabled = old_enabled

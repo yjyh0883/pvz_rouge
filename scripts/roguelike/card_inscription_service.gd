@@ -1,14 +1,11 @@
 extends RefCounted
 class_name CardInscriptionService
 
-## 六条单卡基因铭文（单株限 1 条，存于 RunData.deck 运行时槽位，不改只读 .tres；零 Autoload 静态引用）
+## 首批 3 条单卡基因铭文（单株限 1 条，存于 RunData.deck 运行时槽位，不改只读 .tres；零 Autoload 静态引用）
 
 const WORKSHOP_COST := 45
 
 const INSCRIPTIONS := {
-	"bastion": {"id": "bastion", "name": "壁垒", "short": "壁", "color": Color(0.65, 0.85, 0.45), "desc": "部署在3–6列时生命×1.30；战斗阵亡使110px内敌人减速2s"},
-	"breaker": {"id": "breaker", "name": "破甲", "short": "破", "color": Color(0.95, 0.72, 0.35), "desc": "弹道对甲倍率至少1.35；原倍率≥1.35时额外×1.12"},
-	"recycle": {"id": "recycle", "name": "回流", "short": "回", "color": Color(0.45, 0.95, 0.70), "desc": "仅战斗阵亡返还基础阳光费用45%，最多75☀；零费不返"},
 	"vanguard": {"id": "vanguard", "name": "前哨", "short": "前", "color": Color(1.0, 0.56, 0.28), "desc": "部署在 5–9 列时，攻击/爆炸伤害 ×1.32、攻速 +14%"},
 	"sniper": {"id": "sniper", "name": "狙击", "short": "狙", "color": Color(0.42, 0.88, 1.0), "desc": "部署在 1–2 列时，弹道暴击率 +12% 并穿透 +1(后续65%伤，抛射伤害 +12%)"},
 	"martyr": {"id": "martyr", "name": "殉爆", "short": "殉", "color": Color(1.0, 0.34, 0.34), "desc": "被僵尸啃死时自爆，对 125px 内敌人造成 max(180, 75%生命) 火焰伤，击退 36px 并定身 1.0s"},
@@ -24,7 +21,7 @@ static func get_def(ins_id: String) -> Dictionary:
 
 
 static func get_all_ids() -> Array[String]:
-	return ["vanguard", "sniper", "martyr", "bastion", "breaker", "recycle"]
+	return ["vanguard", "sniper", "martyr"]
 
 
 static func get_inscribed_count(run_data: Node) -> int:
@@ -67,12 +64,7 @@ static func apply_to_slot(run_data: Node, slot_idx: int, ins_id: String, gold_co
 
 
 static func get_plant_local_mult(plant: Node, stat: String) -> float:
-	if plant == null:
-		return 1.0
-	if str(plant.get("inscription")) == "bastion" and stat == "max_health":
-		var pos: Vector2i = plant.get("grid_pos") as Vector2i
-		return 1.30 if pos.x >= 2 and pos.x <= 5 else 1.0
-	if str(plant.get("inscription")) != "vanguard":
+	if plant == null or str(plant.get("inscription")) != "vanguard":
 		return 1.0
 	var gp: Variant = plant.get("grid_pos")
 	if not (gp is Vector2i) or (gp as Vector2i).x < 4:
@@ -85,13 +77,7 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 
 
 static func apply_to_projectile(plant: Node, proj: Node) -> void:
-	if plant == null or proj == null:
-		return
-	if str(plant.get("inscription")) == "breaker":
-		var armor: float = float(proj.get("armor_damage_mult"))
-		proj.set("armor_damage_mult", armor * 1.12 if armor >= 1.35 else 1.35)
-		return
-	if str(plant.get("inscription")) != "sniper":
+	if plant == null or proj == null or str(plant.get("inscription")) != "sniper":
 		return
 	var gp: Variant = plant.get("grid_pos")
 	if not (gp is Vector2i) or (gp as Vector2i).x > 1:
@@ -105,18 +91,7 @@ static func apply_to_projectile(plant: Node, proj: Node) -> void:
 
 
 static func on_plant_died(plant: Node, by_combat: bool) -> void:
-	if not by_combat or plant == null:
-		return
-	var ins: String = str(plant.get("inscription"))
-	if ins == "recycle":
-		var data: PlantData = plant.get("plant_data") as PlantData
-		if data != null and data.sun_cost > 0:
-			BattleSunService.grant_refund(mini(75, int(round(data.sun_cost * 0.45))))
-		return
-	if ins == "bastion":
-		_bastion_death(plant)
-		return
-	if ins != "martyr":
+	if not by_combat or plant == null or str(plant.get("inscription")) != "martyr":
 		return
 	var t := plant.get_tree()
 	var p2d := plant as Node2D
@@ -138,13 +113,3 @@ static func on_plant_died(plant: Node, by_combat: bool) -> void:
 	var sfx := t.root.get_node_or_null("Sfx")
 	if sfx != null and sfx.has_method("play"):
 		sfx.call("play", "cherry_boom", 0.08, -4.0)
-
-
-static func _bastion_death(plant: Node) -> void:
-	var p2d: Node2D = plant as Node2D
-	if p2d == null or not p2d.is_inside_tree():
-		return
-	for value: Variant in ZombieSpatialCache.get_all(p2d.get_tree()):
-		var zombie: Node2D = value as Node2D
-		if zombie != null and is_instance_valid(zombie) and bool(zombie.get("is_active")) and zombie.position.distance_to(p2d.position) <= 110.0 and zombie.has_method("apply_slow"):
-			zombie.call("apply_slow", 0.50, 2.0)
