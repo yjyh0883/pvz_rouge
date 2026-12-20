@@ -26,44 +26,92 @@ static func run(r: Node) -> void:
 
 
 static func _test_floor_dmg_and_late_pacing(r: Node) -> void:
-	var dmg_ok := is_equal_approx(BalanceCurveService.get_floor_dmg_mult(1, 7, 1.00), 1.00)
-	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(2, 8, 1.65), 1.45)
-	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(2, 9, 1.65), 1.45)
-	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(2, 10, 1.65), 1.65)
-	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(3, 15, 2.50), 2.15)
-	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(3, 16, 2.50), 2.15)
-	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(3, 17, 2.50), 2.50)
+	var act2_f1 := TowerActConfig.LAYERS_PER_ACT + 1
+	var act3_f1 := 2 * TowerActConfig.LAYERS_PER_ACT + 1
+	var dmg_ok := is_equal_approx(BalanceCurveService.get_floor_dmg_mult(1, TowerActConfig.LAYERS_PER_ACT, 1.00), 1.00)
+	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(2, act2_f1, 1.65), 1.45)
+	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(2, act2_f1 + 1, 1.65), 1.45)
+	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(2, act2_f1 + 2, 1.65), 1.65)
+	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(3, act3_f1, 2.50), 2.15)
+	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(3, act3_f1 + 1, 2.50), 2.15)
+	dmg_ok = dmg_ok and is_equal_approx(BalanceCurveService.get_floor_dmg_mult(3, act3_f1 + 2, 2.50), 2.50)
 	_ok(r, dmg_ok, "Batch B1: Act II/III 前两层啃伤平缓过渡 (1.45/2.15) 且第 3 层恢复")
 
-	var p16 := BalanceCurveService.adjust_late_normal_pacing(16, true, 6, 2000, true)
-	var p18 := BalanceCurveService.adjust_late_normal_pacing(18, true, 7, 2419, true)
-	var p20 := BalanceCurveService.adjust_late_normal_pacing(20, true, 7, 2816, true)
-	var p18_el := BalanceCurveService.adjust_late_normal_pacing(18, false, 7, 2419, true)
-	var p18_off := BalanceCurveService.adjust_late_normal_pacing(18, true, 7, 2419, false)
+	var f_pre := 3 * TowerActConfig.LAYERS_PER_ACT - 5
+	var f_mid := 3 * TowerActConfig.LAYERS_PER_ACT - 3
+	var f_end := 3 * TowerActConfig.LAYERS_PER_ACT - 1
+	var p16 := BalanceCurveService.adjust_late_normal_pacing(f_pre, true, 6, 2000, true)
+	var p18 := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 7, 2419, true)
+	var p20 := BalanceCurveService.adjust_late_normal_pacing(f_end, true, 7, 2816, true)
+	var p18_el := BalanceCurveService.adjust_late_normal_pacing(f_mid, false, 7, 2419, true)
+	var p18_off := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 7, 2419, false)
 	var pace_ok := int(p16["sub_waves"]) == 6 and not bool(p16["compressed"])
 	pace_ok = pace_ok and int(p18["sub_waves"]) == 6 and int(p18["budget"]) == 2073 and bool(p18["compressed"])
 	pace_ok = pace_ok and int(p20["sub_waves"]) == 6 and int(p20["budget"]) == 2414 and bool(p20["compressed"])
 	pace_ok = pace_ok and int(p18_el["sub_waves"]) == 7 and not bool(p18_el["compressed"])
 	pace_ok = pace_ok and int(p18_off["sub_waves"]) == 7 and not bool(p18_off["compressed"])
-	_ok(r, pace_ok, "Batch B2: F17-20 常规战压至 6 小波且预算同比缩放 6/7，精英/开关外不变",
-		"F18=%s F20=%s" % [str(p18), str(p20)])
+	_ok(r, pace_ok, "Batch B2: Act3 末段常规战压至 6 小波且预算同比缩放 6/7，精英/开关外不变",
+		"mid=%s end=%s" % [str(p18), str(p20)])
 
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var th := dr.call("get_theme", "day_frontyard") as ThemeData
 	var rng := RunRngService.derive_rng(88101, "b2_check", 18)
-	var n18 := MapNode.new(); n18.node_type = MapNode.NodeType.BATTLE; n18.col = 4
+	var n18 := MapNode.new(); n18.node_type = MapNode.NodeType.BATTLE; n18.col = TowerActConfig.LAYERS_PER_ACT - 3
 	MapEncounterBuilder.populate_node_blueprint(n18, th, rng, "normal", 3)
-	var n18_e := MapNode.new(); n18_e.node_type = MapNode.NodeType.ELITE; n18_e.col = 4
+	var n18_e := MapNode.new(); n18_e.node_type = MapNode.NodeType.ELITE; n18_e.col = TowerActConfig.LAYERS_PER_ACT - 3
 	MapEncounterBuilder.populate_node_blueprint(n18_e, th, rng, "normal", 3)
-	var n21_b := MapNode.new(); n21_b.node_type = MapNode.NodeType.BOSS; n21_b.col = 7
+	var n21_b := MapNode.new(); n21_b.node_type = MapNode.NodeType.BOSS; n21_b.col = TowerActConfig.LAYERS_PER_ACT
 	MapEncounterBuilder.populate_node_blueprint(n21_b, th, rng, "normal", 3)
 	var flag_18 := 0
 	for e in n18.spawn_entries:
 		if str((e as Dictionary).get("id", "")) == "flag":
 			flag_18 += 1
-	_ok(r, n18.sub_waves == 6 and flag_18 == 2 and n18_e.sub_waves == 8 and n21_b.sub_waves == 8,
-		"Batch B2: F18 蓝图常规 6 波(2旗)、精英 8 波、F21 首领 8 波",
+	_ok(r, n18.sub_waves == 6 and flag_18 == 2 and n18_e.sub_waves == 7 and n21_b.sub_waves == 9,
+		"Batch B2: 主线 36 层常规封顶 6 波(2旗且不砍预算)、精英 7 波、F21 首领 9 波",
 		"n18=%d(flag=%d) el=%d boss=%d" % [n18.sub_waves, flag_18, n18_e.sub_waves, n21_b.sub_waves])
+	_test_extended_variety_and_waves(r, dr, th)
+
+
+static func _test_extended_variety_and_waves(r: Node, dr: Node, th: ThemeData) -> void:
+	var squads_valid := SquadPoolExtended.EXTENDED_SQUADS.size() == 11
+	for sq_v in SquadPoolExtended.EXTENDED_SQUADS:
+		var sq := sq_v as Dictionary
+		for zid in (sq.get("core", []) as Array):
+			if dr.call("get_zombie", str(zid)) == null:
+				squads_valid = false
+	var n1 := MapNode.new(); n1.node_type = MapNode.NodeType.BATTLE; n1.col = 1
+	MapEncounterBuilder.populate_node_blueprint(n1, th, RunRngService.derive_rng(9101, "ext_f1", 1), "normal", 1)
+	var f1_types: Dictionary = {}
+	for e in n1.spawn_entries:
+		var zid := str((e as Dictionary).get("id", ""))
+		if zid != "flag":
+			f1_types[zid] = true
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("start_brain_run", "ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 9102)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 10, "scene_id": "pool_canal"})
+	var tr_node := TravelRoundDirector.build_round_node(rd, dr)
+	var has_dual := "×" in str(tr_node.wave_mod.get("squad_name", ""))
+	var has_water := false
+	for e in tr_node.spawn_entries:
+		if str((e as Dictionary).get("id", "")).begins_with("canal_") or str((e as Dictionary).get("id", "")) == "dolphin_rider":
+			has_water = true
+	var tier_ok := SquadPoolExtended.classify_tier("canal_sailor", 46.0) == "heavy" and SquadPoolExtended.classify_tier("pansidong_guard", 52.0) == "heavy"
+	var ev_found := false
+	for b in NodeWaveDirector.split_entries(tr_node.spawn_entries, tr_node.sub_waves):
+		for e in (b as Array):
+			if (e as Dictionary).has("wave_event"):
+				ev_found = true
+	var wd_chk := NodeWaveDirector.new()
+	wd_chk.total_waves = 2; wd_chk.batches = [[{"id": "basic"}], [{"id": "cone"}]]; wd_chk.sub_index = 0
+	var sp_chk := ZombieSpawner.new()
+	sp_chk.wave_active = true; sp_chk.is_spawning = true; sp_chk.is_waiting_for_wave = false
+	sp_chk.spawn_queue.assign([{"id": "flag"}])
+	var ec_safe := wd_chk.can_early_call(sp_chk) == 0
+	sp_chk.free(); wd_chk.free()
+	var esc_cap_ok := is_equal_approx(NodeWaveDirector.HP_ESCALATION_CAP, 1.25)
+	_ok(r, squads_valid and n1.sub_waves == 4 and f1_types.size() >= 3 and has_dual and has_water and tr_node.sub_waves >= 6 and tier_ok and ev_found and ec_safe and esc_cap_ok,
+		"波次多样性重设计: 11套扩展编队有效/首战4波>=3怪/旅行R10双编队+水怪+事件波/early_call队列安全/末波血封顶1.25x",
+		"sq=%s n1=%d(%d种) dual=%s water=%s tr_sub=%d tier=%s ev=%s ec=%s cap=%s" % [str(squads_valid), n1.sub_waves, f1_types.size(), str(has_dual), str(has_water), tr_node.sub_waves, str(tier_ok), str(ev_found), str(ec_safe), str(esc_cap_ok)])
 
 
 static func _test_spawner_and_10s_threat_peak(r: Node) -> void:
@@ -78,7 +126,9 @@ static func _test_spawner_and_10s_threat_peak(r: Node) -> void:
 	var wm_calm := {"id": "calm", "count_mult": 1.0, "exp_mult": 1.0, "speed_mult": 1.0}
 	var dummy_entries := [{"id": "basic", "golden": false}]
 	var sp_ok := true
-	for pair in [[2, 8, 1.45], [2, 10, 1.65], [3, 15, 2.15], [3, 17, 2.50]]:
+	var a2_1 := TowerActConfig.LAYERS_PER_ACT + 1
+	var a3_1 := 2 * TowerActConfig.LAYERS_PER_ACT + 1
+	for pair in [[2, a2_1, 1.45], [2, a2_1 + 2, 1.65], [3, a3_1, 2.15], [3, a3_1 + 2, 2.50]]:
 		rd.set("current_act", int(pair[0]))
 		sp.start_node_wave(int(pair[1]), th, wm_calm, dummy_entries, 0.0, 1.0, 0)
 		if not is_equal_approx(sp.dmg_mult, float(pair[2])):
@@ -158,19 +208,19 @@ static func _calc_max_10s_threat(node: MapNode, gf: int, th: ThemeData, sp: Zomb
 static func _test_boss_f14_f21_guardrails(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var day_th := dr.call("get_theme", "day_frontyard") as ThemeData
-	var c1 := BossSkillConfig.resolve_for_spawn(true, 1, "bucket", day_th)
-	var c2 := BossSkillConfig.resolve_for_spawn(true, 2, "frost_bucket", day_th)
-	var c3 := BossSkillConfig.resolve_for_spawn(true, 3, "newspaper", day_th)
+	var c1 := BossSkillConfig.resolve_for_spawn(true, 1, "football", day_th)
+	var c2 := BossSkillConfig.resolve_for_spawn(true, 2, "pansidong_queen", day_th)
+	var c3 := BossSkillConfig.resolve_for_spawn(true, 3, "gargantuar", day_th)
 	var cfg_ok := is_equal_approx(c1.prepare_duration, 0.75) and c2.prepare_duration >= 1.5 and c3.prepare_duration >= 1.5
 	_ok(r, cfg_ok, "Batch B3: Act II/III 首领技能前摇 >= 1.5s 且不改变 Act I 基准",
 		"A1=%.2f A2=%.2f A3=%.2f" % [c1.prepare_duration, c2.prepare_duration, c3.prepare_duration])
 
 	var ice_boss_ok := true
-	var v_lord := BossRosterCatalog.get_boss_by_id("a2_frost_lord")
+	var v_lord := BossRosterCatalog.get_boss_by_id("a2_spider_queen")
 	var v_zomb := BossRosterCatalog.get_boss_by_id("a2_zomboni_emperor")
 	for si in range(30):
-		var bn_l := MapNode.new(); bn_l.node_type = MapNode.NodeType.BOSS; bn_l.col = 7
-		var bn_z := MapNode.new(); bn_z.node_type = MapNode.NodeType.BOSS; bn_z.col = 7
+		var bn_l := MapNode.new(); bn_l.node_type = MapNode.NodeType.BOSS; bn_l.col = TowerActConfig.LAYERS_PER_ACT
+		var bn_z := MapNode.new(); bn_z.node_type = MapNode.NodeType.BOSS; bn_z.col = TowerActConfig.LAYERS_PER_ACT
 		MapEncounterBuilder.populate_node_blueprint(bn_l, day_th, RunRngService.derive_rng(7400 + si, "f14_ice"), "normal", 2, [], {"boss_variant": v_lord})
 		MapEncounterBuilder.populate_node_blueprint(bn_z, day_th, RunRngService.derive_rng(7400 + si, "f14_ice"), "normal", 2, [], {"boss_variant": v_zomb})
 		if bn_z.terrain_preset in ["ice_lanes", "frost_basin"]:
@@ -219,9 +269,10 @@ static func _test_boss_config_isolation_and_guard_scope(r: Node) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 	var rd: Node = r.get_node("/root/RunData")
+	var max_f := TowerActConfig.TOTAL_ACTS * TowerActConfig.LAYERS_PER_ACT
 	rd.call("reset_run")
 	rd.set("current_act", 3)
-	rd.set("current_wave", 21)
+	rd.set("current_wave", max_f)
 	rd.set("current_map", {"layers": []})
 	var gm: GuardGame = GuardGame.new()
 	r.add_child(gm)
@@ -235,14 +286,14 @@ static func _test_boss_config_isolation_and_guard_scope(r: Node) -> void:
 	gm.wave_director.sub_index = 5
 	scoped = scoped and not ctrl._is_in_final_two_waves()
 	gm.wave_director.sub_index = 7
-	rd.set("current_wave", 20)
+	rd.set("current_wave", max_f - 1)
 	scoped = scoped and not ctrl._is_in_final_two_waves()
-	rd.set("current_wave", 21)
+	rd.set("current_wave", max_f)
 	rd.set("current_map", {})
 	scoped = scoped and not ctrl._is_in_final_two_waves()
-	rd.set("current_wave", 27)
+	rd.set("current_wave", max_f + 6)
 	scoped = scoped and not ctrl._is_in_final_two_waves()
-	_ok(r, scoped, "Batch B3: 真实场景分组护栏仅限主线F21末两波，排除其他层和旅行")
+	_ok(r, scoped, "Batch B3: 真实场景分组护栏仅限主线终局末两波，排除其他层和旅行")
 	ctrl.free()
 	gm.free()
 
@@ -266,8 +317,8 @@ static func _test_event_category_weights(r: Node) -> void:
 			sum_w += float(ws[k])
 		if absf(sum_w - 100.0) > 0.001:
 			weight_sum_ok = false
-	_ok(r, all_evs.size() == 21 and chain_cnt == 2 and mapped_ok and weight_sum_ok,
-		"Batch B4: 19 个常驻事件 100% 分类覆盖 + 2 个链后续事件 + 三幕权重和为 100")
+	_ok(r, all_evs.size() == 24 and chain_cnt == 2 and mapped_ok and weight_sum_ok,
+		"Batch B4: 22 个常驻事件 100% 分类覆盖 + 2 个链后续事件 + 三幕权重和为 100")
 
 	var det_ok := true
 	var r_a := RunRngService.derive_rng(9911, "det")

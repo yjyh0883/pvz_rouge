@@ -44,12 +44,24 @@ func _ready() -> void:
 	_vel = Vector2(randf_range(-52.0, 52.0), randf_range(-165.0, -110.0))
 
 
+func _try_collect_screen_pos(screen_pos: Vector2) -> bool:
+	var wpos: Vector2 = get_canvas_transform().affine_inverse() * screen_pos
+	if wpos.distance_to(global_position) <= PlatformProfile.get_pickup_radius(76.0):
+		collect()
+		return true
+	return false
+
+
 func _input(event: InputEvent) -> void:
 	if collected or _hover_delay > 0.0:
 		return
 	if event is InputEventMouseMotion:
-		if (event as InputEventMouseMotion).position.distance_to(global_position) <= 76.0:
-			collect()
+		_try_collect_screen_pos((event as InputEventMouseMotion).position)
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		if _try_collect_screen_pos((event as InputEventScreenTouch).position) and PlatformProfile.is_mobile():
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		_try_collect_screen_pos((event as InputEventScreenDrag).position)
 
 
 func _process(delta: float) -> void:
@@ -73,7 +85,7 @@ func _process(delta: float) -> void:
 
 	if _hover_delay <= 0.0:
 		var mpos := get_global_mouse_position()
-		if mpos.length_squared() > 4.0 and mpos.distance_to(global_position) <= 76.0:
+		if mpos.length_squared() > 4.0 and mpos.distance_to(global_position) <= PlatformProfile.get_pickup_radius(76.0):
 			collect()
 
 

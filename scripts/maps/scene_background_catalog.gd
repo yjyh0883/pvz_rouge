@@ -13,9 +13,24 @@ static func resolve_background(base_bg_path: String, time_of_day: String, terrai
 		day_path = _first_existing(["res://assets/backgrounds/lawn_pool_5row_day.jpg", "res://assets/backgrounds/lawn_pool_day.jpg", day_path])
 		night_path = _first_existing(["res://assets/backgrounds/lawn_pool_5row_night.jpg", "res://assets/backgrounds/lawn_pool_night.jpg", "res://assets/backgrounds/lawn_night.jpg"])
 		night_tint = Color(0.86, 0.90, 1.0, 1.0)
-	elif "roof" in day_path:
+	elif terrain_preset in ["roof", "scorch_roof"] or ("roof" in day_path):
 		day_path = _first_existing(["res://assets/backgrounds/lawn_roof_day.jpg", day_path])
 		night_path = _first_existing(["res://assets/backgrounds/lawn_roof_night.jpg", "res://assets/backgrounds/lawn_night.jpg"])
+		night_tint = Color(0.92, 0.92, 1.0, 1.0)
+	elif terrain_preset == "pansidong_cavern" or ("pansidong" in day_path):
+		day_path = _first_existing(["res://assets/backgrounds/lawn_pansidong.jpg", day_path])
+		night_path = day_path
+		night_tint = Color(0.84, 0.78, 0.98, 1.0)
+	elif terrain_preset == "baiguling_ridge" or ("baiguling" in day_path):
+		day_path = _first_existing(["res://assets/backgrounds/lawn_baiguling.jpg", day_path])
+		night_path = day_path
+		night_tint = Color(0.76, 0.88, 1.02, 1.0)
+	elif terrain_preset == "sod_3row":
+		day_path = _first_existing(["res://assets/backgrounds/lawn_sod_3row.jpg", day_path])
+	elif terrain_preset == "sod_1row":
+		day_path = _first_existing(["res://assets/backgrounds/lawn_sod_1row.jpg", day_path])
+	elif terrain_preset == "unsodded":
+		day_path = _first_existing(["res://assets/backgrounds/lawn_unsodded.jpg", day_path])
 	elif "frostbite" in day_path or terrain_preset in ["ice_lanes", "frost_basin"]:
 		day_path = _first_existing(["res://assets/backgrounds/lawn_frostbite.jpg", day_path])
 		night_path = day_path

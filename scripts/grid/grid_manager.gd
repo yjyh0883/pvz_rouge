@@ -165,11 +165,20 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 				get_cell(2, c).set_terrain_type(TerrainRule.TerrainType.WATER)
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
-		_:
+		"roof":
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
-			get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
+		"sod_3row", "sod_1row", "unsodded":
+			get_cell(2, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+			if preset != "unsodded":
+				get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+		_:
+			if not EndingBiomeRules.apply_terrain_preset(self, preset):
+				get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+				get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
+				get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+				get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
 
 	var mod_id := str(wave_mod.get("id", ""))
 	if mod_id == "conveyor":
@@ -179,7 +188,7 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
 		Sfx.play("grave_rumble", 0.04, -3.0)
-	elif preset in ["graves", "cursed_crypt"]:
+	elif preset in ["graves", "cursed_crypt", "baiguling_ridge"]:
 		Sfx.play("grave_rumble", 0.04, -4.0)
 
 

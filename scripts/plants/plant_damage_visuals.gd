@@ -45,32 +45,58 @@ static func get_overlay_texture(kind: String) -> Texture2D:
 	return tex
 
 
+const MARKER_PLANT_IDS := ["wallnut", "tall_nut", "pumpkin", "garlic", "spikeweed"]
+
+
 static func _uses_dedicated_damage_anims(plant: Node) -> bool:
 	var anim := plant.get("anim_sprite") as AnimatedSprite2D
 	return anim != null and anim.sprite_frames != null and anim.sprite_frames.has_animation("cracked1")
+
+
+static func _plant_id(plant: Node) -> String:
+	if plant == null:
+		return ""
+	var pd: Resource = plant.get("plant_data") as Resource
+	return str(pd.get("plant_id")) if pd != null else ""
+
+
+## 仅坚果/南瓜壳/大蒜/地刺使用血条与咬痕裂纹等受伤标记；其余植物改用表情反馈
+static func uses_marker_damage_visuals(plant: Node) -> bool:
+	if plant == null:
+		return false
+	if _uses_dedicated_damage_anims(plant):
+		return true
+	return _plant_id(plant) in MARKER_PLANT_IDS
 
 
 static func get_rest_tint(plant: Node) -> Color:
 	if plant == null:
 		return Color.WHITE
 	var base_col := Color(0.84, 0.86, 0.95, 1.0) if bool(plant.get("is_imitater_copy")) else Color.WHITE
-	if _uses_dedicated_damage_anims(plant):
-		return base_col
-	var stage := int(plant.get("damage_stage"))
-	if stage == 1:
-		return base_col * Color(0.95, 0.92, 0.86, 1.0)
-	if stage >= 2:
-		return base_col * Color(0.86, 0.78, 0.70, 1.0)
+	if uses_marker_damage_visuals(plant):
+		var stage := int(plant.get("damage_stage"))
+		if stage == 1:
+			return base_col * Color(0.95, 0.92, 0.86, 1.0)
+		if stage >= 2:
+			return base_col * Color(0.86, 0.78, 0.70, 1.0)
 	return base_col
 
 
-static func sync_damage_state(plant: Node) -> int:
+static func _sync_expression_overlay(plant: Node, _stage: int, _trigger_pop: bool = false) -> void:
+	# 融合版风格：非防护植物受伤不再挂头顶碎心/创可贴图标，仅靠本体蔫萎倾斜、变暗与掉叶反馈
+	var ex := plant.get_node_or_null("ExpressionOverlay") as Sprite2D
+	if ex != null:
+		ex.visible = false
+
+
+static func sync_damage_state(plant: Node, trigger_pop: bool = false) -> int:
 	if plant == null:
 		return 0
 	var max_hp := float(plant.get("max_effective_health"))
 	var cur_hp := float(plant.get("current_health"))
 	if max_hp <= 0.0:
 		return 0
+	var prev_stage := int(plant.get("damage_stage"))
 	var ratio := clampf(cur_hp / max_hp, 0.0, 1.0)
 	var stage := 0 if ratio >= 0.66 else (1 if ratio >= 0.33 else 2)
 	plant.set("damage_stage", stage)
@@ -83,11 +109,18 @@ static func sync_damage_state(plant: Node) -> int:
 			anim.play(target)
 		if ov:
 			ov.visible = false
+		_sync_expression_overlay(plant, 0)
 		return stage
 
-	var pd: Resource = plant.get("plant_data") as Resource
-	var pid := str(pd.get("plant_id")) if pd != null else ""
+	var pid := _plant_id(plant)
 	var tc := plant.get("tint_comp") as TintCompositor
+	if not uses_marker_damage_visuals(plant):
+		if ov:
+			ov.visible = false
+		PlantDamageFx.sync_body_wilt(plant, anim, prev_stage, stage, tc, get_rest_tint(plant))
+		_sync_expression_overlay(plant, stage, trigger_pop or (stage > prev_stage))
+		return stage
+	_sync_expression_overlay(plant, 0)
 	if stage == 0:
 		if ov:
 			ov.visible = false

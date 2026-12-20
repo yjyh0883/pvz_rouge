@@ -17,6 +17,8 @@ static func _rd(run_data: Node = null) -> Node:
 
 
 static func has_item(item_id: String, rd: Node = null) -> bool:
+	if IZombieMode.is_active():
+		return false
 	var r := _rd(rd)
 	if r == null:
 		return false
@@ -25,6 +27,8 @@ static func has_item(item_id: String, rd: Node = null) -> bool:
 
 
 static func has_relic(relic_id: String, rd: Node = null) -> bool:
+	if IZombieMode.is_active():
+		return false
 	var r := _rd(rd)
 	if r == null:
 		return false
@@ -188,5 +192,5 @@ static func trigger_mycelium_heart_death(plant: Node, tree: SceneTree, force_rol
 	var pnode := plant.get_parent()
 	if pnode != null:
 		FeedbackFX.spawn_ring_burst(pnode, p2d.position, Color(0.76, 0.44, 1.0, 0.88), 105.0, 0.26)
-		FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -30), "🍄 孢子爆裂! 100", Color(0.84, 0.56, 1.0), 14)
+		FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -30), "孢子爆裂 100", Color(0.84, 0.56, 1.0), 14)
 	return true

@@ -77,17 +77,78 @@ static func _test_core_guide_and_pause_menu(r: Node) -> void:
 
 	var z_btn := pm.find_child("ZombieAlmanacBtn", true, false) as Button
 	var g_btn := pm.find_child("CoreGuideBtn", true, false) as Button
-	_ok(r, z_btn != null and g_btn != null, "W5 暂停菜单存在僵尸图鉴与玩法速查按钮")
+	var kb_hdr := pm.find_child("KeybindHeader", true, false) as Label
+	_ok(r, z_btn == null and g_btn == null and kb_hdr == null, "W5 暂停菜单已精简移除时停介绍与图鉴/速查按钮")
 
-	var opened_ov: ZombieAlmanacOverlay = null
-	if z_btn != null:
-		z_btn.pressed.emit()
-		await r.get_tree().process_frame
-		for ch in r.get_tree().root.get_children():
-			if ch is ZombieAlmanacOverlay:
-				opened_ov = ch as ZombieAlmanacOverlay
-				break
-	_ok(r, opened_ov != null and opened_ov.layer >= 120 and opened_ov.process_mode == Node.PROCESS_MODE_ALWAYS, "W5 暂停中打开僵尸图鉴位于高层且可暂停响应")
+	pm.show_menu()
+	var start_pos := pm.panel.position
+	pm.drag_by(Vector2(140.0, -50.0))
+	var moved_pos := pm.panel.position
+	pm.drag_by(Vector2(9999.0, 9999.0))
+	var clamped_pos := pm.panel.position
+	pm.hide_menu()
+	pm.show_menu()
+	var reset_pos := pm.panel.position
+	pm.hide_menu()
+	_ok(
+		r,
+		pm.is_draggable and moved_pos.is_equal_approx(start_pos + Vector2(140.0, -50.0)) and clamped_pos.x <= 1280.0 - pm.panel.size.x + 0.1 and reset_pos.is_equal_approx(PauseMenu.DEFAULT_PANEL_POS),
+		"W5 暂停弹窗支持拖动、边界夹紧与重开居中",
+		"moved=%s clamped=%s reset=%s" % [str(moved_pos), str(clamped_pos), str(reset_pos)]
+	)
+
+	var ss := load("res://scenes/ui/settings_menu.tscn") as PackedScene
+	var sm := ss.instantiate() as SettingsMenu
+	r.add_child(sm)
+	await r.get_tree().process_frame
+	sm.show_menu(true)
+	var battle_btns_ok := sm.restart_button.visible and sm.export_bug_button.visible and sm.quit_button.visible and sm.resume_button.text == "返回游戏"
+	var sm_pos_before := sm.panel.position
+	sm.show_menu(false)
+	var menu_btns_ok := (not sm.restart_button.visible) and (not sm.export_bug_button.visible) and (not sm.quit_button.visible) and sm.resume_button.text == "确定"
+	var orig_p_hp := PvzOptionsStyleHelper.is_plant_hp_bar_visible()
+	var orig_z_hp := PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
+	var side_left_ok := sm.side_buttons != null and sm.zombie_hp_button != null and sm.plant_hp_button != null and (sm.side_buttons.position.x + sm.side_buttons.size.x < sm.panel.position.x)
+	sm.zombie_hp_button.button_pressed = false
+	sm.plant_hp_button.button_pressed = false
+	var off_ok := (not PvzOptionsStyleHelper.is_zombie_hp_bar_visible()) and (not PvzOptionsStyleHelper.is_plant_hp_bar_visible()) and ("关" in sm.zombie_hp_button.text) and ("关" in sm.plant_hp_button.text)
+	var dummy_p := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+	r.add_child(dummy_p)
+	dummy_p.setup(r.get_node("/root/DataRegistry").call("get_plant", "peashooter"), 2)
+	UnitLevelPlate.sync_plant_plate(dummy_p, true, true)
+	var plant_bar_hidden := dummy_p.health_bar != null and not dummy_p.health_bar.visible
+	var dummy_z := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	r.add_child(dummy_z)
+	dummy_z.setup(r.get_node("/root/DataRegistry").call("get_zombie", "basic"))
+	UnitLevelPlate.sync_zombie_plate(dummy_z, true, 100.0, 200.0)
+	var zombie_bar_hidden := dummy_z.health_bar != null and not dummy_z.health_bar.visible
+	sm.zombie_hp_button.button_pressed = true
+	sm.plant_hp_button.button_pressed = true
+	var on_ok := PvzOptionsStyleHelper.is_zombie_hp_bar_visible() and PvzOptionsStyleHelper.is_plant_hp_bar_visible() and ("开" in sm.zombie_hp_button.text) and ("开" in sm.plant_hp_button.text)
+	UnitLevelPlate.sync_plant_plate(dummy_p, true, true)
+	UnitLevelPlate.sync_zombie_plate(dummy_z, true, 100.0, 200.0)
+	var bars_restored := (dummy_p.health_bar != null and dummy_p.health_bar.visible) and (dummy_z.health_bar != null and dummy_z.health_bar.visible)
+	dummy_p.queue_free()
+	dummy_z.queue_free()
+	PvzOptionsStyleHelper.set_plant_hp_bar_visible(orig_p_hp, r.get_tree())
+	PvzOptionsStyleHelper.set_zombie_hp_bar_visible(orig_z_hp, r.get_tree())
+	sm.hide_menu()
+	_ok(
+		r,
+		(not sm.is_draggable) and battle_btns_ok and menu_btns_ok and sm.panel.position.is_equal_approx(sm_pos_before) and sm.music_slider != null and sm.sfx_slider != null and sm.mute_check != null and sm.fullscreen_check != null,
+		"W5 设置墓碑弹窗不可拖动且战斗/主菜单模式切换正常"
+	)
+	_ok(
+		r,
+		side_left_ok and off_ok and on_ok and plant_bar_hidden and zombie_bar_hidden and bars_restored,
+		"W5 设置左侧「僵尸显血/植物显血」石碑开关位置与实时显隐联动正常",
+		"side=%s off=%s on=%s ph=%s zh=%s res=%s" % [side_left_ok, off_ok, on_ok, plant_bar_hidden, zombie_bar_hidden, bars_restored]
+	)
+	sm.queue_free()
+
+	var opened_ov := ZombieAlmanacOverlay.open(r.get_tree().root, 120)
+	await r.get_tree().process_frame
+	_ok(r, opened_ov != null and opened_ov.layer >= 120 and opened_ov.process_mode == Node.PROCESS_MODE_ALWAYS, "W5 僵尸图鉴独立弹窗位于高层且可暂停响应")
 
 	if opened_ov != null:
 		opened_ov.queue_free()

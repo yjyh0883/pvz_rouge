@@ -14,17 +14,28 @@ var _slots: Dictionary = {}
 
 func _init() -> void:
 	name = "ZenToolHudBar"
-	position = Vector2(8.0, 210.0)
-	add_theme_constant_override("separation", 8)
+	position = Vector2(8.0, 146.0)
+	add_theme_constant_override("separation", 6)
 
 
 func _ready() -> void:
 	_build_buttons()
+	_sync_visibility()
 
 
 func bind_zen(ctrl: ZenToolController) -> void:
 	zen_ctrl = ctrl
 	refresh_hotkey_labels()
+	_sync_visibility()
+
+
+func _sync_visibility() -> void:
+	var any_vis := false
+	for k in _slots:
+		var own := zen_ctrl != null and is_instance_valid(zen_ctrl) and zen_ctrl.has_tool(str(k))
+		(_slots[k]["btn"] as Button).visible = own
+		if own: any_vis = true
+	visible = any_vis
 
 
 func refresh_hotkey_labels() -> void:
@@ -38,23 +49,24 @@ func refresh_hotkey_labels() -> void:
 		var k := str(item["k"])
 		if _slots.has(k):
 			var kl := SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
-			(_slots[k]["title"] as Label).text = "%s[%s]" % [str(item["pfx"]), kl]
+			(_slots[k]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if PlatformProfile.should_show_hotkeys() else str(item["pfx"])
 			(_slots[k]["icon"] as TextureRect).texture = VisualAssets.get_texture(str(item["tex"]))
+	_sync_visibility()
 
 
 func _build_buttons() -> void:
 	for c in get_children():
 		c.queue_free()
 	_slots.clear()
-	_add_btn("water", "水壶[Z]", TEX_WATER, Color(0.35, 0.88, 1.0), "园艺水壶：浇水回血+降温提速（持黄金水壶为2×2范围，冷却8s）")
-	_add_btn("fertilizer", "肥料[X]", TEX_FERT, Color(1.0, 0.84, 0.28), "强效肥料：单体植物 8s 超频爆发+立即重置攻击冷却（冷却18s）")
-	_add_btn("spray", "喷雾[C]", TEX_SPRAY, Color(0.45, 0.96, 0.56), "除虫喷雾：3×3 净化异常并赋予10s免疫，同时灼缓僵尸（冷却15s）")
+	_add_btn("water", "金壶[Z]", TEX_WATER_GOLD, Color(0.35, 0.88, 1.0), "黄金水壶 (2×2) · 回血清热")
+	_add_btn("fertilizer", "肥料[X]", TEX_FERT, Color(1.0, 0.84, 0.28), "强效肥料 · 超频 8s (冷却25s)")
+	_add_btn("spray", "喷雾[C]", TEX_SPRAY, Color(0.45, 0.96, 0.56), "除虫喷雾 (3×3) · 净化缓速")
 	refresh_hotkey_labels()
 
 
 func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, tip: String) -> void:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(58, 58)
+	btn.custom_minimum_size = Vector2(56, 56)
 	btn.tooltip_text = tip
 	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.08, 0.92), accent * Color(0.75, 0.75, 0.75, 0.9)))
 	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.18, 0.12, 0.96), accent))
@@ -77,7 +89,7 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	btn.add_child(title_l)
 
 	var cd_mask := ColorRect.new()
-	cd_mask.size = Vector2(58, 58); cd_mask.color = Color(0.02, 0.04, 0.08, 0.70)
+	cd_mask.size = Vector2(56, 56); cd_mask.color = Color(0.02, 0.04, 0.08, 0.70)
 	cd_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE; cd_mask.visible = false
 	btn.add_child(cd_mask)
 
@@ -93,7 +105,8 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 
 
 func _process(_delta: float) -> void:
-	if zen_ctrl == null or not is_instance_valid(zen_ctrl):
+	_sync_visibility()
+	if zen_ctrl == null or not is_instance_valid(zen_ctrl) or not visible:
 		return
 	for k in _slots:
 		var k_str := str(k)
@@ -112,17 +125,17 @@ func _process(_delta: float) -> void:
 		var on_cd: bool = cd > 0.05 and not is_on
 		mask.visible = on_cd; lbl.visible = on_cd
 		if on_cd:
-			mask.size.y = 58.0 * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
+			mask.size.y = 56.0 * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
 			lbl.text = "%.0fs" % ceilf(cd)
 
 
 func handle_shortcut_key(kc: int) -> bool:
 	if zen_ctrl == null:
 		return false
-	if kc == SaveService.get_action_keycode("zen_water"):
+	if kc == SaveService.get_action_keycode("zen_water") and zen_ctrl.has_tool("water"):
 		zen_ctrl.toggle_tool("water"); return true
-	if kc == SaveService.get_action_keycode("zen_fertilizer"):
+	if kc == SaveService.get_action_keycode("zen_fertilizer") and zen_ctrl.has_tool("fertilizer"):
 		zen_ctrl.toggle_tool("fertilizer"); return true
-	if kc == SaveService.get_action_keycode("zen_spray"):
+	if kc == SaveService.get_action_keycode("zen_spray") and zen_ctrl.has_tool("spray"):
 		zen_ctrl.toggle_tool("spray"); return true
 	return false

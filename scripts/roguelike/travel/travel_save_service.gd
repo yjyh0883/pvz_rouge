@@ -88,6 +88,7 @@ static func save_travel(rd: Node) -> bool:
 		"brain_cells": int(rd.get("brain_cells")),
 		"player_level": int(rd.get("player_level")),
 		"pending_level_ups": int(rd.get("pending_level_ups")),
+		"brain_traits": (rd.get("brain_traits") as Array).duplicate(false),
 		"xp_mult": float(rd.get("xp_mult")),
 		"starting_sun_bonus": int(rd.get("starting_sun_bonus")),
 		"gold": int(rd.get("gold")),
@@ -146,6 +147,9 @@ static func load_into_run_data(rd: Node) -> bool:
 	var br_typed: Array[String] = []
 	for br in d.get("boss_relics", []): br_typed.append(str(br))
 	rd.set("boss_relics", br_typed)
+	var bt_typed: Array[String] = []
+	for bt in d.get("brain_traits", []): bt_typed.append(str(bt))
+	rd.set("brain_traits", bt_typed)
 	var bl_typed: Array[Dictionary] = []
 	for bl in d.get("acquired_buff_log", []):
 		if bl is Dictionary: bl_typed.append((bl as Dictionary).duplicate(true))

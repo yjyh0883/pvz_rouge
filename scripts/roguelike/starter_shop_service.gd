@@ -147,7 +147,7 @@ static func evaluate_starter_readiness(trait_id: String, selected_plants: Array,
 	if selected_plants.size() < MIN_STARTER_PICKS:
 		return {
 			"can_start": false, "level": "pending", "color": Color(0.95, 0.85, 0.45),
-			"text": "还需选购至少 %d 株初始植物（结余 💰%dG）" % [MIN_STARTER_PICKS - selected_plants.size(), rem],
+			"text": "还需选购 %d 株（结余 %dG）" % [MIN_STARTER_PICKS - selected_plants.size(), rem],
 			"remaining_gold": rem, "start_sun": start_sun,
 		}
 	var has_prod := false
@@ -166,24 +166,24 @@ static func evaluate_starter_readiness(trait_id: String, selected_plants: Array,
 	if not has_atk:
 		return {
 			"can_start": false, "level": "danger", "color": Color(1.0, 0.48, 0.36),
-			"text": "🔴 缺少攻击/陷阱植物，至少购入 1 株输出防线",
+			"text": "缺少攻击/陷阱植物",
 			"remaining_gold": rem, "start_sun": start_sun,
 		}
 	if min_base_cost < 999 and min_base_cost > start_sun:
 		return {
 			"can_start": false, "level": "danger", "color": Color(1.0, 0.42, 0.36),
-			"text": "🔴 费用过高：最低 %d☀ > 开局 %d☀，无法下场" % [min_base_cost, start_sun],
+			"text": "费用过高：最低 %d > 开局 %d 阳光" % [min_base_cost, start_sun],
 			"remaining_gold": rem, "start_sun": start_sun,
 		}
 	if not has_prod and trait_id != "warlord":
 		return {
 			"can_start": true, "level": "warn", "color": Color(1.0, 0.84, 0.32),
-			"text": "🟡 缺产阳（可出发）· 预计开局 %d☀ · 结转 💰%dG" % [start_sun, rem],
+			"text": "缺产阳（可出发）· 开局 %d · 结转 %dG" % [start_sun, rem],
 			"remaining_gold": rem, "start_sun": start_sun,
 		}
 	return {
 		"can_start": true, "level": "good", "color": Color(0.55, 0.96, 0.48),
-		"text": "🟢 可出战 · 预计开局 %d☀ · 结转 💰%dG（第2波起计息）" % [start_sun, rem],
+		"text": "可出战 · 开局 %d · 结转 %dG" % [start_sun, rem],
 		"remaining_gold": rem, "start_sun": start_sun,
 	}
 
@@ -200,7 +200,7 @@ static func get_sorted_pool_ids(rarity_filter: String = "all", dr: Node = null) 
 	for pid_v in all_ids:
 		var pid := str(pid_v)
 		var pd := _get_plant(pid, reg)
-		if pd == null:
+		if pd == null or not UnlockService.is_plant_unlocked(pid):
 			continue
 		var r := get_plant_rarity(pd)
 		if rarity_filter != "all" and r != rarity_filter:

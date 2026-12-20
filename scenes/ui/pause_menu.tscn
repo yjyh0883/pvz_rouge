@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3 uid="uid://pausemenu001"]
+[gd_scene load_steps=5 format=3 uid="uid://pausemenu001"]
 
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/ui/dialog_header.png" id="2_header"]
+[ext_resource type="Texture2D" path="res://assets/ui/dialog_panel.png" id="2_panel"]
+[ext_resource type="Texture2D" path="res://assets/ui/dialog_header.png" id="3_header"]
+[ext_resource type="Texture2D" path="res://assets/ui/pause_newspaper_zombie.png" id="4_zombie"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 100
@@ -11,78 +13,88 @@ script = ExtResource("1_script")
 offset_right = 1280.0
 offset_bottom = 720.0
 mouse_filter = 0
-color = Color(0, 0, 0, 0.65)
+color = Color(0, 0, 0, 0.44)
 
 [node name="Panel" type="Panel" parent="."]
-offset_left = 370.0
-offset_top = 80.0
-offset_right = 910.0
-offset_bottom = 640.0
+offset_left = 410.0
+offset_top = 132.0
+offset_right = 870.0
+offset_bottom = 582.0
+mouse_filter = 0
+mouse_default_cursor_shape = 13
 
-[node name="HeaderOrnament" type="TextureRect" parent="Panel"]
+[node name="DialogFrame" type="NinePatchRect" parent="Panel"]
 layout_mode = 0
-offset_left = 177.0
-offset_top = -24.0
-offset_right = 363.0
-offset_bottom = 40.0
+offset_top = 44.0
+offset_right = 460.0
+offset_bottom = 450.0
 mouse_filter = 2
-texture = ExtResource("2_header")
+texture = ExtResource("2_panel")
+patch_margin_left = 48
+patch_margin_top = 56
+patch_margin_right = 56
+patch_margin_bottom = 106
+
+[node name="SkullHeader" type="TextureRect" parent="Panel"]
+layout_mode = 0
+offset_left = 104.0
+offset_top = 0.0
+offset_right = 338.0
+offset_bottom = 80.0
+mouse_filter = 2
+texture = ExtResource("3_header")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="VBox" type="VBoxContainer" parent="Panel"]
 layout_mode = 0
-offset_left = 74.0
-offset_top = 50.0
-offset_right = 466.0
-offset_bottom = 500.0
-theme_override_constants/separation = 11
+offset_left = 54.0
+offset_top = 92.0
+offset_right = 388.0
+offset_bottom = 326.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.4, 1)
-theme_override_colors/font_outline_color = Color(0.16, 0.1, 0.04, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.95, 0.86, 0.54, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 28
 text = "游戏暂停"
 horizontal_alignment = 1
 
-[node name="ResumeButton" type="Button" parent="Panel/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="StatusLabel" type="Label" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "继续游戏"
-
-[node name="RestartButton" type="Button" parent="Panel/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "重新开始"
-
-[node name="QuitButton" type="Button" parent="Panel/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "返回主菜单（保留战前存档）"
-
-[node name="KeybindHeader" type="Label" parent="Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.90, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "缓时已取消冷却限制，可随时自由开关"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="KeybindButton" type="Button" parent="Panel/VBox"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "快捷键配置"
-
-[node name="SkillHintLabel" type="Label" parent="Panel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.92, 0.80, 1)
+theme_override_colors/font_color = Color(0.76, 0.82, 0.72, 1)
 theme_override_font_sizes/font_size = 13
-text = "支持配置缓时、手套、集火、铲子与卡槽按键"
+text = ""
 horizontal_alignment = 1
-autowrap_mode = 3
+
+[node name="ZombieArt" type="TextureRect" parent="Panel/VBox"]
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4_zombie")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HintLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.76, 0.52, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 15
+text = "点击返回游戏"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Panel"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 352.0
+offset_right = 402.0
+offset_bottom = 428.0
+theme_override_font_sizes/font_size = 26
+text = "返回游戏"

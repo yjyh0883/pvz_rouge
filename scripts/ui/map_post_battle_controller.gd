@@ -67,16 +67,26 @@ func check_and_open() -> void:
 
 
 func _on_settlement_closed() -> void:
-	Sfx.bgm("map")
+	Sfx.bgm("map", 0.65, true)
 	_refresh_owner_ui()
 	_check_level_up_popup()
 
 
 func _on_act_advance_requested() -> void:
-	if RunData.advance_to_next_act():
-		RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
-	if _owner_ui != null and is_instance_valid(_owner_ui):
-		_owner_ui._reload_map_and_ui()
+	var prev_act := RunData.current_act
+	EndingRouteService.sync_max_acts(RunData)
+	if EndingRouteService.needs_act_choice(prev_act, RunData):
+		var slot := "act3_replace" if prev_act == 2 else "act4_append"
+		var chosen := await EndingCompassOverlay.pick_route(_owner_ui, EndingRouteService.get_pending_choices(prev_act, RunData))
+		if chosen != "":
+			EndingRouteService.set_chosen_route(RunData, slot, chosen)
+	var next_act := mini(RunData.max_acts, prev_act + 1)
+	await ActTransitionOverlay.play_transition(_owner_ui, prev_act, next_act, func() -> void:
+		if RunData.advance_to_next_act():
+			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+		if _owner_ui != null and is_instance_valid(_owner_ui):
+			_owner_ui._reload_map_and_ui()
+	)
 
 
 func _check_level_up_popup() -> void:
@@ -88,7 +98,7 @@ func _check_level_up_popup() -> void:
 			SpecialtyAwakenHelper.try_open(_owner_ui, func(_sid: String) -> void: _refresh_owner_ui())
 		return
 	level_up_overlay.visible = true
-	_lv_title.text = "★ 大脑进化至 Lv.%d！选 1 项强化芯片 (剩 %d 次) ★" % [RunData.player_level, RunData.pending_level_ups]
+	_lv_title.text = "大脑进化 Lv.%d · 选 1 项 (%d)" % [RunData.player_level, RunData.pending_level_ups]
 	ShopUIRenderer.render_level_up_cards(self, _lv_cards, _on_chip_picked)
 	LevelUpChipHelper.ensure_action_bar(_lv_cards.get_parent(), Vector2(260, 418), 500.0, _on_chip_reroll, _on_chip_skip, true)
 

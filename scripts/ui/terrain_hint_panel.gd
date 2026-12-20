@@ -3,8 +3,10 @@ class_name TerrainHintPanel
 
 ## 首次遭遇与长按特殊地形时在战斗画面左侧门廊区（x=6..154，不遮挡 5×9 草坪）展示说明卡片
 
-const PANEL_POS := Vector2(6.0, 110.0)
+const PANEL_POS := Vector2(72.0, 110.0)
 const PANEL_WIDTH := 148.0
+const FIRST_HINT_AUTO_DISMISS_SEC := 4.5
+const FIRST_HINT_STAGGER_SEC := 0.5
 const DISPLAY_ORDER := [
 	TerrainRule.TerrainType.POWER_TILE,
 	TerrainRule.TerrainType.SUN_TILE,
@@ -64,7 +66,7 @@ func show_first_time_hints(grid_manager: GridManager) -> Array[String]:
 		if tid == "" or SaveService.has_seen_terrain(tid):
 			continue
 		SaveService.mark_terrain_seen(tid)
-		_add_hint_card(t, meta)
+		_add_hint_card(t, meta, FIRST_HINT_AUTO_DISMISS_SEC + float(shown_ids.size()) * FIRST_HINT_STAGGER_SEC)
 		shown_ids.append(tid)
 	return shown_ids
 
@@ -127,13 +129,19 @@ func dismiss_all() -> void:
 		child.queue_free()
 
 
-func _add_hint_card(terrain_type: int, meta: Dictionary) -> void:
+func _add_hint_card(terrain_type: int, meta: Dictionary, auto_dismiss_sec: float = FIRST_HINT_AUTO_DISMISS_SEC) -> void:
 	var card := _build_card(terrain_type, meta, false)
 	card.modulate.a = 0.0
 	add_child(card)
 	var tw := card.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(card, "modulate:a", 1.0, 0.24)
+	tw.tween_interval(maxf(0.1, auto_dismiss_sec))
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(self) and is_instance_valid(card):
+			_dismiss_card(card)
+	)
+	card.set_meta("auto_tw", tw)
 
 
 func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> PanelContainer:
@@ -155,7 +163,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 	card.add_child(vbox)
 
 	var top_tag := Label.new()
-	top_tag.text = "🔍 地形速览" if is_inspect else "★ 首次发现地形"
+	top_tag.text = "地形速览" if is_inspect else "首次发现地形"
 	top_tag.add_theme_font_size_override("font_size", 10)
 	top_tag.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0) if is_inspect else Color(1.0, 0.86, 0.42))
 	vbox.add_child(top_tag)
@@ -201,7 +209,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 	title_box.add_child(sub_lbl)
 
 	var desc_lbl := Label.new()
-	desc_lbl.text = str(meta.get("brief", meta.get("desc", ""))) if is_inspect else str(meta.get("desc", ""))
+	desc_lbl.text = str(meta.get("brief", meta.get("desc", "")))
 	desc_lbl.custom_minimum_size = Vector2(126.0, 0.0)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_lbl.add_theme_font_size_override("font_size", 11)
@@ -210,7 +218,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	if not is_inspect:
 		var ok_btn := Button.new()
-		ok_btn.text = "知道了"
+		ok_btn.text = "×"
 		ok_btn.custom_minimum_size = Vector2(126.0, 24.0)
 		ok_btn.add_theme_font_size_override("font_size", 11)
 		_style_dismiss_button(ok_btn, accent)
@@ -234,8 +242,12 @@ func _style_dismiss_button(btn: Button, accent: Color) -> void:
 
 
 func _dismiss_card(card: PanelContainer) -> void:
-	if not is_instance_valid(card) or card.is_queued_for_deletion():
+	if not is_instance_valid(card) or card.is_queued_for_deletion() or bool(card.get_meta("dismissing", false)):
 		return
+	card.set_meta("dismissing", true)
+	var auto_tw: Variant = card.get_meta("auto_tw", null)
+	if auto_tw is Tween and (auto_tw as Tween).is_valid():
+		(auto_tw as Tween).kill()
 	var tw := card.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(card, "modulate:a", 0.0, 0.18)

@@ -42,6 +42,7 @@ var _light_sample_timer: float = 0.0
 var tailwind_timer: float = 0.0
 var tailwind_crit_bonus: bool = false
 var _chain_arcs: Array = []
+var _pending_strike: Dictionary = {}
 
 func _ready() -> void:
 	z_index = 40; add_to_group("environment_controller")
@@ -64,7 +65,7 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void:
 	intensity = clampf(float(norm.get("intensity", 1.0)), 0.0, 1.6)
 	time_of_day = str(norm.get("time_of_day", tod)); is_cold_region = bool(norm.get("is_cold", cold_flag))
 	_timeline = (norm.get("timeline", []) as Array).duplicate(true); _phase_idx = 0
-	_bolt_segments.clear(); _cached_lights.clear()
+	_bolt_segments.clear(); _cached_lights.clear(); _pending_strike.clear()
 	_fog_dispel_timer = 0.0; _fog_alpha_mult = 1.0; _flash_alpha = 0.0; _lightning_count = 0; _hail_timer = 2.2
 	tailwind_timer = 0.0; tailwind_crit_bonus = false; _chain_arcs.clear()
 	WeatherTrinketHelper.reset_wave_state()
@@ -104,6 +105,9 @@ func _apply_weather_state(instant: bool) -> void:
 	else:
 		Sfx.stop_ambient(0.6)
 	soil.refresh_temperature(game_manager.grid_manager if game_manager else null, current_primary, time_of_day)
+	if game_manager != null and game_manager.hud != null and game_manager.hud.get("left_hint_toast") != null:
+		game_manager.hud.get("left_hint_toast").notify_weather_seen(current_primary)
+		if current_overlay != "none": game_manager.hud.get("left_hint_toast").notify_weather_seen(current_overlay)
 	_update_lights(); _sync_zombies_fog_visibility(); queue_redraw()
 
 func _exit_tree() -> void: _fx.cleanup(); Sfx.stop_ambient(0.25)
@@ -114,7 +118,7 @@ func get_active_hazard() -> Dictionary: return active_hazard
 func get_cell_eco(row: int, col: int) -> Dictionary: return soil.get_cell_state(row, col)
 func get_puddle_count() -> int: return soil.count_active_puddles()
 func can_place_plant_eco(row: int, col: int, pd: PlantData) -> Dictionary: return soil.can_place_plant(row, col, pd, game_manager.grid_manager if game_manager else null)
-func on_row_flame(row: int) -> void: soil.on_row_flame(row, game_manager.grid_manager if game_manager else null)
+func on_row_flame(row: int, star_level: int = 1, col: int = -1) -> Dictionary: return soil.on_row_flame(row, game_manager.grid_manager if game_manager else null, star_level, col, current_primary, time_of_day)
 func trigger_gust_for_preview() -> void: _fx.trigger_gust_burst()
 func activate_tailwind(duration: float, with_crit: bool = false) -> void:
 	tailwind_timer = maxf(tailwind_timer, duration + WeatherTrinketHelper.get_tailwind_extra_duration())
@@ -155,14 +159,18 @@ func _sync_zombies_fog_visibility() -> void:
 		if is_instance_valid(z) and z.has_method("set_fog_visibility"):
 			z.call("set_fog_visibility", get_fog_visibility_at(z.position))
 
-func trigger_lightning_now() -> void:
-	_lightning_count += 1
-	_bolt_segments = WeatherStrikeHelper.build_lightning_strike(get_tree(), game_manager, soil, _lightning_count)
+func trigger_lightning_now(forced_pos: Vector2 = Vector2(-1.0, -1.0)) -> void:
+	_pending_strike.clear(); _lightning_count += 1
+	_bolt_segments = WeatherStrikeHelper.build_lightning_strike(get_tree(), game_manager, soil, _lightning_count, forced_pos)
 	_flash_alpha = 0.85
 	var tw := create_tween()
 	tw.tween_property(self, "_flash_alpha", 0.18, 0.10); tw.tween_property(self, "_flash_alpha", 0.65, 0.07)
 	tw.tween_property(self, "_flash_alpha", 0.0, 0.34); tw.tween_callback(func() -> void: _bolt_segments.clear())
 	if game_manager: FeedbackFX.shake_node(game_manager, 5.5, 0.22)
+
+func _begin_lightning_telegraph() -> void:
+	var info := WeatherStrikeHelper.select_lightning_target(get_tree(), game_manager)
+	_pending_strike = {"pos": info["pos"], "kind": str(info["kind"]), "timer": 0.65, "max": 0.65}
 
 func _process(delta: float) -> void:
 	_tick_phase_timeline(delta)
@@ -185,8 +193,16 @@ func _process(delta: float) -> void:
 		_blackout_mat.set_shader_parameter("cursor_light", _pack_light_vec4(mpos.x, mpos.y, 28.0, 148.0))
 		_blackout_mat.set_shader_parameter("flash_alpha", _flash_alpha)
 	if current_primary == "thunderstorm":
-		_lightning_timer -= delta
-		if _lightning_timer <= 0.0: _lightning_timer = randf_range(4.0, 6.2) / maxf(0.85, intensity * 0.9); trigger_lightning_now()
+		if not _pending_strike.is_empty():
+			_pending_strike["timer"] = float(_pending_strike["timer"]) - delta
+			if float(_pending_strike["timer"]) <= 0.0:
+				var p_pos := _pending_strike["pos"] as Vector2
+				trigger_lightning_now(p_pos)
+		else:
+			_lightning_timer -= delta
+			if _lightning_timer <= 0.0:
+				_lightning_timer = randf_range(3.8, 5.8) / maxf(0.85, intensity * 0.9)
+				_begin_lightning_telegraph()
 	elif current_primary == "hail":
 		_hail_timer -= delta
 		if _hail_timer <= 0.0: _hail_timer = 2.4; WeatherStrikeHelper.drop_hail_impact(get_tree(), game_manager, _fx)
@@ -210,7 +226,7 @@ func _tick_phase_timeline(delta: float) -> void:
 		var nxt := _timeline[_phase_idx + 1] as Dictionary
 		var title := WeatherCatalog.format_weather_title(str(nxt["primary"]), str(nxt.get("overlay", "none")))
 		if game_manager.hud and game_manager.hud.has_method("show_toast"):
-			game_manager.hud.show_toast("🌦 气象预警：5秒后转为【%s】" % title, Color(0.74, 0.92, 1.0))
+			game_manager.hud.show_toast("5s后转为「%s」" % title, Color(0.74, 0.92, 1.0))
 	if _phase_timer <= 0.0: _phase_idx += 1; _enter_phase(_phase_idx, false); trigger_phase_transition_bonus()
 
 func trigger_phase_transition_bonus() -> void:
@@ -224,7 +240,7 @@ func trigger_phase_transition_bonus() -> void:
 				if c != null and is_instance_valid(c) and bool(c.get("is_on_cooldown")):
 					c.set("cooldown_remaining", maxf(0.05, float(c.get("cooldown_remaining")) - 2.0))
 		if game_manager.hud.has_method("show_toast"):
-			game_manager.hud.show_toast("🧭 气压跃迁！8s 攻速+15% / 全卡CD-2s / 回血12%", Color(0.52, 0.96, 1.0))
+			game_manager.hud.show_toast("气压跃迁：速+15% / CD-2s / 血+12%", Color(0.52, 0.96, 1.0))
 	if game_manager != null and game_manager.grid_manager != null:
 		for pv in game_manager.grid_manager.get_all_plants():
 			var p := pv as Node
@@ -256,6 +272,15 @@ static func _pack_light_vec4(x: float, y: float, r_in: float, r_out: float) -> V
 func _draw() -> void:
 	_fx.draw_weather(self, current_primary, _flash_alpha, _bolt_segments, _cached_lights)
 	EcoAuraHelper.draw_eco_fx(self, game_manager.grid_manager if game_manager else null, tailwind_timer, _chain_arcs)
+	if not _pending_strike.is_empty():
+		var spos := _pending_strike["pos"] as Vector2
+		var ratio := clampf(float(_pending_strike["timer"]) / maxf(0.01, float(_pending_strike["max"])), 0.0, 1.0)
+		var r := lerpf(16.0, 46.0, ratio)
+		var is_plant_warn := str(_pending_strike.get("kind", "")) == "plant"
+		var wcol := Color(1.0, 0.80, 0.28, 0.85) if is_plant_warn else Color(0.45, 0.92, 1.0, 0.85)
+		draw_circle(spos, r, Color(wcol.r, wcol.g, wcol.b, 0.16 * (1.0 - ratio * 0.5)))
+		draw_arc(spos, r, 0.0, TAU, 24, wcol, 2.4)
+		draw_arc(spos, maxf(6.0, r * 0.45), 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.72), 1.6)
 	if _bolt_segments.size() > 0 and _flash_alpha > 0.05:
 		for seg in _bolt_segments:
 			var arr: Array = seg

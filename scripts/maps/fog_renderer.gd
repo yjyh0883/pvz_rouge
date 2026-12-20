@@ -220,9 +220,11 @@ func _base_vis_at_x(x_pos: float) -> float:
 
 
 func get_visibility_at(world_pos: Vector2) -> float:
-	if not _active or _alpha_mult <= 0.15 or _overlay_blend <= 0.15:
+	var mob_vis := ZombieMechanicFx.get_mobile_fog_visibility(world_pos, get_tree())
+	var has_base := _active and _alpha_mult > 0.15 and _overlay_blend > 0.15
+	if not has_base and mob_vis >= 0.999:
 		return 1.0
-	var vis := _base_vis_at_x(world_pos.x)
+	var vis := minf(_base_vis_at_x(world_pos.x) if has_base else 1.0, mob_vis)
 	var light_boost := 0.0
 	for lp in _light_sources:
 		var rad := maxf(10.0, lp.z)
@@ -233,7 +235,7 @@ func get_visibility_at(world_pos: Vector2) -> float:
 			var pwr := 0.90 if rad >= 240.0 else (0.68 if rad >= 180.0 else 0.32)
 			light_boost = maxf(light_boost, ss * pwr)
 	vis = clampf(vis + light_boost, 0.0, 1.0)
-	return clampf(lerpf(1.0, vis, _alpha_mult * _overlay_blend), 0.0, 1.0)
+	return clampf(lerpf(1.0, vis, _alpha_mult * _overlay_blend), 0.0, 1.0) if has_base else vis
 
 
 func is_pos_hidden(world_pos: Vector2) -> bool:

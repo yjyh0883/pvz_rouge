@@ -79,10 +79,10 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		act_spd = float(act_cfg.get("speed_mult", 1.0))
 		dmg_mult = BalanceCurveService.get_floor_dmg_mult(RunData.current_act, g, float(act_cfg.get("dmg_mult", 1.0)))
 		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
-	var gf := float(g - 1)
+	var gf := (BalanceCurveService.get_progress_floor(g) - 1.0) if not RunData.current_map.is_empty() else float(g - 1)
 	var node_hp_m := (1.20 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else (1.18 if is_boss_mod else 1.0)
 	speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("speed_mult", 1.0)) * act_spd * (0.96 + gf * 0.014) * float(d_cfg["speed_mult"]))
-	hp_mult = diff * act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0045) * node_hp_m * float(d_cfg["hp_mult"]) * _hp_boost
+	hp_mult = diff * act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0045) * node_hp_m * float(d_cfg["hp_mult"]) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData)
 	spawn_interval = maxf(0.48, (2.55 - gf * 0.105) * float(d_cfg["interval_mult"]))
 	if bool(wave_mod.get("travel_mode", false)):
 		hp_mult = float(wave_mod.get("travel_hp_mult", hp_mult)) * _hp_boost
@@ -133,6 +133,7 @@ func _process(delta: float) -> void:
 					var is_final_banner := (b_val == "final" or ("最后" in b_val))
 					Sfx.set_bgm_intensity(2 if is_final_banner else 1)
 					var gm := get_parent()
+					if gm != null and gm.has_method("on_major_wave_banner"): gm.call("on_major_wave_banner", is_final_banner)
 					var hud_n := gm.get("hud") as Node if gm else null
 					if hud_n != null and hud_n.has_method("show_wave_banner"):
 						hud_n.call("show_wave_banner", "final" if is_final_banner else "huge")
@@ -194,7 +195,11 @@ func _spawn_from_entry(entry: Dictionary) -> void:
 	if bool(entry.get("from_grave", false)) and zombie.anim_sprite != null:
 		BodyShaderHelper.play_ground_rise(zombie, zombie.anim_sprite, zombie.position.y + 34.0, 0.55)
 		Sfx.play("dirt_rise", 0.06, -4.0)
-	if zombie.is_boss: BossFsmController.attach_to_boss(zombie, null, BossSkillConfig.resolve_for_spawn(not RunData.current_map.is_empty(), RunData.current_act, type_id, DataRegistry.get_theme(RunData.selected_theme_id)))
+	elif row_selector.is_water_row(chosen_row) and (z_data == null or z_data.trait_id != "dolphin_leap"):
+		Sfx.play("water_enter", 0.06, -3.0)
+	if zombie.is_boss:
+		if z_data == null or z_data.trait_id != "gargantuar_smash": Sfx.play("boss_siren", 0.02, -2.0)
+		BossFsmController.attach_to_boss(zombie, null, BossSkillConfig.resolve_for_spawn(not RunData.current_map.is_empty(), RunData.current_act, type_id, DataRegistry.get_theme(RunData.selected_theme_id)))
 	spawned_count = mini(spawned_count + 1, maxi(1, total_spawn_count))
 	EventBus.zombie_spawned.emit(zombie); BattleMetricsService.record_zombie_spawn(zombie)
 

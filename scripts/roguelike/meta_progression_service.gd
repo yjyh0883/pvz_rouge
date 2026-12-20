@@ -238,6 +238,7 @@ static func _evaluate_achievements(cfg: ConfigFile, victory: bool, rd: Node, _br
 				has_drawback = true
 				break
 
+	var end_routes := EndingRouteService.get_owned_routes(rd) if victory else ([] as Array[String])
 	var checks := {
 		"first_clear": victory or clears >= 1,
 		"clear_3_brains": brains.size() >= 3,
@@ -252,6 +253,10 @@ static func _evaluate_achievements(cfg: ConfigFile, victory: bool, rd: Node, _br
 		"event_chain_done": "mystery_seed" in RunMetaHelper.get_completed_chains(rd),
 		"daily_clear": int(cfg.get_value("daily", "total_clears", 0)) >= 1,
 		"challenge_clear": not _read_str_arr(cfg.get_value("challenges", "cleared", [])).is_empty(),
+		"ending_spider_egg": "spider_egg" in end_routes,
+		"ending_bone_banner": "bone_banner" in end_routes,
+		"ending_scorch_tile": "scorch_tile" in end_routes,
+		"ending_rift_conqueror": end_routes.size() >= 2,
 	}
 
 	for a in AchievementCatalog.ACHIEVEMENTS:

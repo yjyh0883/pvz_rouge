@@ -20,4 +20,6 @@ func _setup_visual() -> void:
 func _hit_zombie(zombie: Node) -> void:
 	if bonus_vs_slowed_mult > 1.0 and is_instance_valid(zombie) and bool(zombie.get("is_slowed")):
 		damage *= bonus_vs_slowed_mult
+	if "melon" in texture_path and is_instance_valid(zombie) and bool(zombie.get("is_active")):
+		Sfx.play("melon_impact", 0.08, -3.0)
 	super._hit_zombie(zombie)

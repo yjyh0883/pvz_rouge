@@ -143,6 +143,7 @@ static func get_event_for_run(event_id: String, run_data: Node) -> Dictionary:
 	if event_id == "lost_cart" and run_data != null and int(run_data.get("card_slots")) >= LoadoutService.MAX_CARD_SLOTS:
 		choices = choices.filter(func(ch: Dictionary) -> bool: return str(ch.get("effect_type", "")) != "add_card_slots")
 	ev["choices"] = choices
+	EndingRouteService.decorate_event_for_run(ev, run_data)
 	return ev
 
 
@@ -152,7 +153,7 @@ static func roll_tier2_card_choices(run_data: Node, rng: RandomNumberGenerator) 
 	var candidates := ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood", "potato_mine"]
 	for pid in candidates:
 		var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr else null
-		if pd != null and not BrainTraitService.is_plant_banned(run_data, pd):
+		if pd != null and not BrainTraitService.is_plant_banned(run_data, pd) and ProgressionGateService.is_plant_rarity_allowed(run_data, StarterShopService.get_plant_rarity(pd)) and LootRarityHelper.has_upgrade_base_in_run(run_data, pd):
 			pool.append(pid)
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -177,7 +178,7 @@ static func grant_item_prefer_rarity(run_data: Node, min_rarity: String, rng: Ra
 	var pool: Array = []
 	for it_v in items:
 		var it := it_v as ItemData
-		if it != null and not (it.item_id in owned):
+		if it != null and not EndingRouteService.is_ending_item(it) and not (it.item_id in owned) and UnlockService.is_item_unlocked(it.item_id):
 			if it.slot_bonus > 0 and cur_slots >= cap:
 				continue
 			if int(RARITY_ORDER.get(it.rarity, 1)) >= min_rank:

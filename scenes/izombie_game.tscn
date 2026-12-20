@@ -1,0 +1,31 @@
+[gd_scene load_steps=6 format=3 uid="uid://izombiegame01"]
+
+[ext_resource type="Script" path="res://scripts/izombie/izombie_game_manager.gd" id="1_mgr"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/lawn_day.jpg" id="2_bg"]
+[ext_resource type="Script" path="res://scripts/grid/grid_manager.gd" id="3_grid"]
+[ext_resource type="Script" path="res://scripts/izombie/izombie_placement_helper.gd" id="4_place"]
+[ext_resource type="Script" path="res://scripts/izombie/izombie_hud.gd" id="5_hud"]
+
+[node name="IZombieGame" type="Node2D"]
+script = ExtResource("1_mgr")
+
+[node name="Background" type="TextureRect" parent="."]
+z_index = -10
+offset_left = -151.0
+offset_right = 1552.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+
+[node name="GridManager" type="Node2D" parent="."]
+z_index = -5
+script = ExtResource("3_grid")
+
+[node name="PlacementHelper" type="Node2D" parent="."]
+z_index = 6
+script = ExtResource("4_place")
+
+[node name="IZombieHud" type="CanvasLayer" parent="."]
+layer = 20
+script = ExtResource("5_hud")

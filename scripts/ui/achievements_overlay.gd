@@ -39,17 +39,16 @@ func _build_ui() -> void:
 
 	var unl := MetaProgressionService.get_unlocked_achievements()
 	var total_st := MetaProgressionService.get_total_stamp_count()
-	_title_lbl = _lbl("📋 成就图谱与大脑便利贴（零数值肝度 · 印章 %d/60 · 成就 %d/%d）" % [total_st, unl.size(), AchievementCatalog.ACHIEVEMENTS.size()], Vector2(24, 14), Vector2(860, 32), 21, Color(1.0, 0.92, 0.36))
+	var head_ico := VisualAssets.make_icon("res://assets/ui/ui_achievements.png", 28.0)
+	head_ico.position = Vector2(24, 15); panel.add_child(head_ico)
+	_title_lbl = _lbl("成就与印章  %d/60 · %d/%d" % [total_st, unl.size(), AchievementCatalog.ACHIEVEMENTS.size()], Vector2(60, 14), Vector2(820, 32), 21, Color(1.0, 0.92, 0.36))
 	panel.add_child(_title_lbl)
 
-	var close_btn := Button.new(); close_btn.position = Vector2(900, 14); close_btn.size = Vector2(96, 34); close_btn.text = "关闭 [Esc]"
+	var close_btn := Button.new(); close_btn.position = Vector2(900, 14); close_btn.size = Vector2(96, 34); close_btn.text = "ESC"
 	close_btn.add_theme_font_size_override("font_size", 13); VisualAssets.apply_stone_button_style(close_btn)
 	close_btn.pressed.connect(queue_free); panel.add_child(close_btn)
 
-	var sub := _lbl("所有解锁仅开放新挑战种子、便利贴外观与荣誉印记，局内起点对所有玩家保持绝对公平。", Vector2(24, 46), Vector2(972, 22), 12, Color(0.82, 0.94, 0.78))
-	panel.add_child(sub)
-
-	var tabs := HBoxContainer.new(); tabs.position = Vector2(24, 76); tabs.size = Vector2(972, 36); tabs.add_theme_constant_override("separation", 12)
+	var tabs := HBoxContainer.new(); tabs.position = Vector2(24, 58); tabs.size = Vector2(972, 36); tabs.add_theme_constant_override("separation", 12)
 	panel.add_child(tabs)
 	for tb in [["achievements", "成就与解锁 (%d/%d)" % [unl.size(), AchievementCatalog.ACHIEVEMENTS.size()]], ["stamps", "大脑便利贴 (%d/60)" % total_st], ["records", "每日与挑战战绩"]]:
 		var tid := str(tb[0])
@@ -58,7 +57,7 @@ func _build_ui() -> void:
 		b.pressed.connect(func() -> void: _active_tab = tid; _render_tab())
 		tabs.add_child(b); _tab_btns[tid] = b
 
-	_body = Control.new(); _body.position = Vector2(24, 120); _body.size = Vector2(972, 476)
+	_body = Control.new(); _body.position = Vector2(24, 102); _body.size = Vector2(972, 494)
 	panel.add_child(_body)
 	_render_tab()
 
@@ -104,7 +103,7 @@ func _render_achievements() -> void:
 		if not ok: ico.modulate = Color(0.42, 0.42, 0.42, 0.65)
 		card.add_child(ico)
 
-		var status_txt := "✓ 已解锁" if ok else "○ 未达成"
+		var status_txt := "已解锁" if ok else "未达成"
 		card.add_child(_lbl("%s  [%s]" % [str(a["name"]), status_txt], Vector2(70, 6), Vector2(392, 24), 15, Color(1.0, 0.92, 0.38) if ok else Color(0.76, 0.72, 0.64)))
 		card.add_child(_lbl(str(a["desc"]), Vector2(70, 30), Vector2(392, 20), 12, Color(0.92, 0.92, 0.84) if ok else Color(0.64, 0.60, 0.54)))
 		card.add_child(_lbl("奖励：" + str(a["unlock_label"]), Vector2(70, 50), Vector2(392, 20), 12, Color(0.58, 0.98, 0.54) if ok else Color(0.72, 0.64, 0.48)))
@@ -121,7 +120,7 @@ func _render_stamps() -> void:
 		grid.add_child(holder)
 
 	var max_asc := MetaProgressionService.get_unlocked_ascension()
-	_body.add_child(_lbl("已解锁最高进阶：A%d / A%d ｜ 当前便利贴外观：%s" % [max_asc, AscensionConfig.MAX_ASCENSION, str(MetaProgressionService.get_note_frame_style().get("name", ""))], Vector2(0, 434), Vector2(972, 28), 14, Color(1.0, 0.88, 0.38), HORIZONTAL_ALIGNMENT_CENTER))
+	_body.add_child(_lbl("最高进阶 A%d/%d · 便利贴：%s" % [max_asc, AscensionConfig.MAX_ASCENSION, str(MetaProgressionService.get_note_frame_style().get("name", ""))], Vector2(0, 434), Vector2(972, 28), 14, Color(1.0, 0.88, 0.38), HORIZONTAL_ALIGNMENT_CENTER))
 
 
 func _render_records() -> void:
@@ -135,7 +134,7 @@ func _render_records() -> void:
 	else:
 		for i in range(recs.size()):
 			var r := recs[i]
-			var row_t := "%s · %s · 最高第%d层 · 评分 %d" % [str(r["date"]), "✓通关" if bool(r.get("cleared", false)) else "未通关", int(r.get("best_floor", 0)), int(r.get("best_score", 0))]
+			var row_t := "%s · %s · 最高%d层 · %d分" % [str(r["date"]), "通关" if bool(r.get("cleared", false)) else "未通关", int(r.get("best_floor", 0)), int(r.get("best_score", 0))]
 			left.add_child(_lbl(row_t, Vector2(14, 48 + i * 44), Vector2(446, 34), 13, Color(0.62, 0.98, 0.56) if bool(r.get("cleared", false)) else Color(0.92, 0.88, 0.78)))
 
 	var right := Panel.new(); right.position = Vector2(494, 8); right.size = Vector2(478, 456)
@@ -149,7 +148,7 @@ func _render_records() -> void:
 		var unl := MetaProgressionService.is_challenge_unlocked(cid)
 		var clr := MetaProgressionService.is_challenge_cleared(cid)
 		var bf := MetaProgressionService.get_challenge_best_floor(cid)
-		var st := "✓ 已通关" if clr else ("最佳第%d层" % bf if bf > 0 else ("可挑战" if unl else "🔒 未解锁"))
+		var st := "已通关" if clr else ("最佳第%d层" % bf if bf > 0 else ("可挑战" if unl else "未解锁"))
 		right.add_child(_lbl("%s [%s] — %s" % [str(ch["name"]), str(ch["seed_text"]), st], Vector2(14, 52 + i * 68), Vector2(450, 24), 14, Color(0.60, 0.98, 0.54) if clr else Color(0.94, 0.90, 0.80)))
 		right.add_child(_lbl(str(ch["rules_tag"]), Vector2(14, 78 + i * 68), Vector2(450, 20), 12, Color(0.80, 0.76, 0.66)))
 

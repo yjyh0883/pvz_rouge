@@ -52,10 +52,10 @@ func _build_layout() -> void:
 	_next_title_lbl.position = Vector2(18, 14); _next_title_lbl.size = Vector2(524, 34)
 	left.add_child(_next_title_lbl)
 	_next_desc_lbl = _make_lbl("", 15, Color(0.94, 0.92, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_next_desc_lbl.position = Vector2(18, 56); _next_desc_lbl.size = Vector2(524, 240)
+	_next_desc_lbl.position = Vector2(18, 56); _next_desc_lbl.size = Vector2(524, 266); _next_desc_lbl.clip_text = true
 	left.add_child(_next_desc_lbl)
 	_contracts_lbl = _make_lbl("", 14, Color(1.0, 0.62, 0.48), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_contracts_lbl.position = Vector2(18, 308); _contracts_lbl.size = Vector2(524, 166)
+	_contracts_lbl.position = Vector2(18, 330); _contracts_lbl.size = Vector2(524, 144)
 	left.add_child(_contracts_lbl)
 
 	var right := Panel.new()
@@ -70,7 +70,7 @@ func _build_layout() -> void:
 	_cycle_box.add_theme_constant_override("separation", 8)
 	right.add_child(_cycle_box)
 
-	var snap_hdr := _make_lbl("🌱 跨关继承防线预览（5×9 草坪 · 战后自动回复 +15% HP）", 16, Color(0.58, 0.96, 0.56), HORIZONTAL_ALIGNMENT_LEFT)
+	var snap_hdr := _make_lbl("继承防线", 16, Color(0.58, 0.96, 0.56), HORIZONTAL_ALIGNMENT_LEFT)
 	snap_hdr.position = Vector2(18, 114); snap_hdr.size = Vector2(616, 28)
 	right.add_child(snap_hdr)
 	_board_grid = GridContainer.new()
@@ -104,7 +104,7 @@ func _refresh_ui() -> void:
 	var max_hp := RunModifierHelper.get_max_lives(RunData)
 	var h_name := BrainTraitCatalog.resolve_display_name(RunData.selected_brain_id, RunData.selected_hero_id, DataRegistry)
 	var best_r := maxi(int(st.get("max_cleared_round", 0)), TravelRecordService.get_best_round())
-	_top_lbl.text = "🧭 旅行无尽 · 第 %d 轮（最高 %d） · %s · 【%s】 ♥%d/%d · 💰%dG · 脑Lv.%d · 继承植物 %d 株" % [
+	_top_lbl.text = "旅行 R%d (最高%d) · %s · %s · 生命%d/%d · %dG · Lv.%d · %d株" % [
 		r, best_r, str(scene.get("name", "")), h_name, RunData.run_lives, max_hp, RunData.gold, RunData.player_level, snap.size()
 	]
 	_next_node = TravelRoundDirector.build_round_node(RunData, DataRegistry)
@@ -118,7 +118,7 @@ func _refresh_ui() -> void:
 	var c_ids := TravelEnemyContracts.get_active(RunData)
 	var c_lines: Array[String] = ["已激活危险契约（%d）：" % c_ids.size()]
 	if c_ids.is_empty():
-		c_lines.append("  暂无（每 3 轮可自愿签下 1 份契约换取高阶收益）")
+		c_lines.append("  暂无（每 3 轮可选 1 份契约）")
 	else:
 		for cid in c_ids:
 			var cd := TravelEnemyContracts.get_contract_def(cid)
@@ -168,7 +168,7 @@ func _render_board_preview(snap: Array) -> void:
 				var sl := _make_lbl("%d★" % star, 11, StatPipeline.get_star_color(star), HORIZONTAL_ALIGNMENT_CENTER)
 				sl.position = Vector2(2, 42); sl.size = Vector2(60, 16); box.add_child(sl)
 			else:
-				var is_canal := str(TravelRunService.get_state(RunData).get("scene_id", "")) == "pool_canal" and r == 2
+				var is_canal := str(TravelRunService.get_state(RunData).get("scene_id", "")) in ["pool_canal", "moonlit_pool"] and r == 2
 				var bg_c := Color(0.08, 0.22, 0.34, 0.78) if is_canal else Color(0.09, 0.08, 0.06, 0.65)
 				var bd_c := Color(0.28, 0.64, 0.88, 0.75) if is_canal else Color(0.28, 0.22, 0.14, 0.5)
 				box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg_c, bd_c))
@@ -178,7 +178,7 @@ func _render_board_preview(snap: Array) -> void:
 func _render_actions(st: Dictionary) -> void:
 	for c in _actions_box.get_children(): c.queue_free()
 	var pend_mig := bool(st.get("pending_migration", false)) and TravelSceneCatalog.SCENES.size() >= 2
-	_hint_lbl.text = "请先选择下一站场景后再出发！" if pend_mig else "可在出发前处理大脑升级、商店整备、危险契约或 4 阶改造；所有进度已自动存档。"
+	_hint_lbl.text = "请先选择下一站" if pend_mig else "进度已自动存档"
 	if int(RunData.pending_level_ups) > 0:
 		_add_btn("大脑进化(%d)" % int(RunData.pending_level_ups), false, func() -> void: TravelHubOverlays.open_chip_modal(self, RunData, _refresh_ui))
 	if bool(st.get("pending_boss_relic", false)):
@@ -190,9 +190,9 @@ func _render_actions(st: Dictionary) -> void:
 	if bool(st.get("shop_open", false)):
 		_add_btn("进入商店", false, _on_open_shop)
 	_add_btn("4阶改造", false, _on_open_tier4)
-	var go_btn := _add_btn("⚔ 配置出战并出发", true, _on_launch_battle)
+	var go_btn := _add_btn("出战", true, _on_launch_battle)
 	go_btn.disabled = pend_mig
-	_add_btn("保存回主菜单", false, func() -> void: TravelSaveService.save_travel(RunData); get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	_add_btn("返回主菜单", false, func() -> void: TravelSaveService.save_travel(RunData); get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 
 
 func _add_btn(txt: String, cta: bool, cb: Callable) -> Button:

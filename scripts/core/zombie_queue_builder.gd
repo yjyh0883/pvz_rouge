@@ -58,25 +58,38 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 	var yeti_list: Array[Dictionary] = []
 	var boss_list: Array[Dictionary] = []
 	var flag_lead: Dictionary = {}
+	var has_surge_event := false
+	var dr := _dr()
 	for item in preset_entries:
 		var d: Dictionary = (item as Dictionary).duplicate()
+		var zid := str(d.get("id", "basic"))
+		if str(d.get("wave_event", "")) == "surge":
+			has_surge_event = true
 		if bool(d.get("boss", false)):
 			boss_list.append(d)
-		elif str(d.get("id", "")) == "yeti_treasure" or bool(d.get("yeti", false)):
+		elif zid == "yeti_treasure" or bool(d.get("yeti", false)):
 			yeti_list.append(d)
-		elif bool(d.get("wave_lead", false)) or str(d.get("id", "")) == "flag":
+		elif bool(d.get("wave_lead", false)) or zid == "flag":
 			if flag_lead.is_empty():
 				flag_lead = d
-		elif str(d.get("id", "")) in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "ladder"]:
-			heavy.append(d)
 		else:
-			light.append(d)
+			var zd_q := dr.call("get_zombie", zid) as ZombieData if dr != null else null
+			var t_cost := float(maxi(8, zd_q.threat_cost)) if zd_q != null else 10.0
+			if SquadPoolExtended.classify_tier(zid, t_cost) == "heavy":
+				heavy.append(d)
+			else:
+				light.append(d)
 	light.shuffle()
 	heavy.shuffle()
 	var is_boss_wave := str(wave_mod.get("id", "")) == "boss" or not boss_list.is_empty()
-	var eff_interval := spawn_interval
+	var diff_id := str(rd.get("difficulty_id")) if rd != null and rd.get("difficulty_id") != null else "normal"
+	var duration_mult := BalanceCurveService.get_battle_duration_mult(diff_id, maxi(1, wave))
+	var spawn_pace := BalanceCurveService.get_battle_spawn_pace_mult(diff_id, maxi(1, wave))
+	var eff_interval := spawn_interval * spawn_pace
+	if has_surge_event:
+		eff_interval = maxf(0.34, eff_interval * 0.72)
 	if is_boss_wave:
-		eff_interval = maxf(eff_interval, (1.85 - float(maxi(0, act_idx - 1)) * 0.25) * float(d_cfg["interval_mult"]))
+		eff_interval = maxf(eff_interval, (1.85 - float(maxi(0, act_idx - 1)) * 0.25) * float(d_cfg["interval_mult"]) * spawn_pace)
 
 	var gf := float(maxi(1, wave) - 1)
 	var queue: Array[Dictionary] = []
@@ -93,9 +106,9 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 				light.remove_at(idx)
 		while openers.size() < opener_target and light.size() > 0:
 			openers.append(light.pop_back())
-		var opener_delay := maxf(2.0, (4.4 - gf * 0.16) * float(d_cfg["interval_mult"]))
+		var opener_delay := maxf(2.0, (4.4 - gf * 0.16) * float(d_cfg["interval_mult"])) * spawn_pace
 		if is_boss_wave:
-			opener_delay = maxf(opener_delay, 3.6 * float(d_cfg["interval_mult"]))
+			opener_delay = maxf(opener_delay, 3.6 * float(d_cfg["interval_mult"]) * spawn_pace)
 		for op in openers:
 			op["delay"] = opener_delay
 		main_pool.append_array(light)
@@ -152,7 +165,7 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 	if flag_ratios.is_empty() and not flag_lead.is_empty():
 		flag_ratios.append(0.94)
 	var delay_t := 7.0 if wave == 1 else (clampf(5.5 * float(d_cfg["interval_mult"]), 3.5, 7.5) if is_boss_wave else clampf((5.8 if wave <= 2 else (4.6 if wave <= 4 else 3.5)) * float(d_cfg["interval_mult"]), 3.0, 8.0))
-	delay_t = AscensionConfig.adjust_prep_delay(prepare_delay if prepare_delay >= 0.0 else delay_t, sub_wave_idx, rd)
+	delay_t = AscensionConfig.adjust_prep_delay(prepare_delay if prepare_delay >= 0.0 else delay_t * duration_mult, sub_wave_idx, rd)
 	return {
 		"queue": queue,
 		"flag_ratios": flag_ratios,

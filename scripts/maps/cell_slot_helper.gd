@@ -163,5 +163,5 @@ static func get_hover_hint(grid: Node, gpos: Vector2i, pd: PlantData) -> String:
 	if is_upgrade_card(pd) and get_upgrade_target(cell, pd.upgrade_from) != null:
 		return "↑紫卡进化"
 	if is_shell_data(pd) and not bool(cell.call("has_shell")) and bool(cell.get("is_occupied")):
-		return "🛡套壳护盾"
+		return "套壳护盾"
 	return ""

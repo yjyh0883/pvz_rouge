@@ -159,7 +159,7 @@ static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 		var zid := str((zb.get("zombie_data") as Resource).get("zombie_id"))
 		if ZombieDlcCatalog.ARMOR_STYLE.has(zid):
 			return str((ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["sfx"])
-		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled"]:
+		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled", "lightning_rod", "cleanser_monk"]:
 			return "hit_metal"
 		if "newspaper" in zid:
 			return "hit_paper"
@@ -170,7 +170,7 @@ static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 static func _spawn_armor_chips(parent: Node, pos: Vector2, zid: String) -> void:
 	if parent == null:
 		return
-	var col := (ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["chip"] as Color if ZombieDlcCatalog.ARMOR_STYLE.has(zid) else (Color(0.95, 0.94, 0.85) if "newspaper" in zid else (Color(0.58, 0.86, 1.0) if "frost" in zid else (Color(0.75, 0.78, 0.82) if ("bucket" in zid or "screendoor" in zid) else Color(0.96, 0.56, 0.16))))
+	var col := (ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["chip"] as Color if ZombieDlcCatalog.ARMOR_STYLE.has(zid) else (Color(0.55, 0.90, 1.0) if zid == "mirror_magician" else (Color(0.95, 0.94, 0.85) if "newspaper" in zid else (Color(0.58, 0.86, 1.0) if "frost" in zid else (Color(0.75, 0.78, 0.82) if ("bucket" in zid or "screendoor" in zid or zid in ["lightning_rod", "cleanser_monk"]) else Color(0.96, 0.56, 0.16)))))
 	for i: int in range(4):
 		var chip := ColorRect.new()
 		chip.size = Vector2(5, 4); chip.color = col; chip.position = pos; chip.z_index = 7

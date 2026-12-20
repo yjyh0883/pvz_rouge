@@ -4,8 +4,9 @@ class_name TravelDifficultyService
 ## 旅行无尽模式精兵化难度曲线服务（分阶段平缓增长 + 数量/移速硬封顶，零 Autoload 静态引用）
 
 const MAX_ZOMBIE_SPEED := 1.60
-const MAX_ALIVE_CAP := 28
-const MAX_TOTAL_CAP := 48
+const MAX_ALIVE_CAP := 32
+const MAX_ALIVE_BOSS_CAP := 36
+const MAX_TOTAL_CAP := 80
 const MAX_BUDGET_CAP := 4800
 const CAP_ROUND := 18
 const MAX_BASE_HP_MULT := 17.46
@@ -45,8 +46,11 @@ static func get_round_profile(round_idx: int, difficulty_id: String, contracts: 
 	var normal_comp := float(comps["normal"])
 	var boss_body_comp := float(comps["boss_body"])
 
-	var max_total := mini(MAX_TOTAL_CAP, 22 + r + (4 if slot == 6 else 0))
-	var sub_waves := 4 if (slot == 6 or slot == 3 or slot == 5) else 3
+	var total_cap := MAX_TOTAL_CAP if slot == 6 else (74 if (slot == 3 or slot == 5) else 68)
+	var base_total := (44 if slot == 6 else (40 if (slot == 3 or slot == 5) else 34)) + r * 2
+	var max_total := mini(total_cap, base_total)
+	var sub_waves := (9 if cycle >= 2 else 8) if slot == 6 else (7 if (slot == 3 or slot == 5) else (5 if r <= 3 else 6))
+	var alive_cap := MAX_ALIVE_BOSS_CAP if slot == 6 else MAX_ALIVE_CAP
 	var speed_mult := minf(1.48, (1.18 + minf(rf, 30.0) * 0.008) * float(d_cfg["speed_mult"]))
 	var dmg_mult := minf(4.20, 2.50 + rf * 0.06)
 	var raw_boss_hp := 14.0 + minf(float(cycle - 1), 10.0) * 2.5
@@ -71,7 +75,7 @@ static func get_round_profile(round_idx: int, difficulty_id: String, contracts: 
 		"budget": budget,
 		"raw_budget": raw_budget,
 		"max_total_zombies": max_total,
-		"max_alive_zombies": MAX_ALIVE_CAP,
+		"max_alive_zombies": alive_cap,
 		"sub_waves": sub_waves,
 		"base_hp_mult": base_hp_mult,
 		"budget_comp": budget_comp,

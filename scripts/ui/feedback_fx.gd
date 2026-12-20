@@ -81,6 +81,26 @@ static func spawn_muzzle_puff(parent: Node, pos: Vector2, dir: Vector2, col: Col
 	parent.add_child(puff)
 
 
+static func spawn_solar_bolt(parent: Node, target_pos: Vector2) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var bolt := _SolarBoltNode.new()
+	bolt.target_pos = target_pos; bolt.z_index = 46
+	var cur := Vector2(target_pos.x + randf_range(-24.0, 24.0), 0.0)
+	var main_pts: Array[Vector2] = [cur]
+	for i in range(6):
+		var py := lerpf(0.0, target_pos.y, float(i + 1) / 6.0)
+		var jitter := 0.0 if i == 5 else randf_range(-30.0, 30.0)
+		cur = Vector2(lerpf(cur.x, target_pos.x, 0.45) + jitter, py)
+		if i == 5: cur = target_pos
+		main_pts.append(cur)
+		if i in [2, 4]:
+			var b1 := cur + Vector2(randf_range(-46.0, 46.0), 38.0)
+			bolt.branches.append([cur, b1, b1 + Vector2(randf_range(-28.0, 28.0), 34.0)])
+	bolt.main_pts = main_pts
+	parent.add_child(bolt)
+
+
 static func pulse_control(ctrl: Control, peak: float = 1.12) -> void:
 	if ctrl == null or not is_instance_valid(ctrl) or not ctrl.is_inside_tree():
 		return
@@ -109,7 +129,7 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	var tx := 56.0 if icon_tex != null else 16.0
 	var t_lbl := Label.new()
 	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 24.0)
-	t_lbl.text = "✨ " + title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t_lbl.text = title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t_lbl.add_theme_font_size_override("font_size", 16); t_lbl.add_theme_color_override("font_color", accent)
 	FontStyles.apply_title(t_lbl)
 	banner.add_child(t_lbl)
@@ -236,3 +256,31 @@ class _MuzzlePuffNode extends Node2D:
 			var p: Vector2 = shot_v * lerpf(2.0, 16.0 if offset_y == 0.0 else 12.0, t)
 			var dot_c := Color(1.0, 1.0, 1.0, alpha) if offset_y == 0.0 else Color(puff_color.r, puff_color.g, puff_color.b, alpha)
 			draw_circle(p, lerpf(3.2, 1.0, t), dot_c)
+
+
+class _SolarBoltNode extends Node2D:
+	var main_pts: Array[Vector2] = []
+	var branches: Array = []
+	var target_pos: Vector2 = Vector2.ZERO
+	var elapsed: float = 0.0
+	const DUR := 0.34
+
+	func _process(delta: float) -> void:
+		elapsed += delta
+		if elapsed >= DUR: queue_free(); return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(elapsed / DUR, 0.0, 1.0)
+		var flick := (0.65 + 0.35 * sin(elapsed * 70.0)) * (1.0 - t)
+		if flick <= 0.01 or main_pts.size() < 2: return
+		draw_circle(target_pos, lerpf(46.0, 14.0, t), Color(1.0, 0.92, 0.38, flick * 0.42))
+		for i in range(main_pts.size() - 1):
+			draw_line(main_pts[i], main_pts[i + 1], Color(1.0, 0.78, 0.16, flick * 0.45), 13.0)
+			draw_line(main_pts[i], main_pts[i + 1], Color(1.0, 0.92, 0.42, flick * 0.85), 6.2)
+			draw_line(main_pts[i], main_pts[i + 1], Color(1.0, 0.99, 0.92, flick), 2.6)
+		for b_v in branches:
+			var arr: Array = b_v as Array
+			for j in range(arr.size() - 1):
+				draw_line(arr[j], arr[j + 1], Color(1.0, 0.86, 0.28, flick * 0.55), 3.6)
+				draw_line(arr[j], arr[j + 1], Color(1.0, 0.98, 0.82, flick * 0.85), 1.5)

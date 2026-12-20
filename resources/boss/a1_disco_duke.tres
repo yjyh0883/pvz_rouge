@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1_boss_cfg"]
+
+[resource]
+script = ExtResource("1_boss_cfg")
+profile_id = "disco_duke"
+boss_title = "炫彩舞王大公"
+phase2_hp_ratio = 0.65
+phase3_hp_ratio = 0.30
+skill_cooldown = 5.8
+prepare_duration = 0.75
+recover_duration = 0.60
+summon_zombie_ids = Array[String](["disco_backup_dancer", "cone"])
+skill_rotation = Array[String](["spotlight_encore", "disco_flash", "summon_squad"])
+stomp_damage = 110.0
+element_mode = "fire"
+phase2_speed_mult = 1.20
+phase3_speed_mult = 1.40
+crown_style = "disco_prism"
+accent_color = Color(0.95, 0.42, 1, 1)
+phase2_color = Color(1.16, 0.88, 1.12, 1)
+phase3_color = Color(1.26, 0.72, 1.18, 1)
+boss_portrait_path = "res://assets/ui/bosses/a1_disco_duke.png"

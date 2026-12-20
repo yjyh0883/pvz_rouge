@@ -98,6 +98,15 @@ static func set_newly_unlocked(rd: Node, ids: Array) -> void:
 	RunModifierHelper.set_mod(rd, "newly_unlocked", _read_str_arr(ids))
 
 
+static func get_seen_bosses(rd: Node) -> Array[String]:
+	return _read_str_arr(RunModifierHelper.get_mods(rd).get("seen_bosses", []))
+
+static func mark_boss_seen(rd: Node, vid: String) -> void:
+	if rd == null or vid == "": return
+	var cur := get_seen_bosses(rd)
+	if not (vid in cur):
+		cur.append(vid); RunModifierHelper.set_mod(rd, "seen_bosses", cur)
+
 static func build_map_gen_opts(rd: Node) -> Dictionary:
 	var asc := get_ascension(rd)
 	return {
@@ -105,6 +114,11 @@ static func build_map_gen_opts(rd: Node) -> Dictionary:
 		"extra_elites": (1 if asc >= 1 else 0) + get_extra_elites(rd),
 		"seen_events": get_seen_events(rd),
 		"event_chains": get_event_chains(rd),
+		"seen_bosses": get_seen_bosses(rd),
+		"ending_boss_variants": {
+			3: EndingRouteCatalog.get_boss_variant_override(3, rd),
+			4: EndingRouteCatalog.get_boss_variant_override(4, rd),
+		},
 	}
 
 
@@ -118,7 +132,9 @@ static func sync_act_boss_from_map(rd: Node, layers: Array) -> void:
 			if int(obj.get("node_type")) == NODE_TYPE_BOSS:
 				var wm: Variant = obj.get("wave_mod")
 				if wm is Dictionary:
-					set_act_boss_id(rd, str((wm as Dictionary).get("boss_variant_id", "")))
+					var bvid := str((wm as Dictionary).get("boss_variant_id", ""))
+					set_act_boss_id(rd, bvid)
+					mark_boss_seen(rd, bvid)
 				return
 
 

@@ -21,3 +21,6 @@ class_name ItemData
 @export var synergy_tags: Array[String] = []
 
 @export var icon_path: String = "res://assets/ui/icon_upgrade.png"
+
+## 非空时标记为「结局印记饰品」：仅通过奇遇事件获取，隔离出商店/宝箱/随机池
+@export var ending_route_id: String = ""

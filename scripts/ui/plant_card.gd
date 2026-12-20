@@ -20,6 +20,7 @@ var cooldown_remaining: float = 0.0
 var total_cooldown: float = 5.0
 var is_on_cooldown: bool = false
 var _hotkey_label: Label = null
+var _family_badge: Panel = null
 var _base_y: float = 0.0
 var _ready_tween: Tween = null
 
@@ -92,7 +93,36 @@ func set_plant_data(pd: PlantData, star: int = 1, s_idx: int = 0, exp: int = 0, 
 		star_label.text = StatPipeline.get_star_text(star_level)
 		star_label.add_theme_color_override("font_color", StatPipeline.get_star_color(star_level))
 	_apply_border_style(is_selected)
+	_refresh_family_badge()
 	refresh_hotkey()
+
+
+func _refresh_family_badge() -> void:
+	if BrainTraitService.get_active_brain_id() != "monochrome" or plant_data == null:
+		if _family_badge != null: _family_badge.visible = false
+		return
+	var fid := PlantFamilyService.get_family_id(plant_data)
+	if fid == "" or fid == "special":
+		if _family_badge != null: _family_badge.visible = false
+		return
+	if _family_badge == null:
+		_family_badge = Panel.new()
+		_family_badge.name = "FamilyBadge"
+		_family_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_family_badge)
+	var countable := PlantFamilyService.is_penalty_countable(plant_data)
+	var col := PlantFamilyService.get_family_color(fid)
+	var sb := StyleBoxFlat.new()
+	if countable:
+		_family_badge.position = Vector2(2, 26); _family_badge.size = Vector2(5, 22)
+		sb.bg_color = col; sb.border_color = Color(0.08, 0.08, 0.06, 0.90)
+		sb.set_border_width_all(1); sb.set_corner_radius_all(2)
+	else:
+		_family_badge.position = Vector2(2, 29); _family_badge.size = Vector2(9, 9)
+		sb.bg_color = Color(0.08, 0.08, 0.06, 0.55); sb.border_color = col
+		sb.set_border_width_all(2); sb.set_corner_radius_all(5)
+	_family_badge.add_theme_stylebox_override("panel", sb)
+	_family_badge.visible = true
 
 
 func get_effective_sun_cost() -> int:
@@ -102,25 +132,31 @@ func get_effective_sun_cost() -> int:
 	return maxi(25, base - cost_discount)
 
 
-func apply_card_width(w: float) -> void:
-	custom_minimum_size = Vector2(w, 76.0)
-	size = Vector2(w, 76.0)
+func apply_card_width(w: float, h: float = 76.0) -> void:
+	custom_minimum_size = Vector2(w, h)
+	size = Vector2(w, h)
+	var sy := h / 76.0
 	if star_label:
 		star_label.offset_right = w - 2.0
 	if cost_pill:
 		cost_pill.offset_left = clampf(w * 0.12, 4.0, 8.0)
 		cost_pill.offset_right = w - clampf(w * 0.22, 6.0, 18.0)
+		cost_pill.offset_top = 56.0 * sy; cost_pill.offset_bottom = 73.0 * sy
 	if cost_label:
 		cost_label.offset_left = clampf(w * 0.08, 2.0, 6.0)
 		cost_label.offset_right = w - clampf(w * 0.18, 4.0, 16.0)
+		cost_label.offset_top = 54.0 * sy; cost_label.offset_bottom = 75.0 * sy
 	if cooldown_overlay:
 		cooldown_overlay.size.x = w
+		if is_on_cooldown:
+			cooldown_overlay.size.y = (cooldown_remaining / total_cooldown) * h
 
 
 func refresh_hotkey() -> void:
 	var kl := SaveService.get_key_label(SaveService.get_action_keycode("card_%d" % (slot_index + 1)))
 	if _hotkey_label:
 		_hotkey_label.text = kl
+		_hotkey_label.visible = PlatformProfile.should_show_hotkeys()
 	if plant_data:
 		var eff_cost := get_effective_sun_cost()
 		var tier_txt := StatPipeline.get_star_text(star_level)
@@ -131,6 +167,9 @@ func refresh_hotkey() -> void:
 			var tr := PlantGrowthService.get_tier_trait(plant_data.plant_id, maxi(3, star_level))
 			if not tr.is_empty():
 				extra = "\n%s" % str(tr["desc"])
+		if BrainTraitService.get_active_brain_id() == "monochrome":
+			var fid := PlantFamilyService.get_family_id(plant_data)
+			extra += "\n[家族] %s%s" % [PlantFamilyService.get_family_name(fid), "" if PlantFamilyService.is_penalty_countable(plant_data) else "（免计杂族）"]
 		tooltip_text = "[%s] %s (%s · %s · %d 阳光)\n%s%s" % [kl, plant_data.plant_name, tier_txt, PlantGrowthService.format_exp_text(star_level, exp_level), eff_cost, plant_data.description, extra]
 
 
@@ -161,6 +200,8 @@ func set_affordable(affordable: bool) -> void:
 func set_selected(selected: bool) -> void:
 	is_selected = selected
 	_apply_border_style(selected)
+	if get_parent() is VBoxContainer:
+		return
 	if is_inside_tree():
 		var tw := create_tween()
 		tw.tween_property(self, "position:y", -5.0 if selected else _base_y, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -189,7 +230,22 @@ func set_cooldown(time: float) -> void:
 	_sync_plantable_visual()
 
 
+func _gui_input(event: InputEvent) -> void:
+	if not PlatformProfile.is_touch_ui() or not is_plantable():
+		return
+	var is_press := (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
+	if is_press:
+		var pos := (event as InputEventScreenTouch).position if event is InputEventScreenTouch else get_global_mouse_position()
+		MobileTouchHelper.begin_card_drag(slot_index, pos)
+		if not is_selected:
+			set_meta("_touch_sel_down", true)
+			card_pressed.emit(slot_index)
+
+
 func _on_pressed() -> void:
+	if bool(get_meta("_touch_sel_down", false)):
+		set_meta("_touch_sel_down", false)
+		return
 	if is_on_cooldown:
 		Sfx.play("ui_error", 0.03, -4.0)
 		play_reject_shake()

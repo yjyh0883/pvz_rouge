@@ -69,6 +69,26 @@ const ACHIEVEMENTS := [
 		"unlock_kind": "badge", "unlock_id": "badge_challenge", "unlock_label": "解锁印记「试炼勋章」",
 		"icon_path": "res://assets/ui/icon_trophy.png",
 	},
+	{
+		"id": "ending_spider_egg", "name": "焚丝破茧", "desc": "携带「玄丝蛛卵」并赢得最终胜利",
+		"unlock_kind": "badge", "unlock_id": "badge_spider_egg", "unlock_label": "解锁印记「玄丝徽章」",
+		"icon_path": "res://assets/items/ending/ending_spider_egg.png",
+	},
+	{
+		"id": "ending_bone_banner", "name": "碎骨镇魂", "desc": "携带「白骨令旗」并赢得最终胜利",
+		"unlock_kind": "badge", "unlock_id": "badge_bone_banner", "unlock_label": "解锁印记「白骨徽章」",
+		"icon_path": "res://assets/items/ending/ending_bone_banner.png",
+	},
+	{
+		"id": "ending_scorch_tile", "name": "屋顶守望者", "desc": "携带「焦黑瓦片」通关第 IV 幕【月夜终顶】",
+		"unlock_kind": "badge", "unlock_id": "badge_scorch_tile", "unlock_label": "解锁印记「焦瓦徽章」",
+		"icon_path": "res://assets/items/ending/ending_scorch_tile.png",
+	},
+	{
+		"id": "ending_rift_conqueror", "name": "裂界征服者", "desc": "单局同时携带 ≥2 枚结局印记并赢得最终胜利",
+		"unlock_kind": "cosmetic", "unlock_id": "frame_rift", "unlock_label": "解锁印记「裂界征服者」",
+		"icon_path": "res://assets/ui/icon_trophy.png",
+	},
 ]
 
 

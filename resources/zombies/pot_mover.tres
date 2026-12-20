@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_pot_mover"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "pot_mover"
+zombie_name = "搬盆捣蛋僵尸"
+max_health = 205.0
+speed = 52.0
+attack_damage = 12.0
+attack_cooldown = 1.0
+color = Color(0.88, 0.48, 0.20, 1)
+min_difficulty = 3
+is_armored = false
+armor_health = 0.0
+threat_cost = 30
+brain_drop = 25
+theme_tags = Array[String](["common", "mist_night", "frostbite_cave"])
+trait_id = "pot_mover"
+lane_affinity = "land"

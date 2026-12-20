@@ -11,6 +11,7 @@ const HARD_MECHANIC_OF := {
 	"bobsled": "ice_vehicle",
 	"catapult": "siege",
 	"dancing": "summon",
+	"disco_dancing": "summon",
 	"gargantuar": "giant_siege",
 	"screendoor": "metal",
 	"ladder": "metal",
@@ -28,17 +29,23 @@ const MECHANIC_COUNTERS := {
 	"rush": ["tall_nut", "snow_pea", "potato_mine", "squash"],
 	"summon": ["fume_shroom", "gloom_shroom", "cherry_bomb", "ice_shroom"],
 	"giant_siege": ["cherry_bomb", "jalapeno", "squash", "snow_pea", "winter_melon"],
+	"aquatic": ["cattail", "lily_pad", "threepeater", "tall_nut"],
+	"web_control": ["tall_nut", "fume_shroom", "cherry_bomb", "jalapeno"],
+	"chaos": ["ice_shroom", "snow_pea", "cherry_bomb", "squash"],
 }
 
 const MECHANIC_LABELS := {
-	"flying": "★ 防空对策",
-	"digger": "★ 反矿工对策",
-	"metal": "★ 破甲磁力",
-	"ice_vehicle": "★ 反冰车对策",
-	"siege": "★ 防投篮护伞",
-	"rush": "★ 阻截突进",
-	"summon": "★ 群伤清场",
-	"giant_siege": "★ 斩巨人爆发",
+	"flying": "防空",
+	"digger": "反矿工",
+	"metal": "破甲",
+	"ice_vehicle": "反冰车",
+	"siege": "防投篮",
+	"rush": "拦突进",
+	"summon": "群伤",
+	"giant_siege": "斩巨人",
+	"aquatic": "制水",
+	"web_control": "解缠",
+	"chaos": "控场",
 }
 
 const SQUADS := [
@@ -57,24 +64,26 @@ static func get_mechanic_tags_for_entries(entries: Array) -> Array[String]:
 	var out: Array[String] = []
 	for e in entries:
 		var zid := str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)
-		var tag := str(HARD_MECHANIC_OF.get(zid, ""))
+		var tag := SquadPoolExtended.get_hard_mechanic(zid, HARD_MECHANIC_OF)
 		if tag != "" and not (tag in out):
 			out.append(tag)
 	return out
 
 
 static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, allow_water: bool) -> bool:
-	if zd == null or zd.zombie_id == "flag":
+	if zd == null or zd.zombie_id == "flag" or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS:
 		return false
 	if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water":
 		return false
-	if act == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]):
+	if act == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS):
 		return false
-	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo"]):
+	if act == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS):
 		return false
-	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "gargantuar", "catapult", "bobsled"]:
+	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern"]):
 		return false
-	if act == 1 and col <= 2 and zd.zombie_id in ["imp", "dolphin_rider"]:
+	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]:
+		return false
+	if act == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]:
 		return false
 	if act == 2 and col <= 2 and zd.zombie_id in ["gargantuar", "catapult"]:
 		return false
@@ -115,10 +124,18 @@ static func enforce_level_cap(picked: ZombieData, counts: Dictionary, fallback_a
 	return picked
 
 
-static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], exclude_mech: String, rng: RandomNumberGenerator, is_elite: bool = false) -> Dictionary:
+static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], exclude_mech: String, rng: RandomNumberGenerator, is_elite: bool = false, allow_water: bool = false, prefer_water: bool = false, allowed_tags: Array[String] = [], preset: String = "") -> Dictionary:
 	var fresh: Array[Dictionary] = []; var all_ok: Array[Dictionary] = []
-	for sq_v in SQUADS:
-		var sq := sq_v as Dictionary
+	var water_ok: Array[Dictionary] = []; var ending_ok: Array[Dictionary] = []
+	var pref_end := EndingBiomeRules.get_preferred_squads_for_route(EndingBiomeRules.get_route_for_preset(preset))
+	for sq in SquadPoolExtended.get_all_squads(SQUADS):
+		if bool(sq.get("requires_water", false)) and not allow_water:
+			continue
+		if preset in ["roof", "scorch_roof"] and str(sq["id"]) == "tunnel_raid":
+			continue
+		var req_tag := str(sq.get("required_tag", ""))
+		if req_tag != "" and not allowed_tags.is_empty() and not (req_tag in allowed_tags):
+			continue
 		if exclude_mech != "" and str(sq["mechanic"]) == exclude_mech:
 			continue
 		if act < int(sq["min_act"]) or (act == int(sq["min_act"]) and col < int(sq["min_col"])):
@@ -126,23 +143,32 @@ static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], ex
 		if str(sq["id"]) == "garg_legion" and act == 2 and not is_elite:
 			continue
 		all_ok.append(sq)
+		if bool(sq.get("requires_water", false)):
+			water_ok.append(sq)
+		if str(sq["id"]) in pref_end:
+			ending_ok.append(sq)
 		if not (str(sq["id"]) in used_ids):
 			fresh.append(sq)
+	if not ending_ok.is_empty() and rng.randf() < 0.75:
+		return ending_ok[rng.randi() % ending_ok.size()]
+	if prefer_water and not water_ok.is_empty() and rng.randf() < 0.70:
+		return water_ok[rng.randi() % water_ok.size()]
 	var pick_from := fresh if not fresh.is_empty() else all_ok
 	return {} if pick_from.is_empty() else pick_from[rng.randi() % pick_from.size()]
 
 
-static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr: Node, rng: RandomNumberGenerator, act: int, col: int, allow_water: bool, used_ids: Array[String] = [], allow_dual_override: bool = false) -> bool:
+static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr: Node, rng: RandomNumberGenerator, act: int, col: int, allow_water: bool, used_ids: Array[String] = [], allow_dual_override: bool = false, allowed_tags: Array[String] = []) -> bool:
 	var is_elite := node.node_type == MapNode.NodeType.ELITE
 	var is_boss := node.node_type == MapNode.NodeType.BOSS
-	var eff_act := 3 if bool(node.wave_mod.get("travel_mode", false)) else act
-	var primary := _pick_eligible_squad(act, col, used_ids, "", rng, is_elite)
+	var is_travel := bool(node.wave_mod.get("travel_mode", false))
+	var eff_act := 3 if is_travel else act
+	var primary := _pick_eligible_squad(act, col, used_ids, "", rng, is_elite, allow_water, allow_water, allowed_tags, node.terrain_preset)
 	if primary.is_empty():
 		return false
 	var pri_id := str(primary["id"])
 	if not (pri_id in used_ids):
 		used_ids.append(pri_id)
-	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng, is_elite) if (is_elite or allow_dual_override) else {}
+	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng, is_elite, allow_water, false, allowed_tags, node.terrain_preset) if (is_elite or allow_dual_override) else {}
 	if not secondary.is_empty() and not (str(secondary["id"]) in used_ids):
 		used_ids.append(str(secondary["id"]))
 
@@ -164,9 +190,9 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	var disrupt_pool: Array[ZombieData] = []
 	for item in pool:
 		var zd := item as ZombieData
-		if not _is_zombie_legal(zd, act, col, node.time_of_day, allow_water):
+		if not _is_zombie_legal(zd, act, col, node.time_of_day, allow_water) or EndingBiomeRules.is_zombie_banned_on_preset(zd.zombie_id, node.terrain_preset):
 			continue
-		var hm := str(HARD_MECHANIC_OF.get(zd.zombie_id, ""))
+		var hm := SquadPoolExtended.get_hard_mechanic(zd.zombie_id, HARD_MECHANIC_OF)
 		if hm == "" or (hm in mechs):
 			disrupt_pool.append(zd)
 	if disrupt_pool.is_empty():

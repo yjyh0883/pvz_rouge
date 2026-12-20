@@ -107,8 +107,10 @@ static func populate_zombie_preview(box: GridContainer, node: MapNode) -> void:
 		var ico := TextureRect.new(); ico.position = Vector2(4, 4); ico.size = Vector2(40, 40)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ico.texture = VisualAssets.get_zombie_portrait(str(z["id"]))
-		ico.modulate = ZombieTraits.get_base_tint(str(z["id"]), false, false)
+		var is_b := bool(z.get("is_boss", false))
+		var p_path := str(z.get("portrait_path", ""))
+		ico.texture = VisualAssets.get_texture(p_path) if (is_b and p_path != "") else (VisualAssets.get_boss_portrait(str(z["id"])) if is_b else VisualAssets.get_zombie_portrait(str(z["id"])))
+		ico.modulate = Color.WHITE if is_b else ZombieTraits.get_base_tint(str(z["id"]), false, false)
 		chip.add_child(ico)
 		var n_l := make_lbl(str(z["name"]), 12, Color(0.98, 0.95, 0.86))
 		n_l.position = Vector2(48, 4); n_l.size = Vector2(140, 18); chip.add_child(n_l)

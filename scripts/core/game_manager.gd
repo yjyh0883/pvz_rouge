@@ -17,7 +17,8 @@ var _plant_scene_cache: Dictionary = {}
 
 var environment_controller: EnvironmentController = null
 var tactical_controller: TacticalController = null; var battle_camera: BattleCamera = null
-var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null; var zen_tool_controller: ZenToolController = null
+var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null; var zen_tool_controller: ZenToolController = null; var ending_fx: EndingBattleFX = null
+var _last_zombie_death_pos: Vector2 = Vector2(640.0, 360.0)
 
 @onready var background: TextureRect = $Background
 @onready var grid_manager: GridManager = $GridManager
@@ -42,6 +43,7 @@ func _ensure_fx_layers() -> void:
 	if wave_director == null: wave_director = NodeWaveDirector.new(); add_child(wave_director)
 	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new(); brain_runtime.game_manager = self; add_child(brain_runtime)
 	if zen_tool_controller == null: zen_tool_controller = ZenToolController.new(); zen_tool_controller.game_manager = self; add_child(zen_tool_controller)
+	if ending_fx == null: ending_fx = EndingBattleFX.new(); add_child(ending_fx)
 
 
 func _build_plant_scene_cache() -> void:
@@ -57,6 +59,7 @@ func _connect_signals() -> void:
 	EventBus.zombie_died.connect(_on_zombie_died)
 	EventBus.zombie_reached_house.connect(_on_zombie_reached_house)
 	EventBus.all_zombies_defeated.connect(_on_all_zombies_defeated)
+	EventBus.plant_placed.connect(func(p: Node, gp: Vector2i) -> void: UnlockHooks.on_plant_placed(p); if ending_fx: ending_fx.on_plant_placed(p, gp))
 
 
 func _start_wave_battle() -> void:
@@ -88,14 +91,17 @@ func _start_wave_battle() -> void:
 		sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 11.0)
 	environment_controller.apply_hazard(env_hazard, self)
 	RunModifierHelper.apply_battle_start_modifiers(self, RunData)
+	EndingRouteService.apply_battle_start(self, RunData)
+	if ending_fx: ending_fx.setup_for_battle(self, RunData)
 	sky_sun_timer = 5.0
 	if brain_runtime: brain_runtime.on_battle_start()
+	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
 	TravelBattleBridge.on_battle_start(self, RunData)
 
 	var totals := StatPipeline.get_total_stats()
 	var carry := RunData.consume_carryover_sun()
 	var diff_sun := int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = maxi(50, int(round(150.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData))
+	current_sun = mini(max_sun, maxi(50, int(round(150.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData)))
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
 
@@ -107,6 +113,7 @@ func _start_wave_battle() -> void:
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
 	Sfx.bgm(BgmLayerController.resolve_battle_bgm_id(theme, active_node, RunData.current_act))
+	BattleEventRing.clear()
 	zombie_spawner.level_manager = level_manager; BattleMetricsService.begin_battle(RunData, active_node, wave_mod, _node_wave_count(active_node))
 	if active_node != null and not active_node.spawn_entries.is_empty():
 		wave_director.begin(self, active_node.spawn_entries, _node_wave_count(active_node), theme, wave_mod)
@@ -117,6 +124,13 @@ func _start_wave_battle() -> void:
 	if has_meta("travel_prep_delay"):
 		var pd_s := float(get_meta("travel_prep_delay", 0.0)); remove_meta("travel_prep_delay")
 		if zombie_spawner: zombie_spawner.wave_delay_timer = maxf(zombie_spawner.wave_delay_timer, pd_s)
+	if zombie_spawner and DisplayServer.get_name() != "headless":
+		zombie_spawner.wave_delay_timer = maxf(zombie_spawner.wave_delay_timer, 2.0)
+	StartBannerOverlay.play(self)
+
+
+func on_major_wave_banner(is_final: bool) -> void:
+	if ending_fx: ending_fx.on_major_wave_banner(is_final)
 
 
 func _node_wave_count(active_node: MapNode) -> int:
@@ -143,13 +157,29 @@ func _process(delta: float) -> void:
 func _spawn_sky_sun() -> void: BattlePlacementHelper.spawn_sky_sun(self)
 
 func _on_sun_collected(amount: int) -> void:
-	current_sun = mini(current_sun + amount, max_sun); RunData.total_sun_collected += amount; EventBus.sun_changed.emit(current_sun, amount); BuildCombatEngine.on_sun_collected(self, amount); BattleMetricsService.record_sun(amount)
+	var prev := current_sun
+	current_sun = mini(current_sun + amount, max_sun)
+	var gained := maxi(0, current_sun - prev)
+	var overflow := maxi(0, amount - gained)
+	if gained > 0:
+		RunData.total_sun_collected += gained
+		BuildCombatEngine.on_sun_collected(self, gained)
+		BattleMetricsService.record_sun(gained)
+	if overflow > 0:
+		WarlordEconomyHelper.handle_sun_overflow(self, RunData, overflow)
+	EventBus.sun_changed.emit(current_sun, gained)
 func _on_zombie_died(zombie: Node) -> void:
-	RunData.total_zombies_killed += 1; BattleMetricsService.record_zombie_died(zombie)
+	if zombie is Node2D and is_instance_valid(zombie):
+		_last_zombie_death_pos = (zombie as Node2D).position
+	var zd_id := str(zombie.get("zombie_data").get("zombie_id")) if (zombie != null and zombie.get("zombie_data") != null) else ""
+	BattleEventRing.push("zombie_died", {"id": zd_id, "boss": bool(zombie.get("is_boss")) if zombie != null else false})
+	RunData.total_zombies_killed += 1; BattleMetricsService.record_zombie_died(zombie); UnlockHooks.on_zombie_died(zombie)
+	EndingRouteService.on_zombie_killed(self, zombie, RunData)
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
 
 func _on_zombie_reached_house(_zombie: Node) -> void:
 	lives -= 1; RunData.run_lives = maxi(0, lives); BattleMetricsService.record_life_lost()
+	BattleEventRing.push("life_lost", {"lives": lives})
 	if brain_runtime: brain_runtime.on_life_lost()
 	FeedbackFX.shake_node(self, 7.0, 0.26)
 	if hud and hud.has_method("update_lives"):
@@ -158,6 +188,7 @@ func _on_zombie_reached_house(_zombie: Node) -> void:
 
 func _on_mower_triggered(row: int) -> void:
 	RunData.mark_mower_damaged(row); BattleMetricsService.record_mower()
+	BattleEventRing.push("mower_triggered", {"row": row})
 	if brain_runtime: brain_runtime.on_mower_triggered()
 	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车启动清场！（休整营可修复）" % (row + 1), Color(1.0, 0.78, 0.30))
 
@@ -165,26 +196,28 @@ func _on_all_zombies_defeated() -> void:
 	if game_state != GameState.PLAYING: return
 	if wave_director != null and wave_director.on_cleared(): return
 	game_state = GameState.WAVE_CLEAR
+	BattleEventRing.push("wave_cleared", {"wave": RunData.current_wave})
 	EventBus.wave_cleared.emit(RunData.current_wave)
 	DlcItemEffects.on_wave_cleared(self, RunData)
 	_finish_wave_and_transition()
 
 
 func _finish_wave_and_transition() -> void:
+	GameSpeedHelper.clear_active_scale()
 	if TravelRunService.is_active(RunData):
 		await TravelBattleBridge.on_battle_victory(self, RunData, lives, current_sun); return
 	var p_node := RunData.get_pending_map_node()
-	var will_final := (p_node != null and p_node.node_type == MapNode.NodeType.BOSS and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
-	Sfx.jingle("final_victory" if will_final else "victory")
+	var is_boss_battle := p_node != null and p_node.node_type == MapNode.NodeType.BOSS
+	var will_final := (is_boss_battle and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if brain_runtime: brain_runtime.on_wave_finished()
 	for child in get_children():
 		if (child is Sun or child is GoldCoin) and is_instance_valid(child): child.collect()
 
-	RunData.record_battle_outcome(lives, current_sun); BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used); PlantUsageTracker.finish_battle(grid_manager, RunData)
+	RunData.record_battle_outcome(lives, current_sun); BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used); PlantUsageTracker.finish_battle(grid_manager, RunData); UnlockHooks.on_battle_victory(self, RunData, lives)
 	RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 4; RunData.shop_heal_used = false
 	RunData.free_rerolls = (RunData.free_rerolls + 1) if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else (0 if RunData.current_map.is_empty() else RunData.free_rerolls)
-	await get_tree().create_timer(0.85).timeout
+	await VictoryPrizeFX.play_and_await(self, _last_zombie_death_pos, is_boss_battle, will_final)
 	if not is_inside_tree(): return
 	if TowerActConfig.finalize_battle_settlement(RunData, lives, current_sun):
 		TravelRunService.capture_continue_snapshot(self, RunData)
@@ -203,6 +236,7 @@ func _game_over(victory: bool) -> void:
 	if game_state == GameState.GAME_OVER: return
 	cancel_active_tool()
 	if tactical_controller: tactical_controller.reset_time_scale()
+	GameSpeedHelper.clear_active_scale()
 	if not victory:
 		RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
 		BattleMetricsService.finish_battle(false, lives, RunData.wave_mowers_used)
@@ -211,7 +245,7 @@ func _game_over(victory: bool) -> void:
 	if not victory and TravelRunService.is_active(RunData):
 		TravelRunService.on_travel_defeat(RunData)
 	else:
-		RunSaveService.clear_save(); SaveService.record_run(victory)
+		RunSaveService.clear_save(); SaveService.record_run(victory); UnlockHooks.on_run_end(victory, RunData)
 	FactorComposer.set_pause_factor(get_tree(), "game_over", true)
 	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:

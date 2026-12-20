@@ -122,7 +122,8 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			summary = "%s；额外获得 +%dG！" % ["；".join(cg_notes), g_ext]
 		"random_card":
 			var dr := _get_data_registry()
-			var card_pool: Array = dr.call("get_all_plant_ids") if dr != null else ["peashooter"]
+			var card_pool: Array = (dr.call("get_all_plant_ids") as Array).filter(func(p: Variant) -> bool: return UnlockService.is_plant_unlocked(str(p))) if dr != null else ["peashooter"]
+			if card_pool.is_empty(): card_pool = ["peashooter"]
 			summary = MapEventRewardHelper.try_give_card(run_data, pick_allowed_plant_id(run_data, card_pool, ev_rng))
 		"grave_gamble", "life_for_gold":
 			var life_cost := maxi(1, int(ch.get("life_cost", 1)))
@@ -135,7 +136,8 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			run_data.call("add_gold", int(ch.get("gold", 95)))
 			summary = ("破译禁术成功！-%d♥，获得 +%d 脑细胞与 +%dG。" % [life_cost, int(ch.get("cells", 140)), int(ch.get("gold", 95))]) if etype == "grave_gamble" else ("赏金契约完成：-%d♥，获得 +%dG。" % [life_cost, int(ch.get("gold", 95))])
 		"card_plus_cells":
-			var pool := ["repeater", "snow_pea", "threepeater", "spikeweed", "jalapeno", "cherry_bomb", "sun_shroom", "potato_mine", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood"]
+			var pool := ["repeater", "snow_pea", "threepeater", "spikeweed", "jalapeno", "cherry_bomb", "sun_shroom", "potato_mine", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood"].filter(func(p: String) -> bool: return UnlockService.is_plant_unlocked(p))
+			if pool.is_empty(): pool = ["repeater"]
 			var picked := pick_allowed_plant_id(run_data, pool, ev_rng)
 			var c_note := MapEventRewardHelper.try_give_card(run_data, picked)
 			var cres: Dictionary = run_data.call("add_brain_cells", 65)
@@ -154,6 +156,10 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 				else:
 					run_data.call("add_gold", 25)
 					summary = "生命与推车均完好！改为获得 +25G。"
+		"grant_ending_item":
+			var end_res := EndingRouteService.apply_ending_choice(run_data, ch)
+			summary = str(end_res.get("summary", ""))
+			gained_levels = int(end_res.get("gained_levels", 0))
 		_:
 			var ext_res := MapEventChainHelper.apply_ext_choice(run_data, ch, ev_rng)
 			summary = str(ext_res.get("summary", "")); gained_levels = int(ext_res.get("gained_levels", 0))

@@ -110,7 +110,7 @@ static func get_mower_repair_cost(run_data: Node = null) -> int:
 
 
 static func get_heal_life_cost(run_data: Node = null) -> int:
-	var mult := AscensionConfig.get_heal_cost_mult(run_data)
+	var mult := AscensionConfig.get_heal_cost_mult(run_data) * EndingRouteService.get_heal_cost_mult(run_data)
 	var base := HEAL_LIFE_COST if mult <= 1.0 else round_to_5(float(HEAL_LIFE_COST) * mult)
 	return _discounted_recovery_cost(base, run_data)
 

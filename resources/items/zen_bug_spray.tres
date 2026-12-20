@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_zen_bug_spray"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "zen_bug_spray"
+item_name = "除虫喷雾"
+description = "解锁主动工具[喷雾]：3×3清除负面生态并免疫10s，轻度减速僵尸25%（冷却15s），全队生命+6%"
+price = 46
+rarity = "rare"
+stat_mods = {"plant_hp_pct": 0.06}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["support", "frost"])
+icon_path = "res://assets/ui/zen_tools/bug_spray.png"

@@ -42,6 +42,7 @@ static func acquire_item(rd: Node, it: ItemData) -> int:
 	if rd == null or it == null:
 		return 0
 	(rd.get("owned_items") as Array).append(it.item_id)
+	UnlockService.mark_discovered("item", it.item_id, true, false)
 	apply_stat_deltas(rd, it.stat_mods)
 	var gained: int = int(rd.call("add_card_slots", it.slot_bonus))
 	rd.call("record_buff_acquired", it.item_name, it.description, "item")
@@ -60,6 +61,7 @@ static func add_plant_card(rd: Node, plant_id: String, star: int, max_roster: in
 	if st == "max_overflow":
 		rd.call("add_gold", EconomyService.MAX_OVERFLOW_GOLD)
 	elif st in ["added", "upgraded", "exp_added"]:
+		UnlockService.mark_discovered("plant", plant_id, true, false)
 		var dr := _dr()
 		var pd := dr.call("get_plant", plant_id) as PlantData if dr else null
 		rd.call("record_buff_acquired", pd.plant_name if pd else plant_id, "植物收集/进阶", "plant")
@@ -137,7 +139,7 @@ static func select_pending_node(rd: Node, node: MapNode) -> void:
 	ensure_map_initialized(rd)
 	var cmap: Dictionary = rd.get("current_map") as Dictionary
 	cmap["pending_node"] = node
-	var _fw := (maxi(1, node.act_index) - 1) * TowerActConfig.LAYERS_PER_ACT + node.col
+	var _fw := EndingRouteService.get_global_floor(maxi(1, node.act_index), node.col)
 	rd.set("current_wave", maxi(1, node.wave_num if (node.wave_num > 0 and (node.is_combat_node() or node.wave_num == _fw or node.col <= 0)) else _fw))
 	if not node.wave_mod.is_empty():
 		rd.set("next_wave_mod", node.wave_mod.duplicate(true))

@@ -15,7 +15,10 @@ static func roll_wave_mod(wave: int, _theme_id: String, rng: RandomNumberGenerat
 	if wave >= RunData.max_waves:
 		return {"id": "boss", "name": "终极尸潮", "desc": "最终决战，守住防线即可通关", "count_mult": 1.70, "exp_mult": 1.85, "speed_mult": 1.12}
 	var r := rng if rng != null else RunRngService.next_for_run(null, "wave_mod", wave)
-	return WAVE_MODS[r.randi() % WAVE_MODS.size()].duplicate()
+	var pool: Array = WAVE_MODS
+	if wave < ProgressionGateService.get_conveyor_unlock_layer():
+		pool = WAVE_MODS.filter(func(wm: Dictionary) -> bool: return str(wm.get("id", "")) != "conveyor")
+	return (pool[r.randi() % pool.size()] as Dictionary).duplicate()
 
 
 static func get_reroll_cost(reroll_count: int, _wave: int = 1) -> int:
@@ -34,13 +37,16 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var loop := Engine.get_main_loop() as SceneTree
 	var rd := loop.root.get_node_or_null("RunData") if loop else null
 	var up_tags: Array = MapGenerator.get_upcoming_counter_tags(rd.call("get_current_map_node") as MapNode, 3) if (rd != null and rd.has_method("get_current_map_node")) else []
-	var is_pool := TravelRunService.is_active(rd) and str(TravelRunService.get_state(rd).get("scene_id", "")) == "pool_canal"
+	var is_pool := TravelRunService.is_active(rd) and str(TravelRunService.get_state(rd).get("scene_id", "")) in ["pool_canal", "moonlit_pool"]
 	var sea_ok := ItemRelicBonusHelper.is_sea_shroom_offer_allowed(rd, theme_id, up_tags, is_pool)
 	var allowed_plants: Array[PlantData] = []
 	for pv in plants:
 		var pd := pv as PlantData
-		if pd != null and not BrainTraitService.is_plant_banned(rd, pd) and (pd.plant_id != "sea_shroom" or sea_ok):
+		if pd != null and not BrainTraitService.is_plant_banned(rd, pd) and UnlockService.is_plant_unlocked(pd.plant_id) and (pd.plant_id != "sea_shroom" or sea_ok):
 			allowed_plants.append(pd)
+	if allowed_plants.is_empty():
+		for pv_f in DataRegistry.query_plants_by_tags(["common"]):
+			if pv_f is PlantData: allowed_plants.append(pv_f as PlantData)
 	plants = allowed_plants
 	var cur_slots := int(rd.get("card_slots")) if rd else LoadoutService.BASE_CARD_SLOTS
 	var owned_items: Array = (rd.get("owned_items") as Array) if (rd != null and rd.get("owned_items") is Array) else []
@@ -49,7 +55,7 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		var it: ItemData = it_v
 		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(rd):
 			continue
-		if not PostBattleLootHelper.can_offer_item(it, owned_items): continue
+		if not PostBattleLootHelper.can_offer_item(it, owned_items) or not UnlockService.is_item_unlocked(it.item_id): continue
 		if it.rarity == "common" or (it.rarity == "rare" and wave >= 3) or (it.rarity == "epic" and wave >= 5):
 			filtered_items.append(it)
 	items = filtered_items
@@ -86,9 +92,9 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		if pd != null:
 			offered_plants[pd.plant_id] = true
 			var star := 2 if r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, false) else 1
-			offers.append(_build_plant_offer(pd, star, wave, discount_mult, "★ 流派核心" if (pd.plant_id in core_plants) else ""))
+			offers.append(_build_plant_offer(pd, star, wave, discount_mult, "流派核心" if (pd.plant_id in core_plants) else ""))
 		elif it != null:
-			sim_owned.append(it.item_id); offers.append(_build_item_offer(it, wave, discount_mult, "★ 流派核心" if (it.item_id in core_items) else ""))
+			sim_owned.append(it.item_id); offers.append(_build_item_offer(it, wave, discount_mult, "流派核心" if (it.item_id in core_items) else ""))
 	return offers
 
 
@@ -124,12 +130,12 @@ static func _pick_archetype_starter_offer(plants: Array, items: Array, core_plan
 			for p_v in plants:
 				var pd := p_v as PlantData
 				if pd != null and pd.plant_id == str(pid) and not (StarterShopService.get_plant_rarity(pd) in ["epic", "legend"]):
-					return _build_plant_offer(pd, 1, wave, discount_mult, "★ 流派核心")
+					return _build_plant_offer(pd, 1, wave, discount_mult, "流派核心")
 	for iid in core_items:
 		if not (str(iid) in owned_items):
 			for it_v in items:
 				if it_v is ItemData and (it_v as ItemData).item_id == str(iid):
-					return _build_item_offer(it_v as ItemData, wave, discount_mult, "★ 流派核心")
+					return _build_item_offer(it_v as ItemData, wave, discount_mult, "流派核心")
 	return {}
 
 
@@ -191,6 +197,17 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 		if EncounterSquadCatalog.MECHANIC_COUNTERS.has(str(tg_v)):
 			mech_tags.append(str(tg_v))
 	var use_r := rng if rng != null else RunRngService.next_for_run(rd, "shop_counter", wave)
+	var end_cp := EndingBiomeRules.get_counter_plants_for_act(int(rd.get("current_act")), rd)
+	if not end_cp.is_empty() and use_r.randf() < 0.50:
+		var ecands: Array[PlantData] = []
+		for item_e in plants:
+			if item_e is PlantData:
+				var epd := item_e as PlantData
+				if epd.plant_id in (end_cp["plants"] as Array) and int(owned_tiers.get(epd.plant_id, 0)) < PlantGrowthService.MAX_TIER and LootRarityHelper.is_plant_eligible_for_wave(epd, wave, owned_tiers):
+					ecands.append(epd)
+		if not ecands.is_empty():
+			var epick := ecands[use_r.randi() % ecands.size()]
+			return _build_plant_offer(epick, 2 if use_r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, false) else 1, wave, discount_mult, str(end_cp["label"]))
 	var pick_pool: Array = mech_tags if (not mech_tags.is_empty() and use_r.randf() < 0.65) else tags
 	var chosen_tag := str(pick_pool[use_r.randi() % pick_pool.size()])
 	if wave >= 2 and not items.is_empty() and use_r.randf() < 0.35 and not EncounterSquadCatalog.MECHANIC_COUNTERS.has(chosen_tag):

@@ -11,6 +11,7 @@ const CELL_COUNT := 45
 
 var _cells: Array[Dictionary] = []
 var row_warmth_timers: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var row_warmth_stars: Array[int] = [1, 1, 1, 1, 1]
 
 var _puddle_spawn_timer: float = 6.5
 var _blizzard_ice_timer: float = 9.0
@@ -27,7 +28,7 @@ func reset(grid: Node = null) -> void:
 	for r in range(ROWS):
 		for c in range(COLS):
 			_cells.append({"wetness": 0.0, "puddle_level": 0, "puddle_tex_idx": (r * 3 + c * 5) % 4, "temp_c": 22.0, "temp_zone": TempZone.COMFORT, "temp_ice_timer": 0.0, "warmed": false, "cooled": false})
-	for r in range(5): row_warmth_timers[r] = 0.0
+	for r in range(5): row_warmth_timers[r] = 0.0; row_warmth_stars[r] = 1
 	_puddle_spawn_timer = 6.5; _blizzard_ice_timer = 9.0; _temp_timer = 0.0; _eco_tick_timer = 0.0
 	if grid != null: refresh_temperature(grid, "clear", "day")
 
@@ -79,16 +80,8 @@ func can_place_plant(row: int, col: int, pd: PlantData, grid: Node = null) -> Di
 	return {"ok": true, "reason": ""}
 
 
-func on_row_flame(row: int, grid: Node) -> void:
-	if row < 0 or row >= ROWS: return
-	row_warmth_timers[row] = maxf(row_warmth_timers[row], 10.0)
-	for c in range(COLS):
-		var st := _cells[_idx(row, c)]
-		var lvl := int(st["puddle_level"])
-		st["wetness"] = 0.85 if lvl >= 2 else 0.0
-		st["puddle_level"] = 1 if lvl >= 2 else 0
-		st["temp_ice_timer"] = 0.0
-	if grid != null and grid.has_method("melt_ice_in_row"): grid.call("melt_ice_in_row", row)
+func on_row_flame(row: int, grid: Node, star_level: int = 1, col: int = -1, primary: String = "clear", time_of_day: String = "day") -> Dictionary:
+	return RowWarmthHelper.apply_row_flame_effects(self, row, grid, star_level, col, primary, time_of_day)
 
 func set_cell_puddle_for_test(row: int, col: int, level: int) -> void:
 	if row < 0 or row >= ROWS or col < 0 or col >= COLS: return
@@ -98,7 +91,9 @@ func set_cell_puddle_for_test(row: int, col: int, level: int) -> void:
 func tick(delta: float, primary: String, overlay: String, time_of_day: String, grid: Node, gm: Node, tailwind_active: bool = false) -> void:
 	if grid == null: return
 	for r in range(5):
-		if row_warmth_timers[r] > 0.0: row_warmth_timers[r] = maxf(0.0, row_warmth_timers[r] - delta)
+		if row_warmth_timers[r] > 0.0:
+			row_warmth_timers[r] = maxf(0.0, row_warmth_timers[r] - delta)
+			if row_warmth_timers[r] <= 0.0: row_warmth_stars[r] = 1
 	_tick_temp_ice(delta, primary, grid, gm); _tick_puddles(delta, primary, grid, tailwind_active)
 	_temp_timer -= delta
 	if _temp_timer <= 0.0: _temp_timer = 0.25; refresh_temperature(grid, primary, time_of_day)
@@ -238,7 +233,7 @@ func refresh_temperature(grid: Node, primary: String, time_of_day: String) -> vo
 		for c in range(COLS):
 			var st := _cells[_idx(r, c)]
 			if row_warm:
-				st["temp_c"] = maxf(float(st["temp_c"]), 14.0)
+				st["temp_c"] = minf(maxf(float(st["temp_c"]), 18.0), 31.0) if base_t < 30.0 else float(st["temp_c"])
 				st["warmed"] = true
 			var t := float(st["temp_c"])
 			st["temp_zone"] = TempZone.EXTREME_COLD if t <= -10.0 else (TempZone.CHILLY if t <= 4.0 else (TempZone.COMFORT if t < 33.0 else (TempZone.HOT if t < 41.0 else TempZone.SCORCHING)))
@@ -281,9 +276,9 @@ func get_render_snapshot(grid: Node, primary: String, time_of_day: String) -> Di
 			if plv >= 1 and not _puddle_textures.is_empty():
 				var ptex := _puddle_textures[int(st["puddle_tex_idx"]) % _puddle_textures.size()]
 				var sc := 0.44 if plv == 1 else 0.62
-				var col := Color(0.84, 0.94, 1.0, 0.46) if plv == 1 else Color(0.56, 0.78, 0.96, 0.74)
+				var col := Color(0.84, 0.94, 1.0, 0.30) if plv == 1 else Color(0.56, 0.78, 0.96, 0.50)
 				puddles.append({"tex": ptex, "pos": wpos + Vector2(0.0, 14.0), "size": ptex.get_size() * sc, "col": col, "level": plv})
-			if show_warm and bool(st["warmed"]):
+			if (show_warm and bool(st["warmed"])) or row_warmth_timers[r] > 0.0:
 				warm_cells.append(wpos)
 			if int(st["temp_zone"]) >= TempZone.HOT:
 				scorch_cells.append(wpos)

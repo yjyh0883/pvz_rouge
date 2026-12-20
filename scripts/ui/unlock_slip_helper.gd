@@ -1,11 +1,12 @@
 extends RefCounted
 class_name UnlockSlipHelper
 
-## 成就解锁纸条弹窗（以撒「秘密已解锁」）与入幕 Boss 公示非阻塞横幅
+## 成就解锁纸条弹窗（以撒「秘密已解锁」）
 
 
 class _SlipLayer extends CanvasLayer:
 	var ids: Array[String] = []
+	var custom_slips: Array[Dictionary] = []
 	var idx: int = 0
 	var _card: Panel
 	var _ico: TextureRect
@@ -23,35 +24,61 @@ class _SlipLayer extends CanvasLayer:
 		add_child(dim)
 
 		_card = Panel.new()
-		_card.position = Vector2(360, 200); _card.size = Vector2(560, 280)
+		_card.position = Vector2(360, 196); _card.size = Vector2(560, 296)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.95, 0.90, 0.74)
+		sb.bg_color = Color(0.96, 0.92, 0.78)
 		sb.border_color = Color(0.56, 0.36, 0.14)
-		sb.set_border_width_all(4); sb.set_corner_radius_all(10)
-		sb.shadow_color = Color(0, 0, 0, 0.55); sb.shadow_size = 12
+		sb.set_border_width_all(4); sb.set_corner_radius_all(12)
+		sb.shadow_color = Color(0, 0, 0, 0.55); sb.shadow_size = 14
+		sb.shadow_offset = Vector2(0, 6)
 		_card.add_theme_stylebox_override("panel", sb)
 		add_child(_card)
 
-		var hdr := UnlockSlipHelper._lbl("✦ 秘密已解锁 ✦", Vector2(20, 16), Vector2(520, 34), 24, Color(0.56, 0.16, 0.08))
+		var hdr := UnlockSlipHelper._lbl("秘密已解锁", Vector2(20, 14), Vector2(520, 34), 24, Color(0.60, 0.15, 0.08), false, HORIZONTAL_ALIGNMENT_CENTER, true, true)
 		_card.add_child(hdr)
 
+		var rule := ColorRect.new()
+		rule.position = Vector2(160, 50); rule.size = Vector2(240, 2)
+		rule.color = Color(0.58, 0.38, 0.16, 0.30); rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_card.add_child(rule)
+
+		var ico_bg := Panel.new()
+		ico_bg.position = Vector2(234, 58); ico_bg.size = Vector2(92, 82)
+		ico_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var isb := StyleBoxFlat.new()
+		isb.bg_color = Color(0.90, 0.84, 0.66, 0.72); isb.border_color = Color(0.66, 0.48, 0.24, 0.45)
+		isb.set_border_width_all(1); isb.set_corner_radius_all(10)
+		ico_bg.add_theme_stylebox_override("panel", isb)
+		_card.add_child(ico_bg)
+
 		_ico = TextureRect.new()
-		_ico.position = Vector2(244, 58); _ico.size = Vector2(72, 72)
+		_ico.position = Vector2(244, 62); _ico.size = Vector2(72, 72)
 		_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_card.add_child(_ico)
 
-		_name_l = UnlockSlipHelper._lbl("", Vector2(24, 134), Vector2(512, 32), 20, Color(0.18, 0.10, 0.04))
+		_name_l = UnlockSlipHelper._lbl("", Vector2(24, 144), Vector2(512, 30), 22, Color(0.16, 0.09, 0.04), false, HORIZONTAL_ALIGNMENT_CENTER, true, true)
 		_card.add_child(_name_l)
-		_desc_l = UnlockSlipHelper._lbl("", Vector2(28, 168), Vector2(504, 34), 14, Color(0.32, 0.22, 0.12), true)
+		_desc_l = UnlockSlipHelper._lbl("", Vector2(28, 175), Vector2(504, 30), 15, Color(0.28, 0.20, 0.12), true, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_card.add_child(_desc_l)
-		_rew_l = UnlockSlipHelper._lbl("", Vector2(28, 202), Vector2(504, 32), 16, Color(0.12, 0.44, 0.18), true)
+
+		var rew_pill := Panel.new()
+		rew_pill.position = Vector2(60, 210); rew_pill.size = Vector2(440, 34)
+		rew_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rsb := StyleBoxFlat.new()
+		rsb.bg_color = Color(0.84, 0.92, 0.78, 0.96); rsb.border_color = Color(0.32, 0.56, 0.24, 0.75)
+		rsb.set_border_width_all(1); rsb.set_corner_radius_all(8)
+		rew_pill.add_theme_stylebox_override("panel", rsb)
+		_card.add_child(rew_pill)
+
+		_rew_l = UnlockSlipHelper._lbl("", Vector2(68, 211), Vector2(424, 32), 16, Color(0.08, 0.38, 0.14), true, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_card.add_child(_rew_l)
-		_hint_l = UnlockSlipHelper._lbl("", Vector2(28, 240), Vector2(504, 24), 12, Color(0.45, 0.34, 0.22))
+		_hint_l = UnlockSlipHelper._lbl("", Vector2(28, 254), Vector2(504, 26), 13, Color(0.42, 0.32, 0.21), false, HORIZONTAL_ALIGNMENT_CENTER, true)
 		_card.add_child(_hint_l)
 
 		var btn := Button.new()
 		btn.set_anchors_preset(Control.PRESET_FULL_RECT)
 		btn.flat = true
+		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_next_slip)
 		_card.add_child(btn)
 		_render_cur()
@@ -62,14 +89,15 @@ class _SlipLayer extends CanvasLayer:
 			_next_slip()
 
 	func _render_cur() -> void:
-		if idx < 0 or idx >= ids.size():
+		var total := custom_slips.size() if not custom_slips.is_empty() else ids.size()
+		if idx < 0 or idx >= total:
 			queue_free(); return
-		var ach := AchievementCatalog.get_by_id(ids[idx])
+		var ach := custom_slips[idx] if not custom_slips.is_empty() else AchievementCatalog.get_by_id(ids[idx])
 		_ico.texture = VisualAssets.get_texture(str(ach.get("icon_path", "res://assets/ui/icon_trophy.png")))
-		_name_l.text = str(ach.get("name", ids[idx]))
+		_name_l.text = str(ach.get("name", ids[idx] if idx < ids.size() else ""))
 		_desc_l.text = str(ach.get("desc", ""))
-		_rew_l.text = "★ " + str(ach.get("unlock_label", "解锁新内容"))
-		_hint_l.text = "点击纸条继续 (%d/%d)" % [idx + 1, ids.size()]
+		_rew_l.text = str(ach.get("unlock_label", "解锁新内容"))
+		_hint_l.text = "点击纸条继续 (%d/%d)" % [idx + 1, total]
 		_card.scale = Vector2(0.88, 0.88); _card.pivot_offset = _card.size * 0.5
 		var tw := create_tween()
 		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); tw.set_ignore_time_scale(true)
@@ -77,8 +105,9 @@ class _SlipLayer extends CanvasLayer:
 
 	func _next_slip() -> void:
 		Sfx.play("ui_click", 0.04)
+		var total := custom_slips.size() if not custom_slips.is_empty() else ids.size()
 		idx += 1
-		if idx >= ids.size():
+		if idx >= total:
 			queue_free()
 		else:
 			_render_cur()
@@ -94,65 +123,27 @@ static func show_slips(host: Node, achievement_ids: Array[String]) -> CanvasLaye
 	return ov
 
 
-static func try_announce_act_boss(host: Control, rd: Node) -> Panel:
-	if host == null or rd == null or not rd.has_method("get_current_layer"):
+static func show_custom_slips(host: Node, slips: Array[Dictionary]) -> CanvasLayer:
+	if host == null or slips.is_empty():
 		return null
-	if int(rd.call("get_current_layer")) != 0:
-		return null
-	if not (rd.get("last_wave_settlement") as Dictionary).is_empty() or int(rd.get("pending_level_ups")) > 0:
-		return null
-	var act := maxi(1, int(rd.get("current_act")))
-	if act in RunMetaHelper.get_announced_acts(rd):
-		return null
-	RunMetaHelper.mark_act_announced(rd, act)
-
-	var old := host.get_node_or_null("ActBossAnnouncement")
-	if old != null:
-		old.queue_free()
-	var act_cfg := TowerActConfig.get_act(act)
-	var b_info := BossRosterCatalog.resolve_boss_display(act, {}, RunMetaHelper.get_act_boss_id(rd))
-	var b_id := str(b_info.get("boss_id", act_cfg.get("boss_id", "bucket")))
-	var b_name := str(b_info.get("boss_name", act_cfg.get("boss_name", "阶段首领")))
-	var b_tip := str(b_info.get("boss_tip", act_cfg.get("subtitle", "")))
-
-	var panel := Panel.new()
-	panel.name = "ActBossAnnouncement"
-	panel.position = Vector2(310, 88); panel.size = Vector2(660, 72); panel.z_index = 45
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.11, 0.08, 0.96), Color(0.98, 0.42, 0.28, 1.0)))
-	host.add_child(panel)
-
-	var ico := TextureRect.new()
-	ico.position = Vector2(12, 10); ico.size = Vector2(52, 52); ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.texture = VisualAssets.get_zombie_portrait(b_id)
-	panel.add_child(ico)
-
-	var t_l := _lbl("👑 %s · 本幕首领公示：%s" % [str(act_cfg.get("short", "第I幕")), b_name], Vector2(72, 8), Vector2(490, 26), 17, Color(1.0, 0.88, 0.34), false, HORIZONTAL_ALIGNMENT_LEFT)
-	panel.add_child(t_l)
-	var d_l := _lbl(b_tip, Vector2(72, 34), Vector2(576, 32), 12, Color(0.96, 0.94, 0.86), true, HORIZONTAL_ALIGNMENT_LEFT)
-	panel.add_child(d_l)
-	var x_l := _lbl("点击关闭", Vector2(566, 8), Vector2(84, 22), 11, Color(0.84, 0.78, 0.66), false, HORIZONTAL_ALIGNMENT_RIGHT)
-	panel.add_child(x_l)
-
-	panel.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
-			panel.queue_free()
-	)
-	var tw := panel.create_tween()
-	tw.tween_interval(4.2)
-	tw.tween_property(panel, "modulate:a", 0.0, 0.45)
-	tw.tween_callback(panel.queue_free)
-	return panel
+	var ov := _SlipLayer.new()
+	ov.name = "UnlockSlipLayer"
+	ov.custom_slips = slips.duplicate(true)
+	Sfx.play("relic_gain", 0.03)
+	host.add_child(ov)
+	return ov
 
 
-static func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color, wrap: bool = false, align: int = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
+static func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color, wrap: bool = false, align: int = HORIZONTAL_ALIGNMENT_CENTER, on_paper: bool = false, use_title: bool = false) -> Label:
 	var l := Label.new()
 	l.text = txt; l.position = pos; l.size = sz
 	l.horizontal_alignment = align; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", fsz)
-	l.add_theme_color_override("font_color", col)
+	if on_paper:
+		FontStyles.apply_clean_ink(l, col, fsz, use_title)
+	else:
+		l.add_theme_font_size_override("font_size", fsz)
+		l.add_theme_color_override("font_color", col)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

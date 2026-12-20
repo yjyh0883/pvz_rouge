@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_lightning_rod"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "lightning_rod"
+zombie_name = "避雷伞僵尸"
+max_health = 250.0
+speed = 40.0
+attack_damage = 12.0
+attack_cooldown = 1.0
+color = Color(0.22, 0.36, 0.58, 1)
+min_difficulty = 3
+is_armored = true
+armor_health = 260.0
+threat_cost = 38
+brain_drop = 30
+theme_tags = Array[String](["mist_night", "common"])
+trait_id = "lightning_rod"
+lane_affinity = "land"

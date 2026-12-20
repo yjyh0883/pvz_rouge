@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_zen_fertilizer"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "zen_fertilizer"
+item_name = "强效肥料"
+description = "解锁主动工具[肥料]：单体回血15%并超频8s（伤/产阳+35%、攻速↑，冷却25s），全队攻速+5%"
+price = 52
+rarity = "rare"
+stat_mods = {"attack_speed_pct": 0.05}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter", "producer"])
+icon_path = "res://assets/ui/zen_tools/fertilizer.png"

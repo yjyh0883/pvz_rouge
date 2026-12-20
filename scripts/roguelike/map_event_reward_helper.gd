@@ -15,10 +15,17 @@ static func apply_plant_pick(run_data: Node, effect_type: String, slot_idx: int,
 		return {"summary": "未产生任何变化。", "gained_levels": 0, "ok": false}
 	var deck: Array = run_data.get("deck")
 	var dr := _get_data_registry()
+	var max_t := ProgressionGateService.get_pod_tier_cap(run_data) if effect_type == "upgrade_plant_tier_pick" else PlantGrowthService.MAX_TIER
 	var indices: Array[int] = []
+	var has_under_global_max := false
 	for i in range(deck.size()):
-		if int((deck[i] as Dictionary).get("star", 1)) < PlantGrowthService.MAX_TIER:
+		var st := int((deck[i] as Dictionary).get("star", 1))
+		if st < PlantGrowthService.MAX_TIER:
+			has_under_global_max = true
+		if st < max_t:
 			indices.append(i)
+	if indices.is_empty() and has_under_global_max and effect_type == "upgrade_plant_tier_pick":
+		return {"summary": "当前幕植物已达催熟上限（%d阶），未消耗金币。" % max_t, "gained_levels": 0, "ok": false}
 	var target_idx := -1 if indices.is_empty() else (slot_idx if (slot_idx in indices) else (indices[rng.randi() % indices.size()] if rng != null else indices[0]))
 	var eff_cost := (40 if target_idx < 0 else PlantGrowthService.get_pod_upgrade_cost(int((deck[target_idx] as Dictionary).get("star", 1)))) if gold_cost < 0 else gold_cost
 	if eff_cost > 0 and not bool(run_data.call("spend_gold", eff_cost)):
@@ -71,7 +78,7 @@ static func pick_allowed_plant_id(run_data: Node, candidates: Array, rng: Random
 		if pid == "":
 			continue
 		var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr != null else null
-		if pd != null and (BrainTraitService.is_plant_banned(run_data, pd) or not LootRarityHelper.has_upgrade_base_in_run(run_data, pd)):
+		if pd != null and (BrainTraitService.is_plant_banned(run_data, pd) or not LootRarityHelper.has_upgrade_base_in_run(run_data, pd) or not ProgressionGateService.is_plant_rarity_allowed(run_data, StarterShopService.get_plant_rarity(pd))):
 			continue
 		allowed.append(pid)
 	if allowed.is_empty() and dr != null:
@@ -115,15 +122,20 @@ static func grant_random_item(run_data: Node, rng: RandomNumberGenerator = null)
 	var owned: Array = run_data.get("owned_items")
 	var cur_slots := int(run_data.get("card_slots"))
 	var pool: Array = []
+	var fallback_pool: Array = []
 	for it in items:
-		if it is ItemData and not (it.item_id in owned):
+		if it is ItemData and not EndingRouteService.is_ending_item(it as ItemData) and not (it.item_id in owned) and UnlockService.is_item_unlocked((it as ItemData).item_id):
 			if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 				continue
-			pool.append(it)
+			fallback_pool.append(it)
+			if ProgressionGateService.is_item_rarity_allowed(run_data, (it as ItemData).rarity):
+				pool.append(it)
+	if pool.is_empty():
+		pool = fallback_pool
 	if pool.is_empty():
 		for it_f in items:
 			var itd := it_f as ItemData
-			if itd != null and not (itd.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data)) and PostBattleLootHelper.can_offer_item(itd, owned):
+			if itd != null and UnlockService.is_item_unlocked(itd.item_id) and not (itd.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data)) and PostBattleLootHelper.can_offer_item(itd, owned):
 				pool.append(itd)
 	if pool.is_empty():
 		run_data.call("add_brain_cells", 120)

@@ -80,10 +80,12 @@ static func edge_no_cross(le: Array, u: int, v: int) -> bool:
 
 
 static func _ensure_forks_and_merges(active_lanes: Array, edges: Array, total_steps: int, rng: RandomNumberGenerator) -> void:
-	for _attempt in range(20):
+	var min_forks := maxi(4, int(round(float(total_steps) * 0.60)))
+	var min_merges := maxi(3, int(round(float(total_steps) * 0.45)))
+	for _attempt in range(36):
 		var stats := count_forks_merges(edges, total_steps)
-		var need_fork := int(stats["forks"]) < 4
-		var need_merge := int(stats["merges"]) < 3
+		var need_fork := int(stats["forks"]) < min_forks
+		var need_merge := int(stats["merges"]) < min_merges
 		if not need_fork and not need_merge:
 			return
 		var candidates: Array[Dictionary] = []
@@ -154,7 +156,7 @@ static func enforce_sibling_diversity(map: Array, total_steps: int) -> void:
 			if not all_same:
 				continue
 			var last_n := p.connected_nodes[p.connected_nodes.size() - 1] as MapNode
-			if last_n.col >= 2 and last_n.col < total_steps - 1:
+			if last_n.col >= 2 and last_n.col < total_steps - 1 and last_n.node_type != MapNode.NodeType.TREASURE:
 				if t0 == MapNode.NodeType.BATTLE:
 					last_n.node_type = MapNode.NodeType.EVENT
 				elif t0 == MapNode.NodeType.EVENT:

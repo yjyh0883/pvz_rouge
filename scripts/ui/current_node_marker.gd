@@ -8,12 +8,12 @@ extends RefCounted
 static func add_to(container: Control, center: Vector2, node_size: Vector2) -> void:
 	var ring := Panel.new()
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ring_size := node_size + Vector2(20, 20)
+	var ring_size := node_size + Vector2(18, 18)
 	ring.position = center - ring_size * 0.5
 	ring.size = ring_size
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.30, 1.0, 0.42, 0.10)
-	sb.set_corner_radius_all(12)
+	sb.bg_color = Color(0.30, 1.0, 0.42, 0.12)
+	sb.set_corner_radius_all(int(ring_size.x * 0.5))
 	sb.set_border_width_all(3)
 	sb.border_color = Color(0.55, 1.0, 0.62, 0.95)
 	sb.set_expand_margin_all(2.0)
@@ -28,8 +28,8 @@ static func add_to(container: Control, center: Vector2, node_size: Vector2) -> v
 	arrow.text = "▼"
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	arrow.size = Vector2(node_size.x, 22)
-	arrow.position = Vector2(center.x - node_size.x * 0.5, center.y - node_size.y * 0.5 - 24)
+	arrow.size = Vector2(node_size.x, 20)
+	arrow.position = Vector2(center.x - node_size.x * 0.5, center.y - node_size.y * 0.5 - 22)
 	arrow.add_theme_font_size_override("font_size", 20)
 	arrow.add_theme_color_override("font_color", Color(0.55, 1.0, 0.62, 1.0))
 	arrow.add_theme_color_override("font_outline_color", Color(0.04, 0.16, 0.06, 1.0))

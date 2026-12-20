@@ -4,7 +4,7 @@ class_name WaveBatchSplitter
 ## 单关多小波切批器（第 1 波轻怪热身 -> 中段逐级加压 -> 大波次固定 1 只旗帜领衔主力，零 Autoload 静态引用）
 
 const _LIGHT_IDS := ["basic", "cone", "frost_cone", "imp"]
-const _HEAVY_IDS := ["football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "ladder", "frost_bucket", "bobsled"]
+const _HEAVY_IDS := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder", "frost_bucket", "bobsled"]
 
 
 static func _dr() -> Node:
@@ -18,8 +18,10 @@ static func get_major_wave_indices(n: int) -> Array[int]:
 		return [0]
 	if count <= 4:
 		return [count - 1]
-	if count <= 7:
-		return [(count - 1) / 2, count - 1]
+	if count <= 6:
+		return [2, count - 1]
+	if count == 7:
+		return [2, 4, 6]
 	return [2, 5, count - 1]
 
 
@@ -55,9 +57,9 @@ static func split_entries(entries: Array, n: int) -> Array:
 			yetis.append(d)
 		elif bool(d.get("golden", false)):
 			goldens.append(d)
-		elif zid in _HEAVY_IDS or _threat(d) >= 44.0:
+		elif SquadPoolExtended.classify_tier(zid, _threat(d)) == "heavy":
 			heavy.append(d)
-		elif zid in _LIGHT_IDS or _threat(d) <= 24.0:
+		elif SquadPoolExtended.classify_tier(zid, _threat(d)) == "light":
 			light.append(d)
 		else:
 			mid.append(d)
@@ -77,6 +79,18 @@ static func split_entries(entries: Array, n: int) -> Array:
 		var ld: Dictionary = light.pop_front()
 		(out[0] as Array).append(ld)
 		load[0] += _threat(ld)
+	# 首波尾部夹带 1 只非冲锋/非重甲的特色预告怪（避免开局全普通僵尸）
+	if wave_cnt >= 4 and not mid.is_empty():
+		var sc_idx := -1
+		for mi in range(mid.size() - 1, -1, -1):
+			if str((mid[mi] as Dictionary).get("id", "")) in SquadPoolExtended.PREVIEW_SCOUT_ALLOW:
+				sc_idx = mi
+				break
+		if sc_idx >= 0:
+			var preview_scout: Dictionary = mid[sc_idx]
+			mid.remove_at(sc_idx)
+			(out[0] as Array).append(preview_scout)
+			load[0] += _threat(preview_scout)
 
 	var major_heavy_target := mini(heavy.size(), maxi(1, ceili(float(heavy.size()) * 0.55)))
 	var rev_majors := majors.duplicate()
@@ -119,6 +133,20 @@ static func split_entries(entries: Array, n: int) -> Array:
 
 	for m_idx in majors:
 		(out[m_idx] as Array).append({"id": "flag", "golden": false, "wave_lead": true, "banner": "final" if m_idx == wave_cnt - 1 else "huge"})
+	# 标记 1 个非首尾、非大旗中段小波作为节奏事件波（疾袭/重甲）
+	if wave_cnt >= 5:
+		for ev_i in range(1, wave_cnt - 1):
+			if ev_i in majors:
+				continue
+			var ev_arr := out[ev_i] as Array
+			if ev_arr.size() >= 3:
+				var has_heavy := false
+				for it in ev_arr:
+					if SquadPoolExtended.classify_tier(str((it as Dictionary).get("id", "")), _threat(it as Dictionary)) == "heavy":
+						has_heavy = true
+						break
+				(ev_arr[0] as Dictionary)["wave_event"] = "armor" if has_heavy else "surge"
+				break
 	return out
 
 

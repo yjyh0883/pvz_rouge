@@ -3,7 +3,17 @@ class_name BuildCombatOffense
 
 ## 流派攻击/资源循环实时协同（弹幕额外齐射、暴击弹射、阳能增伤/天罚、菌潮铺场攻速与斩杀）
 
+const SOLAR_BOLT_ICD_MS := 2500
+
 static var wave_sun_pickups: int = 0
+static var wave_sun_acc: int = 0
+static var last_solar_bolt_ms: int = -99999
+
+
+static func reset_wave_state() -> void:
+	wave_sun_pickups = 0
+	wave_sun_acc = 0
+	last_solar_bolt_ms = -99999
 
 
 static func _tree() -> SceneTree:
@@ -82,7 +92,7 @@ static func try_spore_execute(zb: Node, parent: Node) -> void:
 	zb.call("take_damage", float(zb.get("current_health")) + 999.0, "normal")
 	var z2d := zb as Node2D
 	if z2d != null and parent != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
-		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -52), "🍄斩杀!", Color(0.82, 0.55, 1.0), 14)
+		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -52), "斩杀", Color(0.82, 0.55, 1.0), 14)
 
 
 static func get_live_damage_mult(run_data: Node = null) -> float:
@@ -111,11 +121,15 @@ static func get_live_attack_speed_mult(run_data: Node = null) -> float:
 static func on_sun_collected(gm: Node, amount: int) -> void:
 	DuoSynergyEffects.on_sun_collected(gm, amount)
 	var prof := BuildArchetypeService.get_active_profile(_rd())
-	var every := float(prof["sun_beam_every"])
-	if every <= 0.0 or _tree() == null:
+	var thresh := float(prof["sun_beam_every"])
+	if thresh <= 0.0 or amount <= 0 or _tree() == null:
 		return
 	wave_sun_pickups += 1
-	if wave_sun_pickups % maxi(1, int(round(every))) != 0:
+	wave_sun_acc += amount
+	var need := maxi(25, int(round(thresh)))
+	var now_ms := BattleClock.now_ms()
+	var icd_ok := (last_solar_bolt_ms < 0) or (now_ms - last_solar_bolt_ms >= SOLAR_BOLT_ICD_MS)
+	if wave_sun_acc < need or not icd_ok:
 		return
 	var target: Node2D = null
 	var min_x := 99999.0
@@ -126,8 +140,12 @@ static func on_sun_collected(gm: Node, amount: int) -> void:
 				min_x = z.position.x
 				target = z
 	if target != null and gm != null:
+		wave_sun_acc = maxi(0, wave_sun_acc - need)
+		last_solar_bolt_ms = now_ms
 		var sun_eff := float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))
-		target.call("take_damage", float(prof["sun_beam_dmg"]) * (1.0 + sun_eff), "burn")
-		FeedbackFX.spawn_ring_burst(gm, target.position, Color(1.0, 0.92, 0.30, 0.92), 62.0, 0.28)
-		FeedbackFX.spawn_floating_text(gm, target.position + Vector2(0, -64), "☀天罚!", Color(1.0, 0.94, 0.35), 16)
-		Sfx.play("imitater_morph", 0.10, -5.0)
+		target.call("take_damage", float(prof["sun_beam_dmg"]) * (1.0 + sun_eff), "normal")
+		FeedbackFX.spawn_solar_bolt(gm, target.position)
+		FeedbackFX.spawn_ring_burst(gm, target.position, Color(1.0, 0.90, 0.28, 0.95), 76.0, 0.30)
+		if gm is Node2D: FeedbackFX.shake_node(gm as Node2D, 3.2, 0.16)
+		Sfx.play("thunder_strike", 0.08, -2.0)
+		BattleEventRing.push("solar_bolt", {"target": str(target.name), "dmg": roundf(float(prof["sun_beam_dmg"]) * (1.0 + sun_eff))})

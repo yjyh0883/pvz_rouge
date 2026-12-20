@@ -1,88 +1,123 @@
 extends CanvasLayer
 class_name PauseMenu
 
-## 暂停菜单（接入统一快捷键配置中心，强制重置 Engine.time_scale）
+## 可拖动 PvZ1 暂停弹窗（游戏暂停 + 读报僵尸 + 返回游戏；与不可拖动设置弹窗 SettingsMenu 分离）
 
 signal resume_requested
 signal restart_requested
 signal quit_to_menu_requested
 signal keybind_updated
 
+const DEFAULT_PANEL_POS := Vector2(410.0, 132.0)
+
 @onready var panel: Panel = $Panel
-@onready var resume_button: Button = $Panel/VBox/ResumeButton
-@onready var restart_button: Button = $Panel/VBox/RestartButton
-@onready var quit_button: Button = $Panel/VBox/QuitButton
-@onready var keybind_button: Button = $Panel/VBox/KeybindButton
-@onready var skill_hint_label: Label = $Panel/VBox/SkillHintLabel
+@onready var title_label: Label = $Panel/VBox/TitleLabel
+@onready var status_label: Label = $Panel/VBox/StatusLabel
+@onready var hint_label: Label = $Panel/VBox/HintLabel
+@onready var resume_button: Button = $Panel/ResumeButton
+
+var is_draggable: bool = true
+var _dragging: bool = false
+var _drag_offset: Vector2 = Vector2.ZERO
+
+
+static func make_compact_stone_style(
+	path: String,
+	cl: int,
+	ct: int,
+	cr: int,
+	cb: int,
+	mod_color: Color = Color.WHITE
+) -> StyleBoxTexture:
+	var sb := VisualAssets.make_style_texture(path, 12, 10, 16, 10, cl, ct, cr, cb)
+	sb.modulate_color = mod_color
+	return sb
+
+
+static func apply_pvz_stone_button(
+	btn: Button,
+	font_col: Color = Color(0.88, 1.0, 0.72),
+	hover_col: Color = Color(1.0, 0.99, 0.74),
+	compact: bool = false
+) -> void:
+	if btn == null:
+		return
+	var cl := 6 if compact else 14
+	var cr := 8 if compact else 16
+	var normal := make_compact_stone_style("res://assets/ui/stone_btn_normal.png", cl, 5, cr, 7)
+	var hover := make_compact_stone_style("res://assets/ui/stone_btn_hover.png", cl, 5, cr, 7, Color(1.12, 1.15, 1.06))
+	var pressed := make_compact_stone_style("res://assets/ui/stone_btn_pressed.png", cl, 7, cr, 5, Color(0.95, 0.96, 0.96))
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("focus", normal)
+	btn.add_theme_color_override("font_color", font_col)
+	btn.add_theme_color_override("font_hover_color", hover_col)
+	btn.add_theme_color_override("font_pressed_color", font_col.darkened(0.14))
+	btn.add_theme_color_override("font_outline_color", Color(0.08, 0.12, 0.05))
+	btn.add_theme_constant_override("outline_size", 4)
+	FontStyles.apply_title(btn)
+
+
+static func apply_back_to_game_style(btn: Button) -> void:
+	PvzOptionsStyleHelper.apply_slab_action_button(btn, Color(0.24, 0.92, 0.16), Color(0.56, 1.0, 0.36))
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	panel.add_theme_stylebox_override("panel", VisualAssets.make_dialog_style())
-	VisualAssets.apply_cta_button_style(resume_button)
-	VisualAssets.apply_stone_button_style(restart_button)
-	VisualAssets.apply_stone_button_style(quit_button)
-	VisualAssets.apply_stone_button_style(keybind_button)
-	VisualAssets.add_hover_pop(resume_button, 1.05)
-	VisualAssets.add_hover_pop(restart_button, 1.04)
-	VisualAssets.add_hover_pop(quit_button, 1.04)
-
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	panel.gui_input.connect(_on_panel_gui_input)
+	FontStyles.apply_title(title_label)
+	FontStyles.apply_title(hint_label)
+	apply_back_to_game_style(resume_button)
 	resume_button.pressed.connect(_on_resume_pressed)
-	restart_button.pressed.connect(_on_restart_pressed)
-	quit_button.pressed.connect(_on_quit_pressed)
-	keybind_button.pressed.connect(_on_keybind_pressed)
-	_install_guide_row()
-	_refresh_keybind_summary()
 	hide()
 
 
-func _install_guide_row() -> void:
-	var vbox := keybind_button.get_parent()
-	if vbox == null:
+func _refresh_status_summary() -> void:
+	if status_label == null:
 		return
-	var row := HBoxContainer.new()
-	row.name = "GuideRow"
-	row.custom_minimum_size = Vector2(0, 40)
-	row.add_theme_constant_override("separation", 8)
-	var z_btn := Button.new()
-	z_btn.name = "ZombieAlmanacBtn"
-	z_btn.text = "🧟 僵尸图鉴"
-	z_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	z_btn.add_theme_font_size_override("font_size", 16)
-	VisualAssets.apply_stone_button_style(z_btn)
-	z_btn.pressed.connect(func() -> void: ZombieAlmanacOverlay.open(get_tree().root, 120))
-	row.add_child(z_btn)
-	var g_btn := Button.new()
-	g_btn.name = "CoreGuideBtn"
-	g_btn.text = "❓ 玩法速查"
-	g_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	g_btn.add_theme_font_size_override("font_size", 16)
-	VisualAssets.apply_stone_button_style(g_btn)
-	g_btn.pressed.connect(func() -> void: CoreGuideOverlay.open(get_tree().root, 122))
-	row.add_child(g_btn)
-	vbox.add_child(row)
-	vbox.move_child(row, keybind_button.get_index() + 1)
-
-
-func _refresh_keybind_summary() -> void:
-	if skill_hint_label == null:
+	if RunData == null or RunData.current_map.is_empty():
+		status_label.text = ""
+		status_label.visible = false
 		return
-	skill_hint_label.text = "[%s]缓时 · [%s]手套 · [%s]集火 · [%s]铲子 · [%s]暂停" % [
-		SaveService.get_key_label(SaveService.get_action_keycode("bullet_time")),
-		SaveService.get_key_label(SaveService.get_action_keycode("glove")),
-		SaveService.get_key_label(SaveService.get_action_keycode("focus_fire")),
-		SaveService.get_key_label(SaveService.get_action_keycode("shovel")),
-		SaveService.get_key_label(SaveService.get_action_keycode("pause")),
+	status_label.visible = true
+	status_label.text = "第 %d 幕 · %d/%d 波" % [
+		RunData.current_act,
+		RunData.current_wave,
+		RunData.max_waves,
 	]
 
 
-func _on_keybind_pressed() -> void:
-	var ov := KeybindSettingsOverlay.new()
-	ov.keybinds_changed.connect(func() -> void:
-		_refresh_keybind_summary()
-		keybind_updated.emit()
-	)
-	get_tree().root.add_child(ov)
+func reset_dialog_position() -> void:
+	if panel != null:
+		panel.position = DEFAULT_PANEL_POS
+
+
+func drag_by(delta: Vector2) -> void:
+	if not is_draggable or panel == null:
+		return
+	var vp_size := get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(1280.0, 720.0)
+	var max_pos := Vector2(maxf(0.0, vp_size.x - panel.size.x), maxf(0.0, vp_size.y - panel.size.y))
+	panel.position = (panel.position + delta).clamp(Vector2.ZERO, max_pos)
+
+
+func _on_panel_gui_input(event: InputEvent) -> void:
+	if not is_draggable:
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_dragging = true
+				_drag_offset = mb.position
+				panel.accept_event()
+			else:
+				_dragging = false
+	elif event is InputEventMouseMotion and _dragging:
+		var mm := event as InputEventMouseMotion
+		drag_by(mm.position - _drag_offset)
+		panel.accept_event()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -95,13 +130,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func show_menu() -> void:
-	_refresh_keybind_summary()
+	_dragging = false
+	reset_dialog_position()
+	_refresh_status_summary()
 	Sfx.play("ui_pause", 0.02, -2.0)
 	show()
 	FactorComposer.set_pause_factor(get_tree(), "pause_menu", true)
 
 
 func hide_menu() -> void:
+	_dragging = false
 	FactorComposer.set_pause_factor(get_tree(), "pause_menu", false)
 	hide()
 
@@ -109,17 +147,3 @@ func hide_menu() -> void:
 func _on_resume_pressed() -> void:
 	resume_requested.emit()
 	hide_menu()
-
-
-func _on_restart_pressed() -> void:
-	restart_requested.emit()
-	FactorComposer.clear_all_time_scale_factors()
-	FactorComposer.clear_all_pause_factors(get_tree())
-	get_tree().reload_current_scene()
-
-
-func _on_quit_pressed() -> void:
-	quit_to_menu_requested.emit()
-	FactorComposer.clear_all_time_scale_factors()
-	FactorComposer.clear_all_pause_factors(get_tree())
-	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

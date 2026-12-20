@@ -44,3 +44,7 @@ user://
 tmp/
 assets/generated_raw/
 # assets/（PvZ 官方解包素材，来源见 assets/SOURCES.md）经确认个人使用，允许入库
+
+# Python cache
+__pycache__/
+*.pyc

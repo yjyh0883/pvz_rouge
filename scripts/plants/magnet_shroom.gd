@@ -12,6 +12,12 @@ var held_count: int = 0
 var _revert_timer: float = 0.0
 
 
+func setup_for_izombie() -> void:
+	digest_timer = 0.0
+	held_count = 0
+	_sync_anim()
+
+
 func _attack_process(delta: float) -> void:
 	if _revert_timer > 0.0:
 		_revert_timer -= delta
@@ -55,7 +61,7 @@ func _find_metal_zombie() -> Node2D:
 		var st: Dictionary = z.get("trait_state") as Dictionary if z.get("trait_state") is Dictionary else {}
 		var has_armor_metal := float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"])
 		var has_jack_box := zd != null and zd.trait_id == "jack_boom" and not bool(st.get("jack_disarmed", false)) and not bool(st.get("opening", false))
-		var has_tool_metal := bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false)) or has_jack_box
+		var has_tool_metal := bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false)) or has_jack_box or ZombieMechanicTraits.can_magnet_strip(z)
 		if not has_armor_metal and not has_tool_metal:
 			continue
 		var d := z.position.distance_to(position)
@@ -66,7 +72,7 @@ func _find_metal_zombie() -> Node2D:
 
 
 func _strip_target(target: Node2D, cap: int) -> void:
-	var stripped_tool := ZombieExtendedTraits.strip_metal_tool(target as ZombieBase)
+	var stripped_tool := ZombieExtendedTraits.strip_metal_tool(target as ZombieBase) or ZombieMechanicTraits.try_magnet_strip(target as ZombieBase)
 	var zd := target.get("zombie_data") as ZombieData
 	var st: Dictionary = target.get("trait_state") as Dictionary if target.get("trait_state") is Dictionary else {}
 	var disarmed_jib := false
@@ -76,16 +82,19 @@ func _strip_target(target: Node2D, cap: int) -> void:
 		disarmed_jib = true
 	elif not stripped_tool and target.has_method("strip_metal_armor"):
 		var cur_armor := float(target.get("current_armor_health"))
-		var ratio := 0.22 if bool(target.get("is_boss")) else 0.55
-		target.call("strip_metal_armor", maxf(STRIP_AMOUNT, cur_armor * ratio))
-	if stripped_tool or disarmed_jib:
+		if IZombieMode.is_active():
+			target.call("strip_metal_armor", cur_armor)
+		else:
+			var ratio := 0.22 if bool(target.get("is_boss")) else 0.55
+			target.call("strip_metal_armor", maxf(STRIP_AMOUNT, cur_armor * ratio))
+	if (stripped_tool or disarmed_jib) and not IZombieMode.is_active():
 		EventBus.sun_collected.emit(15)
 		if get_parent() != null:
-			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -68), "+15☀ 缴械", Color(1.0, 0.92, 0.35), 14)
+			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -68), "+15阳光 缴械", Color(1.0, 0.92, 0.35), 14)
 	held_count += 1
 	if get_parent() != null:
 		FeedbackFX.spawn_ring_burst(get_parent(), target.position, Color(0.55, 0.85, 1.0, 0.85), 38.0, 0.22)
-		FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -48), "🧲 缴械八音盒!" if disarmed_jib else "🧲 吸除铁甲!", Color(0.65, 0.90, 1.0), 14)
+		FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -48), "缴械八音盒" if disarmed_jib else "吸除铁甲", Color(0.65, 0.90, 1.0), 14)
 	Sfx.play("magnet_pull", 0.06, 0.0)
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("attack"):
 		anim_sprite.play("attack")
@@ -103,7 +112,7 @@ func on_lightning_absorbed(tree: SceneTree, gm: Node, soil: Object) -> Array:
 		_revert_timer = 0.55
 	if gm != null:
 		FeedbackFX.spawn_ring_burst(gm, position, Color(0.45, 0.92, 1.0, 0.95), 62.0, 0.28)
-		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -46), "⚡ 引雷感电!", Color(0.52, 0.96, 1.0), 16)
+		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -46), "引雷感电", Color(0.52, 0.96, 1.0), 16)
 	return _trigger_chain_lightning(tree, gm, soil, 65.0)
 
 
@@ -135,7 +144,7 @@ func _trigger_chain_lightning(tree: SceneTree, gm: Node, soil: Object, base_dmg:
 		if is_instance_valid(t) and bool(t.get("is_active")) and t.has_method("apply_stun"):
 			t.call("apply_stun", 0.5, "lightning")
 		if wet and gm != null:
-			FeedbackFX.spawn_floating_text(gm, t.position + Vector2(0, -54), "⚡1.5×感电!", Color(0.45, 0.94, 1.0), 14)
+			FeedbackFX.spawn_floating_text(gm, t.position + Vector2(0, -54), "1.5×感电", Color(0.45, 0.94, 1.0), 14)
 	if env != null and env.has_method("add_chain_arc") and pts.size() >= 2:
 		env.call("add_chain_arc", pts)
 	return pts

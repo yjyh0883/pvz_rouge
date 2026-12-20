@@ -1,0 +1,102 @@
+[gd_scene format=3 uid="uid://bb6c4460s8io3"]
+
+[ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/backgrounds/title_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/pvz_tower_logo.png" id="3_logo"]
+[ext_resource type="Script" path="res://scripts/ui/loading_bar_widget.gd" id="4_loadbar"]
+
+[node name="LoadingScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Vignette" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.05, 0.03, 0.06)
+
+[node name="DecorLayer" type="Node2D" parent="."]
+
+[node name="SunDecor" type="AnimatedSprite2D" parent="DecorLayer"]
+position = Vector2(126, 134)
+scale = Vector2(0.86, 0.86)
+
+[node name="LogoRect" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 250.0
+offset_top = 14.0
+offset_right = 1030.0
+offset_bottom = 298.0
+mouse_filter = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LoadBar" type="Control" parent="."]
+layout_mode = 0
+offset_left = 365.0
+offset_top = 576.0
+offset_right = 915.0
+offset_bottom = 682.0
+mouse_filter = 2
+script = ExtResource("4_loadbar")
+
+[node name="StatusLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 390.0
+offset_top = 626.0
+offset_right = 890.0
+offset_bottom = 668.0
+theme_override_colors/font_color = Color(1, 0.94, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.14, 0.07, 0.02, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20
+text = "载入中…… 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartButton" type="Button" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 365.0
+offset_top = 582.0
+offset_right = 915.0
+offset_bottom = 678.0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 24
+text = "点击开始！"
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 1152.0
+offset_top = 680.0
+offset_right = 1262.0
+offset_bottom = 710.0
+theme_override_colors/font_color = Color(0.96, 0.96, 0.88, 0.92)
+theme_override_colors/font_outline_color = Color(0.08, 0.1, 0.04, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
+text = "v0.7.0"
+horizontal_alignment = 2
+vertical_alignment = 1

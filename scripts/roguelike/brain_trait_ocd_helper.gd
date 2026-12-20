@@ -23,7 +23,11 @@ static func tick(rt: BrainTraitRuntime, delta: float) -> void:
 		else:
 			rt.ocd_grace[gp] = t
 	if expired:
-		trigger_break(rt, "对称超时！秩序层数清零，焦躁 3s")
+		if BrainLevelTraitService.has_special(null, "ocd_perm_cap") and not bool(rt.get("ocd_shield_used")):
+			rt.set("ocd_shield_used", true)
+			_toast(rt, "强迫症执念护盾抵消本次对称超时！", Color(0.42, 0.90, 1.0))
+		else:
+			trigger_break(rt, "对称超时！秩序层数清零，焦躁 3s")
 	elif rt.ocd_grace.is_empty() and rt.ocd_tilt_timer <= 0.0 and is_lawn_symmetric(grid):
 		rt.ocd_tick_timer -= delta
 		if rt.ocd_tick_timer <= 0.0:
@@ -71,7 +75,7 @@ static func on_plant_placed(rt: BrainTraitRuntime, gp: Vector2i) -> void:
 		if is_pair_matched(grid, gp.y, gp.x):
 			rt.ocd_grace.erase(gp); rt.ocd_grace.erase(mirror)
 		else:
-			rt.ocd_grace[gp] = TravelRunService.get_ocd_grace_sec()
+			rt.ocd_grace[gp] = TravelRunService.get_ocd_grace_sec() + (4.0 if BrainLevelTraitService.has_special(null, "ocd_grace_plus") else 0.0)
 	rt.queue_redraw()
 
 
@@ -79,8 +83,12 @@ static func on_plant_shoveled(rt: BrainTraitRuntime, gp: Vector2i) -> void:
 	rt.ocd_grace.erase(gp)
 	var grid := rt.game_manager.get("grid_manager") as Node if rt.game_manager else null
 	if gp.y != 2 and grid != null and grid.call("get_plant_at", 4 - gp.y, gp.x) != null:
-		rt.ocd_grace[Vector2i(gp.x, 4 - gp.y)] = TravelRunService.get_ocd_grace_sec()
+		rt.ocd_grace[Vector2i(gp.x, 4 - gp.y)] = TravelRunService.get_ocd_grace_sec() + (4.0 if BrainLevelTraitService.has_special(null, "ocd_grace_plus") else 0.0)
 	rt.queue_redraw()
+
+
+static func get_mirror_bite_mult(plant: Node, grid: Node) -> float:
+	return BrainTraitModifiers.get_mirror_bite_mult(plant, grid)
 
 
 static func apply_perm_penalty(rt: BrainTraitRuntime, rd: Node, msg: String) -> void:
@@ -97,7 +105,8 @@ static func on_wave_finished(rt: BrainTraitRuntime) -> void:
 	var rd := rt.get_tree().root.get_node_or_null("RunData") if rt.get_tree() else null
 	if rd != null and int(rt.game_manager.get("lives")) >= int(rd.get("wave_start_lives")) and int(rd.get("wave_mowers_used")) == 0:
 		var bs: Dictionary = rd.get("brain_state") if rd.get("brain_state") is Dictionary else {}
-		bs["ocd_perm"] = mini(10, int(bs.get("ocd_perm", 0)) + 1)
+		var perm_cap := 15 if BrainLevelTraitService.has_special(rd, "ocd_perm_cap") else 10
+		bs["ocd_perm"] = mini(perm_cap, int(bs.get("ocd_perm", 0)) + 1)
 		rd.set("brain_state", bs)
 
 

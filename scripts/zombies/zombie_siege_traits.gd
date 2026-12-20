@@ -22,6 +22,7 @@ static func on_spawn(zb: ZombieBase, tr: String) -> void:
 		zb.trait_state["imp_thrown"] = false
 		zb.trait_state["throwing"] = false
 		zb.trait_state["smashing"] = false
+		Sfx.play("heavy_groan", 0.06, -2.0)
 	elif tr == "digger_tunnel":
 		ZombieDiggerTraits.on_spawn(zb)
 	elif tr == "catapult_siege":
@@ -232,6 +233,11 @@ static func _puncture_catapult(zb: ZombieBase, spike: Node) -> void:
 	if not zb.is_active:
 		return
 	Sfx.play("zomboni_pop", 0.06, 0.0)
+	if zb.is_boss:
+		spike.call("die")
+		var ref_hp := (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
+		zb.take_damage(maxf(280.0, (ref_hp + zb.current_armor_health) * 0.20), "normal")
+		return
 	if int(spike.get("star_level")) < 3:
 		spike.call("die")
 	else:

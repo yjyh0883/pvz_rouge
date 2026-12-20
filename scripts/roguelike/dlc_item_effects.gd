@@ -69,16 +69,14 @@ static func on_plant_placed(gm: Node, plant: Node, plant_pd: Resource, _cell: No
 	var tags := _tags_of(plant_pd)
 	if _has("spore_bell") and not wave_spore_bell_used and ("mushroom" in tags):
 		wave_spore_bell_used = true
-		if gm.has_method("_on_sun_collected"):
-			gm.call("_on_sun_collected", 25)
+		BattleSunService.grant_refund(25)
 		if plant is Node2D:
-			_float_text(plant.get_parent(), (plant as Node2D).position + Vector2(0.0, -34.0), "🍄 +25☀ 唤菌", Color(0.95, 0.72, 1.0), 14)
+			_float_text(plant.get_parent(), (plant as Node2D).position + Vector2(0.0, -34.0), "+25阳光 唤菌", Color(0.95, 0.72, 1.0), 14)
 	var is_carrier := ("carrier" in tags) or str(plant_pd.get("cell_slot")) == "carrier"
 	if _has("lotus_cradle") and is_carrier:
-		if gm.has_method("_on_sun_collected"):
-			gm.call("_on_sun_collected", 10)
+		BattleSunService.grant_refund(10)
 		if plant is Node2D:
-			_float_text(plant.get_parent(), (plant as Node2D).position + Vector2(0.0, -24.0), "🪷 +10☀ 莲座", Color(0.42, 0.96, 0.68), 14)
+			_float_text(plant.get_parent(), (plant as Node2D).position + Vector2(0.0, -24.0), "+10阳光 莲座", Color(0.42, 0.96, 0.68), 14)
 
 
 static func get_spore_bell_crit_bonus(rd: Node = null) -> float:
@@ -167,7 +165,7 @@ static func on_projectile_hit(proj: Node, zombie: Node, is_crit: bool, force_rol
 		zombie.call("take_damage", 30.0, "fume")
 	var hidden := zombie.has_method("is_hidden_in_fog") and bool(zombie.call("is_hidden_in_fog"))
 	if not hidden and zombie is Node2D:
-		_float_text(zombie.get_parent(), (zombie as Node2D).position + Vector2(0.0, -32.0), "🐝 +30", Color(1.0, 0.78, 0.22), 14)
+		_float_text(zombie.get_parent(), (zombie as Node2D).position + Vector2(0.0, -32.0), "+30", Color(1.0, 0.78, 0.22), 14)
 	return true
 
 
@@ -182,9 +180,8 @@ static func on_wave_cleared(gm: Node, rd: Node, forced_roll: int = 0) -> Diction
 	var msg := ""
 	var picked := ""
 	if roll <= 2:
-		if gm != null and gm.has_method("_on_sun_collected"):
-			gm.call("_on_sun_collected", 25)
-		msg = "+25☀"
+		BattleSunService.grant_refund(25)
+		msg = "+25阳光"
 	elif roll <= 4:
 		if r.has_method("add_gold"):
 			r.call("add_gold", 18)
@@ -197,8 +194,7 @@ static func on_wave_cleared(gm: Node, rd: Node, forced_roll: int = 0) -> Diction
 		RunModifierHelper.set_mod(r, "lucky_dice_act_spd", minf(0.24, prev + 0.04))
 		msg = "本幕全队攻速+4%"
 	else:
-		if gm != null and gm.has_method("_on_sun_collected"):
-			gm.call("_on_sun_collected", 50)
+		BattleSunService.grant_refund(50)
 		if r.has_method("add_gold"):
 			r.call("add_gold", 25)
 		var cands: Array[String] = []
@@ -218,7 +214,7 @@ static func on_wave_cleared(gm: Node, rd: Node, forced_roll: int = 0) -> Diction
 	if gm != null:
 		var hud := gm.get("hud") as Node
 		if hud != null and is_instance_valid(hud) and hud.has_method("show_toast"):
-			hud.call("show_toast", "🎲 灌铅骰子 [%d]: %s" % [roll, msg], Color(1.0, 0.90, 0.35))
+			hud.call("show_toast", "灌铅骰子 [%d]: %s" % [roll, msg], Color(1.0, 0.90, 0.35))
 	return {"roll": roll, "picked": picked}
 
 
@@ -271,5 +267,5 @@ static func on_plant_damaged(plant: Node, amount: float) -> bool:
 			(fx as Object).call("spawn_hail_impact", bpos)
 	var hidden := is_instance_valid(best) and best.has_method("is_hidden_in_fog") and bool(best.call("is_hidden_in_fog"))
 	if not hidden:
-		_float_text(plant.get_parent(), bpos + Vector2(0.0, -34.0), "🧊 铁砧冰雹! 35", Color(0.65, 0.90, 1.0), 15)
+		_float_text(plant.get_parent(), bpos + Vector2(0.0, -34.0), "铁砧冰雹 35", Color(0.65, 0.90, 1.0), 15)
 	return true

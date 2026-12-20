@@ -108,7 +108,7 @@ static func get_need_kind(plant: PlantBase) -> String:
 		return ""
 	if plant.eco_status in ["chilled", "waterlogged", "submerged"]:
 		return "spray"
-	if not _is_wet_environment(plant) and (plant.eco_status in ["scorched", "dehydrated"] or plant.current_health <= plant.max_effective_health * 0.60):
+	if not _is_wet_environment(plant) and (plant.eco_status in ["scorched", "dehydrated"] or (PlantDamageVisuals.uses_marker_damage_visuals(plant) and plant.current_health <= plant.max_effective_health * 0.60)):
 		return "water"
 	if bool(plant.get_meta("want_fert", false)) and float(plant.get_meta("_zen_fert_t", 0.0)) <= 0.0:
 		return "fertilizer"
@@ -120,33 +120,15 @@ static func sync_bubble(plant: PlantBase) -> void:
 		return
 	var kind := get_need_kind(plant)
 	plant.set_meta("_zen_need_kind", kind)
+	# 融合版风格：隐藏头顶白气泡图标，保留逻辑元数据与温和变色提示
 	var holder := plant.get_node_or_null("NeedBubble") as Node2D
-	if kind == "":
-		if holder != null:
-			holder.visible = false
-		return
-	if holder == null:
-		holder = Node2D.new()
-		holder.name = "NeedBubble"
-		holder.position = Vector2(22.0, -46.0)
-		holder.z_index = 6
-		var bg := Sprite2D.new()
-		bg.name = "Bg"
-		bg.texture = VisualAssets.get_texture(BUBBLE_TEX)
-		bg.scale = Vector2(0.62, 0.62)
-		holder.add_child(bg)
-		var ico := Sprite2D.new()
-		ico.name = "Icon"
-		ico.position = Vector2(1.0, -2.0)
-		ico.scale = Vector2(0.68, 0.68)
-		holder.add_child(ico)
-		plant.add_child(holder)
-	var ico_sp := holder.get_node_or_null("Icon") as Sprite2D
-	if ico_sp != null:
-		var path := DROP_TEX if kind == "water" else (FERT_TEX if kind == "fertilizer" else SPRAY_TEX)
-		ico_sp.texture = VisualAssets.get_texture(path)
-		ico_sp.scale = Vector2(0.54, 0.54) if kind == "water" else Vector2(0.72, 0.72)
-	holder.visible = true
+	if holder != null:
+		holder.visible = false
+	if kind == "fertilizer":
+		plant.set_tint_factor("zen_need", Color(1.06, 1.04, 0.90))
+	else:
+		plant.clear_tint_factor("zen_need")
+	PlantDamageFx.update_badge_position(plant)
 
 
 static func tick_plant(plant: PlantBase, delta: float) -> void:
@@ -166,7 +148,8 @@ static func tick_plant(plant: PlantBase, delta: float) -> void:
 	if holder != null and holder.visible:
 		var ph := float(plant.get_meta("_zen_bubble_ph", 0.0)) + delta * 3.8
 		plant.set_meta("_zen_bubble_ph", ph)
-		holder.position.y = -46.0 + sin(ph) * 2.5
+		holder.position.y = -44.0 + sin(ph) * 2.5
+	PlantDamageFx.tick_plant_fx(plant, delta)
 
 
 static func _tick_buff_timer(plant: PlantBase, meta_key: String, tint_key: String, delta: float) -> void:

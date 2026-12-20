@@ -8,7 +8,10 @@ const AUDIO_EXTS: Array[String] = ["ogg", "wav", "mp3"]
 const BGM_IDS: Array[String] = [
 	"menu", "map", "act_1", "act_2", "act_3", "boss", "shop",
 	"mist_night", "frostbite_cave", "twilight_terror", "woody_tombstone",
-	"world_rainforest", "world_rainforest_boss", "world_baiguling", "world_pansidong", "world_chinese_garden", "world_west_boss",
+	"world_rainforest", "world_rainforest_boss", "world_rainforest_dark",
+	"world_baiguling", "world_pansidong", "world_chinese_garden", "world_west_boss",
+	"world_backyard", "world_dragon_palace", "world_great_wall", "world_great_wall_pool",
+	"world_huoyanshan", "world_japan", "world_leiyinsi", "world_niumogong", "world_pvz3",
 ]
 const JINGLE_IDS: Array[String] = ["victory", "final_victory", "defeat"]
 var bgm_volume: float = 0.72; var sfx_volume: float = 0.85; var is_muted: bool = false; var current_bgm_id: String = ""
@@ -16,6 +19,7 @@ var _bgm_players: Array[AudioStreamPlayer] = []; var _bgm_active_idx: int = 0; v
 var _sfx_players: Array[AudioStreamPlayer] = []; var _sfx_cursor: int = 0; var _jingle_player: AudioStreamPlayer = null
 var _sfx_last_ms: Dictionary = {}; var _jingle_last_ms: Dictionary = {}; var _last_jingle_id: String = ""
 var _sfx_path_cache: Dictionary = {}; var _bgm_path_cache: Dictionary = {}; var _stream_cache: Dictionary = {}
+var _pending_bgm_after_jingle: String = ""
 var layers: BgmLayerController = BgmLayerController.new()
 
 
@@ -49,7 +53,19 @@ func _build_players() -> void:
 		var sp := AudioStreamPlayer.new(); sp.name = "SfxPlayer_%d" % i; sp.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(sp); _sfx_players.append(sp)
 	_jingle_player = AudioStreamPlayer.new(); _jingle_player.name = "JinglePlayer"; _jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_jingle_player.finished.connect(_on_jingle_finished)
 	add_child(_jingle_player); layers.attach_to(self)
+
+
+func is_jingle_playing() -> bool:
+	return _jingle_player != null and is_instance_valid(_jingle_player) and _jingle_player.playing
+
+
+func _on_jingle_finished() -> void:
+	if _pending_bgm_after_jingle != "":
+		var next_bgm := _pending_bgm_after_jingle
+		_pending_bgm_after_jingle = ""
+		play_bgm(next_bgm, 0.65, false)
 
 
 func _connect_event_bus() -> void:
@@ -178,7 +194,11 @@ func play_sfx(sfx_id: String, pitch_jitter: float = 0.06, volume_db: float = 0.0
 	if DisplayServer.get_name() != "headless": p.play()
 
 
-func play_bgm(bgm_id: String, fade_sec: float = 0.45) -> void:
+func play_bgm(bgm_id: String, fade_sec: float = 0.45, keep_jingle: bool = false) -> void:
+	if keep_jingle and is_jingle_playing():
+		_pending_bgm_after_jingle = bgm_id
+		return
+	_pending_bgm_after_jingle = ""
 	if _jingle_player != null and _jingle_player.playing:
 		_jingle_player.stop()
 	if _bgm_players.size() < 2:
@@ -229,6 +249,7 @@ func play_jingle(jingle_id: String) -> void:
 		return
 	_jingle_last_ms[jingle_id] = now_ms
 	_last_jingle_id = jingle_id
+	_pending_bgm_after_jingle = ""
 
 	var j_stream := _load_jingle_stream(jingle_id)
 	if j_stream == null:

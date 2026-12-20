@@ -133,37 +133,37 @@ func smash_vase(idx: int) -> Dictionary:
 			var pid := MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "vase_breaker_plant"))
 			line = MapEventService.grant_plant_card(RunData, pid, 1) + "（+25 脑细胞）"
 			RunData.add_brain_cells(25)
-			short_tag = "🌱 获得植物"
+			short_tag = "获得植物"
 			loot_tex = VisualAssets.get_plant_portrait(pid)
 		"relic":
 			line = MapEventService.grant_random_relic(RunData, RunRngService.next_for_run(RunData, "vase_breaker_relic"))
-			short_tag = "🎁 稀有饰品"
+			short_tag = "稀有饰品"
 			loot_tex = VisualAssets.get_texture(TEX_PRESENT)
 		"gold":
 			RunData.add_gold(55)
-			line = "砸出鼓囊金币袋：+55 金币！"
-			short_tag = "💰 +55G"
+			line = "金币 +55G"
+			short_tag = "+55G"
 			loot_tex = VisualAssets.get_texture(TEX_MONEYBAG)
 		"cells":
 			RunData.add_brain_cells(115)
-			line = "发现大脑结晶瓶：+115 脑细胞！"
-			short_tag = "🧠 +115 脑细胞"
+			line = "脑细胞 +115"
+			short_tag = "+115 脑细胞"
 			loot_tex = VisualAssets.get_texture("res://assets/ui/icon_brain.png")
 		"gift":
 			RunData.add_gold(35); RunData.starting_sun_bonus += 25
-			line = "收获战备补给盒：+35G 且开局阳光 +25！"
-			short_tag = "☀ +35G +25阳"
+			line = "+35G · 开局阳光 +25"
+			short_tag = "+35G 阳+25"
 			loot_tex = VisualAssets.get_texture("res://assets/effects/sun/frame_00.png")
 		"ambush":
 			_locked_by_ambush = true
 			if RunData.run_lives > 1:
 				RunData.run_lives -= 1
-				line = "潜伏僵尸突袭！大脑生命 -1（余 ♥%d/5），其余陶罐已封锁！" % RunData.run_lives
-				short_tag = "🧟 突袭 -1♥"
+				line = "遇袭 · 生命 -1（%d/5）" % RunData.run_lives
+				short_tag = "-1生命"
 			else:
 				RunData.spend_gold(mini(RunData.gold, 25))
-				line = "潜伏僵尸突袭！被抢走部分金币，其余陶罐已封锁！"
-				short_tag = "🧟 突袭失金"
+				line = "遇袭 · 损失部分金币"
+				short_tag = "突袭失金"
 			loot_tex = VisualAssets.get_zombie_portrait("basic")
 
 	RunTelemetryService.record(RunData, "interactive_step", {"event_id": "vase_breaker", "index": idx, "kind": kind, "payload": payload, "summary": line})
@@ -202,7 +202,7 @@ func _refresh_controls() -> void:
 			_status_lbl.text = "僵尸破罐封锁现场！请领取当前收获离开。"
 			_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.50, 0.44))
 		else:
-			_status_lbl.text = "点击敲碎陶罐寻宝（剩余次数 %d/%d）· 绿色必为植物，金边必出饰品" % [rem, MAX_SMASHES]
+			_status_lbl.text = "敲罐寻宝 (%d/%d) · 绿=植物 / 金=饰品" % [rem, MAX_SMASHES]
 	if _done_btn != null:
 		_done_btn.text = "领取收获并离开" if (rem <= 0 or _locked_by_ambush) else "见好就收 / 结算离开"
 

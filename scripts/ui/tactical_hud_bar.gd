@@ -1,28 +1,39 @@
-extends HBoxContainer
+extends VBoxContainer
 class_name TacticalHudBar
 
-## 战斗顶部战术技能栏（子弹时间 / 手套移位 / 集火攻击）
-## 实时显示激活态、自定义快捷键角标与倒计时遮罩
+## 战术技能栏：手套/缓时停靠顶栏铲子右侧（带冷却遮罩）；集火仅战术大师分队显示于左侧
 
 const BT_ICON_PATH := "res://assets/ui/icon_bullet_time.png"
 const GLOVE_ICON_PATH := "res://assets/ui/zen_glove.png"
 const FOCUS_ICON_PATH := "res://assets/ui/cob_target.png"
+const DOCK_POS := Vector2(8.0, 336.0)
 
 var tactical: TacticalController = null
+var _top_bar: HBoxContainer = null
 var _slots: Dictionary = {}
 var _compact: bool = false
 
 
+func _init() -> void:
+	name = "TacticalHudBar"
+	position = DOCK_POS
+	add_theme_constant_override("separation", 6)
+
+
+func attach_top_bar(bar: HBoxContainer) -> void:
+	_top_bar = bar
+
+
 func set_compact(compact: bool) -> void:
-	if _compact == compact:
-		return
 	_compact = compact
-	add_theme_constant_override("separation", 4 if compact else 6)
-	var sz := Vector2(50, 58) if compact else Vector2(62, 62)
-	var total_sz := Vector2(158, 58) if compact else Vector2(198, 62)
-	custom_minimum_size = total_sz
-	size = total_sz
+	add_theme_constant_override("separation", 6)
+	var top_sz := Vector2(46.0 if compact else 52.0, 56.0)
+	var left_sz := Vector2(56.0, 56.0)
+	custom_minimum_size = left_sz
+	size = left_sz
 	for key in _slots:
+		var is_top: bool = (str(key) == "bt" or str(key) == "glove") and _top_bar != null
+		var sz := top_sz if is_top else left_sz
 		var s: Dictionary = _slots[key]
 		var btn: Button = s["btn"]
 		var title_l: Label = s["title"]
@@ -30,28 +41,67 @@ func set_compact(compact: bool) -> void:
 		var active_bar: ColorRect = s["active_bar"]
 		btn.custom_minimum_size = sz
 		btn.size = sz
-		title_l.size.x = sz.x - 4.0
-		title_l.position.y = 36.0 if compact else 38.0
-		title_l.add_theme_font_size_override("font_size", 10 if compact else 11)
+		title_l.position = Vector2(1.0, 36.0)
+		title_l.size = Vector2(sz.x - 2.0, 18.0)
+		title_l.add_theme_font_size_override("font_size", 9 if (compact and is_top) else 10)
 		cd_mask.size = sz
-		active_bar.position.y = sz.y - 6.0
+		active_bar.position = Vector2(3.0, sz.y - 5.0)
+		active_bar.size = Vector2(sz.x - 6.0, 4.0)
 		var icon_r: TextureRect = s.get("icon") as TextureRect
 		if icon_r != null:
-			icon_r.position = Vector2(10.0, 4.0) if compact else Vector2(13.0, 3.0)
-			icon_r.size = Vector2(30.0, 30.0) if compact else Vector2(36.0, 36.0)
+			var ico_d := 30.0 if (compact and is_top) else 32.0
+			icon_r.position = Vector2((sz.x - ico_d) * 0.5, 4.0)
+			icon_r.size = Vector2(ico_d, ico_d)
 	reset_size()
+	if _top_bar != null:
+		_top_bar.reset_size()
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
+	position = DOCK_POS
 	_build_buttons()
+	set_compact(_compact)
+	_sync_visibility()
 
 
 func bind_tactical(tac: TacticalController) -> void:
 	tactical = tac
+	refresh_hotkey_labels()
+	_sync_visibility()
+
+
+func set_mobile_thumb_size(px: float) -> void:
+	var sz := Vector2(px, px)
+	custom_minimum_size = sz; size = sz
+	for key in _slots:
+		var s: Dictionary = _slots[key]
+		var btn: Button = s["btn"]
+		btn.custom_minimum_size = sz; btn.size = sz
+		(s["title"] as Label).position = Vector2(1.0, px - 20.0)
+		(s["title"] as Label).size = Vector2(px - 2.0, 18.0)
+		(s["title"] as Label).add_theme_font_size_override("font_size", 11)
+		(s["cd_mask"] as ColorRect).size = sz
+		(s["active_bar"] as ColorRect).position = Vector2(3.0, px - 5.0)
+		(s["active_bar"] as ColorRect).size = Vector2(px - 6.0, 4.0)
+		var ico := s.get("icon") as TextureRect
+		if ico != null:
+			var id := px - 26.0
+			ico.position = Vector2((px - id) * 0.5, 4.0); ico.size = Vector2(id, id)
+	reset_size()
+	if _top_bar != null: _top_bar.reset_size()
+
+
+func _sync_visibility() -> void:
+	var show_focus := TacticalController.is_focus_unlocked()
+	var show_stance := BrainTraitService.get_active_brain_id() == "bipolar"
+	visible = show_focus or show_stance
+	if _slots.has("focus"): (_slots["focus"]["btn"] as Button).visible = show_focus
+	if _slots.has("stance"): (_slots["stance"]["btn"] as Button).visible = show_stance
 
 
 func refresh_hotkey_labels() -> void:
+	var show_hk := PlatformProfile.should_show_hotkeys()
 	var cfg := [
 		{"k": "bt", "act": "bullet_time", "pfx": "缓时"},
 		{"k": "glove", "act": "glove", "pfx": "手套"},
@@ -60,43 +110,59 @@ func refresh_hotkey_labels() -> void:
 	for item in cfg:
 		if _slots.has(item["k"]):
 			var kl := SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
-			(_slots[item["k"]]["title"] as Label).text = "%s[%s]" % [str(item["pfx"]), kl]
+			(_slots[item["k"]]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if show_hk else str(item["pfx"])
 	if _slots.has("bt"):
 		var bk := SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
-		(_slots["bt"]["btn"] as Button).tooltip_text = "子弹时间 [%s]：世界减速至30%%辅助瞄准与操作（无额外攻速加成），随时开关" % bk
+		(_slots["bt"]["btn"] as Button).tooltip_text = "缓时 [%s] · 持续 %.0fs · 冷却 %.0fs" % [bk, TacticalController.BT_DURATION, TacticalController.BT_COOLDOWN]
+	if _slots.has("glove"):
+		var gk := SaveService.get_key_label(SaveService.get_action_keycode("glove"))
+		(_slots["glove"]["btn"] as Button).tooltip_text = "手套 [%s] · 移位冷却 %.0fs" % [gk, BrainTraitService.get_glove_cd()]
+	if _slots.has("focus"):
+		var fk := SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
+		(_slots["focus"]["btn"] as Button).tooltip_text = "集火 [%s] · 伤害+28%% 持续 6s · 冷却 %.1fs" % [fk, BrainTraitService.get_focus_cd()]
 
 
 func _build_buttons() -> void:
 	for child in get_children():
 		child.queue_free()
+	if _top_bar != null:
+		for child in _top_bar.get_children():
+			child.queue_free()
 	_slots.clear()
 
+	var top_host: Control = _top_bar if _top_bar != null else self
 	var bt_key := SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
 	var gl_key := SaveService.get_key_label(SaveService.get_action_keycode("glove"))
 	var fc_key := SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
-	_add_skill_btn("bt", "缓时[%s]" % bt_key, BT_ICON_PATH, Color(0.28, 0.72, 1.0),
-		"子弹时间 [%s]：世界减速至30%%辅助瞄准与操作（无额外攻速加成），随时开关" % bt_key,
-		func() -> void:
-			if tactical:
-				tactical.activate_or_toggle_bullet_time()
-	)
-	_add_skill_btn("glove", "手套[%s]" % gl_key, GLOVE_ICON_PATH, Color(0.25, 0.90, 0.85),
-		"园艺手套 [%s]：移动场上非爆破植物(保星级血量)\n冷却 10s（放回原格不耗冷却）" % gl_key,
+	_add_skill_btn(top_host, "glove", "手套[%s]" % gl_key, GLOVE_ICON_PATH, Color(0.25, 0.90, 0.85),
+		"手套 [%s] · 移位冷却 %.0fs" % [gl_key, BrainTraitService.get_glove_cd()],
 		func() -> void:
 			if tactical:
 				tactical.toggle_glove_mode()
 	)
-	_add_skill_btn("focus", "集火[%s]" % fc_key, FOCUS_ICON_PATH, Color(1.0, 0.40, 0.30),
-		"集中火力 [%s]：锁敌全队直击+邻行弧线支援(伤+15%%)\n持续 6s · 冷却 12s · 提前击破/取消返还部分冷却" % fc_key,
+	_add_skill_btn(top_host, "bt", "缓时[%s]" % bt_key, BT_ICON_PATH, Color(0.28, 0.72, 1.0),
+		"缓时 [%s] · 持续 %.0fs · 冷却 %.0fs" % [bt_key, TacticalController.BT_DURATION, TacticalController.BT_COOLDOWN],
+		func() -> void:
+			if tactical:
+				tactical.activate_or_toggle_bullet_time()
+	)
+	_add_skill_btn(self, "focus", "集火[%s]" % fc_key, FOCUS_ICON_PATH, Color(1.0, 0.40, 0.30),
+		"集火 [%s] · 伤害+28%% 持续 6s · 冷却 %.1fs" % [fc_key, BrainTraitService.get_focus_cd()],
 		func() -> void:
 			if tactical:
 				tactical.toggle_focus_mode()
 	)
+	_add_skill_btn(self, "stance", "蓝态[R]" if PlatformProfile.should_show_hotkeys() else "蓝态", "res://assets/ui/icon_brain.png", Color(0.45, 0.78, 1.0),
+		"双相姿态切换（蓝态蓄能 ↔ 红态爆发）",
+		func() -> void:
+			var rt := BrainTraitService.get_runtime()
+			if rt != null and rt.has_method("toggle_bipolar_stance"): rt.call("toggle_bipolar_stance")
+	)
 
 
-func _add_skill_btn(key: String, title_txt: String, icon_path: String, accent: Color, tip: String, on_click: Callable) -> void:
+func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: String, accent: Color, tip: String, on_click: Callable) -> void:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(62, 62)
+	btn.custom_minimum_size = Vector2(56, 56)
 	btn.tooltip_text = tip
 	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.08, 0.92), accent * Color(0.75, 0.75, 0.75, 0.9)))
 	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.18, 0.12, 0.96), accent))
@@ -149,7 +215,7 @@ func _add_skill_btn(key: String, title_txt: String, icon_path: String, accent: C
 	active_bar.visible = false
 	btn.add_child(active_bar)
 
-	add_child(btn)
+	host.add_child(btn)
 	_slots[key] = {
 		"btn": btn, "icon": icon_r, "title": title_l, "cd_mask": cd_mask, "cd_lbl": cd_lbl,
 		"active_bar": active_bar, "accent": accent,
@@ -157,12 +223,21 @@ func _add_skill_btn(key: String, title_txt: String, icon_path: String, accent: C
 
 
 func _process(_delta: float) -> void:
-	if tactical == null or not is_instance_valid(tactical):
-		return
-	var st := tactical.get_hud_state()
-	_sync_slot("bt", bool(st["bt_active"]), float(st["bt_timer"]), float(st["bt_duration"]), float(st["bt_cd"]), float(st["bt_max_cd"]))
-	_sync_slot("glove", bool(st["glove_mode"]), 1.0 if bool(st["glove_mode"]) else 0.0, 1.0, float(st["glove_cd"]), float(st["glove_max_cd"]))
-	_sync_slot("focus", bool(st["focus_mode"]) or bool(st["focus_active"]), float(st["focus_timer"]), TacticalController.FOCUS_DURATION, float(st["focus_cd"]), float(st["focus_max_cd"]))
+	_sync_visibility()
+	if tactical != null and is_instance_valid(tactical):
+		var st := tactical.get_hud_state()
+		_sync_slot("bt", bool(st["bt_active"]), float(st["bt_timer"]), float(st["bt_duration"]), float(st["bt_cd"]), float(st["bt_max_cd"]))
+		_sync_slot("glove", bool(st["glove_mode"]), 1.0 if bool(st["glove_mode"]) else 0.0, 1.0, float(st["glove_cd"]), float(st["glove_max_cd"]))
+		_sync_slot("focus", bool(st["focus_mode"]) or bool(st["focus_active"]), float(st["focus_timer"]), TacticalController.FOCUS_DURATION, float(st["focus_cd"]), float(st["focus_max_cd"]))
+	if _slots.has("stance") and BrainTraitService.get_active_brain_id() == "bipolar":
+		var rt := BrainTraitService.get_runtime()
+		if rt != null:
+			var is_red := str(rt.get("bipolar_stance")) == "red"
+			var st_s: Dictionary = _slots["stance"]
+			st_s["accent"] = Color(1.0, 0.38, 0.28) if is_red else Color(0.45, 0.78, 1.0)
+			var pfx := "红态" if is_red else "蓝态"
+			(st_s["title"] as Label).text = ("%s[R]" % pfx) if PlatformProfile.should_show_hotkeys() else pfx
+			_sync_slot("stance", is_red, 1.0, 1.0, float(rt.get("bipolar_cd")), 4.0)
 
 
 func handle_shortcut_key(kc: int) -> bool:
@@ -174,7 +249,7 @@ func handle_shortcut_key(kc: int) -> bool:
 	if kc == SaveService.get_action_keycode("glove"):
 		tactical.toggle_glove_mode()
 		return true
-	if kc == SaveService.get_action_keycode("focus_fire"):
+	if kc == SaveService.get_action_keycode("focus_fire") and TacticalController.is_focus_unlocked():
 		tactical.toggle_focus_mode()
 		return true
 	return false

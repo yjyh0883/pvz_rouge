@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "jalapeno"
 plant_name = "火爆辣椒"
-description = "引燃整行秒杀僵尸并融化冰道（附带目标当前血甲18%，首领6%上限2500）"
+description = "引燃整行秒杀僵尸(附目标血甲18%/首领6%上限2500)，融化本行及3x3冰道、驱散整行植物寒颤并回血15%~30%，留存15~25s余温(行内攻速+15%/4星+22%，寒天伤害+12%)"
 max_health = 100.0
 attack_damage = 0.0
 attack_cooldown = 0.0

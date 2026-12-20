@@ -283,20 +283,20 @@ static func _test_p2_3_brains(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var tree: SceneTree = r.get_tree()
 
-	# monochrome: 排除载具与爆破、紫卡与底卡合并，<=3种不扣，4种-10%
-	rd.call("start_brain_run", "monochrome", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 30303)
+	# monochrome: 同族阵型（排除载具与爆破），<=2个家族免罚，3家族-12%
+	rd.call("start_brain_run", "monochrome", ["peashooter", "repeater", "sunflower"], "day_frontyard", "normal", 30303)
 	var gm := await r.call("_spawn_game") as GameManager
-	var mono_3_ok := false; var mono_4_ok := false
+	var mono_2_ok := false; var mono_3_ok := false
 	if gm != null:
-		for pair in [["peashooter", 0], ["sunflower", 1], ["wallnut", 2], ["lily_pad", 3], ["cherry_bomb", 4]]:
+		for pair in [["peashooter", 0], ["repeater", 1], ["sunflower", 2], ["lily_pad", 3], ["cherry_bomb", 4]]:
 			var p := (load("res://scenes/plants/%s.tscn" % str(pair[0])) as PackedScene).instantiate() as PlantBase
 			p.setup(dr.call("get_plant", str(pair[0])) as PlantData, 1, 0, 0)
 			gm.grid_manager.place_plant(p, 0, int(pair[1])); gm.add_child(p)
-		mono_3_ok = is_equal_approx(BrainTraitService.get_global_damage_mult(rd), 1.0)
-		var p4 := (load("res://scenes/plants/repeater.tscn") as PackedScene).instantiate() as PlantBase
-		p4.setup(dr.call("get_plant", "repeater") as PlantData, 1, 0, 0)
-		gm.grid_manager.place_plant(p4, 1, 0); gm.add_child(p4)
-		mono_4_ok = is_equal_approx(BrainTraitService.get_global_damage_mult(rd), 0.90)
+		mono_2_ok = is_equal_approx(BrainTraitService.get_global_damage_mult(rd), 1.0)
+		var p3 := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as PlantBase
+		p3.setup(dr.call("get_plant", "wallnut") as PlantData, 1, 0, 0)
+		gm.grid_manager.place_plant(p3, 1, 0); gm.add_child(p3)
+		mono_3_ok = is_equal_approx(BrainTraitService.get_global_damage_mult(rd), 0.88)
 		await r.call("_free_game", gm)
 
 	# minimalist: <=8排除载具 + 降数值
@@ -336,9 +336,9 @@ static func _test_p2_3_brains(r: Node) -> void:
 		tac_focus_ok = dmg_stale and dmg_refreshed
 		await r.call("_free_game", gm_t)
 
-	_ok(r, mono_3_ok and mono_4_ok and min_stats and mas_cc and mas_eco_ok and mas_def_ok and tac_slots and tac_focus_ok,
-		"P2-3: 十大脑特质校准（纯色3种免罚/极简下调/受虐环境充能+阵亡+2/战术6槽+集火刷新）",
-		"mono=%s/%s mas=%s/%s/%s tac=%s/%s" % [str(mono_3_ok), str(mono_4_ok), str(mas_cc), str(mas_eco_ok), str(mas_def_ok), str(tac_slots), str(tac_focus_ok)])
+	_ok(r, mono_2_ok and mono_3_ok and min_stats and mas_cc and mas_eco_ok and mas_def_ok and tac_slots and tac_focus_ok,
+		"P2-3: 十大脑特质校准（纯色同族2族免罚/3族-12%/极简下调/受虐环境充能+阵亡+2/战术6槽+集火刷新）",
+		"mono=%s/%s mas=%s/%s/%s tac=%s/%s" % [str(mono_2_ok), str(mono_3_ok), str(mas_cc), str(mas_eco_ok), str(mas_def_ok), str(tac_slots), str(tac_focus_ok)])
 
 
 static func _test_p2_4_inscriptions(r: Node) -> void:

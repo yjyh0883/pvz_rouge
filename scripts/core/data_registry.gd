@@ -40,8 +40,11 @@ func _scan_dir(dir_path: String, expected_type: Variant, id_prop: String, target
 	dir.list_dir_begin()
 	var file_name := dir.get_next()
 	while file_name != "":
-		if not dir.current_is_dir() and file_name.ends_with(".tres"):
-			files.append(file_name)
+		if not dir.current_is_dir():
+			# 导出包内 .tres 会被转换成二进制的 .res 并生成 .remap 映射，故三种都要识别并去重
+			var clean := file_name.trim_suffix(".remap") if file_name.ends_with(".tres.remap") else (file_name if (file_name.ends_with(".tres") or file_name.ends_with(".res")) else "")
+			if clean != "" and not (clean in files):
+				files.append(clean)
 		file_name = dir.get_next()
 	dir.list_dir_end()
 	files.sort()

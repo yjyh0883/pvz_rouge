@@ -42,7 +42,8 @@ func divert_zombie(attacker: Node) -> bool:
 		if is_instance_valid(zb): zb.set_meta("garlic_shifting", false)
 	)
 	if get_parent() != null:
-		FeedbackFX.spawn_floating_text(get_parent(), zb.position + Vector2(0, -48), "🤢 改道!", Color(0.75, 0.96, 0.42), 14)
+		FeedbackFX.spawn_floating_text(get_parent(), zb.position + Vector2(0, -48), "改道", Color(0.75, 0.96, 0.42), 14)
+	Sfx.play("garlic_yuck", 0.06, -1.0)
 	DuoSynergyService.on_garlic_divert(zb, get_parent())
 	return true
 

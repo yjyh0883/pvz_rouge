@@ -33,7 +33,8 @@ static func _ensure(tree: SceneTree) -> void:
 		if zv is Node2D and is_instance_valid(zv) and bool(zv.get("is_active")):
 			var z := zv as Node2D
 			_all.append(z)
-			var r := int(z.call("get_row")) if z.has_method("get_row") else int(z.get("row"))
+			var rv: Variant = z.call("get_row") if z.has_method("get_row") else z.get("row")
+			var r := int(rv) if rv != null else 0
 			if not _by_row.has(r):
 				_by_row[r] = []
 			(_by_row[r] as Array).append(z)

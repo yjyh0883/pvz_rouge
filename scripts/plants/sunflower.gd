@@ -23,7 +23,16 @@ func _ready() -> void:
 				grow_timer *= 0.5
 
 
+func setup_for_izombie() -> void:
+	sun_timer = 999999.0
+	if plant_data != null and plant_data.grow_time > 0.0:
+		is_grown = false
+		grow_timer = 999999.0
+
+
 func _attack_process(delta: float) -> void:
+	if IZombieMode.is_active():
+		return
 	var tod := str(WeatherAdaptability.get_weather_snapshot(self).get("time_of_day", "day"))
 	if plant_data.grow_time > 0.0 and not is_grown:
 		var night_exempt := 1.30 if (plant_data.plant_id == "sun_shroom" and tod in ["night", "dusk"]) else 1.0
@@ -53,7 +62,9 @@ func _grow_up() -> void:
 func _produce_sun() -> void:
 	var amount := int(round(get_effective_stat("sun_production")))
 	if is_grown and plant_data.grown_sun_production > 0:
-		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(cell_terrain) * BrainTraitService.get_sun_production_mult() * WeatherAdaptability.get_plant_stat_mult(self, "sun_production")
+		var gm_s := _get_grid_manager() if is_inside_tree() else null
+		var s_terrain := TerrainRule.TerrainType.GRASS if (gm_s != null and cell_terrain == TerrainRule.TerrainType.SUN_TILE and ZombieMechanicFx.is_cell_painted(gm_s.get_cell(grid_pos.y, grid_pos.x))) else cell_terrain
+		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(s_terrain) * BrainTraitService.get_sun_production_mult() * WeatherAdaptability.get_plant_stat_mult(self, "sun_production")
 		var tier_m: float = PlantGrowthService.get_tier_stat_mult(star_level, exp_level)
 		amount = maxi(10, int(round(float(plant_data.grown_sun_production) * eff * tier_m)))
 		if is_imitater_copy and imitater_bonus_mult > 1.0:

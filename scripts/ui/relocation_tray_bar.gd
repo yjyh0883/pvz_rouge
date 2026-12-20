@@ -34,7 +34,7 @@ func setup(gm: Node, rd: Node, relocated: Array) -> void:
 			entries.append((raw as Dictionary).duplicate(true))
 	selected_index = -1
 	var scene_id := str(TravelRunService.get_state(rd).get("scene_id", ""))
-	free_lily_grants = 3 if scene_id == "pool_canal" else 0
+	free_lily_grants = 3 if scene_id in ["pool_canal", "moonlit_pool"] else 0
 	if _panel == null:
 		_build_ui()
 	_refresh()
@@ -204,7 +204,8 @@ func _refresh() -> void:
 	if not visible:
 		return
 	var lily_hint := (" · 免费睡莲 ×%d" % free_lily_grants) if free_lily_grants > 0 else ""
-	_title_lbl.text = "📦 临时搬迁区（待部署 %d 株%s · 点击卡牌再点草坪免费重植）" % [entries.size(), lily_hint]
+	_title_lbl.text = "待部署 %d 株%s" % [entries.size(), lily_hint]
+	_title_lbl.tooltip_text = "点击卡牌再点草坪免费重植"
 	_recycle_sel_btn.disabled = selected_index < 0 or selected_index >= entries.size()
 	for ch in _cards_box.get_children():
 		ch.queue_free()

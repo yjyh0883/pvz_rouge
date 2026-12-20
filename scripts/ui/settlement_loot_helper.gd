@@ -5,7 +5,7 @@ class_name SettlementLootHelper
 
 
 static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button, is_elite: bool = false) -> void:
-	title_lbl.text = "🎁 战利品植物卡：免费任选 1 张加入卡组 / 同名升阶（也可跳过）"
+	title_lbl.text = "战利品植物：任选 1 张"
 	cont_btn.disabled = false; cont_btn.text = owner_ov.call("_get_map_continue_text", false)
 	var picks: Array[Dictionary] = PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3)
 	RunTelemetryService.present(RunData, "plant_loot", picks)
@@ -55,7 +55,7 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 
 
 static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button) -> void:
-	title_lbl.text = "💎 精英战利品：任选 1 件饰品（可跳过折现 +%dG）" % PostBattleLootHelper.ELITE_SKIP_GOLD
+	title_lbl.text = "精英战利品：任选 1 件饰品（跳过 +%dG）" % PostBattleLootHelper.ELITE_SKIP_GOLD
 	cont_btn.disabled = false
 	cont_btn.text = owner_ov.call("_get_map_continue_text", false)
 	var picks: Array[Dictionary] = PostBattleLootHelper.roll_elite_item_rewards(RunData, 2)

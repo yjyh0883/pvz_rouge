@@ -23,7 +23,7 @@ static func reset_wave_counters() -> void:
 	AshBossRefundService.reset()
 	wave_cc_procs = 0
 	wave_ash_kills = 0
-	BuildCombatOffense.wave_sun_pickups = 0
+	BuildCombatOffense.reset_wave_state()
 	marigold_wave_gold = 0
 	WeatherTrinketHelper.reset_wave_state()
 	DuoSynergyEffects.reset_wave_counters()
@@ -44,7 +44,7 @@ static func apply_stun_to_zombie(zb: Node, duration: float, _source: String = "b
 	wave_cc_procs += 1
 	var z2d := zb as Node2D
 	if z2d != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))) and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), z2d.position + Vector2(0, -64), "🧈定身!", Color(1.0, 0.90, 0.30), 14)
+		FeedbackFX.spawn_floating_text(zb.get_parent(), z2d.position + Vector2(0, -64), "定身", Color(1.0, 0.90, 0.30), 14)
 	Sfx.play("butter_stun", 0.08, -3.0)
 	return true
 
@@ -67,7 +67,7 @@ static func tick_zombie_stun(zb: Node, delta: float) -> bool:
 
 
 static func get_cc_damage_mult(zb: Node, is_spike: bool = false) -> float:
-	if zb == null or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))):
+	if IZombieMode.is_active() or zb == null or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))):
 		return 1.0
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	var bonus := minf(1.15, float(prof["cc_vuln_pct"]) + minf(0.40, float(wave_cc_procs / 5) * 0.04))
@@ -77,7 +77,7 @@ static func get_cc_damage_mult(zb: Node, is_spike: bool = false) -> float:
 
 
 static func try_proc_butter(zb: Node, boost_if_slowed: bool, _parent: Node) -> bool:
-	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
+	if IZombieMode.is_active() or zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
 		return false
 	var chance := float(BuildArchetypeService.get_active_profile(_rd())["butter_chance"])
 	if chance <= 0.0:
@@ -88,6 +88,7 @@ static func try_proc_butter(zb: Node, boost_if_slowed: bool, _parent: Node) -> b
 
 
 static func on_zombie_died(zb: Node, parent: Node) -> void:
+	if IZombieMode.is_active(): return
 	var z2d := zb as Node2D
 	if z2d == null or parent == null:
 		return
@@ -114,6 +115,7 @@ static func on_zombie_died(zb: Node, parent: Node) -> void:
 
 
 static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float, hit_boss: bool = false) -> void:
+	if IZombieMode.is_active(): return
 	DuoSynergyService.on_ash_detonate(plant, gm, mode, base_range)
 	var prof := BuildArchetypeService.get_active_profile(_rd())
 	wave_ash_kills += killed_count
@@ -179,7 +181,7 @@ static func _trigger_aftershock(gm: Node, wpos: Vector2, row_i: int, mode: Strin
 
 
 static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void:
-	if plant == null or not is_instance_valid(plant):
+	if IZombieMode.is_active() or plant == null or not is_instance_valid(plant):
 		return
 	DlcItemEffects.on_plant_damaged(plant, amount)
 	DuoSynergyEffects.on_thorn_proc(attacker, plant.get_parent())
@@ -222,7 +224,7 @@ static func _trigger_bastion_shockwave(plant: Node2D, max_hp: float, heal_pct: f
 
 
 static func get_bastion_back_speed_mult(plant: Node, grid: Node) -> float:
-	if plant == null or grid == null or not (plant.get("grid_pos") is Vector2i):
+	if IZombieMode.is_active() or plant == null or grid == null or not (plant.get("grid_pos") is Vector2i):
 		return 1.0
 	var bonus := float(BuildArchetypeService.get_active_profile(_rd())["bastion_back_spd"])
 	if bonus <= 0.0:
@@ -235,9 +237,11 @@ static func get_bastion_back_speed_mult(plant: Node, grid: Node) -> float:
 	return 1.0
 
 
-static func roll_extra_shots(run_data: Node = null) -> int: return BuildCombatOffense.roll_extra_shots(run_data)
-static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_crit: bool) -> void: BuildCombatOffense.on_projectile_hit(proj, zombie, final_dmg, is_crit)
-static func try_spore_execute(zb: Node, parent: Node) -> void: BuildCombatOffense.try_spore_execute(zb, parent)
+static func roll_extra_shots(run_data: Node = null) -> int: return 0 if IZombieMode.is_active() else BuildCombatOffense.roll_extra_shots(run_data)
+static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_crit: bool) -> void:
+	if not IZombieMode.is_active(): BuildCombatOffense.on_projectile_hit(proj, zombie, final_dmg, is_crit)
+static func try_spore_execute(zb: Node, parent: Node) -> void:
+	if not IZombieMode.is_active(): BuildCombatOffense.try_spore_execute(zb, parent)
 static func get_live_damage_mult(run_data: Node = null) -> float: return BuildCombatOffense.get_live_damage_mult(run_data)
 static func get_live_attack_speed_mult(run_data: Node = null) -> float: return BuildCombatOffense.get_live_attack_speed_mult(run_data)
 static func on_sun_collected(gm: Node, amount: int) -> void: BuildCombatOffense.on_sun_collected(gm, amount)

@@ -4,13 +4,13 @@ class_name TravelEnemyContracts
 ## 旅行无尽模式敌我双向成长「危险契约」（8 条互换契约 + 战斗钩子，零 Autoload 静态引用）
 
 const CONTRACTS := [
-	{"id": "horde_surge", "name": "尸潮集结", "threat": "每轮额外涌入 +3 只僵尸", "reward": "随机最低阶植物 +1 阶（全满阶改 +120G）"},
+	{"id": "horde_surge", "name": "尸潮集结", "threat": "每轮额外涌入 5 只主题编队特色怪", "reward": "随机最低阶植物 +1 阶（全满阶改 +120G）"},
 	{"id": "iron_will", "name": "钢铁意志", "threat": "破甲后获得 2.5s 40% 减伤", "reward": "+140G 与 +1 次大脑进化"},
 	{"id": "last_gasp", "name": "最后挣扎", "threat": "金光/首领/重装亡语炸伤 115px 植物 120 点", "reward": "+130G 并随机获 1 件未拥有饰品"},
 	{"id": "frost_adapt", "name": "冰霜适应", "threat": "连续受寒冰减速逐次递增抗性（最低保留45%）", "reward": "+160G 并激活 1 组可选双核共振"},
-	{"id": "grave_rise", "name": "墓地复苏", "threat": "非Boss僵尸 18% 死后于右半草坪留墓（上限6座）", "reward": "+150G 并恢复 1 点大脑生命"},
+	{"id": "grave_rise", "name": "墓地复苏", "threat": "非Boss僵尸18%留墓(上限6)，每轮增援骷髅与暗夜疾行", "reward": "+150G 并恢复 1 点大脑生命"},
 	{"id": "elite_doctrine", "name": "精兵路线", "threat": "敌数 -35%，但血量 +45%、啃伤 +15%", "reward": "全队永久伤害 +18%、暴击率 +8%"},
-	{"id": "night_veil", "name": "夜幕降临", "threat": "后续轮次夜战概率大幅提高（+45%）", "reward": "+180G 并永久产阳效率 +12%"},
+	{"id": "night_veil", "name": "夜幕降临", "threat": "夜战概率+45%，夜战额外增援符箓官帽与暗夜疾行", "reward": "+180G 并永久产阳效率 +12%"},
 	{"id": "swift_march", "name": "疾行军令", "threat": "僵尸移速 +10%（受封顶上限约束）", "reward": "全队永久攻速 +14%、初阳 +40"},
 ]
 
@@ -24,6 +24,8 @@ static func _rd(run_data: Node = null) -> Node:
 
 static func get_active(rd: Node = null) -> Array[String]:
 	var out: Array[String] = []
+	if IZombieMode.is_active():
+		return out
 	var raw: Variant = RunModifierHelper.get_mods(_rd(rd)).get("travel_contracts", [])
 	if raw is Array:
 		for v in (raw as Array):
@@ -126,7 +128,7 @@ static func _grant_unowned_item(rd: Node, dr: Node) -> String:
 	var owned: Array = rd.get("owned_items") as Array
 	for iv in (dr.call("get_all_items") as Array):
 		var it := iv as ItemData
-		if it != null and not (it.item_id in owned):
+		if it != null and not EndingRouteService.is_ending_item(it) and not (it.item_id in owned):
 			rd.call("acquire_item", it)
 			return it.item_name
 	return ""

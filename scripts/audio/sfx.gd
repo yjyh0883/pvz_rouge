@@ -17,10 +17,15 @@ static func play(sfx_id: String, pitch_jitter: float = 0.06, volume_db: float = 
 		mgr.call("play_sfx", sfx_id, pitch_jitter, volume_db)
 
 
-static func bgm(bgm_id: String, fade_sec: float = 0.45) -> void:
+static func bgm(bgm_id: String, fade_sec: float = 0.45, keep_jingle: bool = false) -> void:
 	var mgr := get_manager()
 	if mgr != null and mgr.has_method("play_bgm"):
-		mgr.call("play_bgm", bgm_id, fade_sec)
+		mgr.call("play_bgm", bgm_id, fade_sec, keep_jingle)
+
+
+static func is_jingle_playing() -> bool:
+	var mgr := get_manager()
+	return bool(mgr.call("is_jingle_playing")) if (mgr != null and mgr.has_method("is_jingle_playing")) else false
 
 
 static func jingle(jingle_id: String) -> void:

@@ -13,11 +13,15 @@ class_name HUD
 @onready var lives_panel: Panel = $LivesPanel
 @onready var lives_label: Label = $LivesPanel/LivesLabel
 @onready var pause_button: Button = $PauseButton
-var selected_slot: int = -1; var plant_cards: Array[PlantCard] = []; var game_manager: GameManager; var pause_menu: PauseMenu = null
+@onready var menu_button: Button = $MenuButton
+var speed_button: Button = null
+var selected_slot: int = -1; var plant_cards: Array[PlantCard] = []; var game_manager: GameManager; var pause_menu: PauseMenu = null; var settings_menu: SettingsMenu = null
 var total_waves_count: int = 10; var _toast_label: Label = null; var _brain_exp_bar: ProgressBar = null; var _gold_panel: Panel = null; var _gold_label: Label = null
-var tactical_bar: TacticalHudBar = null; var terrain_hint_panel: TerrainHintPanel = null
+var tactical_bar: TacticalHudBar = null; var top_tools_bar: HBoxContainer = null; var terrain_hint_panel: TerrainHintPanel = null
 var wave_meter: PvzWaveMeter = null; var weather_pill: WeatherHudPill = null
 var zen_bar: ZenToolHudBar = null; var conveyor_bar: ConveyorBeltBar = null
+var left_hint_toast: LeftHintToast = null
+var _minimalist_pill: Panel = null; var _minimalist_label: Label = null; var _mini_tick: float = 0.0
 
 
 func _ready() -> void:
@@ -27,11 +31,29 @@ func _ready() -> void:
 	EventBus.wave_started.connect(_on_wave_started)
 	EventBus.wave_cleared.connect(_on_wave_cleared)
 	pause_button.pressed.connect(_toggle_pause)
+	menu_button.pressed.connect(_toggle_settings)
 	shovel_button.pressed.connect(_on_shovel_pressed)
+	shovel_button.button_down.connect(_on_shovel_button_down)
 	HudWidgetHelper.setup_styles(self)
+	pause_button.text = ""
+	pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_button.tooltip_text = "暂停 [%s]" % SaveService.get_key_label(SaveService.get_action_keycode("pause"))
+	menu_button.tooltip_text = "菜单与设置 [Esc]"
+	VisualAssets.apply_button_icon(pause_button, "res://assets/ui/ui_pause.png", 28)
 	HudWidgetHelper.ensure_feedback_widgets(self)
 	_create_plant_cards()
 	_refresh_brain_hud()
+	GameSpeedHelper.apply_preferred()
+
+
+func _exit_tree() -> void:
+	GameSpeedHelper.clear_active_scale()
+	if pause_menu != null and is_instance_valid(pause_menu):
+		pause_menu.queue_free()
+		pause_menu = null
+	if settings_menu != null and is_instance_valid(settings_menu):
+		settings_menu.queue_free()
+		settings_menu = null
 
 
 func show_toast(msg: String, col: Color = Color(1.0, 0.90, 0.35)) -> void:
@@ -65,10 +87,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if selected_slot >= 0 or shovel_border.visible or has_tac or has_zen or has_conv:
 			if game_manager: game_manager.cancel_active_tool()
 		else:
-			_toggle_pause()
+			_toggle_settings()
 		get_viewport().set_input_as_handled()
 	elif kc == SaveService.get_action_keycode("pause"):
 		_toggle_pause(); get_viewport().set_input_as_handled()
+	elif kc == SaveService.get_action_keycode("speed_toggle"):
+		_toggle_speed(); get_viewport().set_input_as_handled()
 	elif tactical_bar and tactical_bar.handle_shortcut_key(kc):
 		get_viewport().set_input_as_handled()
 	elif zen_bar and zen_bar.handle_shortcut_key(kc):
@@ -105,7 +129,11 @@ func initialize(gm: GameManager) -> void:
 	if wave_meter and gm and gm.zombie_spawner: wave_meter.bind_spawner(gm.zombie_spawner, gm.wave_director)
 	if weather_pill and gm and gm.environment_controller: weather_pill.bind_env(gm.environment_controller)
 	if zen_bar and gm and gm.zen_tool_controller: zen_bar.bind_zen(gm.zen_tool_controller)
-	_refresh_brain_hud(); show_new_terrain_hints(gm.grid_manager if gm else null)
+	_refresh_brain_hud(); HudWidgetHelper.refresh_minimalist_counter(self); show_new_terrain_hints(gm.grid_manager if gm else null)
+	if left_hint_toast and gm and gm.environment_controller:
+		left_hint_toast.notify_weather_seen(gm.environment_controller.current_primary)
+		if gm.environment_controller.current_overlay != "none":
+			left_hint_toast.notify_weather_seen(gm.environment_controller.current_overlay)
 func show_new_terrain_hints(gm_grid: GridManager) -> Array[String]: return terrain_hint_panel.show_first_time_hints(gm_grid) if (terrain_hint_panel and gm_grid) else []
 func show_terrain_brief_info(terrain_type: int) -> bool: return terrain_hint_panel.show_inspect_card(terrain_type) if terrain_hint_panel else false
 func release_terrain_brief_info() -> void:
@@ -150,7 +178,24 @@ func _on_plant_card_pressed(slot_idx: int) -> void:
 	_update_card_highlights()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		MobileTouchHelper.handle_hud_back(self)
+
+
+func _on_shovel_button_down() -> void:
+	if not PlatformProfile.is_touch_ui():
+		return
+	MobileTouchHelper.begin_shovel_drag(shovel_button.get_global_mouse_position())
+	if not shovel_border.visible:
+		set_meta("_shovel_touch_down", true)
+		_on_shovel_pressed()
+
+
 func _on_shovel_pressed() -> void:
+	if bool(get_meta("_shovel_touch_down", false)):
+		set_meta("_shovel_touch_down", false)
+		return
 	if game_manager and game_manager.tactical_controller: game_manager.tactical_controller.cancel_modes()
 	if game_manager and game_manager.zen_tool_controller: game_manager.zen_tool_controller.cancel_tool()
 	var next_state := not shovel_border.visible
@@ -162,10 +207,12 @@ func _on_shovel_pressed() -> void:
 
 func set_shovel_active(active: bool) -> void:
 	shovel_border.visible = active
+	MobileTouchHelper.sync_mobile_cancel_btn(self)
 
 
 func _update_card_highlights() -> void:
 	for i in range(plant_cards.size()): plant_cards[i].set_selected(i == selected_slot)
+	MobileTouchHelper.sync_mobile_cancel_btn(self)
 
 
 func start_card_cooldown(slot_idx: int, cd_time: float) -> void:
@@ -179,9 +226,11 @@ func _on_sun_changed(current_sun: int, delta: int) -> void:
 	if selected_slot >= 0 and selected_slot < plant_cards.size() and not plant_cards[selected_slot].is_affordable:
 		clear_selection()
 	if delta > 0: FeedbackFX.pulse_control(sun_label, 1.16)
+	if _minimalist_pill != null and _minimalist_pill.visible and BrainTraitService.get_active_brain_id() == "warlord":
+		HudWidgetHelper.refresh_minimalist_counter(self)
 func _on_brain_changed(_cur: int, delta: int) -> void:
 	_refresh_brain_hud()
-	if delta > 0: FeedbackFX.pulse_control(brain_hud_panel, 1.08)
+	if delta > 0 and brain_hud_panel.visible: FeedbackFX.pulse_control(brain_hud_panel, 1.08)
 func _on_gold_changed(cur: int, delta: int) -> void:
 	if _gold_label: _gold_label.text = str(cur)
 	if _gold_panel and delta > 0: FeedbackFX.pulse_control(_gold_panel, 1.12)
@@ -194,7 +243,7 @@ func _on_wave_started(wave_index: int) -> void:
 	if wave_meter: wave_meter.set_wave_info(wave_index, total_waves_count)
 func _on_wave_cleared(wave_index: int) -> void:
 	if wave_meter: wave_meter.mark_wave_cleared(wave_index, total_waves_count)
-func update_lives(lives: int) -> void: lives_label.text = "♥ × %d" % lives; FeedbackFX.pulse_control(lives_panel, 1.12)
+func update_lives(lives: int) -> void: lives_label.text = str(lives); FeedbackFX.pulse_control(lives_panel, 1.12)
 func get_selected_slot() -> int: return selected_slot
 func clear_selection() -> void:
 	selected_slot = -1
@@ -202,17 +251,39 @@ func clear_selection() -> void:
 	if conveyor_bar: conveyor_bar.clear_selection()
 
 
+func _toggle_speed() -> void: GameSpeedHelper.toggle_speed(self)
+
 func _toggle_pause() -> void:
+	if settings_menu != null and settings_menu.visible: settings_menu.hide_menu()
 	if pause_menu == null:
 		var scene: PackedScene = load("res://scenes/ui/pause_menu.tscn")
 		if scene == null: return
-		pause_menu = scene.instantiate() as PauseMenu
-		get_tree().root.add_child(pause_menu)
+		pause_menu = scene.instantiate() as PauseMenu; get_tree().root.add_child(pause_menu)
 		pause_menu.keybind_updated.connect(_on_keybind_updated)
-	pause_menu.show_menu()
+	if pause_menu.visible: pause_menu.hide_menu()
+	else: pause_menu.show_menu()
+
+func _toggle_settings() -> void:
+	if pause_menu != null and pause_menu.visible: pause_menu.hide_menu()
+	if settings_menu == null:
+		var scene: PackedScene = load("res://scenes/ui/settings_menu.tscn")
+		if scene == null: return
+		settings_menu = scene.instantiate() as SettingsMenu; get_tree().root.add_child(settings_menu)
+		settings_menu.keybind_updated.connect(_on_keybind_updated)
+	if settings_menu.visible: settings_menu.hide_menu()
+	else: settings_menu.show_menu(true)
+
+func _process(delta: float) -> void:
+	if PlatformProfile.is_mobile(): MobileTouchHelper.sync_mobile_cancel_btn(self)
+	if _minimalist_pill != null and _minimalist_pill.visible:
+		_mini_tick += delta
+		if _mini_tick >= 0.20: _mini_tick = 0.0; HudWidgetHelper.refresh_minimalist_counter(self)
 
 
 func _on_keybind_updated() -> void:
+	if pause_button:
+		pause_button.tooltip_text = "暂停 [%s]" % SaveService.get_key_label(SaveService.get_action_keycode("pause"))
+	GameSpeedHelper.refresh_button(self)
 	if tactical_bar: tactical_bar.refresh_hotkey_labels()
 	if zen_bar: zen_bar.refresh_hotkey_labels()
 	for c in plant_cards: c.refresh_hotkey()

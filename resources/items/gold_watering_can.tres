@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "gold_watering_can"
 item_name = "黄金水壶"
-description = "浇水手势升级为 2×2 范围黄金水壶，浇水CD-15%，全队产阳+8%"
+description = "解锁主动工具[黄金水壶]：2×2范围回血34%并清灼烧/干旱/寒潮（冷却6.8s），全队产阳+8%"
 price = 44
 rarity = "rare"
 stat_mods = {"sun_efficiency": 0.08}

@@ -91,7 +91,7 @@ static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void:
 	if blown_away:
 		zb.is_active = false
 		if zb.get_parent() != null:
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -48), "🍀 吹飞气球!", Color(0.55, 1.0, 0.72), 14)
+			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -48), "吹飞", Color(0.55, 1.0, 0.72), 14)
 		var tw := zb.create_tween().set_parallel(true)
 		tw.tween_property(zb, "position:x", zb.position.x + 220.0, 0.42)
 		tw.tween_property(zb, "modulate:a", 0.0, 0.42)
@@ -111,7 +111,7 @@ static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void:
 		var col := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 		if grid.get_terrain_at(zb.row, col) == TerrainRule.TerrainType.WATER:
 			if zb.get_parent() != null:
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -40), "🌊 落水淹没!", Color(0.45, 0.90, 1.0), 14)
+				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -40), "落水", Color(0.45, 0.90, 1.0), 14)
 			zb.take_damage(9999.0, "water")
 
 

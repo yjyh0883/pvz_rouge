@@ -31,8 +31,8 @@ const SPECIALTIES := {
 	"solar": {
 		"id": "solar", "name": "阳能流专精", "short": "阳能", "title": "富贵过载天罚",
 		"color": Color(1.0, 0.88, 0.22, 1.0),
-		"desc": "每 100☀全队增伤 +3.5% · 每 4 次拾阳天罚 42 伤",
-		"passive": {"sun_to_dmg_per_100": 0.035, "sun_beam_every": 4.0, "sun_beam_dmg": 42.0},
+		"desc": "每 100☀全队增伤 +3.5% · 每累 150☀天罚 60 伤",
+		"passive": {"sun_to_dmg_per_100": 0.035, "sun_beam_every": 150.0, "sun_beam_dmg": 60.0},
 	},
 	"swarm": {
 		"id": "swarm", "name": "菌潮流专精", "short": "菌潮", "title": "暗夜菌丝斩杀",
@@ -80,7 +80,7 @@ static func roll_awakening_choices(run_data: Node, count: int = 3, rng: RandomNu
 	var out: Array[Dictionary] = []
 	var used: Dictionary = {}
 	for i in range(mini(2, scored.size())):
-		var d := scored[i]; d["fit_tag"] = "★ 高度契合" if float(d["fit_score"]) > 0.5 else "推荐方向"
+		var d := scored[i]; d["fit_tag"] = "高度契合" if float(d["fit_score"]) > 0.5 else "推荐方向"
 		out.append(d); used[str(d["id"])] = true
 	var rest: Array[Dictionary] = []
 	for d in scored:
@@ -88,6 +88,6 @@ static func roll_awakening_choices(run_data: Node, count: int = 3, rng: RandomNu
 	RunRngService.shuffle_array(rest, r)
 	for d in rest:
 		if out.size() >= count: break
-		d["fit_tag"] = "✦ 跨流派转阵"
+		d["fit_tag"] = "跨流派转阵"
 		out.append(d)
 	return out

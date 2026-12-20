@@ -14,6 +14,7 @@ const KEYBIND_ACTIONS := [
 	{"id": "zen_fertilizer", "label": "强效肥料（单体8秒超频）", "default": KEY_X, "group": "tactical"},
 	{"id": "zen_spray", "label": "除虫喷雾（3×3净化缓速）", "default": KEY_C, "group": "tactical"},
 	{"id": "pause", "label": "暂停 / 恢复战斗", "default": KEY_SPACE, "group": "tactical"},
+	{"id": "speed_toggle", "label": "战斗倍速（×1 / ×2）", "default": KEY_TAB, "group": "tactical"},
 	{"id": "card_1", "label": "选中卡槽 1", "default": KEY_1, "group": "cards"},
 	{"id": "card_2", "label": "选中卡槽 2", "default": KEY_2, "group": "cards"},
 	{"id": "card_3", "label": "选中卡槽 3", "default": KEY_3, "group": "cards"},
@@ -31,6 +32,8 @@ const KEYBIND_ACTIONS := [
 static var _keybind_cache: Dictionary = {}
 static var _seen_terrains_loaded: bool = false
 static var _seen_terrains_cache: Array[String] = []
+static var _seen_hints_loaded: bool = false
+static var _seen_hints_cache: Array[String] = []
 static var _audio_loaded: bool = false
 static var _audio_cache: Dictionary = {"bgm": 0.72, "sfx": 0.85, "muted": false}
 
@@ -223,6 +226,32 @@ static func mark_terrain_seen(terrain_id: String) -> void:
 static func reset_seen_terrains() -> void:
 	_seen_terrains_loaded = true; _seen_terrains_cache.clear()
 	var cfg := _load_cfg(); cfg.set_value("tutorial", "seen_terrains", []); cfg.save(SAVE_PATH)
+
+static func _ensure_seen_hints_cache() -> void:
+	if _seen_hints_loaded: return
+	_seen_hints_loaded = true; _seen_hints_cache.clear()
+	var raw_val: Variant = _load_cfg().get_value("tutorial", "seen_hints", [])
+	if raw_val is Array:
+		for item in (raw_val as Array):
+			var sid := str(item)
+			if sid != "" and not (sid in _seen_hints_cache): _seen_hints_cache.append(sid)
+
+static func has_seen_hint(hint_id: String) -> bool:
+	if hint_id == "": return true
+	_ensure_seen_hints_cache(); return hint_id in _seen_hints_cache
+
+static func mark_hint_seen(hint_id: String) -> void:
+	if hint_id == "": return
+	_ensure_seen_hints_cache()
+	if hint_id in _seen_hints_cache: return
+	_seen_hints_cache.append(hint_id)
+	var cfg := _load_cfg(); var out_arr: Array = []
+	for sid in _seen_hints_cache: out_arr.append(sid)
+	cfg.set_value("tutorial", "seen_hints", out_arr); cfg.save(SAVE_PATH)
+
+static func reset_seen_hints() -> void:
+	_seen_hints_loaded = true; _seen_hints_cache.clear()
+	var cfg := _load_cfg(); cfg.set_value("tutorial", "seen_hints", []); cfg.save(SAVE_PATH)
 
 static func _ensure_audio_cache() -> void:
 	if _audio_loaded: return

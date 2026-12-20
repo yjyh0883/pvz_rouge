@@ -8,13 +8,14 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 	var compact := bool(opts.get("compact", false))
 	var pos: Vector2 = opts.get("position", Vector2.ZERO)
 	var sz: Vector2 = opts.get("size", Vector2(780.0, 38.0 if compact else 68.0))
-	var current_act := clampi(int(opts.get("current_act", 1)), 1, TowerActConfig.TOTAL_ACTS)
-	var current_layer := clampi(int(opts.get("current_layer", 0)), 0, TowerActConfig.LAYERS_PER_ACT)
+	var t_floors := int(opts.get("total_floors", TowerActConfig.TOTAL_ACTS * TowerActConfig.LAYERS_PER_ACT))
+	var act_count := 4 if (t_floors > 3 * TowerActConfig.LAYERS_PER_ACT or int(opts.get("current_act", 1)) >= 4) else TowerActConfig.TOTAL_ACTS
+	var current_act := clampi(int(opts.get("current_act", 1)), 1, act_count)
+	var current_layer := clampi(int(opts.get("current_layer", 0)), 0, EndingRouteService.get_layers_for_act(current_act))
 	var cleared_acts: Array = opts.get("cleared_acts", [])
 	var victory := bool(opts.get("victory", false))
 	var failed := bool(opts.get("failed", false))
-	var g_floor := int(opts.get("global_floor", (current_act - 1) * TowerActConfig.LAYERS_PER_ACT + current_layer))
-	var t_floors := int(opts.get("total_floors", TowerActConfig.TOTAL_ACTS * TowerActConfig.LAYERS_PER_ACT))
+	var g_floor := int(opts.get("global_floor", EndingRouteService.get_global_floor(current_act, current_layer)))
 
 	var box := Panel.new()
 	box.name = "TowerProgressPanel"
@@ -30,12 +31,14 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 	box.add_child(hbox)
 
 	var pill_w := 102.0 if compact else 118.0
-	var seg_w := maxf(110.0, (hbox.size.x - pill_w - 58.0) / 3.0)
-	for act_i in range(1, TowerActConfig.TOTAL_ACTS + 1):
+	var arrow_space := float(act_count - 1) * 24.0 + 10.0
+	var seg_w := maxf(96.0, (hbox.size.x - pill_w - arrow_space) / float(act_count))
+	for act_i in range(1, act_count + 1):
 		var act_cfg := TowerActConfig.get_act(act_i)
+		var act_layers := EndingRouteService.get_layers_for_act(act_i)
 		var ac: Color = act_cfg["accent_color"] as Color
 		var is_done := (act_i in cleared_acts) or (victory and act_i <= current_act) or (act_i < current_act)
-		var is_cur := (act_i == current_act) and not (victory and act_i == TowerActConfig.TOTAL_ACTS)
+		var is_cur := (act_i == current_act) and not (victory and act_i == act_count)
 		var is_fail_act := failed and act_i == current_act
 		var seg := Panel.new()
 		seg.custom_minimum_size = Vector2(seg_w, hbox.size.y)
@@ -46,7 +49,7 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 		sb.set_border_width_all(2 if (is_cur or is_fail_act) else 1); sb.set_corner_radius_all(6)
 		seg.add_theme_stylebox_override("panel", sb)
 
-		var ratio := 1.0 if is_done else (clampf(float(current_layer) / float(TowerActConfig.LAYERS_PER_ACT), 0.0, 1.0) if act_i == current_act else 0.0)
+		var ratio := 1.0 if is_done else (clampf(float(current_layer) / float(act_layers), 0.0, 1.0) if act_i == current_act else 0.0)
 		var bar_h := 5.0 if compact else 8.0
 		var track := ColorRect.new()
 		track.position = Vector2(8.0, seg.custom_minimum_size.y - bar_h - 4.0)
@@ -61,7 +64,7 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 			fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			seg.add_child(fill)
 
-		var status_tag := "✓ 通关" if is_done else ("✕ 失守" if is_fail_act else ("%d/%d层" % [current_layer, TowerActConfig.LAYERS_PER_ACT] if is_cur else "未解锁"))
+		var status_tag := "✓ 通关" if is_done else ("✕ 失守" if is_fail_act else ("%d/%d层" % [current_layer, act_layers] if is_cur else "未解锁"))
 		var title_t := str(act_cfg["name"]) if not compact else str(act_cfg["name"]).replace("第 ", "").replace(" 幕 · ", "幕·")
 		var lbl := Label.new()
 		lbl.position = Vector2(8.0, 2.0 if compact else 4.0)
@@ -83,10 +86,10 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 			seg.add_child(sub)
 		hbox.add_child(seg)
 
-		if act_i < TowerActConfig.TOTAL_ACTS:
+		if act_i < act_count:
 			var arrow := Label.new()
 			arrow.custom_minimum_size = Vector2(18.0, hbox.size.y)
-			arrow.text = "👑" if act_i == current_act else "→"
+			arrow.text = "" if act_i == current_act else "→"
 			arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			arrow.add_theme_font_size_override("font_size", 12 if compact else 14)
@@ -135,9 +138,10 @@ static func build_relic_and_buff_strip(container: Control, run_data: Node, max_c
 		var it: ItemData = dr.call("get_item", str(iid_k)) as ItemData if dr else null
 		if it == null: continue
 		var qty := int(seen_items[iid_k])
-		var col := Color(0.95, 0.72, 0.25) if it.rarity == "epic" else (Color(0.45, 0.82, 1.0) if it.rarity == "rare" else Color(0.55, 0.90, 0.55))
+		var col := Color(1.0, 0.84, 0.28) if it.rarity == "legend" else (Color(0.95, 0.72, 0.25) if it.rarity == "epic" else (Color(0.45, 0.82, 1.0) if it.rarity == "rare" else Color(0.55, 0.90, 0.55)))
 		var title := it.item_name + ("×%d" % qty if qty > 1 else "")
-		_add_chip(container, title, "饰品", "res://assets/ui/icon_gift.png", col, it.description, false)
+		var ic_p := it.icon_path if it.icon_path != "" else "res://assets/ui/icon_gift.png"
+		_add_chip(container, title, "印记" if EndingRouteService.is_ending_item(it) else "饰品", ic_p, col, it.description, EndingRouteService.is_ending_item(it))
 		count += 1
 
 	var syn: Dictionary = StatPipeline.get_tag_synergy_bonuses(run_data.get("deck") as Array, items)

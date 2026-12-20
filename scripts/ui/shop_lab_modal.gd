@@ -22,7 +22,7 @@ static func ensure_shop_buttons(shop_ui: ShopUI) -> void:
 		c.queue_free()
 	var lab_btn := Button.new()
 	lab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lab_btn.text = "⚗ 双核实验室"
+	lab_btn.text = "双核实验室"
 	lab_btn.add_theme_font_size_override("font_size", 12)
 	VisualAssets.apply_small_button_style(lab_btn)
 	lab_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); open(shop_ui))
@@ -30,7 +30,7 @@ static func ensure_shop_buttons(shop_ui: ShopUI) -> void:
 
 	var t4_btn := Button.new()
 	t4_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t4_btn.text = "✦ 4阶改造"
+	t4_btn.text = "4阶改造"
 	t4_btn.add_theme_font_size_override("font_size", 12)
 	VisualAssets.apply_small_button_style(t4_btn)
 	t4_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); Tier4BranchModal.open(shop_ui, RunData, func() -> void: shop_ui.call("_refresh_all")))
@@ -59,12 +59,12 @@ static func open(shop_ui: ShopUI) -> Control:
 	ov.add_child(panel)
 
 	var lab_used := bool(shop_ui.get_meta("lab_used", false))
-	var hdr := _lbl("⚗ 植物实验室 · 定向研发双核共振（每次进店限研发 1 组）", 20, Color(1.0, 0.88, 0.42))
+	var hdr := _lbl("植物实验室", 20, Color(1.0, 0.88, 0.42))
 	hdr.position = Vector2(20, 14); hdr.size = Vector2(760, 36); hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	panel.add_child(hdr)
 
 	var close := Button.new()
-	close.position = Vector2(792, 12); close.size = Vector2(110, 36); close.text = "关闭"
+	close.position = Vector2(792, 12); close.size = Vector2(110, 36); close.text = "ESC"
 	VisualAssets.apply_stone_button_style(close)
 	close.pressed.connect(func() -> void: ov.queue_free())
 	panel.add_child(close)
@@ -88,7 +88,7 @@ static func open(shop_ui: ShopUI) -> Control:
 		var card := Panel.new(); card.custom_minimum_size = Vector2(424, 134)
 		var bd := Color(1.0, 0.52, 0.88, 1.0) if elig else Color(0.45, 0.36, 0.24, 0.8)
 		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.20, 0.14, 0.10, 0.96), bd))
-		var t_l := _lbl("✦ %s · [%s]" % [str(d["title"]), str(d["arch_name"])], 16, Color(1.0, 0.92, 0.42))
+		var t_l := _lbl("%s · [%s]" % [str(d["title"]), str(d["arch_name"])], 16, Color(1.0, 0.92, 0.42))
 		t_l.position = Vector2(12, 8); t_l.size = Vector2(400, 24); t_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.add_child(t_l)
 		var desc_l := _lbl(str(d["stat_label"]), 12, Color(0.92, 0.90, 0.84))
@@ -97,7 +97,7 @@ static func open(shop_ui: ShopUI) -> Control:
 		var btn := Button.new()
 		btn.position = Vector2(12, 88); btn.size = Vector2(400, 36)
 		btn.disabled = lab_used or (not elig) or (not RunData.can_afford_gold(price))
-		btn.text = "已使用名额" if lab_used else ("需双核前置标签/专精" if not elig else "合成解锁 💰%dG" % price)
+		btn.text = "已使用" if lab_used else ("条件不足" if not elig else "解锁 %dG" % price)
 		btn.add_theme_font_size_override("font_size", 14)
 		VisualAssets.apply_cta_button_style(btn)
 		btn.pressed.connect(func() -> void:

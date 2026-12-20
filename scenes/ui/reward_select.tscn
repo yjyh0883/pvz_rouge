@@ -46,7 +46,7 @@ theme_override_colors/font_color = Color(1, 0.92, 0.32, 1)
 theme_override_colors/font_outline_color = Color(0.22, 0.11, 0.03, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 36
-text = "★ 战斗胜利 · 选择强化奖励 ★"
+text = "选择强化奖励"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -58,7 +58,7 @@ offset_right = 780.0
 offset_bottom = 92.0
 theme_override_colors/font_color = Color(0.98, 0.95, 0.85, 1)
 theme_override_font_sizes/font_size = 18
-text = "点击下方图鉴卡片，选择一项增益武装你的植物军团"
+text = "选择 1 项"
 horizontal_alignment = 1
 vertical_alignment = 1
 

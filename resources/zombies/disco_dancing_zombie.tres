@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_disco_dancing"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "disco_dancing"
+zombie_name = "迪斯科舞王"
+max_health = 480.0
+speed = 46.0
+attack_damage = 12.0
+attack_cooldown = 0.95
+color = Color(0.86, 0.44, 0.96, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 66
+brain_drop = 40
+theme_tags = Array[String](["common", "mist_night"])
+trait_id = "dance_summon"

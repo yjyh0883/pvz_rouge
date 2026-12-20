@@ -86,7 +86,7 @@ static func _build_wave_mod(ntype: int, _cycle: int, _act_i: int, scene: Diction
 
 static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, act_i: int, act_cfg: Dictionary, contracts: Array[String], rng: RandomNumberGenerator) -> void:
 	var allow_water := node.terrain_preset in ["pool", "pool_canal"]
-	var q_tags: Array[String] = ["common", "mist_night", "frostbite_cave"]
+	var q_tags: Array[String] = SquadPoolExtended.append_outworld_tags(["common", "mist_night", "frostbite_cave"])
 	if allow_water:
 		q_tags.append("aquatic")
 	var raw_res: Variant = dr.call("query_zombies_by_tags", q_tags, 999) if dr != null else []
@@ -94,20 +94,31 @@ static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, 
 	if raw_pool.is_empty() and dr != null:
 		raw_pool = dr.call("get_all_zombies") as Array
 	var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, act_i, maxi(4, node.col), node.time_of_day, allow_water)
+	var r_now := int(node.wave_mod.get("travel_round", 1))
+	var allow_dual := r_now >= 7
 	node.spawn_entries.clear()
-	if node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], false):
+	if node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], allow_dual, q_tags):
 		MapEncounterBuilder._fill_three_pool_budget(node, pool, budget, rng)
 
 	var regs: Array[Dictionary] = []
 	for e in node.spawn_entries:
 		regs.append((e as Dictionary).duplicate(true))
+	# R4+ 异界扰动增援 / R13+ 全主题混战，提升单轮僵尸面孔多样性
+	if r_now >= 4:
+		var seen: Array[String] = []
+		for re_d in regs:
+			var sid := str(re_d.get("id", ""))
+			if sid != "" and not (sid in seen):
+				seen.append(sid)
+		var out_cnt := 3 if r_now >= 13 else 2
+		for oid in SquadPoolExtended.pick_outworld_ids(pool, seen, out_cnt, rng):
+			regs.append({"id": oid, "golden": false})
 	var trim_comp := 1.0
 	if regs.size() > max_total and max_total > 0:
 		var raw_cnt := regs.size()
 		RunRngService.shuffle_array(regs, rng)
 		regs = regs.slice(0, max_total)
 		trim_comp = clampf(float(raw_cnt) / float(max_total), 1.0, TravelDifficultyService.MAX_NORMAL_COMP)
-	var r_now := int(node.wave_mod.get("travel_round", 1))
 	var base_m := float(node.wave_mod.get("travel_base_hp_mult", float(node.wave_mod.get("travel_hp_mult", 1.0))))
 	var b_comp := float(node.wave_mod.get("travel_budget_comp", 1.0))
 	var c_mult := float(node.wave_mod.get("travel_contract_hp_mult", 1.0))
@@ -122,14 +133,32 @@ static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, 
 		node.spawn_entries.append(r_e)
 
 	if "horde_surge" in contracts:
-		for zid in ["basic", "cone", "bucket"]:
-			node.spawn_entries.append({"id": zid, "golden": false})
+		var sq_id := str(node.wave_mod.get("squad_id", ""))
+		var extra_ids: Array = ["basic", "cone", "bucket", "cone", "bucket"]
+		for sq in SquadPoolExtended.get_all_squads(EncounterSquadCatalog.SQUADS):
+			if str(sq.get("id", "")) == sq_id:
+				var cores := (sq.get("core", []) as Array)
+				if not cores.is_empty():
+					extra_ids = []
+					for hi in range(5):
+						extra_ids.append(str(cores[hi % cores.size()]))
+				break
+		for zid in extra_ids:
+			node.spawn_entries.append({"id": str(zid), "golden": false})
+	if "grave_rise" in contracts:
+		for zid in ["baiguling_skull", "night_sprinter"]:
+			if dr == null or dr.call("get_zombie", zid) != null:
+				node.spawn_entries.append({"id": zid, "golden": false})
+	if "night_veil" in contracts and node.time_of_day == "night":
+		for zid in ["garden_official", "night_sprinter"]:
+			if dr == null or dr.call("get_zombie", zid) != null:
+				node.spawn_entries.append({"id": zid, "golden": false})
 	if node.node_type == MapNode.NodeType.ELITE:
 		BossRosterCatalog.append_elite_entries(node, act_i)
 	if node.node_type == MapNode.NodeType.BOSS:
 		BossRosterCatalog.populate_boss_entries(node, act_i, act_cfg, 0)
 		node.wave_mod["travel_boss_hp_mult"] = maxf(float(node.wave_mod.get("travel_boss_hp_mult", 14.0)), float(act_cfg.get("boss_hp_mult", 14.0)))
-	var flag_n := 1 if node.sub_waves <= 3 else 2
+	var flag_n := WaveBatchSplitter.get_major_wave_indices(node.sub_waves).size()
 	for _fi in range(flag_n):
 		node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
 

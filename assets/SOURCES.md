@@ -100,8 +100,9 @@
 - `assets/zombies/zomboni/{walk, eat, damaged1, damaged2, die, boom_die}/` <- https://github.com/wszqkzqk/pypvz/tree/master/resources/graphics/Zombies/Zomboni
 
 ## 5. 社区扩充僵尸动画素材 (i-Eureka/NewPvzJs-v1.6)
-- `assets/zombies/dancing/{walk, eat, summon, lost_head_walk, lost_head_eat, die, head_drop, boom_die}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/DancingZombie
-- `assets/zombies/backup_dancer/{walk, eat, lost_head_walk, lost_head_eat, die, head_drop, boom_die}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/BackupDancer
+- `assets/zombies/disco_dancing/{walk, eat, summon, lost_head_walk, lost_head_eat, die, head_drop, boom_die}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/DancingZombie (迪斯科舞王独立目录)
+- `assets/zombies/disco_backup_dancer/{walk, eat, lost_head_walk, lost_head_eat, die, head_drop, boom_die}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/BackupDancer (迪斯科伴舞独立目录)
+- `assets/zombies/dancing/sheet.png` & `assets/zombies/backup_dancer/sheet.png` + `assets/zombies/parts/{jackson_head,dancer_head}.png` <- 原版 `Zombie_Jackson.reanim.compiled` / `Zombie_dancer.reanim.compiled` 混合骨骼烘焙（杰克逊舞王与伴舞完整动作与无头倒地序列）
 - `assets/zombies/imp/{walk, eat, lost_head_walk, lost_head_eat, die, head_drop}/` <- https://github.com/i-Eureka/NewPvzJs-v1.6/tree/master/images/Zombies/Imp
 
 ## 6. 饰品与圣物开源图标 (game-icons/icons, CC-BY 3.0)
@@ -128,7 +129,7 @@
 
 
 ## 8. 原版 PvZ 背景音乐与胜负乐段 (`assets/audio/bgm/`，本地原版归档素材)
-- `assets/audio/bgm/menu.ogg` <- 原版 **Graze the Roof**（主菜单/流派选择，`UraniwaNi.ogg`）
+- `assets/audio/bgm/menu.ogg` <- 原版 **Crazy Dave (Intro Theme)**（Laura Shigihara，《Plants vs. Zombies Original Soundtrack》2009，曲目 02，1:27）；从 KHInsider 专辑页曲目直链 `https://vgmtreasurechest.com/soundtracks/plants-vs.-zombies/vkmdgugx/02.%20Crazy%20Dave%20%28Intro%20Theme%29.mp3` 下载（页面 `https://downloads.khinsider.com/game-soundtracks/album/plants-vs.-zombies`），MP3 3,024,357 字节经 ffmpeg 转码为 OGG Vorbis（44.1kHz 立体声 q6，2,008,182 字节，87.38s，保留 title/artist/album 元数据）；用于主菜单 / 流派选择 / 加载界面（替换原 Graze the Roof，旧文件备份于 `D:\tmp\backup_menu_ogg\menu_old_graze_the_roof.ogg`）
 - `assets/audio/bgm/map.ogg` <- 原版 **Choose Your Seeds**（爬塔路线图，`Look up at the Sky.ogg`）
 - `assets/audio/bgm/act_1.ogg` <- 原版 **Grasswalk**（第 I 幕 · 阳光前院，`Ultimate Battle.ogg`）
 - `assets/audio/bgm/act_2.ogg` <- 原版 **Watery Graves**（第 II 幕 · 霜裂冰原，`Kitanai Sekai.ogg`）
@@ -274,3 +275,87 @@
 - `assets/items/generated/lucky_dice.png`（戴夫的灌铅骰子）
 - `assets/items/generated/hail_anvil.png`（寒霜锻铁砧）
 - 数值机制、标签分布与全部 6 件内孔说明见 `docs/DLC_ITEMS_V1.md`。
+
+## 19. 舞王僵尸与小丑僵尸原版死亡/掉头补齐 (素材/pvz1.0汉化/reanim)
+- `assets/zombies/parts/jackson_head.png` <- `素材/pvz1.0汉化/reanim/Zombie_jackson_head.png`
+- `assets/zombies/parts/dancer_head.png` <- `素材/pvz1.0汉化/reanim/Zombie_dancer__head.png`
+- `assets/zombies/parts/jackbox_head.png` <- `素材/pvz1.0汉化/reanim/Zombie_jackbox_head.png`
+- `assets/zombies/jackinthebox/{sheet.png, sheet.json, boom_die/}`：补充烘焙原版小丑无头行走/啃食/倒地 7 行图集，并基于小丑拘束衣+礼盒轮廓生成焦黑灰化序列。
+
+## 20. 三幕 9 位专属首领立绘 (`assets/ui/bosses/`)
+- 来源：用户提供 Gemini 风格锁定原图（`tmp/素材合集/gemini/inbox/bosses/`，不入 Git），经白底泛洪 / 品红色键去底（`a3_baiguling_marshal`）与内孔清理后统一裁切缩放为 `256×256` RGBA PNG：
+  - 第 I 幕：`a1_football_captain.png`、`a1_catapult_siege.png`、`a1_disco_duke.png`
+  - 第 II 幕：`a2_zomboni_emperor.png`、`a2_spider_queen.png`、`a2_jack_overlord.png`
+  - 第 III 幕：`a3_gargantuar_king.png`、`a3_baiguling_marshal.png`、`a3_dancing_duke.png`
+
+## 21. 暂停菜单墓碑底部返回按钮与暂停图标居中修正
+- `assets/ui/pause_back_btn_normal.png`、`assets/ui/pause_back_btn_hover.png`、`assets/ui/pause_back_btn_pressed.png` <- 基于 `素材/pvz1.0汉化/images/options_backtogamebutton0.png` 与 `options_backtogamebutton2.png` 制作（与 `tombstone_panel.png` 同套原版墓碑底座石板按钮；`hover` 提亮并叠加淡黄绿高光，`pressed` 压暗并下移 2px）。
+- `assets/ui/ui_pause.png` <- 将原有 `256×256` 图标按 Alpha 包围盒裁切并居中重排，修复右上角暂停按钮图标偏左上问题。
+
+## 22. 单位头顶圆形状态徽章图标 (`assets/ui/unit_badges/`，17 张)
+- 生成方式：Seedream 生成并归一化为 `128×128` 白色透明 RGBA PNG（配套设计预览板见 `docs/unit_badge_design_preview.png`，统一绘制器见 `scripts/ui/unit_badge_visuals.gd`）：
+  - 植物生态（5 张）：`eco_waterlogged.png`、`eco_scorched.png`、`eco_chilled.png`、`eco_buffed.png`、`eco_dehydrated.png`
+  - 等阶 / 模仿者 / 叠种（3 张）：`badge_star.png`、`badge_imitater.png`、`badge_stack.png`
+  - 卡牌刻印（3 张）：`ins_vanguard.png`、`ins_sniper.png`、`ins_martyr.png`
+  - 僵尸词缀（4 张）：`affix_frenzied.png`、`affix_armored.png`、`affix_frost_immune.png`、`affix_giant.png`
+  - 宝藏雪人（2 张）：`badge_treasure.png`、`badge_flee.png`
+
+## 23. 主菜单「植物大战僵尸 · 爬塔版」中文标题 Logo
+- `assets/ui/pvz_tower_logo.png` <- 内置 `image-generator` 按精华版卡通木牌+植物绿字+石碑灰字风格原创生成，白底泛洪抠图并清理「尸」字内孔与抗锯齿边缘，缩放至 `960×350` RGBA PNG。
+
+## 24. PvZ Ultimate 风格主菜单庭院背景与组件贴图（Clean-room 原创）
+- `assets/backgrounds/selector_bg.jpg`（`1280×720`）：参考 `PvZ Ultimate` 布局原创生成（左侧大橡树、中左红顶小屋、右侧留空草坡与天空、远端石墙、底部泥土草簇，不含文字/UI）。
+- `assets/ui/selector_gravestone.png`（`486×660` RGBA）：原创空白风化青灰巨石墓碑底座，白底泛洪去底。
+- `assets/ui/selector_wood_sign.png`（`380×131` RGBA）：原创空白橡木挂牌木板，白底泛洪去底。
+- `assets/ui/selector_vase.png`（`105×160` RGBA）：原创浅青瓷雏菊花瓶按钮底图，白底泛洪去底。
+
+## 25. 原版 PvZ 1.0 地图底图补齐与全套实装（`素材/pvz1.0汉化/images/`）
+- 新增资产：
+  - `assets/backgrounds/lawn_unsodded.jpg`（`1400×600`）<- `background1unsodded.jpg`
+  - `assets/backgrounds/sod_1row_strip.png`（`771×127` RGBA）<- `sod1row.jpg` + `sod1row_.png`
+  - `assets/backgrounds/sod_3row_strip.png`（`771×355` RGBA）<- `sod3row.jpg` + `sod3row_.png`
+  - `assets/backgrounds/lawn_sod_1row.jpg`（`1400×600`，`(239, 265)` 对齐叠合至 `lawn_unsodded.jpg`）
+  - `assets/backgrounds/lawn_sod_3row.jpg`（`1400×600`，`(235, 149)` 对齐叠合至 `lawn_unsodded.jpg`）
+- 既有用例补全实装：`lawn_roof_day.jpg`（`background5.jpg`）、`lawn_roof_night.jpg`（`background6boss.jpg`）、`lawn_pool_5row_night.jpg`（`background4.jpg` 适配 5 行）已接入 `SceneBackgroundCatalog`、`GridManager`、`TowerActConfig`（第 I / III 幕）与 `TravelSceneCatalog`（新增 `pioneer_lawn`、`sunny_roof`、`moonlit_roof`、`moonlit_pool`），并新增 `resources/maps/roof_standard.tres` 与 `resources/maps/frontyard_sod3row.tres`。
+
+## 25. 加载界面卷草皮进度条与主菜单石刻/图鉴/奖杯贴图（Clean-room 原创）
+- 生成方式：内置 `image-generator` 按与第 24 节一致的 PvZ1 手绘卡通 cel-shaded 风格在纯白底原创生成（无文字），经四边泛洪去背（`selector_trophy_pedestal.png` 同步清理双耳镂空内孔）并等比缩放至目标尺寸：
+  - `assets/ui/loadbar_dirt.png`（`540×76` RGBA）：泥土进度条底槽（含顶部碎石与底部根须）。
+  - `assets/ui/loadbar_grass.png`（`540×54` RGBA）：水平裁切生长草皮带。
+  - `assets/ui/loadbar_sodroll.png`（`96×96` RGBA）：螺旋卷草皮头（SodRollCap 风格）。
+  - `assets/ui/selector_slab_primary.png`（`348×96` RGBA）：墓碑顶槽青苔暖金斜边雕刻石板按钮底图。
+  - `assets/ui/selector_slab_stone.png`（`336×86` RGBA）：墓碑次槽青灰雕刻石板按钮底图。
+  - `assets/ui/selector_almanac_book.png`（`128×132` RGBA）：牛皮纸双环活页植物图鉴书本底图。
+  - `assets/ui/selector_mini_stone.png`（`136×144` RGBA）：圆顶骷髅浮雕迷你副石碑底图（僵尸图鉴）。
+  - `assets/ui/selector_trophy_pedestal.png`（`192×212` RGBA）：向日葵冠军奖杯与青灰石雕台座（成就入口）。
+
+## 26. PvZ1 风格暂停弹窗与设置墓碑弹窗贴图
+- `assets/ui/options_menuback_cn.png`（`412×483` RGBA）：用户提供的中文「菜單」石质墓碑底板（抗锯齿透明通道）。
+- `assets/ui/options_btn_normal.png`、`assets/ui/options_btn_pressed.png`（各 `360×100` RGBA）：用户提供的双态空白石板按钮切分（顶部常规态、底部按下态）。
+- `assets/ui/options_checkbox_off.png`、`assets/ui/options_checkbox_on.png`（`38×37` RGBA）<- `素材/pvz1.0汉化/images/options_checkbox0.png` / `options_checkbox1.png`（清理右缘 4px 与底缘 2px 杂线）。
+- `assets/ui/options_slider_slot.png`（`135×10` RGBA）、`assets/ui/options_slider_knob.png`（`22×29` RGBA）<- `素材/pvz1.0汉化/images/options_sliderslot.png` / `options_sliderknob2.png`。
+- `assets/ui/pause_newspaper_zombie.png`（`100×131` RGBA）：从本项目 `assets/zombies/newspaper/sheet.png` 第 0 行第 0 帧裁切的读报僵尸立绘。
+
+## 27. PvZ1 原版开始界面石板、挂牌与中文图鉴（`素材/Plants-vs-zombies-main/663/images/interface/`）
+- `assets/ui/selector_slab_adv_blank.png` / `_hl.png`（`331×146` RGBA）：由 `SelectorScreenAdventure_32.png` 上半帧清理原文字并保留拱顶倒角与石面质感。
+- `assets/ui/selector_slab_mid_blank.png` / `_hl.png`（`313×133` RGBA）：由 `SelectorScreenSurvival_32.png` 上半帧清理原文字所得空白斜切石板。
+- `assets/ui/selector_slab_bot_blank.png` / `_hl.png`（`286×122` RGBA）：由 `SelectorScreenChallenges_32.png` 上半帧清理原文字所得空白斜切石板。
+- `assets/ui/selector_woodsign2_blank.png`（`291×71` RGBA）：由 `SelectorScreen_WoodSign2_32.png` 上半帧擦除文字并保留右侧卷簧绳。
+- `assets/ui/selector_woodsign3_chip.png`（`92×40` RGBA）：`SelectorScreen_WoodSign3_32.png` 断木片挂饰。
+- `assets/ui/selector_almanac_cn.png` / `_hl.png`（`99×99` RGBA）：`SelectorScreen_Almanac_32.png` 中文「联合植物学会 图鉴」常规与高亮态。
+
+## 28. 倭瓜砸地与泳道落水音效校正
+- `assets/audio/sfx/squash_splash.ogg` <- `素材/pvz1.0汉化/sounds/zombiesplash.ogg`（泳道倭瓜未砸中僵尸直接落水时播放的大水花音效）。
+- 倭瓜砸地音效由误用的 `stamp_hit.ogg`（对应原版 `bonk.ogg`）校正为既有原版资产 `assets/audio/sfx/gargantuar_thump.ogg`（MD5 与 `素材/pvz1.0汉化/sounds/gargantuar_thump.ogg` 一致）。
+
+## 29. 新机制僵尸批处理入库贴图（9 只，含 4 帧走路循环序列）
+- 来源：`tmp/素材合集/gemini/inbox/zombies_new_mechanics/`（`mirror_magician` 与 `lightning_rod` 由内置 `image-generator` 修复重绘，其余 7 只由用户豆包生成提供），并由内置 `image-generator` 为全部 9 只生成 16:9 4 帧横向走路循环序列图（经全分辨率四边泛洪去背 + 闭合镂空内孔清理 + 连通域分离 + 统一缩放/脚底基准线对齐），打包为 `sheet.png` + `sheet.json`（`walk` 6.5 fps / `eat` 8.0 fps）并同步写入 `{walk,eat}/frame_00..03.png`（`160×160` RGBA）：
+  - `assets/zombies/sun_thief/`、`assets/zombies/mirror_magician/`、`assets/zombies/leaf_blower/`、`assets/zombies/fog_sprayer/`、`assets/zombies/lightning_rod/`、`assets/zombies/paint_vandal/`、`assets/zombies/cleanser_monk/`、`assets/zombies/pot_mover/`、`assets/zombies/whirlpool_diver/`。
+
+## 30. 结局印记饰品图标（2026-12-20）
+
+- **来源**：本项目内置 `image-generator` 原创生成（Clean-room，白底洪泛抠图并归一化至 `128×128` 透明 PNG）。
+- **文件路径**：
+  - `assets/items/ending/ending_spider_egg.png`（玄丝蛛卵）
+  - `assets/items/ending/ending_bone_banner.png`（白骨令旗）
+  - `assets/items/ending/ending_scorch_tile.png`（焦黑瓦片）

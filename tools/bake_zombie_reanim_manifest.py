@@ -388,21 +388,33 @@ def build_jobs():
     jobs.append(_auto_job("polevault", pv_tracks, pv_rows, 10.0, {"Zombie_polevaulter_innerleg_foot", "Zombie_polevaulter_outerleg_foot"}, 0.76))
 
     # Jack-in-the-Box
+    jb_arm_swap = {"Zombie_jackbox_outerarm_lower": "Zombie_jackbox_outerarm_lower2.png"}
+    jb_head_hide = {"anim_head1", "anim_head2"}
     jb_rows = [
         ("walk", sample_indices(30, 48, 1), set(), {}, None),
         ("eat", sample_indices(49, 63, 1), set(), {}, None),
-        ("walk_armless", sample_indices(30, 48, 1), set(), {"Zombie_jackbox_outerarm_lower": "Zombie_jackbox_outerarm_lower2.png"}, None),
-        ("eat_armless", sample_indices(49, 63, 1), set(), {"Zombie_jackbox_outerarm_lower": "Zombie_jackbox_outerarm_lower2.png"}, None),
+        ("walk_armless", sample_indices(30, 48, 1), set(), jb_arm_swap, None),
+        ("eat_armless", sample_indices(49, 63, 1), set(), jb_arm_swap, None),
+        ("lost_head_walk", sample_indices(30, 48, 1), jb_head_hide, jb_arm_swap, None),
+        ("lost_head_eat", sample_indices(49, 63, 1), jb_head_hide, jb_arm_swap, None),
+        ("die", sample_indices(80, 102, 2), jb_head_hide, jb_arm_swap, None),
     ]
     jobs.append(_auto_job("jackinthebox", jb_tracks, jb_rows, 12.0, {"zombie_jackbox_innerleg_foot", "zombie_jackbox_outerleg_foot"}, 0.76))
 
     # Dancing (Jackson) & Backup Dancer
     jk_arm_hide = {"Zombie_outerarm_lower", "Zombie_outerarm_hand"}
+    jk_head_hide = {"anim_head1", "anim_head2", "anim_hair"}
+    dc_head_hide = jk_head_hide | {"anim_earing"}
+    jk_arm_swap = {"Zombie_Jackson_outerarm_upper": "Zombie_Jackson_outerarm_upper2.png"}
     jk_rows = [
         ("walk", sample_indices(46, 66, 1), set(), {}, None),
         ("eat", sample_indices(78, 111, 2), set(), {}, None),
-        ("walk_armless", sample_indices(46, 66, 1), jk_arm_hide, {"Zombie_Jackson_outerarm_upper": "Zombie_Jackson_outerarm_upper2.png"}, None),
-        ("eat_armless", sample_indices(78, 111, 2), jk_arm_hide, {"Zombie_Jackson_outerarm_upper": "Zombie_Jackson_outerarm_upper2.png"}, None),
+        ("walk_armless", sample_indices(46, 66, 1), jk_arm_hide, jk_arm_swap, None),
+        ("eat_armless", sample_indices(78, 111, 2), jk_arm_hide, jk_arm_swap, None),
+        ("summon", sample_indices(67, 77, 1), set(), {}, None),
+        ("lost_head_walk", sample_indices(46, 66, 1), jk_head_hide | jk_arm_hide, jk_arm_swap, None),
+        ("lost_head_eat", sample_indices(78, 111, 2), jk_head_hide | jk_arm_hide, jk_arm_swap, None),
+        ("die", sample_indices(112, 146, 2), jk_head_hide | jk_arm_hide, jk_arm_swap, None),
     ]
     jobs.append(_auto_job("dancing", jk_tracks, jk_rows, 12.0, {"Zombie_Jackson_innerleg_foot", "Zombie_Jackson_outerleg_foot"}, 0.78))
 
@@ -411,6 +423,9 @@ def build_jobs():
         ("eat", sample_indices(32, 64, 2), set(), {}, None),
         ("walk_armless", sample_indices(0, 20, 1), jk_arm_hide, {}, None),
         ("eat_armless", sample_indices(32, 64, 2), jk_arm_hide, {}, None),
+        ("lost_head_walk", sample_indices(0, 20, 1), dc_head_hide | jk_arm_hide, {}, None),
+        ("lost_head_eat", sample_indices(32, 64, 2), dc_head_hide | jk_arm_hide, {}, None),
+        ("die", sample_indices(65, 99, 2), dc_head_hide | jk_arm_hide, {}, None),
     ]
     jobs.append(_auto_job("backup_dancer", dc_tracks, dc_rows, 12.0, {"Zombie_Jackson_innerleg_foot", "Zombie_Jackson_outerleg_foot"}, 0.76))
 
@@ -454,7 +469,7 @@ def _build_job(zid, tracks, rows_spec, fps, cw, ch, ox, oy, fx, fy, scale):
             "name": anim_name,
             "row": r_idx,
             "fps": fps,
-            "loop": True,
+            "loop": anim_name not in ("die", "summon"),
             "frames": frames_layers,
         })
     return {

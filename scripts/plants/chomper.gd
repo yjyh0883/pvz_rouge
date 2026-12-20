@@ -84,6 +84,7 @@ func _bite_splash(primary: Node2D) -> void:
 
 func _finish_chewing() -> void:
 	is_chewing = false
+	Sfx.play("chomper_gulp", 0.05, -2.0)
 	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
 		anim_sprite.play("idle")
 	if star_level >= 3:
@@ -92,6 +93,7 @@ func _finish_chewing() -> void:
 		refresh_damage_visuals()
 		_update_health_bar()
 		var sun_gain := 35 if star_level >= 4 else 25
-		EventBus.sun_collected.emit(sun_gain)
-		if get_parent():
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "+%d☀" % sun_gain, Color(1.0, 0.92, 0.35), 14)
+		if not IZombieMode.is_active():
+			EventBus.sun_collected.emit(sun_gain)
+			if get_parent():
+				FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "+%d☀" % sun_gain, Color(1.0, 0.92, 0.35), 14)

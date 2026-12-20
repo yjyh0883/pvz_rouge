@@ -61,9 +61,6 @@ static func decorate_shop(shop_ui: ShopUI) -> void:
 		shop_ui.shop_title.add_theme_font_size_override("font_size", 16)
 
 	if shop_ui._gold_pill_lbl != null:
-		var pill := shop_ui._gold_pill_lbl.get_parent() as Panel
-		if pill != null and ResourceLoader.exists(COIN_BANK_TEX):
-			pill.add_theme_stylebox_override("panel", VisualAssets.make_style_texture(COIN_BANK_TEX, 26, 6, 16, 6, 8, 2, 8, 2))
 		shop_ui._gold_pill_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.02))
 		shop_ui._gold_pill_lbl.add_theme_constant_override("outline_size", 4)
 
@@ -95,15 +92,13 @@ static func update_shop_visuals(shop_ui: ShopUI, offers: Array[Dictionary]) -> v
 		var trunk := shop_ui.shop_panel.get_node_or_null("DaveTrunkBg") as TextureRect
 		if trunk != null:
 			trunk.texture = VisualAssets.get_texture(CAR_CLOSED if all_sold else CAR_OPEN)
-	if shop_ui.next_wave_banner != null and not RunData.current_map.is_empty():
+	if shop_ui.next_wave_banner != null:
 		if all_sold:
-			shop_ui.next_wave_banner.text = "戴夫：这车全卖光啦！点击刷新或返回路线图继续推进！"
+			shop_ui.next_wave_banner.text = "已售罄"
 		elif "dave_taco" in RunData.owned_items:
-			shop_ui.next_wave_banner.text = "戴夫：卷饼88折生效中！点锁头可把心仪货品免费留到下波！"
-		elif RunData.run_lives <= 2:
-			shop_ui.next_wave_banner.text = "戴夫：大脑生命告急！右下角可以购买坚果急救包回血哦！"
+			shop_ui.next_wave_banner.text = "卷饼85折"
 		else:
-			shop_ui.next_wave_banner.text = "戴夫：逛逛我的后备箱！心仪商品可免费锁定保留至下波！"
+			shop_ui.next_wave_banner.text = "可锁定保留至下波"
 
 
 static func apply_enter_shop_relics(shop_ui: ShopUI) -> void:
@@ -113,10 +108,10 @@ static func apply_enter_shop_relics(shop_ui: ShopUI) -> void:
 	var healed := RunData.heal_run_lives(1)
 	var msg := ""
 	if healed > 0:
-		msg = "本幕首次进店回血 +1♥（当前 %d/%d）" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData)]
+		msg = "首次进店回血 +1（%d/%d）" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData)]
 	else:
 		RunData.add_gold(15)
-		msg = "本幕首次进店且生命已满，返还 +15 金币！"
+		msg = "生命已满，返还 +15G"
 	FeedbackFX.spawn_buff_banner(shop_ui, "戴夫的墨西哥卷饼", msg, Color(1.0, 0.85, 0.35), VisualAssets.get_texture("res://assets/items/pvz/taco.png"))
 
 
@@ -137,8 +132,7 @@ static func decorate_offer_card(card: Panel, lock_btn: Button, offer: Dictionary
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			lbl.text = "%dG" % price
-			lbl.add_theme_font_size_override("font_size", 11)
-			lbl.add_theme_color_override("font_color", Color(0.24, 0.12, 0.02))
+			FontStyles.apply_clean_ink(lbl, Color(0.24, 0.12, 0.02), 11, false)
 			pt.add_child(lbl)
 			card.add_child(pt)
 	if lock_btn != null and not BrainTraitService.is_shop_lock_disabled(RunData):

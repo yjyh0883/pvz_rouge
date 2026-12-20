@@ -37,56 +37,56 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 	var fc := str(node.env_hazard.get("forecast_short", ""))
 	if hid in ["fog", "light_fog", "fog_lightning", "haze_fog", "dense_fog"] or "雾" in fc:
 		if not (owned_ids.has("plantern") or owned_ids.has("blover") or owned_ids.has("torchwood") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("cattail")):
-			warnings.append("⚠ 雾霾削弱视野（推荐：路灯花/三叶草/猫尾草）")
+			warnings.append("雾霾：缺路灯花/三叶草/猫尾草")
 	if hid in ["rain", "thunderstorm"] or "雨" in fc or "雷" in fc:
 		if not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom") or owned_ids.has("umbrella_leaf")):
-			warnings.append("⚠ 暴雨易生水坑沤根（推荐：睡莲/水兵菇/猫尾草/保护伞）")
+			warnings.append("暴雨：缺睡莲/水兵菇/保护伞")
 	if (hid == "thunderstorm" or "雷" in fc) and not (owned_ids.has("magnet_shroom") or owned_ids.has("plantern")):
-		warnings.append("⚠ 雷暴含黑屏与落雷（推荐：磁力菇/路灯花）")
+		warnings.append("雷暴：缺磁力菇/路灯花")
 	if (hid == "hail" or "雹" in fc) and not (owned_ids.has("umbrella_leaf") or owned_ids.has("pumpkin")):
-		warnings.append("⚠ 冰雹砸击植物（推荐：叶子保护伞/南瓜头）")
+		warnings.append("冰雹：缺保护伞/南瓜头")
 	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
 		if not (owned_ids.has("torchwood") or owned_ids.has("jalapeno") or owned_ids.has("flower_pot") or owned_tags.has("frost")):
-			warnings.append("⚠ 极寒削弱无热源植物（推荐：火炬/寒冰射手）")
+			warnings.append("极寒：缺火炬/寒冰")
 	elif "酷暑" in fc or hid == "heatwave":
 		if not (owned_ids.has("umbrella_leaf") or owned_ids.has("flower_pot")):
-			warnings.append("⚠ 酷暑易高温烧根（推荐：保护伞/花盆）")
+			warnings.append("酷暑：缺保护伞/花盆")
 
 	if node.time_of_day == "night":
 		if not has_any_producer and not owned_ids.has("puff_shroom"):
-			warnings.append("⚠ 黑夜缺产阳，极易断阳")
+			warnings.append("黑夜：缺产阳")
 		elif not (owned_ids.has("sun_shroom") or owned_ids.has("puff_shroom")):
-			warnings.append("⚠ 黑夜产阳慢（推荐：阳光菇/小喷菇）")
+			warnings.append("黑夜：缺阳光菇/小喷菇")
 
 	if node.terrain_preset == "ice_lanes":
 		if not (owned_ids.has("jalapeno") or owned_tags.has("frost") or owned_ids.has("spikeweed")):
-			warnings.append("⚠ 2/4行冰面提速+35%，缺辣椒融冰或减速")
+			warnings.append("冰道：缺辣椒/减速/地刺")
 
 	var has_heavy := (node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS)
 	var has_balloon := false; var has_catapult := false; var has_digger := false
 	for z in node.zombie_preview:
 		var zid := str(z.get("id", ""))
-		if zid in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing", "gargantuar", "catapult", "ladder"]:
+		if zid in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder"]:
 			has_heavy = true
 		if zid == "balloon": has_balloon = true
 		elif zid == "catapult": has_catapult = true
 		elif zid == "digger": has_digger = true
 	if has_balloon and not (owned_ids.has("blover") or owned_ids.has("cattail") or owned_ids.has("starfruit")):
-		warnings.append("⚠ 含气球僵尸飞行越障（推荐：三叶草/猫尾草/杨桃或[F]集火）")
+		warnings.append("气球：缺三叶草/猫尾草/杨桃")
 	if has_catapult and not (owned_ids.has("umbrella_leaf") or owned_ids.has("spikeweed")):
-		warnings.append("⚠ 含投石车远程抛球（推荐：叶子保护伞弹飞/地刺）")
+		warnings.append("投石车：缺保护伞/地刺")
 	if has_digger and not (owned_ids.has("magnet_shroom") or owned_ids.has("potato_mine") or owned_ids.has("spikeweed") or owned_ids.has("gloom_shroom")):
-		warnings.append("⚠ 含矿工绕后偷袭（推荐：磁力菇/土豆雷/地刺/曾哥）")
+		warnings.append("矿工：缺磁力菇/地刺/忧郁菇")
 	if has_heavy:
 		var has_dps := (owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno") or owned_ids.has("squash") or owned_ids.has("potato_mine") or owned_ids.has("repeater") or owned_ids.has("threepeater") or owned_ids.has("melon_pult") or owned_ids.has("winter_melon") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("chomper") or owned_ids.has("spikeweed") or max_star >= 2)
 		if not has_dps:
-			warnings.append("⚠ 含重甲/狂暴僵尸，缺高星输出或爆破")
+			warnings.append("重甲：缺高阶输出或爆破")
 
 	if node.terrain_preset == "graves" and not (owned_ids.has("threepeater") or owned_ids.has("fume_shroom") or owned_ids.has("gloom_shroom") or owned_ids.has("melon_pult") or owned_ids.has("winter_melon") or owned_ids.has("kernel_pult") or owned_ids.has("starfruit") or owned_ids.has("spikeweed") or owned_ids.has("cherry_bomb") or owned_ids.has("jalapeno")):
-		warnings.append("⚠ 右侧墓碑占格，建议补穿透或抛物线火力")
+		warnings.append("墓碑：缺穿透或抛物线")
 
 	if warnings.is_empty():
-		return {"has_warning": false, "warnings": [], "summary": "✓ 卡组已覆盖本关环境与核心威胁"}
+		return {"has_warning": false, "warnings": [], "summary": "卡组已覆盖主要威胁"}
 	var shown: Array[String] = []
 	for i in range(mini(2, warnings.size())):
 		shown.append(warnings[i])
@@ -124,8 +124,8 @@ static func _get_weakness_hint(zid: String) -> String:
 		"football": return "高速重甲抗减速 · 弱：磁力菇/爆破"
 		"jackinthebox": return "倒计时自爆 · 弱：集火秒杀/寒冰菇"
 		"zomboni": return "碾压铺冰免减速 · 弱：地刺/土豆雷/大嘴花"
-		"dancing": return "召唤4伴舞 · 弱：杨桃/大喷菇"
-		"backup_dancer": return "伴舞协攻 · 弱：穿透/溅射"
+		"dancing", "disco_dancing": return "召唤4伴舞 · 弱：杨桃/大喷菇"
+		"backup_dancer", "disco_backup_dancer": return "伴舞协攻 · 弱：穿透/溅射"
 		"imp": return "疾速抗寒 · 弱：高坚果/大嘴花/控场"
 		"gargantuar": return "重砸+半血抛小鬼 · 弱：双爆破/玉米黄油/冰瓜"
 		"balloon": return "高空免疫平射 · 弱：三叶草秒吹/猫尾草/集火"

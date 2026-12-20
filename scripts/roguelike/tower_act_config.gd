@@ -9,30 +9,30 @@ const LAYERS_PER_ACT := BalanceCurveService.LAYERS_PER_ACT
 const ACTS := {
 	1: {
 		"act": 1, "id": "act_1_frontyard", "short": "第I幕", "name": "第 I 幕 · 阳光前院",
-		"subtitle": "平衡阳光与火力，迎战铁桶督军",
+		"subtitle": "平衡阳光与火力，迎战前院首领",
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(1.0, 1.0, 1.0, 1.0),
 		"accent_color": Color(0.42, 0.92, 0.36, 1.0), "hp_mult": 1.00, "speed_mult": 1.00,
-		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 4.2, "gold_mult": 1.00, "exp_mult": 1.00,
-		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift"],
-		"boss_id": "bucket", "boss_name": "铁桶督军", "boss_guard": "cone", "boss_escorts": ["polevault", "cone"],
+		"budget_mult": 1.00, "dmg_mult": 1.00, "boss_hp_mult": 3.0, "gold_mult": 1.00, "exp_mult": 1.00,
+		"presets": ["standard", "sod_3row", "power_tiles", "sun_ruins", "lava_rift"],
+		"boss_id": "football", "boss_name": "狂锋橄榄球长", "boss_guard": "cone", "boss_escorts": ["polevault", "imp"],
 	},
 	2: {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原",
 		"subtitle": "冰道加速来袭，善用岩浆与减速压制",
 		"bg_path": "res://assets/backgrounds/lawn_frostbite.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0),
 		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.12, "speed_mult": 1.02,
-		"budget_mult": 1.12, "dmg_mult": 1.65, "boss_hp_mult": 5.2, "gold_mult": 1.25, "exp_mult": 1.25,
+		"budget_mult": 1.12, "dmg_mult": 1.65, "boss_hp_mult": 3.4, "gold_mult": 1.25, "exp_mult": 1.25,
 		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles"],
-		"boss_id": "frost_bucket", "boss_name": "极寒铁桶领主", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "zomboni"],
+		"boss_id": "zomboni", "boss_name": "霜碾冰车巨霸", "boss_guard": "frost_cone", "boss_escorts": ["bobsled", "frost_bucket", "screendoor"],
 	},
 	3: {
 		"act": 3, "id": "act_3_eternal_night", "short": "第III幕", "name": "第 III 幕 · 永夜荒墓",
-		"subtitle": "永夜与墓阵交错，迎战永夜狂潮统帅",
+		"subtitle": "永夜与墓阵交错，迎战终幕霸主",
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.90, 1.04, 1.0),
 		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.25, "speed_mult": 1.04,
-		"budget_mult": 1.24, "dmg_mult": 2.50, "boss_hp_mult": 12.5, "gold_mult": 1.50, "exp_mult": 1.55,
-		"presets": ["graves", "cursed_crypt", "lava_rift", "frost_basin"],
-		"boss_id": "newspaper", "boss_name": "永夜狂潮统帅", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor", "dancing"],
+		"budget_mult": 1.24, "dmg_mult": 2.50, "boss_hp_mult": 2.6, "gold_mult": 1.50, "exp_mult": 1.55,
+		"presets": ["graves", "cursed_crypt", "lava_rift", "frost_basin", "roof"],
+		"boss_id": "gargantuar", "boss_name": "红眼巨人霸主", "boss_guard": "night_sprinter", "boss_escorts": ["imp", "football", "screendoor"],
 	},
 }
 
@@ -50,7 +50,7 @@ const BOSS_RELICS := [
 	{"id": "relic_barrage_storm", "name": "狂风弹幕枢", "desc": "弹幕流：攻速+15% / 齐射+25% / 暴击弹射50%", "rarity": "legend", "accent": Color(0.50, 0.98, 0.44), "icon_path": "res://assets/items/relics/relic_barrage_storm.png", "stat_mods": {"attack_speed_pct": 0.15}},
 	{"id": "relic_mycelium_heart", "name": "菌脉之心", "desc": "菌潮流：铺场+1.8%/株速 / 斩杀+8% / 菌菇阵亡35%孢子炸100伤", "rarity": "legend", "accent": Color(0.76, 0.50, 1.0), "icon_path": "res://assets/items/generated/mycelium_network.png", "stat_mods": {}},
 	{"id": "relic_star_emblem", "name": "星轨圣徽", "desc": "暴击+12% / 攻速+16% / 齐射+16% / 暴击弹射45%", "rarity": "legend", "accent": Color(1.0, 0.88, 0.30), "icon_path": "res://assets/items/relics/relic_star_emblem.png", "stat_mods": {"crit_chance": 0.12, "attack_speed_pct": 0.16}},
-	{"id": "relic_sun_vault", "name": "曜阳圣库", "desc": "阳能核心：产阳+24% / 每100☀伤+8% / 每2阳天罚70", "rarity": "legend", "accent": Color(1.0, 0.76, 0.18), "icon_path": "res://assets/items/relics/relic_sun_vault.png", "stat_mods": {"sun_efficiency": 0.24}, "sun_bonus": 50},
+	{"id": "relic_sun_vault", "name": "曜阳圣库", "desc": "阳能核心：产阳+24% / 每100☀伤+8% / 每累100阳天罚95", "rarity": "legend", "accent": Color(1.0, 0.76, 0.18), "icon_path": "res://assets/items/relics/relic_sun_vault.png", "stat_mods": {"sun_efficiency": 0.24}, "sun_bonus": 50},
 	{"id": "relic_burn_bridges", "name": "破釜沉舟", "category": "drawback", "desc": "伤害+34% / 攻速+15% ｜ 代价：永久拆2/4行推车（跨幕不修）", "rarity": "legend", "accent": Color(1.0, 0.36, 0.24), "icon_path": "res://assets/items/relics/relic_burn_bridges.png", "stat_mods": {"damage_pct": 0.34, "attack_speed_pct": 0.15}, "remove_mower_rows": [1, 3]},
 	{"id": "relic_overfertilize", "name": "过度施肥", "category": "drawback", "desc": "伤害+32% / 产阳+30% ｜ 代价：休整营禁回血与修车", "rarity": "legend", "accent": Color(0.68, 0.96, 0.28), "icon_path": "res://assets/items/relics/relic_overfertilize.png", "stat_mods": {"damage_pct": 0.32, "sun_efficiency": 0.30}, "rest_heal_disabled": true},
 	{"id": "relic_eternal_night", "name": "永夜怀表", "category": "drawback", "desc": "全卡CD-25% / 初阳+100 ｜ 代价：永久黑夜无天阳且生命-15%(禁天阳大脑改涨价25%且命上限-1)", "rarity": "legend", "accent": Color(0.64, 0.50, 1.0), "icon_path": "res://assets/items/relics/relic_eternal_night.png", "stat_mods": {"plant_hp_pct": -0.15}, "sun_bonus": 100, "forced_night": true},
@@ -58,11 +58,11 @@ const BOSS_RELICS := [
 
 
 static func get_act(act_index: int) -> Dictionary:
-	var idx := clampi(act_index, 1, TOTAL_ACTS)
-	var out := (ACTS[idx] as Dictionary).duplicate(true)
-	out["gold_mult"] = BalanceCurveService.get_act_gold_mult(idx)
-	out["exp_mult"] = BalanceCurveService.get_act_exp_mult(idx)
-	return out
+	var base_idx := clampi(act_index, 1, TOTAL_ACTS)
+	var out := (ACTS[base_idx] as Dictionary).duplicate(true)
+	out["gold_mult"] = BalanceCurveService.get_act_gold_mult(base_idx)
+	out["exp_mult"] = BalanceCurveService.get_act_exp_mult(base_idx)
+	return EndingRouteService.resolve_act_override(act_index, out)
 
 
 static func get_boss_relic(relic_id: String) -> Dictionary:
@@ -119,6 +119,8 @@ static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
 
 
 static func pick_node_time_of_day(act_index: int, lv: int, ntype: int, rng: RandomNumberGenerator) -> String:
+	if bool(get_act(act_index).get("forced_night", false)):
+		return "night"
 	var r := rng.randf()
 	if act_index >= 3:
 		return "night" if (ntype == MapNode.NodeType.BOSS or lv >= 3 or r < 0.72) else "dusk"
@@ -133,12 +135,14 @@ static func pick_node_time_of_day(act_index: int, lv: int, ntype: int, rng: Rand
 static func pick_node_terrain_preset(act_index: int, _lv: int, ntype: int, time_of_day: String, rng: RandomNumberGenerator) -> String:
 	var act := get_act(act_index)
 	var pool: Array = (act.get("presets", ["standard", "power_tiles"]) as Array).duplicate()
+	if act.has("ending_route_id"):
+		return str(pool[rng.randi() % pool.size()])
 	if act_index == 1 and ntype == MapNode.NodeType.BOSS:
 		pool = ["power_tiles", "sun_ruins", "lava_rift"]
 	elif act_index == 2 and ntype == MapNode.NodeType.BOSS:
 		pool = ["ice_lanes", "frost_basin", "lava_rift"]
 	elif act_index >= 3 and time_of_day == "night":
-		pool = ["graves", "cursed_crypt", "lava_rift"]
+		pool = ["graves", "cursed_crypt", "lava_rift", "roof"]
 	return str(pool[rng.randi() % pool.size()])
 
 
@@ -150,12 +154,13 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 	var out: Array = []
 	for item in raw_pool:
 		var zd := item as ZombieData
-		if zd == null: continue
+		if zd == null or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS: continue
 		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
-		if act_index == 1 and col <= 2 and not (zd.zombie_id in ["basic", "cone"]): continue
-		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo"]): continue
-		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "gargantuar", "catapult", "bobsled"]: continue
-		if act_index == 1 and col <= 2 and zd.zombie_id in ["imp", "dolphin_rider"]: continue
+		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
+		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
+		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern"]): continue
+		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman"]: continue
+		if act_index == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]: continue
 		if act_index == 2 and col <= 2 and zd.zombie_id in ["gargantuar", "catapult"]: continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)
@@ -187,7 +192,7 @@ static func compute_run_rating(run_data: Node, victory: bool) -> Dictionary:
 	var relics_n := (run_data.get("boss_relics") as Array).size() if run_data and run_data.get("boss_relics") is Array else 0
 	var score := floor_now * 14 + relics_n * 35 + int(run_data.get("player_level")) * 12 + mini(120, int(run_data.get("total_zombies_killed")) / 2)
 	if victory:
-		score += 120 + int(run_data.get("run_lives")) * 25
+		score += 120 + int(run_data.get("run_lives")) * 25 + int(EndingRouteService.resolve_victory_ending(run_data).get("score_bonus", 0))
 	if score >= 520: return {"grade": "S+", "label": "传奇统帅", "color": Color(1.0, 0.84, 0.22)}
 	if score >= 380: return {"grade": "S", "label": "卓越指挥", "color": Color(1.0, 0.90, 0.34)}
 	if score >= 250: return {"grade": "A", "label": "稳健防线", "color": Color(0.45, 0.94, 0.68)}
@@ -227,7 +232,7 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	var is_boss_n := pending != null and pending.node_type == MapNode.NodeType.BOSS
 	var is_elite_n := pending != null and pending.node_type == MapNode.NodeType.ELITE
 	var settle := BrainExpService.settle_wave(cur_w, w_mod, e_haz, lives, start_l, harvest, mow_u, is_boss_n, is_elite_n)
-	var exp_m := float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0)
+	var exp_m := float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0) * EndingRouteService.get_battle_exp_mult(rd)
 	if not is_equal_approx(exp_m, 1.0): settle["total_exp"] = int(round(float(settle["total_exp"]) * exp_m))
 	settle["exp_result"] = rd.call("add_brain_cells", int(settle["total_exp"]))
 	var gold_pw := pending_col if (has_map and pending_col > 0) else cur_w
@@ -248,12 +253,15 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int) -> bo
 	rd.call("complete_pending_node")
 	settle["global_floor"] = int(rd.call("get_global_floor"))
 	settle["total_floors"] = int(rd.call("get_total_floors"))
+	var end_note := EndingRouteService.on_battle_settled(rd, is_elite_n)
+	if end_note != "": settle["ending_bonus_note"] = end_note
+	EndingRouteService.sync_max_acts(rd)
 	var boss_done := bool(rd.call("is_boss_completed"))
 	var is_final_win := (boss_done and act_idx >= int(rd.get("max_acts"))) or ((rd.get("current_map") as Dictionary).is_empty() and cur_w >= int(rd.get("max_waves")))
 	if boss_done and not is_final_win:
 		rd.set("act_boss_pending_advance", true)
 		settle["act_boss_cleared"] = true
-		settle["next_act_name"] = str(get_act(act_idx + 1)["name"])
+		settle["next_act_name"] = "异界罗盘抉择" if EndingRouteService.needs_act_choice(act_idx, rd) else str(get_act(act_idx + 1)["name"])
 	else:
 		rd.set("act_boss_pending_advance", false)
 		settle["act_boss_cleared"] = false

@@ -18,7 +18,7 @@ var damaged_mower_rows: Array[int] = []; var wave_mowers_used: int = 0
 var cleared_acts: Array[int] = []; var boss_relics: Array[String] = []
 var acquired_buff_log: Array[Dictionary] = []; var last_defeat_context: Dictionary = {}
 var act_boss_pending_advance: bool = false
-var brain_cells: int = 0; var player_level: int = 1; var pending_level_ups: int = 0
+var brain_cells: int = 0; var player_level: int = 1; var pending_level_ups: int = 0; var brain_traits: Array[String] = []
 var xp_mult: float = 1.0; var starting_sun_bonus: int = 0
 var telemetry_state: Dictionary = {}
 var gold: int = 35; var total_gold_earned: int = 0; var total_gold_spent: int = 0; var wave_yeti_gold: int = 0
@@ -44,7 +44,14 @@ const DIFFICULTY_TABLE := [
 ]
 
 
-func _ready() -> void: reset_run()
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	reset_run()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F9:
+		BugReportExporter.export_and_notify(get_tree())
+		get_viewport().set_input_handled()
 func reset_run() -> void: start_brotato_run("gardener", "day_frontyard", "normal")
 
 
@@ -60,7 +67,7 @@ func start_brotato_run(hero_id: String, theme_id: String, diff_id: String = "nor
 	current_wave = 1; max_waves = MapGenerator.TOTAL_STEPS
 	run_lives = clampi(int(DifficultyConfig.get_tier(diff_id).get("starting_lives", MAX_RUN_LIVES)), 1, MAX_RUN_LIVES); wave_start_lives = run_lives; carryover_sun = 0
 	damaged_mower_rows.clear(); wave_mowers_used = 0
-	brain_cells = 0; player_level = 1; pending_level_ups = 0; xp_mult = 1.0; starting_sun_bonus = 0
+	brain_cells = 0; player_level = 1; pending_level_ups = 0; brain_traits.clear(); xp_mult = 1.0; starting_sun_bonus = 0
 	card_slots = BASE_CARD_SLOTS; battle_loadout.clear()
 	deck.clear(); owned_items.clear(); flat_plant_bonuses.clear(); last_wave_settlement = {}
 	free_rerolls = 0; shop_reroll_count = 0; shop_discount_mult = 1.0; shop_offer_count = 4; shop_heal_used = false
@@ -109,7 +116,7 @@ func can_afford_gold(cost: int) -> bool: return gold >= maxi(0, cost)
 
 func add_gold(amount: int) -> void:
 	if amount <= 0: return
-	gold += amount; total_gold_earned += amount
+	gold += amount; total_gold_earned += amount; UnlockService.add_stat("total_gold_earned", amount, false)
 	EventBus.gold_changed.emit(gold, amount)
 
 func spend_gold(cost: int) -> bool:
@@ -171,8 +178,8 @@ func ensure_map_initialized() -> Array: return RunDataDeckHelper.ensure_map_init
 func get_current_map_node() -> MapNode: return current_map.get("current_node", null) as MapNode
 func get_pending_map_node() -> MapNode: return current_map.get("pending_node", null) as MapNode
 func get_current_layer() -> int: return int(current_map.get("current_layer", 0))
-func get_global_floor() -> int: return current_wave if current_map.is_empty() else ((current_act - 1) * MapGenerator.TOTAL_STEPS + get_current_layer())
-func get_total_floors() -> int: return max_waves if current_map.is_empty() else (max_acts * MapGenerator.TOTAL_STEPS)
+func get_global_floor() -> int: return current_wave if current_map.is_empty() else EndingRouteService.get_global_floor(current_act, get_current_layer())
+func get_total_floors() -> int: return max_waves if current_map.is_empty() else EndingRouteService.get_total_floors(max_acts)
 func select_pending_node(node: MapNode) -> void: RunDataDeckHelper.select_pending_node(self, node)
 func complete_pending_node() -> bool: return RunDataDeckHelper.complete_pending_node(self)
 
@@ -181,6 +188,7 @@ func record_buff_acquired(title: String, detail: String, kind: String = "buff") 
 	if acquired_buff_log.size() > 24: acquired_buff_log.remove_at(0)
 
 func apply_boss_relic(relic_id: String) -> Dictionary:
+	UnlockService.mark_discovered("relic", relic_id, true, false)
 	return TowerActConfig.apply_boss_relic(self, relic_id)
 
 func advance_to_next_act() -> bool:

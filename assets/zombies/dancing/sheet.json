@@ -27,13 +27,41 @@
 			"loop": true,
 			"name": "eat_armless",
 			"row": 3
+		},
+		{
+			"count": 11,
+			"fps": 12.0,
+			"loop": false,
+			"name": "summon",
+			"row": 4
+		},
+		{
+			"count": 21,
+			"fps": 12.0,
+			"loop": true,
+			"name": "lost_head_walk",
+			"row": 5
+		},
+		{
+			"count": 17,
+			"fps": 12.0,
+			"loop": true,
+			"name": "lost_head_eat",
+			"row": 6
+		},
+		{
+			"count": 18,
+			"fps": 12.0,
+			"loop": false,
+			"name": "die",
+			"row": 7
 		}
 	],
-	"cell_h": 165,
-	"cell_w": 125,
+	"cell_h": 183,
+	"cell_w": 211,
 	"pos": [
-		-7.2,
-		-18.8
+		31.4,
+		-15.3
 	],
 	"scale": [
 		0.78,

@@ -62,6 +62,20 @@ static func get_zombie_portrait(zombie_id: String) -> Texture2D:
 	return ZombieVisualAssets.get_zombie_portrait(zombie_id)
 
 
+const BOSS_PORTRAIT_BY_ID := {
+	"football": "a1_football_captain", "catapult": "a1_catapult_siege", "disco_dancing": "a1_disco_duke",
+	"zomboni": "a2_zomboni_emperor", "pansidong_queen": "a2_spider_queen", "jackinthebox": "a2_jack_overlord",
+	"gargantuar": "a3_gargantuar_king", "baiguling_banner": "a3_baiguling_marshal", "dancing": "a3_dancing_duke",
+}
+
+
+static func get_boss_portrait(id_or_variant: String) -> Texture2D:
+	var stem := str(BOSS_PORTRAIT_BY_ID.get(id_or_variant, id_or_variant))
+	var path := "res://assets/ui/bosses/%s.png" % stem
+	var tex := get_texture(path) if stem != "" else null
+	return tex if tex != null else ZombieVisualAssets.get_zombie_portrait(id_or_variant)
+
+
 static func get_plant_frames(plant_id: String) -> SpriteFrames:
 	if plant_id == "imitater":
 		return ImitaterVisuals.get_sprite_frames()
@@ -133,8 +147,10 @@ static func _add_dir_frames(sf: SpriteFrames, anim_name: String, dir_path: Strin
 	dir.list_dir_begin()
 	var fname := dir.get_next()
 	while fname != "":
-		if not dir.current_is_dir() and fname.ends_with(".png"):
-			files.append(fname)
+		if not dir.current_is_dir():
+			var clean := fname.trim_suffix(".import") if fname.ends_with(".png.import") else (fname if fname.ends_with(".png") else "")
+			if clean != "" and not (clean in files):
+				files.append(clean)
 		fname = dir.get_next()
 	dir.list_dir_end()
 	files.sort()
@@ -242,6 +258,28 @@ static func make_health_bar_styles(fill_color: Color) -> Dictionary:
 	fill.bg_color = fill_color
 	fill.set_corner_radius_all(2)
 	return {"background": bg, "fill": fill}
+
+
+static func apply_button_icon(btn: Button, icon_path: String, max_width: int = 26) -> void:
+	if btn == null:
+		return
+	var tex := get_texture(icon_path)
+	if tex == null:
+		return
+	btn.icon = tex
+	btn.expand_icon = true
+	btn.add_theme_constant_override("icon_max_width", max_width)
+
+
+static func make_icon(icon_path: String, icon_size: float) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.custom_minimum_size = Vector2(icon_size, icon_size)
+	rect.texture = get_texture(icon_path)
+	rect.size = Vector2(icon_size, icon_size)
+	return rect
 
 
 static func add_hover_pop(btn: BaseButton, scale_factor: float = 1.05) -> void:

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1_boss_cfg"]
+
+[resource]
+script = ExtResource("1_boss_cfg")
+profile_id = "baiguling_ending"
+boss_title = "白骨旗主 · 镇魂"
+phase2_hp_ratio = 0.65
+phase3_hp_ratio = 0.30
+skill_cooldown = 4.9
+prepare_duration = 1.5
+recover_duration = 0.60
+summon_zombie_ids = Array[String](["baiguling_skull", "night_sprinter"])
+skill_rotation = Array[String](["bone_banner_rally", "summon_squad", "bone_banner_rally", "elemental_barrage"])
+stomp_damage = 155.0
+element_mode = "grave"
+phase2_speed_mult = 1.22
+phase3_speed_mult = 1.42
+crown_style = "bone_horn"
+accent_color = Color(0.36, 0.96, 0.98, 1)
+phase2_color = Color(0.84, 1.12, 1.16, 1)
+phase3_color = Color(0.72, 1.26, 1.30, 1)
+boss_portrait_path = "res://assets/ui/bosses/a3_baiguling_marshal.png"

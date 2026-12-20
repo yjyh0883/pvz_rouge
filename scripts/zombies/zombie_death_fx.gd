@@ -99,6 +99,7 @@ class _PvzOneShotAnim extends AnimatedSprite2D:
 class _PvzDeathCorpse extends AnimatedSprite2D:
 	var stagger_dur: float = 0.38
 	var stagger_speed: float = 16.0
+	var move_dir: float = -1.0
 	var die_offset: Vector2 = Vector2.ZERO
 	var hold_after: float = 0.30
 	var fade_dur: float = 0.35
@@ -117,7 +118,7 @@ class _PvzDeathCorpse extends AnimatedSprite2D:
 	func _process(delta: float) -> void:
 		_timer += delta
 		if _phase == 0:
-			position.x -= stagger_speed * delta
+			position.x += move_dir * stagger_speed * delta
 			if _timer >= stagger_dur:
 				_phase = 1
 				_timer = 0.0
@@ -210,55 +211,47 @@ static func get_armor_damage_part(armor_id: String, stage: int) -> Texture2D:
 	return _load_part("cone_dmg%d.png" % s)
 
 
-static func spawn_normal_death(parent: Node, world_pos: Vector2, _frame_tex: Texture2D, tint: Color, z_scale: Vector2, is_ice: bool = false, zombie_id: String = "basic", was_eating: bool = false, sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78)) -> void:
-	if parent == null:
+static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, tint: Color, z_scale: Vector2, is_ice: bool = false, zombie_id: String = "basic", was_eating: bool = false, sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78), flip_h: bool = false) -> void:
+	if parent == null: return
+	if zombie_id == "yeti_treasure":
+		YetiDeathFX.spawn_yeti_death(parent, world_pos, frame_tex, tint, z_scale, sprite_pos, sprite_scale, flip_h, _load_part("yeti_head.png"))
+		if is_ice: FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(zombie_id)
 	var df := ZombieVisualAssets.get_death_frames(zombie_id)
 	var eff_scale := sprite_scale * z_scale
-
+	var dir_x := 1.0 if flip_h else -1.0
+	var sp_adj := Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)
 	if df.has_animation("head_drop"):
 		var head_anim := _PvzOneShotAnim.new()
-		head_anim.z_index = 6
-		head_anim.sprite_frames = df
-		head_anim.modulate = tint
-		head_anim.scale = eff_scale
-		head_anim.position = world_pos + (sprite_pos + (layout.get("head_offset", Vector2.ZERO) as Vector2) * sprite_scale) * z_scale
-		head_anim.hold_after = 0.25
-		head_anim.fade_dur = 0.30
-		parent.add_child(head_anim)
-		head_anim.play("head_drop")
+		head_anim.z_index = 6; head_anim.sprite_frames = df; head_anim.modulate = tint; head_anim.scale = eff_scale; head_anim.flip_h = flip_h
+		var h_off := layout.get("head_offset", Vector2.ZERO) as Vector2
+		if flip_h: h_off.x = -h_off.x
+		head_anim.position = world_pos + (sp_adj + h_off * sprite_scale) * z_scale
+		head_anim.hold_after = 0.25; head_anim.fade_dur = 0.30
+		parent.add_child(head_anim); head_anim.play("head_drop")
 	else:
-		var head_tex := _load_part(str(layout.get("head_part", "zombie_head.png")))
 		var head := _PhysicsDebris.new()
-		head.tex = head_tex
-		head.tint = tint
-		head.sprite_scale = z_scale * 0.78
-		head.position = world_pos + Vector2(-6, -46) * z_scale
+		head.tex = _load_part(str(layout.get("head_part", "zombie_head.png")))
+		head.tint = tint; head.sprite_scale = z_scale * 0.78
+		head.position = world_pos + Vector2(6.0 if flip_h else -6.0, -46.0) * z_scale
 		head.ground_y = world_pos.y + 34.0 * z_scale.y
-		head.vel = Vector2(randf_range(44.0, 86.0), randf_range(-195.0, -150.0))
-		head.rot_spd = randf_range(7.0, 11.0)
-		head.bounces_left = 2
-		head.max_age = 1.10
+		head.vel = Vector2(-dir_x * randf_range(44.0, 86.0), randf_range(-195.0, -150.0))
+		head.rot_spd = -dir_x * randf_range(7.0, 11.0); head.bounces_left = 2; head.max_age = 1.10
 		parent.add_child(head)
-
 	var corpse := _PvzDeathCorpse.new()
-	corpse.sprite_frames = df
-	corpse.modulate = tint
-	corpse.scale = eff_scale
-	corpse.position = world_pos + sprite_pos * z_scale
-	corpse.die_offset = (layout.get("die_offset", Vector2.ZERO) as Vector2) * eff_scale
+	corpse.sprite_frames = df; corpse.modulate = tint; corpse.scale = eff_scale; corpse.flip_h = flip_h; corpse.move_dir = dir_x
+	corpse.position = world_pos + sp_adj * z_scale
+	var d_off := (layout.get("die_offset", Vector2.ZERO) as Vector2) * eff_scale
+	if flip_h: d_off.x = -d_off.x
+	corpse.die_offset = d_off
 	var lh_anim := "lost_head_eat" if (was_eating and df.has_animation("lost_head_eat")) else "lost_head_walk"
 	parent.add_child(corpse)
-	if df.has_animation(lh_anim):
-		corpse.play(lh_anim)
+	if df.has_animation(lh_anim): corpse.play(lh_anim)
 	else:
 		corpse._phase = 1
-		if df.has_animation("die"):
-			corpse.play("die")
-
-	if is_ice:
-		FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
+		if df.has_animation("die"): corpse.play("die")
+	if is_ice: FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
 
 
 static func spawn_ash_death(parent: Node, world_pos: Vector2, _frame_tex: Texture2D, z_scale: Vector2, zombie_id: String = "basic", sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78)) -> void:

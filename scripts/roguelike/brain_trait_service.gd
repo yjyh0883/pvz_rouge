@@ -27,6 +27,8 @@ static func get_runtime() -> Node:
 
 
 static func get_active_brain_id(run_data: Node = null) -> String:
+	if IZombieMode.is_active():
+		return ""
 	var rd := _rd(run_data)
 	return str(rd.get("selected_brain_id")) if rd != null and rd.get("selected_brain_id") != null else ""
 
@@ -71,15 +73,22 @@ static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: Str
 
 static func get_carryover_sun_cap(run_data: Node = null) -> int:
 	var rd := _rd(run_data)
-	return (125 + ItemRelicBonusHelper.get_carryover_sun_bonus(rd)) if get_active_brain_id(rd) == "miser" else BuildArchetypeService.get_carryover_sun_cap(rd)
+	if get_active_brain_id(rd) == "miser":
+		return 125 + ItemRelicBonusHelper.get_carryover_sun_bonus(rd) + (25 if BrainLevelTraitService.has_special(rd, "miser_carry_cap") else 0)
+	return BuildArchetypeService.get_carryover_sun_cap(rd)
 
 
 static func get_sun_gold_params(run_data: Node = null) -> Dictionary:
-	return {"step": 100.0, "rate": 4, "cap": 20} if get_active_brain_id(run_data) == "miser" else {"step": 100.0, "rate": 3, "cap": 15}
+	if get_active_brain_id(run_data) == "miser":
+		var bonus := 10 if BrainLevelTraitService.has_special(run_data, "miser_carry_cap") else 0
+		return {"step": 100.0, "rate": 4, "cap": 20 + bonus}
+	return {"step": 100.0, "rate": 3, "cap": 15}
 
 
 static func get_shop_price_mult(run_data: Node = null) -> float:
-	return 1.10 if get_active_brain_id(run_data) == "miser" else 1.0
+	if get_active_brain_id(run_data) == "miser" and not BrainLevelTraitService.has_special(run_data, "miser_interest_plus"):
+		return 1.10
+	return 1.0
 
 
 static func get_shop_reroll_mult(run_data: Node = null) -> float:
@@ -87,7 +96,7 @@ static func get_shop_reroll_mult(run_data: Node = null) -> float:
 
 
 static func is_shop_lock_disabled(run_data: Node = null) -> bool:
-	return get_active_brain_id(run_data) == "gambler"
+	return get_active_brain_id(run_data) == "gambler" and not BrainLevelTraitService.has_special(run_data, "gambler_crit_dmg")
 
 
 static func is_plant_banned(run_data: Node, pd: PlantData) -> bool:
@@ -103,7 +112,10 @@ static func is_sky_sun_disabled(run_data: Node = null) -> bool:
 
 
 static func get_crit_cap(run_data: Node = null) -> float:
-	return 0.90 if get_active_brain_id(run_data) == "gambler" else 0.75
+	var base := 0.90 if get_active_brain_id(run_data) == "gambler" else 0.75
+	if BrainLevelTraitService.has_special(run_data, "gambler_crit_cap"):
+		base += 0.05
+	return base
 
 
 static func get_live_crit_bonus(run_data: Node = null) -> float:
@@ -112,13 +124,18 @@ static func get_live_crit_bonus(run_data: Node = null) -> float:
 
 static func get_crit_dmg_mult(is_crit: bool, run_data: Node = null) -> float:
 	var bonus := ItemRelicBonusHelper.get_crit_damage_bonus(run_data) if is_crit else 0.0
+	if is_crit and BrainLevelTraitService.has_special(run_data, "gambler_crit_dmg"):
+		bonus += 0.35
 	if get_active_brain_id(run_data) == "gambler":
 		return (2.25 + bonus) if is_crit else 0.78
 	return (2.0 + bonus) if is_crit else 1.0
 
 
 static func get_shovel_refund_ratio(run_data: Node = null) -> float:
-	return 0.70 if get_active_brain_id(run_data) == "hyperactive" else 0.50
+	var base := 0.70 if get_active_brain_id(run_data) == "hyperactive" else 0.50
+	if BrainLevelTraitService.has_special(run_data, "hyper_refund"):
+		base += 0.10
+	return base
 
 
 static func get_cooldown_mult(run_data: Node = null) -> float:
@@ -135,13 +152,13 @@ static func get_cooldown_mult(run_data: Node = null) -> float:
 static func get_sun_production_mult(run_data: Node = null) -> float:
 	if get_active_brain_id(run_data) == "bipolar":
 		var rt := get_runtime()
-		if rt != null and str(rt.get("bipolar_stance")) == "blue":
-			return 1.35
+		if rt != null and str(rt.get("bipolar_stance")) == "blue": return 1.35
+		if rt != null and BrainLevelTraitService.has_special(run_data, "bipolar_mastery"): return 0.50
 	return 1.0
 
 
 static func is_sun_production_paused(run_data: Node = null) -> bool:
-	if get_active_brain_id(run_data) != "bipolar":
+	if get_active_brain_id(run_data) != "bipolar" or BrainLevelTraitService.has_special(run_data, "bipolar_mastery"):
 		return false
 	var rt := get_runtime()
 	return rt != null and str(rt.get("bipolar_stance")) == "red"
@@ -168,7 +185,10 @@ static func get_zombie_cc_dur_mult(run_data: Node = null) -> float:
 
 
 static func get_glove_cd(run_data: Node = null) -> float:
-	return 6.0 if get_active_brain_id(run_data) == "tactician" else 10.0
+	var base := 6.0 if get_active_brain_id(run_data) == "tactician" else 10.0
+	if BrainLevelTraitService.has_special(run_data, "tactician_glove_cd"):
+		base = maxf(3.5, base - 1.5)
+	return base
 
 
 static func get_focus_cd(run_data: Node = null) -> float:
@@ -202,8 +222,9 @@ static func can_place_more_plants(gm: Node, pd: PlantData) -> Dictionary:
 		for p in plants:
 			if not CarrierHelper.is_carrier_plant(p as Node):
 				non_carriers += 1
-		if non_carriers >= 12:
-			return {"ok": false, "reason": "极简主义大脑上限 12 株植物（不含睡莲/花盆，请先铲除旧植物）"}
+		var cap := BrainLevelTraitService.get_minimalist_plant_cap(_rd())
+		if non_carriers >= cap:
+			return {"ok": false, "reason": "极简主义大脑上限 %d 株植物（不含睡莲/花盆，请先铲除旧植物）" % cap}
 	return {"ok": true, "reason": ""}
 
 
@@ -219,7 +240,8 @@ static func maybe_misfire_plant_id(gm: Node, orig_id: String) -> String:
 	if get_active_brain_id() != "gambler" or orig_id == "imitater":
 		return orig_id
 	var rd := _rd()
-	if rd == null or randf() >= 0.10:
+	var misfire_ch := 0.05 if BrainLevelTraitService.has_special(rd, "gambler_loaded_dice") else 0.10
+	if rd == null or randf() >= misfire_ch:
 		return orig_id
 	var tr := _tree()
 	var dr := tr.root.get_node_or_null("DataRegistry") if tr else null

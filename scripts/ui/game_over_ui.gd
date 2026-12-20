@@ -47,10 +47,11 @@ func _layout_header_and_buttons() -> void:
 
 func _display_results() -> void:
 	if victory:
-		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_day.jpg")
+		var end_info := EndingRouteService.resolve_victory_ending(RunData)
+		background.texture = VisualAssets.get_texture(str(end_info.get("bg_path", "res://assets/backgrounds/lawn_day.jpg")))
 		dim_overlay.color = Color(0.05, 0.04, 0.01, 0.56)
 		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/icon_trophy.png")
-		title_label.text = "★ 胜利！三幕家园远征凯旋！★"
+		title_label.text = str(end_info.get("title", "胜利 · 三幕家园远征"))
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.30))
 		_maybe_add_continue_travel_button()
 	elif TravelRunService.is_active(RunData):
@@ -81,6 +82,9 @@ func _display_results() -> void:
 	var unlocked := MetaProgressionService.consume_pending_unlocks(RunData)
 	if not unlocked.is_empty():
 		UnlockSlipHelper.show_slips(self, unlocked)
+	var u_slips := UnlockService.consume_pending_slips()
+	if not u_slips.is_empty():
+		UnlockSlipHelper.show_custom_slips(self, u_slips)
 	Sfx.jingle("final_victory" if victory else "defeat")
 
 
@@ -89,7 +93,7 @@ func _maybe_add_continue_travel_button() -> void:
 	restart_button.position = Vector2(250, 640); main_menu_button.position = Vector2(800, 640)
 	var tb := Button.new(); tb.name = "ContinueTravelButton"
 	tb.position = Vector2(525, 640); tb.size = Vector2(230, 58)
-	tb.text = "🧭 继续旅行（无尽）"; tb.process_mode = Node.PROCESS_MODE_ALWAYS
+	tb.text = "继续旅行（无尽）"; tb.process_mode = Node.PROCESS_MODE_ALWAYS
 	tb.add_theme_font_size_override("font_size", 20)
 	VisualAssets.apply_cta_button_style(tb); VisualAssets.add_hover_pop(tb, 1.05)
 	tb.pressed.connect(_on_continue_travel_pressed)

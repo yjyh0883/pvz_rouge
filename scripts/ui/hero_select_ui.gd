@@ -1,22 +1,25 @@
 extends Control
 class_name HeroSelectUI
 
-## 初始选择界面：左侧 10 套大脑倾向 + 右侧统一金币与稀有度分层戴夫开局补给台
+## 初始选择界面：Step 1 大脑与难度 / Step 2 戴夫开局补给台（严守 <= 300 行）
+
+const GOLD_SEL := Color(1.0, 0.86, 0.28, 1.0)
+const SUBTLE_BORDER := Color(0.42, 0.30, 0.16, 0.72)
 
 var selected_theme_id: String = "day_frontyard"
 var selected_brain_id: String = "ocd"
 var selected_plants: Array[String] = ["sunflower", "snow_pea", "ice_shroom"]
 var selected_difficulty_id: String = "normal"; var selected_ascension: int = 0
-var selected_rarity_filter: String = "all"; var draft_mode: bool = true; var _draft_pool: Array[String] = []; var _draft_reroll_n: int = 0
+var selected_rarity_filter: String = "all"; var draft_mode: bool = true
+var _draft_pool: Array[String] = []; var _draft_reroll_n: int = 0
+var current_step: int = 1
 var brain_cards: Dictionary = {}
 var diff_buttons: Dictionary = {}
 
-var _detail_panel: Panel = null
-var _slots_panel: Panel = null
-var _pool_panel: Panel = null
-var _rarity_bar: HBoxContainer = null
-var _pool_grid: GridContainer = null
-var _seed_input: LineEdit = null
+var _detail_panel: Panel = null; var _step2_bar: Panel = null; var _slots_panel: Panel = null
+var _pool_panel: Panel = null; var _almanac_panel: Panel = null; var _preview_plant_id: String = ""
+var _rarity_bar: HBoxContainer = null; var _pool_grid: GridContainer = null; var _seed_input: LineEdit = null
+var _step1_btn: Button = null; var _step2_btn: Button = null; var _quick_start_btn: Button = null
 
 @onready var header_panel: Panel = $HeaderPanel
 @onready var difficulty_panel: Panel = $DifficultyPanel
@@ -34,9 +37,9 @@ func _ready() -> void:
 	if base_world != null and base_world.theme_id != "":
 		selected_theme_id = base_world.theme_id
 
-	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.20, 0.13, 0.06, 0.92), Color(0.72, 0.52, 0.20, 1.0)))
-	difficulty_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.06, 0.92), Color(0.58, 0.42, 0.18, 0.95)))
-	summary_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.90), Color(0.54, 0.38, 0.16, 1.0)))
+	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.20, 0.13, 0.06, 0.92), SUBTLE_BORDER))
+	difficulty_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.06, 0.92), SUBTLE_BORDER))
+	summary_panel.visible = false
 	VisualAssets.apply_stone_button_style(back_button)
 	VisualAssets.apply_cta_button_style(start_run_button)
 	VisualAssets.add_hover_pop(back_button, 1.05)
@@ -45,43 +48,28 @@ func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
 	start_run_button.pressed.connect(_on_start_pressed)
 	HeroSelectMetaHelper.setup(self)
+	_init_wizard_chrome()
 
-	_ensure_right_panels()
 	_build_difficulty_buttons()
 	_build_brain_cards()
 	_rebuild_draft(true)
-	_refresh_selection()
+	set_step(1)
 	Sfx.bgm("menu")
 
 
-func _ensure_right_panels() -> void:
-	_detail_panel = Panel.new(); _detail_panel.position = Vector2(662, 128); _detail_panel.size = Vector2(590, 144)
-	_detail_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.68, 0.48, 0.20, 1.0)))
-	add_child(_detail_panel)
+func _init_wizard_chrome() -> void:
+	var chrome := HeroSelectWizardHelper.build_chrome(self)
+	_step1_btn = chrome["step1_btn"] as Button; _step2_btn = chrome["step2_btn"] as Button
+	_detail_panel = chrome["detail_panel"] as Panel; _step2_bar = chrome["step2_bar"] as Panel
+	_pool_panel = chrome["pool_panel"] as Panel; _rarity_bar = chrome["rarity_bar"] as HBoxContainer
+	_pool_grid = chrome["pool_grid"] as GridContainer
+	_slots_panel = chrome["slots_panel"] as Panel; _almanac_panel = chrome["almanac_panel"] as Panel
+	_quick_start_btn = chrome["quick_start_btn"] as Button
 
-	_slots_panel = Panel.new(); _slots_panel.position = Vector2(662, 278); _slots_panel.size = Vector2(590, 116)
-	_slots_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.06, 0.94), Color(0.58, 0.42, 0.18, 0.95)))
-	add_child(_slots_panel)
 
-	_pool_panel = Panel.new(); _pool_panel.position = Vector2(662, 400); _pool_panel.size = Vector2(590, 204)
-	_pool_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.10, 0.06, 0.94), Color(0.54, 0.38, 0.16, 0.95)))
-	add_child(_pool_panel)
-
-	_rarity_bar = HBoxContainer.new()
-	_rarity_bar.position = Vector2(10, 7); _rarity_bar.size = Vector2(570, 26)
-	_rarity_bar.add_theme_constant_override("separation", 5)
-	_pool_panel.add_child(_rarity_bar)
-
-	var pool_scroll := ScrollContainer.new()
-	pool_scroll.position = Vector2(10, 38); pool_scroll.size = Vector2(570, 158)
-	pool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_pool_panel.add_child(pool_scroll)
-
-	_pool_grid = GridContainer.new()
-	_pool_grid.columns = 5
-	_pool_grid.add_theme_constant_override("h_separation", 7)
-	_pool_grid.add_theme_constant_override("v_separation", 6)
-	pool_scroll.add_child(_pool_grid)
+func set_step(step: int) -> void:
+	current_step = clampi(step, 1, 2)
+	_refresh_selection()
 
 
 func set_ascension(lv: int, force: bool = false) -> void:
@@ -95,7 +83,7 @@ func _build_difficulty_buttons() -> void:
 	for tier in DifficultyConfig.get_all_tiers():
 		var did := str(tier["id"])
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(98, 34); btn.flat = false
+		btn.custom_minimum_size = Vector2(98, 36); btn.flat = false
 		btn.text = str(tier["name"]); btn.add_theme_font_size_override("font_size", 15)
 		btn.pressed.connect(func() -> void:
 			selected_difficulty_id = did
@@ -163,6 +151,28 @@ func _on_use_recommended() -> void:
 	_refresh_selection()
 
 
+func _on_randomize_brain() -> void:
+	Sfx.play("ui_click", 0.04)
+	var traits := BrainTraitCatalog.get_all_traits()
+	selected_brain_id = str(traits[randi() % traits.size()]["id"])
+	if draft_mode: _draft_reroll_n = 0; _rebuild_draft(true)
+	else: _sanitize_selected_plants()
+	_refresh_selection()
+
+
+func _on_randomize_deck() -> void:
+	Sfx.play("ui_click", 0.04)
+	if draft_mode:
+		_draft_reroll_n += 1; _rebuild_draft(false)
+		var cand := StarterDraftService.pick_valid_from_pool(selected_brain_id, selected_difficulty_id, _draft_pool, DataRegistry)
+		if not cand.is_empty(): selected_plants = cand
+	else:
+		selected_plants = StarterShopService.pick_random_starter(selected_brain_id, selected_difficulty_id, DataRegistry)
+		if not bool(StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)["can_start"]):
+			_apply_recommended_for_brain(selected_brain_id)
+	_refresh_selection()
+
+
 func _on_randomize_all() -> void:
 	Sfx.play("ui_click", 0.04)
 	var traits := BrainTraitCatalog.get_all_traits()
@@ -181,8 +191,7 @@ func _on_add_plant(pid: String) -> void:
 	var pd := DataRegistry.get_plant(pid)
 	var res := StarterShopService.can_buy_starter_plant(selected_brain_id, selected_difficulty_id, selected_plants, pid, pd, DataRegistry)
 	if not bool(res["ok"]):
-		Sfx.play("ui_error", 0.04)
-		return
+		Sfx.play("ui_error", 0.04); return
 	Sfx.play("shop_buy", 0.04)
 	selected_plants.append(pid)
 	_refresh_selection()
@@ -199,25 +208,24 @@ func _on_remove_plant(idx: int) -> void:
 		_refresh_selection()
 
 
+func _on_hover_plant(pid: String) -> void:
+	_preview_plant_id = pid
+	StarterAlmanacPanel.render_plant_almanac(_almanac_panel, pid, selected_brain_id, selected_difficulty_id, selected_plants, DataRegistry)
+
+
 func _refresh_selection() -> void:
 	for bid in brain_cards:
 		var is_sel: bool = (bid == selected_brain_id)
-		var entry: Dictionary = brain_cards[bid]
-		var b: Button = entry["btn"]
-		var badge: Panel = entry["badge"]
-		var acc: Color = entry["accent"] as Color
-		badge.visible = is_sel
+		var b: Button = brain_cards[bid]["btn"]
 		var n_sb := VisualAssets.make_wood_panel_style(
-			Color(0.28, 0.21, 0.10, 0.98) if is_sel else Color(0.15, 0.10, 0.06, 0.94),
-			acc if is_sel else Color(0.50, 0.36, 0.16, 0.88)
+			Color(0.26, 0.20, 0.09, 0.98) if is_sel else Color(0.14, 0.10, 0.06, 0.92),
+			GOLD_SEL if is_sel else SUBTLE_BORDER
 		)
-		var h_sb := VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.09, 0.98), Color(0.98, 0.84, 0.30, 1.0))
-		if is_sel:
-			n_sb.set_border_width_all(3)
+		n_sb.set_border_width_all(3 if is_sel else 1)
+		var h_sb := VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.09, 0.98), GOLD_SEL)
 		b.add_theme_stylebox_override("normal", n_sb)
-		b.add_theme_stylebox_override("hover", h_sb)
-		b.add_theme_stylebox_override("pressed", h_sb)
-		b.add_theme_stylebox_override("focus", h_sb)
+		for st in ["hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(st, h_sb)
 
 	for tier in DifficultyConfig.get_all_tiers():
 		var did := str(tier["id"])
@@ -225,44 +233,54 @@ func _refresh_selection() -> void:
 		if b != null:
 			var sel := (did == selected_difficulty_id)
 			var col: Color = tier["color"]
-			var d_sb := VisualAssets.make_wood_panel_style(col.darkened(0.45) if sel else Color(0.15, 0.12, 0.08, 0.92), Color(1.0, 0.90, 0.25) if sel else col)
+			var d_sb := VisualAssets.make_wood_panel_style(col.darkened(0.55) if sel else Color(0.14, 0.11, 0.07, 0.92), GOLD_SEL if sel else SUBTLE_BORDER)
 			d_sb.set_border_width_all(3 if sel else 1)
 			for st in ["normal", "hover", "pressed", "focus"]:
 				b.add_theme_stylebox_override(st, d_sb)
+			b.add_theme_color_override("font_color", GOLD_SEL if sel else col)
 	var cur_t := DifficultyConfig.get_tier(selected_difficulty_id)
 	diff_desc_label.text = str(cur_t["desc"])
 	diff_desc_label.add_theme_color_override("font_color", cur_t["color"])
 
-	BrainDraftRenderer.render_right_detail(_detail_panel, selected_brain_id, _on_use_recommended, _on_randomize_all)
-	BrainDraftRenderer.render_selected_slots(_slots_panel, selected_brain_id, selected_plants, selected_difficulty_id, _on_remove_plant)
+	BrainDraftRenderer.render_step1_detail(_detail_panel, selected_brain_id, _on_randomize_brain)
+	HeroSelectWizardHelper.render_step2_bar(_step2_bar, selected_brain_id, selected_difficulty_id, selected_plants, _on_use_recommended, _on_randomize_deck)
+	BrainDraftRenderer.render_selected_slots(_slots_panel, selected_brain_id, selected_plants, selected_difficulty_id, _on_remove_plant, _on_hover_plant)
 	BrainDraftRenderer.render_rarity_filter(_rarity_bar, selected_rarity_filter, _on_pick_rarity_filter, draft_mode, _on_toggle_draft_mode, reroll_draft)
-	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_difficulty_id, selected_plants, selected_rarity_filter, _on_add_plant, _draft_pool if draft_mode else ([] as Array[String]))
+	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_difficulty_id, selected_plants, selected_rarity_filter, _on_add_plant, _draft_pool if draft_mode else ([] as Array[String]), _on_hover_plant)
+	var fallback_pid := _preview_plant_id if (_preview_plant_id != "" and (not draft_mode or (_preview_plant_id in _draft_pool) or (_preview_plant_id in selected_plants))) else (selected_plants[0] if not selected_plants.is_empty() else (_draft_pool[0] if not _draft_pool.is_empty() else "sunflower"))
+	StarterAlmanacPanel.render_plant_almanac(_almanac_panel, fallback_pid, selected_brain_id, selected_difficulty_id, selected_plants, DataRegistry)
 
-	var t := BrainTraitCatalog.get_trait(selected_brain_id)
-	var p_names: Array[String] = []
-	for pid in selected_plants:
-		var pd := DataRegistry.get_plant(pid)
-		p_names.append(pd.plant_name if pd else pid)
 	var readiness := StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
-	var rem_g := int(readiness["remaining_gold"])
-	summary_label.text = "%s · %s | %s | 结转 💰%dG" % [str(t.get("name", "")), str(cur_t["name"]), " + ".join(p_names) if not p_names.is_empty() else "未选", rem_g]
-
+	summary_label.text = "%s · %s | 结转 %dG" % [str(BrainTraitCatalog.get_trait(selected_brain_id).get("name", "")), str(cur_t["name"]), int(readiness["remaining_gold"])]
 	HeroSelectMetaHelper.refresh(self)
-	var ready_go := bool(readiness["can_start"])
-	start_run_button.disabled = not ready_go
-	start_run_button.text = "开始出战" if ready_go else "待补齐防线"
+	HeroSelectWizardHelper.apply_step_visibility(self, current_step, bool(readiness["can_start"]))
 
 
 func _on_back_pressed() -> void:
 	Sfx.play("ui_click", 0.04)
+	if current_step == 2:
+		set_step(1); return
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 func _on_start_pressed() -> void:
+	if current_step == 1:
+		Sfx.play("ui_click", 0.04)
+		set_step(2); return
+	_launch_run()
+
+
+func _on_quick_start_pressed() -> void:
 	var readiness := StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
 	if not bool(readiness["can_start"]):
-		Sfx.play("ui_error", 0.04)
-		return
+		Sfx.play("ui_error", 0.04); set_step(2); return
+	_launch_run()
+
+
+func _launch_run() -> void:
+	var readiness := StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
+	if not bool(readiness["can_start"]):
+		Sfx.play("ui_error", 0.04); return
 	Sfx.play("ui_click", 0.04)
 	var seed_v := RunRngService.parse_seed(_seed_input.text) if _seed_input != null else 0
 	RunData.start_brain_run(selected_brain_id, selected_plants, selected_theme_id, selected_difficulty_id, seed_v)

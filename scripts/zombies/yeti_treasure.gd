@@ -7,7 +7,7 @@ var is_fleeing: bool = false
 var _alive_time: float = 0.0
 var _drop_66_done: bool = false
 var _drop_33_done: bool = false
-var _tag_lbl: Label = null
+var _tag_lbl: Control = null
 var _coin_scene: PackedScene = null
 
 
@@ -17,19 +17,15 @@ func _setup_visuals() -> void:
 	if anim_sprite:
 		anim_sprite.modulate = _get_base_tint()
 	if _tag_lbl == null:
-		_tag_lbl = Label.new()
-		_tag_lbl.position = Vector2(-46, -90)
-		_tag_lbl.size = Vector2(92, 18)
-		_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_tag_lbl.text = "💰宝藏雪人"
-		_tag_lbl.add_theme_font_size_override("font_size", 11)
-		_tag_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.25))
-		_tag_lbl.add_theme_color_override("font_outline_color", Color(0.16, 0.08, 0.02))
-		_tag_lbl.add_theme_constant_override("outline_size", 3)
+		_tag_lbl = UnitBadgeVisuals.make_badge("badge_treasure", 30.0, Color(0.86, 0.62, 0.14), "宝藏雪人：击败后掉落大量金币")
+		_tag_lbl.name = "TreasureBadge"
+		_tag_lbl.position = Vector2(-15, -102)
 		add_child(_tag_lbl)
 	var gm := get_tree().get_first_node_in_group("game_manager")
 	if gm and gm.get("hud") != null and gm.get("hud").has_method("show_toast"):
-		gm.get("hud").show_toast("❄ 宝藏雪人出没！趁它逃跑前集火抢夺金币！", Color(1.0, 0.88, 0.25))
+		gm.get("hud").show_toast("宝藏雪人出现", Color(1.0, 0.88, 0.25))
+		if gm.get("hud").get("left_hint_toast") != null:
+			gm.get("hud").get("left_hint_toast").notify_zombie_seen("yeti_treasure")
 	Sfx.play("yeti_alert", 0.03)
 
 
@@ -65,7 +61,7 @@ func _start_fleeing() -> void:
 	if anim_sprite:
 		anim_sprite.flip_h = true
 	if _tag_lbl:
-		_tag_lbl.text = "💰逃跑中!"
+		UnitBadgeVisuals.apply_badge(_tag_lbl, "badge_flee", Color(0.38, 0.56, 0.84), "逃跑中：即将带着金币离场！")
 	Sfx.play("yeti_flee", 0.04)
 	if get_parent() and not is_hidden_in_fog():
 		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -64), "雪人逃跑了!", Color(1.0, 0.72, 0.25), 15)
@@ -78,7 +74,7 @@ func _escape() -> void:
 	remove_from_group("zombies")
 	var gm := get_tree().get_first_node_in_group("game_manager")
 	if gm and gm.get("hud") != null and gm.get("hud").has_method("show_toast"):
-		gm.get("hud").show_toast("❄ 宝藏雪人带着剩余金币逃跑了！", Color(0.75, 0.90, 1.0))
+		gm.get("hud").show_toast("宝藏雪人已逃离", Color(0.75, 0.90, 1.0))
 	queue_free()
 
 

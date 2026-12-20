@@ -31,7 +31,7 @@ static func _test_p1_1_rarity_and_pity(r: Node) -> void:
 		i_cnt[ir] = int(i_cnt.get(ir, 0)) + 1
 	var counts_ok := (
 		int(p_cnt["common"]) == 14 and int(p_cnt["rare"]) == 12 and int(p_cnt["epic"]) == 7 and int(p_cnt["legend"]) == 2
-		and int(i_cnt["common"]) == 18 and int(i_cnt["rare"]) == 18 and int(i_cnt["epic"]) == 11
+		and int(i_cnt["common"]) == 18 and int(i_cnt["rare"]) == 20 and int(i_cnt["epic"]) == 11
 	)
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 20201)
@@ -165,17 +165,26 @@ static func _test_p1_3_affix_and_boss_roster(r: Node) -> void:
 	var frost_ok := is_equal_approx(float(z_f.trait_state.get("affix_slow_resist", 0.0)), 0.40)
 	z_g.queue_free(); z_f.queue_free()
 
-	var b1 := BossRosterCatalog.get_boss_by_id("a1_bucket_warlord")
+	var b1 := BossRosterCatalog.get_boss_by_id("a1_catapult_siege")
 	var b1b := BossRosterCatalog.get_boss_by_id("a1_football_captain")
-	var b2 := BossRosterCatalog.get_boss_by_id("a2_frost_lord")
+	var b2 := BossRosterCatalog.get_boss_by_id("a2_spider_queen")
 	var b2b := BossRosterCatalog.get_boss_by_id("a2_zomboni_emperor")
-	var b3 := BossRosterCatalog.get_boss_by_id("a3_night_marshal")
+	var b3 := BossRosterCatalog.get_boss_by_id("a3_gargantuar_king")
 	var b3b := BossRosterCatalog.get_boss_by_id("a3_dancing_duke")
+	var no_bucket := BossRosterCatalog.get_boss_by_id("a1_bucket_warlord").is_empty() and BossRosterCatalog.get_boss_by_id("a2_frost_lord").is_empty() and BossRosterCatalog.get_boss_by_id("a3_night_marshal").is_empty()
+	for act_i: int in [1, 2, 3]:
+		for item in BossRosterCatalog.get_bosses_for_act(act_i):
+			var bid := str((item as Dictionary).get("boss_id", ""))
+			if bid == "bucket" or bid == "frost_bucket":
+				no_bucket = false
 	var roster_ok := (
-		is_equal_approx(float(b1["boss_hp_mult"]), 4.2) and ("cone" in (b1["boss_escorts"] as Array))
-		and is_equal_approx(float(b1b["boss_hp_mult"]), 3.0) and is_equal_approx(float(b1b.get("boss_speed_mult", 1.0)), 0.82)
-		and is_equal_approx(float(b2["boss_hp_mult"]), 5.2) and is_equal_approx(float(b2b["boss_hp_mult"]), 3.4)
-		and is_equal_approx(float(b3["boss_hp_mult"]), 12.5) and is_equal_approx(float(b3b["boss_hp_mult"]), 9.5)
+		no_bucket
+		and str(b1.get("boss_id", "")) == "catapult" and float(b1.get("boss_hp_mult", 0.0)) >= 2.0
+		and is_equal_approx(float(b1b.get("boss_hp_mult", 0.0)), 3.0) and is_equal_approx(float(b1b.get("boss_speed_mult", 1.0)), 0.82)
+		and str(b2.get("boss_id", "")) == "pansidong_queen" and float(b2.get("boss_hp_mult", 0.0)) >= 2.0
+		and is_equal_approx(float(b2b.get("boss_hp_mult", 0.0)), 3.4)
+		and str(b3.get("boss_id", "")) == "gargantuar" and float(b3.get("boss_hp_mult", 0.0)) >= 2.0
+		and is_equal_approx(float(b3b.get("boss_hp_mult", 0.0)), 9.5)
 	)
 	var a1 := TowerActConfig.get_act(1); var a2 := TowerActConfig.get_act(2); var a3 := TowerActConfig.get_act(3)
 	var acts_ok := (

@@ -2,13 +2,17 @@ extends RefCounted
 class_name ZombieAffix
 
 ## 僵尸精英词缀系统（中后期强化与精英/首领压迫感）
-## 词缀：frenzied([狂]) / armored_plus([甲]) / frost_immune([抗]) / giant([巨])
+## 视觉配色、图标与提示文案统一由 UnitBadgeVisuals.AFFIX_META 提供单源定义
 
-const AFFIX_META := {
-	"frenzied": {"tag": "狂", "color": Color(1.0, 0.30, 0.25), "desc": "狂暴疾行：移速+25%，啃食速度+38%"},
-	"armored_plus": {"tag": "甲", "color": Color(0.55, 0.80, 1.0), "desc": "重装强化：额外+45%护甲"},
-	"frost_immune": {"tag": "抗", "color": Color(0.40, 0.96, 0.90), "desc": "抗寒护体：减速抗性+40%"},
-	"giant": {"tag": "巨", "color": Color(1.0, 0.82, 0.22), "desc": "巨化体魄：生命与护甲+35%，体型与啃食伤害+40%"},
+const AFFIX_Y_OFFSET := {
+	"gargantuar": -136.0,
+	"pansidong_queen": -116.0,
+	"balloon": -112.0,
+	"night_sprinter": -110.0,
+	"catapult": -106.0,
+	"football": -104.0,
+	"imp": -62.0,
+	"pansidong_spiderling": -66.0,
 }
 
 
@@ -36,7 +40,7 @@ static func roll_affix(act_index: int, local_layer: int, is_elite: bool, is_boss
 
 
 static func apply_to_zombie(zb: ZombieBase) -> void:
-	if zb == null or zb.affix_id == "" or not AFFIX_META.has(zb.affix_id):
+	if zb == null or zb.affix_id == "" or not UnitBadgeVisuals.AFFIX_META.has(zb.affix_id):
 		return
 	match zb.affix_id:
 		"frenzied":
@@ -57,7 +61,7 @@ static func apply_to_zombie(zb: ZombieBase) -> void:
 	zb.set_meta("affix_max_hp", zb.current_health)
 	zb.set_meta("affix_max_armor", zb.current_armor_health)
 	zb.call("_update_health_bar")
-	_attach_badge(zb, AFFIX_META[zb.affix_id] as Dictionary)
+	_attach_badge(zb)
 	var bctrl := zb.get_node_or_null("BossFsmController")
 	if bctrl != null and bctrl.has_method("sync_max_total_hp"):
 		bctrl.call("sync_max_total_hp")
@@ -80,19 +84,35 @@ static func get_effective_max_total_hp(zb: ZombieBase) -> float:
 	return maxf(1.0, hp + maxf(0.0, armor))
 
 
-static func _attach_badge(zb: ZombieBase, meta: Dictionary) -> void:
+const AFFIX_TINTS := {
+	"frenzied": Color(1.30, 0.66, 0.62),
+	"armored_plus": Color(0.76, 0.90, 1.20),
+	"frost_immune": Color(0.68, 1.12, 1.16),
+	"giant": Color(1.18, 1.02, 0.68),
+}
+const AFFIX_BAR_COLORS := {
+	"frenzied": Color(0.96, 0.22, 0.20),
+	"armored_plus": Color(0.36, 0.66, 0.96),
+	"frost_immune": Color(0.24, 0.86, 0.88),
+	"giant": Color(0.96, 0.72, 0.18),
+}
+
+
+static func _attach_badge(zb: ZombieBase) -> void:
 	var old := zb.get_node_or_null("AffixBadge")
 	if old != null:
 		old.queue_free()
-	var lbl := Label.new()
-	lbl.name = "AffixBadge"
-	lbl.position = Vector2(-28, -86)
-	lbl.size = Vector2(56, 18)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.text = "[%s]" % str(meta.get("tag", ""))
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", meta.get("color", Color.WHITE))
-	lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.04, 0.95))
-	lbl.add_theme_constant_override("outline_size", 3)
-	zb.add_child(lbl)
+	# 融合版风格：词缀不再挂头顶圆章，改用本体语义染色（TintCompositor）+ 血条语义色
+	var tint_v: Variant = AFFIX_TINTS.get(zb.affix_id, null)
+	if tint_v is Color and zb.anim_sprite != null:
+		zb.tint_comp.set_factor("affix", tint_v as Color, zb.anim_sprite)
+	if zb.is_boss:
+		return
+	var bar_col_v: Variant = AFFIX_BAR_COLORS.get(zb.affix_id, null)
+	if bar_col_v is Color and zb.health_bar != null:
+		var styles := VisualAssets.make_health_bar_styles(bar_col_v as Color)
+		zb.health_bar.add_theme_stylebox_override("background", styles["background"])
+		zb.health_bar.add_theme_stylebox_override("fill", styles["fill"])
+	var total_max := get_effective_max_total_hp(zb)
+	var total_cur := zb.current_health + zb.current_armor_health
+	UnitLevelPlate.sync_zombie_plate(zb, (not zb._fog_hide_hp_bar) and (total_cur < total_max), total_cur, total_max)

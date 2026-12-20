@@ -16,8 +16,12 @@ const DEATH_BASE_ALIAS := {
 	"frost_cone": "frost_cone",
 	"frost_bucket": "frost_cone",
 	"night_sprinter": "night_sprinter",
-	"yeti_treasure": "basic",
 }
+
+const NEW_MECH_IDS: Array[String] = [
+	"sun_thief", "mirror_magician", "leaf_blower", "fog_sprayer",
+	"lightning_rod", "paint_vandal", "cleanser_monk", "pot_mover", "whirlpool_diver",
+]
 
 static var _frames_cache: Dictionary = {}
 static var _death_cache: Dictionary = {}
@@ -48,68 +52,27 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 	var layout: Dictionary
 	match base_id:
 		"newspaper", "newspaper_angry":
-			layout = {
-				"pos": Vector2(-19.8, -12.4), "scale": Vector2(0.76, 0.76),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-12.0, -18.0),
-				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
-			}
+			layout = {"pos": Vector2(-19.8, -12.4), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-12.0, -18.0), "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
 		"polevault":
-			layout = {
-				"pos": Vector2(-24.2, -21.6), "scale": Vector2(0.76, 0.76),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-4.0, -14.0), "armor_offset": Vector2(0.0, -44.0),
-				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
-			}
+			layout = {"pos": Vector2(-24.2, -21.6), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-4.0, -14.0), "armor_offset": Vector2(0.0, -44.0), "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
 		"football":
-			layout = {
-				"pos": Vector2(-12.0, -25.4), "scale": Vector2(0.78, 0.78),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2(28.0, -12.0),
-				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-4.0, -52.0),
-				"arm_part": "zombie_arm.png", "head_part": "football_head.png",
-			}
+			layout = {"pos": Vector2(-12.0, -25.4), "scale": Vector2(0.78, 0.78), "head_offset": Vector2.ZERO, "die_offset": Vector2(28.0, -12.0), "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-4.0, -52.0), "arm_part": "zombie_arm.png", "head_part": "football_head.png"}
 		"jackinthebox":
-			layout = {
-				"pos": Vector2(-6.3, -17.9), "scale": Vector2(0.76, 0.76),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0),
-				"arm_part": "jackbox_arm.png", "head_part": "zombie_head.png",
-			}
+			layout = {"pos": Vector2(-6.3, -17.9), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "jackbox_arm.png", "head_part": "jackbox_head.png"}
 		"zomboni":
-			layout = {
-				"pos": Vector2(-18.0, -22.0), "scale": Vector2(0.76, 0.76),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO,
-				"arm_part": "", "head_part": "",
-			}
+			layout = {"pos": Vector2(-18.0, -22.0), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
 		"dancing":
-			layout = {
-				"pos": Vector2(-7.2, -18.8), "scale": Vector2(0.78, 0.78),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO,
-				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
-			}
+			layout = {"pos": Vector2(-7.2, -18.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "jackson_head.png"}
 		"backup_dancer":
-			layout = {
-				"pos": Vector2(-7.0, -21.5), "scale": Vector2(0.76, 0.76),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO,
-				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
-			}
+			layout = {"pos": Vector2(-7.0, -21.5), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "dancer_head.png"}
+		"disco_dancing":
+			layout = {"pos": Vector2(-8.0, -16.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
+		"disco_backup_dancer":
+			layout = {"pos": Vector2(-8.0, -16.0), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
 		"imp":
-			layout = {
-				"pos": Vector2(1.7, 6.5), "scale": Vector2(0.74, 0.74),
-				"head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-4.0, -6.0), "armor_offset": Vector2.ZERO,
-				"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
-			}
+			layout = {"pos": Vector2(1.7, 6.5), "scale": Vector2(0.74, 0.74), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-4.0, -6.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
 		"yeti_treasure":
-			layout = {
-				"pos": Vector2(4.4, -26.6), "scale": Vector2(0.76, 0.76),
-				"head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO,
-				"arm_offset": Vector2(-6.0, -18.0), "armor_offset": Vector2.ZERO,
-				"arm_part": "zombie_arm.png", "head_part": "yeti_head.png",
-			}
+			layout = {"pos": Vector2(4.4, -26.6), "scale": Vector2(0.76, 0.76), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -18.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "yeti_head.png"}
 		"gargantuar":
 			layout = {"pos": Vector2(-25.1, -40.9), "scale": Vector2(0.68, 0.68), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-12.0, -34.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "gargantuar_head.png"}
 		"balloon":
@@ -130,6 +93,8 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 			layout = {"pos": Vector2(-10.6, -19.3), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "frost_arm.png", "head_part": "frost_head.png"}
 		"night_sprinter":
 			layout = {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "night_arm.png", "head_part": "night_head.png"}
+		"sun_thief", "mirror_magician", "leaf_blower", "fog_sprayer", "lightning_rod", "paint_vandal", "cleanser_monk", "pot_mover", "whirlpool_diver":
+			layout = {"pos": Vector2(-2.0, -18.0), "scale": Vector2(0.82, 0.82), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
 		_:
 			var dlc_l := ZombieDlcCatalog.get_layout(base_id)
 			if not dlc_l.is_empty():
@@ -198,7 +163,7 @@ static func get_zombie_frames(zombie_id: String, active_theme_id: String = "day_
 	return sf
 
 
-static func _load_sheet_frames(sf: SpriteFrames, base_id: String) -> bool:
+static func _load_sheet_frames(sf: SpriteFrames, base_id: String, filter_names: Array = []) -> bool:
 	var meta := _get_sheet_meta(base_id)
 	var sheet_path := "res://assets/zombies/%s/sheet.png" % base_id
 	if meta.is_empty() or not ResourceLoader.exists(sheet_path):
@@ -206,27 +171,23 @@ static func _load_sheet_frames(sf: SpriteFrames, base_id: String) -> bool:
 	var sheet_tex := VisualAssets.get_texture(sheet_path)
 	if sheet_tex == null:
 		return false
-	var cw := int(meta.get("cell_w", 0))
-	var ch := int(meta.get("cell_h", 0))
+	var cw := int(meta.get("cell_w", 0)); var ch := int(meta.get("cell_h", 0))
 	var anims: Array = meta.get("animations", []) as Array
 	if cw <= 0 or ch <= 0 or anims.is_empty():
 		return false
 	for a_v: Variant in anims:
 		var a: Dictionary = a_v as Dictionary
 		var aname := str(a.get("name", ""))
-		var row := int(a.get("row", 0))
-		var cnt := int(a.get("count", 0))
-		if aname == "" or cnt <= 0:
-			continue
+		var row := int(a.get("row", 0)); var cnt := int(a.get("count", 0))
+		if aname == "" or cnt <= 0: continue
+		if not filter_names.is_empty() and not (aname in filter_names): continue
 		sf.add_animation(aname)
 		sf.set_animation_speed(aname, float(a.get("fps", 12.0)))
 		sf.set_animation_loop(aname, bool(a.get("loop", true)))
 		for col: int in range(cnt):
-			var at := AtlasTexture.new()
-			at.atlas = sheet_tex
-			at.region = Rect2(col * cw, row * ch, cw, ch)
+			var at := AtlasTexture.new(); at.atlas = sheet_tex; at.region = Rect2(col * cw, row * ch, cw, ch)
 			sf.add_frame(aname, at)
-	return sf.has_animation("walk")
+	return sf.has_animation("die") if not filter_names.is_empty() else sf.has_animation("walk")
 
 
 static func get_death_frames(zombie_id: String) -> SpriteFrames:
@@ -236,17 +197,15 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 		return _death_cache[d_id]
 
 	var sf := SpriteFrames.new()
-	if sf.has_animation("default"):
-		sf.remove_animation("default")
+	if sf.has_animation("default"): sf.remove_animation("default")
+	_load_sheet_frames(sf, d_id, ["lost_head_walk", "lost_head_eat", "die"])
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
-	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD)
-	var skip_hd := (d_id in ["football", "jackinthebox", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP)
-	_add_with_fallback(sf, "lost_head_walk", d_id, fallback, 14.0, true, skip_lh)
-	_add_with_fallback(sf, "lost_head_eat", d_id, fallback, 12.0, true, skip_lh)
-	_add_with_fallback(sf, "die", d_id, fallback, 12.0, false)
-	_add_with_fallback(sf, "head_drop", d_id, fallback, 13.0, false, skip_hd)
-	_add_with_fallback(sf, "boom_die", d_id, fallback, 13.0, false)
+	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD) or (d_id in NEW_MECH_IDS)
+	var skip_hd := (d_id in ["dancing", "backup_dancer", "football", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP) or (d_id in NEW_MECH_IDS)
+	for pair in [["lost_head_walk", 14.0, true, skip_lh], ["lost_head_eat", 12.0, true, skip_lh], ["die", 12.0, false, false], ["head_drop", 13.0, false, skip_hd], ["boom_die", 13.0, false, false]]:
+		if not sf.has_animation(str(pair[0])):
+			_add_with_fallback(sf, str(pair[0]), d_id, fallback, float(pair[1]), bool(pair[2]), bool(pair[3]))
 
 	_death_cache[d_id] = sf
 	return sf
@@ -277,8 +236,10 @@ static func _add_if_exists(sf: SpriteFrames, anim_name: String, dir_path: String
 	dir.list_dir_begin()
 	var fname := dir.get_next()
 	while fname != "":
-		if not dir.current_is_dir() and fname.ends_with(".png"):
-			files.append(fname)
+		if not dir.current_is_dir():
+			var clean := fname.trim_suffix(".import") if fname.ends_with(".png.import") else (fname if fname.ends_with(".png") else "")
+			if clean != "" and not (clean in files):
+				files.append(clean)
 		fname = dir.get_next()
 	dir.list_dir_end()
 	files.sort()

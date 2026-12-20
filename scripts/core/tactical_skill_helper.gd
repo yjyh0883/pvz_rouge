@@ -5,6 +5,13 @@ class_name TacticalSkillHelper
 
 
 static func build_bt_overlay(parent: Node2D, shader_path: String) -> Dictionary:
+	if PlatformProfile.should_use_lite_bt_overlay():
+		var lite := ColorRect.new()
+		lite.position = Vector2.ZERO; lite.size = Vector2(1920.0, 1080.0)
+		lite.color = Color(0.10, 0.42, 0.74, 0.0)
+		lite.mouse_filter = Control.MOUSE_FILTER_IGNORE; lite.visible = false
+		parent.add_child(lite)
+		return {"copy": null, "overlay": lite, "mat": null}
 	var bt_copy := BackBufferCopy.new()
 	bt_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	bt_copy.rect = Rect2(0.0, 0.0, 1280.0, 720.0)
@@ -47,8 +54,17 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 	if tc.picked_plant == null or not is_instance_valid(tc.picked_plant):
 		var target := grid.get_plant_at(grid_pos.y, grid_pos.x) as PlantBase
 		if target == null or not is_instance_valid(target): _toast(tc, "该格没有可移动的植物", Color(0.95, 0.85, 0.55)); return
-		if target.plant_data != null and target.plant_data.plant_type == "bomber": _toast(tc, "爆破植物引爆中，无法移动！", Color(1.0, 0.45, 0.35)); return
+		if target.plant_data != null and target.plant_data.plant_type == "bomber":
+			if target is PotatoMine:
+				if not (target as PotatoMine).is_armed:
+					_toast(tc, "土豆地雷尚未破土，无法移动！", Color(1.0, 0.45, 0.35)); return
+			elif target is Squash:
+				if (target as Squash).is_jumping:
+					_toast(tc, "窝瓜跃起中，无法移动！", Color(1.0, 0.45, 0.35)); return
+			else:
+				_toast(tc, "爆破植物引爆中，无法移动！", Color(1.0, 0.45, 0.35)); return
 		tc.picked_plant = target; tc.picked_origin = grid_pos
+		tc.picked_plant.set_meta("glove_carried", true)
 		tc.picked_plant.modulate.a = 0.24; Sfx.play("glove_pick", 0.05)
 		FeedbackFX.spawn_ring_burst(tc.game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.55, 0.96, 0.92, 0.65), 34.0, 0.20)
 		_toast(tc, "已抓起 %s，拖放或点击目标格落位（点原格取消）" % target.plant_data.plant_name, Color(0.55, 0.96, 0.92))
@@ -65,6 +81,9 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 
 	var moved := tc.picked_plant
 	CarrierHelper.move_plant_with_carrier(grid, moved, tc.picked_origin, grid_pos)
+	moved.set_meta("glove_carried", false)
+	if moved is PotatoMine and (moved as PotatoMine).is_armed and moved.anim_sprite != null and moved.anim_sprite.sprite_frames != null and moved.anim_sprite.sprite_frames.has_animation("idle"):
+		moved.anim_sprite.play("idle")
 	moved.modulate.a = 1.0; Sfx.play("glove_drop", 0.05)
 	play_zen_landing_pop(moved); BrainTraitService.notify_tactical_action("glove_drop", moved)
 	var wpos := grid.grid_to_world(grid_pos.y, grid_pos.x)

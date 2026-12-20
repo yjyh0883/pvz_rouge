@@ -122,7 +122,9 @@ func _activate() -> void:
 	is_running = true
 	if _anim != null:
 		_anim.play("run")
-	Sfx.play("mower_start", 0.03)
+	var grid: Node = get_tree().get_first_node_in_group("grid_manager") if get_tree() != null else null
+	var is_water_row: bool = grid != null and grid.has_method("get_terrain_at") and int(grid.call("get_terrain_at", row, 4)) == TerrainRule.TerrainType.WATER
+	Sfx.play("pool_cleaner" if is_water_row else "mower_start", 0.03)
 	mower_triggered.emit(row)
 	FeedbackFX.shake_node(get_parent() as Node2D, 5.5, 0.24)
 	FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(18, -32), "小推车启动!", Color(1.0, 0.88, 0.30), 15)
@@ -136,4 +138,5 @@ func _sweep_row_zombies() -> void:
 		if z.has_method("get_row") and int(z.call("get_row")) == row:
 			if z.position.x <= position.x + 38.0 and z.position.x >= position.x - 160.0:
 				if z.has_method("take_damage"):
+					z.set_meta("_skip_warlord_siphon", true)
 					z.call("take_damage", 99999.0, "normal")

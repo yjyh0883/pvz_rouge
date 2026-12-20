@@ -218,7 +218,11 @@ func _sync_from_spawner(immediate: bool = false) -> void:
 	_last_flag_version = _spawner.flag_version
 	if _use_director_mode():
 		_last_meter_version = _director.meter_version
-		_rebuild_flags(_director.get_level_flag_ratios())
+		var wave_cnt := maxi(1, _director.total_waves)
+		var ratios: Array[float] = []
+		for i in range(wave_cnt):
+			ratios.append(clampf(float(i + 1) / float(wave_cnt), 0.08, 0.95))
+		_rebuild_flags(ratios)
 	else:
 		_last_meter_version = -1
 		_rebuild_flags(_spawner.get_flag_ratios())

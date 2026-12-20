@@ -22,8 +22,15 @@ func _setup_visuals() -> void:
 			anim_sprite.play("idle")
 
 
+func setup_for_izombie() -> void:
+	is_armed = true
+	arm_timer = 0.0
+	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
+		anim_sprite.play("idle")
+
+
 func _attack_process(delta: float) -> void:
-	if eco_status == "submerged":
+	if bool(get_meta("glove_carried", false)) or eco_status == "submerged":
 		return
 	if not is_armed:
 		arm_timer -= delta
@@ -31,7 +38,7 @@ func _attack_process(delta: float) -> void:
 			_arm()
 		return
 	for zombie in get_tree().get_nodes_in_group("zombies"):
-		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
+		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row") and not ZombieExtendedTraits.is_flying(zombie):
 			if zombie.get_row() == grid_pos.y and absf(zombie.position.x - position.x) <= 58.0:
 				_detonate()
 				return
@@ -69,7 +76,7 @@ func _detonate() -> void:
 				killed += 1
 			elif star_level >= 4 and zombie.has_method("apply_stun"):
 				zombie.apply_stun(2.2, "potato_mine")
-	var refund := 35 if star_level >= 4 else (20 if star_level >= 3 else 0)
+	var refund := 0 if IZombieMode.is_active() else (35 if star_level >= 4 else (20 if star_level >= 3 else 0))
 	if refund > 0:
 		EventBus.sun_collected.emit(refund)
 		if get_parent():
@@ -79,8 +86,9 @@ func _detonate() -> void:
 	if env_ctrl and env_ctrl.has_method("dispel_fog"):
 		env_ctrl.call("dispel_fog", 3.0)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
-	BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range, hit_boss)
-	BrainTraitService.on_ash_detonate(self)
+	if not IZombieMode.is_active():
+		BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range, hit_boss)
+		BrainTraitService.on_ash_detonate(self)
 	if gm:
 		FeedbackFX.shake_node(gm, 5.5, 0.22)
 		FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.65, 0.22, 0.9), 95.0, 0.30)

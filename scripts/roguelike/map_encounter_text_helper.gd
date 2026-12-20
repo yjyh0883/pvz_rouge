@@ -20,8 +20,8 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"football": return "疾冲重甲"
 		"jackinthebox": return "自爆范围"
 		"zomboni": return "碾压铺冰"
-		"dancing": return "召唤伴舞"
-		"backup_dancer": return "伴舞协攻"
+		"dancing", "disco_dancing": return "召唤伴舞"
+		"backup_dancer", "disco_backup_dancer": return "伴舞协攻"
 		"imp": return "疾速突袭"
 		"gargantuar": return "巨力砸扁+抛小鬼"
 		"balloon": return "高空飞行"
@@ -37,15 +37,18 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"canal_diver": return "水路·铜盔抗减速"
 		"canal_harpooner": return "中距鱼叉突刺"
 		"flag": return "疾行先锋"
-		"yeti_treasure": return "💰宝箱怪"
+		"yeti_treasure": return "宝箱怪"
 		_:
+			var ext_lbl := SquadPoolExtended.get_trait_label_ext(zid)
+			if ext_lbl != "":
+				return ext_lbl
 			var dlc_lbl := ZombieDlcCatalog.get_trait_label(zid)
 			return dlc_lbl if dlc_lbl != "" else "常规"
 
 
 static func build_tactical_tip(node: MapNode) -> String:
 	if str(node.wave_mod.get("id", "")) == "conveyor":
-		return "建议：传送带免费推送随机高阶植物，无需产阳，及时部署防卡带！"
+		return "建议：传送带按幕推送匹配植物，无需产阳，及时部署防卡带！"
 	var hid := str(node.env_hazard.get("id", "clear"))
 	var fc := str(node.env_hazard.get("forecast_short", ""))
 	if "暴雪" in fc or "降雪" in fc or hid in ["snow", "blizzard"]:
@@ -54,6 +57,9 @@ static func build_tactical_tip(node: MapNode) -> String:
 		return "建议：冰雹砸无防植物，推荐保护伞格挡或坚果/地下植物"
 	if "酷暑" in fc or hid == "heatwave":
 		return "建议：酷暑加速向日葵并引发烧根，推荐保护伞遮阴或花盆"
+	var end_tip := EndingBiomeRules.get_biome_tactical_tip(node.terrain_preset)
+	if end_tip != "":
+		return end_tip
 	if hid in ["fog", "light_fog", "fog_lightning"] or "雾" in fc:
 		return "建议：雾霾削弱视野，推荐路灯花/三叶草/火炬或透视植物"
 	if hid == "rainstorm" or "暴雨" in fc:
@@ -75,7 +81,7 @@ static func build_tactical_tip(node: MapNode) -> String:
 static func build_node_title(node: MapNode, act_cfg: Dictionary = {}) -> String:
 	if node.node_type == MapNode.NodeType.BOSS:
 		var b_name := str(act_cfg.get("boss_name", "终极首领"))
-		return ("%s · 终极决战" if int(node.act_index) >= TowerActConfig.TOTAL_ACTS else "%s · 首领战") % b_name
+		return ("%s · 终极决战" if int(node.act_index) >= EndingRouteService.compute_effective_max_acts() else "%s · 首领战") % b_name
 	var prefix := "暗夜" if node.time_of_day == "night" else ("黄昏" if node.time_of_day == "dusk" else "白昼")
 	var suffix := "精英战" if node.node_type == MapNode.NodeType.ELITE else "遭遇战"
 	return "%s%s·%s" % [prefix, node.get_short_env_tag(), suffix]

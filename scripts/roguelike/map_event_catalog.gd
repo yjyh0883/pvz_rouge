@@ -11,7 +11,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择强化植物、回收金币或补充初阳。",
 		"icon_path": "res://assets/ui/icon_upgrade.png",
 		"choices": [
-			{"label": "付费超频催熟（💰35/60/95G）", "effect_desc": "按当前阶数付费（1→2:35G / 2→3:60G / 3→4:95G）指定 1 张未满阶植物 +1 阶（全满 40G 转伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_plant_tier_pick", "gold_cost": 0, "tiered_cost": true},
+			{"label": "付费超频催熟（35/60/95G）", "effect_desc": "按当前阶数付费（1→2:35G / 2→3:60G / 3→4:95G）指定 1 张未满阶植物 +1 阶（全满 40G 转伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_plant_tier_pick", "gold_cost": 0, "tiered_cost": true},
 			{"label": "提取培养液（+45G）", "effect_desc": "获得 +45 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 45},
 			{"label": "拆解储能罐", "effect_desc": "永久开局阳光 +40", "risk_tag": "零风险", "effect_type": "add_sun_bonus", "amount": 40},
 		],
@@ -23,7 +23,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择付费开饰品柜，或直接解析基因样本。",
 		"icon_path": "res://assets/ui/icon_shop.png",
 		"choices": [
-			{"label": "解锁饰品柜（💰45G）", "effect_desc": "花 45G 获得 1 件未拥有饰品 + 30 脑细胞", "risk_tag": "装备强化", "effect_type": "paid_random_item", "gold_cost": 45, "cells": 30},
+			{"label": "解锁饰品柜（45G）", "effect_desc": "花 45G 获得 1 件未拥有饰品 + 30 脑细胞", "risk_tag": "装备强化", "effect_type": "paid_random_item", "gold_cost": 45, "cells": 30},
 			{"label": "解析僵尸基因", "effect_desc": "获得 +120 脑细胞 + 20 金币", "risk_tag": "经验成长", "effect_type": "cells_and_gold", "cells": 120, "gold": 20},
 		],
 	},
@@ -56,7 +56,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择冒险破译禁术或稳妥拓印碑文。",
 		"icon_path": "res://assets/ui/grave.png",
 		"choices": [
-			{"label": "强行破译禁术（-1♥）", "effect_desc": "生命 -1，获得 +75G +85 脑细胞（至少保留 1 命）", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 85, "gold": 75, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
+			{"label": "强行破译禁术（-1生命）", "effect_desc": "生命 -1，获得 +75G +85 脑细胞（至少保留 1 命）", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 85, "gold": 75, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
 			{"label": "稳妥拓印碑文", "effect_desc": "无代价，+30 金币 + 45 脑细胞", "risk_tag": "稳妥", "effect_type": "cells_and_gold", "cells": 45, "gold": 30},
 		],
 	},
@@ -79,8 +79,8 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "按金币交易获取 2 阶植物或换取资金。",
 		"icon_path": "res://assets/ui/icon_shop.png",
 		"choices": [
-			{"label": "选购 2 阶幼苗（💰45G）", "effect_desc": "花 45G 展示 3 张候选，任选 1 张 2 阶植物（同卡+2经验）", "risk_tag": "黑市三选一", "effect_type": "buy_tier2_card_pick", "gold_cost": 45},
-			{"label": "签下赏金契约（-1♥）", "effect_desc": "消耗 1 点生命（至少留 1 命），获得 +95 金币", "risk_tag": "生命换金", "effect_type": "life_for_gold", "life_cost": 1, "gold": 95, "cells": 0, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
+			{"label": "选购 2 阶幼苗（45G）", "effect_desc": "花 45G 展示 3 张候选，任选 1 张 2 阶植物（同卡+2经验）", "risk_tag": "黑市三选一", "effect_type": "buy_tier2_card_pick", "gold_cost": 45},
+			{"label": "签下赏金契约（-1生命）", "effect_desc": "消耗 1 点生命（至少留 1 命），获得 +95 金币", "risk_tag": "生命换金", "effect_type": "life_for_gold", "life_cost": 1, "gold": 95, "cells": 0, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
 			{"label": "领取试吃金币袋", "effect_desc": "免费获得 +35 金币", "risk_tag": "稳赚", "effect_type": "add_gold", "amount": 35},
 		],
 	},
@@ -91,14 +91,15 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "扩展出战卡槽上限或直接领取金币。",
 		"icon_path": "res://assets/ui/seed_bank.png",
 		"choices": [
-			{"label": "扩建 1 格卡槽（💰50G）", "effect_desc": "花 50G 卡槽 +1（上限12；满则全队伤+15%）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "gold_cost": 50},
-			{"label": "改装血契卡槽（-1♥ / +20G）", "effect_desc": "消耗 1 点生命（至少留 1 命），卡槽 +1 并获 +20G（满则 +60G）", "risk_tag": "血契扩容", "effect_type": "add_card_slots_risk", "amount": 1, "life_cost": 1, "gold_bonus": 20, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
+			{"label": "扩建 1 格卡槽（50G）", "effect_desc": "花 50G 卡槽 +1（上限12；满则全队伤+15%）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "gold_cost": 50},
+			{"label": "改装血契卡槽（-1生命 / +20G）", "effect_desc": "消耗 1 点生命（至少留 1 命），卡槽 +1 并获 +20G（满则 +60G）", "risk_tag": "血契扩容", "effect_type": "add_card_slots_risk", "amount": 1, "life_cost": 1, "gold_bonus": 20, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}},
 			{"label": "拿走工具箱（+40G）", "effect_desc": "获得 +40 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 40},
 		],
 	},
 	{
 		"id": "star_greenhouse",
 		"title": "群星温室秘境",
+		"min_act": 2, "max_act": 3,
 		"teaser": "招募杨桃/火炬/大喷菇/高坚果等稀有植株",
 		"desc": "选择所需植物组合扩充战力。",
 		"icon_path": "res://assets/plants/starfruit/frame_00.png",
@@ -144,7 +145,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择稳定的经验强化，或尝试获取随机植物卡。",
 		"icon_path": "res://assets/ui/icon_upgrade.png",
 		"choices": [
-			{"label": "改装基因序列（💰35G）", "effect_desc": "花 35G 获得 +150 脑细胞经验", "risk_tag": "付费成长", "effect_type": "add_cells", "gold_cost": 35, "amount": 150},
+			{"label": "改装基因序列（35G）", "effect_desc": "花 35G 获得 +150 脑细胞经验", "risk_tag": "付费成长", "effect_type": "add_cells", "gold_cost": 35, "amount": 150},
 			{"label": "抽取未解锁植物样本", "effect_desc": "随机获得 1 张植物卡（以战养战禁用产阳植物）", "risk_tag": "样本收集", "effect_type": "random_card"},
 		],
 	},

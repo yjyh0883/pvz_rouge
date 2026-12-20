@@ -91,6 +91,7 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"brain_cells": int(run_data.get("brain_cells")),
 		"player_level": int(run_data.get("player_level")),
 		"pending_level_ups": int(run_data.get("pending_level_ups")),
+		"brain_traits": (run_data.get("brain_traits") as Array).duplicate(false),
 		"xp_mult": float(run_data.get("xp_mult")),
 		"starting_sun_bonus": int(run_data.get("starting_sun_bonus")),
 		"gold": int(run_data.get("gold")),
@@ -195,6 +196,9 @@ static func load_into_run_data(run_data: Node) -> String:
 	var br_typed: Array[String] = []
 	for br in d.get("boss_relics", []): br_typed.append(str(br))
 	run_data.set("boss_relics", br_typed)
+	var bt_typed: Array[String] = []
+	for bt in d.get("brain_traits", []): bt_typed.append(str(bt))
+	run_data.set("brain_traits", bt_typed)
 	var bl_typed: Array[Dictionary] = []
 	for bl in d.get("acquired_buff_log", []):
 		if bl is Dictionary: bl_typed.append((bl as Dictionary).duplicate(true))

@@ -53,7 +53,7 @@ static func get_prep_delay_reduction(rd: Node = null) -> float:
 static func adjust_prep_delay(base_delay: float, sub_wave_idx: int, rd: Node = null) -> float:
 	if sub_wave_idx != 0 or base_delay <= 1.5:
 		return base_delay
-	var red := get_prep_delay_reduction(rd)
+	var red := get_prep_delay_reduction(rd) + EndingRouteService.get_prep_delay_reduction(rd)
 	var bonus := ItemRelicBonusHelper.get_prep_delay_bonus(rd)
 	if red <= 0.0 and bonus <= 0.0:
 		return base_delay

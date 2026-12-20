@@ -175,8 +175,9 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 
 static func _spawn_backup_dancers(zb: ZombieBase) -> void:
 	var parent := zb.get_parent()
-	var zd := DataRegistry.get_zombie("backup_dancer")
-	var ps := load("res://scenes/zombies/backup_dancer.tscn") as PackedScene
+	var dancer_id := "disco_backup_dancer" if (zb.zombie_data != null and zb.zombie_data.zombie_id == "disco_dancing") else "backup_dancer"
+	var zd := DataRegistry.get_zombie(dancer_id)
+	var ps := load("res://scenes/zombies/%s.tscn" % dancer_id) as PackedScene
 	if parent == null or zd == null or ps == null:
 		return
 	var alive_refs: Array = []

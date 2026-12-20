@@ -40,20 +40,20 @@ func _generate_rewards() -> void:
 
 	match node_type:
 		MapNode.NodeType.SHOP:
-			title_label.text = "戴夫的神秘商店"
-			subtitle_label.text = "挑选一项免费补给带上下一段旅程"
+			title_label.text = "神秘商店"
+			subtitle_label.text = "选择 1 项补给"
 		MapNode.NodeType.REST:
-			title_label.text = "花园休整营地"
-			subtitle_label.text = "选择一项休整方案，整装再出发"
+			title_label.text = "休整营地"
+			subtitle_label.text = "选择 1 项休整"
 		MapNode.NodeType.BOSS:
-			title_label.text = "★ 首领击破 · 永久传奇奖励 ★"
-			subtitle_label.text = "选择一项永久强化，将贯穿后续关卡"
+			title_label.text = "首领击破 · 传奇圣物"
+			subtitle_label.text = "选择 1 件永久强化"
 		MapNode.NodeType.ELITE:
-			title_label.text = "★ 精英凯旋 · 精选强化 ★"
-			subtitle_label.text = "点击图鉴卡片选择你的强化奖励"
+			title_label.text = "精英凯旋"
+			subtitle_label.text = "选择 1 项强化"
 		_:
-			title_label.text = "★ 战斗胜利 · 选择强化奖励 ★"
-			subtitle_label.text = "点击图鉴卡片选择你的强化奖励"
+			title_label.text = "战斗胜利"
+			subtitle_label.text = "选择 1 项强化"
 
 	rewards = reward_system.generate_rewards(node_type, 3)
 

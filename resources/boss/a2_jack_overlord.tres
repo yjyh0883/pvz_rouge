@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1_boss_cfg"]
+
+[resource]
+script = ExtResource("1_boss_cfg")
+profile_id = "jack_overlord"
+boss_title = "爆裂玩偶领主"
+phase2_hp_ratio = 0.65
+phase3_hp_ratio = 0.30
+skill_cooldown = 5.6
+prepare_duration = 1.5
+recover_duration = 0.60
+summon_zombie_ids = Array[String](["frost_cone", "imp"])
+skill_rotation = Array[String](["music_box_pulse", "shockwave_stomp", "summon_squad"])
+stomp_damage = 130.0
+element_mode = "ice"
+phase2_speed_mult = 1.20
+phase3_speed_mult = 1.40
+crown_style = "jester_bell"
+accent_color = Color(1, 0.36, 0.56, 1)
+phase2_color = Color(1.16, 0.88, 1.04, 1)
+phase3_color = Color(1.28, 0.66, 0.92, 1)
+boss_portrait_path = "res://assets/ui/bosses/a2_jack_overlord.png"

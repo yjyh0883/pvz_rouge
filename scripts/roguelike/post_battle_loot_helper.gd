@@ -13,7 +13,7 @@ static func is_unique_item(item_id: String) -> bool:
 
 
 static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
-	if it == null:
+	if it == null or EndingRouteService.is_ending_item(it):
 		return false
 	if it.slot_bonus > 0:
 		return true
@@ -55,12 +55,12 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 		owned_idx_map[spid] = idx
 
 	var up_tags: Array = MapGenerator.get_upcoming_counter_tags(run_data.call("get_current_map_node") as MapNode, 3) if (run_data != null and run_data.has_method("get_current_map_node")) else []
-	var is_pool := TravelRunService.is_active(run_data) and str(TravelRunService.get_state(run_data).get("scene_id", "")) == "pool_canal"
+	var is_pool := TravelRunService.is_active(run_data) and str(TravelRunService.get_state(run_data).get("scene_id", "")) in ["pool_canal", "moonlit_pool"]
 	var sea_ok := ItemRelicBonusHelper.is_sea_shroom_offer_allowed(run_data, theme_id, up_tags, is_pool)
 	var cands: Array[PlantData] = []
 	for pv in raw_plants:
 		var pd := pv as PlantData
-		if pd == null or BrainTraitService.is_plant_banned(run_data, pd) or (pd.plant_id == "sea_shroom" and not sea_ok):
+		if pd == null or BrainTraitService.is_plant_banned(run_data, pd) or not UnlockService.is_plant_unlocked(pd.plant_id) or (pd.plant_id == "sea_shroom" and not sea_ok):
 			continue
 		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER:
 			continue
@@ -148,7 +148,7 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 			continue
 		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 			continue
-		if not can_offer_item(it, owned_items):
+		if not can_offer_item(it, owned_items) or not UnlockService.is_item_unlocked(it.item_id):
 			continue
 		if it.rarity == "epic" and wave < 5:
 			continue

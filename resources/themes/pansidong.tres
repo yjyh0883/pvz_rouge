@@ -15,6 +15,7 @@ battle_map_id = "pansidong_cavern"
 plant_pool_tags = Array[String](["common", "pansidong"])
 zombie_pool_tags = Array[String](["common", "pansidong"])
 boss_zombie_id = "pansidong_queen"
+boss_skill_config_path = "res://resources/boss/a2_spider_queen.tres"
 sky_sun_interval = 0.0
 brain_bonus_mult = 1.35
 difficulty_scale = 1.25

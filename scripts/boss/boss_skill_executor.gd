@@ -4,24 +4,28 @@ class_name BossSkillExecutor
 ## Boss 三大核心技能执行器（召唤小队 / 震荡践踏 / 元素飞弹+保护伞联动）
 
 const FINAL_WAVE_COMBO_LOCK_MS := 4000
-const _REPOSITION_SKILLS: Array[String] = ["shockwave_stomp", "elemental_barrage"]
+const DEFAULT_ROTATION: Array[String] = ["summon_squad", "shockwave_stomp", "elemental_barrage"]
 
 
 static func is_skill_blocked_by_final_wave_guard(next_skill: String, last_skill: String, elapsed_ms: int, in_final_two_waves: bool) -> bool:
 	if not in_final_two_waves or last_skill == "" or elapsed_ms >= FINAL_WAVE_COMBO_LOCK_MS:
 		return false
-	var next_repo := next_skill in _REPOSITION_SKILLS
-	var last_repo := last_skill in _REPOSITION_SKILLS
-	return (next_skill == "summon_squad" and last_repo) or (next_repo and last_skill == "summon_squad")
+	var next_repo := BossSignatureSkills.is_reposition_class(next_skill)
+	var last_repo := BossSignatureSkills.is_reposition_class(last_skill)
+	var next_sum := BossSignatureSkills.is_summon_class(next_skill)
+	var last_sum := BossSignatureSkills.is_summon_class(last_skill)
+	return (next_sum and last_repo) or (next_repo and last_sum)
 
 
-static func pick_next_skill(cursor: int) -> String:
-	var pool := ["summon_squad", "shockwave_stomp", "elemental_barrage"]
+static func pick_next_skill(cursor: int, cfg: BossSkillConfig = null) -> String:
+	var pool: Array[String] = cfg.skill_rotation if (cfg != null and not cfg.skill_rotation.is_empty()) else DEFAULT_ROTATION
 	return pool[cursor % pool.size()]
 
 
 static func execute_skill(ctrl: Node, skill_id: String, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
 	if zb == null or not is_instance_valid(zb) or not zb.is_active:
+		return
+	if BossSignatureSkills.execute_signature_skill(ctrl, skill_id, zb, cfg, phase):
 		return
 	match skill_id:
 		"summon_squad":
@@ -68,7 +72,7 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 		spawned += 1
 	if spawned > 0:
 		Sfx.play("dirt_rise", 0.05, -2.0)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "☠ 召唤援军!", Color(0.85, 0.58, 1.0), 16)
+		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "召唤援军", Color(0.85, 0.58, 1.0), 16)
 
 
 static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
@@ -77,7 +81,7 @@ static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: 
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 7.0 + float(phase), 0.26)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(1.0, 0.46, 0.22, 0.90), 125.0, 0.34)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "💥 震荡践踏!", Color(1.0, 0.56, 0.26), 17)
+		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "震荡践踏", Color(1.0, 0.56, 0.26), 17)
 	Sfx.play("zomboni_crush", 0.05, -1.0)
 	if grid == null:
 		return
@@ -101,10 +105,11 @@ static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkill
 	var grid := zb._get_grid_manager()
 	var mode := cfg.element_mode if cfg != null else "fire"
 	var col := Color(0.45, 0.88, 1.0) if mode == "ice" else (Color(0.75, 0.52, 1.0) if mode == "grave" else Color(1.0, 0.48, 0.18))
-	var label := "❄ 极寒冰球!" if mode == "ice" else ("🪦 冥界落石!" if mode == "grave" else "🔥 烈焰陨星!")
+	var label := "极寒冰球" if mode == "ice" else ("冥界落石" if mode == "grave" else "烈焰陨星")
 	if parent != null:
 		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), label, col, 16)
 		FeedbackFX.shake_node(parent as Node2D, 5.2, 0.20)
+	Sfx.play("boss_boulder", 0.05, -2.0)
 	if grid == null:
 		return
 	var occupied := grid.get_occupied_cells()

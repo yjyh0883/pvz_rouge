@@ -51,10 +51,10 @@ theme_override_constants/separation = 3
 
 [node name="ShovelButton" type="Button" parent="."]
 offset_left = 466.0
-offset_top = 12.0
-offset_right = 524.0
-offset_bottom = 74.0
-tooltip_text = "铲子 [S]：铲除草坪植物并返还 50% 阳光（或空手右键植物）"
+offset_top = 14.0
+offset_right = 518.0
+offset_bottom = 70.0
+tooltip_text = "铲子 [S]"
 flat = true
 
 [node name="ShovelBg" type="TextureRect" parent="ShovelButton"]
@@ -126,29 +126,37 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="LivesPanel" type="Panel" parent="."]
-offset_left = 1072.0
+offset_left = 980.0
 offset_top = 10.0
-offset_right = 1164.0
+offset_right = 1074.0
 offset_bottom = 72.0
 mouse_filter = 2
 
 [node name="LivesLabel" type="Label" parent="LivesPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.55, 0.58, 1)
-theme_override_font_sizes/font_size = 20
-text = "♥ × 5"
+layout_mode = 0
+offset_left = 40.0
+offset_top = 12.0
+offset_right = 88.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(1, 0.68, 0.72, 1)
+theme_override_font_sizes/font_size = 22
+text = "5"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PauseButton" type="Button" parent="."]
-offset_left = 1170.0
-offset_top = 12.0
-offset_right = 1270.0
-offset_bottom = 70.0
+offset_left = 1146.0
+offset_top = 14.0
+offset_right = 1200.0
+offset_bottom = 68.0
 theme_override_font_sizes/font_size = 20
 text = "暂停"
+
+[node name="MenuButton" type="Button" parent="."]
+offset_left = 1206.0
+offset_top = 14.0
+offset_right = 1272.0
+offset_bottom = 68.0
+tooltip_text = "菜单与设置 [Esc]"
+theme_override_font_sizes/font_size = 18
+text = "菜单"

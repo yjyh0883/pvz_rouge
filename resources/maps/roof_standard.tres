@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BattleMapData" load_steps=2 format=3 uid="uid://map_roof_std"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/battle_map_data.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+map_id = "roof_standard"
+map_name = "屋顶防线"
+rows = 5
+cols = 9
+terrain_grid = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+sky_sun_interval = 11.0
+brain_bonus_mult = 1.0

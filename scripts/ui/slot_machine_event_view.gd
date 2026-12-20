@@ -68,13 +68,13 @@ func _build_ui() -> void:
 	frame.texture = VisualAssets.get_texture(OVERLAY_TEX)
 	add_child(frame)
 
-	_marquee_lbl = _make_lbl("拉动摇杆！首摇免费，三连大奖等你拿！", 15, Color(1.0, 0.94, 0.42))
+	_marquee_lbl = _make_lbl("首摇免费", 15, Color(1.0, 0.94, 0.42))
 	FontStyles.apply_title(_marquee_lbl)
 	_marquee_lbl.position = Vector2(ox + 16.0 * SCALE, oy + 76.0 * SCALE)
 	_marquee_lbl.size = Vector2(252.0 * SCALE, 23.0 * SCALE)
 	add_child(_marquee_lbl)
 
-	var rules := _make_lbl("三连：☀+60初阳 | 💰+120G | 🌱2阶植物 | 🎁饰品 | 🧟+160脑+50G(-8%生命) · 二连保底小奖", 12, Color(0.88, 0.86, 0.74), true)
+	var rules := _make_lbl("三连：+60初阳 | +120G | 幼苗(2阶/1幕前1阶+35G) | 饰品 | 脑+160/金+50(-8%血)", 12, Color(0.88, 0.86, 0.74), true)
 	FontStyles.apply_body(rules)
 	rules.position = Vector2(16, 230)
 	rules.size = Vector2(708, 34)
@@ -188,20 +188,25 @@ func _settle_reels(reels: Array[String]) -> Dictionary:
 		match best_id:
 			"sun":
 				RunData.starting_sun_bonus += 60
-				line = "★ 三连太阳大奖！每战开局阳光永久 +60！"
+				line = "三连太阳！开局阳光永久 +60"
 			"gold":
 				RunData.add_gold(120)
-				line = "★ 三连金币大奖！狂揽 +120 金币！"
+				line = "三连金币！+120G"
 			"plant":
 				var pid := MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "slot_machine_plant"))
-				line = "★ 三连幼苗大奖！%s" % MapEventService.grant_plant_card(RunData, pid, 2)
+				var s_tier := ProgressionGateService.get_slot_plant_tier(RunData, 3)
+				if s_tier < 2:
+					RunData.add_gold(35)
+					line = "三连幼苗！%s +35G" % MapEventService.grant_plant_card(RunData, pid, 1)
+				else:
+					line = "三连幼苗！%s" % MapEventService.grant_plant_card(RunData, pid, 2)
 			"present":
-				line = "★ 三连礼盒大奖！%s" % MapEventService.grant_random_relic(RunData, RunRngService.next_for_run(RunData, "slot_machine_relic"))
+				line = "三连礼盒！%s" % MapEventService.grant_random_relic(RunData, RunRngService.next_for_run(RunData, "slot_machine_relic"))
 			"zombie":
 				RunData.add_brain_cells(160)
 				RunData.add_gold(50)
 				RunData.apply_stat_deltas({"plant_hp_pct": -0.08})
-				line = "★ 三连僵尸赌约！+160 脑细胞 +50G（植物生命 -8%）"
+				line = "三连僵尸赌约！+160 脑细胞 +50G（植物生命 -8%）"
 		Sfx.play("slot_jackpot", 0.03, -1.0)
 	elif best_n == 2:
 		match best_id:
@@ -233,7 +238,7 @@ func _refresh_buttons() -> void:
 		_spin_btn.disabled = true
 	else:
 		var cost: int = SPIN_COSTS[spins_used]
-		_spin_btn.text = "拉动摇杆（首次免费）" if cost == 0 else ("第%d次摇杆（💰%dG）" % [spins_used + 1, cost])
+		_spin_btn.text = "拉动摇杆（首次免费）" if cost == 0 else ("第%d次摇杆（%dG）" % [spins_used + 1, cost])
 		_spin_btn.disabled = _spinning or (cost > 0 and not RunData.can_afford_gold(cost))
 	if _leave_btn:
 		_leave_btn.disabled = _spinning

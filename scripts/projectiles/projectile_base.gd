@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
 	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0)
 	var env_w := get_tree().get_first_node_in_group("environment_controller")
-	var wind_m := float(env_w.call("get_projectile_wind_mult", damage_type_override == "fume" or is_focused)) if (env_w != null and env_w.has_method("get_projectile_wind_mult")) else 1.0
+	var wind_m := (float(env_w.call("get_projectile_wind_mult", damage_type_override == "fume" or is_focused)) if (env_w != null and env_w.has_method("get_projectile_wind_mult")) else 1.0) * ZombieMechanicTraits.get_projectile_speed_mult(self)
 	if spin_speed != 0.0:
 		rotation += spin_speed * eff_delta
 	if is_lobbed and _lob != null:
@@ -222,7 +222,7 @@ func _hit_zombie(zombie: Node) -> void:
 	if not is_instance_valid(zombie) or not zombie.is_active:
 		return
 	var zid := zombie.get_instance_id()
-	if zid in _hit_ids:
+	if zid in _hit_ids or ZombieMechanicTraits.on_projectile_hit_check(self, zombie):
 		return
 	_hit_ids.append(zid)
 	var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
@@ -233,7 +233,7 @@ func _hit_zombie(zombie: Node) -> void:
 		final_dmg *= armor_damage_mult
 	var dtype := damage_type_override if damage_type_override != "" else ("ice" if slow_effect > 0.0 else "normal")
 	zombie.take_damage(final_dmg, dtype)
-	if is_crit: BrainTraitService.on_crit_hit(self, zombie)
+	if is_crit: BrainTraitService.on_crit_hit(self, zombie); UnlockService.add_stat("total_crits", 1, false)
 	if not _is_pos_hidden_in_fog(zombie.position):
 		_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit)
 		var spark_col := Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if (max_travel > 0.0 or dtype == "fume") else Color(0.55, 1.0, 0.45))

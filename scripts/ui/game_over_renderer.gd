@@ -44,7 +44,9 @@ static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rati
 	var d_name := DifficultyConfig.get_tier_name(str(run_data.get("difficulty_id")))
 	var h_name := BrainTraitCatalog.resolve_display_name(str(run_data.get("selected_brain_id")), str(run_data.get("selected_hero_id")), dr)
 	var defeat: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
-	var status_line := "三幕 21 层远征全破！完美守护家园防线" if victory else ("止步于【%s】· 第 %d/%d 层（%s · %s）" % [
+	var end_info := EndingRouteService.resolve_victory_ending(run_data) if victory else {}
+	var win_line := ("%s！已征服 %d 个终局印记" % [str(end_info.get("title", "异界远征全破")), (end_info.get("owned_routes", []) as Array).size()]) if bool(end_info.get("is_special", false)) else "三幕远征全破！完美守护家园防线"
+	var status_line := win_line if victory else ("止步于【%s】· 第 %d/%d 层（%s · %s）" % [
 		str(defeat.get("act_name", TowerActConfig.get_act(int(run_data.get("current_act")))["name"])),
 		int(defeat.get("global_floor", run_data.call("get_global_floor"))),
 		int(defeat.get("total_floors", run_data.call("get_total_floors"))),
@@ -83,7 +85,7 @@ static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rati
 
 
 static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictionary]:
-	var kpi_box := _make_section(summary, Vector2(18, 144), Vector2(520, 178), "📊 战局关键数据", Color(1.0, 0.88, 0.34))
+	var kpi_box := _make_section(summary, Vector2(18, 144), Vector2(520, 178), "战局关键数据", Color(1.0, 0.88, 0.34))
 	var grid := GridContainer.new(); grid.columns = 3
 	grid.position = Vector2(12, 32); grid.size = Vector2(496, 136)
 	grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8)
@@ -108,7 +110,7 @@ static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictiona
 		grid.add_child(card)
 		anim_items.append({"lbl": v, "target": int(kd["val"]), "fmt": str(kd["fmt"])})
 
-	var deck_box := _make_section(summary, Vector2(18, 330), Vector2(520, 162), "🌱 终局植物阵容", Color(0.58, 0.96, 0.54))
+	var deck_box := _make_section(summary, Vector2(18, 330), Vector2(520, 162), "终局植物阵容", Color(0.58, 0.96, 0.54))
 	deck_box.name = "DeckSummarySection"
 	var deck_row := HBoxContainer.new(); deck_row.position = Vector2(12, 34); deck_row.size = Vector2(496, 118)
 	deck_row.add_theme_constant_override("separation", 8)
@@ -136,7 +138,7 @@ static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictiona
 
 static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -> void:
 	var buff_h := 178.0 if victory else 132.0
-	var buff_box := _make_section(summary, Vector2(550, 144), Vector2(520, buff_h), "🎁 圣物 / 饰品 / 属性加成总览", Color(0.46, 0.88, 1.0))
+	var buff_box := _make_section(summary, Vector2(550, 144), Vector2(520, buff_h), "圣物 / 饰品 / 属性加成总览", Color(0.46, 0.88, 1.0))
 	buff_box.name = "BuffSummarySection"
 	var totals := StatPipeline.get_total_stats()
 	var agg := BattleMetricsService.get_run_aggregate()
@@ -159,7 +161,7 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		strip.add_child(_make_lbl("本局尚未收集首领圣物或饰品", 13, Color(0.75, 0.72, 0.65)))
 
 	if not victory:
-		var rev_box := _make_section(summary, Vector2(550, 284), Vector2(520, 208), "🛡 战败复盘与构筑建议", Color(1.0, 0.54, 0.36))
+		var rev_box := _make_section(summary, Vector2(550, 284), Vector2(520, 208), "战败复盘与构筑建议", Color(1.0, 0.54, 0.36))
 		rev_box.name = "DefeatReviewSection"
 		var tips := TowerActConfig.build_defeat_tips(run_data)
 		var ctx: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
@@ -170,14 +172,17 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		var rl := _make_lbl(txt.strip_edges(), 13, Color(0.98, 0.92, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true)
 		rl.position = Vector2(14, 34); rl.size = Vector2(492, 164); rev_box.add_child(rl)
 	else:
-		var log_box := _make_section(summary, Vector2(550, 330), Vector2(520, 162), "📜 远征重要增益轨迹", Color(1.0, 0.88, 0.38))
+		var log_box := _make_section(summary, Vector2(550, 330), Vector2(520, 162), "远征重要增益轨迹", Color(1.0, 0.88, 0.38))
 		var logs: Array = run_data.get("acquired_buff_log") as Array if run_data.get("acquired_buff_log") is Array else []
 		var lines: Array[String] = []
 		var start_i := maxi(0, logs.size() - 5)
 		for i in range(start_i, logs.size()):
 			var entry: Dictionary = logs[i]
 			lines.append("• [第%d层] %s：%s" % [int(entry.get("floor", 1)), str(entry.get("title", "")), str(entry.get("detail", ""))])
-		var log_txt := "\n".join(lines) if not lines.is_empty() else "• 稳健发育通过三幕防线，荣获家园守护奖杯！"
+		var epilogue := str(EndingRouteService.resolve_victory_ending(run_data).get("epilogue", ""))
+		var log_txt := "\n".join(lines) if not lines.is_empty() else "• 稳健发育通过防线，荣获家园守护奖杯！"
+		if epilogue != "":
+			log_txt = "「%s」\n%s" % [epilogue, log_txt]
 		var ll := _make_lbl(log_txt, 12, Color(0.95, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
 		ll.position = Vector2(14, 34); ll.size = Vector2(492, 120); log_box.add_child(ll)
 

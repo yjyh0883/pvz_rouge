@@ -45,7 +45,7 @@ func _spawn_coin() -> void:
 	if BuildCombatEngine.marigold_wave_gold >= cap:
 		if get_parent() != null and _eco_toast_cd <= 0.0:
 			_eco_toast_cd = 6.0
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -34), "🪙 本波产金已满(%dG)" % cap, Color(0.86, 0.84, 0.72), 12)
+			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -34), "产金已满(%dG)" % cap, Color(0.86, 0.84, 0.72), 12)
 		return
 	var gold_chance := 0.80 if star_level >= 4 else (0.55 if star_level >= 3 else (0.35 if star_level >= 2 else 0.20))
 	var is_gold := randf() < gold_chance

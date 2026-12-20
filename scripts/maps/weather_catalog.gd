@@ -201,8 +201,9 @@ static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain
 	var raw_phases: Array = _pick_raw_timeline(act_index, lv, is_elite, is_boss, is_cold, time_of_day, rng, difficulty_id)
 	var clean: Array = _sanitize_timeline(raw_phases, is_cold, time_of_day, rng)
 	var first: Dictionary = clean[0] as Dictionary
-	var primary0 := str(first["primary"])
-	var overlay0 := str(first["overlay"])
+	var clamped := EndingBiomeRules.clamp_weather_for_preset(terrain_preset, str(first["primary"]), str(first["overlay"]), rng)
+	var primary0 := str(clamped["primary"]); var overlay0 := str(clamped["overlay"])
+	clean[0] = _ph(primary0, overlay0, float(first.get("duration", 9999.0)))
 	var max_bonus := float(get_primary_def(primary0).get("exp_bonus", 0.0)) + float(get_overlay_def(overlay0).get("exp_bonus", 0.0))
 	var night_b := 0.15 if time_of_day == "night" else 0.0
 	var exp_mult := clampf(1.0 + max_bonus + night_b, 1.0, 1.45)

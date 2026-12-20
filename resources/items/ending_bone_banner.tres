@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_ending_bone_banner"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "ending_bone_banner"
+item_name = "白骨令旗"
+description = "结局印记 · 每战+2墓碑且回血费+25%；爆破与穿透伤+20%、击杀+2G(上限24)，第III幕转向【白骨岭荒冢】"
+price = 99
+rarity = "legend"
+stat_mods = {}
+theme_tags = Array[String](["ending_event_only"])
+synergy_tags = Array[String](["bomber"])
+icon_path = "res://assets/items/ending/ending_bone_banner.png"
+ending_route_id = "bone_banner"

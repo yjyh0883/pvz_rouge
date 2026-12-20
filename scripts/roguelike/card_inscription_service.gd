@@ -60,6 +60,7 @@ static func apply_to_slot(run_data: Node, slot_idx: int, ins_id: String, gold_co
 	var pd := dr.call("get_plant", pid) as PlantData if dr else null
 	var pname := pd.plant_name if pd else pid
 	run_data.call("record_buff_acquired", "基因铭文：%s[%s]" % [pname, str(def["name"])], str(def["desc"]), "inscription")
+	UnlockService.add_stat("total_inscriptions", 1, false)
 	return {"ok": true, "summary": "已为【%s】刻录铭文【%s】：%s" % [pname, str(def["name"]), str(def["desc"])]}
 
 
@@ -111,7 +112,7 @@ static func on_plant_died(plant: Node, by_combat: bool) -> void:
 	var pnode := plant.get_parent()
 	if pnode != null:
 		FeedbackFX.spawn_ring_burst(pnode, p2d.position, Color(1.0, 0.45, 0.22, 0.90), 120.0, 0.30)
-		FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -34), "💥殉爆! %d" % int(round(dmg)), Color(1.0, 0.56, 0.26), 15)
+		FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -34), "殉爆 %d" % int(round(dmg)), Color(1.0, 0.56, 0.26), 15)
 	var sfx := t.root.get_node_or_null("Sfx")
 	if sfx != null and sfx.has_method("play"):
 		sfx.call("play", "cherry_boom", 0.08, -4.0)

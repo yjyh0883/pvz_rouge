@@ -97,7 +97,9 @@ static func get_umbrella_bite_mult(plant: Node) -> float:
 	if plant == null or not plant.is_inside_tree():
 		return 1.0
 	var gp: Vector2i = plant.get("grid_pos") as Vector2i
-	return UMBRELLA_BITE_MULT if find_covering_umbrella(_get_grid(plant), gp.y, gp.x) != null else 1.0
+	var grid := _get_grid(plant)
+	var m := UMBRELLA_BITE_MULT if find_covering_umbrella(grid, gp.y, gp.x) != null else 1.0
+	return m * BrainTraitModifiers.get_mirror_bite_mult(plant, grid)
 
 
 static func find_lightning_rod(grid: Node, strike_pos: Vector2) -> Node:

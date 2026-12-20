@@ -22,7 +22,7 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.07, 0.98), Color(1.0, 0.82, 0.24, 1.0)))
 	ov.add_child(panel)
 
-	var hdr := _lbl("✦ 4 阶机制分支改造（满阶即可免费切换路线 A / B）", 20, Color(1.0, 0.92, 0.40))
+	var hdr := _lbl("4 阶改造", 20, Color(1.0, 0.92, 0.40))
 	hdr.position = Vector2(20, 14); hdr.size = Vector2(760, 36); hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	panel.add_child(hdr)
 	var close := Button.new(); close.position = Vector2(792, 12); close.size = Vector2(110, 36); close.text = "关闭"

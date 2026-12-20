@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_cleanser_monk"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "cleanser_monk"
+zombie_name = "清音香炉僵尸"
+max_health = 210.0
+speed = 30.0
+attack_damage = 10.0
+attack_cooldown = 1.0
+color = Color(0.56, 0.44, 0.32, 1)
+min_difficulty = 3
+is_armored = true
+armor_health = 160.0
+threat_cost = 34
+brain_drop = 28
+theme_tags = Array[String](["mist_night", "common"])
+trait_id = "cleanser_monk"
+lane_affinity = "land"

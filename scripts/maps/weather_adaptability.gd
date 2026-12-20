@@ -86,7 +86,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 		if is_frost: dmg_m *= (1.25 if (primary == "blizzard" or tzone == SoilEcologyService.TempZone.EXTREME_COLD) else (1.15 if (primary == "snow" or tzone == SoilEcologyService.TempZone.CHILLY) else 1.0))
 		if is_mush and tod == "night": dmg_m *= 1.15
 		if is_flame and primary == "heatwave": dmg_m *= 1.10
-		return dmg_m * WeatherTrinketHelper.get_plant_dmg_mult(gs, tzone)
+		return dmg_m * WeatherTrinketHelper.get_plant_dmg_mult(gs, tzone) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary)
 
 	if stat == "attack_cooldown":
 		var spd := 1.0
@@ -108,7 +108,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 			else: spd *= (0.80 if primary == "heatwave" else 0.85)
 		if tzone >= SoilEcologyService.TempZone.HOT and cid != "flower_pot" and not is_flame and not ("solar" in gs) and not ("hardy" in gs): spd *= 0.88
 		spd *= WeatherTrinketHelper.get_puddle_speed_mult(gs, env)
-		return clampf(1.0 / maxf(0.45, spd), 0.55, 2.2)
+		return clampf((1.0 / maxf(0.45, spd)) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary), 0.50, 2.2)
 
 	if stat == "sun_production":
 		var prod := EcoAuraHelper.get_plantern_sun_mult(plant)

@@ -1,7 +1,7 @@
 extends Control
 class_name LevelSelectUI
 
-## 《杀戮尖塔》式分支与汇合路线选择界面（含图例点击高亮筛选、跨关生命与余阳指示）
+## 《杀戮尖塔》式分支与汇合路线选择界面（极简顶栏 + 圆形节点画布 + 按需悬停高亮）
 
 const CurrentNodeMarker := preload("res://scripts/ui/current_node_marker.gd")
 
@@ -12,8 +12,11 @@ var hovered_node: MapNode = null
 var filter_node_type: int = -1
 var _reachable_from_current: Dictionary = {}
 var _downstream_of_inspected: Dictionary = {}
+var _cached_centers: Dictionary = {}
 var _event_overlay: MapEventOverlay = null
 var _seed_chooser: SeedChooserOverlay = null
+var _post_battle: MapPostBattleController = null
+var _auto_scroll_pending: bool = true
 
 @onready var header_panel: Panel = $HeaderPanel
 @onready var title_label: Label = $HeaderPanel/TitleLabel
@@ -26,28 +29,39 @@ var _seed_chooser: SeedChooserOverlay = null
 @onready var nodes_layer: Control = $MapFrame/MapContainer/NodesLayer
 @onready var legend_bar: HBoxContainer = $MapFrame/LegendBar
 @onready var inspector_panel: MapNodeInspector = $InspectorPanel
-var _spire_bar: Panel = null; var _brain_bar: Panel = null; var _post_battle: MapPostBattleController = null
 
 
 func _ready() -> void:
-	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.06, 0.92), Color(0.70, 0.50, 0.20, 1.0)))
-	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.06, 0.88), Color(0.56, 0.40, 0.18, 1.0)))
-	VisualAssets.apply_stone_button_style(back_button)
-	VisualAssets.apply_stone_button_style(keybind_button)
-	VisualAssets.add_hover_pop(back_button, 1.05)
-	VisualAssets.add_hover_pop(keybind_button, 1.05)
+	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.46, 0.34, 0.18, 0.80)))
+	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.06, 0.90), Color(0.46, 0.34, 0.18, 0.80)))
+	PauseMenu.apply_pvz_stone_button(back_button, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
+	PauseMenu.apply_pvz_stone_button(keybind_button, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
+	keybind_button.position = Vector2(1134, 19); keybind_button.size = Vector2(58, 38)
+	keybind_button.text = "设置"; keybind_button.icon = null
+	keybind_button.add_theme_font_size_override("font_size", 14)
+	back_button.position = Vector2(1196, 19); back_button.size = Vector2(58, 38)
+	back_button.text = "返回"
+	back_button.add_theme_font_size_override("font_size", 14)
+	VisualAssets.add_hover_pop(back_button, 1.06)
+	VisualAssets.add_hover_pop(keybind_button, 1.06)
+	back_button.tooltip_text = "保存进度并返回主菜单"
+	keybind_button.tooltip_text = "打开快捷键设置"
 	back_button.pressed.connect(_on_back_pressed)
-	keybind_button.pressed.connect(func() -> void: add_child(KeybindSettingsOverlay.new()))
+	keybind_button.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); add_child(KeybindSettingsOverlay.new()))
 	inspector_panel.launch_requested.connect(_launch_node)
 
 	_event_overlay = MapEventOverlay.new()
 	add_child(_event_overlay)
 	_event_overlay.event_resolved.connect(_on_event_resolved)
 	_post_battle = MapPostBattleController.new(); add_child(_post_battle); _post_battle.setup(self)
-	Sfx.bgm("map"); _reload_map_and_ui()
+	var has_unclosed_settlement := not RunData.last_wave_settlement.is_empty() and not bool(RunData.last_wave_settlement.get("overlay_dismissed", false))
+	Sfx.bgm("map", 0.65, has_unclosed_settlement and Sfx.is_jingle_playing())
+	MapScrollHelper.setup(map_container, path_lines_layer, nodes_layer)
+	_reload_map_and_ui()
 
 
 func _reload_map_and_ui() -> void:
+	_auto_scroll_pending = true
 	map_data = RunData.ensure_map_initialized()
 	var current_node := RunData.get_current_map_node()
 	var first_avail: MapNode = null
@@ -68,65 +82,52 @@ func _reload_map_and_ui() -> void:
 	var act_boss_name := str(boss_disp.get("boss_name", act_cfg["boss_name"]))
 	title_label.text = str(act_cfg["name"])
 	title_label.add_theme_color_override("font_color", act_col)
-	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.06, 0.88), act_col.darkened(0.18)))
-	if _spire_bar and is_instance_valid(_spire_bar): _spire_bar.queue_free()
-	if _brain_bar and is_instance_valid(_brain_bar): _brain_bar.queue_free()
-	map_container.offset_top = 88.0
-	_spire_bar = TowerProgressBar.build_spire_progress(map_frame, {"compact": true, "position": Vector2(10, 8), "size": Vector2(816, 38), "current_act": RunData.current_act, "current_layer": RunData.get_current_layer(), "cleared_acts": RunData.cleared_acts, "global_floor": RunData.get_global_floor(), "total_floors": RunData.get_total_floors(), "act_boss_name": act_boss_name})
-	_brain_bar = MapBrainBanner.build_brain_banner(map_frame, {"position": Vector2(10, 50), "size": Vector2(816, 34), "brain_id": RunData.selected_brain_id, "hero_id": RunData.selected_hero_id, "brain_state": RunData.brain_state, "run_seed": RunData.run_seed, "boss_name": act_boss_name, "data_registry": DataRegistry})
+	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.06, 0.90), act_col.darkened(0.32)))
+
+	MapChromeHelper.build_header_badges(header_panel, {
+		"current_act": RunData.current_act, "current_layer": RunData.get_current_layer(),
+		"act_layers": map_data.size(), "cleared_acts": RunData.cleared_acts,
+		"global_floor": RunData.get_global_floor(), "total_floors": RunData.get_total_floors(),
+		"boss_name": act_boss_name, "brain_id": RunData.selected_brain_id,
+		"hero_id": RunData.selected_hero_id, "diff_name": DifficultyConfig.get_tier_name(RunData.difficulty_id),
+		"ascension": AscensionConfig.get_level(RunData), "run_seed": RunData.run_seed,
+		"brain_state": RunData.brain_state, "data_registry": DataRegistry,
+	})
+	MapChromeHelper.build_ending_seal_strip(map_frame)
 	_build_legend_bar()
 	_refresh_status_and_save()
-	UnlockSlipHelper.try_announce_act_boss(self, RunData)
+	var u_slips := UnlockService.consume_pending_slips()
+	if not u_slips.is_empty(): UnlockSlipHelper.show_custom_slips(self, u_slips)
 	if _post_battle: _post_battle.check_and_open()
 
 
 func _refresh_status_and_save() -> void:
-	var h_name := BrainTraitCatalog.resolve_display_name(RunData.selected_brain_id, RunData.selected_hero_id, DataRegistry)
-	var d_name := DifficultyConfig.get_tier_name(RunData.difficulty_id)
 	var carry_txt := " · 余阳+%d" % RunData.carryover_sun if RunData.carryover_sun > 0 else ""
 	var max_hp := RunModifierHelper.get_max_lives(RunData)
 	var max_m := maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
 	var ok_m := maxi(0, max_m - RunData.damaged_mower_rows.size())
-	var asc := AscensionConfig.get_level(RunData)
-	var m_id := RunMetaHelper.get_mode_id(RunData)
-	var m_tag := ("·每日" if m_id == "daily" else ("·挑战" if m_id == "challenge" else "")) + (("·A%d" % asc) if asc > 0 else "")
-	layer_label.text = "【%s·%s%s】· ♥%d/%d · 车%d/%d%s · 卡槽%d/%d · 💰%dG · 脑Lv.%d" % [h_name, d_name, m_tag, RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData), RunData.gold, RunData.player_level]
+	layer_label.text = "♥%d/%d · 车%d/%d%s · 卡槽%d/%d ·%dG · 脑Lv.%d" % [RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData), RunData.gold, RunData.player_level]
 	_refresh_map_and_inspector()
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 
 
 func _build_legend_bar() -> void:
-	for c in legend_bar.get_children():
-		c.queue_free()
-	var items := [
-		[-1, "全部路线", Color(0.86, 0.80, 0.56)], [MapNode.NodeType.BATTLE, "普通", Color(0.28, 0.72, 0.30)],
-		[MapNode.NodeType.ELITE, "精英", Color(0.92, 0.48, 0.14)], [MapNode.NodeType.EVENT, "奇遇", Color(0.62, 0.36, 0.88)],
-		[MapNode.NodeType.SHOP, "商店", Color(0.90, 0.74, 0.16)], [MapNode.NodeType.TREASURE, "宝箱", Color(0.68, 0.84, 0.94)],
-		[MapNode.NodeType.REST, "休整", Color(0.24, 0.64, 0.88)], [MapNode.NodeType.BOSS, "BOSS", Color(0.86, 0.16, 0.18)],
-	]
-	for item in items:
-		var t_val := int(item[0]); var active := (filter_node_type == t_val); var c: Color = item[2]
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(74 if t_val == -1 else 72, 26)
-		btn.text = str(item[1]); btn.flat = false; btn.add_theme_font_size_override("font_size", 12)
-		if t_val != -1:
-			btn.icon = MapPathRenderer.get_type_icon(t_val); btn.expand_icon = true
-		var sb := VisualAssets.make_wood_panel_style(c.darkened(0.45) if active else Color(0.14, 0.11, 0.07, 0.92), Color(1.0, 0.90, 0.25) if active else c)
-		sb.set_border_width_all(2 if active else 1)
-		for st in ["normal", "hover", "pressed", "focus"]:
-			btn.add_theme_stylebox_override(st, sb)
-		btn.pressed.connect(func() -> void:
-			filter_node_type = -1 if (t_val != -1 and filter_node_type == t_val) else t_val
-			_build_legend_bar(); _render_map()
-		)
-		legend_bar.add_child(btn)
-	legend_bar.add_child(_make_card_lbl("  绿实已走 · 金虚可选 · 灰暗偏离", Vector2.ZERO, Vector2(204, 26), 11, HORIZONTAL_ALIGNMENT_RIGHT, Color(0.84, 0.82, 0.72)))
+	MapChromeHelper.build_filter_capsule(legend_bar, map_data, _reachable_from_current, filter_node_type, _on_pick_filter)
+
+
+func _on_pick_filter(t_val: int) -> void:
+	Sfx.play("ui_click", 0.04)
+	filter_node_type = -1 if (t_val != -1 and filter_node_type == t_val) else t_val
+	_build_legend_bar()
+	_render_map()
 
 
 func _get_inspected_node() -> MapNode: return hovered_node if hovered_node != null else pinned_node
 func _refresh_map_and_inspector() -> void:
 	var target := _get_inspected_node(); _downstream_of_inspected = _collect_reachable(target); _render_map()
 	if target != null: inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
+
+
 func _collect_reachable(root_node: MapNode) -> Dictionary:
 	var seen: Dictionary = {}
 	if root_node == null: return seen
@@ -138,29 +139,32 @@ func _collect_reachable(root_node: MapNode) -> Dictionary:
 		for nxt in cur.connected_nodes:
 			if nxt is MapNode and not seen.has(nxt): queue.append(nxt)
 	return seen
-var _cached_centers: Dictionary = {}
 
 
 func _make_render_ctx() -> Dictionary:
+	var act_col: Color = TowerActConfig.get_act(RunData.current_act).get("accent_color", Color(0.55, 0.72, 0.38)) as Color
 	return {
 		"current_node": RunData.get_current_map_node(),
 		"inspected_node": _get_inspected_node(),
+		"hovered_node": hovered_node,
 		"reachable": _reachable_from_current,
 		"downstream": _downstream_of_inspected,
 		"path_history": RunData.path_history,
 		"filter_type": filter_node_type,
+		"act_tint": act_col,
 	}
 
 
 func _render_map() -> void:
 	for c in nodes_layer.get_children():
-		c.queue_free()
+		nodes_layer.remove_child(c); c.queue_free()
 	node_buttons.clear()
 	if map_data.is_empty():
 		return
-	var cw := map_container.size.x if map_container.size.x > 0 else 820.0
-	var ch := map_container.size.y if map_container.size.y > 0 else 486.0
-	_cached_centers = MapPathRenderer.compute_node_centers(map_data, Vector2(cw, ch))
+	var view_sz := Vector2(map_container.size.x if map_container.size.x > 0 else 828.0, map_container.size.y if map_container.size.y > 0 else 568.0)
+	var canvas_sz := MapPathRenderer.compute_canvas_size(map_data, view_sz)
+	MapScrollHelper.resize_canvas(map_container, canvas_sz)
+	_cached_centers = MapPathRenderer.compute_node_centers(map_data, canvas_sz)
 	var ctx := _make_render_ctx()
 	var current_node: MapNode = ctx["current_node"] as MapNode
 	MapPathRenderer.render_paths(path_lines_layer, map_data, _cached_centers, ctx)
@@ -176,13 +180,9 @@ func _render_map() -> void:
 			btn.mouse_exited.connect(_on_node_hover_changed.bind(n, false))
 			nodes_layer.add_child(btn)
 			node_buttons[n] = btn
-
-
-func _make_card_lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, align: int, col: Color) -> Label:
-	var l := Label.new(); l.position = pos; l.size = sz; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.horizontal_alignment = align; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.text = txt
-	l.add_theme_font_size_override("font_size", fsz); l.add_theme_color_override("font_color", col)
-	return l
+	if _auto_scroll_pending and current_node != null and _cached_centers.has(current_node):
+		_auto_scroll_pending = false
+		MapScrollHelper.focus_on_x(map_container, (_cached_centers[current_node] as Vector2).x)
 
 
 func _get_node_icon(node: MapNode) -> Texture2D:
@@ -193,8 +193,10 @@ func _on_node_hover_changed(node: MapNode, entering: bool) -> void:
 	hovered_node = node if entering else null
 	var target := _get_inspected_node()
 	_downstream_of_inspected = _collect_reachable(target)
+	var ctx := _make_render_ctx()
 	if not _cached_centers.is_empty():
-		MapPathRenderer.render_paths(path_lines_layer, map_data, _cached_centers, _make_render_ctx())
+		MapPathRenderer.render_paths(path_lines_layer, map_data, _cached_centers, ctx)
+	MapPathRenderer.apply_hover_dimming(node_buttons, ctx)
 	if target != null:
 		inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
 
@@ -226,6 +228,7 @@ func _launch_node(node: MapNode) -> void:
 			_event_overlay.open_event(MapEventService.get_event_for_run(node.event_id, RunData))
 		MapNode.NodeType.TREASURE: _event_overlay.open_event(MapEventService.get_treasure_event(RunData))
 		MapNode.NodeType.REST: _event_overlay.open_event(MapEventService.get_rest_event(RunData))
+
 
 func _open_battle_chooser(node: MapNode) -> void:
 	if _seed_chooser != null and is_instance_valid(_seed_chooser): return

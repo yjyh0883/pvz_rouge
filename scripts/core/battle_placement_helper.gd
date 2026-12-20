@@ -57,10 +57,11 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	var cell := gm.grid_manager.get_cell(grid_pos.y, grid_pos.x)
 	if pd == null or cell == null:
 		return
-	if not cell.can_place_plant(pd):
+	var can_stack := PlantStackService.can_stack_on_cell(cell, pd, RunData)
+	if not can_stack and not cell.can_place_plant(pd):
 		gm.call("_reject_feedback", slot_idx, CellSlotHelper.get_placement_reject_reason(cell, pd))
 		return
-	var cap_chk := BrainTraitService.can_place_more_plants(gm, pd)
+	var cap_chk := {"ok": true} if can_stack else BrainTraitService.can_place_more_plants(gm, pd)
 	if not bool(cap_chk["ok"]):
 		gm.call("_reject_feedback", slot_idx, str(cap_chk["reason"]))
 		return
@@ -75,13 +76,16 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	if not gm.spend_sun(eff_cost):
 		gm.call("_reject_feedback", slot_idx, "阳光不足（需要 %d）" % eff_cost)
 		return
+	if can_stack:
+		PlantStackService.apply_stack_merge(gm, cell, slot_idx, eff_cost, RunData)
+		return
 	var real_id := BrainTraitService.maybe_misfire_plant_id(gm, selected_id)
 	var misfired := (real_id != selected_id)
 	var plant_pd := DataRegistry.get_plant(real_id) if misfired else pd
 	var cache: Dictionary = gm.get("_plant_scene_cache") as Dictionary
 	var plant_scene: PackedScene = load(str(cache[real_id])) if cache.has(real_id) else null
 	if plant_scene == null or plant_pd == null:
-		gm.call("_on_sun_collected", eff_cost)
+		BattleSunService.grant_refund(eff_cost)
 		return
 	var was_occupied := cell.is_occupied
 	var plant := plant_scene.instantiate() as PlantBase
@@ -90,7 +94,7 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	plant.inscription = str(eff.get("inscription", ""))
 	plant.setup(plant_pd, star, terrain, exp)
 	if not gm.grid_manager.place_plant(plant, grid_pos.y, grid_pos.x):
-		gm.call("_on_sun_collected", eff_cost)
+		BattleSunService.grant_refund(eff_cost)
 		plant.queue_free()
 		return
 	gm.add_child(plant)
@@ -107,9 +111,8 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	DlcItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
 	var wpos := gm.grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	if misfired:
-		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -48), "🎲走火变身!", Color(1.0, 0.72, 0.24), 14)
+		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -48), "走火变身", Color(1.0, 0.72, 0.24), 14)
 	FeedbackFX.spawn_ring_burst(gm, wpos, Color(0.76, 0.72, 1.0, 0.90) if is_im else Color(0.55, 1.0, 0.45, 0.85), 46.0, 0.26)
-	FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -24), ("变身! -%d☀" if is_im else "-%d☀") % eff_cost, Color(0.84, 0.82, 1.0) if is_im else Color(1.0, 0.86, 0.35), 15)
 	if gm.hud:
 		var cd := clampf(StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp) * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
 		gm.hud.start_card_cooldown(slot_idx, cd)

@@ -36,14 +36,16 @@ func _build_ui() -> void:
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.98), Color(0.86, 0.66, 0.24, 1.0)))
 	add_child(panel)
 
-	panel.add_child(_lbl("🏆 每日挑战与预设挑战种子", Vector2(24, 14), Vector2(760, 34), 22, Color(1.0, 0.92, 0.36)))
-	var close_btn := Button.new(); close_btn.position = Vector2(860, 14); close_btn.size = Vector2(96, 34); close_btn.text = "关闭 [Esc]"
+	var head_ico := VisualAssets.make_icon("res://assets/ui/ui_challenge.png", 30.0)
+	head_ico.position = Vector2(22, 16); panel.add_child(head_ico)
+	panel.add_child(_lbl("每日挑战", Vector2(60, 14), Vector2(560, 34), 22, Color(1.0, 0.92, 0.36)))
+	var close_btn := Button.new(); close_btn.position = Vector2(860, 14); close_btn.size = Vector2(96, 34); close_btn.text = "ESC"
 	close_btn.add_theme_font_size_override("font_size", 13); VisualAssets.apply_stone_button_style(close_btn)
 	close_btn.pressed.connect(queue_free); panel.add_child(close_btn)
 
 	var tabs := HBoxContainer.new(); tabs.position = Vector2(24, 58); tabs.size = Vector2(932, 36); tabs.add_theme_constant_override("separation", 12)
 	panel.add_child(tabs)
-	for tb in [["daily", "📅 今日每日挑战"], ["challenges", "⚔ 预设挑战种子 (5)"]]:
+	for tb in [["daily", "每日挑战"], ["challenges", "预设挑战 (5)"]]:
 		var tid := str(tb[0])
 		var b := Button.new(); b.custom_minimum_size = Vector2(240, 34); b.text = str(tb[1])
 		b.add_theme_font_size_override("font_size", 14)
@@ -100,11 +102,10 @@ func _render_daily() -> void:
 		box.add_child(_lbl(pd.plant_name if pd else pid, Vector2(64, 22), Vector2(90, 28), 14, Color(0.96, 0.95, 0.88)))
 		p_row.add_child(box)
 
-	var rec_txt := "今日战绩：%s（最佳第%d层 · 评分 %d）" % ["★ 今日已通关！" if bool(rec.get("cleared", false)) else "尚未通关", int(rec.get("best_floor", 0)), int(rec.get("best_score", 0))] if not rec.is_empty() else "今日战绩：尚未出战，首次通关可解锁日晷徽章与【特】印章！"
-	card.add_child(_lbl(rec_txt, Vector2(24, 272), Vector2(884, 28), 15, Color(0.60, 0.98, 0.56) if bool(rec.get("cleared", false)) else Color(1.0, 0.86, 0.42)))
-	card.add_child(_lbl("每日挑战基于系统本地日期生成，所有同日期玩家共享同一大脑、词条与地图种子。", Vector2(24, 314), Vector2(884, 36), 13, Color(0.78, 0.78, 0.70), true))
+	var rec_txt := "今日战绩：%s（最高第%d层 · %d分）" % ["已通关" if bool(rec.get("cleared", false)) else "未通关", int(rec.get("best_floor", 0)), int(rec.get("best_score", 0))] if not rec.is_empty() else "今日未出战"
+	card.add_child(_lbl(rec_txt, Vector2(24, 300), Vector2(884, 28), 15, Color(0.60, 0.98, 0.56) if bool(rec.get("cleared", false)) else Color(1.0, 0.86, 0.42)))
 
-	var go_btn := Button.new(); go_btn.position = Vector2(316, 400); go_btn.size = Vector2(300, 56); go_btn.text = "⚔ 立即出战今日每日挑战"
+	var go_btn := Button.new(); go_btn.position = Vector2(316, 400); go_btn.size = Vector2(300, 56); go_btn.text = "出战今日挑战"
 	go_btn.add_theme_font_size_override("font_size", 19); VisualAssets.apply_cta_button_style(go_btn); VisualAssets.add_hover_pop(go_btn, 1.04)
 	go_btn.pressed.connect(_launch_daily)
 	_body.add_child(go_btn)
@@ -127,13 +128,13 @@ func _render_challenges() -> void:
 			Color(0.18, 0.22, 0.12, 0.96) if clr else Color(0.13, 0.10, 0.06, 0.94),
 			Color(0.56, 0.96, 0.44) if clr else (Color(0.74, 0.56, 0.22) if unl else Color(0.42, 0.34, 0.24, 0.7))
 		))
-		var badge := " ★ 已通关" if clr else (" (未解锁 · 需成就「%s」)" % req_name if not unl else "")
+		var badge := " · 已通关" if clr else (" · 需成就「%s」" % req_name if not unl else "")
 		row.add_child(_lbl("%s [种子:%s]%s" % [str(ch["name"]), str(ch["seed_text"]), badge], Vector2(16, 6), Vector2(680, 26), 16, Color(1.0, 0.92, 0.36) if unl else Color(0.72, 0.66, 0.58)))
 		row.add_child(_lbl("规则：%s" % str(ch["rules_tag"]), Vector2(16, 33), Vector2(680, 20), 13, Color(0.66, 0.96, 0.72) if unl else Color(0.60, 0.56, 0.50)))
 		row.add_child(_lbl(str(ch["desc"]), Vector2(16, 55), Vector2(680, 24), 12, Color(0.90, 0.90, 0.82)))
 
 		var btn := Button.new(); btn.position = Vector2(730, 19); btn.size = Vector2(164, 48)
-		btn.text = "再次挑战" if clr else ("开始挑战" if unl else "🔒 未解锁")
+		btn.text = "再次挑战" if clr else ("开始挑战" if unl else "未解锁")
 		btn.disabled = not unl
 		btn.add_theme_font_size_override("font_size", 15)
 		VisualAssets.apply_cta_button_style(btn) if unl else VisualAssets.apply_stone_button_style(btn)

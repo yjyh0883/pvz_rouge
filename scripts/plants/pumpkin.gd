@@ -92,5 +92,5 @@ func die() -> void:
 					z.call("apply_stun", 1.0, "pumpkin_burst")
 		if get_parent() != null:
 			FeedbackFX.spawn_ring_burst(get_parent(), position, Color(1.0, 0.72, 0.24, 0.85), 110.0, 0.26)
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "🎃 护壳震爆!", Color(1.0, 0.82, 0.30), 14)
+			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "护壳震爆", Color(1.0, 0.82, 0.30), 14)
 	super.die()

@@ -64,7 +64,7 @@ func _explode() -> void:
 				grid_ref.melt_ice_in_row(grid_pos.y)
 			var env_row := get_tree().get_first_node_in_group("environment_controller")
 			if env_row and env_row.has_method("on_row_flame"):
-				env_row.call("on_row_flame", grid_pos.y)
+				env_row.call("on_row_flame", grid_pos.y, star_level, grid_pos.x)
 			_show_row_flame_effect()
 		"global_freeze":
 			Sfx.play("ice_freeze", 0.04)
@@ -96,7 +96,7 @@ func _explode() -> void:
 						killed_count += 1
 			_show_explosion_effect(dmg_range)
 
-	if refund_sun > 0:
+	if refund_sun > 0 and not IZombieMode.is_active():
 		EventBus.sun_collected.emit(refund_sun)
 		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -28), "+%d☀" % refund_sun, Color(1.0, 0.92, 0.35), 16)
 
@@ -104,8 +104,10 @@ func _explode() -> void:
 	if env_ctrl and env_ctrl.has_method("dispel_fog"):
 		env_ctrl.call("dispel_fog", fog_dur)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
-	BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss)
-	BrainTraitService.on_ash_detonate(self)
+	if not IZombieMode.is_active():
+		BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss)
+		BrainTraitService.on_ash_detonate(self)
+		EndingBattleFX.on_ash_exploded(self, mode, dmg_range)
 	if gm:
 		FeedbackFX.shake_node(gm, 6.0, 0.22)
 		FeedbackFX.spawn_ring_burst(gm, position, Color(0.55, 0.90, 1.0, 0.85) if mode == "global_freeze" else Color(1.0, 0.65, 0.25, 0.9), 115.0, 0.34)

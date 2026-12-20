@@ -16,108 +16,88 @@ var _last_skill_ms: int = -1
 var _max_total_hp: float = 100.0
 var _hp_locked: bool = false
 var _skill_composite: BossCompositeState = null
+var _visual_fx: BossVisualFX = null
+var _hp_bar: BossHpBar = null
 
 
 class _EnterState extends BossState:
 	var _t: float = 0.0
 	func _init() -> void: state_id = "enter"
 	func enter(_ctx: Dictionary = {}) -> void:
-		_t = 0.55
-		var zb := boss as ZombieBase
+		_t = 0.55; var zb := boss as ZombieBase
 		if zb != null:
 			zb.speed_factors.set_factor("boss_enter", 0.35)
 			if zb.get_parent() != null:
 				FeedbackFX.shake_node(zb.get_parent() as Node2D, 6.0, 0.24)
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -72.0), "👑 BOSS 降临!", Color(1.0, 0.86, 0.24), 18)
+				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -72.0), "BOSS 降临", Color(1.0, 0.86, 0.24), 18)
 	func exit() -> void:
-		var zb := boss as ZombieBase
-		if zb != null:
-			zb.speed_factors.clear_factor("boss_enter")
+		if boss is ZombieBase: (boss as ZombieBase).speed_factors.clear_factor("boss_enter")
 	func update(delta: float) -> void:
 		_t -= delta
-		if _t <= 0.0:
-			machine.request_state("advance")
-
+		if _t <= 0.0: machine.request_state("advance")
 
 class _AdvanceState extends BossState:
 	var _ctrl: BossFsmController
 	var _cd: float = 4.0
-	func _init(p_ctrl: BossFsmController) -> void:
-		state_id = "advance"
-		_ctrl = p_ctrl
+	func _init(p_ctrl: BossFsmController) -> void: state_id = "advance"; _ctrl = p_ctrl
 	func enter(ctx: Dictionary = {}) -> void:
 		var base_cd := _ctrl.config.skill_cooldown if _ctrl.config != null else 6.5
 		_cd = float(ctx.get("cd", base_cd * (0.78 if _ctrl.phase >= 3 else (0.90 if _ctrl.phase == 2 else 1.0))))
 	func update(delta: float) -> void:
 		_cd -= delta
-		if _cd <= 0.0:
-			var sid := _ctrl._consume_next_skill()
-			machine.request_state("skill_cast", {"skill_id": sid})
-
+		if _cd <= 0.0: machine.request_state("skill_cast", {"skill_id": _ctrl._consume_next_skill()})
 
 class _PrepareSubState extends BossState:
 	var _ctrl: BossFsmController
 	var _t: float = 0.75
 	var _skill_id: String = ""
-	func _init(p_ctrl: BossFsmController) -> void:
-		state_id = "prepare"
-		_ctrl = p_ctrl
+	func _init(p_ctrl: BossFsmController) -> void: state_id = "prepare"; _ctrl = p_ctrl
 	func enter(ctx: Dictionary = {}) -> void:
 		_skill_id = str(ctx.get("skill_id", "shockwave_stomp"))
 		_t = _ctrl.config.prepare_duration if _ctrl.config != null else 0.75
-		var zb := boss as ZombieBase
-		if zb != null:
+		if boss is ZombieBase:
+			var zb := boss as ZombieBase
 			zb.speed_factors.set_factor("boss_cast", 0.0)
 			zb.tint_comp.set_factor("boss_charge", Color(1.28, 0.92, 0.65, 1.0), zb.anim_sprite)
+		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(true)
+		Sfx.play("boss_charge", 0.04, -2.0)
 	func update(delta: float) -> void:
 		_t -= delta
-		if _t <= 0.0:
-			machine.request_state("execute", {"skill_id": _skill_id})
-
+		if _t <= 0.0: machine.request_state("execute", {"skill_id": _skill_id})
 
 class _ExecuteSubState extends BossState:
 	var _ctrl: BossFsmController
-	func _init(p_ctrl: BossFsmController) -> void:
-		state_id = "execute"
-		_ctrl = p_ctrl
+	func _init(p_ctrl: BossFsmController) -> void: state_id = "execute"; _ctrl = p_ctrl
 	func enter(ctx: Dictionary = {}) -> void:
 		var sid := str(ctx.get("skill_id", "shockwave_stomp"))
-		_ctrl.skills_cast_count += 1
-		_ctrl._last_skill_id = sid
-		_ctrl._last_skill_ms = BattleClock.now_ms()
+		_ctrl.skills_cast_count += 1; _ctrl._last_skill_id = sid; _ctrl._last_skill_ms = BattleClock.now_ms()
 		BossSkillExecutor.execute_skill(_ctrl, sid, boss as ZombieBase, _ctrl.config, _ctrl.phase)
+		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(false); _ctrl._visual_fx.on_skill_cast(sid)
 		machine.request_state("recover")
-
 
 class _RecoverSubState extends BossState:
 	var _ctrl: BossFsmController
 	var _t: float = 0.65
-	func _init(p_ctrl: BossFsmController) -> void:
-		state_id = "recover"
-		_ctrl = p_ctrl
+	func _init(p_ctrl: BossFsmController) -> void: state_id = "recover"; _ctrl = p_ctrl
 	func enter(_ctx: Dictionary = {}) -> void:
 		_t = _ctrl.config.recover_duration if _ctrl.config != null else 0.65
-		var zb := boss as ZombieBase
-		if zb != null:
-			zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+		if boss is ZombieBase: (boss as ZombieBase).tint_comp.clear_factor("boss_charge", (boss as ZombieBase).anim_sprite)
 	func exit() -> void:
-		var zb := boss as ZombieBase
-		if zb != null:
-			zb.speed_factors.clear_factor("boss_cast")
-			zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+		if boss is ZombieBase:
+			var zb := boss as ZombieBase
+			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(false)
 	func update(delta: float) -> void:
 		_t -= delta
-		if _t <= 0.0 and _ctrl != null:
-			_ctrl.fsm.request_state("advance")
-
+		if _t <= 0.0 and _ctrl != null: _ctrl.fsm.request_state("advance")
 
 class _DefeatedState extends BossState:
 	func _init() -> void: state_id = "defeated"
 	func enter(_ctx: Dictionary = {}) -> void:
-		var zb := boss as ZombieBase
-		if zb != null:
-			zb.speed_factors.clear_factor("boss_cast")
-			zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+		Sfx.play("boss_explosion", 0.02, -1.0)
+		if boss is ZombieBase:
+			var zb := boss as ZombieBase
+			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
 
 
 func _ready() -> void:
@@ -134,7 +114,9 @@ func _exit_tree() -> void:
 	if EventBus.zombie_died.is_connected(_on_zombie_died):
 		EventBus.zombie_died.disconnect(_on_zombie_died)
 	fsm.dispose()
-	boss = null
+	if is_instance_valid(_visual_fx) and _visual_fx.get_parent() == null:
+		_visual_fx.free()
+	_visual_fx = null; _hp_bar = null; boss = null
 
 
 func setup(p_boss: ZombieBase, p_cfg: BossSkillConfig = null) -> void:
@@ -161,6 +143,11 @@ func _initialize_fsm() -> void:
 	_last_skill_id = ""
 	_last_skill_ms = -1
 	sync_max_total_hp()
+	BossSignatureSkills.apply_boss_body_upgrade(boss, config)
+	_visual_fx = BossVisualFX.attach_to_boss(boss, config, true)
+	_hp_bar = BossHpBar.attach_to_boss(self, boss, config)
+	if _hp_bar != null:
+		_hp_bar.sync_state(phase, _max_total_hp)
 
 	fsm.register_state(_EnterState.new())
 	fsm.register_state(_AdvanceState.new(self))
@@ -188,6 +175,8 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	_update_phase()
+	if _hp_bar != null and is_instance_valid(_hp_bar):
+		_hp_bar.sync_state(phase, _max_total_hp)
 	fsm.advance(delta)
 
 
@@ -206,14 +195,17 @@ func _update_phase() -> void:
 	phase = target_phase
 	var mult := config.phase3_speed_mult if phase >= 3 else config.phase2_speed_mult
 	boss.speed_factors.set_factor("boss_phase", mult)
-	var p_col := Color(1.22, 0.72, 0.72, 1.0) if phase >= 3 else Color(1.15, 0.90, 0.78, 1.0)
+	var p_col := config.phase3_color if phase >= 3 else config.phase2_color
 	boss.tint_comp.set_factor("boss_phase", p_col, boss.anim_sprite)
+	if _visual_fx != null and is_instance_valid(_visual_fx):
+		_visual_fx.sync_phase(phase)
+	Sfx.play("boss_hydraulic", 0.04, -1.0)
 	if boss.get_parent() != null:
 		FeedbackFX.shake_node(boss.get_parent() as Node2D, 6.5, 0.25)
-		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -84.0), "⚡ BOSS 狂暴 P%d!" % phase, Color(1.0, 0.42, 0.25), 17)
+		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -84.0), "狂暴 P%d" % phase, Color(1.0, 0.42, 0.25), 17)
 	# 转阶段立刻刷新一次攻击节奏：强制下一技能（F21 末两波错峰护栏防召唤与强位移并发）
 	if get_state_id() == "advance":
-		var peek_sid := _forced_skill_id if _forced_skill_id != "" else BossSkillExecutor.pick_next_skill(_skill_cursor)
+		var peek_sid := _forced_skill_id if _forced_skill_id != "" else BossSkillExecutor.pick_next_skill(_skill_cursor, config)
 		var elapsed := (BattleClock.now_ms() - _last_skill_ms) if _last_skill_ms >= 0 else BossSkillExecutor.FINAL_WAVE_COMBO_LOCK_MS
 		if not BossSkillExecutor.is_skill_blocked_by_final_wave_guard(peek_sid, _last_skill_id, elapsed, _is_in_final_two_waves()):
 			fsm.request_state("skill_cast", {"skill_id": _consume_next_skill()})
@@ -224,7 +216,8 @@ func _is_in_final_two_waves() -> bool:
 	if tree == null:
 		return false
 	var rd := tree.root.get_node_or_null("RunData")
-	if rd == null or int(rd.get("current_act")) != 3 or int(rd.get("current_wave")) != 21 or (rd.get("current_map") as Dictionary).is_empty():
+	var max_f := TowerActConfig.TOTAL_ACTS * TowerActConfig.LAYERS_PER_ACT
+	if rd == null or int(rd.get("current_act")) != 3 or int(rd.get("current_wave")) != max_f or (rd.get("current_map") as Dictionary).is_empty():
 		return false
 	var gm := tree.get_first_node_in_group("game_manager")
 	var wd: Node = gm.get("wave_director") as Node if gm != null else null
@@ -240,7 +233,7 @@ func _consume_next_skill() -> String:
 		var out := _forced_skill_id
 		_forced_skill_id = ""
 		return out
-	var sid := BossSkillExecutor.pick_next_skill(_skill_cursor)
+	var sid := BossSkillExecutor.pick_next_skill(_skill_cursor, config)
 	_skill_cursor += 1
 	return sid
 

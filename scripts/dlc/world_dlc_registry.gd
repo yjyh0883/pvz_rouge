@@ -60,14 +60,18 @@ static func scan_and_mount_installed_dlcs() -> int:
 		var dir := DirAccess.open(dir_path)
 		if dir == null:
 			continue
+		var seen: Dictionary = {}
 		dir.list_dir_begin()
 		var fname := dir.get_next()
 		while fname != "":
-			if not dir.current_is_dir() and fname.ends_with(".tres"):
-				var full_path := dir_path + "/" + fname
-				var pkg := load(full_path) as WorldDLCPackage
-				if pkg != null and register_package(pkg):
-					mounted_count += 1
+			if not dir.current_is_dir():
+				var clean := fname.trim_suffix(".remap") if fname.ends_with(".tres.remap") else (fname if (fname.ends_with(".tres") or fname.ends_with(".res")) else "")
+				if clean != "" and not seen.has(clean):
+					seen[clean] = true
+					var full_path := dir_path + "/" + clean
+					var pkg := load(full_path) as WorldDLCPackage
+					if pkg != null and register_package(pkg):
+						mounted_count += 1
 			fname = dir.get_next()
 		dir.list_dir_end()
 	return mounted_count

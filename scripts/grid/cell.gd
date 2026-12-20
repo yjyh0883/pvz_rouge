@@ -6,9 +6,9 @@ class_name Cell
 const SUN_TILE_INTERVAL := 18.0
 const TILE_BLEND_SHADER_PATH := "res://assets/shaders/terrain_tile_blend.gdshader"
 const TILE_BLEND_PROFILES := {
-	TerrainRule.TerrainType.POWER_TILE: [0.94, 0.02, 1.02, 1.06, 1.02, 0.00, 0.20],
-	TerrainRule.TerrainType.SUN_TILE: [0.94, 0.05, 0.94, 0.96, 0.96, 0.05, 0.14],
-	TerrainRule.TerrainType.LAVA_TILE: [0.94, 0.03, 0.95, 0.98, 0.96, 0.04, 0.22],
+	TerrainRule.TerrainType.POWER_TILE: [0.55, 0.02, 1.00, 0.92, 0.98, 0.08, 0.08],
+	TerrainRule.TerrainType.SUN_TILE: [0.78, 0.05, 0.94, 0.94, 0.96, 0.08, 0.10],
+	TerrainRule.TerrainType.LAVA_TILE: [0.80, 0.03, 0.95, 0.96, 0.96, 0.06, 0.16],
 	TerrainRule.TerrainType.ICE: [0.86, 0.03, 0.96, 0.98, 0.96, 0.03, 0.08],
 	TerrainRule.TerrainType.WATER: [0.92, 0.04, 0.95, 0.98, 0.96, 0.03, 0.08],
 	TerrainRule.TerrainType.GRAVE: [0.84, 0.05, 0.94, 0.94, 0.96, 0.06, 0.0],
@@ -122,7 +122,8 @@ func _process(delta: float) -> void:
 			var amp := 0.08 if terrain_type in [TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.POWER_TILE] else 0.04
 			var b := 1.0 + sin(_pulse_phase) * amp
 			_tile_sprite.modulate = Color(b, b, b, 1.0)
-	if terrain_type == TerrainRule.TerrainType.SUN_TILE and is_occupied and is_instance_valid(current_plant):
+	if terrain_type == TerrainRule.TerrainType.SUN_TILE and is_occupied and is_instance_valid(current_plant) and not ZombieMechanicFx.is_cell_painted(self):
+		if IZombieMode.is_active(): return
 		var gm := get_tree().get_first_node_in_group("game_manager")
 		if gm != null and int(gm.get("game_state")) == GameManager.GameState.PLAYING:
 			_sun_tile_timer -= delta
@@ -147,8 +148,7 @@ func on_plant_freshly_placed(gm: Node) -> void:
 	var refund := TerrainRule.get_plant_sun_refund(terrain_type)
 	if refund <= 0 or gm == null:
 		return
-	if gm.has_method("_on_sun_collected"):
-		gm.call("_on_sun_collected", refund)
+	BattleSunService.grant_refund(refund)
 	FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.88, 0.28, 0.85), 48.0, 0.28)
 	FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -42), "+%d☀ 阳光砖" % refund, Color(1.0, 0.92, 0.35), 14)
 
@@ -187,7 +187,7 @@ func _sync_slot_layout() -> void:
 		current_plant.position = position + Vector2(0.0, y_off)
 		current_plant.z_index = 0
 		current_plant.set("carrier_id", get_carrier_id())
-		var sl := current_plant.get("star_label") as Label
+		var sl := current_plant.get("star_label") as Control
 		if sl != null:
 			sl.position = Vector2(-34.0, -42.0) if on_sh else Vector2(-34.0, 22.0)
 		elif on_sh and not current_plant.is_inside_tree():
@@ -230,14 +230,14 @@ func _clear_ladder_if_empty(removed_plant: Node = null) -> void:
 
 
 func remove_plant() -> void:
-	var old := current_plant
+	var old: Node = current_plant if is_instance_valid(current_plant) else null
 	current_plant = null
 	is_occupied = false
 	_clear_ladder_if_empty(old)
 
 
 func remove_shell() -> void:
-	var old := shell_plant
+	var old: Node = shell_plant if is_instance_valid(shell_plant) else null
 	shell_plant = null
 	_sync_slot_layout()
 	_clear_ladder_if_empty(old)
@@ -265,6 +265,11 @@ func set_available(available: bool) -> void:
 
 
 func _on_mouse_entered() -> void:
+	for p in [current_plant, shell_plant, carrier_plant]:
+		PlantBadgePresenter.set_hovered(p, true)
+	if terrain_type == TerrainRule.TerrainType.POWER_TILE and _tile_mat != null:
+		_tile_mat.set_shader_parameter("tile_alpha", 1.0)
+	if IZombieMode.is_active(): return
 	var gm := get_tree().get_first_node_in_group("game_manager")
 	var shoveling: bool = (gm != null and gm.get("is_shovel_mode") == true)
 	if shoveling and (is_occupied or has_carrier() or has_shell()):
@@ -276,4 +281,8 @@ func _on_mouse_entered() -> void:
 
 
 func _on_mouse_exited() -> void:
+	for p in [current_plant, shell_plant, carrier_plant]:
+		PlantBadgePresenter.set_hovered(p, false)
+	if terrain_type == TerrainRule.TerrainType.POWER_TILE and _tile_mat != null:
+		_tile_mat.set_shader_parameter("tile_alpha", 0.55)
 	highlight.visible = false

@@ -5,12 +5,14 @@ class_name ConveyorBeltBar
 
 const BELT_BACKDROP := "res://assets/ui/conveyor/belt_backdrop.png"
 const BELT_FRAME_FMT := "res://assets/ui/conveyor/belt_frame_%d.png"
+const PACKET_GREEN := "res://assets/ui/conveyor/packet_green.png"
+const PACKET_PURPLE := "res://assets/ui/conveyor/packet_purple.png"
 const MAX_BELT_CARDS := 8
-const SPAWN_INTERVAL := 4.4
-const CLASSIC_POOL := ["peashooter", "repeater", "snow_pea", "threepeater", "wallnut", "tall_nut", "cherry_bomb", "jalapeno", "potato_mine", "spikeweed", "fume_shroom", "starfruit", "chomper", "torchwood", "pumpkin", "squash", "melon_pult"]
+const SPAWN_INTERVAL := 5.2
 
 var cards: Array[Dictionary] = []
 var selected_index: int = -1
+var _recent_pids: Array[String] = []
 var _spawn_timer: float = SPAWN_INTERVAL
 var _anim_idx: int = 0
 var _anim_timer: float = 0.0
@@ -51,13 +53,16 @@ func activate_for_battle() -> void:
 	deactivate()
 	visible = true
 	_spawn_timer = SPAWN_INTERVAL * 0.75
-	for _i in range(3):
-		spawn_random_card()
+	var has_water := _grid_has_water()
+	for i in range(3):
+		var opener_id := ConveyorPoolHelper.pick_opening_plant_id(RunData, i, _recent_pids, has_water)
+		spawn_random_card(opener_id)
 
 
 func deactivate() -> void:
 	visible = false
 	selected_index = -1
+	_recent_pids.clear()
 	for c in cards:
 		var btn := c.get("btn") as Control
 		if btn != null and is_instance_valid(btn): btn.queue_free()
@@ -67,25 +72,50 @@ func deactivate() -> void:
 func spawn_random_card(forced_pid: String = "") -> Dictionary:
 	if cards.size() >= MAX_BELT_CARDS:
 		return {}
-	var pid := forced_pid if forced_pid != "" else _pick_conveyor_plant_id()
-	var star := _resolve_conveyor_star(pid)
+	var pid := forced_pid if forced_pid != "" else ConveyorPoolHelper.pick_plant_id(RunData, _recent_pids, _grid_has_water())
+	var star := ConveyorPoolHelper.resolve_star(RunData, pid, cards)
+	_recent_pids.append(pid)
+	if _recent_pids.size() > 6:
+		_recent_pids.remove_at(0)
 	var btn := Button.new()
-	btn.size = Vector2(56, 58); btn.position = Vector2(526.0, 3.0)
-	btn.flat = false
+	btn.size = Vector2(54, 60); btn.position = Vector2(526.0, 2.0)
+	btn.flat = true; btn.focus_mode = Control.FOCUS_NONE
+	var esb := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		btn.add_theme_stylebox_override(st, esb)
 	var pd := DataRegistry.get_plant(pid)
 	var pname := pd.plant_name if pd else pid
 	btn.tooltip_text = ("%s (%d阶)" % [pname, star]) if star >= 2 else pname
-	var ico := TextureRect.new(); ico.position = Vector2(5, 5); ico.size = Vector2(46, 48)
+	var frame := TextureRect.new(); frame.name = "PacketFrame"
+	frame.position = Vector2.ZERO; frame.size = Vector2(54, 60)
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; frame.stretch_mode = TextureRect.STRETCH_SCALE
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.texture = VisualAssets.get_texture(PACKET_PURPLE if (pd != null and CellSlotHelper.is_upgrade_card(pd)) else PACKET_GREEN)
+	btn.add_child(frame)
+	var ico := TextureRect.new(); ico.name = "PlantIcon"
+	ico.position = Vector2(6, 11); ico.size = Vector2(42, 41)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid)
 	btn.add_child(ico)
+	var sel_ring := Panel.new(); sel_ring.name = "SelectRing"
+	sel_ring.position = Vector2.ZERO; sel_ring.size = Vector2(54, 60)
+	sel_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; sel_ring.visible = false
+	var rsb := StyleBoxFlat.new(); rsb.bg_color = Color(1.0, 0.96, 0.55, 0.08)
+	rsb.border_color = Color(1.0, 0.91, 0.22, 1.0); rsb.set_border_width_all(3); rsb.set_corner_radius_all(4)
+	sel_ring.add_theme_stylebox_override("panel", rsb); btn.add_child(sel_ring)
 	if star >= 2:
-		var sl := Label.new(); sl.position = Vector2(2, 1); sl.size = Vector2(52, 14)
+		var sl := Label.new(); sl.position = Vector2(2, 42); sl.size = Vector2(47, 13)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.text = "%d阶" % star; sl.add_theme_font_size_override("font_size", 10)
-		sl.add_theme_constant_override("outline_size", 2); sl.add_theme_constant_override("shadow_offset_x", 0); sl.add_theme_constant_override("shadow_offset_y", 0)
+		sl.text = "%d阶" % star; sl.add_theme_font_size_override("font_size", 9)
+		sl.add_theme_constant_override("outline_size", 3); sl.add_theme_constant_override("shadow_offset_x", 0); sl.add_theme_constant_override("shadow_offset_y", 0)
 		sl.add_theme_color_override("font_color", StatPipeline.get_star_color(star)); btn.add_child(sl)
 	var entry := {"plant_id": pid, "star": star, "exp": 0, "x": 526.0, "btn": btn}
+	btn.mouse_entered.connect(func() -> void:
+		if cards.find(entry) != selected_index: btn.modulate = Color(1.08, 1.08, 1.03)
+	)
+	btn.mouse_exited.connect(func() -> void:
+		if cards.find(entry) != selected_index: btn.modulate = Color.WHITE
+	)
 	btn.pressed.connect(func() -> void:
 		var idx := cards.find(entry)
 		if idx >= 0: select_index(idx)
@@ -96,24 +126,16 @@ func spawn_random_card(forced_pid: String = "") -> Dictionary:
 	return entry
 
 
-func _pick_conveyor_plant_id() -> String:
-	var pool: Array[String] = []
-	for s in RunData.deck:
-		var pid := str((s as Dictionary).get("plant_id", ""))
-		if pid != "" and not (pid in ["sunflower", "sun_shroom", "marigold", "imitater"]) and ResourceLoader.exists("res://scenes/plants/%s.tscn" % pid):
-			pool.append(pid)
-	for cid in CLASSIC_POOL:
-		if ResourceLoader.exists("res://scenes/plants/%s.tscn" % cid):
-			pool.append(cid)
-	return pool[randi() % pool.size()] if not pool.is_empty() else "peashooter"
-
-
-func _resolve_conveyor_star(pid: String) -> int:
-	var base := 1
-	for s in RunData.deck:
-		if str((s as Dictionary).get("plant_id", "")) == pid:
-			base = maxi(base, int((s as Dictionary).get("star", 1)))
-	return mini(PlantGrowthService.MAX_TIER, base + (1 if randf() < 0.65 else 0))
+func _grid_has_water() -> bool:
+	var hud := get_parent()
+	var gm: Node = hud.get("game_manager") as Node if hud != null else null
+	var grid: Node = gm.get("grid_manager") as Node if gm != null else null
+	if grid == null or not (grid.get("cells") is Array):
+		return false
+	for cv in (grid.get("cells") as Array):
+		if cv is Cell and (cv as Cell).terrain_type == TerrainRule.TerrainType.WATER:
+			return true
+	return false
 
 
 func select_index(idx: int) -> void:
@@ -187,13 +209,10 @@ func _refresh_styles() -> void:
 		var b := cards[i].get("btn") as Button
 		if b == null: continue
 		var sel := (i == selected_index)
-		b.position.y = 0.0 if sel else 3.0
-		var bd := Color(1.0, 0.92, 0.28) if sel else Color(0.56, 0.46, 0.26, 0.95)
-		var bg := Color(0.32, 0.34, 0.16, 0.98) if sel else Color(0.82, 0.85, 0.72, 0.96)
-		var sb := VisualAssets.make_wood_panel_style(bg, bd)
-		sb.set_border_width_all(3 if sel else 1)
-		for st in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(st, sb)
+		b.position.y = 0.0 if sel else 2.0
+		b.modulate = Color(1.12, 1.12, 1.02) if sel else Color.WHITE
+		var sr := b.get_node_or_null("SelectRing") as Control
+		if sr != null: sr.visible = sel
 
 
 func _process(delta: float) -> void:

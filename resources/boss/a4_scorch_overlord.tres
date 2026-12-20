@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1_boss_cfg"]
+
+[resource]
+script = ExtResource("1_boss_cfg")
+profile_id = "scorch_overlord"
+boss_title = "焦顶焚夜霸主"
+phase2_hp_ratio = 0.65
+phase3_hp_ratio = 0.30
+skill_cooldown = 5.0
+prepare_duration = 1.5
+recover_duration = 0.62
+summon_zombie_ids = Array[String](["imp", "night_sprinter"])
+skill_rotation = Array[String](["crimson_double_slam", "elemental_barrage", "imp_barrage", "shockwave_stomp"])
+stomp_damage = 190.0
+element_mode = "fire"
+phase2_speed_mult = 1.24
+phase3_speed_mult = 1.44
+crown_style = "iron_red_eye"
+accent_color = Color(1, 0.44, 0.14, 1)
+phase2_color = Color(1.28, 0.84, 0.62, 1)
+phase3_color = Color(1.42, 0.62, 0.42, 1)
+boss_portrait_path = "res://assets/ui/bosses/a3_gargantuar_king.png"

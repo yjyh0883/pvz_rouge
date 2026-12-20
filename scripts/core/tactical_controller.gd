@@ -5,8 +5,9 @@ class_name TacticalController
 ## z_index=41 渲染于迷雾/草坪之上、预瞄光标之下；缓时基于真实时间 delta/time_scale
 
 const BT_SCALE := 0.30
-const BT_DURATION := 0.0
-const BT_COOLDOWN := 0.0
+const BT_DURATION := 4.0
+const BT_COOLDOWN := 16.0
+const BT_REFUND_RATIO := 0.55
 const BT_PLANT_FOCUS_MULT := 1.00
 const GLOVE_COOLDOWN := 10.0
 const FOCUS_AIM_SCALE := 0.38
@@ -60,7 +61,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void: reset_time_scale()
 func reset_time_scale() -> void:
-	bt_active = false; bt_timer = 0.0; focus_mode = false; _bt_blend = 0.0
+	bt_active = false; bt_timer = 0.0; bt_cd = 0.0; focus_mode = false; _bt_blend = 0.0
 	if _bt_overlay: _bt_overlay.visible = false
 	if _bt_copy: _bt_copy.visible = false
 	_sync_time_scale()
@@ -77,7 +78,12 @@ func _process(delta: float) -> void:
 	var real_dt := get_real_delta(delta)
 	_pulse_phase += real_dt * 4.5
 	_bt_elapsed += real_dt
-	bt_cd = 0.0
+	if bt_active:
+		bt_timer -= real_dt
+		if bt_timer <= 0.0:
+			_end_bullet_time("缓时结束", false)
+	elif bt_cd > 0.0:
+		bt_cd = maxf(0.0, bt_cd - real_dt)
 
 	var target_blend := 1.0 if bt_active else 0.0
 	if not is_equal_approx(_bt_blend, target_blend):
@@ -88,6 +94,8 @@ func _process(delta: float) -> void:
 	if show_bt and _bt_mat:
 		_bt_mat.set_shader_parameter("intensity", _bt_blend)
 		_bt_mat.set_shader_parameter("time_sec", _bt_elapsed)
+	elif show_bt and _bt_overlay:
+		_bt_overlay.color = Color(0.10, 0.42, 0.74, _bt_blend * 0.24)
 
 	if glove_cd > 0.0:
 		glove_cd = maxf(0.0, glove_cd - real_dt)
@@ -108,36 +116,49 @@ func _process(delta: float) -> void:
 
 func activate_or_toggle_bullet_time() -> void:
 	if game_manager == null or game_manager.game_state != GameManager.GameState.PLAYING: return
-	if bt_active: _end_bullet_time("已恢复常速"); return
-	bt_active = true; bt_timer = 0.0; bt_cd = 0.0; _sync_time_scale()
+	if bt_active: _end_bullet_time("已恢复常速", true); return
+	if bt_cd > 0.05:
+		_toast("缓时冷却中 (%.1fs)" % bt_cd, Color(0.55, 0.85, 1.0)); return
+	bt_active = true; bt_timer = BT_DURATION; _sync_time_scale()
 	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, true)
 	Sfx.play("bullet_time_on", 0.03)
-	_toast("⏱ 子弹时间开启！", Color(0.45, 0.88, 1.0)); queue_redraw()
+	_toast("缓时开启 (%.0fs)" % BT_DURATION, Color(0.45, 0.88, 1.0)); queue_redraw()
 
 
-func _end_bullet_time(msg: String) -> void:
-	bt_active = false; bt_timer = 0.0; bt_cd = 0.0; _sync_time_scale()
+func _end_bullet_time(msg: String, early_cancel: bool = false) -> void:
+	var rem_ratio := clampf(bt_timer / BT_DURATION, 0.0, 1.0) if (early_cancel and BT_DURATION > 0.0) else 0.0
+	bt_cd = BT_COOLDOWN * (1.0 - rem_ratio * BT_REFUND_RATIO)
+	bt_active = false; bt_timer = 0.0; _sync_time_scale()
 	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, false)
-	Sfx.play("bullet_time_off", 0.03); _toast(msg, Color(0.82, 0.90, 1.0)); queue_redraw()
+	Sfx.play("bullet_time_off", 0.03)
+	var tip := ("%s (冷却 %.1fs)" % [msg, bt_cd]) if (early_cancel and rem_ratio > 0.05) else msg
+	_toast(tip, Color(0.82, 0.90, 1.0)); queue_redraw()
 
 
 func toggle_glove_mode() -> void:
 	if glove_mode: cancel_modes(); return
 	if glove_cd > 0.0: _toast("手套移位冷却中 (%.1fs)" % glove_cd, Color(0.65, 0.92, 1.0)); return
 	_clear_other_tools(); glove_mode = true
-	_toast("🧤 手套模式：点击场上植物拾取并拖放到新格子", Color(0.55, 0.96, 0.92))
+	_toast("手套：点选植物移位", Color(0.55, 0.96, 0.92))
+
+
+static func is_focus_unlocked() -> bool:
+	return BrainTraitService.get_active_brain_id() == "tactician"
 
 
 func toggle_focus_mode() -> void:
+	if not is_focus_unlocked(): return
 	if focus_mode: cancel_modes(); return
 	if focus_active: cancel_active_focus(true, "已取消集火"); return
 	if focus_cd > 0.0: _toast("集火攻击冷却中 (%.1fs)" % focus_cd, Color(1.0, 0.62, 0.55)); return
 	_clear_other_tools(); focus_mode = true; _sync_time_scale()
-	_toast("🎯 集火选敌中(缓时)：点击僵尸锁定靶标，右键或再按恢复", Color(1.0, 0.62, 0.34))
+	_toast("集火：点选目标锁定", Color(1.0, 0.62, 0.34))
 
 
 func cancel_modes() -> void:
-	if picked_plant != null and is_instance_valid(picked_plant): picked_plant.modulate.a = 1.0
+	if picked_plant != null and is_instance_valid(picked_plant):
+		picked_plant.modulate.a = 1.0
+		picked_plant.set_meta("glove_carried", false)
 	picked_plant = null; picked_origin = Vector2i(-1, -1); glove_mode = false; focus_mode = false
 	_sync_time_scale(); queue_redraw()
 
@@ -161,10 +182,10 @@ func cancel_active_focus(refund_cd: bool = true, reason_prefix: String = "已取
 	focus_cd = maxf(0.0, focus_cd - refund); var last_pos := focus_pos
 	focus_active = false; focus_target_node = null; focus_timer = 0.0
 	if refund >= 0.3:
-		_toast("🎯 %s（返还 %.1fs 冷却）" % [reason_prefix, refund], Color(1.0, 0.84, 0.36))
+		_toast("%s (冷却-%.1fs)" % [reason_prefix, refund], Color(1.0, 0.84, 0.36))
 		if game_manager: FeedbackFX.spawn_floating_text(game_manager, last_pos + Vector2(0, -40), "返还%.1fs冷" % refund, Color(1.0, 0.88, 0.35), 14)
 	else:
-		_toast("🎯 %s" % reason_prefix, Color(0.95, 0.82, 0.62))
+		_toast(reason_prefix, Color(0.95, 0.82, 0.62))
 	queue_redraw()
 
 
@@ -181,13 +202,20 @@ func place_focus_marker(world_pos: Vector2) -> void:
 	if game_manager: FeedbackFX.spawn_ring_burst(game_manager, focus_pos, Color(1.0, 0.42, 0.25, 0.95), 64.0, 0.30)
 	var sup_cnt := FocusFireHelper.get_supporting_plants(get_tree(), focus_pos, focus_row).size()
 	var dmg_pct := int(round((BrainTraitService.get_focus_dmg_mult() - 1.0) * 100.0))
-	_toast("🎯 锁定集火（%d 株支援 · 伤害 +%d%%）" % [sup_cnt, dmg_pct], Color(1.0, 0.56, 0.36)); queue_redraw()
+	_toast("锁定集火 (%d株 +%d%%)" % [sup_cnt, dmg_pct], Color(1.0, 0.56, 0.36)); queue_redraw()
 
 
 func _refresh_focus_target() -> void:
 	if focus_target_node != null and is_instance_valid(focus_target_node) and focus_target_node.is_active:
 		focus_pos = (focus_target_node as Node2D).position; focus_row = get_focus_row(); return
 	var next_t := FocusFireHelper.find_best_focus_zombie(get_tree(), focus_pos, FOCUS_TRANSFER_RADIUS, true, focus_target_node)
+	if next_t == null and BrainLevelTraitService.has_special(RunData, "tactician_global_focus") and get_tree() != null:
+		var best_hp := -1.0
+		for zv in get_tree().get_nodes_in_group("zombies"):
+			var z := zv as Node
+			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z != focus_target_node:
+				var ehp := float(z.get("current_health")) + float(z.get("current_armor_health"))
+				if ehp > best_hp: best_hp = ehp; next_t = z
 	if next_t != null and is_instance_valid(next_t):
 		focus_target_node = next_t; focus_pos = (next_t as Node2D).position; focus_row = get_focus_row(); _focus_confirm_elapsed = 0.15
 		if game_manager:

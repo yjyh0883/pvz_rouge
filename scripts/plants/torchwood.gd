@@ -43,6 +43,7 @@ func _ignite_pea(proj: ProjectileBase) -> void:
 	if get_parent():
 		FeedbackFX.spawn_hit_spark(get_parent(), proj.position, Color(1.0, 0.52, 0.16))
 	Sfx.play("fire_ignite", 0.08, -4.0)
+	EndingBattleFX.burn_webs_in_row_ahead(self, grid_pos)
 
 
 func _handle_ice_pea(proj: ProjectileBase) -> void:

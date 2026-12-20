@@ -75,7 +75,7 @@ static func build_brain_banner(parent: Control, opts: Dictionary) -> Panel:
 	var intro_lbl := _make_lbl(intro_txt, Vector2(252.0, 3.0), Vector2(maxf(100.0, sz.x - 262.0 - right_w), sz.y - 6.0), 12, Color(0.94, 0.93, 0.86, 0.96), HORIZONTAL_ALIGNMENT_LEFT, true)
 	var parts: Array[String] = []
 	if boss_n != "":
-		parts.append("👑%s" % boss_n)
+		parts.append("%s" % boss_n)
 		box.tooltip_text += "\n本幕首领：%s" % boss_n
 	if rs > 0:
 		var s_str := RunRngService.format_seed(rs)

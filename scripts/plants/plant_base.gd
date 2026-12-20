@@ -20,7 +20,7 @@ var eco_status: String = ""
 var eco_cold_exposure: float = 0.0
 var carrier_id: String = ""; var inscription: String = ""; var _suppress_combat_death: bool = false
 var _eco_toast_cd: float = 0.0
-var _eco_badge: Label = null
+var _eco_badge: Control = null
 var tint_comp: TintCompositor = TintCompositor.new()
 
 @onready var health_bar: ProgressBar = $HealthBar
@@ -29,7 +29,7 @@ var tint_comp: TintCompositor = TintCompositor.new()
 
 var shadow_sprite: Sprite2D = null
 var anim_sprite: AnimatedSprite2D = null
-var star_label: Label = null
+var star_label: Control = null
 
 
 func _ready() -> void:
@@ -69,21 +69,12 @@ func _setup_visuals() -> void:
 			anim_sprite.play("idle")
 		_play_plant_pop()
 
-	if star_label:
-		var ins_def := CardInscriptionService.get_def(inscription) if inscription != "" else {}
-		var ins_s := ("[%s]" % str(ins_def["short"])) if not ins_def.is_empty() else ""
-		star_label.visible = star_level >= 2 or is_imitater_copy or ins_s != ""
-		if star_label.visible:
-			var base_st := ("仿%d阶" % star_level) if is_imitater_copy else (StatPipeline.get_star_text(star_level) if star_level >= 2 else "")
-			star_label.text = "%s%s" % [base_st, ins_s]
-			star_label.add_theme_color_override("font_color", ins_def["color"] as Color if (not ins_def.is_empty() and star_level < 2 and not is_imitater_copy) else (Color(0.82, 0.78, 1.0) if is_imitater_copy else StatPipeline.get_star_color(star_level)))
-
+	refresh_tier_badges()
 	if health_bar:
-		health_bar.position = Vector2(-28, -50)
-		health_bar.size = Vector2(56, 7)
 		var styles := VisualAssets.make_health_bar_styles(Color(0.28, 0.88, 0.25))
 		health_bar.add_theme_stylebox_override("background", styles["background"])
 		health_bar.add_theme_stylebox_override("fill", styles["fill"])
+	PlantBadgePresenter.trigger_tier_reveal(self)
 	_update_health_bar()
 	refresh_damage_visuals()
 
@@ -109,22 +100,41 @@ func _ensure_sprite_nodes() -> void:
 			move_child(health_bar, get_child_count() - 1)
 
 	if star_label == null:
-		star_label = Label.new()
+		star_label = HBoxContainer.new()
 		star_label.position = Vector2(-34, 22)
-		star_label.size = Vector2(68, 18)
-		star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		star_label.add_theme_font_size_override("font_size", 11)
+		star_label.size = Vector2(68, 22)
+		star_label.alignment = BoxContainer.ALIGNMENT_CENTER
+		star_label.add_theme_constant_override("separation", 2)
+		star_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(star_label)
 	if _eco_badge == null:
-		_eco_badge = Label.new()
-		_eco_badge.position = Vector2(12, -40)
-		_eco_badge.size = Vector2(24, 18)
-		_eco_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_eco_badge.add_theme_font_size_override("font_size", 12)
-		_eco_badge.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05, 0.95))
-		_eco_badge.add_theme_constant_override("outline_size", 3)
+		_eco_badge = UnitBadgeVisuals.make_badge("", 22.0, Color.WHITE)
+		_eco_badge.position = Vector2(-26, -34)
 		_eco_badge.visible = false
 		add_child(_eco_badge)
+
+
+func refresh_tier_badges() -> void:
+	if star_label == null:
+		return
+	for child in star_label.get_children():
+		child.queue_free()
+	var badges: Array[Control] = []
+	if is_imitater_copy:
+		badges.append(UnitBadgeVisuals.make_badge("badge_imitater", 16.0, Color(0.58, 0.42, 0.92), "模仿者：仿 %d 阶" % star_level))
+	var ins_def := CardInscriptionService.get_def(inscription) if inscription != "" else {}
+	if not ins_def.is_empty():
+		var meta := UnitBadgeVisuals.INSCRIPTION_META.get(str(ins_def.get("id", inscription)), {}) as Dictionary
+		if not meta.is_empty():
+			badges.append(UnitBadgeVisuals.make_badge(str(meta["icon"]), 16.0, meta["color"] as Color, str(meta["tip"])))
+	var stacks := PlantStackService.get_stack_level(self)
+	if stacks > 0:
+		var sb := UnitBadgeVisuals.make_badge("badge_stack", 18.0, Color(0.86, 0.50, 0.16), "极简叠种 ×%d" % stacks, stacks)
+		sb.set_meta("is_stack_badge", true)
+		badges.append(sb)
+	for badge in badges:
+		star_label.add_child(badge)
+	PlantBadgePresenter.sync_all(self)
 
 
 func _play_plant_pop() -> void:
@@ -154,15 +164,12 @@ func clear_tint_factor(key: String) -> void:
 	tint_comp.clear_factor(key, target)
 
 
-func refresh_damage_visuals() -> void:
-	damage_stage = PlantDamageVisuals.sync_damage_state(self)
+func refresh_damage_visuals(trigger_pop: bool = false) -> void:
+	damage_stage = PlantDamageVisuals.sync_damage_state(self, trigger_pop)
 
 
 func _update_health_bar() -> void:
-	if health_bar and plant_data:
-		health_bar.max_value = max_effective_health
-		health_bar.value = current_health
-		health_bar.visible = current_health < max_effective_health
+	PlantBadgePresenter.sync_all(self)
 
 
 func take_damage(amount: float, attacker: Node = null) -> void:
@@ -171,32 +178,34 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 	var absorbed := float(shield_res.get("absorbed", 0.0))
 	if absorbed > 0.0 and get_parent() != null and _eco_toast_cd <= 0.0:
 		_eco_toast_cd = 1.6
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -32), "🪷 护盾-%d" % int(round(absorbed)), Color(0.50, 0.94, 1.0), 12)
+		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -32), "护盾-%d" % int(round(absorbed)), Color(0.50, 0.94, 1.0), 12)
 	amount = float(shield_res.get("remaining", amount))
 	current_health -= amount
-	refresh_damage_visuals()
+	refresh_damage_visuals(true)
 	PlantDamageVisuals.spawn_bite_debris(self)
 	_hit_flash()
-	if health_bar:
-		health_bar.position = Vector2(-28, -50)
 	_update_health_bar()
 	PlantNeedBubble.sync_bubble(self)
 	if current_health <= 0:
 		die()
 	elif is_active:
-		BrainTraitService.on_plant_bitten(self, amount, attacker)
-		if attacker != null and is_instance_valid(attacker):
-			BuildCombatEngine.on_plant_bitten(self, amount, attacker)
+		if IZombieMode.is_active(): IZombieCombatHooks.on_plant_damaged(self, amount, attacker)
+		else:
+			BrainTraitService.on_plant_bitten(self, amount, attacker)
+			if attacker != null and is_instance_valid(attacker): BuildCombatEngine.on_plant_bitten(self, amount, attacker)
 
 
 func die() -> void:
 	if not is_active: return
 	var by_combat := not _suppress_combat_death; _suppress_combat_death = false
 	is_active = false
-	BrainTraitService.on_plant_died(self)
-	ExtendedSynergyHelper.on_plant_died(self, by_combat)
-	CardInscriptionService.on_plant_died(self, by_combat)
-	Tier4BranchService.on_wallnut_died(self, by_combat)
+	if IZombieMode.is_active():
+		IZombieCombatHooks.on_plant_died(self)
+	else:
+		BrainTraitService.on_plant_died(self)
+		ExtendedSynergyHelper.on_plant_died(self, by_combat)
+		CardInscriptionService.on_plant_died(self, by_combat)
+		Tier4BranchService.on_wallnut_died(self, by_combat)
 	var grid := _get_grid_manager()
 	if grid:
 		grid.remove_plant(grid_pos.y, grid_pos.x, self)
@@ -209,32 +218,13 @@ func set_eco_status(status: String) -> void:
 	if eco_status == status:
 		return
 	eco_status = status
-	if _eco_badge == null:
-		return
-	match status:
-		"waterlogged", "submerged":
-			_eco_badge.text = "💧"
-			_eco_badge.add_theme_color_override("font_color", Color(0.45, 0.85, 1.0))
-			_eco_badge.visible = true
-		"scorched":
-			_eco_badge.text = "🔥"
-			_eco_badge.add_theme_color_override("font_color", Color(1.0, 0.45, 0.20))
-			_eco_badge.visible = true
-		"chilled":
-			_eco_badge.text = "❄"
-			_eco_badge.add_theme_color_override("font_color", Color(0.58, 0.92, 1.0))
-			_eco_badge.visible = true
-		"buffed":
-			_eco_badge.text = "✦"
-			_eco_badge.add_theme_color_override("font_color", Color(0.55, 1.0, 0.58))
-			_eco_badge.visible = true
-		"dehydrated":
-			_eco_badge.text = "☀"
-			_eco_badge.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
-			_eco_badge.visible = true
-		_:
-			_eco_badge.visible = false
+	PlantBadgePresenter.apply_eco_tint(self, status)
+	if _eco_badge != null:
+		var meta := UnitBadgeVisuals.ECO_META.get(status, {}) as Dictionary
+		if not meta.is_empty():
+			UnitBadgeVisuals.apply_badge(_eco_badge, str(meta["icon"]), meta["color"] as Color, str(meta["tip"]))
 	PlantNeedBubble.sync_bubble(self)
+	PlantBadgePresenter.sync_all(self)
 
 
 func take_eco_damage(amount: float, kind: String) -> void:
@@ -242,7 +232,7 @@ func take_eco_damage(amount: float, kind: String) -> void:
 		return
 	var eff_eco := amount * ExtendedSynergyHelper.get_eco_damage_mult()
 	current_health -= eff_eco
-	refresh_damage_visuals()
+	refresh_damage_visuals(true)
 	_update_health_bar()
 	if _eco_toast_cd <= 0.0 and get_parent() != null:
 		_eco_toast_cd = 3.5
@@ -268,10 +258,18 @@ func heal_eco(amount: float) -> void:
 func get_effective_stat(stat: String) -> float:
 	if plant_data == null:
 		return 0.0
-	var val := plant_data.get_effective_stat(stat, star_level, cell_terrain, exp_level)
+	if IZombieMode.is_active():
+		return IZombieCombatHooks.get_plant_stat(self, stat)
+	var gm_ref := _get_grid_manager() if is_inside_tree() else null
+	var eff_t := cell_terrain
+	if gm_ref != null and eff_t in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE] and ZombieMechanicFx.is_cell_painted(gm_ref.get_cell(grid_pos.y, grid_pos.x)):
+		eff_t = TerrainRule.TerrainType.GRASS
+	var val := plant_data.get_effective_stat(stat, star_level, eff_t, exp_level)
+	if stat == "attack_cooldown" and val > 0.0:
+		val = val / ZombieMechanicFx.get_whirlpool_speed_mult(self) * EndingBattleFX.get_plant_cooldown_mult(self)
 	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
 		val *= imitater_bonus_mult
-	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat) * DlcItemEffects.get_lotus_cradle_mult(self, stat)
+	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat) * DlcItemEffects.get_lotus_cradle_mult(self, stat) * EndingBiomeRules.get_roof_pot_damage_mult(self, stat)
 
 
 func _get_grid_manager() -> GridManager:
@@ -283,6 +281,7 @@ func _process(delta: float) -> void:
 		return
 	if _eco_toast_cd > 0.0:
 		_eco_toast_cd = maxf(0.0, _eco_toast_cd - delta)
+	PlantBadgePresenter.tick(self, delta)
 	PlantNeedBubble.tick_plant(self, delta)
 	_attack_process(delta)
 

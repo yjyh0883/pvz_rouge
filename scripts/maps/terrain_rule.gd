@@ -111,28 +111,28 @@ static func get_terrain_meta(terrain: int) -> Dictionary:
 	match terrain:
 		TerrainType.POWER_TILE:
 			return {
-				"id": "power_tile", "name": "能量砖", "tag": "增益砖块", "badge": "⚡能量",
+				"id": "power_tile", "name": "能量砖", "tag": "增益砖块", "badge": "能量",
 				"swatch": Color(0.25, 0.95, 0.72, 0.90), "accent": Color(0.38, 1.0, 0.75, 1.0),
 				"brief": "· 伤害 +25% / 攻速 +20%",
 				"desc": "· 植物伤害 +25%\n· 植物攻速 +20%",
 			}
 		TerrainType.SUN_TILE:
 			return {
-				"id": "sun_tile", "name": "阳光砖块", "tag": "产阳圣砖", "badge": "☀阳光",
+				"id": "sun_tile", "name": "阳光砖块", "tag": "产阳圣砖", "badge": "阳光",
 				"swatch": Color(1.0, 0.82, 0.24, 0.92), "accent": Color(1.0, 0.88, 0.34, 1.0),
 				"brief": "· 首种返 +25☀\n· 产阳 +35%，每18s掉阳",
 				"desc": "· 首次种植返 +25☀\n· 产阳 +35% · 每18s掉阳",
 			}
 		TerrainType.LAVA_TILE:
 			return {
-				"id": "lava_tile", "name": "岩浆块", "tag": "炽热险砖", "badge": "🔥岩浆",
+				"id": "lava_tile", "name": "岩浆块", "tag": "炽热险砖", "badge": "岩浆",
 				"swatch": Color(0.98, 0.38, 0.12, 0.92), "accent": Color(1.0, 0.50, 0.22, 1.0),
 				"brief": "· 灼烧僵尸 12/s\n· 植物 伤+15% 速+15% 血-20%",
 				"desc": "· 灼烧僵尸 12/s\n· 植物 伤+15% / 速+15% / 血-20%",
 			}
 		TerrainType.ICE:
 			return {
-				"id": "ice", "name": "寒霜冰砖", "tag": "干扰砖块", "badge": "❄冰面",
+				"id": "ice", "name": "寒霜冰砖", "tag": "干扰砖块", "badge": "冰面",
 				"swatch": Color(0.55, 0.88, 1.0, 0.88), "accent": Color(0.65, 0.93, 1.0, 1.0),
 				"brief": "· 僵速 +35% / 植物速 -10%\n· 火爆辣椒可融化整行",
 				"desc": "· 僵速 +35% / 植物速 -10%\n· 辣椒可融化整行",

@@ -64,7 +64,7 @@ const HERO_PASSIVES := {
 	"pyro_trapper": {"ash_cdr_pct": 0.20, "ash_kill_sun": 12.0, "ash_kill_cd": 0.45},
 	"iron_fort": {"thorns_hp_pct": 0.08, "fortress_wave_thresh": 220.0, "bastion_back_spd": 0.20},
 	"gardener": {"extra_shot_chance": 0.16},
-	"sun_tycoon": {"sun_to_dmg_per_100": 0.05, "sun_beam_every": 3.0, "sun_beam_dmg": 55.0},
+	"sun_tycoon": {"sun_to_dmg_per_100": 0.05, "sun_beam_every": 125.0, "sun_beam_dmg": 75.0},
 	"night_shroomer": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.22},
 }
 
@@ -77,7 +77,7 @@ const ITEM_MECHANICS := {
 	"aegis_resonator": {"thorns_hp_pct": 0.08, "fortress_wave_thresh": 180.0, "fortress_heal_pct": 0.04},
 	"spiky_bark": {"thorns_hp_pct": 0.05},
 	"ricochet_pod": {"extra_shot_chance": 0.12, "crit_ricochet": 0.45},
-	"solar_capacitor": {"sun_to_dmg_per_100": 0.07, "sun_beam_every": 2.0, "sun_beam_dmg": 65.0},
+	"solar_capacitor": {"sun_to_dmg_per_100": 0.07, "sun_beam_every": 100.0, "sun_beam_dmg": 85.0},
 	"sun_prism": {"sun_to_dmg_per_100": 0.04},
 	"mycelium_network": {"swarm_spd_per_plant": 0.025, "swarm_exec_pct": 0.15},
 	"night_dew": {"swarm_spd_per_plant": 0.015},
@@ -96,7 +96,7 @@ const RELIC_MECHANICS := {
 	"relic_barrage_storm": {"extra_shot_chance": 0.25, "crit_ricochet": 0.50},
 	"relic_mycelium_heart": {"swarm_spd_per_plant": 0.018, "swarm_exec_pct": 0.08},
 	"relic_star_emblem": {"extra_shot_chance": 0.16, "crit_ricochet": 0.45},
-	"relic_sun_vault": {"sun_to_dmg_per_100": 0.08, "sun_beam_every": 2.0, "sun_beam_dmg": 70.0},
+	"relic_sun_vault": {"sun_to_dmg_per_100": 0.08, "sun_beam_every": 100.0, "sun_beam_dmg": 95.0},
 }
 
 const BUILD_CHIPS := [
@@ -108,7 +108,7 @@ const BUILD_CHIPS := [
 	{"id": "chip_bastion_wave", "arch": "fortress", "rarity": "rare", "title": "铁壁反震", "stat_label": "生命反伤 +7% · 震荡自愈 +6% · 生命 +10%", "mods": {"thorns_hp_pct": 0.07, "fortress_wave_thresh": 200.0, "fortress_heal_pct": 0.06}, "stat_bonus": {"plant_hp_pct": 0.10}},
 	{"id": "chip_volley_storm", "arch": "barrage", "rarity": "common", "title": "狂风齐射", "stat_label": "射手额外齐射 +18% · 攻速 +6%", "mods": {"extra_shot_chance": 0.18}, "stat_bonus": {"attack_speed_pct": 0.06}},
 	{"id": "chip_crit_bounce", "arch": "barrage", "rarity": "rare", "title": "暴击弹射", "stat_label": "暴击近敌弹射 65% · 暴击 +5%", "mods": {"crit_ricochet": 0.65}, "stat_bonus": {"crit_chance": 0.05}},
-	{"id": "chip_solar_beam", "arch": "solar", "rarity": "rare", "title": "阳能天罚", "stat_label": "每100☀伤+6% · 拾阳天罚 60 · 产阳 +8%", "mods": {"sun_to_dmg_per_100": 0.06, "sun_beam_every": 2.0, "sun_beam_dmg": 60.0}, "stat_bonus": {"sun_efficiency": 0.08}},
+	{"id": "chip_solar_beam", "arch": "solar", "rarity": "rare", "title": "阳能天罚", "stat_label": "每100☀伤+6% · 累阳100天罚80 · 产阳 +8%", "mods": {"sun_to_dmg_per_100": 0.06, "sun_beam_every": 100.0, "sun_beam_dmg": 80.0}, "stat_bonus": {"sun_efficiency": 0.08}},
 	{"id": "chip_mycelium_exec", "arch": "swarm", "rarity": "rare", "title": "菌丝斩杀", "stat_label": "每株+2%攻速 · 24%斩杀 · 脑收益 +6", "mods": {"swarm_spd_per_plant": 0.02, "swarm_exec_pct": 0.24}, "stat_bonus": {"harvesting": 6.0}},
 	{"id": "chip_star_volley", "arch": "barrage", "rarity": "rare", "title": "星芒齐射", "stat_label": "额外齐射 +14% · 暴击 +6% · 攻速 +5%", "mods": {"extra_shot_chance": 0.14}, "stat_bonus": {"crit_chance": 0.06, "attack_speed_pct": 0.05}},
 	{"id": "chip_iron_aegis", "arch": "fortress", "rarity": "rare", "title": "高垒铁壁", "stat_label": "掩护后排攻速 +18% · 反伤 +5% · 生命 +14%", "mods": {"bastion_back_spd": 0.18, "thorns_hp_pct": 0.05}, "stat_bonus": {"plant_hp_pct": 0.14}},
@@ -166,7 +166,7 @@ static func get_active_profile(run_data: Node = null) -> Dictionary:
 	if int(tags.get("shooter", 0)) >= 3: _merge_mods(p, {"extra_shot_chance": 0.12})
 	if int(tags.get("shooter", 0)) >= 5: _merge_mods(p, {"crit_ricochet": 0.55})
 	if int(tags.get("producer", 0)) >= 2: _merge_mods(p, {"sun_to_dmg_per_100": 0.04})
-	if int(tags.get("producer", 0)) >= 3: _merge_mods(p, {"sun_beam_every": 3.0, "sun_beam_dmg": 50.0})
+	if int(tags.get("producer", 0)) >= 3: _merge_mods(p, {"sun_beam_every": 150.0, "sun_beam_dmg": 70.0})
 
 	var seen_items: Dictionary = {}
 	for iid_v in items:

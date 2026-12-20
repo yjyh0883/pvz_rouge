@@ -18,16 +18,15 @@ static func init_zombie(zb: ZombieBase) -> void:
 	if zb == null or zb.zombie_data == null:
 		return
 	if zb.zombie_data.trait_id == "jack_boom":
-		zb.trait_state["fuse"] = randf_range(5.0, 9.5)
-		zb.trait_state["opening"] = false
+		if IZombieMode.is_active(): IZombieCombatHooks.init_iz_jack_boom(zb)
+		else: zb.trait_state["fuse"] = randf_range(5.0, 9.5); zb.trait_state["opening"] = false
 	elif zb.zombie_data.trait_id == "dance_summon":
 		zb.trait_state["summon_cd"] = 2.4
 		zb.trait_state["summons_done"] = 0
 		zb.trait_state["dancer_refs"] = []
 		zb.trait_state["moonwalk_timer"] = 1.8
 		zb.speed *= 1.45
-	ZombieSpecialTraits.on_zombie_spawned(zb)
-	ZombieExtendedTraits.on_spawn(zb)
+	ZombieSpecialTraits.on_zombie_spawned(zb); ZombieExtendedTraits.on_spawn(zb); ZombieMechanicTraits.on_spawn(zb)
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
@@ -35,8 +34,9 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
 	var ext_dmg: Variant = ZombieExtendedTraits.modify_incoming_damage(zb, amount, damage_type)
-	if ext_dmg != null:
-		return ext_dmg as Dictionary
+	if ext_dmg != null: return ext_dmg as Dictionary
+	var mech_dmg: Variant = ZombieMechanicTraits.modify_incoming_damage(zb, amount, damage_type)
+	if mech_dmg != null: return mech_dmg as Dictionary
 	var tr := zb.zombie_data.trait_id
 	if tr == "shield_front":
 		if damage_type in ["trap", "burn", "fume", "lob"]:
@@ -116,8 +116,9 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 	if special != null:
 		return bool(special)
 	var ext_b: Variant = ZombieExtendedTraits.on_before_bite(zb, plant)
-	if ext_b != null:
-		return bool(ext_b)
+	if ext_b != null: return bool(ext_b)
+	var mech_b: Variant = ZombieMechanicTraits.on_before_bite(zb, plant)
+	if mech_b != null: return bool(mech_b)
 	if zb.zombie_data.trait_id == "pole_vault" and not bool(zb.trait_state.get("vaulted", false)):
 		zb.trait_state["vaulted"] = true
 		zb.trait_state["vaulting"] = true
@@ -159,18 +160,19 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb)))
 		return true
 
-	if zb.zombie_data.trait_id == "jack_boom" and not bool(zb.trait_state.get("jack_disarmed", false)):
+	if not zb.is_boss and zb.zombie_data.trait_id == "jack_boom" and not bool(zb.trait_state.get("jack_disarmed", false)):
 		return _process_jack_boom(zb, delta)
 	var ext_p: Variant = ZombieExtendedTraits.process_state(zb, delta)
-	if ext_p != null:
-		return bool(ext_p)
+	if ext_p != null: return bool(ext_p)
+	var mech_p: Variant = ZombieMechanicTraits.process_state(zb, delta)
+	if mech_p != null: return bool(mech_p)
 	var sp_res: Variant = ZombieSpecialTraits.process_special_state(zb, delta)
-	if sp_res != null:
-		return bool(sp_res)
+	if sp_res != null: return bool(sp_res)
 	return false
 
 
 static func _process_jack_boom(zb: ZombieBase, delta: float) -> bool:
+	if IZombieMode.is_active(): return IZombieCombatHooks.process_iz_jack_boom(zb, delta)
 	if bool(zb.trait_state.get("opening", false)):
 		var ot := float(zb.trait_state.get("open_timer", 0.0)) - delta
 		zb.trait_state["open_timer"] = ot
@@ -199,7 +201,7 @@ static func _detonate_jack_box(zb: ZombieBase) -> void:
 	if not zb.is_active:
 		return
 	zb.is_active = false
-	var dmg := 260.0 * zb.custom_dmg_mult
+	var dmg := (IZombieCombatHooks.JACK_DETONATE_DAMAGE if IZombieMode.is_active() else 260.0) * zb.custom_dmg_mult
 	var grid := zb._get_grid_manager()
 	if grid != null:
 		for plant in grid.get_all_plants():
@@ -217,8 +219,9 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 		return amount
 	var tr := zb.zombie_data.trait_id
 	var ext_s: Variant = ZombieExtendedTraits.adjust_slow_amount(zb, amount)
-	if ext_s != null:
-		return float(ext_s) * TravelEnemyContracts.adjust_slow_mult(zb)
+	if ext_s != null: return float(ext_s) * TravelEnemyContracts.adjust_slow_mult(zb)
+	var mech_s: Variant = ZombieMechanicTraits.adjust_slow_amount(zb, amount)
+	if mech_s != null: return float(mech_s) * TravelEnemyContracts.adjust_slow_mult(zb)
 	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
 		return 0.0
 	var out := amount
@@ -246,7 +249,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 		for plant in grid.get_all_plants():
 			if is_instance_valid(plant) and plant.position.distance_to(zb.position) <= 130.0:
 				plant.attack_timer += 0.8
-	ZombieDlcTraits.on_death(zb, grid)
+	ZombieDlcTraits.on_death(zb, grid); ZombieMechanicTraits.on_death(zb, grid)
 
 
 static func get_fog_visibility(zb: ZombieBase) -> float:

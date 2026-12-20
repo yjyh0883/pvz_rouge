@@ -32,6 +32,7 @@ func _trigger_wind_gust() -> void:
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")):
+			ZombieMechanicTraits.on_blover_gust(z as ZombieBase)
 			if ZombieExtendedTraits.is_flying(z):
 				ZombieExtendedTraits.pop_balloon(z as ZombieBase, true)
 			elif z.has_method("apply_wind_pushback"):
@@ -39,5 +40,5 @@ func _trigger_wind_gust() -> void:
 	var parent_node := get_parent()
 	if parent_node != null:
 		FeedbackFX.spawn_ring_burst(parent_node, position, Color(0.45, 1.0, 0.72, 0.90), 96.0, 0.35)
-		FeedbackFX.spawn_floating_text(parent_node, position + Vector2(0, -40), "🍀 顺风吹雾 8s!", Color(0.55, 1.0, 0.78), 16)
+		FeedbackFX.spawn_floating_text(parent_node, position + Vector2(0, -40), "吹雾 8s", Color(0.55, 1.0, 0.78), 16)
 	Sfx.play("blover_wind", 0.05, 0.0)

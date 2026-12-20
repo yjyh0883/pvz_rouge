@@ -118,6 +118,7 @@ func _handle_left_release(mouse_pos: Vector2, in_lawn: bool, tac: TacticalContro
 			var rel_gpos := game_manager.grid_manager.world_to_grid(mouse_pos)
 			if rel_gpos != tac.picked_origin:
 				tac.handle_glove_click(rel_gpos)
+	MobileTouchHelper.handle_release(game_manager, mouse_pos, Callable(self, "_is_in_lawn"))
 	PreviewDrawHelper.cancel_long_press(_lp, game_manager)
 
 
@@ -147,7 +148,7 @@ func _update_preview_state() -> void:
 		_hide_all()
 		return
 
-	_mouse_pos = get_global_mouse_position()
+	_mouse_pos = MobileTouchHelper.adjust_pointer_pos(get_global_mouse_position(), self)
 	_hover_in_grid = _is_in_lawn(_mouse_pos)
 	_is_shovel = game_manager.is_shovel_mode
 	var tac := game_manager.tactical_controller
@@ -206,14 +207,15 @@ func _update_preview_state() -> void:
 		var eco_ok := true
 		if game_manager.environment_controller != null:
 			eco_ok = bool(game_manager.environment_controller.can_place_plant_eco(_hover_grid.y, _hover_grid.x, _active_plant).get("ok", true))
-		var can_place := eco_ok and game_manager.grid_manager.can_place_at(_hover_grid.y, _hover_grid.x, _active_plant) and bool(BrainTraitService.can_place_more_plants(game_manager, _active_plant)["ok"])
+		var stack_hint := PlantStackService.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant, RunData)
+		var can_place := eco_ok and ((stack_hint != "") or (game_manager.grid_manager.can_place_at(_hover_grid.y, _hover_grid.x, _active_plant) and bool(BrainTraitService.can_place_more_plants(game_manager, _active_plant)["ok"])))
 		_hover_under_lift = CarrierHelper.is_under_lift_hover(game_manager.grid_manager, _hover_grid, _active_plant)
 		var base_cost := 0 if is_conv else int(round(StatPipeline.get_plant_stat(_active_plant, "sun_cost", star, terrain, exp)))
 		var disc_b := BrainTraitService.get_placement_sun_discount(game_manager)
 		var cost := 0 if is_conv else maxi(0 if disc_b > 0 else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 		_hover_valid = can_place and game_manager.can_afford_plant(cost)
 		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else (Vector2(0, 10) if _hover_under_lift else Vector2.ZERO))
-		var h_hint := CellSlotHelper.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant) if _hover_valid else ""
+		var h_hint := (stack_hint if stack_hint != "" else CellSlotHelper.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant)) if _hover_valid else ""
 		if h_hint != "":
 			_refund_label.text = h_hint; _refund_label.position = _hover_world + Vector2(-32, -56); _refund_label.visible = true
 		var valid_col := Color(0.84, 0.86, 1.0, 0.80) if is_im else Color(0.85, 1.0, 0.85, 0.78)
@@ -235,15 +237,15 @@ func _update_glove_preview(tac: TacticalController) -> void:
 			_hover_valid = (_hover_grid == tac.picked_origin) or (g_eco and cell != null and cell.can_place_plant(tac.picked_plant.plant_data))
 		else:
 			var tp := game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x) as PlantBase
-			_hover_valid = tp != null and is_instance_valid(tp) and tp.plant_data != null and tp.plant_data.plant_type != "bomber"
+			var can_pick := tp != null and is_instance_valid(tp) and tp.plant_data != null
+			if can_pick and tp.plant_data.plant_type == "bomber":
+				can_pick = (tp as PotatoMine).is_armed if tp is PotatoMine else (not (tp as Squash).is_jumping if tp is Squash else false)
+			_hover_valid = can_pick
 	GloveVisuals.update_glove_sprites(_glove_sprite, _carried_sprite, _ghost_sprite, tac, _mouse_pos, _hover_in_grid, _hover_world, _hover_valid, _carry_sway, _pulse_time)
-
 
 func _update_shovel_preview() -> void:
 	_ghost_sprite.texture = VisualAssets.get_texture("res://assets/ui/shovel.png")
-	_ghost_sprite.rotation = 0.0
-	_ghost_sprite.scale = Vector2(0.85, 0.85)
-	_ghost_sprite.visible = true
+	_ghost_sprite.rotation = 0.0; _ghost_sprite.scale = Vector2(0.85, 0.85); _ghost_sprite.visible = true
 	_ghost_sprite.position = _mouse_pos + Vector2(12, -12)
 	if _hover_in_grid and game_manager.grid_manager:
 		_hover_grid = game_manager.grid_manager.world_to_grid(_mouse_pos)
@@ -253,24 +255,16 @@ func _update_shovel_preview() -> void:
 		_ghost_sprite.modulate = Color(1.0, 0.55, 0.45, 0.92) if _hover_valid else Color(1, 1, 1, 0.68)
 		if _hover_valid and target_plant is PlantBase and target_plant.plant_data:
 			var refund := maxi(10, int(round(StatPipeline.get_plant_stat(target_plant.plant_data, "sun_cost", target_plant.star_level, target_plant.cell_terrain, target_plant.exp_level) * BrainTraitService.get_shovel_refund_ratio(RunData))))
-			_refund_label.text = "+%d☀" % refund
-			_refund_label.position = _hover_world + Vector2(-24, -56)
-			_refund_label.visible = true
+			_refund_label.text = "+%d☀" % refund; _refund_label.position = _hover_world + Vector2(-24, -56); _refund_label.visible = true
 	else:
 		_hover_valid = false
 
-
 func _hide_all() -> void:
-	_hover_in_grid = false
-	_active_plant = null
-	_is_shovel = false
-	_is_glove = false
-	_is_focus = false
+	_hover_in_grid = false; _active_plant = null; _is_shovel = false; _is_glove = false; _is_focus = false
 	if _ghost_sprite: _ghost_sprite.visible = false
 	if _carried_sprite: _carried_sprite.visible = false
 	if _glove_sprite: _glove_sprite.visible = false
 	if _refund_label: _refund_label.visible = false
-
 
 func _is_in_lawn(pos: Vector2) -> bool:
 	var max_x: float = GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
@@ -293,6 +287,7 @@ func _draw() -> void:
 		"hover_in_grid": _hover_in_grid, "hover_world": _hover_world,
 		"hover_grid": _hover_grid, "hover_valid": _hover_valid,
 		"mouse_pos": _mouse_pos, "active_plant": _active_plant, "active_star": _active_star, "hover_under_lift": _hover_under_lift,
-		"has_picked_plant": has_picked, "picked_origin_world": orig_w,
+		"has_picked_plant": has_picked, "picked_origin_world": orig_w, "gm": game_manager,
+		"picked_pd": (tac.picked_plant.plant_data if (has_picked and is_instance_valid(tac.picked_plant)) else null),
 		"tree": get_tree(), "pulse_time": _pulse_time * 4.5,
 	})

@@ -6,44 +6,80 @@ class_name BossRosterCatalog
 const ACT_BOSSES := {
 	1: [
 		{
-			"variant_id": "a1_bucket_warlord", "boss_id": "bucket", "boss_name": "铁桶督军",
-			"boss_hp_mult": 4.2, "boss_affix": "armored_plus", "boss_guard": "cone", "boss_escorts": ["polevault", "cone"],
-			"boss_tip": "厚重铁桶护甲配撑杆先锋，备好磁力菇或穿透输出。",
-			"boss_taunt": "别再躲在那些豌豆后面了！\n我是 铁桶督军，撑杆先锋与路障军团已经在前院外集结完毕——准备好交出脑子了吗？",
-		},
-		{
 			"variant_id": "a1_football_captain", "boss_id": "football", "boss_name": "狂锋橄榄球长",
+			"portrait_path": "res://assets/ui/bosses/a1_football_captain.png",
+			"boss_skill_config_path": "res://resources/boss/a1_football_captain.tres",
 			"boss_hp_mult": 3.0, "boss_speed_mult": 0.82, "boss_affix": "frost_immune", "boss_guard": "cone", "boss_escorts": ["polevault", "imp"],
 			"boss_tip": "高速抗寒冲锋！减速衰减显著，建议备齐高坚果、土豆雷或窝瓜点杀。",
 			"boss_taunt": "哨声已经吹响！\n我是 狂锋橄榄球长，你那些冰豌豆拦不住我的抗寒冲锋——十秒内撞碎你的防线！",
 		},
+		{
+			"variant_id": "a1_catapult_siege", "boss_id": "catapult", "boss_name": "攻城投石巨匠",
+			"portrait_path": "res://assets/ui/bosses/a1_catapult_siege.png",
+			"boss_skill_config_path": "res://resources/boss/a1_catapult_siege.tres",
+			"boss_hp_mult": 3.2, "boss_speed_mult": 0.90, "boss_affix": "armored_plus", "boss_guard": "cone", "boss_escorts": ["cone", "imp"],
+			"boss_tip": "远程抛投篮球精准轰炸后排！推荐携带叶子保护伞弹飞投篮，地刺可重创其 20% 血甲。",
+			"boss_taunt": "仰望天空吧，后排的花朵们！\n我是 攻城投石巨匠，我的篮球会越过所有坚果直接砸碎你的阳光经济！",
+		},
+		{
+			"variant_id": "a1_disco_duke", "boss_id": "disco_dancing", "boss_name": "炫彩舞王大公",
+			"portrait_path": "res://assets/ui/bosses/a1_disco_duke.png",
+			"boss_skill_config_path": "res://resources/boss/a1_disco_duke.tres",
+			"boss_hp_mult": 7.2, "boss_speed_mult": 0.92, "boss_affix": "armored_plus", "boss_guard": "disco_backup_dancer", "boss_escorts": ["disco_backup_dancer", "cone"],
+			"boss_tip": "炫彩滑步切入并反复召唤迪斯科伴舞团，推荐大喷菇穿透或灰烬清场。",
+			"boss_taunt": "聚光灯已经打开！\n我是 炫彩舞王大公，伴舞团已经就位——一起来跳这支前院舞曲吧！",
+		},
 	],
 	2: [
 		{
-			"variant_id": "a2_frost_lord", "boss_id": "frost_bucket", "boss_name": "极寒铁桶领主",
-			"boss_hp_mult": 5.2, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "zomboni"],
-			"boss_tip": "寒霜光环降攻速并伴随重甲护卫，优先火炬供暖与破甲穿透。",
-			"boss_taunt": "寒风正在冻结你的阳光防线。\n极寒铁桶领主 将率领冰霜铁桶、冰车与橄榄重装踏平冻土，你的火炬能撑几轮？",
-		},
-		{
 			"variant_id": "a2_zomboni_emperor", "boss_id": "zomboni", "boss_name": "霜碾冰车巨霸",
+			"portrait_path": "res://assets/ui/bosses/a2_zomboni_emperor.png",
+			"boss_skill_config_path": "res://resources/boss/a2_zomboni_emperor.tres",
 			"boss_hp_mult": 3.4, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["bobsled", "frost_bucket", "screendoor"],
 			"boss_tip": "全路碾压铺冰并伴随雪橇队！地刺可重创其 20% 血甲，火爆辣椒融冰极佳。",
 			"boss_taunt": "引擎轰鸣，冰道铺就！\n霜碾冰车巨霸 将把你的草坪压成滑冰场——地刺？顶多刮花我的防滑链！",
 		},
+		{
+			"variant_id": "a2_spider_queen", "boss_id": "pansidong_queen", "boss_name": "盘丝蛛母",
+			"portrait_path": "res://assets/ui/bosses/a2_spider_queen.png",
+			"boss_skill_config_path": "res://resources/boss/a2_spider_queen.tres",
+			"boss_hp_mult": 4.2, "boss_affix": "giant", "boss_guard": "pansidong_scout", "boss_escorts": ["pansidong_spiderling", "frost_cone", "screendoor"],
+			"boss_tip": "千丝缚阵远程封锁植物攻势并孵化蛛腿小鬼，需强力范围溅射与爆发清理。",
+			"boss_taunt": "蛛网已覆满冻土。\n盘丝蛛母 将用千丝缚住你的植物，再让蛛腿小鬼群涌而上！",
+		},
+		{
+			"variant_id": "a2_jack_overlord", "boss_id": "jackinthebox", "boss_name": "爆裂玩偶领主",
+			"portrait_path": "res://assets/ui/bosses/a2_jack_overlord.png",
+			"boss_skill_config_path": "res://resources/boss/a2_jack_overlord.tres",
+			"boss_hp_mult": 12.0, "boss_speed_mult": 0.78, "boss_affix": "giant", "boss_guard": "frost_cone", "boss_escorts": ["football", "screendoor", "imp"],
+			"boss_tip": "领主免疫自爆但极高血量逼近并频繁施放震荡与援军，务必早配控场与单体爆发！",
+			"boss_taunt": "叮咚叮咚——摇响狂欢八音盒！\n爆裂玩偶领主 将踩着魔音践踏整条冻土战线！",
+		},
 	],
 	3: [
 		{
-			"variant_id": "a3_night_marshal", "boss_id": "newspaper", "boss_name": "永夜狂潮统帅",
-			"boss_hp_mult": 12.5, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["football", "jackinthebox", "screendoor", "dancing"],
-			"boss_tip": "破报后移速暴涨，配合小丑爆破手与暗夜疾跑，务必备好定身与爆发。",
-			"boss_taunt": "房子里的守护者：\n你拒绝了我们的全部条件。永夜狂潮统帅 与小丑爆破手已兵临城下——把脑子与家园拱手献上吧！",
+			"variant_id": "a3_gargantuar_king", "boss_id": "gargantuar", "boss_name": "红眼巨人霸主",
+			"portrait_path": "res://assets/ui/bosses/a3_gargantuar_king.png",
+			"boss_skill_config_path": "res://resources/boss/a3_gargantuar_king.tres",
+			"boss_hp_mult": 2.6, "boss_speed_mult": 0.95, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["imp", "football", "screendoor"],
+			"boss_tip": "红眼强化巨力双锤重砸摧毁前排并抛射小鬼雨！多带控制减速与灰烬爆发分担火力。",
+			"boss_taunt": "荒墓大地在脚下震颤！\n红眼巨人霸主 将一棍砸碎你的所有防线——除非你能接住双倍重击！",
 		},
 		{
-			"variant_id": "a3_dancing_duke", "boss_id": "dancing", "boss_name": "午夜舞王大公",
+			"variant_id": "a3_baiguling_marshal", "boss_id": "baiguling_banner", "boss_name": "白骨旗主",
+			"portrait_path": "res://assets/ui/bosses/a3_baiguling_marshal.png",
+			"boss_skill_config_path": "res://resources/boss/a3_baiguling_marshal.tres",
+			"boss_hp_mult": 26.0, "boss_speed_mult": 0.78, "boss_affix": "giant", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "night_sprinter", "football"],
+			"boss_tip": "执骨旗号令白骨骷髅先锋与暗夜军团高速压境，备好穿透与群体清杂阵型。",
+			"boss_taunt": "白骨战旗已在永夜升起！\n我是 白骨旗主，骷髅先锋将随我的号角倾巢而出！",
+		},
+		{
+			"variant_id": "a3_dancing_duke", "boss_id": "dancing", "boss_name": "永夜舞王统帅",
+			"portrait_path": "res://assets/ui/bosses/a3_dancing_duke.png",
+			"boss_skill_config_path": "res://resources/boss/a3_dancing_duke.tres",
 			"boss_hp_mult": 9.5, "boss_affix": "giant", "boss_guard": "night_sprinter", "boss_escorts": ["backup_dancer", "jackinthebox", "football"],
-			"boss_tip": "持续召唤伴舞制造多路杂兵海，优先忧郁菇/大喷菇/寒冰菇/灰烬大范围清场。",
-			"boss_taunt": "灯光暗下，舞步响起！\n午夜舞王大公 邀请你的植物共赴最后一支午夜华尔兹——伴舞团永不落幕！",
+			"boss_tip": "永夜华尔兹召唤伴舞海并震荡多路，优先忧郁菇/大喷菇/寒冰菇/灰烬大范围清场。",
+			"boss_taunt": "灯光暗下，月华升起！\n永夜舞王统帅 邀请你的植物共赴最后一支永夜华尔兹——伴舞团永不落幕！",
 		},
 	],
 }
@@ -77,22 +113,55 @@ static func get_boss_by_id(variant_id: String) -> Dictionary:
 	return {}
 
 
-static func roll_boss_for_act(act_index: int, rng: RandomNumberGenerator = null) -> Dictionary:
+static func get_boss_by_zombie_id(boss_id: String) -> Dictionary:
+	if boss_id == "":
+		return {}
+	for act_v in ACT_BOSSES:
+		for bv in (ACT_BOSSES[act_v] as Array):
+			var d := bv as Dictionary
+			if str(d.get("boss_id", "")) == boss_id:
+				return d.duplicate(true)
+	return {}
+
+
+static func get_boss_portrait_path(id_or_variant: String) -> String:
+	var d := get_boss_by_id(id_or_variant)
+	if d.is_empty():
+		d = get_boss_by_zombie_id(id_or_variant)
+	return str(d.get("portrait_path", ""))
+
+
+static func get_boss_config_path(id_or_variant: String) -> String:
+	var d := get_boss_by_id(id_or_variant)
+	if d.is_empty():
+		d = get_boss_by_zombie_id(id_or_variant)
+	return str(d.get("boss_skill_config_path", ""))
+
+
+static func roll_boss_for_act(act_index: int, rng: RandomNumberGenerator = null, exclude_ids: Array = []) -> Dictionary:
 	var list := get_bosses_for_act(act_index)
 	if list.is_empty():
 		return {}
+	var pool: Array[Dictionary] = []
+	for d in list:
+		var vid := str(d.get("variant_id", ""))
+		var bid := str(d.get("boss_id", ""))
+		if not (vid in exclude_ids) and not (bid in exclude_ids):
+			pool.append(d)
+	if pool.is_empty():
+		pool = list
 	if rng == null:
-		return list[0]
-	return list[rng.randi() % list.size()]
+		return pool[0]
+	return pool[rng.randi() % pool.size()]
 
 
 static func merge_into_act_cfg(act_cfg: Dictionary, variant: Dictionary) -> Dictionary:
 	var out := act_cfg.duplicate(true)
 	if variant.is_empty():
 		return out
-	for k in ["variant_id", "boss_id", "boss_name", "boss_hp_mult", "boss_speed_mult", "boss_affix", "boss_guard", "boss_escorts", "boss_tip", "boss_taunt"]:
+	for k in ["variant_id", "boss_id", "boss_name", "portrait_path", "boss_skill_config_path", "boss_hp_mult", "boss_speed_mult", "boss_affix", "boss_guard", "boss_escorts", "boss_tip", "boss_taunt"]:
 		if variant.has(k):
-			out["boss_variant_id" if k == "variant_id" else k] = variant[k]
+			out["boss_variant_id" if k == "variant_id" else ("boss_portrait_path" if k == "portrait_path" else k)] = variant[k]
 	return out
 
 
@@ -109,7 +178,7 @@ static func resolve_boss_display(act_index: int, wave_mod: Dictionary = {}, act_
 			return first
 	return {
 		"variant_id": vid,
-		"boss_id": str(wave_mod.get("boss_id", act_cfg.get("boss_id", "bucket"))),
+		"boss_id": str(wave_mod.get("boss_id", act_cfg.get("boss_id", "football"))),
 		"boss_name": str(wave_mod.get("boss_name", act_cfg.get("boss_name", "阶段首领"))),
 		"boss_tip": str(wave_mod.get("boss_tip", act_cfg.get("subtitle", ""))),
 		"boss_taunt": str(wave_mod.get("boss_taunt", "")),
@@ -119,7 +188,7 @@ static func resolve_boss_display(act_index: int, wave_mod: Dictionary = {}, act_
 static func populate_boss_entries(node: MapNode, act_index: int, act_cfg: Dictionary, ascension: int = 0) -> void:
 	if node == null:
 		return
-	var b_id := str(act_cfg.get("boss_id", "bucket"))
+	var b_id := str(act_cfg.get("boss_id", "football"))
 	var b_affix := str(act_cfg.get("boss_affix", "giant" if act_index >= 2 else "armored_plus"))
 	node.spawn_entries.append({"id": b_id, "golden": true, "boss": true, "affix": b_affix})
 	var guard := str(act_cfg.get("boss_guard", "cone"))
@@ -133,6 +202,7 @@ static func populate_boss_entries(node: MapNode, act_index: int, act_cfg: Dictio
 	node.wave_mod["boss_variant_id"] = str(act_cfg.get("boss_variant_id", ""))
 	node.wave_mod["boss_id"] = b_id
 	node.wave_mod["boss_name"] = str(act_cfg.get("boss_name", "阶段首领"))
+	node.wave_mod["boss_portrait_path"] = str(act_cfg.get("boss_portrait_path", get_boss_portrait_path(str(act_cfg.get("boss_variant_id", b_id)))))
 	node.wave_mod["boss_hp_mult"] = float(act_cfg.get("boss_hp_mult", 4.2))
 	if act_cfg.has("boss_speed_mult"):
 		node.wave_mod["boss_speed_mult"] = float(act_cfg["boss_speed_mult"])

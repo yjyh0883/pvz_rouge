@@ -30,12 +30,14 @@ func _build_ui() -> void:
 	_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.98), Color(0.84, 0.64, 0.24, 1.0)))
 	add_child(_panel)
 
-	var title := _make_lbl("快捷键与音频配置", 28, Color(1.0, 0.92, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
+	var title_ico := VisualAssets.make_icon("res://assets/ui/ui_controls.png", 30.0)
+	title_ico.position = Vector2(210, 22); _panel.add_child(title_ico)
+	var title := _make_lbl("按键与音频", 28, Color(1.0, 0.92, 0.36), HORIZONTAL_ALIGNMENT_CENTER)
 	title.position = Vector2(40, 18); title.size = Vector2(720, 38)
 	title.add_theme_constant_override("outline_size", 5)
 	_panel.add_child(title)
 
-	var sub := _make_lbl("点击任意按键框后按下新键即可绑定（冲突自动互换 · Esc取消等待 · 时缓无冷却随时开关）", 13, Color(0.82, 0.92, 0.80), HORIZONTAL_ALIGNMENT_CENTER, true)
+	var sub := _make_lbl("点选重绑 · 冲突互换 · Esc 取消", 13, Color(0.82, 0.92, 0.80), HORIZONTAL_ALIGNMENT_CENTER, true)
 	sub.position = Vector2(36, 58); sub.size = Vector2(728, 28)
 	_panel.add_child(sub)
 
@@ -63,7 +65,7 @@ func _build_ui() -> void:
 
 	_build_audio_bar()
 
-	_status_lbl = _make_lbl("提示：支持键盘字母、数字、Space、Tab 等常见按键。", 14, Color(0.95, 0.88, 0.55), HORIZONTAL_ALIGNMENT_CENTER, true)
+	_status_lbl = _make_lbl("", 14, Color(0.95, 0.88, 0.55), HORIZONTAL_ALIGNMENT_CENTER, true)
 	_status_lbl.position = Vector2(36, 520); _status_lbl.size = Vector2(728, 28)
 	_panel.add_child(_status_lbl)
 
@@ -153,7 +155,7 @@ func _make_bind_row(aid: String, label_txt: String) -> Panel:
 	btn.add_theme_font_size_override("font_size", 14)
 	btn.pressed.connect(func() -> void:
 		_listening_action = aid
-		_status_lbl.text = "请按下要分配给【%s】的新按键（Esc 取消）..." % label_txt
+		_status_lbl.text = "按下新键绑定「%s」（Esc 取消）" % label_txt
 		_refresh_buttons()
 	)
 	row.add_child(btn)
@@ -200,7 +202,7 @@ func _input(event: InputEvent) -> void:
 	_refresh_buttons()
 	var kname := SaveService.get_key_label(kc)
 	var swapped := str(res.get("swapped_with", ""))
-	_status_lbl.text = "已将按键设为 [ %s ]（已与【%s】互换）" % [kname, swapped] if swapped != "" else "按键已更新为 [ %s ] 并自动保存！" % kname
+	_status_lbl.text = "已设 [ %s ]（与「%s」互换）" % [kname, swapped] if swapped != "" else "已设 [ %s ]" % kname
 	keybinds_changed.emit()
 
 

@@ -1,43 +1,64 @@
 {
-	"animations": [
-		{
-			"count": 19,
-			"fps": 12.0,
-			"loop": true,
-			"name": "walk",
-			"row": 0
-		},
-		{
-			"count": 15,
-			"fps": 12.0,
-			"loop": true,
-			"name": "eat",
-			"row": 1
-		},
-		{
-			"count": 19,
-			"fps": 12.0,
-			"loop": true,
-			"name": "walk_armless",
-			"row": 2
-		},
-		{
-			"count": 15,
-			"fps": 12.0,
-			"loop": true,
-			"name": "eat_armless",
-			"row": 3
-		}
-	],
-	"cell_h": 166,
-	"cell_w": 123,
+	"zombie_id": "jackinthebox",
+	"cell_w": 213,
+	"cell_h": 190,
 	"pos": [
-		-6.3,
-		-17.9
+		-34.8,
+		-16.6
 	],
 	"scale": [
 		0.76,
 		0.76
 	],
-	"zombie_id": "jackinthebox"
+	"animations": [
+		{
+			"name": "walk",
+			"row": 0,
+			"count": 19,
+			"fps": 12.0,
+			"loop": true
+		},
+		{
+			"name": "eat",
+			"row": 1,
+			"count": 15,
+			"fps": 12.0,
+			"loop": true
+		},
+		{
+			"name": "walk_armless",
+			"row": 2,
+			"count": 19,
+			"fps": 12.0,
+			"loop": true
+		},
+		{
+			"name": "eat_armless",
+			"row": 3,
+			"count": 15,
+			"fps": 12.0,
+			"loop": true
+		},
+		{
+			"name": "lost_head_walk",
+			"row": 4,
+			"count": 19,
+			"fps": 12.0,
+			"loop": true
+		},
+		{
+			"name": "lost_head_eat",
+			"row": 5,
+			"count": 15,
+			"fps": 12.0,
+			"loop": true
+		},
+		{
+			"name": "die",
+			"row": 6,
+			"count": 12,
+			"fps": 12.0,
+			"loop": false
+		}
+	]
 }

@@ -4,11 +4,12 @@ class_name ZenToolController
 ## 禅境花园战斗手势控制器（水壶/黄金水壶 2×2 Reticle / 肥料超频 / 除虫喷雾 3×3 净化缓速）
 
 const WATER_CD := 8.0
-const FERT_CD := 18.0
+const FERT_CD := 25.0
 const SPRAY_CD := 15.0
-const SPRAY_ZOMBIE_DMG := 45.0
-const SPRAY_SLOW_AMT := 0.35
-const SPRAY_SLOW_DUR := 4.0
+const SPRAY_ZOMBIE_DMG := 0.0
+const SPRAY_SLOW_AMT := 0.25
+const SPRAY_SLOW_DUR := 3.0
+const ITEM_BY_TOOL := {"water": "gold_watering_can", "fertilizer": "zen_fertilizer", "spray": "zen_bug_spray"}
 
 const TEX_WATER := "res://assets/ui/zen_tools/watering_can.png"
 const TEX_WATER_GOLD := "res://assets/ui/zen_tools/watering_can_gold.png"
@@ -47,10 +48,15 @@ func _ready() -> void:
 
 func is_golden_can() -> bool:
 	return "gold_watering_can" in RunData.owned_items
+func has_tool(tool_id: String) -> bool:
+	var iid := str(ITEM_BY_TOOL.get(tool_id, ""))
+	return iid != "" and (iid in RunData.owned_items)
+func has_any_tool() -> bool:
+	return has_tool("water") or has_tool("fertilizer") or has_tool("spray")
 
 
 func toggle_tool(tool_id: String) -> void:
-	if game_manager == null or game_manager.game_state != GameManager.GameState.PLAYING:
+	if game_manager == null or game_manager.game_state != GameManager.GameState.PLAYING or not has_tool(tool_id):
 		return
 	if active_tool == tool_id:
 		cancel_tool()
@@ -64,11 +70,11 @@ func toggle_tool(tool_id: String) -> void:
 	match tool_id:
 		"water":
 			var gold := is_golden_can()
-			_toast("🚿 黄金水壶(2×2)：点击浇水回血+散热" if gold else "💧 园艺水壶：点击植物浇水回血+提速", Color(0.45, 0.92, 1.0))
+			_toast("黄金水壶 (2×2)" if gold else "园艺水壶", Color(0.45, 0.92, 1.0))
 		"fertilizer":
-			_toast("🌱 强效肥料：点击植物触发 8s 超频爆发+立刻冷却完毕", Color(1.0, 0.88, 0.36))
+			_toast("强效肥料", Color(1.0, 0.88, 0.36))
 		"spray":
-			_toast("🌿 除虫喷雾：点击 3×3 净化植物异常并灼缓僵尸", Color(0.50, 1.0, 0.62))
+			_toast("除虫喷雾 (3×3)", Color(0.50, 1.0, 0.62))
 	queue_redraw()
 
 
@@ -124,7 +130,7 @@ func _apply_water_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 	var center := _calc_cells_center(grid, targets)
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(1.0, 0.90, 0.35, 0.9) if golden else Color(0.45, 0.90, 1.0, 0.9), 76.0 if golden else 44.0, 0.30)
 	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -26), "黄金浇灌×%d!" % plants.size() if golden else "滋润回血!", Color(0.55, 0.96, 1.0), 15)
-	Sfx.play("plant_water", 0.05)
+	Sfx.play("watering", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
 	var wcd := WATER_CD * (0.85 if golden else 1.0); cds["water"] = wcd; max_cds["water"] = wcd
 	cancel_tool()
 	return {"ok": true, "tool": "water", "affected": plants.size(), "golden": golden}
@@ -137,8 +143,8 @@ func _apply_fertilizer_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 		return {"ok": false}
 	PlantNeedBubble.apply_fertilizer(p)
 	FeedbackFX.spawn_ring_burst(game_manager, p.position, Color(1.0, 0.86, 0.25, 0.95), 54.0, 0.32)
-	FeedbackFX.spawn_floating_text(game_manager, p.position + Vector2(0, -28), "⚡ 超频爆发!", Color(1.0, 0.92, 0.35), 16)
-	Sfx.play("level_up", 0.05)
+	FeedbackFX.spawn_floating_text(game_manager, p.position + Vector2(0, -28), "超频爆发", Color(1.0, 0.92, 0.35), 16)
+	Sfx.play("fertilizer", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
 	cds["fertilizer"] = FERT_CD
 	cancel_tool()
 	return {"ok": true, "tool": "fertilizer", "affected": 1}
@@ -164,31 +170,27 @@ func _apply_spray_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 		for n in tree.get_nodes_in_group("zombies"):
 			var z := n as ZombieBase
 			if z != null and is_instance_valid(z) and z.is_active and z.position.x >= min_x and z.position.x <= max_x and z.position.y >= min_y and z.position.y <= max_y:
-				z.take_damage(SPRAY_ZOMBIE_DMG, "trap")
-				if is_instance_valid(z) and z.is_active:
-					z.apply_slow(SPRAY_SLOW_AMT, SPRAY_SLOW_DUR)
+				if SPRAY_ZOMBIE_DMG > 0.0: z.take_damage(SPRAY_ZOMBIE_DMG, "trap")
+				if is_instance_valid(z) and z.is_active: z.apply_slow(SPRAY_SLOW_AMT, SPRAY_SLOW_DUR)
 				z_cnt += 1
 	var center := grid.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(0.42, 1.0, 0.56, 0.90), 96.0, 0.34)
-	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -28), "净除喷雾! 护%d 伤%d" % [plants.size(), z_cnt], Color(0.55, 1.0, 0.65), 15)
-	Sfx.play("fume_shoot", 0.05)
+	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -28), "净除喷雾! 护%d 缓%d" % [plants.size(), z_cnt], Color(0.55, 1.0, 0.65), 15)
+	Sfx.play("bugspray", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
 	cds["spray"] = SPRAY_CD
 	cancel_tool()
 	return {"ok": true, "tool": "spray", "plants": plants.size(), "zombies": z_cnt}
 
 
 func _collect_cell_plants(cell: Cell, out: Array[PlantBase]) -> void:
-	if cell == null:
-		return
+	if cell == null: return
 	for n in [cell.current_plant, cell.carrier_plant, cell.shell_plant]:
-		if n is PlantBase and is_instance_valid(n) and (n as PlantBase).is_active and not (n in out):
-			out.append(n as PlantBase)
+		if n is PlantBase and is_instance_valid(n) and (n as PlantBase).is_active and not (n in out): out.append(n as PlantBase)
 
 
 func _calc_cells_center(grid: GridManager, cells: Array[Vector2i]) -> Vector2:
 	var acc := Vector2.ZERO
-	for c in cells:
-		acc += grid.grid_to_world(c.y, c.x)
+	for c in cells: acc += grid.grid_to_world(c.y, c.x)
 	return acc / float(maxi(1, cells.size()))
 
 

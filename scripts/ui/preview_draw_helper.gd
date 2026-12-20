@@ -76,13 +76,20 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void:
 
 	var is_shovel: bool = bool(state.get("is_shovel", false))
 	var active_plant: PlantData = state.get("active_plant", null) as PlantData
+	var gm_ref: Node = state.get("gm", null) as Node
 	if not hover_in_grid or (active_plant == null and not is_shovel and not is_glove):
+		if gm_ref != null and not is_shovel and not is_glove and active_plant == null and BrainTraitService.get_active_brain_id() == "monochrome":
+			_draw_family_hover_inspect(canvas, gm_ref)
 		return
 
 	var cell_rect := Rect2(hover_world - GridManager.CELL_SIZE * 0.5 + Vector2(2, 2), GridManager.CELL_SIZE - Vector2(4, 4))
 	if is_glove:
 		canvas.draw_rect(cell_rect, Color(0.28, 0.95, 0.90, 0.24) if hover_valid else Color(1.0, 0.32, 0.32, 0.20))
 		canvas.draw_rect(cell_rect, Color(0.35, 1.0, 0.96, 0.95) if hover_valid else Color(1.0, 0.38, 0.32, 0.85), false, 2.5)
+		var picked_pd := state.get("picked_pd", null) as PlantData
+		if hover_valid and picked_pd != null and gm_ref != null:
+			var g_info := FamilySynergyFx.draw_placement_preview(canvas, gm_ref, picked_pd, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
+			_draw_family_pill(canvas, hover_world, hover_grid.y, g_info)
 		return
 	if is_shovel:
 		canvas.draw_rect(cell_rect, Color(1.0, 0.35, 0.25, 0.32) if hover_valid else Color(0.6, 0.6, 0.6, 0.14))
@@ -125,3 +132,45 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void:
 				canvas.draw_rect(Rect2(hover_world.x, GridManager.GRID_START_Y + float(r) * GridManager.CELL_SIZE.y + 18.0, 1080.0 - hover_world.x, GridManager.CELL_SIZE.y - 36.0), Color(0.45, 1.0, 0.45, 0.10))
 	elif active_plant.attack_range > 0.0 and active_plant.attack_range < 900.0 and active_plant.plant_type == "attacker":
 		canvas.draw_rect(Rect2(hover_world.x, hover_world.y - 14.0, active_plant.attack_range, 28.0), Color(0.75, 0.45, 1.0, 0.14))
+	if hover_valid and gm_ref != null and BrainTraitService.get_active_brain_id() == "monochrome":
+		var f_info := FamilySynergyFx.draw_placement_preview(canvas, gm_ref, active_plant, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
+		_draw_family_pill(canvas, hover_world, hover_grid.y, f_info)
+
+
+static func _draw_family_hover_inspect(canvas: CanvasItem, gm: Node) -> void:
+	if gm == null or int(gm.get("game_state")) != GameManager.GameState.PLAYING:
+		return
+	var grid := gm.get("grid_manager") as GridManager
+	if grid == null or not (canvas is Node2D):
+		return
+	var mpos := (canvas as Node2D).get_global_mouse_position()
+	var max_x := GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
+	var max_y := GridManager.GRID_START_Y + float(GridManager.ROWS) * GridManager.CELL_SIZE.y
+	if mpos.x < GridManager.GRID_START_X or mpos.x >= max_x or mpos.y < GridManager.GRID_START_Y or mpos.y >= max_y:
+		return
+	var gp := grid.world_to_grid(mpos)
+	var info := FamilySynergyFx.get_hover_plant_summary(gm, gp)
+	if not info.is_empty():
+		_draw_family_pill(canvas, grid.grid_to_world(gp.y, gp.x), gp.y, info)
+
+
+static func _draw_family_pill(canvas: CanvasItem, center: Vector2, row: int, info: Dictionary) -> void:
+	if info.is_empty():
+		return
+	var txt := str(info.get("text", ""))
+	if txt == "":
+		return
+	var col := info.get("color", Color(0.85, 0.96, 0.80)) as Color
+	var font := FontStyles.get_body_font()
+	if font == null:
+		return
+	var fsz := 12
+	var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x
+	var pw := clampf(tw + 18.0, 96.0, 290.0)
+	var ph := 22.0
+	var py := (center.y + 42.0) if row == 0 else (center.y - 68.0)
+	var px := clampf(center.x - pw * 0.5, 16.0, 1264.0 - pw)
+	var rect := Rect2(px, py, pw, ph)
+	canvas.draw_rect(rect, Color(0.08, 0.08, 0.06, 0.88))
+	canvas.draw_rect(rect, Color(col.r, col.g, col.b, 0.92), false, 1.5)
+	canvas.draw_string(font, Vector2(px, py + 15.5), txt, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, col)

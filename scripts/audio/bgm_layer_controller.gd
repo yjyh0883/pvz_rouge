@@ -16,8 +16,10 @@ const BASS_PAIRS := {
 
 const WORLD_BGM_IDS: Array[String] = [
 	"mist_night", "frostbite_cave", "twilight_terror", "woody_tombstone",
-	"world_rainforest", "world_rainforest_boss",
+	"world_rainforest", "world_rainforest_boss", "world_rainforest_dark",
 	"world_baiguling", "world_pansidong", "world_chinese_garden", "world_west_boss",
+	"world_backyard", "world_dragon_palace", "world_great_wall", "world_great_wall_pool",
+	"world_huoyanshan", "world_japan", "world_leiyinsi", "world_niumogong", "world_pvz3",
 ]
 
 var bgm_intensity: int = 0
@@ -58,6 +60,11 @@ static func get_bass_id(bgm_id: String) -> String:
 
 static func resolve_battle_bgm_id(theme: ThemeData, active_node: MapNode, current_act: int) -> String:
 	var is_boss := active_node != null and active_node.node_type == MapNode.NodeType.BOSS
+	var end_ov := EndingRouteCatalog.resolve_act_override(current_act, {})
+	if end_ov.has("ending_route_id"):
+		var end_bgm := str(end_ov.get("boss_bgm_id" if is_boss else "bgm_id", ""))
+		if end_bgm != "":
+			return end_bgm
 	if is_boss:
 		if theme != null and theme.boss_bgm_id != "":
 			return theme.boss_bgm_id

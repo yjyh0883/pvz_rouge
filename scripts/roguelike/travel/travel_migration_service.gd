@@ -29,7 +29,7 @@ static func apply_migration(rd: Node, target_scene_id: String, dr: Node) -> Dict
 	elif sid == "thunder_garden":
 		rd.call("add_brain_cells", 120)
 		summary["brain_cells"] = 120
-	elif sid == "pool_canal":
+	elif sid in ["pool_canal", "moonlit_pool"]:
 		var lpd := dr.call("get_plant", "lily_pad") as PlantData if dr != null else null
 		if lpd != null and int(rd.call("find_plant_slot", "lily_pad")) < 0 and not BrainTraitService.is_plant_banned(rd, lpd):
 			rd.call("add_plant_card", "lily_pad", 1, true)

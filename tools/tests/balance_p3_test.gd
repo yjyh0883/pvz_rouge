@@ -171,7 +171,10 @@ static func _test_rating_curve(r: Node) -> void:
 		r._ok(int(g.get("perf_gold", -1)) == expected_bonus[grade],
 			"P3-10: %s级普通战表现金币 = %d" % [grade, expected_bonus[grade]])
 		var exp_result: Dictionary = BrainExpService.settle_wave(3, {"id": "calm"}, {"id": "clear"}, lives, 5, 0.0, mowers)
-		r._ok(int(exp_result.get("perfect_bonus", -1)) == (16 if grade == "S" else (8 if grade == "A" else 0))
+		var exp_base := int(exp_result.get("base_exp", 0))
+		var want_perf := BalanceCurveService.get_performance_exp(exp_base, 0, grade)
+		r._ok(int(exp_result.get("perfect_bonus", -1)) == want_perf
+			and (want_perf == 0 if grade == "B" else (want_perf > 0 and float(want_perf) <= float(exp_base) * 0.22))
 			and int(exp_result.get("supply_picks", 0)) == 3,
 			"P3-11: %s级经验加成收敛且补给始终3选1" % grade)
 

@@ -4,8 +4,9 @@ class_name MapGenerator
 ## 《杀戮尖塔》式平面无交叉分支/汇合 DAG 地图生成器
 ## 负责 8 层平面分叉与汇合拓扑生成及战场环境应用，战前具体蓝图交由 MapEncounterBuilder 填充
 
-const TOTAL_STEPS := 7
+const TOTAL_STEPS := BalanceCurveService.LAYERS_PER_ACT
 const NUM_LANES := 4
+const MID_TREASURE_LAYER := 6
 
 
 static func _get_data_registry() -> Node:
@@ -20,7 +21,8 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	else:
 		rng.randomize()
 
-	var skeleton := MapTopologyHelper.build_planar_skeleton(TOTAL_STEPS, NUM_LANES, rng)
+	var act_steps := EndingRouteService.get_layers_for_act(act_index)
+	var skeleton := MapTopologyHelper.build_planar_skeleton(act_steps, NUM_LANES, rng)
 	var active_lanes: Array = skeleton["active_lanes"]
 	var edges_by_layer: Array = skeleton["edges"]
 	var act_cfg := TowerActConfig.get_act(act_index)
@@ -34,7 +36,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	start.description = str(act_cfg["subtitle"])
 	map.append([start])
 
-	for layer in range(1, TOTAL_STEPS):
+	for layer in range(1, act_steps):
 		var layer_nodes: Array = []
 		for lane_v in active_lanes[layer]:
 			var lane := int(lane_v)
@@ -46,12 +48,12 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 
 	var boss := MapNode.new()
 	boss.node_type = MapNode.NodeType.BOSS; boss.node_id = "boss"
-	boss.col = TOTAL_STEPS; boss.row = 1; boss.act_index = act_index
+	boss.col = act_steps; boss.row = 1; boss.act_index = act_index
 	map.append([boss])
 
 	for n1 in map[1]:
 		start.connected_nodes.append(n1)
-	for layer in range(1, TOTAL_STEPS - 1):
+	for layer in range(1, act_steps - 1):
 		var le: Array = edges_by_layer[layer]
 		for ev in le:
 			var edge: Vector2i = ev
@@ -61,23 +63,28 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 				src.connected_nodes.append(dst)
 		for src_node in map[layer]:
 			src_node.connected_nodes.sort_custom(func(a: MapNode, b: MapNode) -> bool: return a.row < b.row)
-	for n_last in map[TOTAL_STEPS - 1]:
+	for n_last in map[act_steps - 1]:
 		n_last.connected_nodes.append(boss)
 
-	var min_elites := 1 + maxi(0, int(opts.get("extra_elites", 0)))
-	_assign_node_types(map, rng)
-	MapTopologyHelper.enforce_sibling_diversity(map, TOTAL_STEPS)
-	_ensure_min_elites(map, min_elites)
-	_place_guaranteed_shops(map, rng, min_elites)
-	for n in map[TOTAL_STEPS - 1]: (n as MapNode).node_type = MapNode.NodeType.REST
+	var min_elites := 2 + maxi(0, int(opts.get("extra_elites", 0)))
+	if act_steps <= 6:
+		_assign_compact_act_nodes(map)
+	else:
+		_assign_node_types(map, rng)
+		MapTopologyHelper.enforce_sibling_diversity(map, act_steps)
+		_ensure_min_elites(map, min_elites)
+		_place_guaranteed_shops(map, rng, min_elites)
+	for n in map[act_steps - 1]: (n as MapNode).node_type = MapNode.NodeType.REST
 	var dr := _get_data_registry()
 	var theme: ThemeData = dr.call("get_theme", theme_id) as ThemeData if dr else null
 	var used_squads: Array[String] = []
 	var boss_rng := RunRngService.derive_rng(seed_val, "boss", act_index) if seed_val != 0 else rng
 	var ev_rng := RunRngService.derive_rng(seed_val, "events", act_index) if seed_val != 0 else rng
+	var end_map_v: Variant = opts.get("ending_boss_variants", {})
+	var end_bv: Dictionary = ((end_map_v as Dictionary).get(act_index, {}) as Dictionary) if (end_map_v is Dictionary and (end_map_v as Dictionary).has(act_index)) else (opts.get("ending_boss_variant", {}) as Dictionary)
 	var bp_opts := {
 		"ascension": int(opts.get("ascension", 0)),
-		"boss_variant": BossRosterCatalog.roll_boss_for_act(act_index, boss_rng),
+		"boss_variant": end_bv if not end_bv.is_empty() else BossRosterCatalog.roll_boss_for_act(act_index, boss_rng, opts.get("seen_bosses", []) as Array),
 		"used_events": (opts.get("seen_events", []) as Array).duplicate(),
 		"event_chains": (opts.get("event_chains", {}) as Dictionary).duplicate(true),
 		"event_rng": ev_rng,
@@ -89,6 +96,16 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	return map
 
 
+static func _assign_compact_act_nodes(map: Array) -> void:
+	for n in map[1]: (n as MapNode).node_type = MapNode.NodeType.BATTLE
+	if map.size() > 2:
+		for i in range((map[2] as Array).size()):
+			((map[2] as Array)[i] as MapNode).node_type = MapNode.NodeType.ELITE if i == 0 else MapNode.NodeType.EVENT
+	if map.size() > 3:
+		for i in range((map[3] as Array).size()):
+			((map[3] as Array)[i] as MapNode).node_type = MapNode.NodeType.SHOP if i == 0 else MapNode.NodeType.BATTLE
+
+
 static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void:
 	for n in map[1]: n.node_type = MapNode.NodeType.BATTLE
 	var l2: Array = map[2]
@@ -98,71 +115,76 @@ static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void:
 		if l2[l2.size() - 1].node_type == MapNode.NodeType.BATTLE: l2[l2.size() - 1].node_type = MapNode.NodeType.EVENT
 	var elite_count := 0
 	for layer in range(3, TOTAL_STEPS - 1):
+		if layer == MID_TREASURE_LAYER:
+			for n in map[layer]: n.node_type = MapNode.NodeType.TREASURE
+			continue
 		for n in map[layer]:
 			var avoid_e := _has_parent_type(map[layer - 1], n, MapNode.NodeType.ELITE)
-			var avoid_r := _has_parent_type(map[layer - 1], n, MapNode.NodeType.REST)
-			var avoid_t := _has_parent_type(map[layer - 1], n, MapNode.NodeType.TREASURE)
+			var avoid_r := _has_parent_type(map[layer - 1], n, MapNode.NodeType.REST) or (layer == TOTAL_STEPS - 2)
+			var avoid_t := _has_parent_type(map[layer - 1], n, MapNode.NodeType.TREASURE) or absi(layer - MID_TREASURE_LAYER) <= 1
+			var elite_thr := 0.62 if layer < MID_TREASURE_LAYER else 0.70
 			var roll := rng.randf()
-			if roll < 0.40: n.node_type = MapNode.NodeType.BATTLE
-			elif roll < 0.64 and not avoid_e: n.node_type = MapNode.NodeType.ELITE; elite_count += 1
-			elif roll < 0.80: n.node_type = MapNode.NodeType.EVENT
+			if roll < 0.44: n.node_type = MapNode.NodeType.BATTLE
+			elif roll < elite_thr and not avoid_e: n.node_type = MapNode.NodeType.ELITE; elite_count += 1
+			elif roll < 0.84: n.node_type = MapNode.NodeType.EVENT
 			elif roll < 0.90 and not avoid_t: n.node_type = MapNode.NodeType.TREASURE
 			else: n.node_type = MapNode.NodeType.BATTLE if avoid_r else MapNode.NodeType.REST
-	if elite_count == 0 and map[4].size() > 0:
-		map[4][rng.randi() % map[4].size()].node_type = MapNode.NodeType.ELITE; elite_count += 1
-	var has_treasure := false
-	for l_mid in [3, 4]:
-		for mn in map[l_mid]:
-			if mn.node_type == MapNode.NodeType.TREASURE: has_treasure = true
-	if not has_treasure and map[3].size() > 0:
-		for mn in map[3]:
-			if mn.node_type != MapNode.NodeType.ELITE or elite_count > 1:
-				if mn.node_type == MapNode.NodeType.ELITE: elite_count -= 1
-				mn.node_type = MapNode.NodeType.TREASURE; break
 
 
 static func _ensure_min_elites(map: Array, min_elites: int) -> void:
 	var elite_count := 0
 	for l_i in range(3, TOTAL_STEPS - 1):
+		if l_i == MID_TREASURE_LAYER: continue
 		for mn_v in map[l_i]:
-			if (mn_v as MapNode).node_type == MapNode.NodeType.ELITE:
-				elite_count += 1
-	while elite_count < min_elites:
-		var promoted := false
-		for layer_i in [3, 5, 4]:
-			if layer_i >= map.size(): continue
-			for mn_v in map[layer_i]:
-				var mn := mn_v as MapNode
-				if mn != null and mn.node_type in [MapNode.NodeType.BATTLE, MapNode.NodeType.EVENT, MapNode.NodeType.REST]:
-					mn.node_type = MapNode.NodeType.ELITE; elite_count += 1; promoted = true; break
-			if promoted: break
-		if not promoted: break
+			if (mn_v as MapNode).node_type == MapNode.NodeType.ELITE: elite_count += 1
+	for pass_i in range(2):
+		while elite_count < min_elites:
+			var promoted := false
+			for layer_i in [4, 8, 9, 5, 7, 3, 10]:
+				if layer_i >= map.size() - 1 or layer_i == MID_TREASURE_LAYER: continue
+				for mn_v in map[layer_i]:
+					var mn := mn_v as MapNode
+					if mn != null and mn.node_type in [MapNode.NodeType.BATTLE, MapNode.NodeType.EVENT, MapNode.NodeType.REST]:
+						if pass_i == 0 and _has_parent_type(map[layer_i - 1], mn, MapNode.NodeType.ELITE): continue
+						mn.node_type = MapNode.NodeType.ELITE; elite_count += 1; promoted = true; break
+				if promoted: break
+			if not promoted: break
 
-static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator, min_elites: int = 1) -> void:
-	var cands: Array[MapNode] = []
+
+static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator, min_elites: int = 2) -> void:
+	var protected := _collect_protected_elites(map, min_elites)
+	var s1 := _pick_shop_in_range(map, 3, MID_TREASURE_LAYER - 1, protected, null, rng)
+	_pick_shop_in_range(map, MID_TREASURE_LAYER + 1, TOTAL_STEPS - 2, protected, s1, rng)
+
+
+static func _collect_protected_elites(map: Array, min_elites: int) -> Dictionary:
+	var prot := {}
 	for layer in range(3, TOTAL_STEPS - 1):
-		for node in map[layer]:
-			var mn := node as MapNode
-			if mn != null: cands.append(mn)
-	var prot_elites := 0
+		if layer == MID_TREASURE_LAYER: continue
+		for mn_v in map[layer]:
+			var mn := mn_v as MapNode
+			if mn != null and mn.node_type == MapNode.NodeType.ELITE and prot.size() < min_elites:
+				prot[mn] = true
+	return prot
+
+
+static func _pick_shop_in_range(map: Array, l_from: int, l_to: int, protected: Dictionary, avoid_node: MapNode, rng: RandomNumberGenerator) -> MapNode:
 	var pool: Array[MapNode] = []
-	for mn in cands:
-		if mn.node_type == MapNode.NodeType.ELITE and prot_elites < min_elites:
-			prot_elites += 1; continue
-		pool.append(mn)
-	if pool.size() < 2: pool = cands.duplicate()
-	if pool.size() < 2: return
+	for layer in range(l_from, l_to + 1):
+		if layer >= map.size() - 1 or layer == MID_TREASURE_LAYER: continue
+		for mn_v in map[layer]:
+			var mn := mn_v as MapNode
+			if mn != null and not protected.has(mn) and mn != avoid_node:
+				pool.append(mn)
+	if pool.is_empty(): return null
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i); var tmp := pool[i]; pool[i] = pool[j]; pool[j] = tmp
-	for tier in range(4):
-		for i in range(pool.size()):
-			var a := pool[i]
-			for j in range(i + 1, pool.size()):
-				var b := pool[j]; var conn := (b in a.connected_nodes) or (a in b.connected_nodes)
-				if tier == 0 and (a.col == b.col or a.row == b.row or conn): continue
-				if tier == 1 and (a.col == b.col or conn): continue
-				if tier == 2 and conn: continue
-				a.node_type = MapNode.NodeType.SHOP; b.node_type = MapNode.NodeType.SHOP; return
+	for mn in pool:
+		var conn := avoid_node != null and ((mn in avoid_node.connected_nodes) or (avoid_node in mn.connected_nodes))
+		if not conn:
+			mn.node_type = MapNode.NodeType.SHOP; return mn
+	pool[0].node_type = MapNode.NodeType.SHOP
+	return pool[0]
 
 
 static func _has_parent_type(prev_layer: Array, target: MapNode, t: int) -> bool:
@@ -199,7 +221,7 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 				var mt := str(mt_v)
 				if mt != "" and not (mt in tags): tags.append(mt)
 			for zp_v in cur.zombie_preview:
-				var hm := str(EncounterSquadCatalog.HARD_MECHANIC_OF.get(str((zp_v as Dictionary).get("id", "")), ""))
+				var hm := SquadPoolExtended.get_hard_mechanic(str((zp_v as Dictionary).get("id", "")), EncounterSquadCatalog.HARD_MECHANIC_OF)
 				if hm != "" and not (hm in tags): tags.append(hm)
 		for nxt in cur.connected_nodes:
 			if nxt is MapNode:

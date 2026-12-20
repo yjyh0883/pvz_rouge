@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_ending_scorch_tile"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "ending_scorch_tile"
+item_name = "焦黑瓦片"
+description = "结局印记 · 敌血+12%、首波-1.0s；投掷伤+15%、精英多掉1张2阶卡，并追加5层第IV幕【月夜终顶】"
+price = 99
+rarity = "legend"
+stat_mods = {}
+theme_tags = Array[String](["ending_event_only"])
+synergy_tags = Array[String](["shooter"])
+icon_path = "res://assets/items/ending/ending_scorch_tile.png"
+ending_route_id = "scorch_tile"

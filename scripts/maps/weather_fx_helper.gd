@@ -15,6 +15,7 @@ var _cloud_texs: Array[Texture2D] = []
 var _light_glow_tex: Texture2D = null
 var _flash_tex: Texture2D = null
 var _snow_tex: Texture2D = null
+var _extra_texs: Dictionary = {}
 
 var raindrops: Array[Dictionary] = []
 var splashes: Array[Dictionary] = []
@@ -45,12 +46,6 @@ class _GroundEcoLayer extends Node2D:
 	var phase: float = 0.0
 
 	func _draw() -> void:
-		for wc in warm_cells:
-			var pulse := 0.85 + 0.15 * sin(phase * 2.2 + wc.x * 0.01)
-			draw_rect(Rect2(wc - Vector2(46.0, 52.0), Vector2(92.0, 104.0)), Color(1.0, 0.56, 0.16, 0.12 * pulse))
-			draw_rect(Rect2(wc - Vector2(46.0, 52.0), Vector2(92.0, 104.0)), Color(1.0, 0.68, 0.25, 0.28 * pulse), false, 1.5)
-		for sc in scorch_cells:
-			draw_rect(Rect2(sc - Vector2(44.0, 50.0), Vector2(88.0, 100.0)), Color(1.0, 0.32, 0.10, 0.14))
 		for item in puddle_items:
 			var tx: Texture2D = item.get("tex") as Texture2D
 			if tx == null:
@@ -83,6 +78,10 @@ func _ensure_textures() -> void:
 	_light_glow_tex = _load_tex("light_glow.png")
 	_flash_tex = _load_tex("lightning_flash.png")
 	_snow_tex = _load_tex("snowflakes.png")
+	for k in ["cloud_overcast.png", "cloud_storm.png", "hailstone.png", "hail_impact.png", "lightning_bolt.png", "puddle_var.png"]:
+		var tx := _load_tex(k)
+		if tx != null:
+			_extra_texs[k] = tx
 
 
 func _load_tex(fname: String) -> Texture2D:
@@ -239,23 +238,22 @@ func draw_weather(canvas: CanvasItem, primary: String, flash_alpha: float, bolt_
 		if not _splash_texs.is_empty():
 			var stx := _splash_texs[mini(_splash_texs.size() - 1, int(prog * float(_splash_texs.size())))]
 			var ssz := stx.get_size() * 0.90
-			canvas.draw_texture_rect(stx, Rect2(pos - ssz * 0.5, ssz), false, Color(0.85, 0.95, 1.0, (1.0 - prog) * 0.68))
+			canvas.draw_texture_rect(stx, Rect2(pos - ssz * 0.5, ssz), false, Color(0.85, 0.95, 1.0, (1.0 - prog) * 0.48))
 		if _circle_tex != null:
 			var rsz := _circle_tex.get_size() * (0.45 + prog * 0.85)
-			canvas.draw_texture_rect(_circle_tex, Rect2(pos - rsz * 0.5, rsz), false, Color(0.82, 0.94, 1.0, (1.0 - prog) * 0.46))
+			canvas.draw_texture_rect(_circle_tex, Rect2(pos - rsz * 0.5, rsz), false, Color(0.82, 0.94, 1.0, (1.0 - prog) * 0.26))
 
 	if rain_w > 0.02 and _rain_tex != null:
-		var max_drops := mini(raindrops.size(), int(round(108.0 * rain_w)))
+		var max_drops := mini(raindrops.size(), int(round(110.0 * maxf(rain_w, 0.72 if primary == "thunderstorm" else rain_w))))
+		var rain_a := clampf(0.82 * maxf(rain_w, 0.70 if primary == "thunderstorm" else rain_w), 0.0, 0.92)
 		for i in range(max_drops):
-			var drop := raindrops[i]
-			var sc := float(drop["scale"])
-			var fr := int(drop["frame"])
+			var drop := raindrops[i]; var sc := float(drop["scale"]) * 1.15; var fr := int(drop["frame"])
 			canvas.draw_set_transform(drop["pos"] as Vector2, 0.28, Vector2(sc, sc))
-			canvas.draw_texture_rect_region(_rain_tex, Rect2(-7.0, -24.0, 14.0, 48.0), Rect2(float(fr * 14), 0.0, 14.0, 48.0), Color(0.86, 0.94, 1.0, 0.66 * rain_w))
+			canvas.draw_texture_rect_region(_rain_tex, Rect2(-7.0, -24.0, 14.0, 48.0), Rect2(float(fr * 14), 0.0, 14.0, 48.0), Color(0.86, 0.95, 1.0, rain_a))
 		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	if hail_w > 0.02: WeatherFxExtras.draw_hailstones(canvas, hailstones, hail_w)
-	if not hail_impacts.is_empty(): WeatherFxExtras.draw_hail_impacts(canvas, hail_impacts)
+	if hail_w > 0.02: WeatherFxExtras.draw_hailstones(canvas, hailstones, hail_w, _extra_texs)
+	if not hail_impacts.is_empty(): WeatherFxExtras.draw_hail_impacts(canvas, hail_impacts, _extra_texs)
 	if heat_w > 0.02:
 		for hm in heat_motes: canvas.draw_circle(hm["pos"] as Vector2, float(hm["r"]), Color(1.0, 0.78, 0.28, 0.36 * heat_w))
 	for g in gust_debris:
@@ -265,7 +263,7 @@ func draw_weather(canvas: CanvasItem, primary: String, flash_alpha: float, bolt_
 		canvas.draw_set_transform(g["pos"] as Vector2, float(g["rot"]), Vector2(gsc, gsc))
 		canvas.draw_texture_rect_region(gtex, Rect2(-fw * 0.5, -fh * 0.5, fw, fh), Rect2(float(int(g["frame"])) * fw, 0.0, fw, fh), Color(1.0, 1.0, 1.0, 0.85))
 	if not gust_debris.is_empty(): canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if cloud_w > 0.02: WeatherFxExtras.draw_clouds(canvas, clouds, primary, cloud_w)
+	if cloud_w > 0.02: WeatherFxExtras.draw_clouds(canvas, clouds, primary, cloud_w, _extra_texs)
 	if _light_glow_tex != null and primary in ["thunderstorm", "overcast"]:
 		for lp in light_points:
 			var rad := lp.z * 1.15
@@ -275,13 +273,14 @@ func draw_weather(canvas: CanvasItem, primary: String, flash_alpha: float, bolt_
 		for i in range(max_snow):
 			var sf := snowflakes[i]; var ssz := Vector2(20.0, 20.0) * float(sf["scale"])
 			canvas.draw_texture_rect_region(_snow_tex, Rect2((sf["pos"] as Vector2) - ssz * 0.5, ssz), Rect2(float(int(sf["frame"]) * 20), 0.0, 20.0, 20.0), Color(0.92, 0.98, 1.0, 0.72 * snow_w))
-	if bolt_segments.size() > 0 and flash_alpha > 0.05 and _flash_tex != null:
-		for seg in bolt_segments:
-			var arr: Array = seg
-			if not arr.is_empty(): canvas.draw_texture_rect(_flash_tex, Rect2((arr[0] as Vector2) - Vector2(64, 64), Vector2(128, 128)), false, Color(0.75, 0.92, 1.0, flash_alpha * 0.72))
+	if bolt_segments.size() > 0 and flash_alpha > 0.05:
+		WeatherFxExtras.draw_lightning_bolts(canvas, bolt_segments, flash_alpha, _flash_tex, _extra_texs)
 
 
 func cleanup() -> void:
+	_extra_texs.clear()
+	_splash_texs.clear()
+	_cloud_texs.clear()
 	if _ground_node != null and is_instance_valid(_ground_node):
 		_ground_node.queue_free()
 	_ground_node = null

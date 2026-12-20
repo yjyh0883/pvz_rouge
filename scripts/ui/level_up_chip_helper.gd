@@ -18,7 +18,10 @@ static func apply_picked_chip(run_data: Node, choice: Dictionary) -> void:
 	RunTelemetryService.choose(run_data, "chip", "pick", choice)
 	RunModifierHelper.reset_chip_rerolls(run_data)
 	var kind := str(choice.get("kind", ""))
-	if kind == "mutator":
+	if kind == "brain_trait":
+		BrainLevelTraitService.apply_trait(run_data, choice)
+		run_data.call("record_buff_acquired", str(choice.get("title", "大脑特性")), str(choice.get("stat_label", "")), "brain_trait")
+	elif kind == "mutator":
 		BuildArchetypeService.apply_mutator_chip(run_data, choice)
 	elif kind == "duo":
 		RunModifierHelper.add_duo(run_data, str(choice.get("id", "")))
@@ -72,7 +75,7 @@ static func ensure_action_bar(parent: Control, pos: Vector2, width: float, on_re
 		return bar
 	var cost := get_reroll_cost(RunData)
 	var rr := Button.new(); rr.custom_minimum_size = Vector2(210, 38)
-	rr.text = "🎲 免费重随芯片 (脑磁)" if cost == 0 else ("🎲 重随芯片 (💰%dG)" % cost)
+	rr.text = "免费重随芯片" if cost == 0 else ("重随芯片 (%dG)" % cost)
 	rr.disabled = not RunData.can_afford_gold(cost)
 	rr.add_theme_font_size_override("font_size", 15)
 	VisualAssets.apply_stone_button_style(rr)
@@ -97,17 +100,17 @@ static func render_compact_chips(container: Container, on_picked: Callable) -> v
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(174, 178); btn.flat = false
 		var kind := str(ch.get("kind", ""))
-		var is_mut := kind == "mutator"; var is_duo := kind == "duo"
+		var is_mut := kind == "mutator"; var is_duo := kind == "duo"; var is_brain := kind == "brain_trait"
 		var r := str(ch.get("rarity", "common"))
 		var is_epic := r == "epic"; var is_rare := r == "rare"
-		var bg_c := Color(0.28, 0.12, 0.24, 0.98) if is_duo else (Color(0.14, 0.20, 0.28, 0.98) if is_mut else (Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96))))
-		var bd_c := Color(1.0, 0.46, 0.88, 1.0) if is_duo else (Color(0.42, 0.92, 0.98, 1.0) if is_mut else (Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0))))
+		var bg_c := Color(0.28, 0.12, 0.24, 0.98) if is_duo else (Color(0.18, 0.12, 0.30, 0.98) if is_brain else (Color(0.14, 0.20, 0.28, 0.98) if is_mut else (Color(0.24, 0.12, 0.32, 0.98) if is_epic else (Color(0.16, 0.22, 0.34, 0.96) if is_rare else Color(0.20, 0.14, 0.08, 0.96)))))
+		var bd_c := Color(1.0, 0.46, 0.88, 1.0) if is_duo else (Color(1.0, 0.72, 0.36, 1.0) if is_brain else (Color(0.42, 0.92, 0.98, 1.0) if is_mut else (Color(1.0, 0.78, 0.20, 1.0) if is_epic else (Color(0.38, 0.78, 1.0, 1.0) if is_rare else Color(0.75, 0.56, 0.22, 1.0)))))
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg_c, bd_c))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.22, 0.12, 0.98), Color(1.0, 0.90, 0.25, 1.0)))
 		var vb := VBoxContainer.new(); vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 10; vb.offset_top = 12; vb.offset_right = -10; vb.offset_bottom = -10
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 8); btn.add_child(vb)
-		var tag_txt := ("【✦ 双核共振】" if is_duo else ("【流派·%s】" % str(ch.get("arch_name", "")) if is_mut else ("【★ 史诗】" if is_epic else ("【稀有】" if is_rare else "【芯片】"))))
+		var tag_txt := ("【大脑特性·%s】" % str(ch.get("arch_name", ""))) if is_brain else ("【双核共振】" if is_duo else ("【流派·%s】" % str(ch.get("arch_name", "")) if is_mut else ("【★ 史诗】" if is_epic else ("【稀有】" if is_rare else "【芯片】"))))
 		vb.add_child(_lbl(tag_txt, 13, bd_c))
 		vb.add_child(_lbl(str(ch["title"]), 17, Color(1.0, 0.92, 0.38)))
 		vb.add_child(_lbl(str(ch["stat_label"]), 13, Color(0.98, 0.96, 0.88)))

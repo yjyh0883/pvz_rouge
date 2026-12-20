@@ -99,7 +99,7 @@ offset_right = 640.0
 offset_bottom = 44.0
 theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
 theme_override_font_sizes/font_size = 21
-text = "波间整备补给（免费选取 2 次 · 同卡自动二合一升星）"
+text = "整备商店"
 
 [node name="RerollButton" type="Button" parent="ShopPanel"]
 layout_mode = 0
@@ -108,7 +108,7 @@ offset_top = 8.0
 offset_right = 890.0
 offset_bottom = 48.0
 theme_override_font_sizes/font_size = 17
-text = "刷新货架 (10)"
+text = "刷新"
 
 [node name="OffersContainer" type="HBoxContainer" parent="ShopPanel"]
 layout_mode = 0
@@ -134,7 +134,7 @@ offset_right = 470.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
 theme_override_font_sizes/font_size = 18
-text = "我的卡槽 (2/6) · 点击可分解萃取脑细胞"
+text = "植物库 (2/6)"
 
 [node name="SynergyLabel" type="Label" parent="DeckPanel"]
 layout_mode = 0
@@ -171,7 +171,7 @@ offset_right = 300.0
 offset_bottom = 48.0
 theme_override_colors/font_color = Color(1, 0.92, 0.42, 1)
 theme_override_font_sizes/font_size = 22
-text = "当前 6 维属性"
+text = "当前属性"
 horizontal_alignment = 1
 
 [node name="StatsListLabel" type="Label" parent="StatsPanel"]
@@ -191,7 +191,7 @@ offset_right = 292.0
 offset_bottom = 448.0
 theme_override_colors/font_color = Color(0.86, 0.92, 0.80, 1)
 theme_override_font_sizes/font_size = 14
-text = "已购饰品: 0 件"
+text = "饰品: 0"
 autowrap_mode = 2
 
 [node name="SaveExitButton" type="Button" parent="StatsPanel"]
@@ -201,7 +201,7 @@ offset_top = 454.0
 offset_right = 294.0
 offset_bottom = 494.0
 theme_override_font_sizes/font_size = 17
-text = "保存进度并返回主菜单"
+text = "保存并返回"
 
 [node name="NextWaveButton" type="Button" parent="."]
 layout_mode = 0
@@ -210,7 +210,7 @@ offset_top = 616.0
 offset_right = 1260.0
 offset_bottom = 700.0
 theme_override_font_sizes/font_size = 26
-text = "进入第 2 波"
+text = "下一波"
 
 [node name="LevelUpOverlay" type="Control" parent="."]
 visible = false
@@ -245,7 +245,7 @@ offset_right = 1020.0
 offset_bottom = 72.0
 theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
 theme_override_font_sizes/font_size = 26
-text = "★ 大脑进化！选择 1 项强化芯片 ★"
+text = "大脑进化 · 选 1 项"
 horizontal_alignment = 1
 vertical_alignment = 1
 

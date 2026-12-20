@@ -3,7 +3,7 @@ class_name MapEventWeightHelper
 
 ## 全局事件类别权重调度器（链优先 + 去重外按幕次类别抽签，空类自动重新归一；零 Autoload 静态引用）
 
-const CATEGORY_ORDER: Array[String] = ["supply", "upgrade", "risk", "condition", "interactive", "chain_start"]
+const CATEGORY_ORDER: Array[String] = ["supply", "upgrade", "risk", "condition", "interactive", "chain_start", "ending_omen"]
 
 const EVENT_CATEGORIES := {
 	"abandoned_lab": "supply",
@@ -25,12 +25,15 @@ const EVENT_CATEGORIES := {
 	"dave_slot_machine": "interactive",
 	"vase_breaker": "interactive",
 	"mystery_seed_1": "chain_start",
+	"ending_omen_spider": "ending_omen",
+	"ending_omen_bone": "ending_omen",
+	"ending_omen_roof": "ending_omen",
 }
 
 const ACT_WEIGHTS := {
-	1: {"supply": 25.0, "upgrade": 35.0, "risk": 15.0, "condition": 10.0, "interactive": 10.0, "chain_start": 5.0},
-	2: {"supply": 20.0, "upgrade": 35.0, "risk": 20.0, "condition": 15.0, "interactive": 10.0, "chain_start": 0.0},
-	3: {"supply": 15.0, "upgrade": 40.0, "risk": 20.0, "condition": 15.0, "interactive": 10.0, "chain_start": 0.0},
+	1: {"supply": 22.0, "upgrade": 32.0, "risk": 14.0, "condition": 9.0, "interactive": 9.0, "chain_start": 5.0, "ending_omen": 9.0},
+	2: {"supply": 18.0, "upgrade": 30.0, "risk": 16.0, "condition": 13.0, "interactive": 9.0, "chain_start": 0.0, "ending_omen": 14.0},
+	3: {"supply": 15.0, "upgrade": 40.0, "risk": 20.0, "condition": 15.0, "interactive": 10.0, "chain_start": 0.0, "ending_omen": 0.0},
 }
 
 

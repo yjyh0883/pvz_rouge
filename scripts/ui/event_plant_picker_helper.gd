@@ -51,6 +51,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 
 	var telemetry_options: Array[Dictionary] = []
 	var need_non_max := mode in ["grant_plant_exp_pick", "upgrade_plant_tier_pick"]
+	var pod_cap := ProgressionGateService.get_pod_tier_cap(RunData) if mode == "upgrade_plant_tier_pick" else PlantGrowthService.MAX_TIER
 	for i in range(RunData.deck.size()):
 		var slot := PlantGrowthService.normalize_slot(RunData.deck[i] as Dictionary)
 		var pid := str(slot["plant_id"])
@@ -59,12 +60,13 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		var pd := DataRegistry.get_plant(pid)
 		var pname := pd.plant_name if pd else pid
 		var is_max := tier >= PlantGrowthService.MAX_TIER
-		var tier_cost := PlantGrowthService.get_pod_upgrade_cost(tier) if (tiered_cost and mode == "upgrade_plant_tier_pick" and not is_max) else 0
+		var is_capped := (not is_max) and mode == "upgrade_plant_tier_pick" and tier >= pod_cap
+		var tier_cost := PlantGrowthService.get_pod_upgrade_cost(tier) if (tiered_cost and mode == "upgrade_plant_tier_pick" and not is_max and not is_capped) else 0
 		var cant_afford := tier_cost > 0 and not RunData.can_afford_gold(tier_cost)
 
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(232, 86); btn.flat = false
-		btn.disabled = (need_non_max and is_max) or cant_afford
+		btn.disabled = (need_non_max and (is_max or is_capped)) or cant_afford
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.20, 0.16, 0.08, 0.96), Color(0.55, 0.88, 0.45) if not btn.disabled else Color(0.45, 0.38, 0.30, 0.6)))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.24, 0.12, 0.98), Color(1.0, 0.90, 0.28)))
 
@@ -87,7 +89,8 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 			sub_txt = "已满阶" if is_max else PlantGrowthService.format_upgrade_preview(pid, tier, exp, amount + (1 if rarity_exp_bonus and pd != null and StarterShopService.get_plant_rarity(pd) in ["common", "rare"] else 0))
 		elif mode == "upgrade_plant_tier_pick":
 			if is_max: sub_txt = "已满阶"
-			elif tier_cost > 0: sub_txt = "→ 晋升至 %d阶 (💰%dG)%s" % [mini(PlantGrowthService.MAX_TIER, tier + 1), tier_cost, "\n(金币不足)" if cant_afford else ""]
+			elif is_capped: sub_txt = "已达本幕上限(%d阶)" % pod_cap
+			elif tier_cost > 0: sub_txt = "→ 晋升至 %d阶 (%dG)%s" % [mini(PlantGrowthService.MAX_TIER, tier + 1), tier_cost, "\n(金币不足)" if cant_afford else ""]
 			else: sub_txt = "→ 晋升至 %d阶" % mini(PlantGrowthService.MAX_TIER, tier + 1)
 		else:
 			var ins := str(slot.get("inscription", ""))
@@ -169,7 +172,7 @@ static func open_shop_inscription_modal(shop_ui: ShopUI) -> void:
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.07, 0.98), Color(0.86, 0.64, 0.24)))
 	ov.add_child(panel)
 	var host := Control.new(); host.position = Vector2(30, 26); host.size = Vector2(740, 418); panel.add_child(host)
-	var title_s := "基因铭文工坊（百草腰带免费赠送 1 次铭文）" if is_free else ("基因铭文工坊（花费 💰%dG 为 1 株植物刻录铭文）" % cost)
+	var title_s := "基因铭文工坊（百草腰带免费赠送 1 次铭文）" if is_free else ("基因铭文工坊（花费%dG 为 1 株植物刻录铭文）" % cost)
 	show_inscription_picker(host, title_s, cost, func(sum_txt: String) -> void:
 		shop_ui.inscription_used = true
 		FeedbackFX.spawn_buff_banner(shop_ui, "铭文工坊", sum_txt, Color(1.0, 0.78, 0.32), VisualAssets.get_texture("res://assets/ui/icon_upgrade.png"))

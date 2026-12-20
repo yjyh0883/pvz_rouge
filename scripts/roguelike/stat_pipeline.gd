@@ -155,6 +155,8 @@ static func _get_run_data() -> Node:
 
 
 static func get_total_stats() -> Dictionary:
+	if IZombieMode.is_active():
+		return {"damage_pct": 0.0, "attack_speed_pct": 0.0, "crit_chance": 0.0, "plant_hp_pct": 0.0, "sun_efficiency": 0.0, "harvesting": 0.0}
 	var rd := _get_run_data()
 	var raw: Dictionary = rd.get("stats").duplicate() if rd and rd.get("stats") != null else {}
 	var syn_deck: Array = (rd.call("get_battle_deck") if rd and rd.has_method("get_battle_deck") else (rd.get("deck") if rd and rd.get("deck") != null else []))
@@ -166,6 +168,9 @@ static func get_total_stats() -> Dictionary:
 	var lv_bonuses: Dictionary = BrainExpService.get_level_stat_bonuses(brain_lv)
 	for k in lv_bonuses:
 		raw[k] = float(raw.get(k, 0.0)) + float(lv_bonuses[k])
+	var trait_bonuses: Dictionary = BrainLevelTraitService.get_stat_bonuses(rd)
+	for k in trait_bonuses:
+		raw[k] = float(raw.get(k, 0.0)) + float(trait_bonuses[k])
 
 	var wt_live := WeatherTrinketHelper.get_live_stat_bonuses(rd)
 	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"])
@@ -189,6 +194,9 @@ static func get_total_stats() -> Dictionary:
 static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: int = 0, exp: int = 0) -> float:
 	if pd == null:
 		return 0.0
+	if IZombieMode.is_active():
+		var raw_v: Variant = pd.get(stat)
+		return float(raw_v) if (raw_v is int or raw_v is float) else 0.0
 	var s := clampi(star, 1, PlantGrowthService.MAX_TIER)
 	var totals := get_total_stats()
 	var tier_m: float = PlantGrowthService.get_tier_stat_mult(s, exp)
@@ -199,7 +207,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var live_m := BuildCombatEngine.get_live_damage_mult(null)
 			var brain_m := BrainTraitService.get_global_damage_mult(null)
 			var live_brain_m := minf(MISER_SOLAR_DAMAGE_CAP, live_m * brain_m) if BrainTraitService.get_active_brain_id() == "miser" else (live_m * brain_m)
-			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * live_brain_m
+			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * live_brain_m * EndingRouteCatalog.get_plant_damage_mult(pd, _get_run_data())
 			return maxf(1.0, base * mult)
 		"attack_cooldown":
 			var base_cd := float(pd.attack_cooldown)
@@ -232,6 +240,8 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 
 
 static func roll_crit(extra_bonus: float = 0.0) -> bool:
+	if IZombieMode.is_active():
+		return false
 	var totals := get_total_stats()
 	var cap := BrainTraitService.get_crit_cap(_get_run_data())
 	return randf() < clampf(float(totals.get("crit_chance", 0.0)) + extra_bonus, 0.0, cap)

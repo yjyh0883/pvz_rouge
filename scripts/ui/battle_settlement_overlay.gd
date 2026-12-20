@@ -71,7 +71,7 @@ func _ensure_ui() -> void:
 	_spire_host.position = Vector2(26, 102); _spire_host.size = Vector2(988, 70)
 	_panel.add_child(_spire_host)
 
-	var gold_card := _make_card_box(Vector2(26, 182), Vector2(484, 178), "💰 战利品金币结算", Color(1.0, 0.84, 0.24))
+	var gold_card := _make_card_box(Vector2(26, 182), Vector2(484, 178), "金币结算", Color(1.0, 0.84, 0.24))
 	_gold_total_lbl = _make_lbl("+0 G", 30, Color(1.0, 0.92, 0.34))
 	_gold_total_lbl.position = Vector2(14, 34); _gold_total_lbl.size = Vector2(456, 40)
 	gold_card.add_child(_gold_total_lbl)
@@ -79,7 +79,7 @@ func _ensure_ui() -> void:
 	_gold_detail_lbl.position = Vector2(14, 78); _gold_detail_lbl.size = Vector2(456, 92)
 	gold_card.add_child(_gold_detail_lbl)
 
-	var exp_card := _make_card_box(Vector2(530, 182), Vector2(484, 178), "🧠 脑细胞成长与防线状态", Color(0.95, 0.56, 0.78))
+	var exp_card := _make_card_box(Vector2(530, 182), Vector2(484, 178), "脑细胞与防线", Color(0.95, 0.56, 0.78))
 	_exp_total_lbl = _make_lbl("+0 脑细胞", 28, Color(1.0, 0.74, 0.88))
 	_exp_total_lbl.position = Vector2(14, 34); _exp_total_lbl.size = Vector2(456, 40)
 	exp_card.add_child(_exp_total_lbl)
@@ -87,7 +87,7 @@ func _ensure_ui() -> void:
 	_exp_detail_lbl.position = Vector2(14, 78); _exp_detail_lbl.size = Vector2(456, 92)
 	exp_card.add_child(_exp_detail_lbl)
 
-	var bottom_box := _make_card_box(Vector2(26, 370), Vector2(988, 200), "✨ 已获圣物 / 饰品 / 流派羁绊", Color(0.45, 0.88, 1.0))
+	var bottom_box := _make_card_box(Vector2(26, 370), Vector2(988, 200), "圣物 / 饰品 / 羁绊", Color(0.45, 0.88, 1.0))
 	_bottom_title_lbl = bottom_box.get_node("Heading") as Label
 	_bottom_row = HBoxContainer.new()
 	_bottom_row.position = Vector2(14, 34); _bottom_row.size = Vector2(960, 156)
@@ -97,7 +97,7 @@ func _ensure_ui() -> void:
 
 	_continue_btn = Button.new()
 	_continue_btn.position = Vector2(360, 584); _continue_btn.size = Vector2(320, 52)
-	_continue_btn.text = "前往波间整备商店 →"
+	_continue_btn.text = "前往整备 →"
 	_continue_btn.add_theme_font_size_override("font_size", 20)
 	VisualAssets.apply_cta_button_style(_continue_btn)
 	VisualAssets.add_hover_pop(_continue_btn, 1.04)
@@ -124,9 +124,9 @@ func open_settlement(st: Dictionary) -> void:
 
 	var act_name := str(st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"]))
 	var node_name := str(st.get("node_name", "第 %d 波" % int(st.get("wave", 1))))
-	_title_lbl.text = ("★ 阶段首领击破 · %s ★" if is_act_boss_mode else "★ 战斗胜利 · %s ★") % node_name
-	var voucher_txt := " · 🎟 下家商店回血/修车5折（一次）" if bool(gs.get("recovery_voucher", false)) else ""
-	_sub_lbl.text = "%s · 防线评级【%s级·%s】· 剩余生命 ♥ %d/%d · 结转余阳 +%d☀%s" % [
+	_title_lbl.text = ("阶段首领击破 · %s" if is_act_boss_mode else "战斗胜利 · %s") % node_name
+	var voucher_txt := " · 下家商店5折" if bool(gs.get("recovery_voucher", false)) else ""
+	_sub_lbl.text = "%s · 评级 %s·%s · 生命 ♥ %d/%d · 结转余阳 +%d☀%s" % [
 		act_name, grade, g_lbl, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun, voucher_txt
 	]
 
@@ -150,7 +150,7 @@ func open_settlement(st: Dictionary) -> void:
 
 	var total_exp := int(st.get("total_exp", 0))
 	var exp_res: Dictionary = st.get("exp_result", {})
-	var lv_up_txt := "★ 大脑进化至 Lv.%d！(待选强化 %d 次)" % [RunData.player_level, RunData.pending_level_ups] if int(exp_res.get("gained_levels", 0)) > 0 or RunData.pending_level_ups > 0 else "距离 Lv.%d 还差 %d 脑细胞" % [RunData.player_level + 1, maxi(0, RunData.get_xp_for_next_level() - RunData.brain_cells)]
+	var lv_up_txt := "大脑进化至 Lv.%d（待选 %d）" % [RunData.player_level, RunData.pending_level_ups] if int(exp_res.get("gained_levels", 0)) > 0 or RunData.pending_level_ups > 0 else "距离 Lv.%d 还差 %d 脑细胞" % [RunData.player_level + 1, maxi(0, RunData.get_xp_for_next_level() - RunData.brain_cells)]
 	_exp_detail_lbl.text = "· 基础经验 +%d  |  气候险境 +%d\n· 无伤奖励 +%d  |  收获加成 +%d\n· %s" % [
 		int(st.get("base_exp", 0)), int(st.get("env_bonus", 0)),
 		int(st.get("perfect_bonus", 0)), int(st.get("harvest_bonus", 0)), lv_up_txt
@@ -164,7 +164,7 @@ func _populate_bottom_section(st: Dictionary) -> void:
 	for c in _bottom_row.get_children(): c.queue_free()
 	if is_act_boss_mode:
 		var next_name := str(st.get("next_act_name", "下一幕"))
-		_bottom_title_lbl.text = "👑 阶段首领战利品：任选 1 件传奇圣物带入【%s】（并恢复 ♥+1 / 修满推车）" % next_name
+		_bottom_title_lbl.text = "阶段首领战利品 · 任选 1 件传奇圣物（下一幕：%s）" % next_name
 		_continue_btn.disabled = true
 		_continue_btn.text = "请先选择 1 件传奇圣物"
 		var choices := TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3, RunRngService.next_for_run(RunData, "boss_relic", RunData.current_act))
@@ -177,12 +177,12 @@ func _populate_bottom_section(st: Dictionary) -> void:
 		if is_elite: SettlementLootHelper.populate_elite_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn)
 		else: SettlementLootHelper.populate_plant_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn, false)
 	else:
-		_bottom_title_lbl.text = "✨ 当前已获圣物 / 饰品 / 流派羁绊一览"
+		_bottom_title_lbl.text = "已获圣物 / 饰品 / 羁绊"
 		_continue_btn.disabled = false
-		_continue_btn.text = ("领取大脑芯片并整备 →" if RunData.pending_level_ups > 0 else "进入波间整备商店 →")
+		_continue_btn.text = ("领取芯片并整备 →" if RunData.pending_level_ups > 0 else "前往整备 →")
 		var n := TowerProgressBar.build_relic_and_buff_strip(_bottom_row, RunData, 8)
 		if n == 0:
-			var empty_lbl := _make_lbl("暂未获得圣物与饰品 — 在接下来的商店或奇遇节点中挑选强力增益吧！", 15, Color(0.80, 0.78, 0.70), HORIZONTAL_ALIGNMENT_CENTER)
+			var empty_lbl := _make_lbl("暂无圣物或饰品", 15, Color(0.80, 0.78, 0.70), HORIZONTAL_ALIGNMENT_CENTER)
 			empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_bottom_row.add_child(empty_lbl)
 

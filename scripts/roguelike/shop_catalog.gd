@@ -10,7 +10,7 @@ const WAVE_MODS := [
 	{"id": "treasure", "name": "黄金突袭", "desc": "额外出现金光精英，脑细胞+35%", "count_mult": 1.0, "exp_mult": 1.35, "speed_mult": 1.0},
 	{"id": "grave_ambush", "name": "墓碑突袭", "desc": "右侧临时冒出2座墓碑，战后送1次刷新", "count_mult": 1.10, "exp_mult": 1.25, "speed_mult": 1.0},
 	{"id": "rush", "name": "急速先锋", "desc": "僵尸移速+20%，脑细胞+30%", "count_mult": 1.0, "exp_mult": 1.30, "speed_mult": 1.20},
-	{"id": "conveyor", "name": "传送带奇袭", "desc": "原版传送带免费推送高阶植物(0阳光)，脑细胞+40%", "count_mult": 1.15, "exp_mult": 1.40, "speed_mult": 1.05},
+	{"id": "conveyor", "name": "传送带奇袭", "desc": "原版传送带按幕推送植物(0阳光)，脑细胞+18%", "count_mult": 1.28, "exp_mult": 1.18, "speed_mult": 1.05},
 ]
 
 const LEVEL_UP_POOL := [

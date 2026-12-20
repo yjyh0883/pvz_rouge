@@ -55,7 +55,7 @@ func _ensure_ui() -> void:
 	_title_lbl.add_theme_constant_override("outline_size", 4)
 	_panel.add_child(_title_lbl)
 
-	_gold_lbl = _make_lbl("💰 0G", 18, Color(1.0, 0.90, 0.32))
+	_gold_lbl = _make_lbl("0G", 18, Color(1.0, 0.90, 0.32))
 	_gold_lbl.position = Vector2(610, 22); _gold_lbl.size = Vector2(160, 32)
 	_gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_panel.add_child(_gold_lbl)
@@ -111,7 +111,7 @@ func open_event(event_data: Dictionary) -> void:
 	visible = true
 	_title_lbl.text = str(event_data.get("title", "神秘奇遇"))
 	_desc_lbl.text = str(event_data.get("desc", ""))
-	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+	if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
 	_icon_rect.texture = VisualAssets.get_texture(str(event_data.get("icon_path", "res://assets/ui/icon_gift.png")))
 
 	_choices_box.visible = false
@@ -134,7 +134,7 @@ func open_event(event_data: Dictionary) -> void:
 		_custom_host.add_child(view)
 		active_interactive_view = view
 		view.connect("gold_updated", func() -> void:
-			if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+			if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
 		)
 		view.connect("finished", _on_interactive_finished)
 		return
@@ -212,6 +212,7 @@ func _on_choice_picked(idx: int) -> void:
 				_custom_host.visible = false
 				var pay := -1 if is_tiered else g_cost
 				var res := MapEventService.apply_plant_pick(RunData, etype, slot_idx, amt, pay, null, bool(ch.get("rarity_exp_bonus", false)))
+				Sfx.play("plant_grow", 0.04, -2.0)
 				_show_outcome_summary(str(res.get("summary", "培养完成。")))
 			, func() -> void:
 				_custom_host.visible = false; _choices_box.visible = true
@@ -230,7 +231,7 @@ func _on_interactive_finished(sum_txt: String) -> void:
 func _show_outcome_summary(sum_txt: String) -> void:
 	RunTelemetryService.choose(RunData, "event", "resolve", _telemetry_choice)
 	RunTelemetryService.record(RunData, "event_outcome", {"event_id": _current_event.get("id", ""), "summary": sum_txt})
-	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+	if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
 	_choices_box.visible = false
 	_result_lbl.visible = true
 	_result_lbl.text = sum_txt
@@ -248,7 +249,7 @@ func _render_pending_level_ups() -> void:
 		_lv_title.visible = false; _lv_grid.visible = false; _done_btn.visible = true
 		return
 	_done_btn.visible = false; _lv_title.visible = true; _lv_grid.visible = true
-	_lv_title.text = "★ 大脑进化至 Lv.%d！选 1 项强化芯片（剩 %d 次）★" % [RunData.player_level, RunData.pending_level_ups]
+	_lv_title.text = "大脑进化 Lv.%d · 选 1 项 (%d)" % [RunData.player_level, RunData.pending_level_ups]
 	LevelUpChipHelper.render_compact_chips(_lv_grid, func(ch: Dictionary, bd_c: Color) -> void:
 		LevelUpChipHelper.apply_picked_chip(RunData, ch)
 		FeedbackFX.spawn_buff_banner(self, "大脑芯片：%s" % str(ch["title"]), str(ch["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
@@ -259,14 +260,14 @@ func _render_pending_level_ups() -> void:
 
 func _on_lv_reroll() -> void:
 	if LevelUpChipHelper.try_reroll(RunData):
-		if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+		if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
 		Sfx.play("shop_reroll", 0.04)
 		_render_pending_level_ups()
 
 
 func _on_lv_skip() -> void:
 	var g := LevelUpChipHelper.skip_chip(RunData)
-	if _gold_lbl: _gold_lbl.text = "💰 %d 金币" % RunData.gold
+	if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
 	FeedbackFX.spawn_buff_banner(self, "跳过芯片", "+%dG 补偿" % g, Color(1.0, 0.86, 0.34), VisualAssets.get_texture("res://assets/ui/icon_shop.png"))
 	Sfx.play("ui_click", 0.04)
 	_render_pending_level_ups()

@@ -66,7 +66,7 @@ static func build_note(parent: Control, brain_id: String, pos: Vector2, sz: Vect
 		csb.set_border_width_all(1)
 		csb.set_corner_radius_all(4)
 		cell.add_theme_stylebox_override("panel", csb)
-		var cl := _lbl(str(sd["label"]), Vector2.ZERO, Vector2(cell_w, cell_h), 11 if sz.x < 130.0 else 13, Color(1.0, 0.97, 0.88) if has_it else Color(0.42, 0.36, 0.28, 0.55))
+		var cl := _lbl(str(sd["label"]), Vector2.ZERO, Vector2(cell_w, cell_h), 11 if sz.x < 130.0 else 13, Color(1.0, 0.97, 0.88) if has_it else Color(0.42, 0.36, 0.28, 0.72), not has_it)
 		cl.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cell.add_child(cl)
 		grid.add_child(cell)
@@ -97,7 +97,7 @@ static func add_mini_dots(parent: Control, brain_id: String, pos: Vector2) -> HB
 	return row
 
 
-static func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color) -> Label:
+static func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color, clean_ink: bool = true) -> Label:
 	var l := Label.new()
 	l.text = txt
 	l.position = pos
@@ -105,6 +105,9 @@ static func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color) -
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", fsz)
-	l.add_theme_color_override("font_color", col)
+	if clean_ink:
+		FontStyles.apply_clean_ink(l, col, fsz, false)
+	else:
+		l.add_theme_font_size_override("font_size", fsz)
+		l.add_theme_color_override("font_color", col)
 	return l

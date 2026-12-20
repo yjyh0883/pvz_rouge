@@ -40,7 +40,8 @@ func _build_ui() -> void:
 	var act_idx := _node.act_index if _node != null else RunData.current_act
 	var act_cfg := TowerActConfig.get_act(act_idx)
 	var b_info := BossRosterCatalog.resolve_boss_display(act_idx, _node.wave_mod if _node != null else {}, RunMetaHelper.get_act_boss_id(RunData))
-	var boss_id := str(b_info.get("boss_id", act_cfg.get("boss_id", "bucket")))
+	var boss_id := str(b_info.get("boss_id", act_cfg.get("boss_id", "football")))
+	var boss_vid := str(b_info.get("variant_id", act_cfg.get("boss_variant_id", boss_id)))
 	var boss_name := str(b_info.get("boss_name", act_cfg.get("boss_name", "阶段首领")))
 	var boss_taunt := str(b_info.get("boss_taunt", ""))
 	var is_final := act_idx >= TowerActConfig.TOTAL_ACTS
@@ -76,7 +77,7 @@ func _build_ui() -> void:
 	var b_img := TextureRect.new()
 	b_img.position = Vector2(24, 10); b_img.size = Vector2(100, 96)
 	b_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; b_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	b_img.texture = VisualAssets.get_zombie_portrait(boss_id)
+	b_img.texture = VisualAssets.get_boss_portrait(boss_vid if boss_vid != "" else boss_id)
 	boss_box.add_child(b_img)
 
 	var b_lbl := _make_lbl(boss_name, 14, Color(1.0, 0.88, 0.38), HORIZONTAL_ALIGNMENT_CENTER, true, false, false)
@@ -134,11 +135,9 @@ func _fill_escorts(box: HBoxContainer) -> void:
 		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.26, 0.18, 0.10, 0.92), Color(0.62, 0.44, 0.22, 0.95)))
 		var ico := TextureRect.new(); ico.position = Vector2(6, 7); ico.size = Vector2(44, 44)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.texture = VisualAssets.get_zombie_portrait(str(zp.get("id", "basic"))); pill.add_child(ico)
-		var n_l := _make_lbl(str(zp.get("name", "")), 12, Color(1.0, 0.96, 0.84), HORIZONTAL_ALIGNMENT_LEFT, false, false, false)
-		n_l.position = Vector2(52, 8); n_l.size = Vector2(84, 20); pill.add_child(n_l)
-		var t_l := _make_lbl(str(zp.get("trait_tag", "常规")), 11, Color(1.0, 0.78, 0.44), HORIZONTAL_ALIGNMENT_LEFT, false, false, false)
-		t_l.position = Vector2(52, 30); t_l.size = Vector2(84, 20); pill.add_child(t_l)
+		ico.texture = VisualAssets.get_boss_portrait(str(zp.get("id", "football"))) if bool(zp.get("is_boss", false)) else VisualAssets.get_zombie_portrait(str(zp.get("id", "basic"))); pill.add_child(ico)
+		var n_l := _make_lbl(str(zp.get("name", "")), 13, Color(1.0, 0.96, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true, false, false)
+		n_l.position = Vector2(52, 8); n_l.size = Vector2(84, 42); pill.add_child(n_l)
 		box.add_child(pill)
 
 

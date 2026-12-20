@@ -19,10 +19,22 @@ static func roll(rd: Node, count: int, wave: int, level: int, rng: RandomNumberG
 	RunRngService.shuffle_array(primary, rng)
 	RunRngService.shuffle_array(pivot, rng)
 	_add(out, primary[0], "primary")
-	var duo: Dictionary = {}
-	if rng.randf() < 0.45:
-		duo = DuoSynergyService.roll_eligible_duo(rd, rng)
-	_add(out, duo if not duo.is_empty() else pivot[0], "pivot")
+	# 大脑升级专属特性：有可用特性时优先占据转向位，让每个大脑随等级成长出不同特性
+	var brain_choice: Dictionary = {}
+	if rd != null:
+		var actual_lv: int = mini(level, int(rd.get("player_level"))) if rd.get("player_level") != null else level
+		var bt := BrainLevelTraitService.roll_available_trait(rd, actual_lv)
+		if not bt.is_empty():
+			var bid := BrainTraitService.get_active_brain_id(rd)
+			var bname := str(BrainTraitCatalog.get_trait(bid).get("name", "大脑"))
+			brain_choice = BrainLevelTraitService.make_choice_card(bt, bname)
+	if not brain_choice.is_empty():
+		_add(out, brain_choice, "pivot")
+	else:
+		var duo: Dictionary = {}
+		if rng.randf() < 0.45:
+			duo = DuoSynergyService.roll_eligible_duo(rd, rng)
+		_add(out, duo if not duo.is_empty() else pivot[0], "pivot")
 
 	var common: Array[Dictionary] = []
 	var rare: Array[Dictionary] = []

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_ending_spider_egg"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "ending_spider_egg"
+item_name = "玄丝蛛卵"
+description = "结局印记 · 禁天阳（禁阳大脑改涨价15%）；脑细胞+35%、菌菇与火焰伤+18%，第III幕转向【盘丝洞幽谷】"
+price = 99
+rarity = "legend"
+stat_mods = {}
+theme_tags = Array[String](["ending_event_only"])
+synergy_tags = Array[String](["mushroom"])
+icon_path = "res://assets/items/ending/ending_spider_egg.png"
+ending_route_id = "spider_egg"

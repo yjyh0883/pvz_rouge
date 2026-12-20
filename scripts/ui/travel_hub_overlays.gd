@@ -33,7 +33,7 @@ static func _make_overlay(parent: Control, title_txt: String, panel_sz: Vector2)
 static func open_contract_modal(parent: Control, rd: Node, dr: Node, on_done: Callable) -> void:
 	var choices := TravelEnemyContracts.roll_choices(rd, 3)
 	RunTelemetryService.present(rd, "travel_contract", choices)
-	var ui := _make_overlay(parent, "⚠ 危险契约 · 接受一项敌方进化，换取高阶回报", Vector2(960, 430))
+	var ui := _make_overlay(parent, "危险契约", Vector2(960, 430))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
 	var row := HBoxContainer.new()
@@ -87,7 +87,7 @@ static func open_migration_modal(parent: Control, rd: Node, dr: Node, on_done: C
 	var cur_id := str(st.get("scene_id", "sun_frontyard"))
 	var choices := TravelSceneCatalog.roll_migration_choices(cur_id, rd, 2)
 	RunTelemetryService.present(rd, "travel_migration", choices)
-	var ui := _make_overlay(parent, "🧭 世界迁移 · 选择下一阶段战场（3 轮周期）", Vector2(880, 420))
+	var ui := _make_overlay(parent, "世界迁移", Vector2(880, 420))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
 	var row := HBoxContainer.new()
@@ -129,7 +129,7 @@ static func open_relic_modal(parent: Control, rd: Node, on_done: Callable) -> vo
 	var owned: Array = rd.get("boss_relics") as Array
 	var picks := TowerActConfig.roll_boss_relic_choices(owned, 3, RunRngService.next_for_run(rd, "travel_relic"))
 	RunTelemetryService.present(rd, "boss_relic", picks)
-	var ui := _make_overlay(parent, "👑 首领战利品 · 三选一传奇圣物", Vector2(960, 410))
+	var ui := _make_overlay(parent, "首领圣物", Vector2(960, 410))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
 	var row := HBoxContainer.new()
@@ -167,7 +167,7 @@ static func open_relic_modal(parent: Control, rd: Node, on_done: Callable) -> vo
 
 
 static func open_chip_modal(parent: Control, rd: Node, on_done: Callable) -> void:
-	var ui := _make_overlay(parent, "★ 大脑进化至 Lv.%d！选 1 项强化芯片 (剩 %d 次) ★" % [int(rd.get("player_level")), int(rd.get("pending_level_ups"))], Vector2(1020, 488))
+	var ui := _make_overlay(parent, "大脑进化 Lv.%d · 选 1 项 (%d)" % [int(rd.get("player_level")), int(rd.get("pending_level_ups"))], Vector2(1020, 488))
 	var root := ui["root"] as Control
 	var panel := ui["panel"] as Panel
 	var cards := HBoxContainer.new()

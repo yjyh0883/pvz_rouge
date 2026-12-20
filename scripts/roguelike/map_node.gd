@@ -98,6 +98,11 @@ func get_terrain_label() -> String:
 		"cursed_crypt": return "诅咒墓阵"
 		"graves": return "墓碑荒地"
 		"ice_lanes": return "寒霜滑道"
+		"roof": return "屋顶瓦坡"
+		"sod_3row": return "三行草坪"
+		"sod_1row": return "单行草坪"
+		"unsodded": return "开荒裸土"
+		"pool", "pool_canal": return "运河泳池"
 		_: return "标准草坪"
 
 
@@ -112,10 +117,12 @@ func get_brief_env_key() -> String:
 	elif terrain_preset == "power_tiles": pts.append("多格能量砖加成")
 	elif terrain_preset == "sun_ruins": pts.append("阳光砖产阳返阳")
 	elif terrain_preset == "lava_rift": pts.append("岩浆块灼烧僵尸")
+	elif terrain_preset == "roof": pts.append("屋顶高地开阔防线")
+	elif terrain_preset in ["sod_3row", "sod_1row", "unsodded"]: pts.append("原版开荒前院")
 	var hid := str(env_hazard.get("id", "clear"))
 	var fc := str(env_hazard.get("forecast_short", ""))
 	if fc != "" and (hid != "clear" or "→" in fc):
-		pts.append("🌦 %s" % fc)
+		pts.append(fc)
 	elif hid != "clear":
 		pts.append("【%s】" % str(env_hazard.get("name", "")))
 	return " · ".join(pts) if not pts.is_empty() else "常规白昼草坪，稳步布阵"
@@ -124,6 +131,9 @@ func get_brief_env_key() -> String:
 func get_short_env_tag() -> String:
 	if not is_combat_node():
 		return get_type_name()
+	if terrain_preset == "pansidong_cavern": return "盘丝"
+	if terrain_preset == "baiguling_ridge": return "骨冢"
+	if terrain_preset == "scorch_roof": return "终顶"
 	var hid := str(env_hazard.get("id", "clear"))
 	var fc := str(env_hazard.get("forecast_short", ""))
 	if "暴雪" in fc or hid == "blizzard":

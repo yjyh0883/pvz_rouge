@@ -14,7 +14,7 @@ static func roll(catalog: Array, owned: Array, count: int, rng: RandomNumberGene
 	var mechanisms: Array[Dictionary] = []
 	var general: Array[Dictionary] = []
 	for src: Dictionary in catalog:
-		if str(src["id"]) in owned:
+		if str(src["id"]) in owned or not UnlockService.is_relic_unlocked(str(src["id"])):
 			continue
 		var relic: Dictionary = src.duplicate(true)
 		pool.append(relic)

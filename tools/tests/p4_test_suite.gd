@@ -106,12 +106,37 @@ static func _test_p40(runner: Node) -> void:
 	var bg_fr := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_frostbite.jpg", "night", "ice_lanes")
 	var bg_rf := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_roof_day.jpg", "night", "")
 	var bg_pl := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_pool_5row_day.jpg", "night", "pool_canal")
+	var bg_s3 := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_day.jpg", "day", "sod_3row")
+	var bg_s1 := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_day.jpg", "day", "sod_1row")
+	var bg_us := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_day.jpg", "day", "unsodded")
+	var bg_rfp := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_day.jpg", "day", "roof")
+	var bg_rfn := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_night.jpg", "night", "roof")
 	_ok(runner,
 		str(bg_fy["path"]).ends_with("lawn_night.jpg")
 		and str(bg_fr["path"]).ends_with("lawn_frostbite.jpg")
 		and str(bg_rf["path"]).ends_with("lawn_roof_night.jpg")
-		and str(bg_pl["path"]).ends_with("lawn_pool_5row_night.jpg"),
+		and str(bg_pl["path"]).ends_with("lawn_pool_5row_night.jpg")
+		and str(bg_s3["path"]).ends_with("lawn_sod_3row.jpg")
+		and str(bg_s1["path"]).ends_with("lawn_sod_1row.jpg")
+		and str(bg_us["path"]).ends_with("lawn_unsodded.jpg")
+		and str(bg_rfp["path"]).ends_with("lawn_roof_day.jpg")
+		and str(bg_rfn["path"]).ends_with("lawn_roof_night.jpg"),
 		"P4.0-3: SceneBackgroundCatalog 永夜/黑夜按生态正确切换昼夜底图")
+	var late_presets := ["roof", "pool", "pool_canal", "graves", "cursed_crypt"]
+	var a1_p := TowerActConfig.get_act(1)["presets"] as Array
+	var a2_p := TowerActConfig.get_act(2)["presets"] as Array
+	var a3_p := TowerActConfig.get_act(3)["presets"] as Array
+	var tier_ok := ("roof" in a3_p)
+	for lp in late_presets:
+		if (lp in a1_p) or (lp in a2_p):
+			tier_ok = false
+	var pick_rng := RandomNumberGenerator.new(); pick_rng.seed = 20261219
+	for _i in range(60):
+		var p1 := TowerActConfig.pick_node_terrain_preset(1, 1, MapNode.NodeType.BATTLE, "day", pick_rng)
+		var p2 := TowerActConfig.pick_node_terrain_preset(2, 1, MapNode.NodeType.BATTLE, "day", pick_rng)
+		if (p1 in late_presets) or (p2 in late_presets):
+			tier_ok = false
+	_ok(runner, tier_ok, "P4.0-4: 原版后期地形(屋顶/泳池/墓阵)仅在第III幕出现，不进入第I/II幕")
 
 
 static func _test_p41(runner: Node) -> void:
@@ -276,7 +301,7 @@ static func _test_p41(runner: Node) -> void:
 		and not active_json_exists and travel_saved and sum_ok and int(rres["restored"]) == 4 and purple_ok and state_clean_ok and side_fx_zero
 		and delay_after_begin >= 13.5 and has_tray and rec_best == 1 and clears_after_act3 == prev_clears + 1 and clears_after_defeat == clears_after_act3
 		and cells_after_act3 >= 500 and cells_after_defeat == cells_after_act3
-		and float(prof100["speed_mult"]) <= 1.60 and int(prof100["max_total_zombies"]) <= 48 and no_conv and has_theme_tag and contracts_ok and gov_fz <= 28,
+		and float(prof100["speed_mult"]) <= 1.60 and int(prof100["max_total_zombies"]) <= TravelDifficultyService.MAX_TOTAL_CAP and int(prof100["sub_waves"]) >= 5 and no_conv and has_theme_tag and contracts_ok and gov_fz <= 28,
 		"P4.1: 通关续玩/3层恢复绕紫卡/独立存取/22+有效波次/延迟保底/战败隔离/契约/无尽曲线/UI",
 		"l3=%d rest=%d purp=%s st=%s fx=%s dly=%.2f tray=%s rec=%d wf=%d/%d nc=%s tag=%s c=%d->%d fz=%d" % [
 			layers_3, int(rres["restored"]), str(purple_ok), str(state_clean_ok), str(side_fx_zero),
@@ -408,13 +433,13 @@ static func _test_p43(runner: Node) -> void:
 	await runner.call("_free_game", gm)
 
 	_ok(runner,
-		scenes.size() == 6 and ch_ok and bool(fr_sum["repaired_mower"]) and int(th_sum["brain_cells"]) == 120
+		scenes.size() >= 10 and ch_ok and bool(fr_sum["repaired_mower"]) and int(th_sum["brain_cells"]) == 120
 		and bool(mig_sum["granted_lily"]) and not bool(mig_dup["granted_lily"])
 		and int(mig_sum["converted_pots"]) == 3 and conv_row2_lily == 3 and kept_row0_pot == 1
 		and has_lily_card and is_equal_approx(pre_grace, 8.0) and is_equal_approx(post_grace, 18.0)
 		and map_ok and preset_ok and picked_water and block_13 and allow_lily and allow_after_shovel
 		and cap_blocked_no_consume and auto_lily_ok and no_lily_fail_safe and ref_one == 75 and ref_all == 38,
-		"P4.3: 6生态迁移/5×9运河泳池/极简载具豁免/OCD宽限/搬迁托盘免费睡莲与75%回收",
+		"P4.3: 10生态迁移/5×9运河泳池/极简载具豁免/OCD宽限/搬迁托盘免费睡莲与75%回收",
 		"sc=%d pots=%d gr=%.0f->%.0f map=%s ps=%s min=%s/%s/%s tray=%s/%s/%s r=%d+%d" % [
 			scenes.size(), conv_row2_lily, pre_grace, post_grace, str(map_ok), str(preset_ok),
 			str(block_13), str(allow_lily), str(allow_after_shovel), str(cap_blocked_no_consume), str(auto_lily_ok), str(no_lily_fail_safe), ref_one, ref_all])

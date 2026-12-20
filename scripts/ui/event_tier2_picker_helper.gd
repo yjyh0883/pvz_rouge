@@ -32,7 +32,7 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		var btn := Button.new()
 		btn.position = Vector2(12 + i * 244, 74)
 		btn.size = Vector2(224, 250)
-		btn.text = "%s\n\n2 阶幼苗\n💰 %dG" % [pname, gold_cost]
+		btn.text = "%s\n\n2 阶幼苗\n%dG" % [pname, gold_cost]
 		btn.add_theme_font_size_override("font_size", 19)
 		VisualAssets.apply_stone_button_style(btn)
 		VisualAssets.add_hover_pop(btn, 1.03)
