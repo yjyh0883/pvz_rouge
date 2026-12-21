@@ -21,13 +21,31 @@ static func is_underground(zb: Node) -> bool:
 	return st is Dictionary and str((st as Dictionary).get("digger_phase", "")) == "tunnel"
 
 
+static func _nopick_suffix(zb: ZombieBase) -> String:
+	return "_nopick" if not bool(zb.trait_state.get("has_pickaxe", true)) else ""
+
+
+static func _play_digger_anim(zb: ZombieBase, base: String) -> void :
+	if zb.anim_sprite == null or zb.anim_sprite.sprite_frames == null:
+		return
+	var target: = base + _nopick_suffix(zb)
+	if not zb.anim_sprite.sprite_frames.has_animation(target):
+		target = base
+	zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, target))
+
+
 static func get_walk_anim(zb: ZombieBase) -> String:
 	var ph: = str(zb.trait_state.get("digger_phase", "tunnel"))
+	var suf: = _nopick_suffix(zb)
 	if ph == "tunnel":
 		return "dig"
 	if ph == "dizzy":
-		return "dizzy"
-	return "walk"
+		return "dizzy" + suf
+	return "walk" + suf
+
+
+static func get_eat_anim(zb: ZombieBase) -> String:
+	return "eat" + _nopick_suffix(zb)
 
 
 static func _apply_facing(zb: ZombieBase, face_right: bool) -> void :
@@ -47,8 +65,7 @@ static func begin_emerge(zb: ZombieBase, early: bool) -> void :
 	if zb.anim_sprite != null:
 		zb.anim_sprite.position.y = zb._base_sprite_pos.y
 		_apply_facing(zb, not early)
-		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("emerge"):
-			zb.anim_sprite.play("emerge")
+		_play_digger_anim(zb, "emerge")
 
 
 static func process_digger(zb: ZombieBase, delta: float) -> bool:
@@ -74,8 +91,7 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 			if zb.anim_sprite != null:
 				zb.anim_sprite.position.y = zb._base_sprite_pos.y
 				_apply_facing(zb, face_r)
-				if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("dizzy"):
-					zb.anim_sprite.play("dizzy")
+				_play_digger_anim(zb, "dizzy")
 		return true
 	if ph == "dizzy":
 		var face_r: = not bool(zb.trait_state.get("early_emerge", false))
@@ -91,8 +107,7 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 				zb.trait_state["digger_phase"] = "reverse_walk"
 				zb.speed_factors.set_factor("digger", 0.25)
 				_apply_facing(zb, true)
-			if zb.anim_sprite != null:
-				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk"))
+			_play_digger_anim(zb, "walk")
 		return true
 	if ph == "reverse_walk":
 		_apply_facing(zb, true)
@@ -128,8 +143,8 @@ static func _process_reverse_walk(zb: ZombieBase, delta: float) -> void :
 			Sfx.play("zombie_chomp", 0.12, -3.0)
 			IZombiePotionCombat.bite_plant(zb, t_obj, zb.zombie_data.attack_damage * zb.custom_dmg_mult * BrainTraitService.get_zombie_bite_mult())
 		return
-	if zb.anim_sprite != null and zb.anim_sprite.animation != ZombieDamageVisuals.get_anim_name(zb, "walk"):
-		zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk"))
+	if zb.anim_sprite != null and zb.anim_sprite.animation != ZombieDamageVisuals.get_anim_name(zb, "walk" + _nopick_suffix(zb)):
+		_play_digger_anim(zb, "walk")
 	zb.position.x += zb.speed * zb.speed_factors.get_product() * delta
 	if zb.position.x > 1220.0:
 		zb.is_active = false
@@ -146,5 +161,4 @@ static func _process_reverse_walk(zb: ZombieBase, delta: float) -> void :
 				zb.trait_state["rev_target_id"] = plant.get_instance_id()
 				IZombiePotionCombat.reveal(zb)
 				zb.attack_timer = ZombieTraits.get_bite_cooldown(zb)
-				if zb.anim_sprite != null:
-					zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat"))
+				_play_digger_anim(zb, "eat")

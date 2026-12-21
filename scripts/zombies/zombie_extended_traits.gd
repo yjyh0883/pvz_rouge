@@ -134,6 +134,9 @@ static func strip_metal_tool(zb: ZombieBase) -> bool:
 		zb.trait_state["has_pickaxe"] = false
 		if ZombieDiggerTraits.is_underground(zb):
 			ZombieDiggerTraits.begin_emerge(zb, true)
+		else:
+			var cur_ph: = str(zb.trait_state.get("digger_phase", "surface_left"))
+			ZombieDiggerTraits._play_digger_anim(zb, "emerge" if cur_ph == "emerge" else ("dizzy" if cur_ph == "dizzy" else ("eat" if zb.is_eating else "walk")))
 		return true
 	return false
 
@@ -171,6 +174,8 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 static func get_eat_anim(zb: ZombieBase) -> String:
 	if zb.zombie_data != null and zb.zombie_data.trait_id == "ladder_place" and bool(zb.trait_state.get("ladder_placed", false)):
 		return "eat_alt"
+	if zb.zombie_data != null and zb.zombie_data.trait_id == "digger_tunnel":
+		return ZombieDiggerTraits.get_eat_anim(zb)
 	return "eat"
 
 

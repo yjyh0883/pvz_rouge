@@ -218,7 +218,7 @@ func _update_preview_state() -> void :
 		_hover_under_lift = false if is_conv else CarrierHelper.is_under_lift_hover(game_manager.grid_manager, _hover_grid, _active_plant)
 		var base_cost: = 0 if is_conv else int(round(StatPipeline.get_plant_stat(_active_plant, "sun_cost", star, terrain, exp)))
 		var disc_b: = BrainTraitService.get_placement_sun_discount(game_manager)
-		var cost: = 0 if is_conv else maxi(0 if disc_b > 0 else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
+		var cost: = 0 if is_conv else maxi(0 if (disc_b > 0 or _active_plant.sun_cost <= 0) else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 		_hover_valid = can_place and game_manager.can_afford_plant(cost)
 		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else (Vector2(0, 10) if _hover_under_lift else Vector2.ZERO))
 		var h_hint: = (stack_hint if stack_hint != "" else CellSlotHelper.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant)) if (_hover_valid and not is_bowl) else ""
@@ -244,7 +244,7 @@ func _update_glove_preview(tac: TacticalController) -> void :
 			var tp: = game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x) as PlantBase
 			var can_pick: = tp != null and is_instance_valid(tp) and tp.plant_data != null and not MultiCellHelper.is_multi_cell_plant(tp)
 			if can_pick and tp.plant_data.plant_type == "bomber":
-				can_pick = (tp as PotatoMine).is_armed if tp is PotatoMine else ( not (tp as Squash).is_jumping if tp is Squash else (( not (tp as ExplodeONut).is_rolling and not (tp as ExplodeONut).has_detonated) if tp is ExplodeONut else false))
+				can_pick = true if tp is PotatoMine else ( not (tp as Squash).is_jumping if tp is Squash else (( not (tp as ExplodeONut).is_rolling and not (tp as ExplodeONut).has_detonated) if tp is ExplodeONut else false))
 			_hover_valid = can_pick
 	GloveVisuals.update_glove_sprites(_glove_sprite, _carried_sprite, _ghost_sprite, tac, _mouse_pos, _hover_in_grid, _hover_world, _hover_valid, _carry_sway, _pulse_time)
 
@@ -260,8 +260,8 @@ func _update_shovel_preview() -> void :
 		_ghost_sprite.modulate = Color(1.0, 0.55, 0.45, 0.92) if _hover_valid else Color(1, 1, 1, 0.68)
 		if _hover_valid and target_plant is PlantBase and target_plant.plant_data:
 			var sc: = float(target_plant.get_meta("orig_sun_cost")) if target_plant.has_meta("orig_sun_cost") else StatPipeline.get_plant_stat(target_plant.plant_data, "sun_cost", target_plant.star_level, target_plant.cell_terrain, target_plant.exp_level)
-			var refund: = maxi(10, int(round(sc * BrainTraitService.get_shovel_refund_ratio(RunData))))
-			_refund_label.text = "+%d☀" % refund;_refund_label.position = _hover_world + Vector2(-24, -56);_refund_label.visible = true
+			var refund: = 0 if (bool(target_plant.get_meta("chaos_morphed", false)) or sc <= 0.0) else maxi(10, int(round(sc * BrainTraitService.get_shovel_refund_ratio(RunData))))
+			_refund_label.text = ("盲盒不退阳" if bool(target_plant.get_meta("chaos_morphed", false)) else "+0☀") if refund <= 0 else ("+%d☀" % refund);_refund_label.position = _hover_world + Vector2(-24, -56);_refund_label.visible = true
 	else:
 		_hover_valid = false
 

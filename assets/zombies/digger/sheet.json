@@ -55,6 +55,48 @@
 			"loop": false,
 			"name": "die",
 			"row": 7
+		},
+		{
+			"count": 19,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_nopick",
+			"row": 8
+		},
+		{
+			"count": 19,
+			"fps": 12.0,
+			"loop": true,
+			"name": "walk_nopick_armless",
+			"row": 9
+		},
+		{
+			"count": 17,
+			"fps": 13.0,
+			"loop": true,
+			"name": "eat_nopick",
+			"row": 10
+		},
+		{
+			"count": 17,
+			"fps": 13.0,
+			"loop": true,
+			"name": "eat_nopick_armless",
+			"row": 11
+		},
+		{
+			"count": 10,
+			"fps": 14.0,
+			"loop": false,
+			"name": "emerge_nopick",
+			"row": 12
+		},
+		{
+			"count": 11,
+			"fps": 12.0,
+			"loop": true,
+			"name": "dizzy_nopick",
+			"row": 13
 		}
 	],
 	"cell_h": 187,

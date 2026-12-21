@@ -58,8 +58,7 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 			_toast(tc, "体格过重，无法移位", Color(1.0, 0.45, 0.35));return
 		if target.plant_data != null and target.plant_data.plant_type == "bomber":
 			if target is PotatoMine:
-				if not (target as PotatoMine).is_armed:
-					_toast(tc, "土豆地雷尚未破土，无法移动！", Color(1.0, 0.45, 0.35));return
+				pass
 			elif target is Squash:
 				if (target as Squash).is_jumping:
 					_toast(tc, "窝瓜跃起中，无法移动！", Color(1.0, 0.45, 0.35));return
@@ -87,8 +86,15 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 	var moved: = tc.picked_plant
 	CarrierHelper.move_plant_with_carrier(grid, moved, tc.picked_origin, grid_pos)
 	moved.set_meta("glove_carried", false)
-	if moved is PotatoMine and (moved as PotatoMine).is_armed and moved.anim_sprite != null and moved.anim_sprite.sprite_frames != null and moved.anim_sprite.sprite_frames.has_animation("idle"):
-		moved.anim_sprite.play("idle")
+	if moved is PotatoMine:
+		var pm := moved as PotatoMine
+		if pm.is_armed and pm.anim_sprite != null and pm.anim_sprite.sprite_frames != null and pm.anim_sprite.sprite_frames.has_animation("idle"):
+			pm.anim_sprite.play("idle")
+		elif not pm.is_armed:
+			pm.arm_timer = pm.get_arm_duration()
+			if pm.anim_sprite != null and pm.anim_sprite.sprite_frames != null and pm.anim_sprite.sprite_frames.has_animation("init"):
+				pm.anim_sprite.play("init")
+			_toast(tc, "土豆雷已移位，出土时间已重置！", Color(0.55, 0.96, 0.92))
 	moved.modulate.a = 1.0;Sfx.play("glove_drop", 0.05)
 	play_zen_landing_pop(moved);BrainTraitService.notify_tactical_action("glove_drop", moved)
 	var wpos: = grid.grid_to_world(grid_pos.y, grid_pos.x)

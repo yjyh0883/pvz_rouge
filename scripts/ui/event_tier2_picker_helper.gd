@@ -8,7 +8,7 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 	for c in host.get_children():
 		c.queue_free()
 	var hdr: = Label.new()
-	hdr.text = "黑市二阶 45G"
+	hdr.text = "黑市二阶 · %dG" % gold_cost
 	hdr.position = Vector2(12, 10)
 	hdr.size = Vector2(560, 34)
 	hdr.add_theme_font_size_override("font_size", 20)
@@ -29,23 +29,56 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		var pid: = plant_ids[i]
 		var pd: = DataRegistry.get_plant(pid)
 		var pname: = pd.plant_name if pd != null else pid
+		var rar: = StarterShopService.get_plant_rarity(pd) if pd != null else "common"
+		var ac: Color = StarterShopService.get_rarity_meta(rar)["color"] as Color
 		var btn: = Button.new()
-		btn.position = Vector2(12 + i * 244, 74)
-		btn.size = Vector2(224, 250)
-		btn.text = "%s\n\n2 阶幼苗\n%dG" % [pname, gold_cost]
-		btn.add_theme_font_size_override("font_size", 19)
-		VisualAssets.apply_stone_button_style(btn)
+		btn.name = "Tier2Card_%d" % i
+		btn.position = Vector2(12 + i * 244, 68)
+		btn.size = Vector2(224, 260)
+		btn.text = ""
+		btn.flat = false
+		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.18, 0.14, 0.08, 0.98), ac))
+		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.21, 0.12, 0.99), Color(1.0, 0.92, 0.34, 1.0)))
 		VisualAssets.add_hover_pop(btn, 1.03)
 		btn.pressed.connect(_confirm_pick.bind(pid, gold_cost, on_done))
 		host.add_child(btn)
+
+		var tag: = Label.new()
+		tag.name = "TagLbl"; tag.text = "【2 阶幼苗】"
+		tag.position = Vector2(10, 12); tag.size = Vector2(204, 22)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_theme_font_size_override("font_size", 13)
+		tag.add_theme_color_override("font_color", ac)
+		btn.add_child(tag)
+
 		var portrait: = TextureRect.new()
+		portrait.name = "Portrait"
 		portrait.texture = VisualAssets.get_plant_portrait(pid)
-		portrait.position = Vector2(52, 42)
-		portrait.size = Vector2(120, 120)
+		portrait.position = Vector2(52, 42); portrait.size = Vector2(120, 120)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(portrait)
+
+		var name_l: = Label.new()
+		name_l.name = "NameLbl"; name_l.text = pname
+		name_l.position = Vector2(10, 170); name_l.size = Vector2(204, 30)
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_l.add_theme_font_size_override("font_size", 20)
+		name_l.add_theme_color_override("font_color", Color(0.99, 0.96, 0.86))
+		name_l.add_theme_constant_override("outline_size", 2)
+		btn.add_child(name_l)
+
+		var price_l: = Label.new()
+		price_l.name = "PriceLbl"; price_l.text = "%d G" % gold_cost
+		price_l.position = Vector2(10, 208); price_l.size = Vector2(204, 28)
+		price_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		price_l.add_theme_font_size_override("font_size", 18)
+		price_l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28))
+		btn.add_child(price_l)
 
 
 static func _confirm_pick(plant_id: String, gold_cost: int, on_done: Callable) -> void :

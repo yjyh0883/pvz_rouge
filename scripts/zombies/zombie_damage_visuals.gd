@@ -21,7 +21,7 @@ const PART_FILE_MAP := {
 	"yeti_crest": "yeti_head.png",
 }
 
-const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "pop", "place_ladder", "dig", "emerge", "dizzy", "shoot"]
+const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "pop", "place_ladder", "dig", "emerge", "emerge_nopick", "dizzy", "dizzy_nopick", "shoot"]
 
 static var _tex_cache: Dictionary = {}
 

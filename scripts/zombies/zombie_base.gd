@@ -154,9 +154,9 @@ func take_damage(amount: float, damage_type: String = "normal") -> void :
 	BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
 	if current_health <= 0.0: die()
 
-func _on_armor_broken() -> void :
+func _on_armor_broken(suppress_pop: bool = false) -> void :
 	ZombieTraits.on_armor_broken(self)
-	if not is_hidden_in_fog():
+	if not suppress_pop and not is_hidden_in_fog():
 		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone", _get_base_tint(), scale)
 
 func _play_sprite_nudge(dx: float, rot: float) -> void :
@@ -204,12 +204,12 @@ func apply_stun(duration: float, source: String = "butter") -> bool:
 	if not BuildCombatEngine.apply_stun_to_zombie(self, duration, source): return false
 	UnlockService.add_stat("total_cc_hits", 1, false);return true
 
-func strip_metal_armor(max_strip: float) -> float:
+func strip_metal_armor(max_strip: float, suppress_pop: bool = false) -> float:
 	if not is_active or current_armor_health <= 0.0: return 0.0
 	var taken: = minf(current_armor_health, max_strip)
 	current_armor_health -= taken
 	if current_armor_health <= 0.0:
-		current_armor_health = 0.0;armor_broken = true;_on_armor_broken()
+		current_armor_health = 0.0;armor_broken = true;_on_armor_broken(suppress_pop)
 	ZombieDamageVisuals.sync_damage_state(self);_update_health_bar()
 	return taken
 

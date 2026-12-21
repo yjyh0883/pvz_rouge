@@ -2712,6 +2712,65 @@ func _suite_brain_traits() -> void:
 	get_tree().root.add_child(hs); await get_tree().process_frame
 	_ok(hs.brain_cards.size() == 10 and hs.selected_plants.size() >= 2, "hero_select.tscn 渲染 10 套大脑卡片与开局补给卡组")
 	hs.queue_free(); await get_tree().process_frame
+	# 盲盒分队下低于 25 阳光时仍可种植 0 阳光植物（小喷菇/水兵菇），且全植物卡面与扣费公式一致
+	RunData.start_brain_run("chaos_seed", ["puff_shroom", "sea_shroom", "peashooter"], "day_frontyard")
+	var gm_ch := await _spawn_game()
+	if gm_ch != null:
+		gm_ch.lives = 99; gm_ch.current_sun = 24
+		var p_idx := _deck_index("puff_shroom")
+		gm_ch.try_place_selected_at(Vector2i(2, 2), p_idx)
+		await get_tree().process_frame
+		_ok(gm_ch.grid_manager.get_plant_at(2, 2) != null and gm_ch.current_sun == 24, "盲盒分队下 24 阳光可正常种植 0 阳光小喷菇且不误扣 25 阳光")
+		var s_idx: int = _deck_index("sea_shroom")
+		var wcell: Cell = gm_ch.grid_manager.get_cell(3, 2) as Cell
+		if wcell != null: wcell.set_terrain_type(TerrainRule.TerrainType.WATER)
+		gm_ch.try_place_selected_at(Vector2i(2, 3), s_idx)
+		await get_tree().process_frame
+		_ok(gm_ch.grid_manager.get_plant_at(3, 2) != null and gm_ch.current_sun == 24, "盲盒分队下 24 阳光可正常种植 0 阳光水兵菇且不误扣 25 阳光")
+		var cost_mismatch: Array[String] = []
+		var card_ps: PackedScene = load("res://scenes/ui/plant_card.tscn")
+		var test_card: PlantCard = card_ps.instantiate() as PlantCard
+		gm_ch.hud.add_child(test_card)
+		var puff_pd: PlantData = DataRegistry.get_plant("puff_shroom")
+		_ok(puff_pd != null and not puff_pd.description.contains("25☀"), "小喷菇描述不再残留 25☀ 旧文案", puff_pd.description if puff_pd else "null")
+		var all_ids: Array = DataRegistry.get_all_plant_ids()
+		for pass_i in range(2):
+			if pass_i == 1:
+				RunData.owned_items.append("botanist_codex")
+				for ti in range(mini(3, RunData.deck.size())):
+					RunData.deck[ti]["star"] = 4
+			for pid_v in all_ids:
+				var pid_s: String = str(pid_v)
+				var pd_chk: PlantData = DataRegistry.get_plant(pid_s)
+				if pd_chk == null: continue
+				for star_i in [1, 2, 3, 4]:
+					test_card.set_plant_data(pd_chk, star_i, 0, 0, {})
+					var disp_c: int = test_card.get_effective_sun_cost()
+					var base_c: int = int(round(StatPipeline.get_plant_stat(pd_chk, "sun_cost", star_i, 0, 0)))
+					var min_c: int = 0 if pd_chk.sun_cost <= 0 else 25
+					var place_c: int = maxi(min_c, base_c)
+					if pd_chk.sun_cost > 0 and RandomPlantMorphService.is_blindbox_eligible(pid_s):
+						place_c = maxi(RandomPlantMorphService.get_min_blindbox_cost(RunData), place_c)
+					if disp_c != place_c:
+						cost_mismatch.append("%s@T%d(p%d:%d!=%d)" % [pid_s, star_i, pass_i, disp_c, place_c])
+		for mim_id in ["puff_shroom", "sea_shroom", "gloom_shroom", "winter_melon"]:
+			var m_pd: PlantData = DataRegistry.get_plant(mim_id)
+			if m_pd == null: continue
+			for im_tier in [1, 3, 4]:
+				var lp: Dictionary = ItemRelicBonusHelper.get_imitater_legend_penalty(mim_id)
+				var disc_m: int = (25 if im_tier >= 3 else 0) - int(lp["cost_surcharge"])
+				test_card.set_plant_data(m_pd, 1, 0, 0, {"is_imitater": true, "imitater_tier": im_tier, "cost_discount": disc_m})
+				var disp_m: int = test_card.get_effective_sun_cost()
+				var base_m: int = int(round(StatPipeline.get_plant_stat(m_pd, "sun_cost", 1, 0, 0)))
+				var min_m: int = 0 if m_pd.sun_cost <= 0 else 25
+				var place_m: int = maxi(min_m, base_m - disc_m)
+				if m_pd.sun_cost > 0 and RandomPlantMorphService.is_blindbox_eligible(mim_id):
+					place_m = maxi(RandomPlantMorphService.get_min_blindbox_cost(RunData), place_m)
+				if disp_m != place_m:
+					cost_mismatch.append("imitater(%s)@T%d:%d!=%d" % [mim_id, im_tier, disp_m, place_m])
+		test_card.queue_free()
+		_ok(cost_mismatch.is_empty(), "全 37 植物 T1-T4（含学者手抄本/模仿者/盲盒）卡面阳光与实扣费用一致", ",".join(cost_mismatch))
+		await _free_game(gm_ch)
 	RunData.reset_run()
 
 
@@ -3479,6 +3538,15 @@ func _suite_eco_plants_phase2() -> void:
 	z_bkt.setup(DataRegistry.get_zombie("bucket")); z_bkt.row = 1; z_bkt.custom_speed_mult = 0.0; z_bkt.position = grid.grid_to_world(1, 7)
 	g.add_child(z_bkt); await _wait(0.25)
 	_ok(mag != null and z_bkt.current_armor_health < float(DataRegistry.get_zombie("bucket").armor_health) * 0.5 and mag.digest_timer > 0.0, "磁力菇吸除附近铁桶护甲并进入消化冷却")
+	var held_ok := mag != null and mag._held_sprites.size() == 1 and is_instance_valid(mag._held_sprites[0])
+	var no_pop_debris := true
+	for ch in g.get_children():
+		if ch is ZombieDeathFX._PhysicsDebris:
+			no_pop_debris = false
+	await _wait(0.32)
+	var arrived_ok := held_ok and mag._held_sprites[0].position.distance_to(Vector2(6.0, -26.0)) < 12.0
+	_ok(held_ok and no_pop_debris and arrived_ok, "磁力菇将铁桶弧线吸附到自身磁冠上且不再触发铁桶被打落动画",
+		"held=%s no_pop=%s arrived=%s" % [str(held_ok), str(no_pop_debris), str(arrived_ok)])
 	env.apply_hazard(EnvironmentService.get_hazard_template("thunderstorm"), g)
 	env.soil.set_cell_puddle_for_test(1, 7, 1)
 	var zb_hp0 := z_bkt.current_health + z_bkt.current_armor_health
@@ -3487,7 +3555,7 @@ func _suite_eco_plants_phase2() -> void:
 	if rod != null and rod.has_method("on_lightning_absorbed"):
 		rod.call("on_lightning_absorbed", get_tree(), g, env.soil)
 	var zb_hp1 := z_bkt.current_health + z_bkt.current_armor_health
-	_ok(mag != null and mag.digest_timer == 0.0 and zb_hp0 - zb_hp1 >= 90.0, "磁力菇引雷立刻重置消化并释放水坑 1.5× 感电链 (伤=%.1f)" % (zb_hp0 - zb_hp1))
+	_ok(mag != null and mag.digest_timer == 0.0 and mag._held_sprites.is_empty() and zb_hp0 - zb_hp1 >= 90.0, "磁力菇引雷立刻重置消化并释放水坑 1.5× 感电链 (伤=%.1f)" % (zb_hp0 - zb_hp1))
 	if is_instance_valid(z_bkt): z_bkt.queue_free()
 
 	# 8. 三叶草吹雾 8s + 击退 + 6s 顺风（弹速+25%、蒸发水坑）
@@ -4580,19 +4648,38 @@ func _suite_new_zombies() -> void:
 	_ok(ZombieExtendedTraits.is_underground(z_dig) and not ZombieExtendedTraits.can_projectile_hit_zombie(dp_proj, z_dig), "矿工地下潜行时常规豌豆不能命中")
 	dp_proj.queue_free()
 	_ok(ZombieExtendedTraits.strip_metal_tool(z_dig) and not ZombieExtendedTraits.is_underground(z_dig), "磁力菇吸走矿镐强迫矿工就地钻出")
+	var dig_em_anim := str(z_dig.anim_sprite.animation) if z_dig.anim_sprite != null else ""
+	var dig_sf_chk := z_dig.anim_sprite.sprite_frames if z_dig.anim_sprite != null else null
+	var has_nopick := dig_sf_chk != null and dig_sf_chk.has_animation("walk_nopick") and dig_sf_chk.has_animation("eat_nopick") and dig_sf_chk.has_animation("emerge_nopick") and dig_sf_chk.has_animation("dizzy_nopick") and dig_sf_chk.has_animation("walk_nopick_armless") and dig_sf_chk.has_animation("eat_nopick_armless")
 	await _wait_until(func() -> bool: return str(z_dig.trait_state.get("digger_phase", "")) == "surface_left", 2.4, 0.05)
-	_ok(str(z_dig.trait_state.get("digger_phase", "")) == "surface_left", "提前失镐矿工眩晕后沿正面左行")
+	_ok(str(z_dig.trait_state.get("digger_phase", "")) == "surface_left" and has_nopick and dig_em_anim == "emerge_nopick" and str(z_dig.anim_sprite.animation) == "walk_nopick",
+		"提前失镐矿工眩晕后沿正面左行并全程切换无镐动画",
+		"em=%s walk=%s has=%s" % [dig_em_anim, str(z_dig.anim_sprite.animation), str(has_nopick)])
 	z_dig.queue_free()
 	var z_dig2 := (load("res://scenes/zombies/digger.tscn") as PackedScene).instantiate() as ZombieBase
 	z_dig2.setup(DataRegistry.get_zombie("digger")); z_dig2.row = 3; z_dig2.custom_speed_mult = 1.0
 	z_dig2.position = Vector2(GridManager.GRID_START_X + 34.0, grid.grid_to_world(3, 0).y); g.add_child(z_dig2)
 	await _wait_until(func() -> bool: return str(z_dig2.trait_state.get("digger_phase", "")) == "reverse_walk", 2.6, 0.05)
-	_ok(str(z_dig2.trait_state.get("digger_phase", "")) == "reverse_walk" and z_dig2.anim_sprite.flip_h, "自然潜到最左端的矿工破土眩晕后翻转朝右行进偷袭后排")
+	_ok(str(z_dig2.trait_state.get("digger_phase", "")) == "reverse_walk" and z_dig2.anim_sprite.flip_h and str(z_dig2.anim_sprite.animation) == "walk_nopick", "自然潜到最左端的矿工破土眩晕后翻转朝右行进且手上无镐")
 	var dig_sf_before := z_dig2.anim_sprite.sprite_frames
 	z_dig2.take_damage(z_dig2.current_armor_health + 15.0, "normal")
 	_ok(z_dig2.armor_broken and z_dig2.anim_sprite.sprite_frames == dig_sf_before and z_dig2.anim_sprite.sprite_frames != VisualAssets.get_zombie_frames("basic") and z_dig2.anim_sprite.sprite_frames.has_animation("dig"),
 		"矿工破甲后保持矿工自身贴图不退化为普通僵尸")
 	z_dig2.queue_free()
+	# 未破土土豆雷可被手套移动，移动后出土时间重置
+	var pm_move := (load("res://scenes/plants/potato_mine.tscn") as PackedScene).instantiate() as PotatoMine
+	pm_move.setup(DataRegistry.get_plant("potato_mine"), 1, TerrainRule.TerrainType.GRASS, 0)
+	grid.place_plant(pm_move, 0, 2); g.add_child(pm_move); await get_tree().process_frame
+	pm_move.arm_timer = 3.2
+	var tc_pm := g.get("tactical_controller") as TacticalController
+	tc_pm.glove_cd = 0.0; tc_pm.glove_mode = true
+	tc_pm.handle_glove_click(Vector2i(2, 0))
+	tc_pm.handle_glove_click(Vector2i(4, 0))
+	_ok(grid.get_plant_at(0, 4) == pm_move and grid.get_plant_at(0, 2) == null and not pm_move.is_armed and pm_move.arm_timer >= pm_move.get_arm_duration() - 0.1,
+		"未破土土豆雷可被手套移动且出土时间重置",
+		"pos=%s armed=%s t=%.2f" % [str(pm_move.grid_pos), str(pm_move.is_armed), pm_move.arm_timer])
+	grid.remove_plant(0, 4, pm_move)
+	pm_move.queue_free()
 
 	# 6. 投石车僵尸：抛投篮球被保护伞 100% 弹飞，地刺可扎破投石车
 	g.try_place_selected_at(Vector2i(1, 4), _deck_index("peashooter"))
