@@ -142,7 +142,7 @@ static func evaluate_starter_readiness(trait_id: String, selected_plants: Array,
 	var t := BrainTraitCatalog.get_trait(trait_id)
 	var diff_sun := int(DifficultyConfig.get_tier(diff_id).get("sun_bonus", 0))
 	var sun_eff := float((t.get("stat_mods", {}) as Dictionary).get("sun_efficiency", 0.0))
-	var start_sun := maxi(50, int(round(150.0 * (1.0 + sun_eff)))) + int(t.get("starting_sun_bonus", 0)) + diff_sun
+	var start_sun := maxi(50, int(round(50.0 * (1.0 + sun_eff)))) + int(t.get("starting_sun_bonus", 0)) + diff_sun
 
 	if selected_plants.size() < MIN_STARTER_PICKS:
 		return {

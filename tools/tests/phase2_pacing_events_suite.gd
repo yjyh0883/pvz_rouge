@@ -40,17 +40,17 @@ static func _test_floor_dmg_and_late_pacing(r: Node) -> void:
 	var f_pre := 3 * TowerActConfig.LAYERS_PER_ACT - 5
 	var f_mid := 3 * TowerActConfig.LAYERS_PER_ACT - 3
 	var f_end := 3 * TowerActConfig.LAYERS_PER_ACT - 1
-	var p16 := BalanceCurveService.adjust_late_normal_pacing(f_pre, true, 6, 2000, true)
-	var p18 := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 7, 2419, true)
+	var p16 := BalanceCurveService.adjust_late_normal_pacing(f_pre, true, 7, 2000, true)
+	var p18 := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 8, 2400, true)
 	var p20 := BalanceCurveService.adjust_late_normal_pacing(f_end, true, 7, 2816, true)
-	var p18_el := BalanceCurveService.adjust_late_normal_pacing(f_mid, false, 7, 2419, true)
-	var p18_off := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 7, 2419, false)
-	var pace_ok := int(p16["sub_waves"]) == 6 and not bool(p16["compressed"])
-	pace_ok = pace_ok and int(p18["sub_waves"]) == 6 and int(p18["budget"]) == 2073 and bool(p18["compressed"])
-	pace_ok = pace_ok and int(p20["sub_waves"]) == 6 and int(p20["budget"]) == 2414 and bool(p20["compressed"])
-	pace_ok = pace_ok and int(p18_el["sub_waves"]) == 7 and not bool(p18_el["compressed"])
-	pace_ok = pace_ok and int(p18_off["sub_waves"]) == 7 and not bool(p18_off["compressed"])
-	_ok(r, pace_ok, "Batch B2: Act3 末段常规战压至 6 小波且预算同比缩放 6/7，精英/开关外不变",
+	var p18_el := BalanceCurveService.adjust_late_normal_pacing(f_mid, false, 8, 2400, true)
+	var p18_off := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 8, 2400, false)
+	var pace_ok := int(p16["sub_waves"]) == 7 and not bool(p16["compressed"])
+	pace_ok = pace_ok and int(p18["sub_waves"]) == 7 and int(p18["budget"]) == 2100 and bool(p18["compressed"])
+	pace_ok = pace_ok and int(p20["sub_waves"]) == 7 and int(p20["budget"]) == 2816 and not bool(p20["compressed"])
+	pace_ok = pace_ok and int(p18_el["sub_waves"]) == 8 and not bool(p18_el["compressed"])
+	pace_ok = pace_ok and int(p18_off["sub_waves"]) == 8 and not bool(p18_off["compressed"])
+	_ok(r, pace_ok, "Batch B2: Act3 末段常规战封顶 7 小波（>7 按 7/8 缩放，7 波不砍预算），精英/开关外不变",
 		"mid=%s end=%s" % [str(p18), str(p20)])
 
 	var dr: Node = r.get_node("/root/DataRegistry")
@@ -66,8 +66,8 @@ static func _test_floor_dmg_and_late_pacing(r: Node) -> void:
 	for e in n18.spawn_entries:
 		if str((e as Dictionary).get("id", "")) == "flag":
 			flag_18 += 1
-	_ok(r, n18.sub_waves == 6 and flag_18 == 2 and n18_e.sub_waves == 7 and n21_b.sub_waves == 9,
-		"Batch B2: 主线 36 层常规封顶 6 波(2旗且不砍预算)、精英 7 波、F21 首领 9 波",
+	_ok(r, n18.sub_waves == 7 and flag_18 == 3 and n18_e.sub_waves == 8 and n21_b.sub_waves == 9,
+		"Batch B2: 主线 36 层常规 7 波(3旗且不砍预算)、精英 8 波、F21 首领 9 波",
 		"n18=%d(flag=%d) el=%d boss=%d" % [n18.sub_waves, flag_18, n18_e.sub_waves, n21_b.sub_waves])
 	_test_extended_variety_and_waves(r, dr, th)
 
@@ -158,7 +158,7 @@ static func _test_spawner_and_10s_threat_peak(r: Node) -> void:
 			var d_cfg := DifficultyConfig.get_tier("normal")
 			var act_cfg := TowerActConfig.get_act(3)
 			var gf_f := float(gf_c - 1)
-			var full_b := int(round((200.0 + gf_f * 52.0 + gf_f * gf_f * 3.0) * float(act_cfg["budget_mult"]) * float(node_before.wave_mod.get("count_mult", 1.0)) * float(d_cfg["budget_mult"])))
+			var full_b := int(round((150.0 + gf_f * 54.0 + gf_f * gf_f * 3.0) * float(act_cfg["budget_mult"]) * float(node_before.wave_mod.get("count_mult", 1.0)) * float(d_cfg["budget_mult"])))
 			var raw_pool: Array = dr.call("query_zombies_by_tags", th.zombie_pool_tags, 999) as Array
 			var pool := TowerActConfig.filter_act_zombie_pool(raw_pool, 3, col_c, node_before.time_of_day, false)
 			if not EncounterSquadCatalog.fill_themed_budget(node_before, pool, full_b, dr, b_rng, 3, col_c, false, [], false):
@@ -339,24 +339,27 @@ static func _test_event_category_weights(r: Node) -> void:
 
 	var dist_ok := true
 	var dist_msgs: Array[String] = []
+	var is_fast := bool(r.get("_fast_mode"))
+	var mc_n := 1000 if is_fast else 10000
+	var mc_tol := 0.06 if is_fast else 0.025
 	for act_i in [1, 2, 3]:
 		var counts := {}
 		for c in MapEventWeightHelper.CATEGORY_ORDER:
 			counts[c] = 0
 		var mc_rng := RandomNumberGenerator.new()
 		mc_rng.seed = 20260 + act_i
-		for _n in range(10000):
+		for _n in range(mc_n):
 			var eid := MapEventChainHelper.pick_random_event_id(mc_rng, act_i, [], {})
 			var cat := MapEventWeightHelper.get_category(eid)
 			counts[cat] = int(counts.get(cat, 0)) + 1
 		var target_w := MapEventWeightHelper.get_act_weights(act_i)
 		var max_diff := 0.0
 		for cat in MapEventWeightHelper.CATEGORY_ORDER:
-			var emp := float(counts[cat]) / 10000.0
+			var emp := float(counts[cat]) / float(mc_n)
 			var tgt := float(target_w.get(cat, 0.0)) / 100.0
 			var diff := absf(emp - tgt)
 			max_diff = maxf(max_diff, diff)
-			if diff > 0.025:
+			if diff > mc_tol:
 				dist_ok = false
 		dist_msgs.append("Act%d max_diff=%.3f(chain=%d)" % [act_i, max_diff, int(counts["chain_start"])])
-	_ok(r, dist_ok, "Batch B4: 10,000 次三幕事件类别抽样偏差 <= 2.5pp", ", ".join(dist_msgs))
+	_ok(r, dist_ok, "Batch B4: %d 次三幕事件类别抽样偏差 <= %.1fpp" % [mc_n, mc_tol * 100.0], ", ".join(dist_msgs))

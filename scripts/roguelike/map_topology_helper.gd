@@ -155,9 +155,21 @@ static func enforce_sibling_diversity(map: Array, total_steps: int) -> void:
 					break
 			if not all_same:
 				continue
-			var last_n := p.connected_nodes[p.connected_nodes.size() - 1] as MapNode
-			if last_n.col >= 2 and last_n.col < total_steps - 1 and last_n.node_type != MapNode.NodeType.TREASURE:
-				if t0 == MapNode.NodeType.BATTLE:
-					last_n.node_type = MapNode.NodeType.EVENT
-				elif t0 == MapNode.NodeType.EVENT:
-					last_n.node_type = MapNode.NodeType.BATTLE
+			if t0 == MapNode.NodeType.BATTLE:
+				var picked: MapNode = null
+				for ci in range(p.connected_nodes.size() - 1, 0, -1):
+					var cn := p.connected_nodes[ci] as MapNode
+					if cn != null and cn.col >= 2 and cn.col < total_steps - 1 and cn.node_type == MapNode.NodeType.BATTLE and MapPathBalanceHelper.max_parent_streak(map, cn, "event") == 0:
+						picked = cn
+						break
+				if picked != null:
+					picked.node_type = MapNode.NodeType.EVENT
+			elif t0 == MapNode.NodeType.EVENT:
+				var picked_b: MapNode = null
+				for ci in range(p.connected_nodes.size() - 1, 0, -1):
+					var cn := p.connected_nodes[ci] as MapNode
+					if cn != null and cn.col >= 2 and cn.col < total_steps - 1 and cn.node_type == MapNode.NodeType.EVENT and MapPathBalanceHelper.max_parent_streak(map, cn, "combat") < 2:
+						picked_b = cn
+						break
+				if picked_b != null:
+					picked_b.node_type = MapNode.NodeType.BATTLE

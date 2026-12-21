@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "gilded_metronome"
+item_name = "黄金节拍器"
+description = "每10G攻速+3.5%(上限+140%)；≥150G每5发必爆黄金弹掉+1G(战限30G)"
+price = 64
+rarity = "legend"
+synergy_tags = ["producer", "shooter"]
+icon_path = "res://assets/items/generated/gilded_metronome.png"

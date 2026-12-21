@@ -6,6 +6,8 @@ class_name FogRenderer
 const MAX_FOG_LIGHTS := 16
 const FOG_SHADER := """
 shader_type canvas_item;
+uniform vec2 rect_origin = vec2(0.0, 0.0);
+uniform vec2 rect_size = vec2(1280.0, 720.0);
 uniform float grid_x0 = 160.0;
 uniform float grid_w = 900.0;
 uniform float d_start = 0.18;
@@ -35,7 +37,7 @@ float value_noise(vec2 p) {
 }
 
 void fragment() {
-	vec2 px = UV * vec2(1280.0, 720.0);
+	vec2 px = rect_origin + UV * rect_size;
 	float wave = sin(px.y * 0.020 + time_sec * 0.85) * 12.0;
 	float d = clamp((px.x + wave - grid_x0) / grid_w, 0.0, 1.0);
 	float g = pow(smoothstep(d_start, d_end, d), decay_power);
@@ -89,14 +91,16 @@ func _ready() -> void:
 			if tx != null:
 				_puff_textures.append(tx)
 	_wall_rect = ColorRect.new()
-	_wall_rect.position = Vector2(0.0, 84.0)
-	_wall_rect.size = Vector2(1280.0, 636.0)
+	_wall_rect.position = Vector2(-560.0, -360.0)
+	_wall_rect.size = Vector2(2400.0, 1440.0)
 	_wall_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wall_rect.show_behind_parent = true
 	var sh := Shader.new()
 	sh.code = FOG_SHADER
 	_wall_mat = ShaderMaterial.new()
 	_wall_mat.shader = sh
+	_wall_mat.set_shader_parameter("rect_origin", _wall_rect.position)
+	_wall_mat.set_shader_parameter("rect_size", _wall_rect.size)
 	_wall_rect.material = _wall_mat
 	_wall_rect.visible = false
 	add_child(_wall_rect)
@@ -135,9 +139,9 @@ func configure_gradient(overlay_id: String, intensity: float = 1.0, _fog_cols: i
 func _rebuild_puffs() -> void:
 	_fog_puffs.clear()
 	for r in range(5):
-		for ci in range(7):
-			var fx := lerpf(360.0, 1230.0, float(ci) / 6.0) + randf_range(-24.0, 24.0)
-			var fy := lerpf(125.0, 675.0, float(r) / 4.0) + randf_range(-24.0, 24.0)
+		for ci in range(8):
+			var fx := lerpf(360.0, 1660.0, float(ci) / 7.0) + randf_range(-24.0, 24.0)
+			var fy := lerpf(80.0, 700.0, float(r) / 4.0) + randf_range(-24.0, 24.0)
 			_fog_puffs.append({
 				"base_pos": Vector2(fx, fy),
 				"tex_idx": randi() % maxi(1, _puff_textures.size()),
@@ -247,15 +251,15 @@ func _draw() -> void:
 		return
 	var eff := _alpha_mult * _overlay_blend
 	if _wall_tex != null:
-		for col_step in range(3):
-			var band_x := lerpf(520.0, 920.0, float(col_step) / 2.0)
+		for col_step in range(4):
+			var band_x := lerpf(520.0, 1340.0, float(col_step) / 3.0)
 			var band_a := clampf((1.0 - _base_vis_at_x(band_x + 110.0)) * 0.28 * eff, 0.0, 0.42)
 			if band_a <= 0.02:
 				continue
-			for k in range(-1, 2):
-				var sy := 84.0 + _scroll_y + float(k) * 640.0
-				var y0 := maxf(84.0, sy)
-				var y1 := minf(720.0, sy + 640.0)
+			for k in range(-2, 3):
+				var sy := -360.0 + _scroll_y + float(k) * 640.0
+				var y0 := maxf(-360.0, sy)
+				var y1 := minf(1080.0, sy + 640.0)
 				if y1 > y0:
 					draw_texture_rect_region(_wall_tex, Rect2(band_x, y0, 210.0, y1 - y0), Rect2(0.0, y0 - sy, 256.0, y1 - y0), Color(0.95, 0.98, 1.0, band_a))
 	for puff in _fog_puffs:

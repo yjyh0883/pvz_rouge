@@ -10,7 +10,11 @@ radius = 10.0
 script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.75, 0.75)
 texture = ExtResource("2_tex")
+centered = false
+offset = Vector2(0, -16)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(30, 0)
 shape = SubResource("CircleShape")

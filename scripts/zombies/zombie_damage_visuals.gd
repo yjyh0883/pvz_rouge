@@ -87,7 +87,9 @@ static func init_zombie_visuals(zb: Node) -> void:
 		crest.visible = false
 	var anim := zb.get("anim_sprite") as AnimatedSprite2D
 	if anim:
+		zb.set_meta("_base_sprite_scale", anim.scale)
 		anim.rotation = 0.0
+		anim.skew = 0.0
 
 
 static func sync_damage_state(zb: Node) -> void:
@@ -117,7 +119,8 @@ static func sync_damage_state(zb: Node) -> void:
 	var anim := zb.get("anim_sprite") as AnimatedSprite2D
 	if anim == null or anim.sprite_frames == null:
 		return
-	anim.rotation = 0.0
+	if not ZombieMechanicAnimHelper.uses_procedural_gait(zb):
+		anim.rotation = 0.0
 	if str(anim.animation) in TRANSIENT_ANIMS:
 		return
 	var base_act := ZombieTraits.get_eat_anim(zb) if bool(zb.get("is_eating")) else ZombieTraits.get_walk_anim(zb)

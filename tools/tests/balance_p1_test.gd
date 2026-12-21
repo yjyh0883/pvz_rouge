@@ -180,17 +180,17 @@ static func _test_p1_3_affix_and_boss_roster(r: Node) -> void:
 	var roster_ok := (
 		no_bucket
 		and str(b1.get("boss_id", "")) == "catapult" and float(b1.get("boss_hp_mult", 0.0)) >= 2.0
-		and is_equal_approx(float(b1b.get("boss_hp_mult", 0.0)), 3.0) and is_equal_approx(float(b1b.get("boss_speed_mult", 1.0)), 0.82)
+		and is_equal_approx(float(b1b.get("boss_hp_mult", 0.0)), 3.1) and is_equal_approx(float(b1b.get("boss_speed_mult", 1.0)), 0.82)
 		and str(b2.get("boss_id", "")) == "pansidong_queen" and float(b2.get("boss_hp_mult", 0.0)) >= 2.0
-		and is_equal_approx(float(b2b.get("boss_hp_mult", 0.0)), 3.4)
-		and str(b3.get("boss_id", "")) == "gargantuar" and float(b3.get("boss_hp_mult", 0.0)) >= 2.0
-		and is_equal_approx(float(b3b.get("boss_hp_mult", 0.0)), 9.5)
+		and is_equal_approx(float(b2b.get("boss_hp_mult", 0.0)), 2.8)
+		and str(b3.get("boss_id", "")) == "gargantuar" and float(b3.get("boss_hp_mult", 0.0)) >= 1.5
+		and is_equal_approx(float(b3b.get("boss_hp_mult", 0.0)), 12.5)
 	)
 	var a1 := TowerActConfig.get_act(1); var a2 := TowerActConfig.get_act(2); var a3 := TowerActConfig.get_act(3)
 	var acts_ok := (
 		is_equal_approx(float(a1["hp_mult"]), 1.00) and is_equal_approx(float(a1["dmg_mult"]), 1.00)
-		and is_equal_approx(float(a2["hp_mult"]), 1.12) and is_equal_approx(float(a2["dmg_mult"]), 1.65)
-		and is_equal_approx(float(a3["hp_mult"]), 1.25) and is_equal_approx(float(a3["dmg_mult"]), 2.50)
+		and is_equal_approx(float(a2["hp_mult"]), 1.48) and is_equal_approx(float(a2["dmg_mult"]), 1.65)
+		and is_equal_approx(float(a3["hp_mult"]), 1.95) and is_equal_approx(float(a3["dmg_mult"]), 2.50)
 	)
 	_ok(r, giant_ok and frost_ok and roster_ok and acts_ok,
 		"P1-3: giant对称强化血甲(+35%)、抗寒40%、三幕Boss与act伤害曲线全对齐",
@@ -202,19 +202,19 @@ static func _test_p1_4_threat_caps_and_heavy_hits(r: Node) -> void:
 	var rd: Node = r.get_node("/root/RunData")
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var tc_ok := (
-		(dr.call("get_zombie", "gargantuar") as ZombieData).threat_cost == 150
-		and (dr.call("get_zombie", "zomboni") as ZombieData).threat_cost == 88
-		and (dr.call("get_zombie", "jackinthebox") as ZombieData).threat_cost == 72
-		and (dr.call("get_zombie", "catapult") as ZombieData).threat_cost == 76
-		and (dr.call("get_zombie", "football") as ZombieData).threat_cost == 68
-		and (dr.call("get_zombie", "dancing") as ZombieData).threat_cost == 66
+		(dr.call("get_zombie", "gargantuar") as ZombieData).threat_cost == 100
+		and (dr.call("get_zombie", "zomboni") as ZombieData).threat_cost == 70
+		and (dr.call("get_zombie", "jackinthebox") as ZombieData).threat_cost == 30
+		and (dr.call("get_zombie", "catapult") as ZombieData).threat_cost == 50
+		and (dr.call("get_zombie", "football") as ZombieData).threat_cost == 70
+		and (dr.call("get_zombie", "dancing") as ZombieData).threat_cost == 50
 	)
 
 	var th := dr.call("get_theme", "day_frontyard") as ThemeData
 	var caps_ok := true
-	for cfg in [[2, MapNode.NodeType.BATTLE, 0], [2, MapNode.NodeType.ELITE, 1], [3, MapNode.NodeType.BATTLE, 2], [3, MapNode.NodeType.ELITE, 3]]:
+	for cfg in [[2, MapNode.NodeType.BATTLE, 1], [2, MapNode.NodeType.ELITE, 2], [3, MapNode.NodeType.BATTLE, 3], [3, MapNode.NodeType.ELITE, 4]]:
 		var act_i := int(cfg[0]); var ntype := int(cfg[1]); var garg_max := int(cfg[2])
-		var h_max := 3 if ntype == MapNode.NodeType.ELITE else 2
+		var h_max := 4 if ntype == MapNode.NodeType.ELITE else 3
 		for si in range(20):
 			var nd := MapNode.new()
 			nd.node_type = ntype; nd.col = 5
@@ -225,7 +225,7 @@ static func _test_p1_4_threat_caps_and_heavy_hits(r: Node) -> void:
 				if cnt.has(zid): cnt[zid] = int(cnt[zid]) + 1
 			if int(cnt["gargantuar"]) > garg_max or int(cnt["zomboni"]) > h_max or int(cnt["jackinthebox"]) > h_max or int(cnt["catapult"]) > h_max:
 				caps_ok = false
-	var travel_garg_ok := EncounterSquadCatalog.get_zombie_level_cap("gargantuar", 3, false, false) == 2
+	var travel_garg_ok := EncounterSquadCatalog.get_zombie_level_cap("gargantuar", 3, false, false) == 3
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "tall_nut"], "day_frontyard", "normal", 20207)
 	var host := Node2D.new(); r.add_child(host)

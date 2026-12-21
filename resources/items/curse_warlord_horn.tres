@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "curse_warlord_horn"
+item_name = "血战号角咒"
+description = "下一幕大地图精英节点+3；普通战旗帜波60%概率额外空降1只精英头领"
+price = 60
+rarity = "legend"
+theme_tags = []
+icon_path = "res://assets/items/generated/curse_warlord_horn.png"
+is_curse = true

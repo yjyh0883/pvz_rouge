@@ -39,8 +39,8 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		if is_instance_valid(attacker) and attacker.is_active and attacker.has_method("apply_slow"):
 			attacker.apply_slow(0.35, 1.4)
 	_wave_dmg_acc += amount
-	if _wave_dmg_acc >= 180.0:
-		_wave_dmg_acc -= 180.0
+	if _wave_dmg_acc >= 600.0:
+		_wave_dmg_acc -= 600.0
 		_knockback_nearby_zombies()
 
 

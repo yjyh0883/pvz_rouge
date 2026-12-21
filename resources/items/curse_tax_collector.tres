@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "curse_tax_collector"
+item_name = "贪婪税吏契"
+description = "每战初阳-50☀(保底50☀)；商店与刷新涨价+25%；战后强制扣缴金币12%"
+price = 60
+rarity = "legend"
+theme_tags = []
+icon_path = "res://assets/items/generated/curse_tax_collector.png"
+is_curse = true

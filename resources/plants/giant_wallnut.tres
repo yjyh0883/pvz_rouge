@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PlantData" format=3]
+
+[ext_resource type="Script" uid="uid://c70vovorw215i" path="res://scripts/resources_data/plant_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+plant_id = "giant_wallnut"
+plant_name = "巨大坚果"
+description = "双格泰坦堡垒：横占 2 格并拦截越障与搭梯，免疫秒杀（单次限伤 25%），每损 25% 血引发范围震荡"
+max_health = 12000.0
+attack_damage = 360.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 200
+cooldown_time = 50.0
+plant_type = "defender"
+color = Color(0.76, 0.56, 0.16, 1)
+tags = ["defender", "hardy"]
+shop_price = 50
+rarity = "epic"
+footprint = Vector2i(2, 1)

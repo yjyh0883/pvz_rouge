@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "curse_iron_carapace"
+item_name = "铁壁冥甲咒"
+description = "无甲僵额外获120临时骨甲；有甲僵护甲×1.50；非穿透直射对护甲伤-15%"
+price = 60
+rarity = "legend"
+theme_tags = []
+icon_path = "res://assets/items/generated/curse_iron_carapace.png"
+is_curse = true

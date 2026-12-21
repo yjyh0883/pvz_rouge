@@ -31,19 +31,20 @@ var _wave_mod: Dictionary = {}
 var _timer: float = 0.0
 var _pending: bool = false
 var _early_called_sub: int = -1
+var _pacing: PvzWavePacingHelper = PvzWavePacingHelper.new()
 
 
 func _ready() -> void: set_process(false)
 
 func begin(gm: Node, entries: Array, wave_count: int, theme: ThemeData, wave_mod: Dictionary) -> void:
 	_gm = gm; _theme = theme; _wave_mod = wave_mod.duplicate(true)
-	_seen_zids.clear()
+	_seen_zids.clear(); _pacing.reset()
 	total_waves = maxi(1, wave_count); major_waves = get_major_wave_indices(total_waves)
 	batches = split_entries(entries, total_waves); sub_index = 0; _pending = false; _early_called_sub = -1; meter_version += 1; _feed()
 
 ## 非节点战斗（无地图的纯波次模式）走这里，保持单批行为
 func reset() -> void:
-	batches = []; sub_index = 0; total_waves = 1; major_waves.clear(); _seen_zids.clear(); _pending = false; _early_called_sub = -1; meter_version += 1; set_process(false)
+	batches = []; sub_index = 0; total_waves = 1; major_waves.clear(); _seen_zids.clear(); _pacing.reset(); _pending = false; _early_called_sub = -1; meter_version += 1; set_process(false)
 
 func has_next() -> bool: return sub_index + 1 < batches.size()
 func is_major_wave(idx: int) -> bool: return idx in major_waves
@@ -64,6 +65,7 @@ func early_call_next(spawner: ZombieSpawner) -> int:
 	var reward := mini(25, 10 + alive * 5)
 	_early_called_sub = sub_index
 	sub_index += 1
+	_pacing.reset()
 	_pending = false; _timer = 0.0; set_process(false)
 	EventBus.sun_collected.emit(reward)
 	_toast("提前来袭！+%d☀" % reward, Color(1.0, 0.90, 0.30))
@@ -86,7 +88,7 @@ func get_wait_state(spawner: ZombieSpawner = null) -> Dictionary:
 
 func skip_wait(spawner: ZombieSpawner = null) -> bool:
 	if _pending and _timer > 0.0:
-		var saved := _timer; _timer = 0.0; _pending = false; set_process(false)
+		var saved := _timer; _timer = 0.0; _pending = false; _pacing.reset(); set_process(false)
 		BattleMetricsService.record_wait_skipped(saved); _feed(); return true
 	if spawner != null and spawner.wave_active and spawner.is_spawning and spawner.is_waiting_for_wave and spawner.wave_delay_timer > 0.0:
 		BattleMetricsService.record_wait_skipped(spawner.wave_delay_timer); spawner.wave_delay_timer = 0.0; return true
@@ -108,7 +110,9 @@ func get_level_progress(spawner: ZombieSpawner) -> float:
 
 ## 清场回调：返回 true = 本关还没打完（继续投放），false = 可以进入结算
 func on_cleared() -> bool:
+	if _pending: return true
 	if not has_next(): return false
+	_pacing.reset()
 	sub_index += 1
 	var is_major := is_major_wave(sub_index)
 	var pace_mult := 1.0
@@ -128,10 +132,32 @@ func on_cleared() -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	if not _pending: set_process(false); return
-	_timer -= delta
-	if _timer > 0.0: return
-	_pending = false; set_process(false); _feed()
+	if _pending:
+		_timer -= delta
+		if _timer > 0.0: return
+		_pending = false; _feed()
+		return
+	if not has_next() or _gm == null or int(_gm.get("game_state")) != GameManager.GameState.PLAYING:
+		set_process(false); return
+	var spawner: ZombieSpawner = _gm.get("zombie_spawner") as ZombieSpawner
+	if not _pacing.tick(delta, spawner):
+		return
+	sub_index += 1
+	if is_major_wave(sub_index):
+		var pace_mult := 1.0
+		var ml := Engine.get_main_loop() as SceneTree
+		var rd := ml.root.get_node_or_null("RunData") if ml else null
+		if rd != null:
+			pace_mult = BalanceCurveService.get_battle_duration_mult(str(rd.get("difficulty_id")), int(rd.call("get_global_floor")))
+		_timer = INTERMISSION_FINAL * pace_mult
+		_pending = true; set_process(true)
+		Sfx.set_bgm_intensity(2 if sub_index == total_waves - 1 else 1)
+		var hud: Node = _gm.get("hud") as Node if _gm else null
+		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "final" if sub_index == total_waves - 1 else "huge")
+	else:
+		Sfx.play("zombie_groan", 0.08, -2.0)
+		_toast(_build_sub_wave_banner(sub_index), Color(1.0, 0.72, 0.30))
+		_feed()
 
 
 func _feed() -> void:
@@ -154,6 +180,12 @@ func _feed() -> void:
 	var prep := -1.0 if sub_index == 0 else 0.0
 	var sub_hp_boost := minf(HP_ESCALATION_CAP, 1.0 + HP_ESCALATION * float(sub_index))
 	spawner.start_node_wave(RunData.current_wave, _theme, _wave_mod, batches[sub_index], prep, sub_hp_boost, sub_index)
+	if has_next():
+		_pacing.start_wave(is_major_wave(sub_index + 1))
+		set_process(true)
+	else:
+		_pacing.reset()
+		set_process(false)
 
 
 func _build_sub_wave_banner(idx: int) -> String:

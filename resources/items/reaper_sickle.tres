@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "reaper_sickle"
+item_name = "狂宴收割镰"
+description = "每累计击杀20僵伤+2%(上限+90%)；1.5s连杀3僵触发4s攻速+35%并+15☀(冷6s)"
+price = 56
+rarity = "epic"
+synergy_tags = ["bomber", "shooter"]
+icon_path = "res://assets/items/generated/reaper_sickle.png"

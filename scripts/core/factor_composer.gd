@@ -1,10 +1,11 @@
 extends RefCounted
 class_name FactorComposer
 
-## 多因倍率与全局暂停/时间倍率合成器
-## 让不同来源（减速/定身/狂暴/地形/菜单/结算/子弹时间）各自独立登记，解除某一项绝不覆盖其他原因
+
+
 
 var _factors: Dictionary = {}
+var product_cap: float = INF
 
 static var _pause_factors: Dictionary = {}
 static var _time_scale_factors: Dictionary = {}
@@ -34,16 +35,16 @@ func has_factor(key: String) -> bool:
 
 
 func get_product() -> float:
-	var prod := 1.0
+	var prod: = 1.0
 	for v in _factors.values():
-		var m := float(v)
+		var m: = float(v)
 		if m <= 0.0:
 			return 0.0
 		prod *= m
-	return prod
+	return minf(prod, product_cap)
 
 
-func reset() -> void:
+func reset() -> void :
 	_factors.clear()
 
 
@@ -52,7 +53,7 @@ static func set_pause_factor(tree: SceneTree, reason: String, active: bool) -> b
 		_pause_factors[reason] = true
 	else:
 		_pause_factors.erase(reason)
-	var paused_now := is_any_pause_active()
+	var paused_now: = is_any_pause_active()
 	if tree != null:
 		tree.paused = paused_now
 	return paused_now
@@ -77,7 +78,7 @@ static func get_active_pause_reasons() -> Array[String]:
 	return reasons
 
 
-static func clear_all_pause_factors(tree: SceneTree = null) -> void:
+static func clear_all_pause_factors(tree: SceneTree = null) -> void :
 	_pause_factors.clear()
 	if tree != null:
 		tree.paused = false
@@ -90,19 +91,19 @@ static func set_time_scale_factor(reason: String, scale_val: float) -> float:
 		_time_scale_factors.erase(reason)
 	else:
 		_time_scale_factors[reason] = clampf(scale_val, 0.05, 8.0)
-	var eff := get_effective_time_scale()
+	var eff: = get_effective_time_scale()
 	Engine.time_scale = eff
 	return eff
 
 
 static func clear_time_scale_factor(reason: String) -> float:
 	_time_scale_factors.erase(reason)
-	var eff := get_effective_time_scale()
+	var eff: = get_effective_time_scale()
 	Engine.time_scale = eff
 	return eff
 
 
-static func clear_all_time_scale_factors() -> void:
+static func clear_all_time_scale_factors() -> void :
 	_time_scale_factors.clear()
 	Engine.time_scale = 1.0
 
@@ -110,10 +111,10 @@ static func clear_all_time_scale_factors() -> void:
 static func get_effective_time_scale() -> float:
 	if _time_scale_factors.is_empty():
 		return 1.0
-	var min_slow := 1.0
-	var boost_prod := 1.0
+	var min_slow: = 1.0
+	var boost_prod: = 1.0
 	for v in _time_scale_factors.values():
-		var s := float(v)
+		var s: = float(v)
 		if s < 1.0:
 			min_slow = minf(min_slow, s)
 		elif s > 1.0:

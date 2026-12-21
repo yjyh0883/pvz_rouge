@@ -85,9 +85,12 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 				best_x = p.position.x
 				best_p = p
 		if best_p != null:
+			var zb_m := zb as ZombieBase
+			if zb_m != null:
+				ZombieMechanicAnimHelper.play_cast_pulse(zb_m, Color(0.45, 0.96, 1.0, 0.90), 48.0, 6.0)
 			ZombieMechanicFx.spawn_reflect_bolt(proj.get_parent(), z2d.position + Vector2(-18, -8), best_p.position)
 			if best_p.has_method("take_damage"):
-				best_p.call("take_damage", clampf(float(proj.get("damage")) * 0.8, 12.0, 40.0), zb)
+				best_p.call("take_damage", clampf(float(proj.get("damage")) * 0.8, 20.0, 120.0), zb)
 			ZombieMechanicActions.popup(zb, "折射!", Color(0.45, 0.96, 1.0))
 	proj.queue_free()
 	return true
@@ -229,6 +232,7 @@ static func _tick_sun_thief(zb: ZombieBase, delta: float) -> void:
 			var amt := int(child.get("sun_amount"))
 			child.set("collected", true)
 			ZombieMechanicFx.spawn_siphon_line(gm, child.position, zb.position)
+			ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.88, 0.28, 0.88), 44.0, -8.0)
 			child.queue_free()
 			zb.trait_state["stolen_sun"] = mini(SUN_THIEF_STEAL_CAP, stolen + amt)
 			ZombieMechanicActions.popup(zb, "吸+%d☀" % amt, Color(1.0, 0.88, 0.25))
@@ -242,6 +246,7 @@ static func _tick_sun_thief(zb: ZombieBase, delta: float) -> void:
 			bus.emit_signal("sun_changed", nb, -20)
 		zb.trait_state["stolen_sun"] = mini(SUN_THIEF_STEAL_CAP, stolen + 20)
 		ZombieMechanicFx.spawn_siphon_line(gm, Vector2(54.0, 48.0), zb.position)
+		ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.78, 0.24, 0.88), 44.0, -8.0)
 		ZombieMechanicActions.popup(zb, "-20☀", Color(1.0, 0.72, 0.22))
 
 
@@ -249,6 +254,7 @@ static func _detonate_blower(zb: ZombieBase) -> void:
 	if bool(zb.trait_state.get("blower_detonated", false)):
 		return
 	zb.trait_state["blower_detonated"] = true
+	ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(0.55, 1.0, 0.76, 0.90), 96.0, -10.0)
 	var tree := zb.get_tree()
 	if tree == null:
 		return

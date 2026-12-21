@@ -16,7 +16,7 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 func _attack_process(_delta: float) -> void:
 	if is_jumping or bool(get_meta("glove_carried", false)):
 		return
-	var target := _find_slam_target(115.0)
+	var target := _find_slam_target(150.0, 50.0)
 	if target != null:
 		_launch_slam(target)
 

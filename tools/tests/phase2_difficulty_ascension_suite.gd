@@ -25,7 +25,7 @@ static func _test_difficulty_baseline_and_budget(r: Node) -> void:
 	var c_hrd := DifficultyConfig.get_tier("hard")
 	var c_nht := DifficultyConfig.get_tier("nightmare")
 	var nor_frozen := is_equal_approx(float(c_nor["hp_mult"]), 1.0) and is_equal_approx(float(c_nor["budget_mult"]), 1.0)
-	nor_frozen = nor_frozen and is_equal_approx(float(c_nor["speed_mult"]), 0.88) and is_equal_approx(float(c_nor["interval_mult"]), 1.0)
+	nor_frozen = nor_frozen and is_equal_approx(float(c_nor["speed_mult"]), 1.0) and is_equal_approx(float(c_nor["interval_mult"]), 1.0)
 	nor_frozen = nor_frozen and int(c_nor["sun_bonus"]) == 0 and int(c_nor["starting_lives"]) == 4
 	var mono := float(c_cas["hp_mult"]) < float(c_nor["hp_mult"]) and float(c_nor["hp_mult"]) < float(c_hrd["hp_mult"]) and float(c_hrd["hp_mult"]) < float(c_nht["hp_mult"])
 	mono = mono and float(c_cas["budget_mult"]) < float(c_nor["budget_mult"]) and float(c_nor["budget_mult"]) < float(c_hrd["budget_mult"]) and float(c_hrd["budget_mult"]) < float(c_nht["budget_mult"])

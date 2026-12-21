@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "collector_crown"
+item_name = "万宝博物冠"
+description = "每件其他饰品或圣物伤+4%/速+3%/血+5%(计20件)；每件诅咒按2件计"
+price = 68
+rarity = "legend"
+synergy_tags = ["support", "defender"]
+icon_path = "res://assets/items/generated/collector_crown.png"

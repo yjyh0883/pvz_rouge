@@ -1,23 +1,23 @@
 extends RefCounted
 class_name PostBattleLootHelper
 
-## 战后免费植物三选一 / 精英饰品二选一战利品与商店 65 折特价签辅助服务
-## 注意：不静态引用 Autoload 全局符号，以兼容 --script 数据校验
 
-const ELITE_SKIP_GOLD := 35
+
+
+const ELITE_SKIP_GOLD: = 35
 const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_watering_can", "tree_wisdom_food"]
 
 
 static func is_unique_item(item_id: String) -> bool:
-	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or (item_id in UNIQUE_UTILITY_ITEMS)
+	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id)
 
 
 static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
-	if it == null or EndingRouteService.is_ending_item(it):
+	if PowerCurseItemEffects.is_pool_excluded(it):
 		return false
 	if it.slot_bonus > 0:
 		return true
-	var cnt := 0
+	var cnt: = 0
 	for ov in owned_items:
 		if str(ov) == it.item_id:
 			cnt += 1
@@ -25,19 +25,19 @@ static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
 
 
 static func _get_data_registry() -> Node:
-	var loop := Engine.get_main_loop() as SceneTree
+	var loop: = Engine.get_main_loop() as SceneTree
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int = 3, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
+static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int = 3, rng: RandomNumberGenerator = null, exclude_ids: Array = []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var dr := _get_data_registry()
+	var dr: = _get_data_registry()
 	if dr == null:
 		return out
-	var theme_id := str(run_data.get("selected_theme_id")) if run_data != null else "day_frontyard"
-	var wave := int(run_data.get("current_wave")) if run_data != null else 1
-	var r := rng if rng != null else RunRngService.next_for_run(run_data, "battle_loot", wave)
-	var theme := dr.call("get_theme", theme_id) as ThemeData
+	var theme_id: = str(run_data.get("selected_theme_id")) if run_data != null else "day_frontyard"
+	var wave: = int(run_data.get("current_wave")) if run_data != null else 1
+	var r: = rng if rng != null else RunRngService.next_for_run(run_data, "battle_loot", wave)
+	var theme: = dr.call("get_theme", theme_id) as ThemeData
 	var tags: Array[String] = theme.plant_pool_tags if theme != null else (["common"] as Array[String])
 	var raw_plants: Array = dr.call("query_plants_by_tags", tags)
 	if raw_plants.is_empty():
@@ -49,17 +49,17 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 	var owned_idx_map: Dictionary = {}
 	for idx in range(deck.size()):
 		var slot: Dictionary = PlantGrowthService.normalize_slot(deck[idx] as Dictionary)
-		var spid := str(slot["plant_id"])
+		var spid: = str(slot["plant_id"])
 		owned_tiers[spid] = int(slot["star"])
 		owned_exps[spid] = int(slot["exp"])
 		owned_idx_map[spid] = idx
 
 	var up_tags: Array = MapGenerator.get_upcoming_counter_tags(run_data.call("get_current_map_node") as MapNode, 3) if (run_data != null and run_data.has_method("get_current_map_node")) else []
-	var is_pool := TravelRunService.is_active(run_data) and str(TravelRunService.get_state(run_data).get("scene_id", "")) in ["pool_canal", "moonlit_pool"]
-	var sea_ok := ItemRelicBonusHelper.is_sea_shroom_offer_allowed(run_data, theme_id, up_tags, is_pool)
+	var is_pool: = TravelRunService.is_active(run_data) and str(TravelRunService.get_state(run_data).get("scene_id", "")) in ["pool_canal", "moonlit_pool"]
+	var sea_ok: = ItemRelicBonusHelper.is_sea_shroom_offer_allowed(run_data, theme_id, up_tags, is_pool)
 	var cands: Array[PlantData] = []
 	for pv in raw_plants:
-		var pd := pv as PlantData
+		var pd: = pv as PlantData
 		if pd == null or BrainTraitService.is_plant_banned(run_data, pd) or not UnlockService.is_plant_unlocked(pd.plant_id) or (pd.plant_id == "sea_shroom" and not sea_ok):
 			continue
 		if int(owned_tiers.get(pd.plant_id, 0)) >= PlantGrowthService.MAX_TIER:
@@ -76,42 +76,49 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 		if not owned_only.is_empty():
 			cands = owned_only
 
-	var arch_det := BuildArchetypeService.detect_archetype(run_data)
+	var arch_det: = BuildArchetypeService.detect_archetype(run_data)
 	var core_plants: Array = arch_det.get("core_plants", [])
-	var pity := LootRarityHelper.get_plant_pity(run_data)
+	var pity: = LootRarityHelper.get_plant_pity(run_data)
 	var picked_ids: Dictionary = {}
+	var excl_map: Dictionary = {}
+	for ev in exclude_ids:
+		excl_map[str(ev)] = true
 	var rolled_rarities: Array[String] = []
 
 	for _i in range(count):
 		var rem_cands: Array[PlantData] = []
+		var fresh_cands: Array[PlantData] = []
 		for pd in cands:
 			if not picked_ids.has(pd.plant_id):
 				rem_cands.append(pd)
-		var chosen := LootRarityHelper.pick_weighted_plant(rem_cands, owned_tiers, core_plants, wave, is_elite, pity, r, run_data, true)
+				if not excl_map.has(pd.plant_id):
+					fresh_cands.append(pd)
+		var use_pool: Array[PlantData] = fresh_cands if not fresh_cands.is_empty() else rem_cands
+		var chosen: = LootRarityHelper.pick_weighted_plant(use_pool, owned_tiers, core_plants, wave, is_elite, pity, r, run_data, true, up_tags)
 		if chosen == null:
 			break
 		picked_ids[chosen.plant_id] = true
 		rolled_rarities.append(StarterShopService.get_plant_rarity(chosen))
-		var star := 2 if r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, is_elite) else 1
-		var pid := chosen.plant_id
-		var o_idx := int(owned_idx_map.get(pid, -1))
+		var star: = 2 if r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, is_elite) else 1
+		var pid: = chosen.plant_id
+		var o_idx: = int(owned_idx_map.get(pid, -1))
 		out.append({
-			"plant_id": pid,
-			"name": chosen.plant_name,
-			"star": star,
-			"exp_gain": PlantGrowthService.get_card_exp_value(star),
-			"rarity": StarterShopService.get_plant_rarity(chosen),
-			"desc": chosen.description,
-			"sun_cost": chosen.sun_cost,
-			"is_owned": o_idx >= 0,
-			"owned_tier": int(owned_tiers.get(pid, 0)),
-			"owned_exp": int(owned_exps.get(pid, 0)),
+			"plant_id": pid, 
+			"name": chosen.plant_name, 
+			"star": star, 
+			"exp_gain": PlantGrowthService.get_card_exp_value(star), 
+			"rarity": StarterShopService.get_plant_rarity(chosen), 
+			"desc": chosen.description, 
+			"sun_cost": chosen.sun_cost, 
+			"is_owned": o_idx >= 0, 
+			"owned_tier": int(owned_tiers.get(pid, 0)), 
+			"owned_exp": int(owned_exps.get(pid, 0)), 
 		})
 	LootRarityHelper.record_plant_loot_pity(run_data, rolled_rarities, wave)
 	return out
 
 
-static func apply_on_sale_tag(offers: Array[Dictionary], rng: RandomNumberGenerator = null) -> void:
+static func apply_on_sale_tag(offers: Array[Dictionary], rng: RandomNumberGenerator = null) -> void :
 	var valid: Array[int] = []
 	for i in range(offers.size()):
 		var o: Dictionary = offers[i]
@@ -121,11 +128,11 @@ static func apply_on_sale_tag(offers: Array[Dictionary], rng: RandomNumberGenera
 			valid.append(i)
 	if valid.is_empty():
 		return
-	var r := rng if rng != null else RunRngService.next_for_run(null, "shop_sale")
+	var r: = rng if rng != null else RunRngService.next_for_run(null, "shop_sale")
 	var idx: int = valid[r.randi() % valid.size()]
 	var picked: Dictionary = offers[idx]
-	var cur_price := int(picked.get("price", 25))
-	var orig_p := maxi(int(picked.get("orig_price", cur_price)), cur_price)
+	var cur_price: = int(picked.get("price", 25))
+	var orig_p: = maxi(int(picked.get("orig_price", cur_price)), cur_price)
 	picked["on_sale"] = true
 	picked["orig_price"] = orig_p
 	picked["price"] = maxi(10, EconomyService.round_to_5(float(cur_price) * 0.65))
@@ -133,17 +140,17 @@ static func apply_on_sale_tag(offers: Array[Dictionary], rng: RandomNumberGenera
 
 static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var dr := _get_data_registry()
+	var dr: = _get_data_registry()
 	if dr == null:
 		return out
-	var wave := int(run_data.get("current_wave")) if run_data != null else 1
-	var cur_slots := int(run_data.get("card_slots")) if run_data != null else LoadoutService.BASE_CARD_SLOTS
+	var wave: = int(run_data.get("current_wave")) if run_data != null else 1
+	var cur_slots: = int(run_data.get("card_slots")) if run_data != null else LoadoutService.BASE_CARD_SLOTS
 	var owned_items: Array = (run_data.get("owned_items") as Array) if (run_data != null and run_data.get("owned_items") is Array) else []
-	var r := rng if rng != null else RunRngService.next_for_run(run_data, "elite_loot", wave)
+	var r: = rng if rng != null else RunRngService.next_for_run(run_data, "elite_loot", wave)
 	var all_items: Array = dr.call("get_all_items")
 	var cands: Array[ItemData] = []
 	for iv in all_items:
-		var it := iv as ItemData
+		var it: = iv as ItemData
 		if it == null:
 			continue
 		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
@@ -160,12 +167,12 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 		for it in cands:
 			if not picked.has(it.item_id):
 				rem_it.append(it)
-		var chosen := LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15)
+		var chosen: = LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15)
 		if chosen == null:
 			break
 		picked[chosen.item_id] = true
 		out.append({
-			"kind": "item", "item_id": chosen.item_id, "name": chosen.item_name, "rarity": chosen.rarity,
-			"desc": chosen.description, "icon_path": chosen.icon_path, "is_owned": chosen.item_id in owned_items,
+			"kind": "item", "item_id": chosen.item_id, "name": chosen.item_name, "rarity": chosen.rarity, 
+			"desc": chosen.description, "icon_path": chosen.icon_path, "is_owned": chosen.item_id in owned_items, 
 		})
 	return out

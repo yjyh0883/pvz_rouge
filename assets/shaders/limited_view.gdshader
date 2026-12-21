@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
 // 移植自 LawnLimitedView.slang：无开方距离平方柔边视野并集遮罩（支持最多 24 盏植物/阳光光源 + 鼠标光圈）
+uniform vec2 rect_origin = vec2(0.0, 0.0);
 uniform vec2 canvas_size = vec2(1280.0, 720.0);
 uniform float darkness : hint_range(0.0, 0.95) = 0.0;
 uniform float flash_alpha : hint_range(0.0, 1.0) = 0.0;
@@ -17,7 +18,7 @@ float visibility_for_light(vec2 position, vec4 light) {
 }
 
 void fragment() {
-	vec2 position = UV * canvas_size;
+	vec2 position = rect_origin + UV * canvas_size;
 	float vis = visibility_for_light(position, cursor_light) * 0.92;
 	for (int i = 0; i < 24; i++) {
 		if (i >= light_count) {

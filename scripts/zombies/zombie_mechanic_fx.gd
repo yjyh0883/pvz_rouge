@@ -241,14 +241,4 @@ static func spawn_siphon_line(parent: Node, from_pos: Vector2, to_pos: Vector2, 
 
 
 static func spawn_reflect_bolt(parent: Node, from_pos: Vector2, to_pos: Vector2) -> void:
-	if parent == null or DisplayServer.get_name() == "headless":
-		return
-	var bolt := ColorRect.new()
-	bolt.size = Vector2(14.0, 8.0)
-	bolt.color = Color(0.45, 0.96, 1.0, 0.95)
-	bolt.position = from_pos - bolt.size * 0.5
-	bolt.z_index = 12
-	parent.add_child(bolt)
-	var tw := bolt.create_tween()
-	tw.tween_property(bolt, "position", to_pos - bolt.size * 0.5, 0.22)
-	tw.tween_callback(bolt.queue_free)
+	ZombieMechanicAnimHelper.spawn_reflect_diamond(parent, from_pos, to_pos)

@@ -56,8 +56,8 @@ static func get_floor_dmg_mult(act_index: int, global_floor: int, base_act_dmg: 
 static func adjust_late_normal_pacing(global_floor: int, is_normal_battle: bool, base_sub_waves: int, budget: int, enabled: bool = LATE_NORMAL_WAVE_CAP_ENABLED) -> Dictionary:
 	var late_start := 3 * LAYERS_PER_ACT - 4
 	var late_end := 3 * LAYERS_PER_ACT - 1
-	if enabled and is_normal_battle and global_floor >= late_start and global_floor <= late_end and base_sub_waves > 6:
-		var capped_sub := 6
+	if enabled and is_normal_battle and global_floor >= late_start and global_floor <= late_end and base_sub_waves > 7:
+		var capped_sub := 7
 		var scaled_budget := int(round(float(budget) * float(capped_sub) / float(base_sub_waves)))
 		return {"sub_waves": capped_sub, "budget": scaled_budget, "compressed": true}
 	return {"sub_waves": base_sub_waves, "budget": budget, "compressed": false}

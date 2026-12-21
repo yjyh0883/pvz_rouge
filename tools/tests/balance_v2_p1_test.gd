@@ -40,7 +40,7 @@ static func _test_v2_p1_1_items_and_threepeater(r: Node) -> void:
 		and not st_it.stat_mods.has("harvesting")
 		and sp_it != null and sp_it.description.contains("每100☀伤+4%")
 		and nd_it != null and nd_it.description.contains("每株+1.5%速")
-		and tp_pd != null and is_equal_approx(tp_pd.attack_damage, 20.0) and tp_pd.sun_cost == 300 and tp_pd.shop_price == 52
+		and tp_pd != null and is_equal_approx(tp_pd.attack_damage, 20.0) and tp_pd.sun_cost == 325 and tp_pd.shop_price == 52
 	)
 
 	rd.call("start_brain_run", "ocd", ["peashooter"], "day_frontyard", "normal", 51101)
@@ -246,12 +246,12 @@ static func _test_v2_p1_5_miser_solar_cap(r: Node) -> void:
 		gm.add_child(pea)
 
 		gm.current_sun = 800
-		cap_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 22.0 * 1.90)
+		cap_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.90)
 		var sum_hi := BrainTraitRuntimeFx.build_hud_summary(gm.brain_runtime)
 		hud_cap = str(sum_hi.get("status", "")).contains("1.9×")
 
 		gm.current_sun = 400
-		mid_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 22.0 * 1.6992)
+		mid_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.6992)
 		var sum_mid := BrainTraitRuntimeFx.build_hud_summary(gm.brain_runtime)
 		hud_uncap = not str(sum_mid.get("status", "")).contains("1.9×")
 
@@ -259,7 +259,7 @@ static func _test_v2_p1_5_miser_solar_cap(r: Node) -> void:
 		gm.brain_runtime.brain_id = "ocd"
 		gm.brain_runtime.ocd_stacks = 8
 		gm.current_sun = 800
-		ocd_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 22.0 * 1.984)
+		ocd_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.984)
 		await r.call("_free_game", gm)
 
 	_ok(r, cap_ok and mid_ok and ocd_ok and hud_cap and hud_uncap,

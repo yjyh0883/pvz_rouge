@@ -79,13 +79,17 @@ static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, al
 		return false
 	if act == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS):
 		return false
-	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern"]):
+	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]):
 		return false
-	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]:
+	if act == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]):
+		return false
+	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]:
 		return false
 	if act == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]:
 		return false
-	if act == 2 and col <= 2 and zd.zombie_id in ["gargantuar", "catapult"]:
+	if act == 2 and col <= 3 and zd.zombie_id == "gargantuar":
+		return false
+	if act == 2 and col <= 2 and zd.zombie_id == "catapult":
 		return false
 	if act <= 2 and zd.zombie_id == "night_sprinter" and tod != "night":
 		return false
@@ -105,10 +109,10 @@ static func _resolve_ids(ids: Array, dr: Node, act: int, col: int, tod: String, 
 
 static func get_zombie_level_cap(zid: String, act: int, is_elite: bool, is_boss: bool = false) -> int:
 	match zid:
-		"gargantuar": return 0 if act <= 1 else ((1 if is_elite else 0) if act == 2 else (3 if (is_elite or is_boss) else 2))
-		"zomboni", "catapult": return 3 if (is_elite or is_boss) else 2
-		"jackinthebox": return 999 if is_boss else (3 if is_elite else 2)
-		_: return 999
+		"gargantuar": return 0 if act <= 1 else ((2 if (is_elite or is_boss) else 1) if act == 2 else (4 if (is_elite or is_boss) else 3))
+		"zomboni", "catapult": return 4 if (is_elite or is_boss) else 3
+		"jackinthebox": return 999 if is_boss else (4 if is_elite else 3)
+		_: return SquadPoolExtended.get_extended_level_cap(zid, act, is_elite, is_boss)
 
 
 static func enforce_level_cap(picked: ZombieData, counts: Dictionary, fallback_arr: Array, node: MapNode, rng: RandomNumberGenerator) -> ZombieData:
@@ -140,7 +144,7 @@ static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], ex
 			continue
 		if act < int(sq["min_act"]) or (act == int(sq["min_act"]) and col < int(sq["min_col"])):
 			continue
-		if str(sq["id"]) == "garg_legion" and act == 2 and not is_elite:
+		if str(sq["id"]) == "garg_legion" and act == 2 and col < 4 and not is_elite:
 			continue
 		all_ok.append(sq)
 		if bool(sq.get("requires_water", false)):
@@ -187,35 +191,52 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	if pri_core.is_empty():
 		pri_core = fodder_arr
 	var sec_core := _resolve_ids(secondary["core"] as Array, dr, act, col, node.time_of_day, allow_water) if not secondary.is_empty() else ([] as Array[ZombieData])
-	var disrupt_pool: Array[ZombieData] = []
+	var core_ids: Array[String] = []
+	for cz in pri_core:
+		core_ids.append(cz.zombie_id)
+	for cz in sec_core:
+		core_ids.append(cz.zombie_id)
+	var disrupt_all: Array[ZombieData] = []
+	var guest_cands: Array[ZombieData] = []
 	for item in pool:
 		var zd := item as ZombieData
 		if not _is_zombie_legal(zd, act, col, node.time_of_day, allow_water) or EndingBiomeRules.is_zombie_banned_on_preset(zd.zombie_id, node.terrain_preset):
 			continue
 		var hm := SquadPoolExtended.get_hard_mechanic(zd.zombie_id, HARD_MECHANIC_OF)
 		if hm == "" or (hm in mechs):
-			disrupt_pool.append(zd)
+			disrupt_all.append(zd)
+			if not (zd.zombie_id in ["basic", "cone"]) and not (zd.zombie_id in core_ids):
+				guest_cands.append(zd)
+	var disrupt_pool: Array[ZombieData] = []
+	if not guest_cands.is_empty():
+		RunRngService.shuffle_array(guest_cands, rng)
+		for gi in range(mini(3, guest_cands.size())):
+			disrupt_pool.append(guest_cands[gi])
+	else:
+		disrupt_pool = disrupt_all
 	if disrupt_pool.is_empty():
 		disrupt_pool = fodder_arr
 
-	for _bi in range(5):
+	var init_basics := 3 if act == 1 else 2
+	for _bi in range(init_basics):
 		node.spawn_entries.append({"id": "basic", "golden": false})
-	var rem_total := maxi(20, total_budget - 50)
+	var rem_total := maxi(20, total_budget - init_basics * 10)
 	var cap_counts: Dictionary = {}
+	var cap_fn := func(zid: String) -> int: return get_zombie_level_cap(zid, eff_act, is_elite, is_boss)
 	var sig := _resolve_ids([(primary["core"] as Array)[0]], dr, act, col, node.time_of_day, allow_water)
 	var quotas: Array = []
 	if not sec_core.is_empty():
 		quotas = [
-			{"arr": pri_core, "b": int(round(float(rem_total) * 0.40)), "sig": sig},
-			{"arr": sec_core, "b": int(round(float(rem_total) * 0.25)), "sig": _resolve_ids([(secondary["core"] as Array)[0]], dr, act, col, node.time_of_day, allow_water)},
-			{"arr": fodder_arr, "b": int(round(float(rem_total) * 0.20)), "sig": []},
-			{"arr": disrupt_pool, "b": int(round(float(rem_total) * 0.15)), "sig": []},
+			{"arr": pri_core, "b": int(round(float(rem_total) * (0.42 if act >= 2 else 0.40))), "sig": sig},
+			{"arr": sec_core, "b": int(round(float(rem_total) * (0.28 if act >= 2 else 0.25))), "sig": _resolve_ids([(secondary["core"] as Array)[0]], dr, act, col, node.time_of_day, allow_water)},
+			{"arr": fodder_arr, "b": int(round(float(rem_total) * (0.12 if act >= 2 else 0.20))), "sig": []},
+			{"arr": disrupt_pool, "b": int(round(float(rem_total) * (0.18 if act >= 2 else 0.15))), "sig": []},
 		]
 	else:
 		quotas = [
-			{"arr": pri_core, "b": int(round(float(rem_total) * 0.60)), "sig": sig},
-			{"arr": fodder_arr, "b": int(round(float(rem_total) * 0.25)), "sig": []},
-			{"arr": disrupt_pool, "b": int(round(float(rem_total) * 0.15)), "sig": []},
+			{"arr": pri_core, "b": int(round(float(rem_total) * (0.65 if act >= 2 else 0.60))), "sig": sig},
+			{"arr": fodder_arr, "b": int(round(float(rem_total) * (0.15 if act >= 2 else 0.25))), "sig": []},
+			{"arr": disrupt_pool, "b": int(round(float(rem_total) * (0.20 if act >= 2 else 0.15))), "sig": []},
 		]
 	for q_v in quotas:
 		var q := q_v as Dictionary
@@ -229,13 +250,14 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 				rem -= scost
 				cap_counts[szd.zombie_id] = int(cap_counts.get(szd.zombie_id, 0)) + 1
 		while rem >= 10 and not arr.is_empty():
-			var picked := enforce_level_cap(arr[rng.randi() % arr.size()] as ZombieData, cap_counts, fodder_arr, node, rng)
-			var cost := maxi(8, picked.threat_cost)
-			if rem >= cost:
-				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= cost
+			var picked := SquadPoolExtended.pick_affordable_under_cap(arr, rem, cap_counts, cap_fn, rng)
+			if picked == null:
+				picked = SquadPoolExtended.pick_affordable_under_cap(fodder_arr, rem, cap_counts, cap_fn, rng)
+			if picked != null:
+				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= maxi(8, picked.threat_cost)
 				cap_counts[picked.zombie_id] = int(cap_counts.get(picked.zombie_id, 0)) + 1
-			elif rem >= 22:
-				node.spawn_entries.append({"id": "cone", "golden": false}); rem -= 22
+			elif rem >= 20:
+				node.spawn_entries.append({"id": "cone", "golden": false}); rem -= 20
 			else:
 				node.spawn_entries.append({"id": "basic", "golden": false}); rem -= 10
 	return true

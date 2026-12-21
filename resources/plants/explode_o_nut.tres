@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantData" format=3]
+
+[ext_resource type="Script" uid="uid://c70vovorw215i" path="res://scripts/resources_data/plant_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+plant_id = "explode_o_nut"
+plant_name = "爆炸坚果"
+description = "前排爆破坚果：阵亡（亡语）时触发 3×3 炎爆（附目标血甲 14%），被啃反灼并烧毁搭梯"
+max_health = 4000.0
+attack_damage = 0.0
+attack_cooldown = 0.0
+attack_range = 0.0
+sun_cost = 75
+cooldown_time = 30.0
+plant_type = "bomber"
+color = Color(0.84, 0.18, 0.1, 1)
+tags = ["defender", "bomber", "hardy"]
+shop_price = 38
+rarity = "rare"
+explosion_damage = 1800.0
+explosion_range = 165.0

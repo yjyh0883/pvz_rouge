@@ -3,10 +3,17 @@ class_name SeaShroom
 
 ## 水兵菇（水生夜战菌菇）：享黑夜+积水双加成，水坑干涸进入15秒脱水倒计时（4阶30秒）
 
+const FIRE_FRAME := 3
+const FALLBACK_WINDUP_SEC := 0.45
+
 var projectile_scene: PackedScene = null
 var dehydrate_timer: float = -1.0
 var is_dry: bool = false
 var _dry_toast_cd: float = 0.0
+var _attack_pending: bool = false
+var _attack_fallback_t: float = 0.0
+var _pending_burst: int = 1
+var _pending_tac: TacticalController = null
 
 
 func _ready() -> void:
@@ -25,6 +32,20 @@ func _attack_process(delta: float) -> void:
 	if not is_active:
 		return
 	var tac := _get_tactical()
+	if _attack_pending:
+		_attack_fallback_t -= delta
+		var ready_f := anim_sprite != null and anim_sprite.animation == "attack" and anim_sprite.frame >= FIRE_FRAME
+		var done_f := anim_sprite == null or anim_sprite.animation != "attack"
+		if ready_f or done_f or _attack_fallback_t <= 0.0:
+			_attack_pending = false
+			var b := _pending_burst; var pt := _pending_tac
+			_pending_burst = 1; _pending_tac = null
+			_shoot(pt if is_instance_valid(pt) else tac)
+			for i in range(1, b):
+				var tw := create_tween()
+				tw.tween_interval(0.14 * float(i))
+				tw.tween_callback(_shoot.bind(pt if is_instance_valid(pt) else tac))
+		return
 	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager()) * (0.75 if is_dry else 1.0)
 	if not _has_target(tac):
 		attack_timer = minf(attack_timer, 0.22)
@@ -32,11 +53,19 @@ func _attack_process(delta: float) -> void:
 	attack_timer -= eff_delta
 	if attack_timer <= 0.0:
 		var burst := 1 + BuildCombatEngine.roll_extra_shots()
-		_shoot(tac)
-		for i in range(1, burst):
-			var tw := create_tween()
-			tw.tween_interval(0.14 * float(i))
-			tw.tween_callback(_shoot.bind(tac))
+		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("attack"):
+			anim_sprite.frame = 0
+			anim_sprite.play("attack")
+			if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
+				anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
+			_attack_pending = true; _attack_fallback_t = FALLBACK_WINDUP_SEC
+			_pending_burst = burst; _pending_tac = tac
+		else:
+			_shoot(tac)
+			for i in range(1, burst):
+				var tw := create_tween()
+				tw.tween_interval(0.14 * float(i))
+				tw.tween_callback(_shoot.bind(tac))
 		attack_timer = get_effective_stat("attack_cooldown")
 
 
@@ -87,13 +116,22 @@ func _has_target(tac: TacticalController) -> bool:
 	return false
 
 
+func get_muzzle_world_pos() -> Vector2:
+	var local_off := Peashooter.MUZZLE_OFFSETS.get("sea_shroom", Vector2(29.0, 1.0)) as Vector2
+	if anim_sprite == null:
+		return position + local_off
+	local_off *= anim_sprite.scale
+	local_off = local_off.rotated(anim_sprite.rotation)
+	return position + anim_sprite.position + local_off
+
+
 func _shoot(tac: TacticalController) -> void:
 	if not is_active or projectile_scene == null or not is_inside_tree():
 		return
 	var parent_node := get_parent()
 	if parent_node == null:
 		return
-	var muzzle := position + Vector2(20.0, 2.0)
+	var muzzle := get_muzzle_world_pos()
 	var pea := projectile_scene.instantiate() as ProjectileBase
 	pea.position = muzzle
 	pea.damage = get_effective_stat("attack_damage")
@@ -110,3 +148,8 @@ func _shoot(tac: TacticalController) -> void:
 	pea.play_muzzle_pop(Vector2.RIGHT)
 	Sfx.play("shoot_spore", 0.10, -6.0)
 	FeedbackFX.spawn_muzzle_puff(parent_node, muzzle, Vector2.RIGHT, Color(0.45, 0.95, 0.85))
+
+
+func _on_attack_anim_done() -> void:
+	if is_instance_valid(self) and anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
+		anim_sprite.play("idle")

@@ -1,16 +1,16 @@
 extends RefCounted
 class_name RunSaveService
 
-## 非战斗节点全局存档与恢复服务（路线图 / 整备站随时保存与无缝恢复）
-## 注意：不直接引用 Autoload 全局符号，以兼容 --script 数据校验
 
-const SAVE_FILE := "user://pvz_active_run.json"
+
+
+const SAVE_FILE: = "user://pvz_active_run.json"
 
 
 static func has_saved_run() -> bool:
 	if not FileAccess.file_exists(SAVE_FILE):
 		return false
-	var f := FileAccess.open(SAVE_FILE, FileAccess.READ)
+	var f: = FileAccess.open(SAVE_FILE, FileAccess.READ)
 	if f == null:
 		return false
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
@@ -18,32 +18,32 @@ static func has_saved_run() -> bool:
 
 
 static func get_saved_summary() -> Dictionary:
-	var f := FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
+	var f: = FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
 	if f == null:
 		return {}
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if not (parsed is Dictionary):
 		return {}
-	var d := parsed as Dictionary
+	var d: = parsed as Dictionary
 	var cmap: Dictionary = d.get("map", {})
-	var act_i := int(d.get("current_act", 1))
-	var max_a := int(d.get("max_acts", TowerActConfig.TOTAL_ACTS))
-	var per_act := int(d.get("max_waves", 7))
-	var cur_l := int(cmap.get("current_layer", 0))
+	var act_i: = int(d.get("current_act", 1))
+	var max_a: = int(d.get("max_acts", TowerActConfig.TOTAL_ACTS))
+	var per_act: = int(d.get("max_waves", 7))
+	var cur_l: = int(cmap.get("current_layer", 0))
 	return {
-		"hero_id": str(d.get("selected_hero_id", "gardener")), "brain_id": str(d.get("selected_brain_id", "")),
-		"difficulty_id": str(d.get("difficulty_id", "normal")),
-		"current_act": act_i, "max_acts": max_a,
-		"current_layer": cur_l, "max_waves": per_act,
-		"global_floor": (act_i - 1) * per_act + cur_l, "total_floors": max_a * per_act,
-		"act_name": str(TowerActConfig.get_act(act_i)["name"]),
-		"run_lives": int(d.get("run_lives", 5)),
-		"player_level": int(d.get("player_level", 1)),
-		"resume_scene": str(d.get("resume_scene", "res://scenes/level_select.tscn")),
+		"hero_id": str(d.get("selected_hero_id", "gardener")), "brain_id": str(d.get("selected_brain_id", "")), 
+		"difficulty_id": str(d.get("difficulty_id", "normal")), 
+		"current_act": act_i, "max_acts": max_a, 
+		"current_layer": cur_l, "max_waves": per_act, 
+		"global_floor": (act_i - 1) * per_act + cur_l, "total_floors": max_a * per_act, 
+		"act_name": str(TowerActConfig.get_act(act_i)["name"]), 
+		"run_lives": int(d.get("run_lives", 5)), 
+		"player_level": int(d.get("player_level", 1)), 
+		"resume_scene": str(d.get("resume_scene", "res://scenes/level_select.tscn")), 
 	}
 
 
-static func clear_save() -> void:
+static func clear_save() -> void :
 	if FileAccess.file_exists(SAVE_FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
 
@@ -66,63 +66,63 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 			if lo is Dictionary:
 				serialized_locked.append((lo as Dictionary).duplicate(true))
 
-	var data := {
-		"version": 1,
-		"telemetry": RunTelemetryService.save_state(run_data),
-		"resume_scene": resume_scene,
-		"selected_hero_id": str(run_data.get("selected_hero_id")),
-		"selected_brain_id": str(run_data.get("selected_brain_id")),
-		"brain_state": (run_data.get("brain_state") as Dictionary).duplicate(true),
-		"selected_theme_id": str(run_data.get("selected_theme_id")),
-		"difficulty_id": str(run_data.get("difficulty_id")),
-		"run_seed": int(run_data.get("run_seed")),
-		"rng_counters": (run_data.get("rng_counters") as Dictionary).duplicate(true),
-		"current_act": int(run_data.get("current_act")),
-		"max_acts": int(run_data.get("max_acts")),
-		"cleared_acts": (run_data.get("cleared_acts") as Array).duplicate(true),
-		"boss_relics": (run_data.get("boss_relics") as Array).duplicate(true),
-		"acquired_buff_log": (run_data.get("acquired_buff_log") as Array).duplicate(true),
-		"act_boss_pending_advance": bool(run_data.get("act_boss_pending_advance")),
-		"current_wave": int(run_data.get("current_wave")),
-		"max_waves": int(run_data.get("max_waves")),
-		"run_lives": int(run_data.get("run_lives")),
-		"wave_start_lives": int(run_data.get("wave_start_lives")),
-		"carryover_sun": int(run_data.get("carryover_sun")),
-		"brain_cells": int(run_data.get("brain_cells")),
-		"player_level": int(run_data.get("player_level")),
-		"pending_level_ups": int(run_data.get("pending_level_ups")),
-		"brain_traits": (run_data.get("brain_traits") as Array).duplicate(false),
-		"xp_mult": float(run_data.get("xp_mult")),
-		"starting_sun_bonus": int(run_data.get("starting_sun_bonus")),
-		"gold": int(run_data.get("gold")),
-		"total_gold_earned": int(run_data.get("total_gold_earned")),
-		"total_gold_spent": int(run_data.get("total_gold_spent")),
-		"card_slots": int(run_data.get("card_slots")),
-		"battle_loadout": (run_data.get("battle_loadout") as Array).duplicate(true),
-		"deck": (run_data.get("deck") as Array).duplicate(true),
-		"owned_items": (run_data.get("owned_items") as Array).duplicate(true),
-		"damaged_mower_rows": (run_data.get("damaged_mower_rows") as Array).duplicate(true),
-		"stats": (run_data.get("stats") as Dictionary).duplicate(true),
-		"flat_plant_bonuses": (run_data.get("flat_plant_bonuses") as Dictionary).duplicate(true),
-		"run_upgrades": (run_data.get("run_upgrades") as Dictionary).duplicate(true),
-		"run_modifiers": (run_data.get("run_modifiers") as Dictionary).duplicate(true),
-		"free_rerolls": int(run_data.get("free_rerolls")),
-		"shop_reroll_count": int(run_data.get("shop_reroll_count")),
-		"shop_discount_mult": float(run_data.get("shop_discount_mult")),
-		"shop_offer_count": int(run_data.get("shop_offer_count")),
-		"shop_heal_used": bool(run_data.get("shop_heal_used")),
-		"locked_shop_offers": serialized_locked,
-		"last_wave_settlement": (run_data.get("last_wave_settlement") as Dictionary).duplicate(true),
-		"next_wave_mod": (run_data.get("next_wave_mod") as Dictionary).duplicate(true),
-		"next_env_hazard": (run_data.get("next_env_hazard") as Dictionary).duplicate(true),
-		"total_zombies_killed": int(run_data.get("total_zombies_killed")),
-		"total_sun_collected": int(run_data.get("total_sun_collected")),
-		"total_plants_placed": int(run_data.get("total_plants_placed")),
-		"total_brain_cells": int(run_data.get("total_brain_cells")),
-		"shop_offers": serialized_offers,
-		"map": _serialize_map(cmap, run_data.get("path_history") as Array),
+	var data: = {
+		"version": 1, 
+		"telemetry": RunTelemetryService.save_state(run_data), 
+		"resume_scene": resume_scene, 
+		"selected_hero_id": str(run_data.get("selected_hero_id")), 
+		"selected_brain_id": str(run_data.get("selected_brain_id")), 
+		"brain_state": (run_data.get("brain_state") as Dictionary).duplicate(true), 
+		"selected_theme_id": str(run_data.get("selected_theme_id")), 
+		"difficulty_id": str(run_data.get("difficulty_id")), 
+		"run_seed": int(run_data.get("run_seed")), 
+		"rng_counters": (run_data.get("rng_counters") as Dictionary).duplicate(true), 
+		"current_act": int(run_data.get("current_act")), 
+		"max_acts": int(run_data.get("max_acts")), 
+		"cleared_acts": (run_data.get("cleared_acts") as Array).duplicate(true), 
+		"boss_relics": (run_data.get("boss_relics") as Array).duplicate(true), 
+		"acquired_buff_log": (run_data.get("acquired_buff_log") as Array).duplicate(true), 
+		"act_boss_pending_advance": bool(run_data.get("act_boss_pending_advance")), 
+		"current_wave": int(run_data.get("current_wave")), 
+		"max_waves": int(run_data.get("max_waves")), 
+		"run_lives": int(run_data.get("run_lives")), 
+		"wave_start_lives": int(run_data.get("wave_start_lives")), 
+		"carryover_sun": int(run_data.get("carryover_sun")), 
+		"brain_cells": int(run_data.get("brain_cells")), 
+		"player_level": int(run_data.get("player_level")), 
+		"pending_level_ups": int(run_data.get("pending_level_ups")), 
+		"brain_traits": (run_data.get("brain_traits") as Array).duplicate(false), 
+		"xp_mult": float(run_data.get("xp_mult")), 
+		"starting_sun_bonus": int(run_data.get("starting_sun_bonus")), 
+		"gold": int(run_data.get("gold")), 
+		"total_gold_earned": int(run_data.get("total_gold_earned")), 
+		"total_gold_spent": int(run_data.get("total_gold_spent")), 
+		"card_slots": int(run_data.get("card_slots")), 
+		"battle_loadout": (run_data.get("battle_loadout") as Array).duplicate(true), 
+		"deck": (run_data.get("deck") as Array).duplicate(true), 
+		"owned_items": (run_data.get("owned_items") as Array).duplicate(true), 
+		"damaged_mower_rows": (run_data.get("damaged_mower_rows") as Array).duplicate(true), 
+		"stats": (run_data.get("stats") as Dictionary).duplicate(true), 
+		"flat_plant_bonuses": (run_data.get("flat_plant_bonuses") as Dictionary).duplicate(true), 
+		"run_upgrades": (run_data.get("run_upgrades") as Dictionary).duplicate(true), 
+		"run_modifiers": (run_data.get("run_modifiers") as Dictionary).duplicate(true), 
+		"free_rerolls": int(run_data.get("free_rerolls")), 
+		"shop_reroll_count": int(run_data.get("shop_reroll_count")), 
+		"shop_discount_mult": float(run_data.get("shop_discount_mult")), 
+		"shop_offer_count": int(run_data.get("shop_offer_count")), 
+		"shop_heal_used": bool(run_data.get("shop_heal_used")), 
+		"locked_shop_offers": serialized_locked, 
+		"last_wave_settlement": (run_data.get("last_wave_settlement") as Dictionary).duplicate(true), 
+		"next_wave_mod": (run_data.get("next_wave_mod") as Dictionary).duplicate(true), 
+		"next_env_hazard": (run_data.get("next_env_hazard") as Dictionary).duplicate(true), 
+		"total_zombies_killed": int(run_data.get("total_zombies_killed")), 
+		"total_sun_collected": int(run_data.get("total_sun_collected")), 
+		"total_plants_placed": int(run_data.get("total_plants_placed")), 
+		"total_brain_cells": int(run_data.get("total_brain_cells")), 
+		"shop_offers": serialized_offers, 
+		"map": _serialize_map(cmap, run_data.get("path_history") as Array), 
 	}
-	var f := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
+	var f: = FileAccess.open(SAVE_FILE, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(data))
@@ -137,16 +137,16 @@ static func _serialize_map(cmap: Dictionary, history: Array) -> Dictionary:
 		for node in layer:
 			l_out.append(_serialize_node(node as MapNode))
 		layers_out.append(l_out)
-	var cur := cmap.get("current_node", null) as MapNode
+	var cur: = cmap.get("current_node", null) as MapNode
 	var hist_ids: Array = []
 	for hn in history:
 		if hn is MapNode:
 			hist_ids.append((hn as MapNode).node_id)
 	return {
-		"layers": layers_out,
-		"current_layer": int(cmap.get("current_layer", 0)),
-		"current_node_id": cur.node_id if cur else "start",
-		"path_history_ids": hist_ids,
+		"layers": layers_out, 
+		"current_layer": int(cmap.get("current_layer", 0)), 
+		"current_node_id": cur.node_id if cur else "start", 
+		"path_history_ids": hist_ids, 
 	}
 
 
@@ -156,37 +156,39 @@ static func _serialize_node(n: MapNode) -> Dictionary:
 		if c is MapNode:
 			conn_ids.append((c as MapNode).node_id)
 	return {
-		"node_type": int(n.node_type), "node_id": n.node_id, "node_name": n.node_name,
-		"description": n.description, "is_visited": n.is_visited, "is_available": n.is_available,
-		"row": n.row, "col": n.col, "act_index": n.act_index, "wave_num": n.wave_num, "time_of_day": n.time_of_day,
-		"terrain_preset": n.terrain_preset, "env_hazard": n.env_hazard.duplicate(true),
-		"wave_mod": n.wave_mod.duplicate(true), "spawn_entries": n.spawn_entries.duplicate(true),
-		"zombie_preview": n.zombie_preview.duplicate(true), "sub_waves": n.sub_waves,
-		"wave_summary": n.wave_summary, "reward_preview": n.reward_preview,
-		"tactical_tip": n.tactical_tip, "event_id": n.event_id, "risk_level": n.risk_level,
-		"connected_ids": conn_ids,
+		"node_type": int(n.node_type), "node_id": n.node_id, "node_name": n.node_name, 
+		"description": n.description, "is_visited": n.is_visited, "is_available": n.is_available, 
+		"row": n.row, "col": n.col, "act_index": n.act_index, "wave_num": n.wave_num, "time_of_day": n.time_of_day, 
+		"terrain_preset": n.terrain_preset, "env_hazard": n.env_hazard.duplicate(true), 
+		"wave_mod": n.wave_mod.duplicate(true), "spawn_entries": n.spawn_entries.duplicate(true), 
+		"zombie_preview": n.zombie_preview.duplicate(true), "sub_waves": n.sub_waves, 
+		"wave_summary": n.wave_summary, "reward_preview": n.reward_preview, 
+		"tactical_tip": n.tactical_tip, "event_id": n.event_id, "risk_level": n.risk_level, 
+		"connected_ids": conn_ids, 
 	}
 
 
 static func load_into_run_data(run_data: Node) -> String:
-	var f := FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
+	var f: = FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
 	if f == null or run_data == null:
 		return ""
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if not (parsed is Dictionary):
 		return ""
-	var d := parsed as Dictionary
+	var d: = parsed as Dictionary
 	if int(d.get("version", 0)) != 1:
 		return ""
 
-	for k in ["selected_hero_id", "selected_brain_id", "selected_theme_id", "difficulty_id", "run_seed", "current_act", "max_acts", "act_boss_pending_advance",
-		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level",
-		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent", "card_slots",
-		"free_rerolls", "shop_reroll_count", "shop_discount_mult", "shop_offer_count", "shop_heal_used",
+	for k in ["selected_hero_id", "selected_brain_id", "selected_theme_id", "difficulty_id", "run_seed", "current_act", "max_acts", "act_boss_pending_advance", 
+		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level", 
+		"pending_level_ups", "xp_mult", "starting_sun_bonus", "gold", "total_gold_earned", "total_gold_spent", "card_slots", 
+		"free_rerolls", "shop_reroll_count", "shop_discount_mult", "shop_offer_count", "shop_heal_used", 
 		"total_zombies_killed", "total_sun_collected", "total_plants_placed", "total_brain_cells"]:
 		if d.has(k):
 			run_data.set(k, d[k])
 	if not d.has("selected_brain_id"): run_data.set("selected_brain_id", "")
+	if str(run_data.get("selected_brain_id")) == "gambler": run_data.set("selected_brain_id", "chaos_seed")
+	if str(run_data.get("selected_hero_id")) == "gambler": run_data.set("selected_hero_id", "chaos_seed")
 	if not d.has("brain_state"): run_data.set("brain_state", {})
 	if not d.has("card_slots"):
 		run_data.set("card_slots", LoadoutService.BASE_CARD_SLOTS)
@@ -197,7 +199,8 @@ static func load_into_run_data(run_data: Node) -> String:
 	for br in d.get("boss_relics", []): br_typed.append(str(br))
 	run_data.set("boss_relics", br_typed)
 	var bt_typed: Array[String] = []
-	for bt in d.get("brain_traits", []): bt_typed.append(str(bt))
+	for bt in d.get("brain_traits", []):
+		if not str(bt).begins_with("gambler_"): bt_typed.append(str(bt))
 	run_data.set("brain_traits", bt_typed)
 	var bl_typed: Array[Dictionary] = []
 	for bl in d.get("acquired_buff_log", []):
@@ -212,8 +215,8 @@ static func load_into_run_data(run_data: Node) -> String:
 
 	var deck_typed: Array[Dictionary] = []
 	for s in d.get("deck", []):
-		var ns := PlantGrowthService.normalize_slot(s as Dictionary)
-		var existing_idx := PlantGrowthService.find_plant_slot(deck_typed, str(ns["plant_id"]))
+		var ns: = PlantGrowthService.normalize_slot(s as Dictionary)
+		var existing_idx: = PlantGrowthService.find_plant_slot(deck_typed, str(ns["plant_id"]))
 		if existing_idx >= 0:
 			PlantGrowthService.apply_card_to_deck(deck_typed, str(ns["plant_id"]), int(ns["star"]), LoadoutService.MAX_ROSTER_SIZE)
 		else:
@@ -248,26 +251,26 @@ static func load_into_run_data(run_data: Node) -> String:
 	return str(d.get("resume_scene", "res://scenes/level_select.tscn"))
 
 
-static func _restore_map(run_data: Node, map_d: Dictionary) -> void:
+static func _restore_map(run_data: Node, map_d: Dictionary) -> void :
 	var lookup: Dictionary = {}
 	var layers: Array = []
 	var raw_conn: Dictionary = {}
 	for layer_raw in map_d.get("layers", []):
 		var l_nodes: Array = []
 		for nd in layer_raw:
-			var n := _deserialize_node(nd)
+			var n: = _deserialize_node(nd)
 			lookup[n.node_id] = n
 			raw_conn[n.node_id] = nd.get("connected_ids", [])
 			l_nodes.append(n)
 		layers.append(l_nodes)
 	for nid_v in lookup:
-		var nid := str(nid_v)
+		var nid: = str(nid_v)
 		var src: MapNode = lookup[nid]
 		for cid in raw_conn.get(nid, []):
 			if lookup.has(str(cid)):
 				src.connected_nodes.append(lookup[str(cid)])
 
-	var cur_id := str(map_d.get("current_node_id", "start"))
+	var cur_id: = str(map_d.get("current_node_id", "start"))
 	var cur_node: MapNode = lookup.get(cur_id, layers[0][0] if layers.size() > 0 and layers[0].size() > 0 else null)
 	var hist: Array = []
 	for hid in map_d.get("path_history_ids", []):
@@ -279,10 +282,10 @@ static func _restore_map(run_data: Node, map_d: Dictionary) -> void:
 
 
 static func _deserialize_node(nd: Dictionary) -> MapNode:
-	var n := MapNode.new()
+	var n: = MapNode.new()
 	n.node_type = int(nd.get("node_type", 0)) as MapNode.NodeType
-	for k in ["node_id", "node_name", "description", "is_visited", "is_available", "row", "col", "act_index",
-		"wave_num", "time_of_day", "terrain_preset", "sub_waves", "wave_summary",
+	for k in ["node_id", "node_name", "description", "is_visited", "is_available", "row", "col", "act_index", 
+		"wave_num", "time_of_day", "terrain_preset", "sub_waves", "wave_summary", 
 		"reward_preview", "tactical_tip", "event_id", "risk_level"]:
 		n.set(k, nd.get(k, n.get(k)))
 	n.env_hazard = (nd.get("env_hazard", {}) as Dictionary).duplicate(true)

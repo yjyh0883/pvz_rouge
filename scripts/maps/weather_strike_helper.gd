@@ -11,20 +11,38 @@ static func sample_lights(gm: GameManager, max_lights: int) -> Dictionary:
 		return {"packed": packed, "fog_lights": fog_lights}
 	var grid := gm.grid_manager
 	var lm := WeatherTrinketHelper.get_light_radius_mult()
+	var tier_plantern: Array[Vector3] = []
+	var tier_plantern_fog: Array[Vector3] = []
+	var tier_torch: Array[Vector3] = []
+	var tier_torch_fog: Array[Vector3] = []
+	var tier_sun: Array[Vector3] = []
+	var tier_sun_fog: Array[Vector3] = []
+	var tier_other: Array[Vector3] = []
 	if grid:
 		for p_v in grid.get_all_plants():
 			var plant := p_v as PlantBase
-			if plant == null or not is_instance_valid(plant) or packed.size() >= max_lights:
+			if plant == null or not is_instance_valid(plant) or not bool(plant.is_active):
 				continue
 			var pid := plant.plant_data.plant_id if plant.plant_data else ""
-			var rad := 155.0 * lm if pid == "torchwood" else (EcoAuraHelper.get_plantern_blackout_radius(plant) if pid == "plantern" else (115.0 * lm if pid in ["sunflower", "sun_shroom"] else 82.0))
-			packed.append(Vector3(plant.position.x, plant.position.y, rad))
 			if pid == "plantern":
-				fog_lights.append(Vector3(plant.position.x, plant.position.y, EcoAuraHelper.get_plantern_fog_radius(plant)))
+				tier_plantern.append(Vector3(plant.position.x, plant.position.y, EcoAuraHelper.get_plantern_blackout_radius(plant)))
+				tier_plantern_fog.append(Vector3(plant.position.x, plant.position.y, EcoAuraHelper.get_plantern_fog_radius(plant)))
 			elif pid == "torchwood":
-				fog_lights.append(Vector3(plant.position.x, plant.position.y, 220.0 * lm))
+				tier_torch.append(Vector3(plant.position.x, plant.position.y, 155.0 * lm))
+				tier_torch_fog.append(Vector3(plant.position.x, plant.position.y, 220.0 * lm))
 			elif pid in ["sunflower", "sun_shroom"]:
-				fog_lights.append(Vector3(plant.position.x, plant.position.y, 130.0 * lm))
+				tier_sun.append(Vector3(plant.position.x, plant.position.y, 115.0 * lm))
+				tier_sun_fog.append(Vector3(plant.position.x, plant.position.y, 130.0 * lm))
+			else:
+				tier_other.append(Vector3(plant.position.x, plant.position.y, 82.0))
+	for bucket: Array[Vector3] in [tier_plantern, tier_torch, tier_sun, tier_other]:
+		for v in bucket:
+			if packed.size() >= max_lights:
+				break
+			packed.append(v)
+	for fbucket: Array[Vector3] in [tier_plantern_fog, tier_torch_fog, tier_sun_fog]:
+		for fv in fbucket:
+			fog_lights.append(fv)
 	for child in gm.get_children():
 		if packed.size() >= max_lights:
 			break

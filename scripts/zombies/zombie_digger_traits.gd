@@ -1,10 +1,10 @@
 extends RefCounted
 class_name ZombieDiggerTraits
 
-## 矿工僵尸掘地潜行、破土眩晕与倒走啃咬后排状态机
 
 
-static func on_spawn(zb: ZombieBase) -> void:
+
+static func on_spawn(zb: ZombieBase) -> void :
 	zb.trait_state["digger_phase"] = "tunnel"
 	zb.trait_state["has_pickaxe"] = true
 	zb.trait_state["dizzy_timer"] = 0.0
@@ -22,7 +22,7 @@ static func is_underground(zb: Node) -> bool:
 
 
 static func get_walk_anim(zb: ZombieBase) -> String:
-	var ph := str(zb.trait_state.get("digger_phase", "tunnel"))
+	var ph: = str(zb.trait_state.get("digger_phase", "tunnel"))
 	if ph == "tunnel":
 		return "dig"
 	if ph == "dizzy":
@@ -30,14 +30,14 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 	return "walk"
 
 
-static func _apply_facing(zb: ZombieBase, face_right: bool) -> void:
+static func _apply_facing(zb: ZombieBase, face_right: bool) -> void :
 	if zb.anim_sprite == null:
 		return
 	zb.anim_sprite.flip_h = face_right
-	zb.anim_sprite.position.x = -zb._base_sprite_pos.x if face_right else zb._base_sprite_pos.x
+	zb.anim_sprite.position.x = - zb._base_sprite_pos.x if face_right else zb._base_sprite_pos.x
 
 
-static func begin_emerge(zb: ZombieBase, early: bool) -> void:
+static func begin_emerge(zb: ZombieBase, early: bool) -> void :
 	zb.trait_state["digger_phase"] = "emerge"
 	zb.trait_state["emerge_timer"] = 0.45
 	zb.trait_state["early_emerge"] = early
@@ -52,7 +52,7 @@ static func begin_emerge(zb: ZombieBase, early: bool) -> void:
 
 
 static func process_digger(zb: ZombieBase, delta: float) -> bool:
-	var ph := str(zb.trait_state.get("digger_phase", "tunnel"))
+	var ph: = str(zb.trait_state.get("digger_phase", "tunnel"))
 	if ph == "tunnel":
 		if zb.anim_sprite != null:
 			zb.anim_sprite.position.y = zb._base_sprite_pos.y + 18.0
@@ -63,9 +63,9 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 			begin_emerge(zb, false)
 		return true
 	if ph == "emerge":
-		var et := float(zb.trait_state.get("emerge_timer", 0.0)) - delta
+		var et: = float(zb.trait_state.get("emerge_timer", 0.0)) - delta
 		zb.trait_state["emerge_timer"] = et
-		var face_r := not bool(zb.trait_state.get("early_emerge", false))
+		var face_r: = not bool(zb.trait_state.get("early_emerge", false))
 		_apply_facing(zb, face_r)
 		if et <= 0.0:
 			zb.trait_state["digger_phase"] = "dizzy"
@@ -78,9 +78,9 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 					zb.anim_sprite.play("dizzy")
 		return true
 	if ph == "dizzy":
-		var face_r := not bool(zb.trait_state.get("early_emerge", false))
+		var face_r: = not bool(zb.trait_state.get("early_emerge", false))
 		_apply_facing(zb, face_r)
-		var dt := float(zb.trait_state.get("dizzy_timer", 0.0)) - delta
+		var dt: = float(zb.trait_state.get("dizzy_timer", 0.0)) - delta
 		zb.trait_state["dizzy_timer"] = dt
 		if dt <= 0.0:
 			if bool(zb.trait_state.get("early_emerge", false)):
@@ -89,7 +89,7 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 				_apply_facing(zb, false)
 			else:
 				zb.trait_state["digger_phase"] = "reverse_walk"
-				zb.speed_factors.set_factor("digger", 0.85)
+				zb.speed_factors.set_factor("digger", 0.25)
 				_apply_facing(zb, true)
 			if zb.anim_sprite != null:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk"))
@@ -101,15 +101,15 @@ static func process_digger(zb: ZombieBase, delta: float) -> bool:
 	return false
 
 
-static func _check_underground_traps(zb: ZombieBase, delta: float) -> void:
-	var grid := zb._get_grid_manager()
+static func _check_underground_traps(zb: ZombieBase, delta: float) -> void :
+	var grid: = zb._get_grid_manager()
 	if grid == null:
 		return
-	var col := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
-	var cell := grid.get_cell(zb.row, col)
+	var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+	var cell: = grid.get_cell(zb.row, col)
 	if cell == null or not cell.is_occupied or not is_instance_valid(cell.current_plant):
 		return
-	var p := cell.current_plant as Node2D
+	var p: = cell.current_plant as Node2D
 	var pd: PlantData = p.get("plant_data") as PlantData
 	if pd == null or absf(p.position.x - zb.position.x) > 44.0:
 		return
@@ -119,14 +119,14 @@ static func _check_underground_traps(zb: ZombieBase, delta: float) -> void:
 		zb.take_damage(32.0 * delta, "spike")
 
 
-static func _process_reverse_walk(zb: ZombieBase, delta: float) -> void:
-	var t_obj := instance_from_id(int(zb.trait_state.get("rev_target_id", 0)))
+static func _process_reverse_walk(zb: ZombieBase, delta: float) -> void :
+	var t_obj: = instance_from_id(int(zb.trait_state.get("rev_target_id", 0)))
 	if t_obj != null and is_instance_valid(t_obj) and bool(t_obj.get("is_active")) and zb.position.distance_to((t_obj as Node2D).position) <= 72.0:
-		zb.attack_timer -= delta
+		zb.attack_timer -= delta * IZombiePotionCombat.bite_speed(zb)
 		if zb.attack_timer <= 0.0:
 			zb.attack_timer = ZombieTraits.get_bite_cooldown(zb)
 			Sfx.play("zombie_chomp", 0.12, -3.0)
-			t_obj.call("take_damage", zb.zombie_data.attack_damage * zb.custom_dmg_mult * BrainTraitService.get_zombie_bite_mult(), zb)
+			IZombiePotionCombat.bite_plant(zb, t_obj, zb.zombie_data.attack_damage * zb.custom_dmg_mult * BrainTraitService.get_zombie_bite_mult())
 		return
 	if zb.anim_sprite != null and zb.anim_sprite.animation != ZombieDamageVisuals.get_anim_name(zb, "walk"):
 		zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk"))
@@ -136,14 +136,15 @@ static func _process_reverse_walk(zb: ZombieBase, delta: float) -> void:
 		ZombieSiegeTraits.emit_zombie_died(zb)
 		zb.queue_free()
 		return
-	var grid := zb._get_grid_manager()
+	var grid: = zb._get_grid_manager()
 	if grid != null:
-		var col := int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x)
-		var plant := grid.get_bite_target_at(zb.row, col)
+		var col: = int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x)
+		var plant: = grid.get_bite_target_at(zb.row, col)
 		if plant != null and is_instance_valid(plant) and bool(plant.get("is_active")):
-			var pd := plant.get("plant_data") as PlantData
+			var pd: = plant.get("plant_data") as PlantData
 			if (pd == null or pd.plant_type != "trap") and zb.position.distance_to((plant as Node2D).position) < 50.0:
 				zb.trait_state["rev_target_id"] = plant.get_instance_id()
+				IZombiePotionCombat.reveal(zb)
 				zb.attack_timer = ZombieTraits.get_bite_cooldown(zb)
 				if zb.anim_sprite != null:
 					zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat"))

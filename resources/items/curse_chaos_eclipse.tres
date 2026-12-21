@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "curse_chaos_eclipse"
+item_name = "蚀月狂潮咒"
+description = "僵尸移速+15%；取消晴朗天气，必进入高危气象且加速切换"
+price = 60
+rarity = "legend"
+theme_tags = []
+icon_path = "res://assets/items/generated/curse_chaos_eclipse.png"
+is_curse = true

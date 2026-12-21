@@ -1,9 +1,14 @@
 extends RefCounted
 class_name ZombieCCVisuals
 
-## 僵尸控场视觉表现：程序化融化黄油块叠加层与定身着色
+## 僵尸控场视觉表现：程序化融化黄油块 / 寒冰脚冻冰块叠加层与定身着色
 
 static var _butter_tex: ImageTexture = null
+static var _ice_tex: ImageTexture = null
+
+
+static func is_ice_source(source: String) -> bool:
+	return source.begins_with("ice")
 
 
 static func get_butter_texture() -> Texture2D:
@@ -32,30 +37,81 @@ static func get_butter_texture() -> Texture2D:
 	return _butter_tex
 
 
+static func get_ice_texture() -> Texture2D:
+	if _ice_tex != null:
+		return _ice_tex
+	var w := 60
+	var h := 40
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y: int in range(4, 37):
+		for x: int in range(5, 55):
+			var top_jag := 8 - int(round(sin(float(x) * 0.26) * 2.2))
+			if x > 14 and x < 24: top_jag -= 2
+			elif x > 36 and x < 46: top_jag -= 3
+			var bot_lim := 35 - (1 if (x < 9 or x > 50) else 0)
+			if y < top_jag or y > bot_lim:
+				continue
+			var side_inset := 3 if (y < top_jag + 3 and (x < 9 or x > 50)) else 0
+			if x < 5 + side_inset or x > 54 - side_inset:
+				continue
+			var is_border := (y == top_jag or y == top_jag + 1 or y == bot_lim or x <= 6 + side_inset or x >= 53 - side_inset)
+			var col := Color(0.56, 0.88, 1.0, 0.62)
+			if is_border:
+				col = Color(0.86, 0.98, 1.0, 0.94) if y <= top_jag + 1 else Color(0.18, 0.56, 0.82, 0.92)
+			elif y > 28:
+				col = Color(0.32, 0.72, 0.94, 0.74)
+			elif (x + y > 24 and x + y < 30) or (x + y > 44 and x + y < 52):
+				col = Color(0.92, 0.99, 1.0, 0.84)
+			elif x > 22 and x < 25 and y > 14 and y < 29 and (x + y) % 2 == 0:
+				col = Color(0.84, 0.97, 1.0, 0.78)
+			elif y < top_jag + 5:
+				col = Color(0.76, 0.95, 1.0, 0.78)
+			img.set_pixel(x, y, col)
+	_ice_tex = ImageTexture.create_from_image(img)
+	return _ice_tex
+
+
 static func sync_stun_visual(zb: Node) -> void:
 	if zb == null or not is_instance_valid(zb):
 		return
 	var stunned := bool(zb.get("is_stunned"))
-	var ov := zb.get_node_or_null("ButterOverlay") as Sprite2D
-	if stunned:
-		if ov == null:
-			ov = Sprite2D.new()
-			ov.name = "ButterOverlay"
-			ov.z_index = 3
-			zb.add_child(ov)
-		ov.texture = get_butter_texture()
-		ov.position = Vector2(-10, -52)
-		ov.visible = true
-	elif ov != null:
-		ov.visible = false
+	var src := str(zb.get_meta("stun_source", "")) if zb.has_meta("stun_source") else ""
+	var is_ice := is_ice_source(src)
+	var butter_ov := zb.get_node_or_null("ButterOverlay") as Sprite2D
+	var ice_ov := zb.get_node_or_null("IceOverlay") as Sprite2D
+	if stunned and is_ice:
+		if butter_ov != null: butter_ov.visible = false
+		if ice_ov == null:
+			ice_ov = Sprite2D.new()
+			ice_ov.name = "IceOverlay"
+			ice_ov.z_index = 3
+			zb.add_child(ice_ov)
+		ice_ov.texture = get_ice_texture()
+		ice_ov.position = Vector2(2, 22)
+		ice_ov.visible = true
+	elif stunned:
+		if ice_ov != null: ice_ov.visible = false
+		if butter_ov == null:
+			butter_ov = Sprite2D.new()
+			butter_ov.name = "ButterOverlay"
+			butter_ov.z_index = 3
+			zb.add_child(butter_ov)
+		butter_ov.texture = get_butter_texture()
+		butter_ov.position = Vector2(-10, -52)
+		butter_ov.visible = true
+	else:
+		if butter_ov != null: butter_ov.visible = false
+		if ice_ov != null: ice_ov.visible = false
 
 	var anim := zb.get("anim_sprite") as AnimatedSprite2D
 	var tc := zb.get("tint_comp") as TintCompositor
 	var sf := zb.get("speed_factors") as FactorComposer
 	if anim != null:
 		if stunned:
-			if tc != null: tc.set_factor("stun", Color(1.18, 1.05, 0.58, 1.0), anim)
-			else: anim.modulate = Color(1.18, 1.05, 0.58, 1.0)
+			var tint := Color(0.62, 0.90, 1.32, 1.0) if is_ice else Color(1.18, 1.05, 0.58, 1.0)
+			if tc != null: tc.set_factor("stun", tint, anim)
+			else: anim.modulate = tint
 			if sf != null: sf.set_factor("stun", 0.0)
 			anim.speed_scale = 0.0
 		else:

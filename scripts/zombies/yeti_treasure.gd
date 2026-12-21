@@ -35,7 +35,7 @@ func _check_plant_collision() -> void:
 
 func _process_movement(delta: float) -> void:
 	_alive_time += delta
-	var eff_spd := speed * (1.25 if is_fleeing else 1.0)
+	var eff_spd := speed * (2.38 if is_fleeing else 1.0)
 	if is_slowed:
 		eff_spd *= (1.0 - slow_amount)
 	var grid := _get_grid_manager()
@@ -46,7 +46,7 @@ func _process_movement(delta: float) -> void:
 	if not is_fleeing:
 		position.x -= eff_spd * delta
 		var flee_x := GridManager.GRID_START_X + 3.2 * GridManager.CELL_SIZE.x
-		if position.x <= flee_x or _alive_time >= 18.0:
+		if position.x <= flee_x or _alive_time >= 24.0:
 			_start_fleeing()
 	else:
 		position.x += eff_spd * delta

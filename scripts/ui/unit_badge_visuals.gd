@@ -20,6 +20,8 @@ const AFFIX_META := {
 	"armored_plus": {"icon": "affix_armored", "color": Color(0.36, 0.54, 0.74), "tip": "重装强化：额外+45%护甲"},
 	"frost_immune": {"icon": "affix_frost_immune", "color": Color(0.18, 0.66, 0.66), "tip": "抗寒护体：减速抗性+40%"},
 	"giant": {"icon": "affix_giant", "color": Color(0.82, 0.56, 0.14), "tip": "巨化体魄：生命与护甲+35%，体型与啃食伤害+40%"},
+	"tenacious": {"icon": "affix_frost_immune", "color": Color(0.56, 0.34, 0.78), "tip": "韧性体魄：减速与定身持续时间 -45%"},
+	"vanguard": {"icon": "affix_armored", "color": Color(0.28, 0.44, 0.62), "tip": "重盾先锋：额外+25%护甲，穿透后续伤害与溅射副伤减免 35%"},
 }
 
 const INSCRIPTION_META := {

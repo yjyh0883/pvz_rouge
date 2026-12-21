@@ -6,10 +6,10 @@
 script = ExtResource("1_zombie_data")
 zombie_id = "basic"
 zombie_name = "普通僵尸"
-max_health = 150.0
-speed = 40.0
-attack_damage = 10.0
-attack_cooldown = 1.0
+max_health = 200.0
+speed = 21.0
+attack_damage = 50.0
+attack_cooldown = 0.5
 color = Color(0.45, 0.35, 0.25, 1)
 score_value = 10
 min_difficulty = 1

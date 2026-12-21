@@ -7,7 +7,7 @@ const OUTWORLD_POOL_TAGS := ["pansidong", "baiguling", "chinese_garden", "rainfo
 const EARLY_SCOUT_IDS := ["imp", "newspaper"]
 const ACT1_COL2_ALLOW_IDS := [
 	"basic", "cone", "bucket", "polevault",
-	"imp", "newspaper",
+	"imp", "newspaper", "sun_thief", "paint_vandal",
 ]
 const BOSS_ONLY_IDS := ["pansidong_queen"]
 
@@ -118,6 +118,67 @@ static func append_outworld_tags(q_tags: Array[String]) -> Array[String]:
 		if not (t in out):
 			out.append(t)
 	return out
+
+
+static func append_act_outworld_tags(q_tags: Array[String], act_index: int, _col: int) -> Array[String]:
+	if act_index >= 2:
+		return append_outworld_tags(q_tags)
+	return q_tags.duplicate()
+
+
+static func get_extended_level_cap(zid: String, act: int, is_elite: bool, _is_boss: bool = false) -> int:
+	match zid:
+		"dancing", "disco_dancing":
+			return (2 if act <= 1 else (3 if act == 2 else 4)) + (1 if (is_elite or _is_boss) else 0)
+		"sun_thief", "pot_mover", "paint_vandal", "fog_sprayer", "cleanser_monk", "mirror_magician", "leaf_blower", "lightning_rod", "whirlpool_diver":
+			return (2 if act <= 1 else 3) + (1 if (is_elite or _is_boss) else 0)
+		"pansidong_shaman", "pansidong_cocoon", "baiguling_banner", "canal_netter", "canal_lifeguard":
+			return (2 if act <= 1 else (3 if act == 2 else 4)) + (1 if is_elite else 0)
+		"digger", "balloon", "pogo", "ladder", "bobsled":
+			return (3 if act <= 1 else (4 if act == 2 else 5)) + (1 if is_elite else 0)
+		"football":
+			return (2 if act <= 1 else (4 if act == 2 else 5)) + (1 if is_elite else 0)
+		_:
+			return 999
+
+
+static func trim_preserving_variety(entries: Array, max_total: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
+	var all_d: Array[Dictionary] = []
+	for e_v in entries:
+		all_d.append((e_v as Dictionary).duplicate(true))
+	if max_total <= 0 or all_d.size() <= max_total:
+		return all_d
+	var kept: Array[Dictionary] = []
+	var dups: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for d in all_d:
+		var zid := str(d.get("id", "basic"))
+		if not seen.has(zid) and kept.size() < max_total:
+			seen[zid] = true
+			kept.append(d)
+		else:
+			dups.append(d)
+	RunRngService.shuffle_array(dups, rng)
+	var need := max_total - kept.size()
+	for i in range(mini(need, dups.size())):
+		kept.append(dups[i])
+	return kept
+
+
+static func pick_affordable_under_cap(arr: Array, rem: int, cap_counts: Dictionary, cap_fn: Callable, rng: RandomNumberGenerator) -> ZombieData:
+	if arr.is_empty() or rem < 8:
+		return null
+	var first := arr[rng.randi() % arr.size()] as ZombieData
+	if first != null:
+		var fc := maxi(8, first.threat_cost)
+		if fc <= rem and int(cap_counts.get(first.zombie_id, 0)) < int(cap_fn.call(first.zombie_id)):
+			return first
+	var valid: Array[ZombieData] = []
+	for z_v in arr:
+		var zd := z_v as ZombieData
+		if zd != null and maxi(8, zd.threat_cost) <= rem and int(cap_counts.get(zd.zombie_id, 0)) < int(cap_fn.call(zd.zombie_id)):
+			valid.append(zd)
+	return valid[rng.randi() % valid.size()] if not valid.is_empty() else null
 
 
 static func pick_outworld_ids(pool: Array, exclude_ids: Array[String], count: int, rng: RandomNumberGenerator) -> Array[String]:

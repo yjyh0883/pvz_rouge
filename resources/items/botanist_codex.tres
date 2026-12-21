@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "botanist_codex"
+item_name = "植物学全书"
+description = "每携带1张不同卡伤+6%；总星阶每3阶全卡CD-4%(上限-36%)；≥3张4阶全卡-15☀"
+price = 66
+rarity = "legend"
+synergy_tags = ["support", "producer"]
+icon_path = "res://assets/items/generated/botanist_codex.png"

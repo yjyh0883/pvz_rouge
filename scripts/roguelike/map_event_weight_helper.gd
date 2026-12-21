@@ -1,39 +1,44 @@
 extends RefCounted
 class_name MapEventWeightHelper
 
-## 全局事件类别权重调度器（链优先 + 去重外按幕次类别抽签，空类自动重新归一；零 Autoload 静态引用）
+
 
 const CATEGORY_ORDER: Array[String] = ["supply", "upgrade", "risk", "condition", "interactive", "chain_start", "ending_omen"]
 
-const EVENT_CATEGORIES := {
-	"abandoned_lab": "supply",
-	"lost_cart": "supply",
-	"gold_gambler": "supply",
-	"dave_pod": "upgrade",
-	"star_sunfield": "upgrade",
-	"fungal_cellar": "upgrade",
-	"star_greenhouse": "upgrade",
-	"gene_anvil": "upgrade",
-	"gene_mutation": "upgrade",
-	"fungal_residue": "upgrade",
-	"ancient_grave": "risk",
-	"seed_slot_workshop": "risk",
-	"star_align": "risk",
-	"frozen_chest": "condition",
-	"mech_wreckage": "condition",
-	"moonlit_greenhouse": "condition",
-	"dave_slot_machine": "interactive",
-	"vase_breaker": "interactive",
-	"mystery_seed_1": "chain_start",
-	"ending_omen_spider": "ending_omen",
-	"ending_omen_bone": "ending_omen",
-	"ending_omen_roof": "ending_omen",
+const EVENT_CATEGORIES: = {
+	"abandoned_lab": "supply", 
+	"lost_cart": "supply", 
+	"gold_gambler": "supply", 
+	"dave_pod": "upgrade", 
+	"star_sunfield": "upgrade", 
+	"fungal_cellar": "upgrade", 
+	"star_greenhouse": "upgrade", 
+	"gene_anvil": "upgrade", 
+	"gene_mutation": "upgrade", 
+	"fungal_residue": "upgrade", 
+	"ancient_grave": "risk", 
+	"seed_slot_workshop": "risk", 
+	"star_align": "risk", 
+	"frozen_chest": "condition", 
+	"mech_wreckage": "condition", 
+	"moonlit_greenhouse": "condition", 
+	"dave_minigame": "interactive", 
+	"dave_slot_machine": "interactive", 
+	"vase_breaker": "interactive", 
+	"mystery_seed_1": "chain_start", 
+	"ending_omen_spider": "ending_omen", 
+	"ending_omen_bone": "ending_omen", 
+	"ending_omen_roof": "ending_omen", 
+	"time_sundial": "condition", 
+	"blood_furnace": "risk", 
+	"midnight_pact": "risk", 
+	"black_market_pact": "risk", 
 }
 
-const ACT_WEIGHTS := {
-	1: {"supply": 22.0, "upgrade": 32.0, "risk": 14.0, "condition": 9.0, "interactive": 9.0, "chain_start": 5.0, "ending_omen": 9.0},
-	2: {"supply": 18.0, "upgrade": 30.0, "risk": 16.0, "condition": 13.0, "interactive": 9.0, "chain_start": 0.0, "ending_omen": 14.0},
-	3: {"supply": 15.0, "upgrade": 40.0, "risk": 20.0, "condition": 15.0, "interactive": 10.0, "chain_start": 0.0, "ending_omen": 0.0},
+const ACT_WEIGHTS: = {
+	1: {"supply": 19.0, "upgrade": 28.0, "risk": 14.0, "condition": 9.0, "interactive": 16.0, "chain_start": 5.0, "ending_omen": 9.0}, 
+	2: {"supply": 16.0, "upgrade": 24.0, "risk": 16.0, "condition": 13.0, "interactive": 17.0, "chain_start": 0.0, "ending_omen": 14.0}, 
+	3: {"supply": 12.0, "upgrade": 35.0, "risk": 20.0, "condition": 15.0, "interactive": 18.0, "chain_start": 0.0, "ending_omen": 0.0}, 
 }
 
 
@@ -46,7 +51,7 @@ static func get_category(event_id: String) -> String:
 
 
 static func get_act_weights(act_index: int) -> Dictionary:
-	var act := clampi(act_index, 1, 3)
+	var act: = clampi(act_index, 1, 3)
 	return (ACT_WEIGHTS[act] as Dictionary).duplicate(true)
 
 
@@ -58,19 +63,19 @@ static func pick_weighted_from_pool(pool: Array[String], act_index: int, rng: Ra
 
 	var buckets: Dictionary = {}
 	for eid: String in pool:
-		var cat := get_category(eid)
+		var cat: = get_category(eid)
 		if not buckets.has(cat):
 			var arr: Array[String] = []
 			buckets[cat] = arr
 		(buckets[cat] as Array[String]).append(eid)
 
-	var weights := get_act_weights(act_index)
+	var weights: = get_act_weights(act_index)
 	var active_cats: Array[String] = []
-	var total_w := 0.0
+	var total_w: = 0.0
 	for cat: String in CATEGORY_ORDER:
 		if not buckets.has(cat):
 			continue
-		var w := float(weights.get(cat, 0.0))
+		var w: = float(weights.get(cat, 0.0))
 		if w > 0.0:
 			active_cats.append(cat)
 			total_w += w
@@ -78,9 +83,9 @@ static func pick_weighted_from_pool(pool: Array[String], act_index: int, rng: Ra
 	if total_w <= 0.0 or active_cats.is_empty():
 		return pool[rng.randi() % pool.size()]
 
-	var roll := rng.randf() * total_w
-	var chosen_cat := active_cats[active_cats.size() - 1]
-	var acc := 0.0
+	var roll: = rng.randf() * total_w
+	var chosen_cat: = active_cats[active_cats.size() - 1]
+	var acc: = 0.0
 	for cat: String in active_cats:
 		acc += float(weights.get(cat, 0.0))
 		if roll < acc:

@@ -1,31 +1,35 @@
-[gd_scene load_steps=6 format=3 uid="uid://izombiegame01"]
+[gd_scene format=3 uid="uid://bauu4ejw47nii"]
 
-[ext_resource type="Script" path="res://scripts/izombie/izombie_game_manager.gd" id="1_mgr"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/lawn_day.jpg" id="2_bg"]
-[ext_resource type="Script" path="res://scripts/grid/grid_manager.gd" id="3_grid"]
-[ext_resource type="Script" path="res://scripts/izombie/izombie_placement_helper.gd" id="4_place"]
-[ext_resource type="Script" path="res://scripts/izombie/izombie_hud.gd" id="5_hud"]
+[ext_resource type="Script" uid="uid://nral68ygqlu1" path="res://scripts/izombie/izombie_game_manager.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://0nxln0xv32mu" path="res://assets/backgrounds/lawn_day.jpg" id="2"]
+[ext_resource type="Script" uid="uid://cbyrwpg5542y1" path="res://scripts/grid/grid_manager.gd" id="3"]
+[ext_resource type="Script" uid="uid://c78lpbqhl3swj" path="res://scripts/izombie/izombie_placement_helper.gd" id="4"]
+[ext_resource type="Script" uid="uid://7pykmwxed0js" path="res://scripts/izombie/izombie_hud.gd" id="5"]
+[ext_resource type="Script" uid="uid://dhqv7b3ilqexy" path="res://scripts/izombie/izombie_potion_bar.gd" id="6"]
 
-[node name="IZombieGame" type="Node2D"]
-script = ExtResource("1_mgr")
+[node name="IZombieGame" type="Node2D" unique_id=22871687]
+script = ExtResource("1")
 
-[node name="Background" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=1712044979]
 z_index = -10
 offset_left = -151.0
 offset_right = 1552.0
 offset_bottom = 720.0
 mouse_filter = 2
-texture = ExtResource("2_bg")
+texture = ExtResource("2")
 expand_mode = 1
 
-[node name="GridManager" type="Node2D" parent="."]
+[node name="GridManager" type="Node2D" parent="." unique_id=25120643]
 z_index = -5
-script = ExtResource("3_grid")
+script = ExtResource("3")
 
-[node name="PlacementHelper" type="Node2D" parent="."]
+[node name="PlacementHelper" type="Node2D" parent="." unique_id=1271689876]
 z_index = 6
-script = ExtResource("4_place")
+script = ExtResource("4")
 
-[node name="IZombieHud" type="CanvasLayer" parent="."]
+[node name="IZombieHud" type="CanvasLayer" parent="." unique_id=1950279278]
 layer = 20
-script = ExtResource("5_hud")
+script = ExtResource("5")
+
+[node name="PotionBar" type="CanvasLayer" parent="." unique_id=2045248735]
+script = ExtResource("6")

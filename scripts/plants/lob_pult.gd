@@ -1,10 +1,15 @@
 extends Peashooter
 class_name LobPult
 
-## 抛物线投石机植物（玉米投手 / 西瓜投手 / 冰瓜）：绕过铁门与斜坡，支持黄油定身与冰瓜重溅射减速
+## 抛物线投石机植物（玉米投手 / 西瓜投手 / 冰瓜）：绕过铁门与斜坡，严格在 attack 第 2 帧弹臂扬顶时从投篮位置抛出
+
+const FIRE_FRAME := 2
+const FALLBACK_WINDUP_SEC := 0.38
 
 var _butter_scene: PackedScene = null
 var _kernel_scene: PackedScene = null
+var _lob_pending: bool = false
+var _lob_fallback_t: float = 0.0
 
 
 func _ready() -> void:
@@ -15,6 +20,41 @@ func _ready() -> void:
 			_butter_scene = load("res://scenes/projectile/butter.tscn") as PackedScene
 
 
+func _attack_process(delta: float) -> void:
+	var tac := _get_tactical()
+	_update_focus_state(tac)
+	if _lob_pending:
+		_lob_fallback_t -= delta
+		var anim_ready := anim_sprite != null and anim_sprite.animation == "attack" and anim_sprite.frame >= FIRE_FRAME
+		var anim_done := anim_sprite == null or anim_sprite.animation != "attack"
+		if anim_ready or anim_done or _lob_fallback_t <= 0.0:
+			_lob_pending = false
+			_fire_lob_volley()
+		return
+	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager())
+	if not _has_zombies_in_row(tac):
+		attack_timer = minf(attack_timer, 0.22)
+		return
+	attack_timer -= eff_delta
+	if attack_timer <= 0.0:
+		_begin_lob_attack()
+		attack_timer = get_effective_stat("attack_cooldown")
+
+
+func _begin_lob_attack() -> void:
+	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("attack"):
+		var cd := maxf(0.55, get_effective_stat("attack_cooldown"))
+		anim_sprite.speed_scale = clampf(1.5 / cd, 1.0, 1.8)
+		anim_sprite.frame = 0
+		anim_sprite.play("attack")
+		if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
+			anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
+		_lob_pending = true
+		_lob_fallback_t = FALLBACK_WINDUP_SEC
+	else:
+		_fire_lob_volley()
+
+
 func _shoot() -> void:
 	if not is_active or projectile_scene == null or not is_inside_tree():
 		return
@@ -22,6 +62,12 @@ func _shoot() -> void:
 		anim_sprite.play("attack")
 		if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
 			anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
+	_fire_lob_volley()
+
+
+func _fire_lob_volley() -> void:
+	if not is_active or projectile_scene == null or not is_inside_tree():
+		return
 	_spawn_single_lob(false)
 	if plant_data != null:
 		if plant_data.plant_id == "kernel_pult" and star_level >= 4:
@@ -60,28 +106,28 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 	if scene_to_use == null:
 		return
 	var proj := scene_to_use.instantiate() as ProjectileBase
-	var muzzle := get_muzzle_world_pos(0) + Vector2(-4.0, -18.0)
+	var muzzle := get_muzzle_world_pos(0)
 	proj.position = muzzle
 	proj.row = target_row
 	var dmg := get_effective_stat("attack_damage") * (BrainTraitService.get_focus_dmg_mult() if use_focus else 1.0)
 	if use_butter:
 		dmg *= 2.0
-		proj.stun_duration = 3.4 if star_level >= 4 else 2.6
+		proj.stun_duration = 4.8 if star_level >= 4 else 4.0
 		if star_level >= 3:
 			proj.splash_radius = 65.0
 			proj.splash_damage_ratio = 0.45
 			proj.splash_stun_duration = 1.6
 	elif pid == "melon_pult":
 		proj.splash_radius = 135.0 if star_level >= 3 else 115.0
-		proj.splash_damage_ratio = 0.75 if star_level >= 4 else (0.65 if star_level >= 3 else 0.50)
+		proj.splash_damage_ratio = 0.55 if star_level >= 4 else (0.45 if star_level >= 3 else 0.325)
 		if star_level >= 3:
 			proj.armor_damage_mult = 1.25
 	elif pid == "winter_melon":
 		proj.splash_radius = 145.0 if star_level >= 3 else 125.0
-		proj.splash_damage_ratio = 0.68 if star_level >= 3 else 0.55
+		proj.splash_damage_ratio = 0.55 if star_level >= 4 else (0.45 if star_level >= 3 else 0.325)
 		proj.slow_effect = plant_data.slow_effect if plant_data.slow_effect > 0.0 else 0.50
 		proj.splash_slow = proj.slow_effect
-		proj.slow_duration = 4.0 * WeatherAdaptability.get_slow_dur_mult(self)
+		proj.slow_duration = 15.0 * WeatherAdaptability.get_slow_dur_mult(self)
 		if star_level >= 3 and proj is LobProjectile:
 			(proj as LobProjectile).bonus_vs_slowed_mult = 1.20
 		if star_level >= 4 and randf() < 0.30:
@@ -94,9 +140,11 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 	CardInscriptionService.apply_to_projectile(self, proj)
 	parent_node.add_child(proj)
 	Sfx.play("lob_throw", 0.08, -5.0)
-	_play_shoot_mouth_fx(muzzle, Vector2.RIGHT, not force_kernel, use_focus)
+	_play_shoot_mouth_fx(muzzle, Vector2.RIGHT, false, use_focus)
 
 
 func _on_attack_anim_done() -> void:
-	if is_instance_valid(self) and anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
-		anim_sprite.play("idle")
+	if is_instance_valid(self) and anim_sprite != null:
+		anim_sprite.speed_scale = 1.0
+		if anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
+			anim_sprite.play("idle")

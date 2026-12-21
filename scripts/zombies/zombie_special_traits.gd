@@ -1,13 +1,13 @@
 extends RefCounted
 class_name ZombieSpecialTraits
 
-## 社区扩充僵尸特殊机制辅助器：冰车碾压/铺冰/扎胎、舞王滑步召唤、高坚果拦截撑杆跳
 
 
-static func on_zombie_spawned(zb: ZombieBase) -> void:
+
+static func on_zombie_spawned(zb: ZombieBase) -> void :
 	if zb == null or zb.zombie_data == null:
 		return
-	var tr := zb.zombie_data.trait_id
+	var tr: = zb.zombie_data.trait_id
 	if tr == "ice_crusher":
 		zb.trait_state["engine_sfx_cd"] = 2.8
 		Sfx.play("zomboni_engine", 0.04, -4.0)
@@ -18,10 +18,10 @@ static func on_zombie_spawned(zb: ZombieBase) -> void:
 		Sfx.play("imp_voice", 0.08, -3.0)
 
 
-static func tick_jack_music(zb: ZombieBase, delta: float) -> void:
+static func tick_jack_music(zb: ZombieBase, delta: float) -> void :
 	if zb == null or not zb.is_active or zb.position.x > 1250.0 or zb.is_hidden_in_fog():
 		return
-	var cd := float(zb.trait_state.get("jack_sfx_cd", 2.6)) - delta
+	var cd: = float(zb.trait_state.get("jack_sfx_cd", 2.6)) - delta
 	if cd <= 0.0:
 		cd = 3.2
 		Sfx.play("jack_music", 0.05, -5.0)
@@ -33,15 +33,15 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		return null
 	if plant.get("is_jumping") == true:
 		return true
-	var tr := zb.zombie_data.trait_id
+	var tr: = zb.zombie_data.trait_id
 	if tr == "pole_vault" and not bool(zb.trait_state.get("vaulted", false)):
 		var pd: PlantData = plant.get("plant_data") as PlantData
-		if pd != null and pd.plant_id == "tall_nut":
+		if pd != null and pd.plant_id in ["tall_nut", "giant_wallnut"]:
 			zb.trait_state["vaulted"] = true
-			zb.speed = 42.0 * zb.custom_speed_mult
+			zb.speed = 21.0 * zb.custom_speed_mult
 			if zb.anim_sprite != null:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
-			_spawn_tag_popup(zb, "挡住!", Color(1.0, 0.85, 0.30))
+			_spawn_tag_popup(zb, "挡住!", Color(1.0, 0.85, 0.3))
 			return false
 	if tr == "ice_crusher":
 		var pd2: PlantData = plant.get("plant_data") as PlantData
@@ -51,12 +51,16 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		if pd2 != null and pd2.plant_id == "garlic" and int(plant.get("star_level")) >= 3:
 			plant.call("take_damage", float(plant.get("max_effective_health")) * 0.55, zb)
 			return true
-		var heavy_def := pd2 != null and pd2.plant_id in ["wallnut", "tall_nut", "pumpkin"]
+		var heavy_def: = pd2 != null and pd2.plant_id in ["wallnut", "tall_nut", "giant_wallnut", "pumpkin"]
 		if heavy_def:
-			var max_hp := float(plant.get("max_effective_health"))
-			plant.call("take_damage", maxf(350.0, max_hp * 0.50), zb)
+			var max_hp: = float(plant.get("max_effective_health"))
+			plant.call("take_damage", maxf(350.0, max_hp * 0.5), zb)
 			if is_instance_valid(plant) and bool(plant.get("is_active")):
-				zb.trait_state["crush_cd"] = 0.85
+				var is_titan: = pd2.plant_id == "giant_wallnut"
+				zb.trait_state["crush_cd"] = 1.25 if is_titan else 0.85
+				if is_titan:
+					zb.apply_slow(0.45, 2.0)
+					zb.take_damage(120.0, "normal")
 		else:
 			plant.call("take_damage", 9999.0, zb)
 		Sfx.play("zomboni_crush", 0.08, -2.0)
@@ -69,7 +73,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 static func process_special_state(zb: ZombieBase, delta: float) -> Variant:
 	if zb == null or zb.zombie_data == null or not zb.is_active:
 		return null
-	var tr := zb.zombie_data.trait_id
+	var tr: = zb.zombie_data.trait_id
 	if tr == "ice_crusher":
 		return _process_zomboni(zb, delta)
 	if tr == "dance_summon":
@@ -79,30 +83,30 @@ static func process_special_state(zb: ZombieBase, delta: float) -> Variant:
 
 static func _process_zomboni(zb: ZombieBase, delta: float = 0.0) -> bool:
 	if zb.position.x < 1260.0 and not zb.is_hidden_in_fog():
-		var ecd := float(zb.trait_state.get("engine_sfx_cd", 2.8)) - delta
+		var ecd: = float(zb.trait_state.get("engine_sfx_cd", 2.8)) - delta
 		if ecd <= 0.0:
 			ecd = 3.4
 			Sfx.play("zomboni_engine", 0.04, -6.0)
 		zb.trait_state["engine_sfx_cd"] = ecd
-	var grid := zb._get_grid_manager()
+	var grid: = zb._get_grid_manager()
 	if grid != null:
-		var spike := _find_overlapping_spikeweed(zb, grid)
+		var spike: = _find_overlapping_spikeweed(zb, grid)
 		if spike != null:
 			_puncture_zomboni(zb, spike)
 			return true
-	var ccd := float(zb.trait_state.get("crush_cd", 0.0))
+	var ccd: = float(zb.trait_state.get("crush_cd", 0.0))
 	if ccd > 0.0:
 		zb.trait_state["crush_cd"] = ccd - delta
 		return true
 	if grid == null:
 		return false
-	var col := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
-	var last_col := int(zb.trait_state.get("last_ice_col", -1))
+	var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+	var last_col: = int(zb.trait_state.get("last_ice_col", -1))
 	if col != last_col:
 		zb.trait_state["last_ice_col"] = col
-		var trail_col := col + 1
+		var trail_col: = col + 1
 		if trail_col >= 2 and trail_col < GridManager.COLS:
-			var cell := grid.get_cell(zb.row, trail_col)
+			var cell: = grid.get_cell(zb.row, trail_col)
 			if cell != null and not cell.is_occupied and cell.terrain_type == TerrainRule.TerrainType.GRASS:
 				cell.set_terrain_type(TerrainRule.TerrainType.ICE)
 	return false
@@ -110,7 +114,7 @@ static func _process_zomboni(zb: ZombieBase, delta: float = 0.0) -> bool:
 
 static func _find_overlapping_spikeweed(zb: ZombieBase, grid: GridManager) -> Node:
 	for p_v in grid.get_plants_in_row(zb.row):
-		var p := p_v as Node2D
+		var p: = p_v as Node2D
 		if p != null and is_instance_valid(p) and bool(p.get("is_active")):
 			var pd: PlantData = p.get("plant_data") as PlantData
 			if pd != null and pd.plant_id == "spikeweed" and absf(p.position.x - zb.position.x) <= 50.0:
@@ -118,7 +122,7 @@ static func _find_overlapping_spikeweed(zb: ZombieBase, grid: GridManager) -> No
 	return null
 
 
-static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void:
+static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void :
 	if not zb.is_active:
 		return
 	if zb.is_boss:
@@ -126,22 +130,22 @@ static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void:
 		Sfx.play("zomboni_pop", 0.06, 0.0)
 		spike.call("die")
 		zb.set("_last_damage_type", "burn")
-		var ref_hp := (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
-		zb.take_damage(maxf(350.0, (ref_hp + zb.current_armor_health) * 0.20), "burn")
+		var ref_hp: = (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
+		zb.take_damage(maxf(350.0, (ref_hp + zb.current_armor_health) * 0.2), "burn")
 		return
 	_spawn_tag_popup(zb, "扎胎!", Color(1.0, 0.42, 0.28))
 	Sfx.play("zomboni_pop", 0.06, 0.0)
 	if int(spike.get("star_level")) < 3:
 		spike.call("die")
 	else:
-		spike.call("take_damage", float(spike.get("max_effective_health")) * 0.50, zb)
+		spike.call("take_damage", float(spike.get("max_effective_health")) * 0.5, zb)
 	zb.current_armor_health = 0.0
 	zb.set("_last_damage_type", "burn")
 	zb.take_damage(zb.current_health + 9999.0, "burn")
 
 
 static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
-	var mw_t := float(zb.trait_state.get("moonwalk_timer", 0.0))
+	var mw_t: = float(zb.trait_state.get("moonwalk_timer", 0.0))
 	if mw_t > 0.0:
 		mw_t -= delta
 		zb.trait_state["moonwalk_timer"] = mw_t
@@ -149,7 +153,7 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 			zb.trait_state["mw_done"] = true
 			zb.speed = zb.zombie_data.speed * zb.custom_speed_mult
 	if bool(zb.trait_state.get("summoning", false)):
-		var st := float(zb.trait_state.get("summon_anim_timer", 0.0)) - delta
+		var st: = float(zb.trait_state.get("summon_anim_timer", 0.0)) - delta
 		zb.trait_state["summon_anim_timer"] = st
 		if st <= 0.0:
 			zb.trait_state["summoning"] = false
@@ -157,9 +161,9 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 			if zb.anim_sprite != null:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
 		return true
-	var done := int(zb.trait_state.get("summons_done", 0))
+	var done: = int(zb.trait_state.get("summons_done", 0))
 	if done < 2 and not zb.is_eating and zb.position.x < 1040.0 and zb.position.x > 260.0:
-		var cd := float(zb.trait_state.get("summon_cd", 2.4)) - delta
+		var cd: = float(zb.trait_state.get("summon_cd", 2.4)) - delta
 		zb.trait_state["summon_cd"] = cd
 		if cd <= 0.0:
 			zb.trait_state["summons_done"] = done + 1
@@ -173,28 +177,28 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 	return false
 
 
-static func _spawn_backup_dancers(zb: ZombieBase) -> void:
-	var parent := zb.get_parent()
-	var dancer_id := "disco_backup_dancer" if (zb.zombie_data != null and zb.zombie_data.zombie_id == "disco_dancing") else "backup_dancer"
-	var zd := DataRegistry.get_zombie(dancer_id)
-	var ps := load("res://scenes/zombies/%s.tscn" % dancer_id) as PackedScene
+static func _spawn_backup_dancers(zb: ZombieBase) -> void :
+	var parent: = zb.get_parent()
+	var dancer_id: = "disco_backup_dancer" if (zb.zombie_data != null and zb.zombie_data.zombie_id == "disco_dancing") else "backup_dancer"
+	var zd: = DataRegistry.get_zombie(dancer_id)
+	var ps: = load("res://scenes/zombies/%s.tscn" % dancer_id) as PackedScene
 	if parent == null or zd == null or ps == null:
 		return
 	var alive_refs: Array = []
 	for r_id in (zb.trait_state.get("dancer_refs", []) as Array):
-		var obj := instance_from_id(int(r_id))
+		var obj: = instance_from_id(int(r_id))
 		if obj != null and is_instance_valid(obj) and bool(obj.get("is_active")):
 			alive_refs.append(int(r_id))
-	var offsets := [Vector2(0, -1), Vector2(0, 1), Vector2(-78, 0), Vector2(78, 0)]
+	var offsets: = [Vector2(0, -1), Vector2(0, 1), Vector2(-78, 0), Vector2(78, 0)]
 	for off: Vector2 in offsets:
 		if alive_refs.size() >= 4:
 			break
-		var nr := clampi(zb.row + int(off.y), 0, GridManager.ROWS - 1)
-		var nx := clampf(zb.position.x + off.x, 260.0, 1240.0)
+		var nr: = clampi(zb.row + int(off.y), 0, GridManager.ROWS - 1)
+		var nx: = clampf(zb.position.x + off.x, 260.0, 1240.0)
 		if nr == zb.row and is_zero_approx(off.x):
 			continue
-		var dancer := ps.instantiate() as ZombieBase
-		dancer.custom_hp_mult = zb.custom_hp_mult * 0.85
+		var dancer: = ps.instantiate() as ZombieBase
+		dancer.custom_hp_mult = zb.custom_hp_mult * 1.0
 		dancer.custom_speed_mult = zb.custom_speed_mult
 		dancer.custom_dmg_mult = zb.custom_dmg_mult
 		dancer.setup(zd)
@@ -203,7 +207,7 @@ static func _spawn_backup_dancers(zb: ZombieBase) -> void:
 		parent.add_child(dancer)
 		if dancer.anim_sprite != null:
 			BodyShaderHelper.play_ground_rise(dancer, dancer.anim_sprite, dancer.position.y + 34.0, 0.55)
-		var sp := zb.get_tree().get_first_node_in_group("zombie_spawner")
+		var sp: = zb.get_tree().get_first_node_in_group("zombie_spawner")
 		if sp != null and sp.get("total_spawn_count") != null:
 			sp.set("total_spawn_count", int(sp.get("total_spawn_count")) + 1)
 			sp.set("spawned_count", int(sp.get("spawned_count")) + 1)
@@ -218,18 +222,18 @@ static func update_zomboni_visual(zb: Node) -> bool:
 	var zd: Resource = zb.get("zombie_data") as Resource
 	if zd == null or str(zd.get("trait_id")) != "ice_crusher":
 		return false
-	var anim := zb.get("anim_sprite") as AnimatedSprite2D
+	var anim: = zb.get("anim_sprite") as AnimatedSprite2D
 	if anim == null or anim.sprite_frames == null:
 		return true
-	var total_max := maxf(1.0, (float(zd.get("max_health")) + float(zd.get("armor_health"))) * float(zb.get("custom_hp_mult")))
-	var ratio := (float(zb.get("current_health")) + float(zb.get("current_armor_health"))) / total_max
-	var target := "damaged2" if ratio <= 0.35 else ("damaged1" if ratio <= 0.68 else "walk")
+	var total_max: = maxf(1.0, (float(zd.get("max_health")) + float(zd.get("armor_health"))) * float(zb.get("custom_hp_mult")))
+	var ratio: = (float(zb.get("current_health")) + float(zb.get("current_armor_health"))) / total_max
+	var target: = "damaged2" if ratio <= 0.35 else ("damaged1" if ratio <= 0.68 else "walk")
 	if anim.sprite_frames.has_animation(target) and anim.animation != target:
 		anim.play(target)
 	return true
 
 
-static func _spawn_tag_popup(zb: ZombieBase, txt: String, col: Color) -> void:
+static func _spawn_tag_popup(zb: ZombieBase, txt: String, col: Color) -> void :
 	if zb.is_hidden_in_fog() or zb.get_parent() == null:
 		return
 	FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -68), txt, col, 16)

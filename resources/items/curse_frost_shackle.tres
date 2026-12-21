@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "curse_frost_shackle"
+item_name = "寒枷滞冷咒"
+description = "全卡冷却+25%，首波准备-2.5s；植物阵亡时对应卡槽额外冰封4s"
+price = 60
+rarity = "legend"
+theme_tags = []
+icon_path = "res://assets/items/generated/curse_frost_shackle.png"
+is_curse = true

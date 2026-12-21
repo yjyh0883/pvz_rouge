@@ -29,7 +29,14 @@ func start_sequence() -> void:
 
 	var pic := TextureRect.new()
 	pic.name = "StartBannerTex"
-	pic.position = Vector2(360.0, 250.0)
+	pic.set_anchors_preset(Control.PRESET_CENTER)
+	pic.offset_left = -280.0
+	pic.offset_top = -110.0
+	pic.offset_right = 280.0
+	pic.offset_bottom = 90.0
+	pic.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pic.grow_vertical = Control.GROW_DIRECTION_BOTH
+	pic.custom_minimum_size = Vector2(560.0, 200.0)
 	pic.size = Vector2(560.0, 200.0)
 	pic.pivot_offset = pic.size * 0.5
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

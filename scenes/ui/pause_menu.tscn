@@ -1,52 +1,51 @@
-[gd_scene load_steps=5 format=3 uid="uid://pausemenu001"]
+[gd_scene format=3 uid="uid://pausemenu001"]
 
-[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/ui/dialog_panel.png" id="2_panel"]
-[ext_resource type="Texture2D" path="res://assets/ui/dialog_header.png" id="3_header"]
-[ext_resource type="Texture2D" path="res://assets/ui/pause_newspaper_zombie.png" id="4_zombie"]
+[ext_resource type="Script" uid="uid://d0v3jr4mlen82" path="res://scripts/ui/pause_menu.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://bfawpi61dpjge" path="res://assets/ui/dialog_panel.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://c5pmg5tsshdj3" path="res://assets/ui/dialog_header.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://d31tuupnv8ycr" path="res://assets/ui/pause_newspaper_zombie.png" id="4"]
 
-[node name="PauseMenu" type="CanvasLayer"]
+[node name="PauseMenu" type="CanvasLayer" unique_id=1735412139]
 layer = 100
-script = ExtResource("1_script")
+script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
-offset_right = 1280.0
-offset_bottom = 720.0
-mouse_filter = 0
+[node name="Background" type="ColorRect" parent="." unique_id=1687380085]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 color = Color(0, 0, 0, 0.44)
 
-[node name="Panel" type="Panel" parent="."]
+[node name="Panel" type="Panel" parent="." unique_id=1925612286]
 offset_left = 410.0
 offset_top = 132.0
 offset_right = 870.0
 offset_bottom = 582.0
-mouse_filter = 0
 mouse_default_cursor_shape = 13
 
-[node name="DialogFrame" type="NinePatchRect" parent="Panel"]
+[node name="DialogFrame" type="NinePatchRect" parent="Panel" unique_id=1224142591]
 layout_mode = 0
 offset_top = 44.0
 offset_right = 460.0
 offset_bottom = 450.0
-mouse_filter = 2
-texture = ExtResource("2_panel")
+texture = ExtResource("2")
 patch_margin_left = 48
 patch_margin_top = 56
 patch_margin_right = 56
 patch_margin_bottom = 106
 
-[node name="SkullHeader" type="TextureRect" parent="Panel"]
+[node name="SkullHeader" type="TextureRect" parent="Panel" unique_id=1009370211]
 layout_mode = 0
 offset_left = 104.0
-offset_top = 0.0
 offset_right = 338.0
 offset_bottom = 80.0
 mouse_filter = 2
-texture = ExtResource("3_header")
+texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="VBox" type="VBoxContainer" parent="Panel"]
+[node name="VBox" type="VBoxContainer" parent="Panel" unique_id=1458375326]
 layout_mode = 0
 offset_left = 54.0
 offset_top = 92.0
@@ -56,7 +55,7 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="TitleLabel" type="Label" parent="Panel/VBox"]
+[node name="TitleLabel" type="Label" parent="Panel/VBox" unique_id=226666133]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.86, 0.54, 1)
 theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.05, 1)
@@ -65,32 +64,31 @@ theme_override_font_sizes/font_size = 28
 text = "游戏暂停"
 horizontal_alignment = 1
 
-[node name="StatusLabel" type="Label" parent="Panel/VBox"]
+[node name="StatusLabel" type="Label" parent="Panel/VBox" unique_id=1925507191]
 custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.82, 0.72, 1)
 theme_override_font_sizes/font_size = 13
-text = ""
 horizontal_alignment = 1
 
-[node name="ZombieArt" type="TextureRect" parent="Panel/VBox"]
+[node name="ZombieArt" type="TextureRect" parent="Panel/VBox" unique_id=580020749]
 custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
 mouse_filter = 2
-texture = ExtResource("4_zombie")
+texture = ExtResource("4")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HintLabel" type="Label" parent="Panel/VBox"]
+[node name="HintLabel" type="Label" parent="Panel/VBox" unique_id=911720255]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.76, 0.52, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.04, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 15
-text = "点击返回游戏"
 horizontal_alignment = 1
 
-[node name="ResumeButton" type="Button" parent="Panel"]
+[node name="ResumeButton" type="Button" parent="Panel" unique_id=181392887]
 layout_mode = 0
 offset_left = 40.0
 offset_top = 352.0

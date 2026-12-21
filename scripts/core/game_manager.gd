@@ -1,18 +1,18 @@
 extends Node2D
 class_name GameManager
 
-## 游戏主控制器 (GameManager)
-## 管理波次循环、地形、随机气候机制、顺滑点击/右键交互与手感反馈
 
-enum GameState { READY, PLAYING, PAUSED, WAVE_CLEAR, LEVEL_COMPLETE, GAME_OVER }
+
+
+enum GameState{READY, PLAYING, PAUSED, WAVE_CLEAR, LEVEL_COMPLETE, GAME_OVER}
 
 var game_state: GameState = GameState.READY
-var current_sun: int = 150
+var current_sun: int = 50
 var max_sun: int = 9990
 var lives: int = 5
 var is_shovel_mode: bool = false
-var sky_sun_interval: float = 11.0
-var sky_sun_timer: float = 6.0
+var sky_sun_interval: float = 10.0
+var sky_sun_timer: float = 4.25
 var _plant_scene_cache: Dictionary = {}
 
 var environment_controller: EnvironmentController = null
@@ -27,94 +27,91 @@ var _last_zombie_death_pos: Vector2 = Vector2(640.0, 360.0)
 @onready var hud: CanvasLayer = $HUD
 
 
-func _ready() -> void:
-	add_to_group("game_manager")
-	_ensure_fx_layers()
-	_build_plant_scene_cache()
-	_connect_signals()
-	_start_wave_battle()
+func _ready() -> void :
+	MobileViewportHelper.ensure_android_back_policy(get_tree());MobileViewportHelper.ensure_battle_backdrop(self)
+	add_to_group("game_manager");_ensure_fx_layers();_build_plant_scene_cache();_connect_signals();_start_wave_battle()
+func _notification(what: int) -> void :
+	if what == NOTIFICATION_APPLICATION_PAUSED: MobileViewportHelper.handle_battle_app_pause(self)
 
 
-func _ensure_fx_layers() -> void:
-	if environment_controller == null: environment_controller = EnvironmentController.new(); add_child(environment_controller)
-	if tactical_controller == null: tactical_controller = TacticalController.new(); tactical_controller.game_manager = self; add_child(tactical_controller)
-	if battle_camera == null: battle_camera = BattleCamera.new(); add_child(battle_camera)
-	if placement_preview == null: placement_preview = PlacementPreview.new(); placement_preview.game_manager = self; add_child(placement_preview)
-	if wave_director == null: wave_director = NodeWaveDirector.new(); add_child(wave_director)
-	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new(); brain_runtime.game_manager = self; add_child(brain_runtime)
-	if zen_tool_controller == null: zen_tool_controller = ZenToolController.new(); zen_tool_controller.game_manager = self; add_child(zen_tool_controller)
-	if ending_fx == null: ending_fx = EndingBattleFX.new(); add_child(ending_fx)
+func _ensure_fx_layers() -> void :
+	if environment_controller == null: environment_controller = EnvironmentController.new();add_child(environment_controller)
+	if tactical_controller == null: tactical_controller = TacticalController.new();tactical_controller.game_manager = self;add_child(tactical_controller)
+	if battle_camera == null: battle_camera = BattleCamera.new();add_child(battle_camera)
+	if placement_preview == null: placement_preview = PlacementPreview.new();placement_preview.game_manager = self;add_child(placement_preview)
+	if wave_director == null: wave_director = NodeWaveDirector.new();add_child(wave_director)
+	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new();brain_runtime.game_manager = self;add_child(brain_runtime)
+	if zen_tool_controller == null: zen_tool_controller = ZenToolController.new();zen_tool_controller.game_manager = self;add_child(zen_tool_controller)
+	if ending_fx == null: ending_fx = EndingBattleFX.new();add_child(ending_fx)
 
 
-func _build_plant_scene_cache() -> void:
+func _build_plant_scene_cache() -> void :
 	_plant_scene_cache.clear()
 	for plant_id in DataRegistry.get_all_plant_ids():
-		var scene_path := "res://scenes/plants/%s.tscn" % plant_id
-		if ResourceLoader.exists(scene_path):
-			_plant_scene_cache[plant_id] = scene_path
+		var p: = "res://scenes/plants/%s.tscn" % plant_id
+		if ResourceLoader.exists(p): _plant_scene_cache[plant_id] = p
+
+func _connect_signals() -> void :
+	EventBus.sun_collected.connect(_on_sun_collected);EventBus.zombie_died.connect(_on_zombie_died)
+	EventBus.zombie_reached_house.connect(_on_zombie_reached_house);EventBus.all_zombies_defeated.connect(_on_all_zombies_defeated)
+	EventBus.plant_placed.connect( func(p: Node, gp: Vector2i) -> void : UnlockHooks.on_plant_placed(p); if ending_fx: ending_fx.on_plant_placed(p, gp))
 
 
-func _connect_signals() -> void:
-	EventBus.sun_collected.connect(_on_sun_collected)
-	EventBus.zombie_died.connect(_on_zombie_died)
-	EventBus.zombie_reached_house.connect(_on_zombie_reached_house)
-	EventBus.all_zombies_defeated.connect(_on_all_zombies_defeated)
-	EventBus.plant_placed.connect(func(p: Node, gp: Vector2i) -> void: UnlockHooks.on_plant_placed(p); if ending_fx: ending_fx.on_plant_placed(p, gp))
-
-
-func _start_wave_battle() -> void:
-	game_state = GameState.PLAYING; FactorComposer.set_pause_factor(get_tree(), "pause_menu", false); FactorComposer.set_pause_factor(get_tree(), "game_over", false)
+func _start_wave_battle() -> void :
+	game_state = GameState.PLAYING;FactorComposer.set_pause_factor(get_tree(), "pause_menu", false);FactorComposer.set_pause_factor(get_tree(), "game_over", false)
 	lives = clampi(RunData.run_lives, 1, RunModifierHelper.get_max_lives(RunData))
 	RunData.wave_start_lives = lives
 	RunData.wave_mowers_used = 0
 	RunData.wave_yeti_gold = 0
-	is_shovel_mode = false; BuildCombatEngine.reset_wave_counters(); EconomyService.reset_wave_yeti_kills(); PlantUsageTracker.begin_battle()
-	LawnMower.spawn_row_mowers(self, RunModifierHelper.get_blocked_mower_rows(RunData), _on_mower_triggered); GardenRake.spawn_if_owned(self)
+	is_shovel_mode = false;BuildCombatEngine.reset_wave_counters();EconomyService.reset_wave_yeti_kills();PlantUsageTracker.begin_battle()
+	LawnMower.spawn_row_mowers(self, RunModifierHelper.get_blocked_mower_rows(RunData), _on_mower_triggered);GardenRake.spawn_if_owned(self)
 
-	var theme := DataRegistry.get_theme(RunData.selected_theme_id)
-	var active_node := TravelRunService.get_active_battle_node(RunData) if TravelRunService.is_active(RunData) else RunData.get_pending_map_node()
-	var wave_mod := active_node.wave_mod if (active_node != null and not active_node.wave_mod.is_empty()) else RunData.next_wave_mod
-	var env_hazard := active_node.env_hazard if (active_node != null and not active_node.env_hazard.is_empty()) else (RunData.next_env_hazard if not RunData.next_env_hazard.is_empty() else EnvironmentService.roll_hazard(RunData.current_wave, RunData.selected_theme_id))
-	RunData.next_wave_mod = wave_mod
-	RunData.next_env_hazard = env_hazard
+	var theme: = DataRegistry.get_theme(RunData.selected_theme_id)
+	var mg_ctx: = MinigameBattleService.setup_battle_if_active(self, RunData)
+	var active_node: MapNode = (mg_ctx["active_node"] as MapNode) if not mg_ctx.is_empty() else (TravelRunService.get_active_battle_node(RunData) if TravelRunService.is_active(RunData) else RunData.get_pending_map_node())
+	active_node = RunTimeEncounter.begin_battle(self, RunData, active_node)
+	var wave_mod: Dictionary = (mg_ctx["wave_mod"] as Dictionary) if not mg_ctx.is_empty() else (active_node.wave_mod if (active_node != null and not active_node.wave_mod.is_empty()) else RunData.next_wave_mod)
+	var env_hazard: Dictionary = (mg_ctx["env_hazard"] as Dictionary) if not mg_ctx.is_empty() else (active_node.env_hazard if (active_node != null and not active_node.env_hazard.is_empty()) else (RunData.next_env_hazard if not RunData.next_env_hazard.is_empty() else EnvironmentService.roll_hazard(RunData.current_wave, RunData.selected_theme_id)))
+	if mg_ctx.is_empty(): RunData.next_wave_mod = wave_mod;RunData.next_env_hazard = env_hazard
 
 	VisualAssets.set_active_theme(RunData.selected_theme_id)
 	set_meta("active_terrain_preset", active_node.terrain_preset if active_node != null else "")
 	if active_node != null:
 		sky_sun_interval = MapGenerator.apply_node_environment(active_node, background, grid_manager, theme)
 	else:
-		var map_data := DataRegistry.get_battle_map(theme.battle_map_id if theme else "frontyard_standard")
+		var map_data: = DataRegistry.get_battle_map(theme.battle_map_id if theme else "frontyard_standard")
 		if background and theme:
 			background.texture = VisualAssets.get_texture(theme.background_path)
 			background.modulate = theme.ambient_tint
 		grid_manager.apply_battle_map(map_data, wave_mod)
-		sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 11.0)
+		sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 10.0)
 	environment_controller.apply_hazard(env_hazard, self)
-	RunModifierHelper.apply_battle_start_modifiers(self, RunData)
+	RunModifierHelper.apply_battle_start_modifiers(self, RunData, active_node != null and bool(active_node.get_meta("clock_arrival", false)))
 	EndingRouteService.apply_battle_start(self, RunData)
 	if ending_fx: ending_fx.setup_for_battle(self, RunData)
-	sky_sun_timer = 5.0
+	sky_sun_timer = 4.25
 	if brain_runtime: brain_runtime.on_battle_start()
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
 	TravelBattleBridge.on_battle_start(self, RunData)
 
-	var totals := StatPipeline.get_total_stats()
-	var carry := RunData.consume_carryover_sun()
-	var diff_sun := int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = mini(max_sun, maxi(50, int(round(150.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData)))
+	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if not mg_ctx.is_empty() else RunData.consume_carryover_sun()
+	var diff_sun: = int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
+	current_sun = 0 if not mg_ctx.is_empty() else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
+	if mg_ctx.is_empty() and PowerCurseItemEffects.get_start_sun_penalty(RunData) > 0: current_sun = maxi(50, current_sun)
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
 
 	if hud and hud.has_method("initialize"):
-		hud.initialize(self); hud.update_lives(lives)
+		hud.initialize(self);hud.update_lives(lives)
 		hud.update_wave_hud(1, _node_wave_count(active_node), theme, wave_mod, env_hazard)
+		LastStandHudFx.sync(hud, LastStandService.is_latched(self))
 
 	EventBus.sun_changed.emit(current_sun, 0)
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
 	Sfx.bgm(BgmLayerController.resolve_battle_bgm_id(theme, active_node, RunData.current_act))
 	BattleEventRing.clear()
-	zombie_spawner.level_manager = level_manager; BattleMetricsService.begin_battle(RunData, active_node, wave_mod, _node_wave_count(active_node))
+	zombie_spawner.level_manager = level_manager;BattleMetricsService.begin_battle(RunData, active_node, wave_mod, _node_wave_count(active_node))
 	if active_node != null and not active_node.spawn_entries.is_empty():
 		wave_director.begin(self, active_node.spawn_entries, _node_wave_count(active_node), theme, wave_mod)
 	else:
@@ -122,77 +119,76 @@ func _start_wave_battle() -> void:
 		EventBus.wave_started.emit(RunData.current_wave)
 		zombie_spawner.start_brotato_wave(RunData.current_wave, theme, wave_mod)
 	if has_meta("travel_prep_delay"):
-		var pd_s := float(get_meta("travel_prep_delay", 0.0)); remove_meta("travel_prep_delay")
+		var pd_s: = float(get_meta("travel_prep_delay", 0.0));remove_meta("travel_prep_delay")
 		if zombie_spawner: zombie_spawner.wave_delay_timer = maxf(zombie_spawner.wave_delay_timer, pd_s)
 	if zombie_spawner and DisplayServer.get_name() != "headless":
 		zombie_spawner.wave_delay_timer = maxf(zombie_spawner.wave_delay_timer, 2.0)
 	StartBannerOverlay.play(self)
 
-
-func on_major_wave_banner(is_final: bool) -> void:
+func on_major_wave_banner(is_final: bool) -> void :
 	if ending_fx: ending_fx.on_major_wave_banner(is_final)
-
-
 func _node_wave_count(active_node: MapNode) -> int:
 	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
 
 
-func cancel_active_tool() -> void:
+func cancel_active_tool() -> void :
 	is_shovel_mode = false
 	if tactical_controller: tactical_controller.cancel_modes()
 	if zen_tool_controller: zen_tool_controller.cancel_tool()
-	if hud: hud.set_shovel_active(false); hud.clear_selection()
-	var rtray := get_node_or_null("RelocationTray")
+	if hud: hud.set_shovel_active(false);hud.clear_selection()
+	var rtray: = get_node_or_null("RelocationTray")
 	if rtray != null and rtray.has_method("clear_selection"): rtray.call("clear_selection")
 
-func _process(delta: float) -> void:
+func _process(delta: float) -> void :
 	if game_state != GameState.PLAYING: return
-	BattleClock.tick(delta); BattleMetricsService.tick(delta); PlantUsageTracker.tick(delta, grid_manager)
+	BattleClock.tick(delta);BattleMetricsService.tick(delta);PlantUsageTracker.tick(delta, grid_manager)
 	if sky_sun_interval <= 0.0: return
-	var env_mult := environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
+	var env_mult: = environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
 	if env_mult <= 0.0: return
 	sky_sun_timer -= delta
-	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval * env_mult; _spawn_sky_sun()
+	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval * env_mult;_spawn_sky_sun()
 
-func _spawn_sky_sun() -> void: BattlePlacementHelper.spawn_sky_sun(self)
+func _spawn_sky_sun() -> void : BattlePlacementHelper.spawn_sky_sun(self)
 
-func _on_sun_collected(amount: int) -> void:
-	var prev := current_sun
+func _on_sun_collected(amount: int) -> void :
+	var prev: = current_sun
 	current_sun = mini(current_sun + amount, max_sun)
-	var gained := maxi(0, current_sun - prev)
-	var overflow := maxi(0, amount - gained)
+	var gained: = maxi(0, current_sun - prev)
+	var overflow: = maxi(0, amount - gained)
 	if gained > 0:
 		RunData.total_sun_collected += gained
 		BuildCombatEngine.on_sun_collected(self, gained)
 		BattleMetricsService.record_sun(gained)
 	if overflow > 0:
 		WarlordEconomyHelper.handle_sun_overflow(self, RunData, overflow)
+	PowerCurseItemEffects.on_sun_collected(self, amount, RunData)
 	EventBus.sun_changed.emit(current_sun, gained)
-func _on_zombie_died(zombie: Node) -> void:
+func _on_zombie_died(zombie: Node) -> void :
 	if zombie is Node2D and is_instance_valid(zombie):
 		_last_zombie_death_pos = (zombie as Node2D).position
-	var zd_id := str(zombie.get("zombie_data").get("zombie_id")) if (zombie != null and zombie.get("zombie_data") != null) else ""
+	var zd_id: = str(zombie.get("zombie_data").get("zombie_id")) if (zombie != null and zombie.get("zombie_data") != null) else ""
 	BattleEventRing.push("zombie_died", {"id": zd_id, "boss": bool(zombie.get("is_boss")) if zombie != null else false})
-	RunData.total_zombies_killed += 1; BattleMetricsService.record_zombie_died(zombie); UnlockHooks.on_zombie_died(zombie)
+	RunData.total_zombies_killed += 1;BattleMetricsService.record_zombie_died(zombie);UnlockHooks.on_zombie_died(zombie)
 	EndingRouteService.on_zombie_killed(self, zombie, RunData)
+	PowerCurseItemEffects.on_zombie_killed(self, zombie, RunData)
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
 
-func _on_zombie_reached_house(_zombie: Node) -> void:
-	lives -= 1; RunData.run_lives = maxi(0, lives); BattleMetricsService.record_life_lost()
+func _on_zombie_reached_house(_zombie: Node) -> void :
+	if MinigameBattleService.handle_house_breach(self, RunData): return
+	lives -= 1;RunData.run_lives = maxi(0, lives);BattleMetricsService.record_life_lost()
 	BattleEventRing.push("life_lost", {"lives": lives})
 	if brain_runtime: brain_runtime.on_life_lost()
 	FeedbackFX.shake_node(self, 7.0, 0.26)
-	if hud and hud.has_method("update_lives"):
-		hud.update_lives(lives); hud.show_toast("防线受损！剩余生命 ♥ × %d" % maxi(0, lives), Color(1.0, 0.35, 0.35))
+	if hud and hud.has_method("update_lives"): hud.update_lives(lives);hud.show_toast("防线受损！剩余生命 ♥ × %d" % maxi(0, lives), Color(1.0, 0.35, 0.35))
 	if lives <= 0: _game_over(false)
 
-func _on_mower_triggered(row: int) -> void:
-	RunData.mark_mower_damaged(row); BattleMetricsService.record_mower()
-	BattleEventRing.push("mower_triggered", {"row": row})
+func _on_mower_triggered(row: int) -> void :
+	if MinigameBattleService.handle_mower_triggered(self, row): return
+	RunData.mark_mower_damaged(row);BattleMetricsService.record_mower();BattleEventRing.push("mower_triggered", {"row": row})
 	if brain_runtime: brain_runtime.on_mower_triggered()
-	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车启动清场！（休整营可修复）" % (row + 1), Color(1.0, 0.78, 0.30))
+	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车启动清场！（休整营可修复）" % (row + 1), Color(1.0, 0.78, 0.3))
 
-func _on_all_zombies_defeated() -> void:
+func _on_all_zombies_defeated() -> void :
 	if game_state != GameState.PLAYING: return
 	if wave_director != null and wave_director.on_cleared(): return
 	game_state = GameState.WAVE_CLEAR
@@ -201,27 +197,26 @@ func _on_all_zombies_defeated() -> void:
 	DlcItemEffects.on_wave_cleared(self, RunData)
 	_finish_wave_and_transition()
 
-
-func _finish_wave_and_transition() -> void:
+func _finish_wave_and_transition() -> void :
 	GameSpeedHelper.clear_active_scale()
-	if TravelRunService.is_active(RunData):
-		await TravelBattleBridge.on_battle_victory(self, RunData, lives, current_sun); return
-	var p_node := RunData.get_pending_map_node()
-	var is_boss_battle := p_node != null and p_node.node_type == MapNode.NodeType.BOSS
-	var will_final := (is_boss_battle and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
+	if MinigameBattleService.is_active(RunData): await MinigameBattleService.handle_victory(self, RunData);return
+	if TravelRunService.is_active(RunData): await TravelBattleBridge.on_battle_victory(self, RunData, lives, current_sun);return
+	var p_node: = RunData.get_pending_map_node()
+	var is_boss_battle: = p_node != null and p_node.node_type == MapNode.NodeType.BOSS
+	var will_final: = (is_boss_battle and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if brain_runtime: brain_runtime.on_wave_finished()
 	for child in get_children():
 		if (child is Sun or child is GoldCoin) and is_instance_valid(child): child.collect()
 
-	RunData.record_battle_outcome(lives, current_sun); BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used); PlantUsageTracker.finish_battle(grid_manager, RunData); UnlockHooks.on_battle_victory(self, RunData, lives)
-	RunData.shop_discount_mult = 1.0; RunData.shop_offer_count = 4; RunData.shop_heal_used = false
+	RunData.record_battle_outcome(lives, current_sun);BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used);PlantUsageTracker.finish_battle(grid_manager, RunData);UnlockHooks.on_battle_victory(self, RunData, lives)
+	RunData.shop_discount_mult = 1.0;RunData.shop_offer_count = 4;RunData.shop_heal_used = false
 	RunData.free_rerolls = (RunData.free_rerolls + 1) if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else (0 if RunData.current_map.is_empty() else RunData.free_rerolls)
 	await VictoryPrizeFX.play_and_await(self, _last_zombie_death_pos, is_boss_battle, will_final)
 	if not is_inside_tree(): return
-	if TowerActConfig.finalize_battle_settlement(RunData, lives, current_sun):
+	if TowerActConfig.finalize_battle_settlement(RunData, lives, current_sun, LastStandService.is_latched(self)):
 		TravelRunService.capture_continue_snapshot(self, RunData)
-		RunSaveService.clear_save(); SaveService.record_run(true)
+		RunSaveService.clear_save();SaveService.record_run(true)
 		RunData.last_run_victory = true
 		get_tree().change_scene_to_file("res://scenes/ui/game_over.tscn")
 	else:
@@ -232,7 +227,7 @@ func _finish_wave_and_transition() -> void:
 		get_tree().change_scene_to_file("res://scenes/ui/shop_ui.tscn" if RunData.current_map.is_empty() else "res://scenes/level_select.tscn")
 
 
-func _game_over(victory: bool) -> void:
+func _game_over(victory: bool) -> void :
 	if game_state == GameState.GAME_OVER: return
 	cancel_active_tool()
 	if tactical_controller: tactical_controller.reset_time_scale()
@@ -245,25 +240,25 @@ func _game_over(victory: bool) -> void:
 	if not victory and TravelRunService.is_active(RunData):
 		TravelRunService.on_travel_defeat(RunData)
 	else:
-		RunSaveService.clear_save(); SaveService.record_run(victory); UnlockHooks.on_run_end(victory, RunData)
+		RunSaveService.clear_save();SaveService.record_run(victory);UnlockHooks.on_run_end(victory, RunData)
 	FactorComposer.set_pause_factor(get_tree(), "game_over", true)
 	var scene: PackedScene = load("res://scenes/ui/game_over.tscn")
 	if scene:
-		var host := CanvasLayer.new(); host.name = "GameOverLayer"; host.layer = 128; host.process_mode = Node.PROCESS_MODE_ALWAYS
+		var host: = CanvasLayer.new();host.name = "GameOverLayer";host.layer = 128;host.process_mode = Node.PROCESS_MODE_ALWAYS
 		var screen: Node = scene.instantiate()
-		screen.set("victory", victory); screen.process_mode = Node.PROCESS_MODE_ALWAYS
-		host.add_child(screen); get_tree().root.add_child(host)
+		screen.set("victory", victory);screen.process_mode = Node.PROCESS_MODE_ALWAYS
+		host.add_child(screen);get_tree().root.add_child(host)
 
-func set_shovel_mode(enabled: bool) -> void: is_shovel_mode = enabled
+func set_shovel_mode(enabled: bool) -> void : is_shovel_mode = enabled
 
 
-func shovel_plant_at(grid_pos: Vector2i) -> void: BattlePlacementHelper.shovel_plant_at(self, grid_pos)
+func shovel_plant_at(grid_pos: Vector2i) -> void : BattlePlacementHelper.shovel_plant_at(self, grid_pos)
 func can_afford_plant(cost: int) -> bool: return current_sun >= cost
 func spend_sun(amount: int) -> bool:
 	if current_sun < amount: return false
-	current_sun -= amount; EventBus.sun_changed.emit(current_sun, -amount); BattleMetricsService.record_sun(-amount)
+	current_sun -= amount;EventBus.sun_changed.emit(current_sun, - amount);BattleMetricsService.record_sun( - amount)
 	return true
-func try_place_selected_at(grid_pos: Vector2i, slot_idx: int) -> void: BattlePlacementHelper.try_place_selected_at(self, grid_pos, slot_idx)
-func _reject_feedback(slot_idx: int, reason: String) -> void:
+func try_place_selected_at(grid_pos: Vector2i, slot_idx: int) -> void : BattlePlacementHelper.try_place_selected_at(self, grid_pos, slot_idx)
+func _reject_feedback(slot_idx: int, reason: String) -> void :
 	Sfx.play("ui_error", 0.03)
-	if hud: hud.shake_card(slot_idx); hud.show_toast(reason, Color(1.0, 0.42, 0.36))
+	if hud: hud.shake_card(slot_idx);hud.show_toast(reason, Color(1.0, 0.42, 0.36))

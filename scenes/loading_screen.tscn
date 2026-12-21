@@ -1,20 +1,20 @@
 [gd_scene format=3 uid="uid://bb6c4460s8io3"]
 
-[ext_resource type="Script" path="res://scripts/ui/loading_screen.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/title_bg.jpg" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/ui/pvz_tower_logo.png" id="3_logo"]
-[ext_resource type="Script" path="res://scripts/ui/loading_bar_widget.gd" id="4_loadbar"]
+[ext_resource type="Script" uid="uid://biy1tvjs7yvjj" path="res://scripts/ui/loading_screen.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://jeok0mbfr4dq" path="res://assets/backgrounds/title_bg.jpg" id="2"]
+[ext_resource type="Texture2D" uid="uid://br8d80wcqppiy" path="res://assets/ui/pvz_tower_logo.png" id="3"]
+[ext_resource type="Script" uid="uid://ck0t2xkiub8wj" path="res://scripts/ui/loading_bar_widget.gd" id="4"]
 
-[node name="LoadingScreen" type="Control"]
+[node name="LoadingScreen" type="Control" unique_id=2047941276]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_script")
+script = ExtResource("1")
 
-[node name="Background" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=1036326032]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,11 +22,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_bg")
+texture = ExtResource("2")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Vignette" type="ColorRect" parent="."]
+[node name="Vignette" type="ColorRect" parent="." unique_id=932004258]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,33 +36,33 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.02, 0.05, 0.03, 0.06)
 
-[node name="DecorLayer" type="Node2D" parent="."]
+[node name="DecorLayer" type="Node2D" parent="." unique_id=1669512403]
 
-[node name="SunDecor" type="AnimatedSprite2D" parent="DecorLayer"]
+[node name="SunDecor" type="AnimatedSprite2D" parent="DecorLayer" unique_id=932488216]
 position = Vector2(126, 134)
 scale = Vector2(0.86, 0.86)
 
-[node name="LogoRect" type="TextureRect" parent="."]
+[node name="LogoRect" type="TextureRect" parent="." unique_id=696498909]
 layout_mode = 0
 offset_left = 250.0
 offset_top = 14.0
 offset_right = 1030.0
 offset_bottom = 298.0
 mouse_filter = 2
-texture = ExtResource("3_logo")
+texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="LoadBar" type="Control" parent="."]
-layout_mode = 0
+[node name="LoadBar" type="Control" parent="." unique_id=329054667]
+anchors_preset = 0
 offset_left = 365.0
 offset_top = 576.0
 offset_right = 915.0
 offset_bottom = 682.0
 mouse_filter = 2
-script = ExtResource("4_loadbar")
+script = ExtResource("4")
 
-[node name="StatusLabel" type="Label" parent="."]
+[node name="StatusLabel" type="Label" parent="." unique_id=1440410060]
 layout_mode = 0
 offset_left = 390.0
 offset_top = 626.0
@@ -76,7 +76,7 @@ text = "载入中…… 0%"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartButton" type="Button" parent="."]
+[node name="StartButton" type="Button" parent="." unique_id=1781459228]
 visible = false
 layout_mode = 0
 offset_left = 365.0
@@ -87,7 +87,7 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 24
 text = "点击开始！"
 
-[node name="VersionLabel" type="Label" parent="."]
+[node name="VersionLabel" type="Label" parent="." unique_id=414505745]
 layout_mode = 0
 offset_left = 1152.0
 offset_top = 680.0

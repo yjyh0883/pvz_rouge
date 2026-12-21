@@ -81,6 +81,7 @@ func _ready() -> void:
 		return
 	print("========== PVZ Roguelike 自动化测试 (mode=%s, filter=%s) ==========" % ["fast" if _fast_mode else "full", str(_suite_filter)])
 	await _run_suite("data", ["data"], Callable(self, "_suite_data"))
+	await _run_suite("scene_smoke", ["smoke", "ui"], Callable(self, "_suite_scene_smoke"))
 	await _run_suite("roguelike", ["roguelike"], Callable(self, "_suite_roguelike"))
 	await _run_suite("matrix", ["roguelike", "combat"], Callable(self, "_suite_matrix"))
 	await _run_suite("battle", ["combat"], Callable(self, "_suite_battle"))
@@ -295,7 +296,7 @@ func _suite_data() -> void:
 		_ok(pd != null, "植物 %s 解析为 PlantData" % pid)
 		if pd == null:
 			continue
-		_ok(pd.sun_cost > 0 and pd.sun_cost <= 999, "植物 %s 阳光消耗合法" % pid, "sun_cost=%d" % pd.sun_cost)
+		_ok(pd.sun_cost >= 0 and pd.sun_cost <= 999, "植物 %s 阳光消耗合法" % pid, "sun_cost=%d" % pd.sun_cost)
 		_ok(pd.max_health > 0.0, "植物 %s 生命值 > 0" % pid, "hp=%.0f" % pd.max_health)
 		_ok(pd.cooldown_time > 0.0, "植物 %s 种植冷却 > 0" % pid, "cd=%.1f" % pd.cooldown_time)
 		_ok(ResourceLoader.exists("res://scenes/plants/%s.tscn" % pid), "植物 %s 场景存在" % pid)
@@ -386,16 +387,16 @@ func _suite_roguelike() -> void:
 	var res: String = RunData.add_plant_card("peashooter", 1, true)
 	_ok(res == "upgraded", "1阶重复卡直接升至2阶返回 upgraded", res)
 	_ok(RunData.deck.size() == size_before, "重复获取卡槽数量不变", "实际 %d" % RunData.deck.size())
-	_ok(int(RunData.deck[0].get("star", 1)) == 2 and int(RunData.deck[0].get("exp", 0)) == 0, "豌豆射手升为 2阶 (EXP 0/2)")
+	_ok(int(RunData.deck[0].get("star", 1)) == 2 and int(RunData.deck[0].get("exp", 0)) == 0, "豌豆射手升为 2阶 (EXP 0/3)")
 	var dmg_2_0: float = StatPipeline.get_plant_stat(DataRegistry.get_plant("peashooter"), "attack_damage", 2, 0, 0)
 	var res_exp: String = RunData.add_plant_card("peashooter", 1, true)
 	_ok(res_exp == "exp_added", "2阶加1张1阶卡返回 exp_added", res_exp)
-	_ok(int(RunData.deck[0].get("star", 1)) == 2 and int(RunData.deck[0].get("exp", 0)) == 1, "2阶经验累计 1/2")
+	_ok(int(RunData.deck[0].get("star", 1)) == 2 and int(RunData.deck[0].get("exp", 0)) == 1, "2阶经验累计 1/3")
 	var dmg_2_1: float = StatPipeline.get_plant_stat(DataRegistry.get_plant("peashooter"), "attack_damage", 2, 0, 1)
 	_ok(dmg_2_1 > dmg_2_0, "半阶经验即提供即时数值提升", "%.1f vs %.1f" % [dmg_2_1, dmg_2_0])
-	_ok(RunData.add_plant_card("peashooter", 1, true) == "upgraded", "2阶满2EXP升为3阶")
+	_ok(RunData.add_plant_card("peashooter", 2, true) == "upgraded", "2阶满3EXP升为3阶")
 	_ok(RunData.add_plant_card("peashooter", 2, true) == "exp_added" and int(RunData.deck[0].get("exp", 0)) == 2, "3阶吃2阶卡加2EXP")
-	_ok(RunData.add_plant_card("peashooter", 1, true) == "upgraded" and int(RunData.deck[0].get("star", 1)) == 4, "3阶满3EXP升为4阶")
+	_ok(RunData.add_plant_card("peashooter", 2, true) == "upgraded" and int(RunData.deck[0].get("star", 1)) == 4, "3阶满4EXP升为4阶")
 	var cells_before_ov: int = RunData.brain_cells
 	_ok(RunData.add_plant_card("peashooter", 1, true) == "max_overflow", "4阶满阶溢出返回 max_overflow")
 	_ok(RunData.brain_cells >= cells_before_ov + PlantGrowthService.MAX_OVERFLOW_BRAIN_CELLS or RunData.pending_level_ups > 0, "满阶溢出转化脑细胞")
@@ -680,15 +681,17 @@ func _suite_battle() -> void:
 	_ok(spawner != null, "僵尸生成器存在")
 	if spawner != null:
 		_ok(spawner.spawn_queue.size() > 0, "波次已生成出怪队列", "queue=%d" % spawner.spawn_queue.size())
+		spawner.wave_delay_timer = minf(spawner.wave_delay_timer, 0.01)
+		spawner.spawn_timer = 0.01
 
-	await _wait(8.8)
+	await _wait_until(func() -> bool: return get_tree().get_nodes_in_group("zombies").size() > 0, 4.0, 0.05)
 	var zs: Array = get_tree().get_nodes_in_group("zombies")
 	_ok(zs.size() > 0, "僵尸按时间生成", "场上 %d 只" % zs.size())
 
 	if zs.size() > 0:
 		var z0 = zs[0]
 		var x0: float = z0.position.x
-		await _wait(0.8)
+		await _wait_until(func() -> bool: return not is_instance_valid(z0) or not z0.is_active or z0.position.x < x0 - 0.5, 1.0, 0.05)
 		if is_instance_valid(z0) and z0.is_active:
 			_ok(z0.position.x < x0 - 0.5, "僵尸向左推进", "%.1f -> %.1f" % [x0, z0.position.x])
 		else:
@@ -739,7 +742,8 @@ func _suite_battle() -> void:
 		gm.add_child(z1)
 		await get_tree().process_frame
 		var hp0: float = z1.current_health
-		await _wait(4.0)
+		shooter.attack_timer = minf(shooter.attack_timer, 0.02)
+		await _wait_until(func() -> bool: return not is_instance_valid(z1) or not z1.is_active or z1.current_health < hp0, 4.0, 0.05)
 		if is_instance_valid(z1) and z1.is_active:
 			_ok(z1.current_health < hp0, "豌豆命中造成伤害", "%.0f -> %.0f" % [hp0, z1.current_health])
 		else:
@@ -762,7 +766,8 @@ func _suite_battle() -> void:
 			gm.add_child(z2)
 			await get_tree().process_frame
 			var wall_hp0: float = wall.current_health
-			await _wait(3.0)
+			z2.attack_timer = minf(z2.attack_timer, 0.02)
+			await _wait_until(func() -> bool: return not is_instance_valid(wall) or not wall.is_active or wall.current_health < wall_hp0, 3.0, 0.05)
 			if is_instance_valid(wall) and wall.is_active:
 				_ok(wall.current_health < wall_hp0, "僵尸啃食使植物掉血", "%.0f -> %.0f" % [wall_hp0, wall.current_health])
 			else:
@@ -787,7 +792,11 @@ func _suite_battle() -> void:
 				zv.position = bomb.position + Vector2(i * 16, 0)
 				gm.add_child(zv)
 				victims.append(zv)
-			await _wait(1.6)
+			await _wait_until(func() -> bool:
+				for v in victims:
+					if is_instance_valid(v) and v.is_active:
+						return false
+				return true, 2.0, 0.05)
 			var alive := 0
 			for v in victims:
 				if is_instance_valid(v) and v.is_active:
@@ -837,7 +846,7 @@ func _suite_battle() -> void:
 	yeti.position = Vector2(760, 104 + 2 * 114 + 57)
 	gm.add_child(yeti)
 	await get_tree().process_frame
-	yeti.take_damage(150.0)
+	yeti.take_damage(500.0)
 	await get_tree().process_frame
 	_ok(get_tree().get_nodes_in_group("gold_coins").size() >= 1, "宝藏雪人血量跌破 66% 掉落分段金币")
 	yeti.take_damage(9999.0)
@@ -876,8 +885,12 @@ func _suite_battle() -> void:
 			var z_p1 = zps4.instantiate(); z_p1.setup(DataRegistry.get_zombie("basic")); z_p1.row = 4; z_p1.custom_speed_mult = 0.0; z_p1.position = Vector2(450, 104 + 4 * 114 + 57); gm.add_child(z_p1)
 			var z_p2 = zps4.instantiate(); z_p2.setup(DataRegistry.get_zombie("basic")); z_p2.row = 4; z_p2.custom_speed_mult = 0.0; z_p2.position = Vector2(560, 104 + 4 * 114 + 57); gm.add_child(z_p2)
 			var hp_p2: float = float(z_p2.current_health)
-			await _wait(3.0)
+			im_p.attack_timer = minf(im_p.attack_timer, 0.02)
+			await _wait_until(func() -> bool: return not is_instance_valid(z_p2) or z_p2.current_health < hp_p2, 3.0, 0.05)
 			_ok(not is_instance_valid(z_p2) or z_p2.current_health < hp_p2, "4阶/3阶穿透豌豆命中后排第2只僵尸")
+	if not _should_run_suite("flow", ["combat", "shop"]) and _game != null and is_instance_valid(_game):
+		await _free_game(_game)
+		_game = null
 
 
 # =============================================================================
@@ -895,7 +908,7 @@ func _suite_flow() -> void:
 	gm.lives = 99
 	RunData.current_wave = 1
 	EventBus.all_zombies_defeated.emit()
-	await _wait(2.5)
+	await _wait_until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("shop_ui.tscn"), 3.0, 0.05)
 	var cur = get_tree().current_scene
 	var path: String = cur.scene_file_path if cur != null else ""
 	_ok(path.ends_with("shop_ui.tscn"), "波次清空后进入商店", path)
@@ -1299,7 +1312,14 @@ func _suite_plants() -> void:
 		for c in g.get_children():
 			if c is Sun:
 				before += 1
-		await _wait(7.5)
+		var sf_p = grid.get_plant_at(0, 1)
+		if sf_p is Sunflower:
+			(sf_p as Sunflower).sun_timer = 0.02
+		await _wait_until(func() -> bool:
+			for c in g.get_children():
+				if c is Sun and c.position.y > 100.0:
+					return true
+			return false, 3.0, 0.05)
 		var field_sun := 0
 		for c in g.get_children():
 			if c is Sun and c.position.y > 100.0:
@@ -1319,7 +1339,10 @@ func _suite_plants() -> void:
 		z1.custom_speed_mult = 0.0
 		z1.position = Vector2(560, 104 + 1 * 114 + 57)
 		g.add_child(z1)
-		await _wait(3.5)
+		var sp_p = grid.get_plant_at(1, 0)
+		if sp_p != null:
+			sp_p.attack_timer = minf(sp_p.attack_timer, 0.02)
+		await _wait_until(func() -> bool: return not is_instance_valid(z1) or not z1.is_active or bool(z1.is_slowed), 3.5, 0.05)
 		if is_instance_valid(z1) and z1.is_active:
 			_ok(bool(z1.is_slowed), "冰豆命中使僵尸进入减速")
 		else:
@@ -1343,7 +1366,7 @@ func _suite_plants() -> void:
 			await get_tree().process_frame
 			var hp0: float = z2.current_health
 			var spike_hp0: float = spike.current_health
-			await _wait(1.6)
+			await _wait_until(func() -> bool: return not is_instance_valid(z2) or not z2.is_active or z2.current_health < hp0, 1.8, 0.05)
 			if is_instance_valid(z2) and z2.is_active:
 				_ok(z2.current_health < hp0, "地刺持续扎伤僵尸", "%.0f -> %.0f" % [hp0, z2.current_health])
 			else:
@@ -1364,7 +1387,7 @@ func _suite_plants() -> void:
 		if w3 != null:
 			var zw = zps.instantiate(); zw.setup(DataRegistry.get_zombie("basic")); zw.row = 2; zw.position = w3.position; g.add_child(zw)
 			var zwhp0: float = float(zw.current_health)
-			await _wait(1.8)
+			await _wait_until(func() -> bool: return not is_instance_valid(zw) or zw.current_health < zwhp0, 2.0, 0.05)
 			_ok(not is_instance_valid(zw) or zw.current_health < zwhp0, "3阶坚果荆棘反伤啃食僵尸")
 	var cb3_i := _deck_index("cherry_bomb")
 	if cb3_i >= 0:
@@ -1372,7 +1395,7 @@ func _suite_plants() -> void:
 		g.try_place_selected_at(Vector2i(7, 4), cb3_i)
 		await get_tree().process_frame
 		var sun_after_cb := int(g.current_sun)
-		await _wait(1.4)
+		await _wait_until(func() -> bool: return int(g.current_sun) >= sun_after_cb + 50, 1.8, 0.05)
 		_ok(int(g.current_sun) >= sun_after_cb + 50, "3阶樱桃炸弹引爆返还 50 阳光", "%d -> %d" % [sun_after_cb, int(g.current_sun)])
 
 	# 基础数值对比
@@ -2109,6 +2132,24 @@ func _suite_build_archetypes() -> void:
 	var stunned := z_ctrl.apply_stun(1.8, "butter")
 	var butter_ov := z_ctrl.get_node_or_null("ButterOverlay") as Sprite2D
 	_ok(stunned and z_ctrl.is_stunned and butter_ov != null and butter_ov.visible, "黄油定身激活 is_stunned 与 ButterOverlay")
+	var z_ice := z_ps.instantiate() as ZombieBase
+	z_ice.position = Vector2(980, 300)
+	z_ice.setup(DataRegistry.get_zombie("basic"))
+	get_tree().root.add_child(z_ice)
+	await get_tree().process_frame
+	var iced := z_ice.apply_stun(1.8, "ice_shroom")
+	var ice_ov := z_ice.get_node_or_null("IceOverlay") as Sprite2D
+	var ice_butter := z_ice.get_node_or_null("ButterOverlay") as Sprite2D
+	_ok(iced and ice_ov != null and ice_ov.visible and (ice_butter == null or not ice_butter.visible) and z_ice.anim_sprite.modulate.b > z_ice.anim_sprite.modulate.r and z_ice.anim_sprite.speed_scale == 0.0,
+		"寒冰菇冰冻显示结冰 IceOverlay 与蓝霜着色而非黄油")
+	BuildCombatEngine.tick_zombie_stun(z_ice, 2.5)
+	var ice_cleared := not z_ice.is_stunned and not ice_ov.visible
+	z_ice.stun_immune_timer = 0.0
+	var butter_after := z_ice.apply_stun(1.0, "butter")
+	var ice_butter2 := z_ice.get_node_or_null("ButterOverlay") as Sprite2D
+	_ok(ice_cleared and butter_after and not ice_ov.visible and ice_butter2 != null and ice_butter2.visible,
+		"冰冻结束隐藏冰块，后续黄油定身正确切回 ButterOverlay")
+	z_ice.queue_free()
 	await _wait(0.25)
 	_ok(absf(z_ctrl.position.x - x_before) < 1.0, "定身期间僵尸完全停止前进", "dx=%.2f" % absf(z_ctrl.position.x - x_before))
 	_ok(not z_ctrl.apply_stun(1.5, "butter"), "定身保护窗阻止对同一目标无限连晕")
@@ -2175,8 +2216,8 @@ func _suite_build_archetypes() -> void:
 	get_tree().root.add_child(nut); get_tree().root.add_child(z_att)
 	await get_tree().process_frame
 	var att_hp0 := z_att.current_health
-	nut.take_damage(240.0, z_att)
-	_ok(z_att.current_health < att_hp0 and nut.current_health > nut.max_effective_health - 240.0,
+	nut.take_damage(720.0, z_att)
+	_ok(z_att.current_health < att_hp0 and nut.current_health > nut.max_effective_health - 720.0,
 		"堡垒流受击触发百分比生命反伤与铁壁震荡自愈")
 	nut.queue_free(); z_att.queue_free()
 	await get_tree().process_frame
@@ -2534,7 +2575,7 @@ func _suite_brain_traits() -> void:
 	var gm_war := await _spawn_game()
 	if gm_war != null:
 		gm_war.lives = 99
-		var cap_ok: bool = int(gm_war.max_sun) == 999 and int(gm_war.current_sun) == 250
+		var cap_ok: bool = int(gm_war.max_sun) == 999 and int(gm_war.current_sun) == 150
 		var sun_w0: int = int(gm_war.current_sun)
 		var basic_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
 		var zw := basic_ps.instantiate() as ZombieBase
@@ -2559,7 +2600,7 @@ func _suite_brain_traits() -> void:
 			war_sun.collect()
 		await get_tree().process_frame
 		_ok(cap_ok and hit1_ok and icd_ok and hit2_ok and before_hover_ok and int(gm_war.current_sun) == sun_w0 + 16,
-			"以战养战双轨产阳: 上限999/开局250、攻击汲阳+2(0.35s冷却)与击杀实体球+10☀悬停收集",
+			"以战养战双轨产阳: 上限999/开局150、攻击汲阳+2(0.35s冷却)与击杀实体球+10☀悬停收集",
 			"cap=%s h1=%s icd=%s h2=%s before=%s sun=%d->%d" % [str(cap_ok), str(hit1_ok), str(icd_ok), str(hit2_ok), str(before_hover_ok), sun_w0, int(gm_war.current_sun)])
 
 		# 安全阀②：单僵尸榨干上限 (basic threat=10 -> 14☀)
@@ -2740,8 +2781,61 @@ func _suite_community_expansion() -> void:
 	g.add_child(z_sd); await get_tree().process_frame
 	var sd_arm0 := z_sd.current_armor_health; var sd_hp0 := z_sd.current_health
 	fm.attack_timer = 0.01
-	await _wait(0.45)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fm_sync_wait := fm._attack_pending and fm.anim_sprite != null and fm.anim_sprite.animation == "attack"
+	if fm.anim_sprite != null:
+		fm.anim_sprite.scale = Vector2(1.06, 1.06)
+	var fm_muzzle_dx := fm.get_muzzle_world_pos(0).x - fm.position.x
+	await _wait(0.95)
 	_ok(z_sd.current_health < sd_hp0 and is_equal_approx(z_sd.current_armor_health, sd_arm0), "大喷菇穿透铁栅门直接伤害本体")
+	var pf_tmp := (load("res://scenes/plants/puff_shroom.tscn") as PackedScene).instantiate() as Peashooter
+	pf_tmp.setup(DataRegistry.get_plant("puff_shroom"), 1, 0, 0); g.add_child(pf_tmp)
+	if pf_tmp.anim_sprite != null:
+		pf_tmp.anim_sprite.scale = Vector2(1.06, 1.06)
+	var pf_muzzle := pf_tmp.get_muzzle_world_pos(0) - pf_tmp.position
+	pf_tmp.queue_free()
+	var ss_tmp := (load("res://scenes/plants/sea_shroom.tscn") as PackedScene).instantiate() as SeaShroom
+	ss_tmp.setup(DataRegistry.get_plant("sea_shroom"), 1, 0, 0); g.add_child(ss_tmp)
+	if ss_tmp.anim_sprite != null:
+		ss_tmp.anim_sprite.scale = Vector2(1.06, 1.06)
+	var ss_dx := ss_tmp.get_muzzle_world_pos().x - ss_tmp.position.x
+	ss_tmp.queue_free()
+	var fw_sc := (load("res://scenes/projectile/fume.tscn") as PackedScene).instantiate()
+	var fw_centered := (fw_sc.get_node("AnimSprite") as AnimatedSprite2D).centered
+	fw_sc.free()
+	var sp_sc := (load("res://scenes/projectile/spore.tscn") as PackedScene).instantiate()
+	var sp_centered := (sp_sc.get_node("Sprite2D") as Sprite2D).centered
+	sp_sc.free()
+	_ok(fm_sync_wait and fm_muzzle_dx >= 52.0 and pf_muzzle.y >= 21.0 and ss_dx >= 28.0 and not fw_centered and not sp_centered,
+		"菌菇喷口与动画帧同步: 大喷菇等attack帧前伸再发烟、孢子/烟柱左端锚定喷口",
+		"wait=%s fm_dx=%.1f pf_y=%.1f ss_dx=%.1f fw_c=%s sp_c=%s" % [str(fm_sync_wait), fm_muzzle_dx, pf_muzzle.y, ss_dx, str(fw_centered), str(sp_centered)])
+	var kp_tmp := (load("res://scenes/plants/kernel_pult.tscn") as PackedScene).instantiate() as LobPult
+	kp_tmp.setup(DataRegistry.get_plant("kernel_pult"), 1, 0, 0); g.add_child(kp_tmp)
+	if kp_tmp.anim_sprite != null: kp_tmp.anim_sprite.scale = Vector2(1.06, 1.06)
+	var kp_off := kp_tmp.get_muzzle_world_pos(0) - kp_tmp.position
+	kp_tmp._begin_lob_attack()
+	var kp_wait := kp_tmp._lob_pending and kp_tmp.anim_sprite != null and kp_tmp.anim_sprite.animation == "attack"
+	kp_tmp.queue_free()
+	var mp_tmp := (load("res://scenes/plants/melon_pult.tscn") as PackedScene).instantiate() as LobPult
+	mp_tmp.setup(DataRegistry.get_plant("melon_pult"), 1, 0, 0); g.add_child(mp_tmp)
+	if mp_tmp.anim_sprite != null: mp_tmp.anim_sprite.scale = Vector2(1.06, 1.06)
+	var mp_off := mp_tmp.get_muzzle_world_pos(0) - mp_tmp.position
+	mp_tmp.queue_free()
+	var wm_tmp := (load("res://scenes/plants/winter_melon.tscn") as PackedScene).instantiate() as LobPult
+	wm_tmp.setup(DataRegistry.get_plant("winter_melon"), 1, 0, 0); g.add_child(wm_tmp)
+	if wm_tmp.anim_sprite != null: wm_tmp.anim_sprite.scale = Vector2(1.06, 1.06)
+	var wm_off := wm_tmp.get_muzzle_world_pos(0) - wm_tmp.position
+	wm_tmp.queue_free()
+	var ct_tmp := (load("res://scenes/plants/cattail.tscn") as PackedScene).instantiate() as Cattail
+	ct_tmp.setup(DataRegistry.get_plant("cattail"), 1, 0, 0); g.add_child(ct_tmp)
+	ct_tmp._begin_cattail_attack(2, false, null, null)
+	var ct_wait := ct_tmp._attack_pending and ct_tmp.anim_sprite != null and ct_tmp.anim_sprite.animation == "attack"
+	var ct_off := Peashooter.MUZZLE_OFFSETS.get("cattail", Vector2.ZERO) as Vector2
+	ct_tmp.queue_free()
+	_ok(kp_wait and absf(kp_off.x) <= 6.0 and kp_off.y <= -18.0 and absf(mp_off.x) <= 8.0 and mp_off.y <= -16.0 and absf(wm_off.x) <= 8.0 and wm_off.y <= -16.0 and ct_wait and ct_off.x <= -8.0 and ct_off.y <= -20.0,
+		"投石机与香蒲发射点对齐投篮/尾尖且同步attack出手帧",
+		"kp=%s(wait=%s) mp=%s wm=%s ct=%s(wait=%s)" % [str(kp_off), str(kp_wait), str(mp_off), str(wm_off), str(ct_off), str(ct_wait)])
 	z_sd.queue_free()
 
 	# 3. 高坚果拦截撑杆跳僵尸
@@ -2814,7 +2908,7 @@ func _suite_community_expansion() -> void:
 	var z_imp := (load("res://scenes/zombies/imp.tscn") as PackedScene).instantiate() as ZombieBase
 	z_imp.setup(DataRegistry.get_zombie("imp")); z_imp.row = 1; z_imp.position = Vector2(900, 220)
 	g.add_child(z_imp); z_imp.apply_slow(0.5, 2.0)
-	_ok(z_imp.speed >= 70.0 and z_imp.slow_amount < 0.40, "小鬼僵尸高移速且具备 30% 减速抗性")
+	_ok(is_equal_approx(z_imp.speed, 22.0) and z_imp.slow_amount < 0.40, "小鬼僵尸原版移速 22 且具备 30% 减速抗性")
 
 	await _free_game(g)
 	RunData.reset_run()
@@ -2832,7 +2926,7 @@ func _suite_balance_curve_batch1() -> void:
 	var c_nor := DifficultyConfig.get_tier("normal")
 	var c_hrd := DifficultyConfig.get_tier("hard")
 	var c_nht := DifficultyConfig.get_tier("nightmare")
-	_ok(is_equal_approx(float(c_nor["hp_mult"]), 1.0) and is_equal_approx(float(c_nor["budget_mult"]), 1.0) and is_equal_approx(float(c_nor["speed_mult"]), 0.88) and is_equal_approx(float(c_nor["interval_mult"]), 1.0) and int(c_nor["sun_bonus"]) == 0 and int(c_nor.get("starting_lives", 0)) == 4, "标准难度回归 1.00 基准且 4 命")
+	_ok(is_equal_approx(float(c_nor["hp_mult"]), 1.0) and is_equal_approx(float(c_nor["budget_mult"]), 1.0) and is_equal_approx(float(c_nor["speed_mult"]), 1.0) and is_equal_approx(float(c_nor["interval_mult"]), 1.0) and int(c_nor["sun_bonus"]) == 0 and int(c_nor.get("starting_lives", 0)) == 4, "标准难度回归 1.00 基准且 4 命")
 	_ok(float(c_cas["hp_mult"]) < float(c_nor["hp_mult"]) and float(c_nor["hp_mult"]) < float(c_hrd["hp_mult"]) and float(c_hrd["hp_mult"]) < float(c_nht["hp_mult"]), "四档血量倍率严格递进")
 	_ok(float(c_cas["budget_mult"]) < float(c_nor["budget_mult"]) and float(c_nor["budget_mult"]) < float(c_hrd["budget_mult"]) and float(c_hrd["budget_mult"]) < float(c_nht["budget_mult"]), "四档预算倍率严格递进")
 	_ok(float(c_cas["speed_mult"]) < float(c_nor["speed_mult"]) and float(c_nor["speed_mult"]) < float(c_hrd["speed_mult"]) and float(c_hrd["speed_mult"]) < float(c_nht["speed_mult"]), "四档移速倍率严格递进")
@@ -2851,12 +2945,15 @@ func _suite_balance_curve_batch1() -> void:
 	var z_new := DataRegistry.get_zombie("newspaper")
 	var z_ftb := DataRegistry.get_zombie("football")
 	var z_zmb := DataRegistry.get_zombie("zomboni")
-	_ok(z_bas != null and is_equal_approx(z_bas.max_health, 150.0), "普通僵尸基础血量 = 150")
-	_ok(z_con != null and is_equal_approx(z_con.max_health, 200.0) and is_equal_approx(z_con.armor_health, 220.0), "路障僵尸基础 = 200+220")
-	_ok(z_buc != null and is_equal_approx(z_buc.max_health, 200.0) and is_equal_approx(z_buc.armor_health, 620.0) and z_buc.threat_cost == 38, "铁桶僵尸基础 = 200+620, threat=38")
-	_ok(z_new != null and is_equal_approx(z_new.max_health, 200.0) and is_equal_approx(z_new.armor_health, 200.0) and z_new.threat_cost == 30, "读报僵尸基础 = 200+200, threat=30")
-	_ok(z_ftb != null and is_equal_approx(z_ftb.max_health, 340.0) and is_equal_approx(z_ftb.armor_health, 1020.0), "橄榄球僵尸基础 = 340+1020")
-	_ok(z_zmb != null and is_equal_approx(z_zmb.max_health, 640.0) and is_equal_approx(z_zmb.armor_health, 860.0), "冰车僵尸基础 = 640+860")
+	_ok(z_bas != null and is_equal_approx(z_bas.max_health, 200.0), "普通僵尸致死血量 = 200")
+	_ok(z_con != null and is_equal_approx(z_con.max_health, 200.0) and is_equal_approx(z_con.armor_health, 370.0), "路障僵尸致死 = 200+370")
+	_ok(z_buc != null and is_equal_approx(z_buc.max_health, 200.0) and is_equal_approx(z_buc.armor_health, 1100.0) and z_buc.threat_cost == 40, "铁桶僵尸致死 = 200+1100, threat=40")
+	_ok(z_new != null and is_equal_approx(z_new.max_health, 200.0) and is_equal_approx(z_new.armor_health, 150.0) and z_new.threat_cost == 20, "读报僵尸致死 = 200+150, threat=20")
+	_ok(z_ftb != null and is_equal_approx(z_ftb.max_health, 200.0) and is_equal_approx(z_ftb.armor_health, 1400.0), "橄榄球僵尸致死 = 200+1400")
+	_ok(z_zmb != null and is_equal_approx(z_zmb.max_health, 1350.0) and is_equal_approx(z_zmb.armor_health, 0.0), "冰车僵尸基础 = 1350+0")
+	var z_pv := DataRegistry.get_zombie("polevault")
+	var p_pea_chk := DataRegistry.get_plant("peashooter")
+	_ok(z_pv != null and is_equal_approx(z_pv.max_health, 340.0) and p_pea_chk != null and is_equal_approx(z_bas.max_health / p_pea_chk.attack_damage, 10.0) and is_equal_approx(z_bas.max_health * 0.5 / p_pea_chk.attack_damage, 5.0), "撑杆致死 = 340 且豌豆 5 发掉臂 / 10 发击杀普僵")
 
 	# 4. 跨幕无倒退 & 防止2颗3阶豌豆秒杀 & 三幕首领等效血量递进
 	RunData.start_brotato_run("gardener", "day_frontyard", "normal")
@@ -2910,6 +3007,113 @@ func _suite_balance_curve_batch1() -> void:
 	var ehp_b2 := (z_b2.max_health + z_b2.armor_health) * float(a2_l7["hp_mult"]) * float(a2_l7["boss_hp_mult"])
 	var ehp_b3 := (z_b3.max_health + z_b3.armor_health) * float(a3_l7["hp_mult"]) * float(a3_l7["boss_hp_mult"])
 	_ok(ehp_b1 < ehp_b2 and ehp_b2 < ehp_b3 and ehp_b3 >= 30000.0, "三幕首领等效血量递进且终局 >= 30000", "B1=%.0f, B2=%.0f, B3=%.0f" % [ehp_b1, ehp_b2, ehp_b3])
+
+	# 5. 原版 PvZ 1.0 专项对齐校验
+	var p_pea := DataRegistry.get_plant("peashooter")
+	var p_sun := DataRegistry.get_plant("sunflower")
+	var p_wal := DataRegistry.get_plant("wallnut")
+	var p_tal := DataRegistry.get_plant("tall_nut")
+	var p_chm := DataRegistry.get_plant("chomper")
+	var p_chr := DataRegistry.get_plant("cherry_bomb")
+	var p_puf := DataRegistry.get_plant("puff_shroom")
+	var p_sea := DataRegistry.get_plant("sea_shroom")
+	var p_3p := DataRegistry.get_plant("threepeater")
+	var p_cat := DataRegistry.get_plant("cattail")
+	var pvz_plants_ok := (
+		p_pea != null and p_pea.sun_cost == 100 and is_equal_approx(p_pea.max_health, 300.0) and is_equal_approx(p_pea.attack_damage, 20.0) and is_equal_approx(p_pea.attack_cooldown, 1.4) and is_equal_approx(p_pea.cooldown_time, 7.5)
+		and p_sun != null and p_sun.sun_cost == 50 and is_equal_approx(p_sun.sun_production_interval, 24.0)
+		and p_wal != null and p_wal.sun_cost == 50 and is_equal_approx(p_wal.max_health, 4000.0) and is_equal_approx(p_wal.cooldown_time, 30.0)
+		and p_tal != null and p_tal.sun_cost == 125 and is_equal_approx(p_tal.max_health, 8000.0) and is_equal_approx(p_tal.cooldown_time, 30.0)
+		and p_chm != null and p_chm.sun_cost == 150 and is_equal_approx(p_chm.attack_damage, 40.0) and is_equal_approx(p_chm.attack_cooldown, 42.0)
+		and p_chr != null and p_chr.sun_cost == 150 and is_equal_approx(p_chr.explosion_damage, 1800.0) and is_equal_approx(p_chr.cooldown_time, 50.0)
+		and p_puf != null and p_puf.sun_cost == 0 and is_equal_approx(StatPipeline.get_plant_stat(p_puf, "sun_cost", 1), 0.0)
+		and p_sea != null and p_sea.sun_cost == 0 and is_equal_approx(StatPipeline.get_plant_stat(p_sea, "sun_cost", 1), 0.0)
+		and p_3p != null and p_3p.sun_cost == 325
+		and p_cat != null and p_cat.sun_cost == 225 and is_equal_approx(p_cat.attack_damage, 20.0) and is_equal_approx(p_cat.cooldown_time, 50.0)
+	)
+	_ok(pvz_plants_ok, "PvZ1.0 对齐: 核心植物与 0 费小喷/海蘑菇数值精准一致")
+
+	var z_gar := DataRegistry.get_zombie("gargantuar")
+	var z_imp := DataRegistry.get_zombie("imp")
+	var dps_ok := (
+		is_equal_approx(z_bas.attack_damage / z_bas.attack_cooldown, 100.0)
+		and is_equal_approx(z_con.attack_damage / z_con.attack_cooldown, 100.0)
+		and is_equal_approx(z_buc.attack_damage / z_buc.attack_cooldown, 100.0)
+		and is_equal_approx(z_ftb.attack_damage / z_ftb.attack_cooldown, 100.0)
+		and is_equal_approx(z_bas.speed, 21.0) and is_equal_approx(z_ftb.speed, 40.0)
+		and z_gar != null and is_equal_approx(z_gar.max_health, 3000.0) and is_equal_approx(z_gar.speed, 20.0)
+		and z_imp != null and is_equal_approx(z_imp.max_health, 200.0) and is_equal_approx(z_imp.speed, 22.0)
+	)
+	_ok(dps_ok, "PvZ1.0 对齐: 僵尸 100 DPS、移速与巨人/小鬼原版血量一致")
+
+	var pacing := PvzWavePacingHelper.new()
+	var rng_p := RandomNumberGenerator.new(); rng_p.seed = 42
+	pacing.start_wave(false, rng_p)
+	var cd_norm_ok := pacing.countdown >= 25.0 and pacing.countdown <= 31.0
+	var sp_p := ZombieSpawner.new()
+	sp_p.wave_active = true; sp_p.is_waiting_for_wave = false; sp_p.is_spawning = false; sp_p.spawn_queue.clear()
+	var mock_z := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	mock_z.zombie_data = z_bas; add_child(mock_z); mock_z.current_health = 200.0; mock_z.current_armor_health = 0.0; mock_z.is_active = true
+	sp_p.current_batch_initial_hp = 200.0; sp_p.current_batch_refs.assign([weakref(mock_z)])
+	var not_early := not pacing.tick(2.0, sp_p) and not pacing.hp_accelerated
+	mock_z.current_health = 35.0 # >80% damage dealt
+	var fire_early_acc := not pacing.tick(2.5, sp_p) and pacing.hp_accelerated and pacing.countdown <= 2.0
+	var triggered := pacing.tick(2.1, sp_p)
+	pacing.start_wave(true, rng_p)
+	var flag_max_ok := is_equal_approx(pacing.countdown, 45.0)
+	mock_z.is_active = false; mock_z.queue_free(); sp_p.free()
+	_ok(is_equal_approx(PvzWavePacingHelper.OPENING_PREP_SEC, 18.0) and cd_norm_ok and not_early and fire_early_acc and triggered and flag_max_ok,
+		"PvZ1.0 对齐: 动态波次 18s 开局/25-31s 常规/45s 旗帜/4s 后削血提前至<=2s")
+
+	var iz_host := Node2D.new(); add_child(iz_host)
+	var iz_imp := IZombieBoardHelper.spawn_iz_zombie(iz_host, load("res://scenes/zombies/imp.tscn") as PackedScene, z_imp, "imp", 0, Vector2(800, 200), false)
+	var iz_imp_ok := is_equal_approx(iz_imp.current_health, 70.0) and is_equal_approx(iz_imp.speed, 52.0) and is_equal_approx(z_imp.max_health, 200.0)
+	iz_imp.is_active = false; iz_host.queue_free()
+	_ok(iz_imp_ok, "PvZ1.0 对齐: 我是僵尸小鬼实例 70HP/52px 且不污染 imp.tres")
+
+	# 6. 中后期防碾压曲线、抗控/抗穿透词缀与双编队多样性校验
+	var pg_ok := (
+		int(PlantGrowthService.EXP_TO_NEXT[2]) == 3 and int(PlantGrowthService.EXP_TO_NEXT[3]) == 4
+		and is_equal_approx(float(PlantGrowthService.TIER_MULT[3]), 1.48)
+		and is_equal_approx(float(PlantGrowthService.TIER_MULT[4]), 1.80)
+		and is_equal_approx(float(PlantGrowthService.TIER_ATK_CD_MULT[4]), 0.80)
+	)
+	_ok(pg_ok, "中后期平衡: 高阶植物升阶节奏(1/3/4)与白值乘区收束正确")
+
+	var a1_l1_d: Dictionary = make_node.call(1, 1, MapNode.NodeType.BATTLE, 201)
+	var a3_l11_d: Dictionary = make_node.call(3, MapGenerator.TOTAL_STEPS - 1, MapNode.NodeType.BATTLE, 202)
+	var hp_curve_ok := (
+		is_equal_approx(float(a1_l1_d["hp_mult"]), 1.0)
+		and float(a2_l1["hp_mult"]) >= 2.9
+		and float(a3_l11_d["hp_mult"]) >= 10.0
+	)
+	_ok(hp_curve_ok, "中后期平衡: F1=1.00x / F13(A2L1)>=2.9x / F35(A3)>=10.0x",
+		"F1=%.2f F13=%.2f F35=%.2f" % [float(a1_l1_d["hp_mult"]), float(a2_l1["hp_mult"]), float(a3_l11_d["hp_mult"])])
+
+	var z_ten := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_ten.affix_id = "tenacious"; z_ten.setup(z_bas); add_child(z_ten)
+	z_ten.apply_slow(0.5, 4.0); var ten_slow := z_ten.slow_timer
+	z_ten.apply_stun(2.0, "butter"); var ten_stun := z_ten.stun_timer
+	var z_van := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_van.affix_id = "vanguard"; z_van.setup(z_bas); add_child(z_van)
+	var affix_new_ok := (
+		is_equal_approx(ten_slow, 4.0 * 0.55)
+		and is_equal_approx(ten_stun, 2.0 * 0.55)
+		and is_equal_approx(ZombieAffix.get_secondary_dmg_mult(z_van), 0.65)
+		and z_van.current_armor_health > 0.0
+	)
+	z_ten.is_active = false; z_ten.queue_free()
+	z_van.is_active = false; z_van.queue_free()
+	_ok(affix_new_ok, "中后期平衡: tenacious(控时-45%)与vanguard(副伤-35%+甲)词缀生效")
+
+	var a3_nd := a3_l1["node"] as MapNode
+	var a3_types := {}
+	for e in a3_nd.spawn_entries:
+		var zid := str((e as Dictionary).get("id", ""))
+		if zid != "" and zid != "flag": a3_types[zid] = true
+	var a3_div_ok := ("×" in str(a3_nd.wave_mod.get("squad_name", ""))) and a3_types.size() >= 6
+	_ok(a3_div_ok, "中后期多样性: Act3 常规战必开双编队且单关非旗帜怪种 >= 6",
+		"squad=%s types=%d" % [str(a3_nd.wave_mod.get("squad_name", "")), a3_types.size()])
 
 	sp.queue_free()
 	await get_tree().process_frame
@@ -3216,7 +3420,7 @@ func _suite_eco_plants_phase2() -> void:
 	var zc_hp0 := z_cross.current_health
 	if cat != null:
 		cat.attack_timer = 0.01
-	await _wait(1.35)
+	await _wait_until(func() -> bool: return not is_instance_valid(z_cross) or z_cross.current_health < zc_hp0, 2.4, 0.05)
 	_ok(not is_instance_valid(z_cross) or z_cross.current_health < zc_hp0, "猫尾草跨全图击中第5路僵尸")
 	if is_instance_valid(z_cross): z_cross.queue_free()
 
@@ -3555,6 +3759,29 @@ func _suite_weather_trinkets() -> void:
 	for v3: Vector3 in (lights_res.get("fog_lights", []) as Array):
 		torch_rad = maxf(torch_rad, v3.z)
 	_ok(torch_rad >= 268.0, "捕雾琉璃灯提升火炬破雾半径 +22%% (实际 %.1f)" % torch_rad)
+	# 模拟满场 >24 株植物时，排在后排/底行的路灯花仍优先进入光源与破雾数组
+	var extra_plants: Array[Node2D] = []
+	var p_pea := load("res://scenes/plants/peashooter.tscn") as PackedScene
+	for ri in range(3):
+		for ci in range(8):
+			if grid.get_plant_at(ri, ci) != null: continue
+			var ep := p_pea.instantiate() as PlantBase
+			ep.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
+			grid.place_plant(ep, ri, ci); g.add_child(ep); extra_plants.append(ep)
+	var pl_late := (load("res://scenes/plants/plantern.tscn") as PackedScene).instantiate() as PlantBase
+	pl_late.setup(DataRegistry.get_plant("plantern"), 1, 0, 0)
+	grid.place_plant(pl_late, 4, 8); g.add_child(pl_late); extra_plants.append(pl_late)
+	var sat_res := WeatherStrikeHelper.sample_lights(g, 24)
+	var found_pk := false; var found_fg := false
+	for v3: Vector3 in (sat_res.get("packed", []) as Array):
+		if Vector2(v3.x, v3.y).distance_to(pl_late.position) < 2.0 and v3.z >= 200.0: found_pk = true
+	for v3: Vector3 in (sat_res.get("fog_lights", []) as Array):
+		if Vector2(v3.x, v3.y).distance_to(pl_late.position) < 2.0 and v3.z >= 240.0: found_fg = true
+	_ok(found_pk and found_fg, "满场超24株植物时底行路灯花仍优先照亮与破雾", "pk=%s fg=%s total=%d" % [str(found_pk), str(found_fg), grid.get_all_plants().size()])
+	for ep_n in extra_plants:
+		var ep_p := ep_n as PlantBase
+		grid.remove_plant(ep_p.grid_pos.y, ep_p.grid_pos.x)
+		ep_p.queue_free()
 	env.apply_hazard(EnvironmentService.get_hazard_template("fog"), g)
 	var z_fog := zps.instantiate() as ZombieBase
 	z_fog.setup(DataRegistry.get_zombie("basic")); z_fog.row = 0; z_fog.custom_speed_mult = 0.0
@@ -4284,23 +4511,60 @@ func _suite_new_zombies() -> void:
 	await get_tree().process_frame
 	ZombieTraits.on_before_bite(z_lad, c23.current_plant); await _wait(0.50)
 	_ok(bool(c23.get_meta("has_ladder", false)) and z_lad.current_armor_health <= 0.0, "扶梯僵尸成功在坚果墙上搭设可见扶梯")
+	var lad_yes := true; var lad_no := true
+	for ok_id in ["wallnut", "tall_nut", "pumpkin", "explode_o_nut"]:
+		if not ZombieGadgetHelper.is_defensive_ladder_target(DataRegistry.get_plant(ok_id)): lad_yes = false
+	for no_id in ["plantern", "chomper", "garlic", "magnet_shroom", "torchwood", "umbrella_leaf", "giant_wallnut", "spikeweed"]:
+		if ZombieGadgetHelper.is_defensive_ladder_target(DataRegistry.get_plant(no_id)): lad_no = false
+	_ok(lad_yes and lad_no, "扶梯仅可架设在坚果/高坚果/南瓜头/爆炸坚果上，不对路灯花等非盾墙植物搭梯")
 	var z_norm := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
 	z_norm.setup(DataRegistry.get_zombie("basic")); z_norm.row = 2; z_norm.custom_speed_mult = 0.0
 	z_norm.position = c23.position + Vector2(36.0, 0.0); g.add_child(z_norm)
 	await get_tree().process_frame
 	_ok(ZombieTraits.on_before_bite(z_norm, c23.current_plant), "普通僵尸遇已搭梯坚果触发翻越跳过")
+	# 盲盒分队下爆炸坚果：普通啃食与扶梯接触均不提前自爆，仅阵亡(亡语)时触发炎爆
+	var prev_brain := RunData.selected_brain_id
+	RunData.selected_brain_id = "chaos_seed"
+	var enut := (load("res://scenes/plants/explode_o_nut.tscn") as PackedScene).instantiate() as ExplodeONut
+	enut.set_meta("chaos_morphed", true)
+	enut.setup(DataRegistry.get_plant("explode_o_nut"), 1, TerrainRule.TerrainType.GRASS, 0)
+	grid.place_plant(enut, 4, 3); g.add_child(enut); await get_tree().process_frame
+	var z_en_b := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_en_b.setup(DataRegistry.get_zombie("basic")); z_en_b.row = 4; z_en_b.custom_speed_mult = 0.0
+	z_en_b.position = enut.position + Vector2(36.0, 0.0); g.add_child(z_en_b)
+	var zb_hp0 := z_en_b.current_health
+	enut.take_damage(50.0, z_en_b)
+	var alive_after_bite := is_instance_valid(enut) and enut.is_active and not enut.has_detonated and z_en_b.current_health < zb_hp0
+	var z_en_lad := (load("res://scenes/zombies/ladder.tscn") as PackedScene).instantiate() as ZombieBase
+	z_en_lad.setup(DataRegistry.get_zombie("ladder")); z_en_lad.row = 4; z_en_lad.custom_speed_mult = 0.0
+	z_en_lad.position = enut.position + Vector2(36.0, 0.0); g.add_child(z_en_lad)
+	ZombieTraits.on_before_bite(z_en_lad, enut)
+	var alive_after_lad := is_instance_valid(enut) and enut.is_active and not enut.has_detonated and z_en_lad.current_armor_health <= 0.0 and z_en_lad.armor_broken
+	enut.take_damage(enut.current_health + 10.0, z_en_b)
+	var exploded_on_death := enut.has_detonated and (not is_instance_valid(z_en_b) or not z_en_b.is_active)
+	_ok(alive_after_bite and alive_after_lad and exploded_on_death, "盲盒分队爆炸坚果被啃与遇扶梯均不自爆，仅亡语触发炎爆",
+		"bite=%s lad=%s death=%s" % [str(alive_after_bite), str(alive_after_lad), str(exploded_on_death)])
+	RunData.selected_brain_id = prev_brain
+	if is_instance_valid(z_en_b): z_en_b.queue_free()
+	if is_instance_valid(z_en_lad): z_en_lad.queue_free()
 	z_lad.queue_free(); z_norm.queue_free()
 
 	# 4. 跳跳僵尸：连续跳过普通植物、高坚果拦停落棒、磁力菇吸棒
 	g.try_place_selected_at(Vector2i(5, 2), _deck_index("peashooter"))
-	g.try_place_selected_at(Vector2i(4, 2), _deck_index("tall_nut"))
+	g.try_place_selected_at(Vector2i(2, 2), _deck_index("tall_nut"))
 	var z_pogo := (load("res://scenes/zombies/pogo.tscn") as PackedScene).instantiate() as ZombieBase
-	z_pogo.setup(DataRegistry.get_zombie("pogo")); z_pogo.row = 2; z_pogo.custom_speed_mult = 0.0
+	var z_pogo_data := DataRegistry.get_zombie("pogo")
+	z_pogo.setup(z_pogo_data); z_pogo.row = 2; z_pogo.custom_speed_mult = 0.0
 	z_pogo.position = grid.grid_to_world(2, 5) + Vector2(36.0, 0.0); g.add_child(z_pogo)
 	await get_tree().process_frame
-	_ok(ZombieTraits.on_before_bite(z_pogo, grid.get_plant_at(2, 5)) and bool(z_pogo.trait_state.get("has_pogo", false)), "跳跳僵尸连续跃过普通植物且不丢失跳棒")
-	await _wait(0.55)
-	_ok(not ZombieTraits.on_before_bite(z_pogo, grid.get_plant_at(2, 4)) and not bool(z_pogo.trait_state.get("has_pogo", false)), "高坚果正面拦停跳跳僵尸使其坠棒落地")
+	var pogo_jumped := ZombieTraits.on_before_bite(z_pogo, grid.get_plant_at(2, 5))
+	var pogo_dur := float(z_pogo.trait_state.get("vault_dur", 0.0))
+	await _wait(0.95)
+	var pogo_anim_after := str(z_pogo.anim_sprite.animation) if z_pogo.anim_sprite != null else ""
+	_ok(pogo_jumped and z_pogo_data.speed <= 52.0 and pogo_dur >= 0.70 and not bool(z_pogo.trait_state.get("vaulting", false)) and bool(z_pogo.trait_state.get("has_pogo", false)) and ZombieTraits.get_walk_anim(z_pogo) == "walk" and pogo_anim_after == "walk",
+		"跳跳僵尸连续跃过普通植物后仍保留弹簧且速度平缓",
+		"spd=%.1f dur=%.2f vaulting=%s has=%s walk=%s anim=%s" % [z_pogo_data.speed, pogo_dur, str(z_pogo.trait_state.get("vaulting", false)), str(z_pogo.trait_state.get("has_pogo", false)), ZombieTraits.get_walk_anim(z_pogo), pogo_anim_after])
+	_ok(not ZombieTraits.on_before_bite(z_pogo, grid.get_plant_at(2, 2)) and not bool(z_pogo.trait_state.get("has_pogo", false)) and ZombieTraits.get_walk_anim(z_pogo) == "walk_alt", "高坚果正面拦停跳跳僵尸使其坠棒落地")
 	z_pogo.queue_free()
 	var z_pogo2 := (load("res://scenes/zombies/pogo.tscn") as PackedScene).instantiate() as ZombieBase
 	z_pogo2.setup(DataRegistry.get_zombie("pogo")); z_pogo2.row = 2; z_pogo2.custom_speed_mult = 0.0
@@ -4316,14 +4580,18 @@ func _suite_new_zombies() -> void:
 	_ok(ZombieExtendedTraits.is_underground(z_dig) and not ZombieExtendedTraits.can_projectile_hit_zombie(dp_proj, z_dig), "矿工地下潜行时常规豌豆不能命中")
 	dp_proj.queue_free()
 	_ok(ZombieExtendedTraits.strip_metal_tool(z_dig) and not ZombieExtendedTraits.is_underground(z_dig), "磁力菇吸走矿镐强迫矿工就地钻出")
-	await _wait(2.1)
+	await _wait_until(func() -> bool: return str(z_dig.trait_state.get("digger_phase", "")) == "surface_left", 2.4, 0.05)
 	_ok(str(z_dig.trait_state.get("digger_phase", "")) == "surface_left", "提前失镐矿工眩晕后沿正面左行")
 	z_dig.queue_free()
 	var z_dig2 := (load("res://scenes/zombies/digger.tscn") as PackedScene).instantiate() as ZombieBase
 	z_dig2.setup(DataRegistry.get_zombie("digger")); z_dig2.row = 3; z_dig2.custom_speed_mult = 1.0
 	z_dig2.position = Vector2(GridManager.GRID_START_X + 34.0, grid.grid_to_world(3, 0).y); g.add_child(z_dig2)
-	await _wait(2.2)
+	await _wait_until(func() -> bool: return str(z_dig2.trait_state.get("digger_phase", "")) == "reverse_walk", 2.6, 0.05)
 	_ok(str(z_dig2.trait_state.get("digger_phase", "")) == "reverse_walk" and z_dig2.anim_sprite.flip_h, "自然潜到最左端的矿工破土眩晕后翻转朝右行进偷袭后排")
+	var dig_sf_before := z_dig2.anim_sprite.sprite_frames
+	z_dig2.take_damage(z_dig2.current_armor_health + 15.0, "normal")
+	_ok(z_dig2.armor_broken and z_dig2.anim_sprite.sprite_frames == dig_sf_before and z_dig2.anim_sprite.sprite_frames != VisualAssets.get_zombie_frames("basic") and z_dig2.anim_sprite.sprite_frames.has_animation("dig"),
+		"矿工破甲后保持矿工自身贴图不退化为普通僵尸")
 	z_dig2.queue_free()
 
 	# 6. 投石车僵尸：抛投篮球被保护伞 100% 弹飞，地刺可扎破投石车
@@ -4502,7 +4770,7 @@ func _suite_new_zombies() -> void:
 	z_klife.trait_state["whistle_cd"] = 0.05
 	await _wait(0.35)
 	var k_buff_on := z_kbuf.speed_factors.get_product()
-	await _wait(3.25)
+	await _wait_until(func() -> bool: return z_kbuf.speed_factors.get_product() <= 1.02, 3.6, 0.05)
 	var k_buff_off := z_kbuf.speed_factors.get_product()
 	_ok(k_buff_on >= 1.15 and k_buff_off <= 1.02, "救生哨手吹响集合哨令附近同行僵尸短时提速，3 秒后失效")
 	z_klife.queue_free(); z_kbuf.queue_free()
@@ -4837,7 +5105,10 @@ func _suite_sts_shop_flow() -> void:
 	# 1. 30 组种子 x 3 幕：L1/L2 0商店、L3-L5 恰有 2 座互不相邻的商店、精英/休整/BOSS 守恒
 	var inv_ok := true
 	var inv_msg := ""
-	for seed_i in range(30):
+	var bal_ok := true
+	var bal_msg := ""
+	var map_seeds: int = 10 if _fast_mode else 30
+	for seed_i in range(map_seeds):
 		for act_i in [1, 2, 3]:
 			var m := MapGenerator.generate_run_map("day_frontyard", 900 + seed_i * 10 + act_i, "normal", act_i)
 			for early_l in [1, 2]:
@@ -4865,9 +5136,14 @@ func _suite_sts_shop_flow() -> void:
 					inv_ok = false; inv_msg = "L%d not REST" % (MapGenerator.TOTAL_STEPS - 1)
 			if (m[MapGenerator.TOTAL_STEPS][0] as MapNode).node_type != MapNode.NodeType.BOSS:
 				inv_ok = false; inv_msg = "L%d not BOSS" % MapGenerator.TOTAL_STEPS
+			var pst := MapPathBalanceHelper.compute_path_stats(m, MapGenerator.TOTAL_STEPS - 2, MapGenerator.MID_TREASURE_LAYER)
+			if bal_ok and (int(pst["min_combat"]) < 3 or int(pst["max_combat"]) > 6 or int(pst["min_event"]) < 1 or int(pst["max_event"]) > 4 or int(pst["max_battle_streak"]) > 2 or int(pst["max_combat_streak"]) > 3 or int(pst["max_event_streak"]) > 2):
+				bal_ok = false
+				bal_msg = "seed=%d act=%d st=%s" % [seed_i, act_i, str(pst)]
 			if not inv_ok: break
 		if not inv_ok: break
-	_ok(inv_ok, "90张地图满足 L1-2无商店、L6必宝箱、L3-10恰2座不相邻商店、>=2精英/休整/BOSS守恒", inv_msg)
+	_ok(inv_ok, "%d张地图满足 L1-2无商店、L6必宝箱、L3-10恰2座不相邻商店、>=2精英/休整/BOSS守恒" % (map_seeds * 3), inv_msg)
+	_ok(bal_ok, "%d张地图全路径均衡: 战斗3-6场、事件1-4个、连普通战<=2、连战<=3、连事件<=2" % (map_seeds * 3), bal_msg)
 
 	# 2. 地图模式普通战胜利 -> 返回 level_select.tscn -> 3选1免费植物卡 + 大脑芯片弹窗
 	RunData.start_brotato_run("gardener", "day_frontyard")
@@ -4882,7 +5158,7 @@ func _suite_sts_shop_flow() -> void:
 		if gm.wave_director != null:
 			gm.wave_director.sub_index = gm.wave_director.batches.size()
 		EventBus.all_zombies_defeated.emit()
-		await _wait(2.5)
+		await _wait_until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("level_select.tscn"), 3.0, 0.05)
 	var cur: Node = get_tree().current_scene
 	var ls := cur as LevelSelectUI
 	_ok(ls != null and cur.scene_file_path.ends_with("level_select.tscn"), "地图模式战斗胜利直接返回路线图 level_select.tscn", cur.scene_file_path if cur != null else "null")
@@ -4892,6 +5168,45 @@ func _suite_sts_shop_flow() -> void:
 		_ok(settle_ov != null and settle_ov.visible, "路线图自动弹出战后结算弹窗")
 		var loot_btns: Array = settle_ov.get("_loot_buttons") as Array if settle_ov != null else []
 		_ok(loot_btns.size() == 3, "战后结算提供 3 选 1 免费植物战利品", "实际 %d" % loot_btns.size())
+		if settle_ov != null:
+			var b_row := settle_ov.get("_bottom_row") as HBoxContainer
+			var rr_btn := b_row.get_parent().get_node_or_null("PlantLootRerollBtn") as Button if b_row != null and b_row.get_parent() != null else null
+			var c0 := SettlementLootHelper.get_plant_reroll_cost(0)
+			var c1 := SettlementLootHelper.get_plant_reroll_cost(1)
+			var c2 := SettlementLootHelper.get_plant_reroll_cost(2)
+			var gold_lbl := settle_ov.get("_gold_detail_lbl") as Label
+			RunData.gold = 0
+			SettlementLootHelper.populate_plant_loot(settle_ov, b_row, settle_ov.get("_bottom_title_lbl") as Label, settle_ov.get("_continue_btn") as Button, false)
+			var broke_ok := rr_btn != null and rr_btn.visible and rr_btn.disabled and not SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false) and RunData.gold == 0
+			RunData.gold = c0 + c1 + c2 + 10
+			SettlementLootHelper.populate_plant_loot(settle_ov, b_row, settle_ov.get("_bottom_title_lbl") as Label, settle_ov.get("_continue_btn") as Button, false)
+			await get_tree().process_frame
+			var rr_btn2 := b_row.get_parent().get_node_or_null("PlantLootRerollBtn") as Button
+			var s0: Array = (settle_ov.get_meta("plant_loot_shown_ids", []) as Array).duplicate()
+			var r1 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
+			var g1 := RunData.gold
+			var s1: Array = (settle_ov.get_meta("plant_loot_shown_ids", []) as Array).duplicate()
+			var g_badge := b_row.get_parent().get_node_or_null("PlantLootGoldBadge") as Panel
+			var g_val := g_badge.get_node_or_null("Val") as Label if g_badge != null else null
+			var bal_ok_rr := gold_lbl != null and (("余额 %dG" % g1) in gold_lbl.text) and g_badge != null and g_badge.visible and g_val != null and (("当前 %dG" % g1) == g_val.text)
+			var r2 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
+			var r3 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
+			var g3 := RunData.gold
+			var r4 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
+			await get_tree().process_frame
+			var diff_shown := false
+			for sid_v in s1:
+				if not (sid_v in s0):
+					diff_shown = true
+			loot_btns = settle_ov.get("_loot_buttons") as Array
+			_ok(broke_ok and c0 == 15 and c1 == 25 and c2 == 35 and r1 and r2 and r3 and not r4 and g1 == c1 + c2 + 10 and g3 == 10 and RunData.gold == 10 and bal_ok_rr and diff_shown and loot_btns.size() == 3 and rr_btn2 != null and rr_btn2.disabled and ("0/3" in rr_btn2.text),
+				"战后植物 3 选 1 支持金币刷新(15/25/35G，最多3次、排重、同步余额、缺金/用尽禁用)",
+				"costs=%d/%d/%d broke=%s r=%s/%s/%s/%s g=%d/%d diff=%s" % [c0, c1, c2, str(broke_ok), str(r1), str(r2), str(r3), str(r4), g1, RunData.gold, str(diff_shown)])
+			# 重置为剩 2 次以验证选卡后刷新按钮锁定
+			RunData.gold = 100
+			SettlementLootHelper.populate_plant_loot(settle_ov, b_row, settle_ov.get("_bottom_title_lbl") as Label, settle_ov.get("_continue_btn") as Button, false)
+			await get_tree().process_frame
+			loot_btns = settle_ov.get("_loot_buttons") as Array
 		if loot_btns.size() >= 2:
 			var exp_sum_before := 0
 			for s in RunData.deck:
@@ -4901,7 +5216,8 @@ func _suite_sts_shop_flow() -> void:
 			var exp_sum_after := 0
 			for s in RunData.deck:
 				exp_sum_after += int(s.get("star", 1)) * 100 + int(s.get("exp", 0))
-			_ok(exp_sum_after > exp_sum_before and (loot_btns[1] as Button).disabled, "点击植物战利品后入库/升阶并锁定其余选项")
+			var rr_after_pick := (settle_ov.get("_bottom_row") as HBoxContainer).get_parent().get_node_or_null("PlantLootRerollBtn") as Button
+			_ok(exp_sum_after > exp_sum_before and (loot_btns[1] as Button).disabled and rr_after_pick != null and rr_after_pick.disabled, "点击植物战利品后入库/升阶并锁定其余选项与刷新按钮")
 		RunData.pending_level_ups = 1
 		var cont_btn := settle_ov.get("_continue_btn") as Button if settle_ov != null else null
 		if cont_btn != null:
@@ -4932,6 +5248,9 @@ func _suite_sts_shop_flow() -> void:
 	var ov_b: BattleSettlementOverlay = pbc_b.settlement_overlay if pbc_b != null else null
 	_ok(ov_b != null and ov_b.visible and ov_b.is_act_boss_mode, "路线图针对 Act 1 Boss 弹出圣物 3 选 1")
 	if ov_b != null:
+		var rr_boss := (ov_b.get("_bottom_row") as HBoxContainer).get_parent().get_node_or_null("PlantLootRerollBtn") as Button
+		var gb_boss := (ov_b.get("_bottom_row") as HBoxContainer).get_parent().get_node_or_null("PlantLootGoldBadge") as CanvasItem
+		_ok((rr_boss == null or not rr_boss.visible) and (gb_boss == null or not gb_boss.visible), "圣物模式隐藏战后植物刷新按钮与金币胶囊")
 		var rbtns := ov_b.get("_relic_buttons") as Array
 		if rbtns.size() > 0:
 			(rbtns[0] as Button).pressed.emit()
@@ -4975,7 +5294,8 @@ func _suite_sts_map_fog_and_topology() -> void:
 	# 1. 30 组随机种子检验：L1 必有 3 入口覆盖顶底道、平面无交叉、高分叉与汇合
 	var topo_ok := true
 	var topo_msg := ""
-	for seed_i in range(30):
+	var map_seeds: int = 10 if _fast_mode else 30
+	for seed_i in range(map_seeds):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 3100 + seed_i * 17
 		var sk := MapTopologyHelper.build_planar_skeleton(MapGenerator.TOTAL_STEPS, MapGenerator.NUM_LANES, rng)
@@ -5206,7 +5526,8 @@ func _suite_five_bugfixes_verify() -> void:
 	var dol_data := DataRegistry.get_zombie("dolphin_rider")
 	var no_common := dol_data != null and not ("common" in dol_data.theme_tags)
 	var land_has_dol := false
-	var normal_has_dlc := ""
+	var a1_has_dlc := ""
+	var late_has_dlc := false
 	for theme_id in ["day_frontyard", "frostbite_cave", "mist_night"]:
 		for act_i in [1, 2, 3]:
 			var mp := MapGenerator.generate_run_map(theme_id, 7700 + act_i, "hard", act_i)
@@ -5216,9 +5537,12 @@ func _suite_five_bugfixes_verify() -> void:
 					if mn == null: continue
 					for e in mn.spawn_entries:
 						var ezid := str(e.get("id", ""))
-						if ezid == "dolphin_rider": land_has_dol = true
-						if mn.node_type != MapNode.NodeType.BOSS and (ezid.begins_with("pansidong_") or ezid.begins_with("baiguling_") or ezid.begins_with("garden_") or ezid.begins_with("rainforest_")):
-							normal_has_dlc = "%s/A%d/C%d:%s" % [theme_id, act_i, mn.col, ezid]
+						if ezid == "dolphin_rider" and not (mn.terrain_preset in ["pool", "pool_canal"]): land_has_dol = true
+						var is_dlc := ezid.begins_with("pansidong_") or ezid.begins_with("baiguling_") or ezid.begins_with("garden_") or ezid.begins_with("rainforest_")
+						if act_i == 1 and mn.node_type != MapNode.NodeType.BOSS and is_dlc:
+							a1_has_dlc = "%s/A%d/C%d:%s" % [theme_id, act_i, mn.col, ezid]
+						if act_i >= 2 and mn.node_type != MapNode.NodeType.BOSS and is_dlc:
+							late_has_dlc = true
 	var psd_has_dlc := false
 	var mp_psd := MapGenerator.generate_run_map("pansidong", 7801, "normal", 2)
 	for layer in mp_psd:
@@ -5227,7 +5551,7 @@ func _suite_five_bugfixes_verify() -> void:
 			if mn == null: continue
 			for e in mn.spawn_entries:
 				if str(e.get("id", "")).begins_with("pansidong_"): psd_has_dlc = true
-	_ok(normal_has_dlc == "" and psd_has_dlc, "普通地图非首领节点禁止刷出特殊/DLC地图僵尸，且盘丝洞主题保留自身专属僵尸", normal_has_dlc)
+	_ok(a1_has_dlc == "" and late_has_dlc and psd_has_dlc, "普通地图第I幕保持纯经典无异界怪，第II-III幕混入异界成品怪且盘丝洞保留专属怪", a1_has_dlc)
 	var gm_d_node: Node = await _spawn_game()
 	var g5 := gm_d_node as GameManager
 	var dry_spawn_dol := false
@@ -5438,7 +5762,7 @@ func _suite_p0_baseline_fixes() -> void:
 	var bm1 := BattleMetricsService.finish_battle(true, 4, 0)
 	var bm2 := BattleMetricsService.finish_battle(true, 4, 0)
 	_ok(is_equal_approx(float(bm1.get("total_damage", 0.0)), 400.0) and float(bm1.get("avg_dps", 0.0)) > 75.0
-		and int(bm1.get("global_floor", 0)) == 2 * MapGenerator.TOTAL_STEPS and int(bm1.get("act", 0)) == 2 and is_equal_approx(float(bm1.get("boss_initial_ehp", 0.0)), 820.0)
+		and int(bm1.get("global_floor", 0)) == 2 * MapGenerator.TOTAL_STEPS and int(bm1.get("act", 0)) == 2 and is_equal_approx(float(bm1.get("boss_initial_ehp", 0.0)), 1300.0)
 		and float(bm1.get("boss_armor_break_duration", -1.0)) >= 0.0 and float(bm1.get("boss_kill_duration", -1.0)) >= 2.9
 		and BattleMetricsService.get_run_history().size() == 1 and bm2.size() == bm1.size(),
 		"P0-8: BattleMetricsService 精确统计伤害/DPS/Boss破甲与击杀时长且结算幂等")
@@ -5530,16 +5854,18 @@ func _suite_p1_features() -> void:
 					var mn := nv as MapNode
 					if mn.node_type == MapNode.NodeType.BATTLE and (act_i >= 2 or mn.col >= 3):
 						var tags := EncounterSquadCatalog.get_mechanic_tags_for_entries(mn.spawn_entries)
-						if tags.size() > 1 or str(mn.wave_mod.get("squad_name", "")) == "" or not ("编队【" in mn.wave_summary):
+						var max_t := 1 if act_i == 1 else (5 if act_i == 3 else 4)
+						if tags.size() > max_t or str(mn.wave_mod.get("squad_name", "")) == "" or not ("编队【" in mn.wave_summary):
 							squad_single_ok = false
 						var sqid := str(mn.wave_mod.get("squad_id", ""))
 						if sqid != "": squad_names_seen[sqid] = true
 					elif mn.node_type == MapNode.NodeType.ELITE:
 						var etags := EncounterSquadCatalog.get_mechanic_tags_for_entries(mn.spawn_entries)
-						if etags.size() > 2 or str(mn.wave_mod.get("squad_name", "")) == "":
+						var max_et := 2 if act_i == 1 else 6
+						if etags.size() > max_et or str(mn.wave_mod.get("squad_name", "")) == "":
 							elite_ok = false
 	_ok(squad_single_ok and elite_ok and squad_names_seen.size() >= 6,
-		"P1-1: 普通战严格限制 <=1 类硬机制并挂载编队名与战术提示 (覆盖编队 %d/8)" % squad_names_seen.size())
+		"P1-1: 第I幕普通战限<=1类硬机制、第II-III幕开放双编队与扰动混编并挂载编队名 (覆盖编队 %d)" % squad_names_seen.size())
 
 	# 2. 商店第 0 格前瞻扫描机制僵尸
 	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 7701)
@@ -5599,14 +5925,14 @@ func _suite_p1_features() -> void:
 				for q_e in sim_sp.spawn_queue:
 					tot_t += float((q_e as Dictionary).get("delay", 0.5))
 				if bi > 0:
-					tot_t += NodeWaveDirector.INTERMISSION_FINAL if (bi in majors) else NodeWaveDirector.INTERMISSION
+					tot_t += PvzWavePacingHelper.ESTIMATED_FLAG_WAVE_SEC if (bi in majors) else PvzWavePacingHelper.ESTIMATED_NORMAL_WAVE_SEC
 			durs.append(tot_t)
 		durs.sort()
 		dur_med[gf_c] = durs[durs.size() / 2]
 		print("  [P1-3 仿真] F%d 普通战预计总时长中位数=%.1fs" % [gf_c, float(dur_med[gf_c])])
 	sim_sp.queue_free(); await get_tree().process_frame
-	_ok(float(dur_med[15]) >= 90.0 and float(dur_med[15]) <= 160.0 and float(dur_med[18]) >= 90.0 and float(dur_med[18]) <= 160.0,
-		"P1-3: F15/F18 普通战仿真总时长落入 90-160s 目标区 (F15=%.1fs, F18=%.1fs)" % [float(dur_med[15]), float(dur_med[18])])
+	_ok(float(dur_med[15]) >= 90.0 and float(dur_med[15]) <= 185.0 and float(dur_med[18]) >= 90.0 and float(dur_med[18]) <= 185.0,
+		"P1-3: F15/F18 普通战仿真总时长落入 90-185s 目标区 (F15=%.1fs, F18=%.1fs)" % [float(dur_med[15]), float(dur_med[18])])
 
 	# 4. 残怪提前呼波（仅奖阳光不奖金币）
 	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 20261217)
@@ -6597,6 +6923,78 @@ func _suite_four_feature_upgrades() -> void:
 		"FFU-4b: 9位首领独立Config/冠冕/立绘/主题去铁桶与红眼巨人强化体+Boss血条校验",
 		"ok=%s prof=%d crown=%d garg=%s" % [str(all_9_ok), cfg_profiles.size(), cfg_crowns.size(), str(garg_fx_ok)])
 
+	# 4c. Boss破甲不退化为普通僵尸 & Boss血条居中重设计校验
+	var z_disco_boss := (load("res://scenes/zombies/disco_dancing.tscn") as PackedScene).instantiate() as ZombieBase
+	z_disco_boss.setup(DataRegistry.get_zombie("disco_dancing"))
+	z_disco_boss.is_boss = true
+	z_disco_boss.custom_speed_mult = 0.0
+	z_disco_boss.position = Vector2(960.0, 320.0)
+	z_disco_boss.current_armor_health = 120.0
+	z_disco_boss.set_meta("bone_armor", true)
+	add_child(z_disco_boss)
+	await get_tree().process_frame
+	var disco_sf0: SpriteFrames = z_disco_boss.anim_sprite.sprite_frames
+	ZombieTraits.on_armor_broken(z_disco_boss)
+	var keep_disco_ok := z_disco_boss.anim_sprite.sprite_frames == disco_sf0
+	var bbar := BossHpBar.attach_to_boss(z_disco_boss, z_disco_boss, BossSkillConfig.resolve_for_spawn(true, 1, "disco_dancing", day_th))
+	await get_tree().process_frame
+	var bpanel := bbar.get("_panel") as Panel if bbar != null else null
+	var bar_ui_ok := bpanel != null and is_equal_approx(bpanel.anchor_left, 0.5) and is_equal_approx(bpanel.anchor_bottom, 1.0) and bbar.get("_trail_fill") != null and bbar.get("_shield_fill") != null and bbar.get("_phase_pill") != null
+	z_disco_boss.queue_free()
+	await get_tree().process_frame
+	_ok(keep_disco_ok and bar_ui_ok, "FFU-4c: Boss破甲保持专属形象不退化普通僵尸，新血条居中含残影/护盾/阶段徽章",
+		"keep=%s bar=%s" % [str(keep_disco_ok), str(bar_ui_ok)])
+
+	# 4d. 冰冻地图仅冬天出现，且持续寒冷减益并增益寒冰植物
+	var non_winter_clean := true
+	for si: int in [0, 1, 2]:
+		for ent in SeasonMapDirector.get_map_bag_weights(si):
+			if str(ent.get("preset", "")) in ["ice_lanes", "frost_basin"]:
+				non_winter_clean = false
+	for act_no: int in [1, 3]:
+		for pv in (TowerActConfig.ACTS[act_no]["presets"] as Array):
+			if str(pv) in ["ice_lanes", "frost_basin"]:
+				non_winter_clean = false
+	var winter_has_ice := false
+	for ent_w in SeasonMapDirector.get_map_bag_weights(SeasonMapDirector.SEASON_WINTER):
+		if str(ent_w.get("preset", "")) in ["ice_lanes", "frost_basin"]:
+			winter_has_ice = true
+	var soil_ice := SoilEcologyService.new()
+	soil_ice.season_index = SeasonMapDirector.SEASON_WINTER
+	soil_ice.is_ice_map = true
+	var gm_ice: Node = await _spawn_game()
+	var g_ice := gm_ice as GameManager
+	var ice_buff_ok := false
+	if g_ice != null:
+		g_ice.grid_manager.apply_terrain_preset("ice_lanes", {})
+		soil_ice.refresh_temperature(g_ice.grid_manager, "overcast", "day")
+		var st_ice := soil_ice.get_cell_state(2, 4)
+		soil_ice.tick(0.30, "overcast", "none", "day", g_ice.grid_manager, g_ice, false)
+		var st_ice2 := soil_ice.get_cell_state(2, 4)
+		var cold_persist := int(st_ice.get("temp_zone", 2)) <= SoilEcologyService.TempZone.CHILLY and int(st_ice2.get("temp_zone", 2)) <= SoilEcologyService.TempZone.CHILLY
+		var env_i := g_ice.environment_controller
+		if env_i != null:
+			env_i.current_primary = "overcast"
+			env_i.soil.season_index = SeasonMapDirector.SEASON_WINTER
+			env_i.soil.is_ice_map = true
+			env_i.soil.refresh_temperature(g_ice.grid_manager, "overcast", "day")
+		var p_sp := (load("res://scenes/plants/snow_pea.tscn") as PackedScene).instantiate() as PlantBase
+		p_sp.setup(DataRegistry.get_plant("snow_pea"), 1, 0, 0); g_ice.grid_manager.place_plant(p_sp, 2, 4); g_ice.add_child(p_sp)
+		var p_pea := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+		p_pea.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0); g_ice.grid_manager.place_plant(p_pea, 2, 5); g_ice.add_child(p_pea)
+		var sp_cd := WeatherAdaptability.get_plant_stat_mult(p_sp, "attack_cooldown")
+		var pea_cd := WeatherAdaptability.get_plant_stat_mult(p_pea, "attack_cooldown")
+		var sp_dmg := WeatherAdaptability.get_plant_stat_mult(p_sp, "attack_damage")
+		var sp_slow := WeatherAdaptability.get_slow_dur_mult(p_sp)
+		ice_buff_ok = cold_persist and sp_cd < 1.0 and pea_cd > 1.0 and sp_dmg >= 1.14 and sp_slow >= 1.19
+		var eco5 := env_i.get_cell_eco(2, 5) if env_i != null else {}
+		var ice_dbg := "persist=%s t1=%.1f(z%d) t2=%.1f(z%d) e5=%s items=%s sp_cd=%.2f pea_cd=%.2f sp_dmg=%.2f sp_slow=%.2f" % [str(cold_persist), float(st_ice.get("temp_c", 99.0)), int(st_ice.get("temp_zone", -1)), float(st_ice2.get("temp_c", 99.0)), int(st_ice2.get("temp_zone", -1)), str(eco5), str(RunData.owned_items), sp_cd, pea_cd, sp_dmg, sp_slow]
+		await _free_game(g_ice)
+		_ok(non_winter_clean and winter_has_ice and ice_buff_ok, "FFU-4d: 冰冻地图仅冬天出现且寒冷持续生效(减速普通植物、增益寒冰植物)",
+			"clean=%s win=%s buff=%s %s" % [str(non_winter_clean), str(winter_has_ice), str(ice_buff_ok), ice_dbg])
+	else:
+		_ok(false, "FFU-4d: 冰冻地图测试无法启动游戏")
+
 	# 5. 读报僵尸失报死亡切回无报纸贴图序列
 	var np_sf: SpriteFrames = ZombieVisualAssets.get_death_frames("newspaper")
 	var npa_sf: SpriteFrames = ZombieVisualAssets.get_death_frames("newspaper_angry")
@@ -6846,15 +7244,37 @@ func _suite_sts_extended_map() -> void:
 # 汇总
 # =============================================================================
 
+func _suite_scene_smoke() -> void:
+	print("\n---------- 场景内嵌解析与冒烟 ----------")
+	var game_ps := load("res://scenes/game.tscn") as PackedScene
+	var game_inst: Node = game_ps.instantiate() if game_ps != null else null
+	_ok(game_inst != null, "scenes/game.tscn 内嵌加载与实例化正常")
+	if game_inst != null:
+		game_inst.free()
+	var menu_ps := load("res://scenes/main_menu.tscn") as PackedScene
+	var menu_inst: Node = menu_ps.instantiate() if menu_ps != null else null
+	if menu_inst != null:
+		get_tree().root.add_child(menu_inst)
+		for _f in range(5):
+			await get_tree().process_frame
+		_ok(is_instance_valid(menu_inst), "scenes/main_menu.tscn 内嵌 5 帧冒烟正常")
+		menu_inst.queue_free()
+		await get_tree().process_frame
+	else:
+		_ok(false, "scenes/main_menu.tscn 内嵌加载失败")
+
+
 func _report() -> void:
 	_restore_save()
 	var sorted := _suite_timings.duplicate()
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["ms"]) > int(b["ms"]))
 	var top_parts: Array[String] = []
-	for i in range(mini(5, sorted.size())):
-		top_parts.append("%s(%.1fs)" % [str(sorted[i]["name"]), float(sorted[i]["ms"]) / 1000.0])
+	for i in range(mini(10, sorted.size())):
+		var ms_i := int(sorted[i]["ms"])
+		var s_flag := "[SLOW]" if (_fast_mode and ms_i > 4000) else ""
+		top_parts.append("%s%s(%.1fs)" % [s_flag, str(sorted[i]["name"]), float(ms_i) / 1000.0])
 	var total_s := float(Time.get_ticks_msec() - _run_start_ms) / 1000.0
-	print("\n[TIMING] 总耗时 %.1fs (%d 套件) | Top5: %s" % [total_s, sorted.size(), ", ".join(top_parts)])
+	print("\n[TIMING] 总耗时 %.1fs (%d 套件) | Top10: %s" % [total_s, sorted.size(), ", ".join(top_parts)])
 	print("\n========== 测试结果 ==========")
 	print("通过 %d 项，失败 %d 项" % [_pass, _fail])
 	if _fail > 0:

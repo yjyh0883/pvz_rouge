@@ -1,7 +1,7 @@
 extends Node
 class_name MapPostBattleController
 
-## 地图模式战后结算弹窗与大脑进化芯片选择控制器（挂载于 LevelSelectUI）
+
 
 var _owner_ui: LevelSelectUI = null
 var settlement_overlay: BattleSettlementOverlay = null
@@ -10,7 +10,7 @@ var _lv_title: Label = null
 var _lv_cards: HBoxContainer = null
 
 
-func setup(owner_ui: LevelSelectUI) -> void:
+func setup(owner_ui: LevelSelectUI) -> void :
 	_owner_ui = owner_ui
 	if _owner_ui == null:
 		return
@@ -21,19 +21,19 @@ func setup(owner_ui: LevelSelectUI) -> void:
 	_build_level_up_overlay()
 
 
-func _build_level_up_overlay() -> void:
+func _build_level_up_overlay() -> void :
 	level_up_overlay = Control.new()
 	level_up_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	level_up_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	level_up_overlay.z_index = 65
 	level_up_overlay.visible = false
 
-	var dim := ColorRect.new()
+	var dim: = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.04, 0.80)
+	dim.color = Color(0.02, 0.03, 0.04, 0.8)
 	level_up_overlay.add_child(dim)
 
-	var panel := Panel.new()
+	var panel: = Panel.new()
 	panel.position = Vector2(130, 120)
 	panel.size = Vector2(1020, 480)
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.98), Color(0.86, 0.66, 0.24, 1.0)))
@@ -58,7 +58,7 @@ func _build_level_up_overlay() -> void:
 	_owner_ui.add_child(level_up_overlay)
 
 
-func check_and_open() -> void:
+func check_and_open() -> void :
 	var st: Dictionary = RunData.last_wave_settlement
 	if not st.is_empty() and not bool(st.get("overlay_dismissed", false)) and settlement_overlay != null:
 		settlement_overlay.open_settlement(st)
@@ -66,22 +66,22 @@ func check_and_open() -> void:
 	_check_level_up_popup()
 
 
-func _on_settlement_closed() -> void:
+func _on_settlement_closed() -> void :
 	Sfx.bgm("map", 0.65, true)
 	_refresh_owner_ui()
 	_check_level_up_popup()
 
 
-func _on_act_advance_requested() -> void:
-	var prev_act := RunData.current_act
+func _on_act_advance_requested() -> void :
+	var prev_act: = RunData.current_act
 	EndingRouteService.sync_max_acts(RunData)
 	if EndingRouteService.needs_act_choice(prev_act, RunData):
-		var slot := "act3_replace" if prev_act == 2 else "act4_append"
-		var chosen := await EndingCompassOverlay.pick_route(_owner_ui, EndingRouteService.get_pending_choices(prev_act, RunData))
+		var slot: = "act3_replace" if prev_act == 2 else "act4_append"
+		var chosen: = await EndingCompassOverlay.pick_route(_owner_ui, EndingRouteService.get_pending_choices(prev_act, RunData))
 		if chosen != "":
 			EndingRouteService.set_chosen_route(RunData, slot, chosen)
-	var next_act := mini(RunData.max_acts, prev_act + 1)
-	await ActTransitionOverlay.play_transition(_owner_ui, prev_act, next_act, func() -> void:
+	var next_act: = mini(RunData.max_acts, prev_act + 1)
+	await ActTransitionOverlay.play_transition(_owner_ui, prev_act, next_act, func() -> void :
 		if RunData.advance_to_next_act():
 			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 		if _owner_ui != null and is_instance_valid(_owner_ui):
@@ -89,21 +89,21 @@ func _on_act_advance_requested() -> void:
 	)
 
 
-func _check_level_up_popup() -> void:
+func _check_level_up_popup() -> void :
 	if level_up_overlay == null:
 		return
 	if RunData.pending_level_ups <= 0:
 		level_up_overlay.visible = false
 		if not RunData.act_boss_pending_advance:
-			SpecialtyAwakenHelper.try_open(_owner_ui, func(_sid: String) -> void: _refresh_owner_ui())
+			SpecialtyAwakenHelper.try_open(_owner_ui, func(_sid: String) -> void : _refresh_owner_ui())
 		return
 	level_up_overlay.visible = true
-	_lv_title.text = "大脑进化 Lv.%d · 选 1 项 (%d)" % [RunData.player_level, RunData.pending_level_ups]
+	_lv_title.text = "大脑进化 Lv.%d ×%d" % [RunData.player_level, RunData.pending_level_ups]
 	ShopUIRenderer.render_level_up_cards(self, _lv_cards, _on_chip_picked)
 	LevelUpChipHelper.ensure_action_bar(_lv_cards.get_parent(), Vector2(260, 418), 500.0, _on_chip_reroll, _on_chip_skip, true)
 
 
-func _on_chip_picked(choice: Dictionary, bd_c: Color) -> void:
+func _on_chip_picked(choice: Dictionary, bd_c: Color) -> void :
 	LevelUpChipHelper.apply_picked_chip(RunData, choice)
 	if _owner_ui != null and is_instance_valid(_owner_ui):
 		FeedbackFX.spawn_buff_banner(_owner_ui, "大脑芯片：%s" % str(choice["title"]), str(choice["stat_label"]), bd_c, VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
@@ -112,18 +112,18 @@ func _on_chip_picked(choice: Dictionary, bd_c: Color) -> void:
 	_check_level_up_popup()
 
 
-func _on_chip_reroll() -> void:
+func _on_chip_reroll() -> void :
 	if LevelUpChipHelper.try_reroll(RunData):
-		Sfx.play("shop_reroll", 0.04); _refresh_owner_ui(); _check_level_up_popup()
+		Sfx.play("shop_reroll", 0.04);_refresh_owner_ui();_check_level_up_popup()
 
 
-func _on_chip_skip() -> void:
-	var g := LevelUpChipHelper.skip_chip(RunData)
+func _on_chip_skip() -> void :
+	var g: = LevelUpChipHelper.skip_chip(RunData)
 	if _owner_ui != null and is_instance_valid(_owner_ui):
 		FeedbackFX.spawn_buff_banner(_owner_ui, "跳过芯片", "+%dG 补偿" % g, Color(1.0, 0.86, 0.34), VisualAssets.get_texture("res://assets/ui/icon_shop.png"))
-	Sfx.play("ui_click", 0.04); _refresh_owner_ui(); _check_level_up_popup()
+	Sfx.play("ui_click", 0.04);_refresh_owner_ui();_check_level_up_popup()
 
 
-func _refresh_owner_ui() -> void:
+func _refresh_owner_ui() -> void :
 	if _owner_ui != null and is_instance_valid(_owner_ui):
 		_owner_ui._refresh_status_and_save()

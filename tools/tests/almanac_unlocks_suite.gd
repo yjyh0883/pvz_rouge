@@ -100,9 +100,9 @@ static func run(r: Node) -> void:
 	var w_ov := WeatherAlmanacOverlay.open(r, 60)
 	var slip_ov := UnlockSlipHelper.show_custom_slips(r, slips.slice(0, 1))
 	await r.get_tree().process_frame
-	var ui_ok := p_ov != null and i_ov != null and r_ov != null and z_ov != null and w_ov != null \
+	var ui_ok: bool = p_ov != null and i_ov != null and r_ov != null and z_ov != null and w_ov != null \
 		and slip_ov != null and i_ov.get_filtered_ids().size() == all_items.size() \
-		and r_ov.get_filtered_ids().size() == TowerActConfig.BOSS_RELICS.size()
+		and r_ov.call("get_filtered_ids").size() == TowerActConfig.BOSS_RELICS.size()
 	for ov in [p_ov, i_ov, r_ov, z_ov, w_ov, slip_ov]:
 		if ov != null and is_instance_valid(ov): ov.queue_free()
 	await r.get_tree().process_frame

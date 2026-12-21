@@ -6,10 +6,10 @@
 script = ExtResource("1_zombie_data")
 zombie_id = "pansidong_spinner"
 zombie_name = "盘丝纺锤僵尸"
-max_health = 210.0
-speed = 36.0
-attack_damage = 11.0
-attack_cooldown = 1.05
+max_health = 260.0
+speed = 22.0
+attack_damage = 50.0
+attack_cooldown = 0.5
 color = Color(0.56, 0.44, 0.64, 1)
 min_difficulty = 2
 is_armored = false

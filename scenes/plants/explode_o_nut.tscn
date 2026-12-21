@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ctnsc86u66odl" path="res://scripts/plants/explode_o_nut.gd" id="1"]
+
+[node name="ExplodeONut" type="Node2D" unique_id=1026249188]
+script = ExtResource("1")
+
+[node name="SpriteRect" type="ColorRect" parent="." unique_id=375991891]
+offset_right = 60.0
+offset_bottom = 80.0
+color = Color(0.84, 0.18, 0.1, 1)
+
+[node name="Label" type="Label" parent="." unique_id=1661846359]
+offset_right = 60.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 10
+text = "爆裂坚果"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HealthBar" type="ProgressBar" parent="." unique_id=558914855]
+offset_right = 60.0
+offset_bottom = 27.0
+value = 100.0
+show_percentage = false

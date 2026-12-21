@@ -1,9 +1,9 @@
 extends RefCounted
 class_name CellSlotHelper
 
-## 格子多槽位扩展规则（carrier 底部载体 / main 主位 / shell 护盾壳 / 紫卡升级替换 + 位掩码地形校验）
 
-enum Slot { CARRIER, MAIN, SHELL, OVERLAY }
+
+enum Slot{CARRIER, MAIN, SHELL, OVERLAY}
 
 
 static func resolve_slot(pd: PlantData) -> int:
@@ -44,9 +44,9 @@ static func get_upgrade_target(cell: Node, from_id: String) -> Node:
 	if cell == null or from_id == "":
 		return null
 	for prop: String in ["current_plant", "shell_plant", "carrier_plant"]:
-		var p := cell.get(prop) as Node
+		var p: = cell.get(prop) as Node
 		if p != null and is_instance_valid(p) and bool(p.get("is_active")):
-			var pd := p.get("plant_data") as PlantData
+			var pd: = p.get("plant_data") as PlantData
 			if pd != null and pd.plant_id == from_id:
 				return p
 	return null
@@ -67,18 +67,18 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 	var has_car: bool = bool(cell.call("has_carrier"))
 	var car_id: String = str(cell.call("get_carrier_id"))
 	if is_shell_data(pd):
-		if bool(cell.call("has_shell")):
+		if bool(cell.call("has_shell")) or PlantData.node_occupies_multiple_cells(cell.get("current_plant") as Node):
 			return false
 		if terrain == TerrainRule.TerrainType.WATER:
 			return car_id == "lily_pad" or ("aquatic" in pd.tags)
 		return true
 
 	if pd.terrain_mask != 0:
-		var bit := terrain_to_mask_bit(terrain)
-		var mask_ok := (pd.terrain_mask & bit) != 0 or (has_car and (pd.terrain_mask & 128) != 0)
+		var bit: = terrain_to_mask_bit(terrain)
+		var mask_ok: = (pd.terrain_mask & bit) != 0 or (has_car and (pd.terrain_mask & 128) != 0)
 		if not mask_ok:
 			return false
-		var slot := resolve_slot(pd)
+		var slot: = resolve_slot(pd)
 		if slot == Slot.CARRIER:
 			return not has_car
 		return not bool(cell.get("is_occupied"))
@@ -89,13 +89,13 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 static func get_bite_target(cell: Node) -> Node:
 	if cell == null:
 		return null
-	var sh := cell.get("shell_plant") as Node
+	var sh: = cell.get("shell_plant") as Node
 	if sh != null and is_instance_valid(sh) and bool(sh.get("is_active")):
 		return sh
-	var main := cell.get("current_plant") as Node
+	var main: = cell.get("current_plant") as Node
 	if main != null and is_instance_valid(main) and bool(main.get("is_active")):
 		return main
-	var car := cell.get("carrier_plant") as Node
+	var car: = cell.get("carrier_plant") as Node
 	if car != null and is_instance_valid(car) and bool(car.get("is_active")):
 		return car
 	return null
@@ -104,13 +104,13 @@ static func get_bite_target(cell: Node) -> Node:
 static func get_shovel_target(cell: Node) -> Node:
 	if cell == null:
 		return null
-	var main := cell.get("current_plant") as Node
+	var main: = cell.get("current_plant") as Node
 	if main != null and is_instance_valid(main):
 		return main
-	var sh := cell.get("shell_plant") as Node
+	var sh: = cell.get("shell_plant") as Node
 	if sh != null and is_instance_valid(sh):
 		return sh
-	var car := cell.get("carrier_plant") as Node
+	var car: = cell.get("carrier_plant") as Node
 	if car != null and is_instance_valid(car):
 		return car
 	return null
@@ -122,11 +122,13 @@ static func get_placement_reject_reason(cell: Node, pd: PlantData) -> String:
 	if int(cell.get("terrain_type")) == TerrainRule.TerrainType.GRAVE:
 		return "墓碑格无法种植！"
 	if is_upgrade_card(pd):
-		var ml := Engine.get_main_loop() as SceneTree
-		var dr := ml.root.get_node_or_null("DataRegistry") if ml else null
-		var bpd := dr.call("get_plant", pd.upgrade_from) as PlantData if (dr != null and dr.has_method("get_plant")) else null
+		var ml: = Engine.get_main_loop() as SceneTree
+		var dr: = ml.root.get_node_or_null("DataRegistry") if ml else null
+		var bpd: = dr.call("get_plant", pd.upgrade_from) as PlantData if (dr != null and dr.has_method("get_plant")) else null
 		return "需要先种植 %s 才能升级！" % (bpd.plant_name if bpd != null else pd.upgrade_from)
 	if is_shell_data(pd):
+		if PlantData.node_occupies_multiple_cells(cell.get("current_plant") as Node):
+			return "大型植物无法套壳！"
 		return "该格已有护盾壳！" if bool(cell.call("has_shell")) else "水域需先铺睡莲才能放壳！"
 	if CarrierHelper.is_carrier_data(pd):
 		return "该格已有载体或不可托举！"
@@ -138,15 +140,15 @@ static func get_placement_reject_reason(cell: Node, pd: PlantData) -> String:
 static func get_shell_stat_mult(plant: Node, stat: String) -> float:
 	if plant == null or not plant.is_inside_tree() or stat != "attack_cooldown" or is_shell_plant(plant):
 		return 1.0
-	var grid := plant.get_tree().get_first_node_in_group("grid_manager")
+	var grid: = plant.get_tree().get_first_node_in_group("grid_manager")
 	if grid == null or not grid.has_method("get_cell"):
 		return 1.0
 	var gp: Vector2i = plant.get("grid_pos") as Vector2i
-	var cell := grid.call("get_cell", gp.y, gp.x) as Node
+	var cell: = grid.call("get_cell", gp.y, gp.x) as Node
 	if cell == null or not bool(cell.call("has_shell")):
 		return 1.0
-	var sh := cell.get("shell_plant") as Node
-	var sh_pd := sh.get("plant_data") as PlantData if (sh != null and is_instance_valid(sh)) else null
+	var sh: = cell.get("shell_plant") as Node
+	var sh_pd: = sh.get("plant_data") as PlantData if (sh != null and is_instance_valid(sh)) else null
 	if sh_pd != null and sh_pd.plant_id == "pumpkin" and int(sh.get("star_level")) >= 3:
 		return 1.0 / 1.12
 	return 1.0
@@ -155,7 +157,7 @@ static func get_shell_stat_mult(plant: Node, stat: String) -> float:
 static func get_hover_hint(grid: Node, gpos: Vector2i, pd: PlantData) -> String:
 	if grid == null or pd == null or not grid.has_method("get_cell"):
 		return ""
-	var cell := grid.call("get_cell", gpos.y, gpos.x) as Node
+	var cell: = grid.call("get_cell", gpos.y, gpos.x) as Node
 	if cell == null:
 		return ""
 	if CarrierHelper.is_under_lift_hover(grid, gpos, pd):

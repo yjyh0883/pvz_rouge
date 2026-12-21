@@ -68,16 +68,20 @@ func _explode() -> void:
 			_show_row_flame_effect()
 		"global_freeze":
 			Sfx.play("ice_freeze", 0.04)
-			var freeze_dur := (4.5 + float(star_level - 1) * 0.6 + (2.0 if star_level == 3 else (3.2 if star_level >= 4 else 0.0))) * WeatherAdaptability.get_slow_dur_mult(self)
+			var stun_dur := 4.0 * WeatherAdaptability.get_slow_dur_mult(self)
+			var slow_dur := (15.0 + float(star_level - 1) * 1.0) * WeatherAdaptability.get_slow_dur_mult(self)
 			var ice_mult := 2.8 if star_level >= 4 else (2.0 if star_level >= 3 else 1.0)
-			var slow_amt := plant_data.slow_effect if plant_data != null else 0.85
+			var slow_amt := plant_data.slow_effect if plant_data != null else 0.5
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active:
 					var boss_before: float = AshBossRefundService.boss_hp(zombie)
 					zombie.take_damage(explosion_damage * ice_mult, "ice")
 					hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
-					if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("apply_slow"):
-						zombie.apply_slow(slow_amt, freeze_dur)
+					if is_instance_valid(zombie) and zombie.is_active:
+						if zombie.has_method("apply_stun"):
+							zombie.apply_stun(stun_dur, "ice_shroom")
+						if zombie.has_method("apply_slow"):
+							zombie.apply_slow(slow_amt, slow_dur)
 					else:
 						killed_count += 1
 			_show_freeze_flash_effect()
@@ -163,8 +167,8 @@ func _show_freeze_flash_effect() -> void:
 	if parent_node == null:
 		return
 	var overlay := ColorRect.new()
-	overlay.position = Vector2.ZERO
-	overlay.size = Vector2(1280, 720)
+	overlay.position = Vector2(-560.0, -360.0)
+	overlay.size = Vector2(2400.0, 1440.0)
 	overlay.color = Color(0.42, 0.80, 1.0, 0.42)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.z_index = 8

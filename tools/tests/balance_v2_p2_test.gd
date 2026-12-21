@@ -37,8 +37,12 @@ static func _test_chips(r: Node, rd: Node) -> void:
 	var purple: Dictionary = {1: 0, 4: 0, 5: 0, 15: 0}
 	var duos: int = 0
 	var rare4: int = 0
+	var is_fast: bool = bool(r.get("_fast_mode"))
+	var sample_n: int = 250 if is_fast else 2500
+	var tol_p: float = 0.06 if is_fast else 0.03
+	var tol_b: float = 0.07 if is_fast else 0.04
 	for wave: int in [1, 4, 5, 15]:
-		for i: int in range(2500):
+		for i: int in range(sample_n):
 			var choices: Array[Dictionary] = ShopService.roll_level_up_choices(4, wave, 5, rng)
 			var roles: Dictionary = {"primary": 0, "pivot": 0, "general": 0}
 			var names: Dictionary = {}
@@ -54,9 +58,10 @@ static func _test_chips(r: Node, rd: Node) -> void:
 				if wave == 4 and role == "general" and str(chip.get("rarity", "")) == "rare":
 					rare4 += 1
 			valid = valid and roles == {"primary": 1, "pivot": 1, "general": 2} and names.size() == 4
-	r.call("_ok", valid and duos > 0, "P2：一万屏始终为主流派、转向、两通用且无重复，双核不挤通用")
-	r.call("_ok", purple[1] == 0 and purple[4] == 0 and absf(float(purple[5]) / 2500.0 - 0.15) < 0.03 and absf(float(purple[15]) / 2500.0 - 0.20) < 0.03, "P2：通用紫最终曝光为15%/20%，首幕早期不越级")
-	r.call("_ok", absf(float(rare4) / 2500.0 - 0.60) < 0.04, "P2：F3–4每屏60%通用蓝")
+	var screen_n: int = sample_n * 4
+	r.call("_ok", valid and duos > 0, "P2：%d屏始终为主流派、转向、两通用且无重复，双核不挤通用" % screen_n)
+	r.call("_ok", purple[1] == 0 and purple[4] == 0 and absf(float(purple[5]) / float(sample_n) - 0.15) < tol_p and absf(float(purple[15]) / float(sample_n) - 0.20) < tol_p, "P2：通用紫最终曝光为15%/20%，首幕早期不越级")
+	r.call("_ok", absf(float(rare4) / float(sample_n) - 0.60) < tol_b, "P2：F3–4每屏60%通用蓝")
 	var core: Dictionary = {}
 	for chip: Dictionary in ShopCatalog.LEVEL_UP_POOL:
 		if chip.get("stat") == "all":
@@ -75,14 +80,17 @@ static func _test_relics(r: Node, rd: Node) -> void:
 			mechanisms.append(relic)
 	var rng: RandomNumberGenerator = RunRngService.derive_rng(72002, "relic")
 	var counts: Dictionary = {}
-	for i: int in range(13000):
+	var is_fast: bool = bool(r.get("_fast_mode"))
+	var relic_n: int = 2000 if is_fast else 13000
+	var relic_tol: float = 0.04 if is_fast else 0.02
+	for i: int in range(relic_n):
 		var choice: Dictionary = BossRelicChoiceService.pick_mechanism(mechanisms, "ash", rng)
 		var route: String = BossRelicChoiceService.ROUTES[str(choice["id"])]
 		counts[route] = int(counts.get(route, 0)) + 1
 	var balanced: bool = counts.size() == 6
 	for route: String in counts:
 		var target: float = 1.5 / 6.5 if route == "ash" else 1.0 / 6.5
-		balanced = balanced and absf(float(counts[route]) / 13000.0 - target) < 0.02
+		balanced = balanced and absf(float(counts[route]) / float(relic_n) - target) < relic_tol
 	r.call("_ok", balanced, "P2：六流派机制权重1.5/1，弹幕两件共用一个流派权重")
 	var owned: Array = ["relic_barrage_storm"]
 	var picks: Array[Dictionary] = BossRelicChoiceService.roll(TowerActConfig.BOSS_RELICS, owned, 3, rng, rd)
@@ -180,11 +188,11 @@ static func _test_chomper(r: Node, rd: Node) -> void:
 	zombie.current_health = 1000
 	host.add_child(zombie)
 	plant.call("_chomp", zombie)
-	r.call("_ok", is_equal_approx(plant.chew_timer, 9.0), "P2：大嘴花实际吞噬咀嚼10→9秒")
+	r.call("_ok", is_equal_approx(plant.chew_timer, 42.0), "P2：大嘴花实际吞噬咀嚼42秒")
 	zombie.is_boss = true
 	zombie.current_health = 10000
 	plant.call("_chomp", zombie)
-	r.call("_ok", is_equal_approx(plant.chew_timer, 3.8), "P2：大嘴花首领咬伤咀嚼不变")
+	r.call("_ok", is_equal_approx(plant.chew_timer, 1.8), "P2：大嘴花首领咬伤咀嚼1.8秒")
 	host.queue_free()
 	await r.get_tree().process_frame
 

@@ -1,35 +1,41 @@
-[gd_scene load_steps=4 format=3 uid="uid://shopui0001"]
+[gd_scene format=3 uid="uid://shopui0001"]
 
-[ext_resource type="Script" path="res://scripts/ui/shop_ui.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/map_bg.jpg" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/ui/icon_brain.png" id="3_brain"]
+[ext_resource type="Script" uid="uid://dhw6yvd233qj3" path="res://scripts/ui/shop_ui.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cmkq6u2umq5nr" path="res://assets/backgrounds/map_bg.jpg" id="2"]
+[ext_resource type="Texture2D" uid="uid://cshsxmq7esxqq" path="res://assets/ui/icon_brain.png" id="3"]
 
-[node name="ShopUI" type="Control"]
+[node name="ShopUI" type="Control" unique_id=1782267032]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_script")
+script = ExtResource("1")
 
-[node name="Background" type="TextureRect" parent="."]
-layout_mode = 0
-offset_right = 1280.0
-offset_bottom = 720.0
+[node name="Background" type="TextureRect" parent="." unique_id=1592236259]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_bg")
+texture = ExtResource("2")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="DimOverlay" type="ColorRect" parent="."]
-layout_mode = 0
-offset_right = 1280.0
-offset_bottom = 720.0
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=943326813]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 color = Color(0.05, 0.04, 0.02, 0.36)
 
-[node name="TopBar" type="Panel" parent="."]
+[node name="TopBar" type="Panel" parent="." unique_id=548990761]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 12.0
@@ -37,7 +43,7 @@ offset_right = 1260.0
 offset_bottom = 84.0
 mouse_filter = 2
 
-[node name="WaveStatusLabel" type="Label" parent="TopBar"]
+[node name="WaveStatusLabel" type="Label" parent="TopBar" unique_id=1308774133]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 8.0
@@ -49,18 +55,18 @@ text = "第 1 波【普通关】 · 完美无伤"
 vertical_alignment = 1
 autowrap_mode = 2
 
-[node name="BrainIcon" type="TextureRect" parent="TopBar"]
+[node name="BrainIcon" type="TextureRect" parent="TopBar" unique_id=2064947042]
 layout_mode = 0
 offset_left = 434.0
 offset_top = 18.0
 offset_right = 470.0
 offset_bottom = 54.0
 mouse_filter = 2
-texture = ExtResource("3_brain")
+texture = ExtResource("3")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="BrainLabel" type="Label" parent="TopBar"]
+[node name="BrainLabel" type="Label" parent="TopBar" unique_id=1034103261]
 layout_mode = 0
 offset_left = 476.0
 offset_top = 4.0
@@ -68,10 +74,10 @@ offset_right = 762.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(1, 0.88, 0.92, 1)
 theme_override_font_sizes/font_size = 17
-text = "大脑 Lv.1  (0/70 脑细胞)"
+text = "大脑 Lv.1  0/70"
 vertical_alignment = 1
 
-[node name="NextWaveBanner" type="Label" parent="TopBar"]
+[node name="NextWaveBanner" type="Label" parent="TopBar" unique_id=1302909478]
 layout_mode = 0
 offset_left = 774.0
 offset_top = 8.0
@@ -84,14 +90,14 @@ horizontal_alignment = 2
 vertical_alignment = 1
 autowrap_mode = 2
 
-[node name="ShopPanel" type="Panel" parent="."]
+[node name="ShopPanel" type="Panel" parent="." unique_id=1643732356]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 96.0
 offset_right = 928.0
 offset_bottom = 434.0
 
-[node name="ShopTitle" type="Label" parent="ShopPanel"]
+[node name="ShopTitle" type="Label" parent="ShopPanel" unique_id=1141992754]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 10.0
@@ -101,7 +107,7 @@ theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
 theme_override_font_sizes/font_size = 21
 text = "整备商店"
 
-[node name="RerollButton" type="Button" parent="ShopPanel"]
+[node name="RerollButton" type="Button" parent="ShopPanel" unique_id=1312554215]
 layout_mode = 0
 offset_left = 684.0
 offset_top = 8.0
@@ -110,7 +116,7 @@ offset_bottom = 48.0
 theme_override_font_sizes/font_size = 17
 text = "刷新"
 
-[node name="OffersContainer" type="HBoxContainer" parent="ShopPanel"]
+[node name="OffersContainer" type="HBoxContainer" parent="ShopPanel" unique_id=1017725135]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 56.0
@@ -119,14 +125,14 @@ offset_bottom = 326.0
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="DeckPanel" type="Panel" parent="."]
+[node name="DeckPanel" type="Panel" parent="." unique_id=1863763160]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 446.0
 offset_right = 928.0
 offset_bottom = 700.0
 
-[node name="DeckHeaderLabel" type="Label" parent="DeckPanel"]
+[node name="DeckHeaderLabel" type="Label" parent="DeckPanel" unique_id=713795845]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 10.0
@@ -134,9 +140,9 @@ offset_right = 470.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
 theme_override_font_sizes/font_size = 18
-text = "植物库 (2/6)"
+text = "植物库 2/6"
 
-[node name="SynergyLabel" type="Label" parent="DeckPanel"]
+[node name="SynergyLabel" type="Label" parent="DeckPanel" unique_id=685913895]
 layout_mode = 0
 offset_left = 475.0
 offset_top = 10.0
@@ -147,7 +153,7 @@ theme_override_font_sizes/font_size = 15
 text = "未激活套装"
 horizontal_alignment = 2
 
-[node name="DeckContainer" type="HBoxContainer" parent="DeckPanel"]
+[node name="DeckContainer" type="HBoxContainer" parent="DeckPanel" unique_id=720393997]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 44.0
@@ -155,7 +161,7 @@ offset_right = 890.0
 offset_bottom = 240.0
 theme_override_constants/separation = 12
 
-[node name="StatsPanel" type="Panel" parent="."]
+[node name="StatsPanel" type="Panel" parent="." unique_id=1887266123]
 layout_mode = 0
 offset_left = 944.0
 offset_top = 96.0
@@ -163,7 +169,7 @@ offset_right = 1260.0
 offset_bottom = 602.0
 mouse_filter = 2
 
-[node name="StatsTitle" type="Label" parent="StatsPanel"]
+[node name="StatsTitle" type="Label" parent="StatsPanel" unique_id=1562353422]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 12.0
@@ -174,7 +180,7 @@ theme_override_font_sizes/font_size = 22
 text = "当前属性"
 horizontal_alignment = 1
 
-[node name="StatsListLabel" type="Label" parent="StatsPanel"]
+[node name="StatsListLabel" type="Label" parent="StatsPanel" unique_id=1496494676]
 layout_mode = 0
 offset_left = 24.0
 offset_top = 56.0
@@ -183,18 +189,18 @@ offset_bottom = 396.0
 theme_override_font_sizes/font_size = 18
 text = "伤害: +0%"
 
-[node name="ItemsCountLabel" type="Label" parent="StatsPanel"]
+[node name="ItemsCountLabel" type="Label" parent="StatsPanel" unique_id=1895781958]
 layout_mode = 0
 offset_left = 24.0
 offset_top = 398.0
 offset_right = 292.0
 offset_bottom = 448.0
-theme_override_colors/font_color = Color(0.86, 0.92, 0.80, 1)
+theme_override_colors/font_color = Color(0.86, 0.92, 0.8, 1)
 theme_override_font_sizes/font_size = 14
 text = "饰品: 0"
 autowrap_mode = 2
 
-[node name="SaveExitButton" type="Button" parent="StatsPanel"]
+[node name="SaveExitButton" type="Button" parent="StatsPanel" unique_id=1491905470]
 layout_mode = 0
 offset_left = 22.0
 offset_top = 454.0
@@ -203,7 +209,7 @@ offset_bottom = 494.0
 theme_override_font_sizes/font_size = 17
 text = "保存并返回"
 
-[node name="NextWaveButton" type="Button" parent="."]
+[node name="NextWaveButton" type="Button" parent="." unique_id=345523666]
 layout_mode = 0
 offset_left = 944.0
 offset_top = 616.0
@@ -212,7 +218,7 @@ offset_bottom = 700.0
 theme_override_font_sizes/font_size = 26
 text = "下一波"
 
-[node name="LevelUpOverlay" type="Control" parent="."]
+[node name="LevelUpOverlay" type="Control" parent="." unique_id=1712864858]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -221,7 +227,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="OverlayBg" type="ColorRect" parent="LevelUpOverlay"]
+[node name="OverlayBg" type="ColorRect" parent="LevelUpOverlay" unique_id=1192822906]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -230,14 +236,14 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.72)
 
-[node name="LevelUpPanel" type="Panel" parent="LevelUpOverlay"]
+[node name="LevelUpPanel" type="Panel" parent="LevelUpOverlay" unique_id=1147346452]
 layout_mode = 0
 offset_left = 120.0
 offset_top = 110.0
 offset_right = 1160.0
 offset_bottom = 610.0
 
-[node name="LevelUpTitle" type="Label" parent="LevelUpOverlay/LevelUpPanel"]
+[node name="LevelUpTitle" type="Label" parent="LevelUpOverlay/LevelUpPanel" unique_id=2048467623]
 layout_mode = 0
 offset_left = 20.0
 offset_top = 18.0
@@ -249,7 +255,7 @@ text = "大脑进化 · 选 1 项"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LevelUpCards" type="HBoxContainer" parent="LevelUpOverlay/LevelUpPanel"]
+[node name="LevelUpCards" type="HBoxContainer" parent="LevelUpOverlay/LevelUpPanel" unique_id=226064229]
 layout_mode = 0
 offset_left = 30.0
 offset_top = 96.0

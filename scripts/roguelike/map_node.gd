@@ -1,10 +1,10 @@
 extends Resource
 class_name MapNode
 
-## 肉鸽分支路线节点
-## 存储《杀戮尖塔》式分支地图的拓扑连接与战前真实情报预览（僵尸、昼夜、地形、气候、事件/奖励）
 
-enum NodeType { BATTLE, ELITE, SHOP, REST, BOSS, START, EVENT, TREASURE }
+
+
+enum NodeType{BATTLE, ELITE, SHOP, REST, BOSS, START, EVENT, TREASURE}
 
 var node_type: NodeType = NodeType.BATTLE
 var node_id: String = ""
@@ -13,17 +13,17 @@ var description: String = ""
 var is_visited: bool = false
 var is_available: bool = false
 var level_data: Dictionary = {}
-var connected_nodes: Array = []    # 连接的下级节点
+var connected_nodes: Array = []
 var position: Vector2 = Vector2.ZERO
 var row: int = 0
 var col: int = 0
 var rewards: Array = []
 
-## 战前预览与关卡蓝图（由 MapGenerator 预生成并同步至战斗）
+
 var act_index: int = 1
 var wave_num: int = 1
-var time_of_day: String = "day"       # day / dusk / night
-var terrain_preset: String = "standard" # standard / power_tiles / graves / ice_lanes
+var time_of_day: String = "day"
+var terrain_preset: String = "standard"
 var env_hazard: Dictionary = {}
 var wave_mod: Dictionary = {}
 var spawn_entries: Array[Dictionary] = []
@@ -60,7 +60,7 @@ func get_type_name() -> String:
 func get_type_color() -> Color:
 	match node_type:
 		NodeType.BATTLE:
-			return Color(0.28, 0.72, 0.30)
+			return Color(0.28, 0.72, 0.3)
 		NodeType.ELITE:
 			return Color(0.92, 0.48, 0.14)
 		NodeType.EVENT:
@@ -68,7 +68,7 @@ func get_type_color() -> Color:
 		NodeType.TREASURE:
 			return Color(0.68, 0.84, 0.94)
 		NodeType.SHOP:
-			return Color(0.90, 0.74, 0.16)
+			return Color(0.9, 0.74, 0.16)
 		NodeType.REST:
 			return Color(0.24, 0.64, 0.88)
 		NodeType.BOSS:
@@ -84,6 +84,7 @@ func is_combat_node() -> bool:
 
 func get_time_label() -> String:
 	match time_of_day:
+		"dawn": return "黎明"
 		"night": return "黑夜"
 		"dusk": return "黄昏"
 		_: return "白昼"
@@ -103,6 +104,7 @@ func get_terrain_label() -> String:
 		"sod_1row": return "单行草坪"
 		"unsodded": return "开荒裸土"
 		"pool", "pool_canal": return "运河泳池"
+		"pansidong_cavern": return "盘丝溶洞"
 		_: return "标准草坪"
 
 
@@ -119,8 +121,8 @@ func get_brief_env_key() -> String:
 	elif terrain_preset == "lava_rift": pts.append("岩浆块灼烧僵尸")
 	elif terrain_preset == "roof": pts.append("屋顶高地开阔防线")
 	elif terrain_preset in ["sod_3row", "sod_1row", "unsodded"]: pts.append("原版开荒前院")
-	var hid := str(env_hazard.get("id", "clear"))
-	var fc := str(env_hazard.get("forecast_short", ""))
+	var hid: = str(env_hazard.get("id", "clear"))
+	var fc: = str(env_hazard.get("forecast_short", ""))
 	if fc != "" and (hid != "clear" or "→" in fc):
 		pts.append(fc)
 	elif hid != "clear":
@@ -134,8 +136,8 @@ func get_short_env_tag() -> String:
 	if terrain_preset == "pansidong_cavern": return "盘丝"
 	if terrain_preset == "baiguling_ridge": return "骨冢"
 	if terrain_preset == "scorch_roof": return "终顶"
-	var hid := str(env_hazard.get("id", "clear"))
-	var fc := str(env_hazard.get("forecast_short", ""))
+	var hid: = str(env_hazard.get("id", "clear"))
+	var fc: = str(env_hazard.get("forecast_short", ""))
 	if "暴雪" in fc or hid == "blizzard":
 		return "暴雪"
 	if "降雪" in fc or hid == "snow":

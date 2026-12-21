@@ -1,10 +1,10 @@
 extends Control
 class_name LoadingScreen
 
-## 启动加载界面（爬塔版标题画幅 + 卷草皮泥土进度条 + 一体化“点击开始！” + 飘浮光尘）
 
-const NEXT_SCENE_PATH := "res://scenes/main_menu.tscn"
-const MIN_DISPLAY_SEC := 1.45
+
+const NEXT_SCENE_PATH: = "res://scenes/main_menu.tscn"
+const MIN_DISPLAY_SEC: = 1.45
 
 var _elapsed: float = 0.0
 var _progress: float = 0.0
@@ -18,15 +18,18 @@ var _mote_layer: Control = null
 var _pulse_tween: Tween = null
 
 @onready var logo_rect: TextureRect = $LogoRect
-@onready var sun_decor: AnimatedSprite2D = $DecorLayer/SunDecor
+@onready var sun_decor: AnimatedSprite2D = $DecorLayer / SunDecor
 @onready var load_bar: LoadingBarWidget = $LoadBar
 @onready var start_btn: Button = $StartButton
 @onready var status_label: Label = $StatusLabel
 
 
-func _ready() -> void:
-	var ver_lbl := get_node_or_null("VersionLabel") as Label
-	var app_ver := str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+func _ready() -> void :
+	DisplayAdaptService.apply_to_tree(get_tree())
+	MobileViewportHelper.ensure_android_back_policy(get_tree())
+	MobileViewportHelper.attach_centered_layout(self)
+	var ver_lbl: = get_node_or_null("VersionLabel") as Label
+	var app_ver: = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
 	if ver_lbl != null and app_ver != "":
 		ver_lbl.text = "v%s" % app_ver
 
@@ -35,20 +38,20 @@ func _ready() -> void:
 	if sun_decor != null:
 		sun_decor.sprite_frames = VisualAssets.get_sun_frames()
 		sun_decor.play("idle")
-		var stw := create_tween().set_loops()
+		var stw: = create_tween().set_loops()
 		stw.tween_property(sun_decor, "position:y", 142.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		stw.tween_property(sun_decor, "position:y", 126.0, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 	if logo_rect != null:
 		logo_rect.modulate.a = 0.0
 		logo_rect.position.y = -18.0
-		var ltw := create_tween().set_parallel(true)
+		var ltw: = create_tween().set_parallel(true)
 		ltw.tween_property(logo_rect, "modulate:a", 1.0, 0.36)
 		ltw.tween_property(logo_rect, "position:y", 14.0, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		ltw.chain().tween_callback(func() -> void:
+		ltw.chain().tween_callback( func() -> void :
 			if not is_instance_valid(logo_rect):
 				return
-			var ftw := create_tween().set_loops()
+			var ftw: = create_tween().set_loops()
 			ftw.tween_property(logo_rect, "position:y", 20.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			ftw.tween_property(logo_rect, "position:y", 12.0, 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		)
@@ -63,35 +66,35 @@ func _ready() -> void:
 		start_btn.mouse_exited.connect(_on_start_hover.bind(false))
 		_style_overlay_start_button(start_btn)
 
-	var err := ResourceLoader.load_threaded_request(NEXT_SCENE_PATH)
+	var err: = ResourceLoader.load_threaded_request(NEXT_SCENE_PATH)
 	_threaded_started = (err == OK)
 	Sfx.bgm("menu")
 
 
-func _init_ambient_motes() -> void:
+func _init_ambient_motes() -> void :
 	for i in range(22):
-		var right_side := (i % 2 == 1)
+		var right_side: = (i % 2 == 1)
 		_motes.append({
-			"x": (randf_range(680.0, 1260.0) if right_side else randf_range(20.0, 620.0)),
-			"y": randf_range(30.0, 640.0),
-			"r": randf_range(2.0, 4.6),
-			"vx": randf_range(-8.0, 12.0),
-			"vy": randf_range(-12.0, -4.0),
-			"ph": float(i) * 0.63,
-			"col": Color(0.84, 0.62, 1.0, 0.55) if right_side else Color(1.0, 0.92, 0.52, 0.58),
+			"x": (randf_range(680.0, 1260.0) if right_side else randf_range(20.0, 620.0)), 
+			"y": randf_range(30.0, 640.0), 
+			"r": randf_range(2.0, 4.6), 
+			"vx": randf_range(-8.0, 12.0), 
+			"vy": randf_range(-12.0, -4.0), 
+			"ph": float(i) * 0.63, 
+			"col": Color(0.84, 0.62, 1.0, 0.55) if right_side else Color(1.0, 0.92, 0.52, 0.58), 
 		})
-	var decor := get_node_or_null("DecorLayer")
+	var decor: = get_node_or_null("DecorLayer")
 	if decor == null:
 		return
-	var layer := Control.new()
+	var layer: = Control.new()
 	layer.name = "AmbientMotes"
 	layer.size = Vector2(1280.0, 720.0)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.draw.connect(func() -> void:
+	layer.draw.connect( func() -> void :
 		for mt in _motes:
-			var pulse := 0.45 + 0.55 * sin(_mote_time * 2.1 + float(mt["ph"]))
-			var p := Vector2(float(mt["x"]), float(mt["y"]))
-			var r := float(mt["r"])
+			var pulse: = 0.45 + 0.55 * sin(_mote_time * 2.1 + float(mt["ph"]))
+			var p: = Vector2(float(mt["x"]), float(mt["y"]))
+			var r: = float(mt["r"])
 			var c: Color = mt["col"]
 			layer.draw_circle(p, r * 2.0, Color(c.r, c.g, c.b, c.a * 0.25 * pulse))
 			layer.draw_circle(p, r, Color(minf(1.0, c.r + 0.12), minf(1.0, c.g + 0.12), minf(1.0, c.b + 0.12), c.a * pulse))
@@ -100,8 +103,8 @@ func _init_ambient_motes() -> void:
 	_mote_layer = layer
 
 
-func _style_overlay_start_button(btn: Button) -> void:
-	var empty := StyleBoxEmpty.new()
+func _style_overlay_start_button(btn: Button) -> void :
+	var empty: = StyleBoxEmpty.new()
 	empty.content_margin_top = 34.0
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		btn.add_theme_stylebox_override(st, empty)
@@ -114,16 +117,16 @@ func _style_overlay_start_button(btn: Button) -> void:
 	FontStyles.apply_title(btn)
 
 
-func _on_start_hover(hovered: bool) -> void:
+func _on_start_hover(hovered: bool) -> void :
 	if load_bar != null:
 		load_bar.set_hovered(hovered)
 	if start_btn != null:
 		start_btn.pivot_offset = start_btn.size * 0.5
-		var tw := create_tween()
+		var tw: = create_tween()
 		tw.tween_property(start_btn, "scale", Vector2(1.05, 1.05) if hovered else Vector2.ONE, 0.12)
 
 
-func _process(delta: float) -> void:
+func _process(delta: float) -> void :
 	_mote_time += delta
 	for mt in _motes:
 		mt["x"] = float(mt["x"]) + float(mt["vx"]) * delta + sin(_mote_time + float(mt["ph"])) * 4.0 * delta
@@ -140,10 +143,10 @@ func _process(delta: float) -> void:
 	if _ready_to_start:
 		return
 	_elapsed += delta
-	var raw_p := 1.0
+	var raw_p: = 1.0
 	if _threaded_started:
 		var prog_arr: Array = []
-		var st := ResourceLoader.load_threaded_get_status(NEXT_SCENE_PATH, prog_arr)
+		var st: = ResourceLoader.load_threaded_get_status(NEXT_SCENE_PATH, prog_arr)
 		if st == ResourceLoader.THREAD_LOAD_LOADED:
 			if _loaded_scene == null:
 				_loaded_scene = ResourceLoader.load_threaded_get(NEXT_SCENE_PATH) as PackedScene
@@ -157,7 +160,7 @@ func _process(delta: float) -> void:
 	else:
 		if _loaded_scene == null:
 			_loaded_scene = load(NEXT_SCENE_PATH) as PackedScene
-	var time_p := clampf(_elapsed / MIN_DISPLAY_SEC, 0.0, 1.0)
+	var time_p: = clampf(_elapsed / MIN_DISPLAY_SEC, 0.0, 1.0)
 	_progress = minf(raw_p, time_p)
 	if load_bar != null:
 		load_bar.set_progress(_progress)
@@ -167,7 +170,7 @@ func _process(delta: float) -> void:
 		_finish_loading()
 
 
-func _finish_loading() -> void:
+func _finish_loading() -> void :
 	_ready_to_start = true
 	_progress = 1.0
 	if load_bar != null:
@@ -179,11 +182,11 @@ func _finish_loading() -> void:
 		start_btn.visible = true
 		start_btn.modulate.a = 0.0
 		start_btn.pivot_offset = start_btn.size * 0.5
-		start_btn.scale = Vector2(0.90, 0.90)
-		var tw := create_tween().set_parallel(true)
+		start_btn.scale = Vector2(0.9, 0.9)
+		var tw: = create_tween().set_parallel(true)
 		tw.tween_property(start_btn, "modulate:a", 1.0, 0.22)
 		tw.tween_property(start_btn, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.chain().tween_callback(func() -> void:
+		tw.chain().tween_callback( func() -> void :
 			if not is_instance_valid(start_btn):
 				return
 			_pulse_tween = create_tween().set_loops()
@@ -192,31 +195,31 @@ func _finish_loading() -> void:
 		)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void :
 	if not _ready_to_start or _transitioning:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		var kc := (event as InputEventKey).keycode
+		var kc: = (event as InputEventKey).keycode
 		if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE:
 			_enter_main_menu()
 			get_viewport().set_input_as_handled()
 
 
-func _enter_main_menu() -> void:
+func _enter_main_menu() -> void :
 	if _transitioning:
 		return
 	_transitioning = true
 	if _pulse_tween != null and _pulse_tween.is_valid():
 		_pulse_tween.kill()
 	Sfx.play("button_click", 0.04)
-	var fade := ColorRect.new()
+	var fade: = ColorRect.new()
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade.color = Color(0.0, 0.0, 0.0, 0.0)
 	fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(fade)
-	var tw := create_tween()
+	var tw: = create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.18)
-	tw.tween_callback(func() -> void:
+	tw.tween_callback( func() -> void :
 		if _loaded_scene != null:
 			get_tree().change_scene_to_packed(_loaded_scene)
 		else:

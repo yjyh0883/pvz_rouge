@@ -1,11 +1,11 @@
 extends Node2D
 class_name GridManager
 
-## =============================================================================
-## 网格管理器 (GridManager)
-## 管理 5 行 × 9 列的植物放置网格。
-## 内部使用一维数组：idx = row * COLS + col
-## =============================================================================
+
+
+
+
+
 
 const ROWS: int = 5
 const COLS: int = 9
@@ -13,55 +13,55 @@ const CELL_SIZE: Vector2 = Vector2(100, 114)
 const GRID_START_X: float = 160.0
 const GRID_START_Y: float = 104.0
 
-## 一维格子数组：idx = row * COLS + col
+
 var cells: Array = []
 
 @onready var cell_scene: PackedScene = preload("res://scenes/grid/cell.tscn")
 
-func _ready() -> void:
+func _ready() -> void :
 	add_to_group("grid_manager")
 	_create_grid()
 
 
-## 一维索引转换
+
 func _idx(row: int, col: int) -> int:
 	return row * COLS + col
 
 
-## 创建 5×9 网格（一维数组）
-func _create_grid() -> void:
+
+func _create_grid() -> void :
 	cells.clear()
 	for r in range(ROWS):
 		for c in range(COLS):
-			var cell := cell_scene.instantiate() as Cell
-			var pos := grid_to_world(r, c)
+			var cell: = cell_scene.instantiate() as Cell
+			var pos: = grid_to_world(r, c)
 			cell.position = pos
 			cell.set_grid_position(Vector2i(c, r))
 			cell.name = "Cell_%d_%d" % [r, c]
 			add_child(cell)
 			cells.append(cell)
 
-# =============================================================================
-# 坐标转换
-# =============================================================================
+
+
+
 
 func grid_to_world(row: int, col: int) -> Vector2:
 	return Vector2(
-		GRID_START_X + col * CELL_SIZE.x + CELL_SIZE.x * 0.5,
+		GRID_START_X + col * CELL_SIZE.x + CELL_SIZE.x * 0.5, 
 		GRID_START_Y + row * CELL_SIZE.y + CELL_SIZE.y * 0.5
 	)
 
 
 func world_to_grid(world_pos: Vector2) -> Vector2i:
-	var col := int((world_pos.x - GRID_START_X) / CELL_SIZE.x)
-	var row := int((world_pos.y - GRID_START_Y) / CELL_SIZE.y)
+	var col: = int((world_pos.x - GRID_START_X) / CELL_SIZE.x)
+	var row: = int((world_pos.y - GRID_START_Y) / CELL_SIZE.y)
 	col = clampi(col, 0, COLS - 1)
 	row = clampi(row, 0, ROWS - 1)
 	return Vector2i(col, row)
 
-# =============================================================================
-# 格子查询
-# =============================================================================
+
+
+
 
 func get_cell(row: int, col: int) -> Cell:
 	if row < 0 or row >= ROWS or col < 0 or col >= COLS:
@@ -70,44 +70,47 @@ func get_cell(row: int, col: int) -> Cell:
 
 
 func get_cell_at_world(world_pos: Vector2) -> Cell:
-	var grid := world_to_grid(world_pos)
+	var grid: = world_to_grid(world_pos)
 	return get_cell(grid.y, grid.x)
 
-# =============================================================================
-# 植物放置与移除
-# =============================================================================
+
+
+
+
+func check_placement_footprint(row: int, col: int, plant_data: PlantData, environment: Node = null) -> Dictionary:
+	return MultiCellHelper.can_place_footprint(self, row, col, plant_data, environment)
+
 
 func can_place_at(row: int, col: int, plant_data: PlantData = null) -> bool:
-	var cell := get_cell(row, col)
-	if cell == null:
-		return false
-	return cell.can_place_plant(plant_data)
+	if MultiCellHelper.is_multi_cell(plant_data): return bool(MultiCellHelper.can_place_footprint(self, row, col, plant_data)["ok"])
+	var cell: = get_cell(row, col)
+	return false if cell == null else cell.can_place_plant(plant_data)
 
 
 func get_terrain_at(row: int, col: int) -> int:
-	var cell := get_cell(row, col)
+	var cell: = get_cell(row, col)
 	return cell.terrain_type if cell != null else TerrainRule.TerrainType.GRASS
 
 
-func melt_ice_in_row(row: int) -> void:
+func melt_ice_in_row(row: int) -> void :
 	for c in range(COLS):
-		var cell := get_cell(row, c)
+		var cell: = get_cell(row, c)
 		if cell != null and cell.terrain_type == TerrainRule.TerrainType.ICE:
 			cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
 
 
-func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void:
+func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 	for r in range(ROWS):
 		for c in range(COLS):
-			var idx := _idx(r, c)
+			var idx: = _idx(r, c)
 			var cell: Cell = cells[idx]
-			var t := TerrainRule.TerrainType.GRASS
+			var t: = TerrainRule.TerrainType.GRASS
 			if map_data != null and idx < map_data.terrain_grid.size():
 				t = map_data.terrain_grid[idx]
 			cell.set_terrain_type(t)
 
-	var mod_id := str(wave_mod.get("id", ""))
-	if mod_id == "conveyor":
+	var mod_id: = str(wave_mod.get("id", ""))
+	if mod_id in ["conveyor", "wallnut_bowling"]:
 		_clear_terrain_type(TerrainRule.TerrainType.SUN_TILE)
 	elif mod_id == "energy_surge":
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
@@ -118,7 +121,7 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void:
 		Sfx.play("grave_rumble", 0.04, -5.0)
 
 
-func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
+func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 	for c_cell in cells:
 		(c_cell as Cell).set_terrain_type(TerrainRule.TerrainType.GRASS)
 	match preset:
@@ -180,8 +183,8 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void:
 				get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
 				get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.LAVA_TILE)
 
-	var mod_id := str(wave_mod.get("id", ""))
-	if mod_id == "conveyor":
+	var mod_id: = str(wave_mod.get("id", ""))
+	if mod_id in ["conveyor", "wallnut_bowling"]:
 		_clear_terrain_type(TerrainRule.TerrainType.SUN_TILE)
 	elif mod_id == "energy_surge":
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
@@ -199,14 +202,14 @@ func _has_grave_cells() -> bool:
 	return false
 
 
-func _clear_terrain_type(target_t: int) -> void:
+func _clear_terrain_type(target_t: int) -> void :
 	for c_cell in cells:
-		var cell := c_cell as Cell
+		var cell: = c_cell as Cell
 		if cell != null and cell.terrain_type == target_t:
 			cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
 
 
-func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int) -> void:
+func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int) -> void :
 	var candidates: Array[Cell] = []
 	for c_cell in cells:
 		var cell: Cell = c_cell
@@ -218,56 +221,34 @@ func _scatter_temp_terrain(terrain: int, count: int, min_col: int, max_col: int)
 
 
 func place_plant(plant: Node, row: int, col: int) -> bool:
-	var cell := get_cell(row, col)
-	var pd := plant.get("plant_data") as PlantData if plant != null else null
-	if cell == null or not cell.can_place_plant(pd):
-		return false
-	if CellSlotHelper.is_upgrade_card(pd):
-		var old_p := CellSlotHelper.get_upgrade_target(cell, pd.upgrade_from)
-		if old_p != null:
-			remove_plant(row, col, old_p)
-			old_p.queue_free()
-	if CellSlotHelper.is_shell_plant(plant): cell.place_shell(plant)
-	elif CarrierHelper.is_carrier_plant(plant): cell.place_carrier(plant)
-	else: cell.place_plant(plant)
-	EventBus.plant_placed.emit(plant, Vector2i(col, row))
-	return true
+	return MultiCellHelper.place_plant(self, plant, row, col)
 
-func remove_plant(row: int, col: int, specific_plant: Node = null) -> void:
-	var cell := get_cell(row, col)
-	if cell == null: return
-	if specific_plant != null:
-		if specific_plant == cell.carrier_plant: cell.remove_carrier()
-		elif specific_plant == cell.shell_plant: cell.remove_shell()
-		elif specific_plant == cell.current_plant: cell.remove_plant()
-		return
-	if cell.is_occupied: cell.remove_plant()
-	elif cell.has_shell(): cell.remove_shell()
-	elif cell.has_carrier(): cell.remove_carrier()
+func remove_plant(row: int, col: int, specific_plant: Node = null) -> void :
+	MultiCellHelper.remove_plant(self, row, col, specific_plant)
 
 func get_all_plants() -> Array:
 	var plants: Array = []
 	for cell in cells:
-		if cell.is_occupied and is_instance_valid(cell.current_plant): plants.append(cell.current_plant)
-		if cell.has_shell(): plants.append(cell.shell_plant)
-		if cell.has_carrier(): plants.append(cell.carrier_plant)
+		if cell.is_occupied: MultiCellHelper.dedup_append(plants, cell.current_plant)
+		if cell.has_shell(): MultiCellHelper.dedup_append(plants, cell.shell_plant)
+		if cell.has_carrier(): MultiCellHelper.dedup_append(plants, cell.carrier_plant)
 	return plants
 
 func get_plants_in_row(row: int) -> Array:
 	var plants: Array = []
 	for c in range(COLS):
 		var cell: Cell = cells[_idx(row, c)]
-		if cell.is_occupied and is_instance_valid(cell.current_plant): plants.append(cell.current_plant)
-		if cell.has_shell(): plants.append(cell.shell_plant)
-		if cell.has_carrier(): plants.append(cell.carrier_plant)
+		if cell.is_occupied: MultiCellHelper.dedup_append(plants, cell.current_plant)
+		if cell.has_shell(): MultiCellHelper.dedup_append(plants, cell.shell_plant)
+		if cell.has_carrier(): MultiCellHelper.dedup_append(plants, cell.carrier_plant)
 	return plants
 
 func get_plant_at(row: int, col: int) -> Node:
-	var cell := get_cell(row, col)
+	var cell: = get_cell(row, col)
 	return CellSlotHelper.get_shovel_target(cell) if cell != null else null
 
 func get_bite_target_at(row: int, col: int) -> Node:
-	var cell := get_cell(row, col)
+	var cell: = get_cell(row, col)
 	return cell.get_bite_target() if cell != null else null
 
 func get_occupied_cells() -> Array:
@@ -281,10 +262,10 @@ func is_row_blocked(row: int, from_col: int) -> bool:
 		if cells[_idx(row, c)].is_occupied or cells[_idx(row, c)].has_shell(): return true
 	return false
 
-func clear_all() -> void:
+func clear_all() -> void :
 	for cell in cells:
 		if cell.is_occupied:
-			if is_instance_valid(cell.current_plant): cell.current_plant.queue_free()
+			if is_instance_valid(cell.current_plant) and not cell.current_plant.is_queued_for_deletion(): cell.current_plant.queue_free()
 			cell.remove_plant()
 		if cell.shell_plant != null:
 			if is_instance_valid(cell.shell_plant): cell.shell_plant.queue_free()

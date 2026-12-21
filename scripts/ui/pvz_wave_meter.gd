@@ -1,14 +1,14 @@
 extends Control
 class_name PvzWaveMeter
 
-## 原版 PvZ 右下角旗帜波次进度条
-## 显示简洁“第 X / Y 波”文字与从右向左推进的绿黄旗帜条
 
-const METER_TEX_PATH := "res://assets/ui/flag_meter.png"
-const PARTS_TEX_PATH := "res://assets/ui/flag_meter_parts.png"
-const LABEL_TEX_PATH := "res://assets/ui/flag_meter_label.png"
-const BAR_RIGHT_X := 144.0
-const BAR_LEFT_X := 10.0
+
+
+const METER_TEX_PATH: = "res://assets/ui/flag_meter.png"
+const PARTS_TEX_PATH: = "res://assets/ui/flag_meter_parts.png"
+const LABEL_TEX_PATH: = "res://assets/ui/flag_meter_label.png"
+const BAR_RIGHT_X: = 144.0
+const BAR_LEFT_X: = 10.0
 
 var _spawner: ZombieSpawner = null
 var _director: NodeWaveDirector = null
@@ -23,9 +23,10 @@ var _last_meter_version: int = -1
 var _display_progress: float = 0.0
 var _forced_clear: bool = false
 var _skip_wait_btn: Button = null
+var _mobile_top_mode: bool = false
 
 
-func _init() -> void:
+func _init() -> void :
 	name = "PvzWaveMeter"
 	position = Vector2(908.0, 662.0)
 	size = Vector2(360.0, 52.0)
@@ -34,11 +35,11 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _ready() -> void:
+func _ready() -> void :
 	_build_ui()
 
 
-func _build_ui() -> void:
+func _build_ui() -> void :
 	if _wave_label != null:
 		return
 	_wave_label = Label.new()
@@ -61,7 +62,7 @@ func _build_ui() -> void:
 	_bar_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bar_holder)
 
-	var meter_tex := VisualAssets.get_texture(METER_TEX_PATH)
+	var meter_tex: = VisualAssets.get_texture(METER_TEX_PATH)
 	_progress_bar = TextureProgressBar.new()
 	_progress_bar.position = Vector2.ZERO
 	_progress_bar.size = Vector2(158.0, 27.0)
@@ -76,7 +77,7 @@ func _build_ui() -> void:
 		_progress_bar.texture_progress = _make_atlas(meter_tex, Rect2(0, 27, 158, 27))
 	_bar_holder.add_child(_progress_bar)
 
-	var label_tex := VisualAssets.get_texture(LABEL_TEX_PATH)
+	var label_tex: = VisualAssets.get_texture(LABEL_TEX_PATH)
 	_meter_title_rect = TextureRect.new()
 	_meter_title_rect.name = "LevelProgressLabel"
 	_meter_title_rect.texture = label_tex
@@ -85,7 +86,7 @@ func _build_ui() -> void:
 	_meter_title_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_holder.add_child(_meter_title_rect)
 
-	var parts_tex := VisualAssets.get_texture(PARTS_TEX_PATH)
+	var parts_tex: = VisualAssets.get_texture(PARTS_TEX_PATH)
 	_zombie_head = TextureRect.new()
 	_zombie_head.size = Vector2(25.0, 25.0)
 	_zombie_head.position = Vector2(BAR_RIGHT_X - 12.5, 1.0)
@@ -108,13 +109,13 @@ func _build_ui() -> void:
 
 
 func _make_atlas(tex: Texture2D, region: Rect2) -> AtlasTexture:
-	var at := AtlasTexture.new()
+	var at: = AtlasTexture.new()
 	at.atlas = tex
 	at.region = region
 	return at
 
 
-func bind_spawner(spawner: ZombieSpawner, director: NodeWaveDirector = null) -> void:
+func bind_spawner(spawner: ZombieSpawner, director: NodeWaveDirector = null) -> void :
 	_spawner = spawner
 	_director = director
 	_last_flag_version = -1
@@ -123,13 +124,13 @@ func bind_spawner(spawner: ZombieSpawner, director: NodeWaveDirector = null) -> 
 	_sync_from_spawner(true)
 
 
-func set_wave_info(wave_num: int, max_waves: int) -> void:
+func set_wave_info(wave_num: int, max_waves: int) -> void :
 	_forced_clear = false
 	if _wave_label:
 		_wave_label.text = "第 %d / %d 波" % [wave_num, maxi(1, max_waves)]
 
 
-func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void:
+func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void :
 	_forced_clear = true
 	_display_progress = 1.0
 	if _skip_wait_btn:
@@ -137,6 +138,17 @@ func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void:
 	if _wave_label:
 		_wave_label.text = "第 %d / %d 波 击退!" % [wave_num, maxi(1, max_waves)]
 	_apply_visual_progress(1.0)
+
+
+func set_mobile_top_mode(enabled: bool) -> void :
+	_mobile_top_mode = enabled
+	if _meter_title_rect != null:
+		_meter_title_rect.visible = not enabled
+	if _skip_wait_btn != null:
+		_skip_wait_btn.position = Vector2(174.0, 34.0) if enabled else Vector2(180.0, -34.0)
+		_skip_wait_btn.size = Vector2(166.0, 26.0) if enabled else Vector2(174.0, 28.0)
+	if _bar_holder != null:
+		_bar_holder.scale = Vector2(1.06, 1.06) if enabled else Vector2(1.16, 1.16)
 
 
 func get_progress_ratio() -> float:
@@ -151,16 +163,16 @@ func _use_director_mode() -> bool:
 	return _director != null and is_instance_valid(_director) and not _director.batches.is_empty() and _director.total_waves > 1
 
 
-func _process(delta: float) -> void:
+func _process(delta: float) -> void :
 	if _spawner == null or not is_instance_valid(_spawner):
 		return
-	var dir_ver := _director.meter_version if _use_director_mode() else -1
+	var dir_ver: = _director.meter_version if _use_director_mode() else -1
 	if _use_director_mode():
 		if dir_ver != _last_meter_version:
 			_sync_from_spawner(true)
 	elif _spawner.flag_version != _last_flag_version:
 		_sync_from_spawner(true)
-	var target := 1.0 if _forced_clear else (_director.get_level_progress(_spawner) if _use_director_mode() else _spawner.get_wave_progress())
+	var target: = 1.0 if _forced_clear else (_director.get_level_progress(_spawner) if _use_director_mode() else _spawner.get_wave_progress())
 	_display_progress = lerpf(_display_progress, target, clampf(delta * 7.5, 0.0, 1.0))
 	if absf(_display_progress - target) < 0.002:
 		_display_progress = target
@@ -178,28 +190,28 @@ func _get_wait_state() -> Dictionary:
 	return {"active": false, "kind": "", "remaining": 0.0}
 
 
-func _sync_skip_button() -> void:
+func _sync_skip_button() -> void :
 	if _skip_wait_btn == null:
 		return
-	var st := _get_wait_state()
-	var active := bool(st.get("active", false))
+	var st: = _get_wait_state()
+	var active: = bool(st.get("active", false))
 	_skip_wait_btn.visible = active
 	if active:
-		var kind := str(st.get("kind", "prepare"))
-		var rem := ceilf(float(st.get("remaining", 0.0)))
+		var kind: = str(st.get("kind", "prepare"))
+		var rem: = ceilf(float(st.get("remaining", 0.0)))
 		if kind == "early_call":
-			_skip_wait_btn.text = "提前呼波 (+%d☀)" % int(st.get("reward_sun", 15))
+			_skip_wait_btn.text = "呼波 +%d☀" % int(st.get("reward_sun", 15))
 		else:
 			_skip_wait_btn.text = ("立即开战 (%.0fs)" if kind == "prepare" else "跳过休整 (%.0fs)") % rem
 
 
-func _on_skip_wait_pressed() -> void:
+func _on_skip_wait_pressed() -> void :
 	if _spawner == null or not is_instance_valid(_spawner):
 		return
-	var gm := _spawner.get_parent()
+	var gm: = _spawner.get_parent()
 	if gm != null and gm.get("game_state") != null and int(gm.get("game_state")) != GameManager.GameState.PLAYING:
 		return
-	var skipped := false
+	var skipped: = false
 	if _director != null and is_instance_valid(_director):
 		skipped = _director.skip_wait(_spawner)
 	elif _spawner.wave_active and _spawner.is_spawning and _spawner.is_waiting_for_wave and _spawner.wave_delay_timer > 0.0:
@@ -212,13 +224,13 @@ func _on_skip_wait_pressed() -> void:
 			_skip_wait_btn.visible = false
 
 
-func _sync_from_spawner(immediate: bool = false) -> void:
+func _sync_from_spawner(immediate: bool = false) -> void :
 	if _spawner == null or not is_instance_valid(_spawner):
 		return
 	_last_flag_version = _spawner.flag_version
 	if _use_director_mode():
 		_last_meter_version = _director.meter_version
-		var wave_cnt := maxi(1, _director.total_waves)
+		var wave_cnt: = maxi(1, _director.total_waves)
 		var ratios: Array[float] = []
 		for i in range(wave_cnt):
 			ratios.append(clampf(float(i + 1) / float(wave_cnt), 0.08, 0.95))
@@ -226,13 +238,13 @@ func _sync_from_spawner(immediate: bool = false) -> void:
 	else:
 		_last_meter_version = -1
 		_rebuild_flags(_spawner.get_flag_ratios())
-	var target := 1.0 if _forced_clear else (_director.get_level_progress(_spawner) if _use_director_mode() else _spawner.get_wave_progress())
+	var target: = 1.0 if _forced_clear else (_director.get_level_progress(_spawner) if _use_director_mode() else _spawner.get_wave_progress())
 	if immediate:
 		_display_progress = target
 	_apply_visual_progress(_display_progress)
 
 
-func _rebuild_flags(ratios: Array[float]) -> void:
+func _rebuild_flags(ratios: Array[float]) -> void :
 	for f in _flags:
 		var pole: Node = f.get("pole") as Node
 		var flag: Node = f.get("flag") as Node
@@ -241,20 +253,20 @@ func _rebuild_flags(ratios: Array[float]) -> void:
 	_flags.clear()
 	if _bar_holder == null:
 		return
-	var parts_tex := VisualAssets.get_texture(PARTS_TEX_PATH)
+	var parts_tex: = VisualAssets.get_texture(PARTS_TEX_PATH)
 	for r in ratios:
-		var cr := clampf(r, 0.05, 0.98)
-		var fx := lerpf(BAR_RIGHT_X, BAR_LEFT_X, cr)
-		var pole := TextureRect.new()
+		var cr: = clampf(r, 0.05, 0.98)
+		var fx: = lerpf(BAR_RIGHT_X, BAR_LEFT_X, cr)
+		var pole: = TextureRect.new()
 		pole.size = Vector2(25.0, 25.0)
 		pole.position = Vector2(fx - 12.0, -9.0)
 		pole.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if parts_tex: pole.texture = _make_atlas(parts_tex, Rect2(25, 0, 25, 25))
 		_bar_holder.add_child(pole)
 
-		var flag := TextureRect.new()
+		var flag: = TextureRect.new()
 		flag.size = Vector2(25.0, 25.0)
-		var base_y := -6.0
+		var base_y: = -6.0
 		flag.position = Vector2(fx - 12.0, base_y)
 		flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if parts_tex: flag.texture = _make_atlas(parts_tex, Rect2(50, 0, 25, 25))
@@ -264,15 +276,15 @@ func _rebuild_flags(ratios: Array[float]) -> void:
 		_bar_holder.move_child(_zombie_head, _bar_holder.get_child_count() - 1)
 
 
-func _apply_visual_progress(prog: float) -> void:
-	var p := clampf(prog, 0.0, 1.0)
+func _apply_visual_progress(prog: float) -> void :
+	var p: = clampf(prog, 0.0, 1.0)
 	if _progress_bar:
 		_progress_bar.value = p * 100.0
 	if _zombie_head:
 		_zombie_head.position = Vector2(lerpf(BAR_RIGHT_X, BAR_LEFT_X, p) - 12.5, 1.0)
 	for f in _flags:
-		var r := float(f["ratio"])
-		var reached := p >= r - 0.01
+		var r: = float(f["ratio"])
+		var reached: = p >= r - 0.01
 		if reached != bool(f["raised"]):
 			f["raised"] = reached
 			var flag: TextureRect = f["flag"] as TextureRect

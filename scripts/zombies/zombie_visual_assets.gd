@@ -23,6 +23,10 @@ const NEW_MECH_IDS: Array[String] = [
 	"lightning_rod", "paint_vandal", "cleanser_monk", "pot_mover", "whirlpool_diver",
 ]
 
+const CLASSIC_BASIC_BODY_IDS: Array[String] = [
+	"basic", "cone", "bucket", "screendoor", "flag", "newspaper", "newspaper_angry",
+]
+
 static var _frames_cache: Dictionary = {}
 static var _death_cache: Dictionary = {}
 static var _sheet_meta_cache: Dictionary = {}
@@ -201,9 +205,12 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 	_load_sheet_frames(sf, d_id, ["lost_head_walk", "lost_head_eat", "die"])
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"
-	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD) or (d_id in NEW_MECH_IDS)
-	var skip_hd := (d_id in ["dancing", "backup_dancer", "football", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP) or (d_id in NEW_MECH_IDS)
-	for pair in [["lost_head_walk", 14.0, true, skip_lh], ["lost_head_eat", 12.0, true, skip_lh], ["die", 12.0, false, false], ["head_drop", 13.0, false, skip_hd], ["boom_die", 13.0, false, false]]:
+	var is_new_mech := d_id in NEW_MECH_IDS
+	var skip_die_fb := not (d_id in CLASSIC_BASIC_BODY_IDS)
+	var skip_boom_fb := not (d_id in CLASSIC_BASIC_BODY_IDS)
+	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD) or is_new_mech
+	var skip_hd := (d_id in ["dancing", "backup_dancer", "football", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP) or is_new_mech
+	for pair in [["lost_head_walk", 14.0, true, skip_lh], ["lost_head_eat", 12.0, true, skip_lh], ["die", 12.0, false, skip_die_fb], ["head_drop", 13.0, false, skip_hd], ["boom_die", 13.0, false, skip_boom_fb]]:
 		if not sf.has_animation(str(pair[0])):
 			_add_with_fallback(sf, str(pair[0]), d_id, fallback, float(pair[1]), bool(pair[2]), bool(pair[3]))
 

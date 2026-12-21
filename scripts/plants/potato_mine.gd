@@ -4,12 +4,12 @@ class_name PotatoMine
 ## 土豆地雷：埋地蓄力后破土，踩踏触发高爆，3阶缩时返阳，4阶极速破土+眩晕
 
 var is_armed: bool = false
-var arm_timer: float = 6.5
+var arm_timer: float = 15.0
 
 
 func _ready() -> void:
 	super._ready()
-	arm_timer = 2.0 if star_level >= 4 else (3.6 if star_level >= 3 else 6.5)
+	arm_timer = 5.0 if star_level >= 4 else (9.0 if star_level >= 3 else 15.0)
 
 
 func _setup_visuals() -> void:

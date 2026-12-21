@@ -13,7 +13,7 @@ var sun_scene: PackedScene
 func _ready() -> void:
 	super._ready()
 	if plant_data != null:
-		sun_timer = plant_data.sun_production_interval * 0.65
+		sun_timer = minf(plant_data.sun_production_interval * 0.32, 7.5)
 		if plant_data.grow_time > 0.0:
 			var cd_m: float = float(StatPipeline.STAR_CD_MULT.get(clampi(star_level, 1, 4), 1.0))
 			grow_timer = plant_data.grow_time * cd_m

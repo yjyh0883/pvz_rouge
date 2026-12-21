@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://ml4k1vj5cbys" path="res://scripts/resources_data/item_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "overdrive_prism"
+item_name = "溢爆光棱镜"
+description = "暴击+25%；暴击超100%每1%转+2.5%暴伤并触发超级红暴(1.2格40%溅射)"
+price = 62
+rarity = "legend"
+stat_mods = {
+"crit_chance": 0.25
+}
+synergy_tags = ["shooter", "homing"]
+icon_path = "res://assets/items/generated/overdrive_prism.png"

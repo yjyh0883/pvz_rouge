@@ -213,7 +213,7 @@ static func _test_v2_p0_4_fungal_cdr_and_map_preview(r: Node) -> void:
 
 	rd.call("add_item", "ash_hourglass"); rd.call("add_item", "blast_detonator"); rd.call("apply_boss_relic", "relic_ash_core")
 	var cb_cd := StatPipeline.get_plant_stat(dr.call("get_plant", "cherry_bomb") as PlantData, "cooldown_time", 4)
-	var cdr_ok := is_equal_approx(wn_cd, 18.4) and is_equal_approx(floor_norm, 1.5) and cb_cd >= 4.0
+	var cdr_ok := is_equal_approx(wn_cd, 27.6) and is_equal_approx(floor_norm, 1.5) and cb_cd >= 4.0
 
 	var preview_ok := true
 	for act in range(1, 4):

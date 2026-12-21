@@ -1,20 +1,20 @@
 extends Control
 class_name VaseBreakerEventView
 
-## 神秘砸罐子互动奇遇视图（6 罐翻牌博弈，最多敲 3 个，含植物绿罐、秘藏金罐与僵尸突袭）
+
 
 signal finished(summary: String)
 signal gold_updated()
 
-const MAX_SMASHES := 3
-const TEX_VASE_MYSTERY := "res://assets/ui/events/vase_mystery.png"
-const TEX_VASE_MYSTERY_OPEN := "res://assets/ui/events/vase_mystery_open.png"
-const TEX_VASE_PLANT := "res://assets/ui/events/vase_plant.png"
-const TEX_VASE_PLANT_OPEN := "res://assets/ui/events/vase_plant_open.png"
-const TEX_VASE_ZOMBIE := "res://assets/ui/events/vase_zombie.png"
-const TEX_MONEYBAG := "res://assets/ui/events/moneybag.png"
-const TEX_PRESENT := "res://assets/ui/map_nodes/node_treasure_present.png"
-const PLANT_POOL := ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood", "potato_mine", "lily_pad", "cattail", "plantern", "umbrella_leaf", "magnet_shroom", "blover"]
+const MAX_SMASHES: = 3
+const TEX_VASE_MYSTERY: = "res://assets/ui/events/vase_mystery.png"
+const TEX_VASE_MYSTERY_OPEN: = "res://assets/ui/events/vase_mystery_open.png"
+const TEX_VASE_PLANT: = "res://assets/ui/events/vase_plant.png"
+const TEX_VASE_PLANT_OPEN: = "res://assets/ui/events/vase_plant_open.png"
+const TEX_VASE_ZOMBIE: = "res://assets/ui/events/vase_zombie.png"
+const TEX_MONEYBAG: = "res://assets/ui/events/moneybag.png"
+const TEX_PRESENT: = "res://assets/ui/map_nodes/node_treasure_present.png"
+const PLANT_POOL: = ["peashooter", "sunflower", "wallnut", "snow_pea", "repeater", "spikeweed", "cherry_bomb", "fume_shroom", "tall_nut", "starfruit", "chomper", "torchwood", "potato_mine", "lily_pad", "cattail", "plantern", "umbrella_leaf", "magnet_shroom", "blover"]
 
 var smashes_used: int = 0
 var _locked_by_ambush: bool = false
@@ -26,15 +26,15 @@ var _grid: GridContainer = null
 var _done_btn: Button = null
 
 
-func _ready() -> void:
+func _ready() -> void :
 	_build_ui()
 	setup_vases()
 
 
-func _build_ui() -> void:
+func _build_ui() -> void :
 	_status_lbl = _make_lbl("", 15, Color(1.0, 0.92, 0.45))
 	FontStyles.apply_title(_status_lbl)
-	_status_lbl.position = Vector2(20, 4); _status_lbl.size = Vector2(700, 30)
+	_status_lbl.position = Vector2(20, 4);_status_lbl.size = Vector2(700, 30)
 	add_child(_status_lbl)
 
 	_grid = GridContainer.new()
@@ -46,14 +46,14 @@ func _build_ui() -> void:
 	add_child(_grid)
 
 	_done_btn = Button.new()
-	_done_btn.position = Vector2(235, 344); _done_btn.size = Vector2(270, 46)
+	_done_btn.position = Vector2(235, 344);_done_btn.size = Vector2(270, 46)
 	_done_btn.add_theme_font_size_override("font_size", 17)
 	VisualAssets.apply_cta_button_style(_done_btn)
 	_done_btn.pressed.connect(finish_now)
 	add_child(_done_btn)
 
 
-func setup_vases(custom_vases: Array = []) -> void:
+func setup_vases(custom_vases: Array = []) -> void :
 	smashes_used = 0
 	_locked_by_ambush = false
 	_logs.clear()
@@ -62,49 +62,49 @@ func setup_vases(custom_vases: Array = []) -> void:
 		for cv in custom_vases:
 			_vases.append((cv as Dictionary).duplicate())
 	else:
-		var hidden := ["gold", "cells", "gift", "ambush"]
+		var hidden: = ["gold", "cells", "gift", "ambush"]
 		hidden.shuffle()
-		_vases.append({"kind": "plant", "payload": "plant", "label": "植物绿罐 · 安全", "smashed": false})
-		_vases.append({"kind": "relic", "payload": "relic", "label": "金边秘罐 · 稀有", "smashed": false})
+		_vases.append({"kind": "plant", "payload": "plant", "label": "植物绿罐", "smashed": false})
+		_vases.append({"kind": "relic", "payload": "relic", "label": "金边秘罐", "smashed": false})
 		for p in hidden:
-			_vases.append({"kind": "mystery", "payload": p, "label": "神秘陶罐 · 未知", "smashed": false})
+			_vases.append({"kind": "mystery", "payload": p, "label": "神秘陶罐", "smashed": false})
 		_vases.shuffle()
 	_render_vases()
 
 
-func _render_vases() -> void:
+func _render_vases() -> void :
 	_vase_widgets.clear()
 	if _grid != null:
 		for c in _grid.get_children():
 			c.queue_free()
 	for i in range(_vases.size()):
 		var v: Dictionary = _vases[i]
-		var kind := str(v["kind"])
-		var btn := Button.new()
+		var kind: = str(v["kind"])
+		var btn: = Button.new()
 		btn.custom_minimum_size = Vector2(184, 134)
 		btn.flat = false
-		var bd := Color(1.0, 0.84, 0.25) if kind == "relic" else (Color(0.45, 0.92, 0.45) if kind == "plant" else Color(0.62, 0.45, 0.24))
-		var bg := Color(0.24, 0.19, 0.08, 0.96) if kind == "relic" else Color(0.16, 0.12, 0.07, 0.95)
+		var bd: = Color(1.0, 0.84, 0.25) if kind == "relic" else (Color(0.45, 0.92, 0.45) if kind == "plant" else Color(0.62, 0.45, 0.24))
+		var bg: = Color(0.24, 0.19, 0.08, 0.96) if kind == "relic" else Color(0.16, 0.12, 0.07, 0.95)
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg, bd))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(bg.lightened(0.08), Color(1.0, 0.92, 0.38)))
 		VisualAssets.add_hover_pop(btn, 1.03)
 
-		var vase_img := TextureRect.new()
-		vase_img.position = Vector2(54, 8); vase_img.size = Vector2(76, 92)
-		vase_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; vase_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var vase_img: = TextureRect.new()
+		vase_img.position = Vector2(54, 8);vase_img.size = Vector2(76, 92)
+		vase_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;vase_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		vase_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vase_img.texture = VisualAssets.get_texture(TEX_VASE_PLANT if kind == "plant" else TEX_VASE_MYSTERY)
 		btn.add_child(vase_img)
 
-		var loot_img := TextureRect.new()
-		loot_img.position = Vector2(68, 28); loot_img.size = Vector2(48, 48)
-		loot_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; loot_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		loot_img.mouse_filter = Control.MOUSE_FILTER_IGNORE; loot_img.visible = false
+		var loot_img: = TextureRect.new()
+		loot_img.position = Vector2(68, 28);loot_img.size = Vector2(48, 48)
+		loot_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;loot_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		loot_img.mouse_filter = Control.MOUSE_FILTER_IGNORE;loot_img.visible = false
 		btn.add_child(loot_img)
 
-		var tag_l := _make_lbl(str(v["label"]), 13, Color(0.98, 0.94, 0.80))
+		var tag_l: = _make_lbl(str(v["label"]), 13, Color(0.98, 0.94, 0.8))
 		FontStyles.apply_flavor(tag_l)
-		tag_l.position = Vector2(6, 102); tag_l.size = Vector2(172, 26)
+		tag_l.position = Vector2(6, 102);tag_l.size = Vector2(172, 26)
 		btn.add_child(tag_l)
 		btn.pressed.connect(smash_vase.bind(i))
 		if _grid != null:
@@ -122,15 +122,15 @@ func smash_vase(idx: int) -> Dictionary:
 	v["smashed"] = true
 	smashes_used += 1
 
-	var kind := str(v["kind"])
-	var payload := str(v["payload"])
-	var line := ""
-	var short_tag := ""
+	var kind: = str(v["kind"])
+	var payload: = str(v["payload"])
+	var line: = ""
+	var short_tag: = ""
 	var loot_tex: Texture2D = null
 
 	match payload:
 		"plant":
-			var pid := MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "vase_breaker_plant"))
+			var pid: = MapEventService.pick_allowed_plant_id(RunData, PLANT_POOL, RunRngService.next_for_run(RunData, "vase_breaker_plant"))
 			line = MapEventService.grant_plant_card(RunData, pid, 1) + "（+25 脑细胞）"
 			RunData.add_brain_cells(25)
 			short_tag = "获得植物"
@@ -150,7 +150,7 @@ func smash_vase(idx: int) -> Dictionary:
 			short_tag = "+115 脑细胞"
 			loot_tex = VisualAssets.get_texture("res://assets/ui/icon_brain.png")
 		"gift":
-			RunData.add_gold(35); RunData.starting_sun_bonus += 25
+			RunData.add_gold(35);RunData.starting_sun_bonus += 25
 			line = "+35G · 开局阳光 +25"
 			short_tag = "+35G 阳+25"
 			loot_tex = VisualAssets.get_texture("res://assets/effects/sun/frame_00.png")
@@ -173,48 +173,48 @@ func smash_vase(idx: int) -> Dictionary:
 		Sfx.play("zombie_groan", 0.06, -2.0)
 	if idx < _vase_widgets.size():
 		var w: Dictionary = _vase_widgets[idx]
-		var v_img := w["vase"] as TextureRect
-		var l_img := w["loot"] as TextureRect
-		var t_lbl := w["tag"] as Label
+		var v_img: = w["vase"] as TextureRect
+		var l_img: = w["loot"] as TextureRect
+		var t_lbl: = w["tag"] as Label
 		v_img.texture = VisualAssets.get_texture(TEX_VASE_PLANT_OPEN if kind == "plant" else TEX_VASE_MYSTERY_OPEN)
 		l_img.texture = loot_tex
 		l_img.visible = loot_tex != null
 		t_lbl.text = short_tag
 		t_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.42) if payload == "ambush" else Color(0.68, 1.0, 0.62))
-		var b := w["btn"] as Button
+		var b: = w["btn"] as Button
 		if is_inside_tree():
-			var tw := b.create_tween()
+			var tw: = b.create_tween()
 			tw.tween_property(b, "scale", Vector2(1.06, 0.94), 0.08)
-			tw.tween_property(b, "scale", Vector2.ONE, 0.10)
+			tw.tween_property(b, "scale", Vector2.ONE, 0.1)
 
 	gold_updated.emit()
 	_refresh_controls()
 	return {"ok": true, "payload": payload, "summary": line, "locked": _locked_by_ambush}
 
 
-func _refresh_controls() -> void:
-	var rem := MAX_SMASHES - smashes_used
+func _refresh_controls() -> void :
+	var rem: = MAX_SMASHES - smashes_used
 	for i in range(mini(_vases.size(), _vase_widgets.size())):
-		var b := _vase_widgets[i]["btn"] as Button
+		var b: = _vase_widgets[i]["btn"] as Button
 		b.disabled = bool(_vases[i]["smashed"]) or _locked_by_ambush or rem <= 0
 	if _status_lbl != null:
 		if _locked_by_ambush:
 			_status_lbl.text = "僵尸破罐封锁现场！请领取当前收获离开。"
-			_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.50, 0.44))
+			_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.5, 0.44))
 		else:
-			_status_lbl.text = "敲罐寻宝 (%d/%d) · 绿=植物 / 金=饰品" % [rem, MAX_SMASHES]
+			_status_lbl.text = "剩余次数 %d/%d" % [rem, MAX_SMASHES]
 	if _done_btn != null:
-		_done_btn.text = "领取收获并离开" if (rem <= 0 or _locked_by_ambush) else "见好就收 / 结算离开"
+		_done_btn.text = "离开"
 
 
-func finish_now() -> void:
-	var summary := "神秘砸罐子结算：\n" + ("\n".join(_logs) if not _logs.is_empty() else "谨慎收手，未敲碎任何陶罐。")
+func finish_now() -> void :
+	var summary: = "神秘砸罐子结算：\n" + ("\n".join(_logs) if not _logs.is_empty() else "谨慎收手，未敲碎任何陶罐。")
 	finished.emit(summary)
 
 
 func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
-	var l := Label.new(); l.text = txt; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz); l.add_theme_color_override("font_color", col)
+	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

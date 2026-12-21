@@ -1,44 +1,44 @@
 extends RefCounted
 class_name StatPipeline
 
-## 6 维数值修正管线 + PvZ2 阶数经验倍率 + 植物/饰品共计数标签羁绊
 
-const STAT_KEYS := [
-	"damage_pct",
-	"attack_speed_pct",
-	"crit_chance",
-	"plant_hp_pct",
-	"sun_efficiency",
-	"harvesting",
+
+const STAT_KEYS: = [
+	"damage_pct", 
+	"attack_speed_pct", 
+	"crit_chance", 
+	"plant_hp_pct", 
+	"sun_efficiency", 
+	"harvesting", 
 ]
 
-const STAT_NAMES := {
-	"damage_pct": "伤害加成",
-	"attack_speed_pct": "攻速加成",
-	"crit_chance": "暴击率",
-	"plant_hp_pct": "植物生命",
-	"sun_efficiency": "阳光效率",
-	"harvesting": "脑细胞收益",
+const STAT_NAMES: = {
+	"damage_pct": "伤害加成", 
+	"attack_speed_pct": "攻速加成", 
+	"crit_chance": "暴击率", 
+	"plant_hp_pct": "植物生命", 
+	"sun_efficiency": "阳光效率", 
+	"harvesting": "脑细胞收益", 
 }
 
-const TAG_NAMES := {
-	"shooter": "射手",
-	"producer": "产阳",
-	"defender": "防御",
-	"frost": "寒冰",
-	"bomber": "爆破",
-	"aquatic": "水生",
-	"carrier": "承载",
-	"support": "生态",
-	"homing": "追踪",
-	"mushroom": "菌菇",
-	"hardy": "耐候",
+const TAG_NAMES: = {
+	"shooter": "射手", 
+	"producer": "产阳", 
+	"defender": "防御", 
+	"frost": "寒冰", 
+	"bomber": "爆破", 
+	"aquatic": "水生", 
+	"carrier": "承载", 
+	"support": "生态", 
+	"homing": "追踪", 
+	"mushroom": "菌菇", 
+	"hardy": "耐候", 
 }
 
-const STAR_MULT := PlantGrowthService.TIER_MULT
-const STAR_CD_MULT := PlantGrowthService.TIER_CD_MULT
-const STAR_COLORS := PlantGrowthService.TIER_COLORS
-const MISER_SOLAR_DAMAGE_CAP := 1.90
+const STAR_MULT: = PlantGrowthService.TIER_MULT
+const STAR_CD_MULT: = PlantGrowthService.TIER_CD_MULT
+const STAR_COLORS: = PlantGrowthService.TIER_COLORS
+const MISER_SOLAR_DAMAGE_CAP: = 1.9
 
 
 static func get_star_color(star: int) -> Color:
@@ -50,24 +50,24 @@ static func get_star_text(star: int) -> String:
 
 
 static func _get_data_registry() -> Node:
-	var loop := Engine.get_main_loop() as SceneTree
+	var loop: = Engine.get_main_loop() as SceneTree
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
 static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 	var counts: Dictionary = {}
-	var dr := _get_data_registry()
+	var dr: = _get_data_registry()
 	if dr == null:
 		return counts
 	var seen_plants: Dictionary = {}
 	for i in range(deck.size()):
 		var slot: Dictionary = deck[i]
-		var raw_pid := str(slot.get("plant_id", ""))
+		var raw_pid: = str(slot.get("plant_id", ""))
 		if raw_pid == "":
 			continue
 		if raw_pid == "imitater":
-			var target_id := PlantGrowthService.get_imitater_target_id(deck, i)
-			var tpd := dr.call("get_plant", target_id) as PlantData
+			var target_id: = PlantGrowthService.get_imitater_target_id(deck, i)
+			var tpd: = dr.call("get_plant", target_id) as PlantData
 			if tpd != null:
 				for t in tpd.tags:
 					counts[t] = int(counts.get(t, 0)) + 1
@@ -75,7 +75,7 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 		if seen_plants.has(raw_pid):
 			continue
 		seen_plants[raw_pid] = true
-		var pd := dr.call("get_plant", raw_pid) as PlantData
+		var pd: = dr.call("get_plant", raw_pid) as PlantData
 		if pd == null:
 			continue
 		for t in pd.tags:
@@ -87,11 +87,11 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 		plant_tags.erase("producer")
 	var seen_items: Dictionary = {}
 	for item_v in owned_items:
-		var iid := str(item_v)
+		var iid: = str(item_v)
 		if iid == "" or seen_items.has(iid):
 			continue
 		seen_items[iid] = true
-		var it := dr.call("get_item", iid) as ItemData
+		var it: = dr.call("get_item", iid) as ItemData
 		if it == null:
 			continue
 		for st in it.synergy_tags:
@@ -101,45 +101,45 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 
 
 static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dictionary:
-	var counts := get_tag_counts(deck, owned_items)
+	var counts: = get_tag_counts(deck, owned_items)
 	var bonuses: Dictionary = {}
 	var active_labels: Array[String] = []
 
-	var shooter_n := int(counts.get("shooter", 0))
+	var shooter_n: = int(counts.get("shooter", 0))
 	if shooter_n >= 2:
-		var spd := 0.40 if shooter_n >= 5 else (0.24 if shooter_n >= 3 else 0.12)
+		var spd: = 0.4 if shooter_n >= 5 else (0.24 if shooter_n >= 3 else 0.12)
 		bonuses["attack_speed_pct"] = float(bonuses.get("attack_speed_pct", 0.0)) + spd
 		if shooter_n >= 5:
 			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.12
 		active_labels.append("射手(%d): 攻速+%d%%%s%s" % [shooter_n, int(round(spd * 100.0)), " 伤+12%" if shooter_n >= 5 else "", " +齐射/弹射" if shooter_n >= 3 else ""])
 
-	var prod_n := int(counts.get("producer", 0))
+	var prod_n: = int(counts.get("producer", 0))
 	if prod_n >= 2:
-		var eff := 0.35 if prod_n >= 3 else 0.18
-		var harv := 14.0 if prod_n >= 3 else 6.0
+		var eff: = 0.35 if prod_n >= 3 else 0.18
+		var harv: = 14.0 if prod_n >= 3 else 6.0
 		bonuses["sun_efficiency"] = float(bonuses.get("sun_efficiency", 0.0)) + eff
 		bonuses["harvesting"] = float(bonuses.get("harvesting", 0.0)) + harv
 		active_labels.append("产阳(%d): 阳光+%d%% 脑+%d%s" % [prod_n, int(round(eff * 100.0)), int(harv), " +阳能光束" if prod_n >= 3 else " +存阳增伤"])
 
-	var def_n := int(counts.get("defender", 0))
+	var def_n: = int(counts.get("defender", 0))
 	if def_n >= 2:
-		var hp := 0.48 if def_n >= 3 else 0.25
+		var hp: = 0.48 if def_n >= 3 else 0.25
 		bonuses["plant_hp_pct"] = float(bonuses.get("plant_hp_pct", 0.0)) + hp
 		if def_n >= 3:
-			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.10
+			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.1
 		active_labels.append("防御(%d): 生命+%d%%%s +反伤%s" % [def_n, int(round(hp * 100.0)), " 伤+10%" if def_n >= 3 else "", "/震荡" if def_n >= 3 else ""])
 
-	var frost_n := int(counts.get("frost", 0))
+	var frost_n: = int(counts.get("frost", 0))
 	if frost_n >= 2:
-		var fdmg := 0.38 if frost_n >= 3 else 0.20
+		var fdmg: = 0.38 if frost_n >= 3 else 0.2
 		bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + fdmg
 		if frost_n >= 3:
 			bonuses["attack_speed_pct"] = float(bonuses.get("attack_speed_pct", 0.0)) + 0.12
 		active_labels.append("寒冰(%d): 伤+%d%%%s +黄油%s" % [frost_n, int(round(fdmg * 100.0)), " 速+12%" if frost_n >= 3 else "", "/碎冰" if frost_n >= 3 else ""])
 
-	var bomb_n := int(counts.get("bomber", 0))
+	var bomb_n: = int(counts.get("bomber", 0))
 	if bomb_n >= 2:
-		var crit_b := 0.28 if bomb_n >= 3 else 0.15
+		var crit_b: = 0.28 if bomb_n >= 3 else 0.15
 		bonuses["crit_chance"] = float(bonuses.get("crit_chance", 0.0)) + crit_b
 		if bomb_n >= 3:
 			bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + 0.18
@@ -150,14 +150,14 @@ static func get_tag_synergy_bonuses(deck: Array, owned_items: Array = []) -> Dic
 
 
 static func _get_run_data() -> Node:
-	var loop := Engine.get_main_loop() as SceneTree
+	var loop: = Engine.get_main_loop() as SceneTree
 	return loop.root.get_node_or_null("RunData") if loop else null
 
 
 static func get_total_stats() -> Dictionary:
 	if IZombieMode.is_active():
 		return {"damage_pct": 0.0, "attack_speed_pct": 0.0, "crit_chance": 0.0, "plant_hp_pct": 0.0, "sun_efficiency": 0.0, "harvesting": 0.0}
-	var rd := _get_run_data()
+	var rd: = _get_run_data()
 	var raw: Dictionary = rd.get("stats").duplicate() if rd and rd.get("stats") != null else {}
 	var syn_deck: Array = (rd.call("get_battle_deck") if rd and rd.has_method("get_battle_deck") else (rd.get("deck") if rd and rd.get("deck") != null else []))
 	var syn_items: Array = rd.get("owned_items") if rd and rd.get("owned_items") != null else []
@@ -172,22 +172,29 @@ static func get_total_stats() -> Dictionary:
 	for k in trait_bonuses:
 		raw[k] = float(raw.get(k, 0.0)) + float(trait_bonuses[k])
 
-	var wt_live := WeatherTrinketHelper.get_live_stat_bonuses(rd)
-	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"])
-	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd)
+	var wt_live: = WeatherTrinketHelper.get_live_stat_bonuses(rd)
+	var pc_live: = PowerCurseItemEffects.get_stat_bonuses(rd)
+	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"]) + float(pc_live["damage_pct"])
+	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + float(pc_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd)
+	raw["plant_hp_pct"] = float(raw.get("plant_hp_pct", 0.0)) + float(pc_live["plant_hp_pct"])
 
-	var crit_raw := float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd) + DlcItemEffects.get_spore_bell_crit_bonus(rd)
-	var loop := Engine.get_main_loop() as SceneTree
-	var env := loop.get_first_node_in_group("environment_controller") if loop else null
+	var crit_raw: = float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd) + DlcItemEffects.get_spore_bell_crit_bonus(rd)
+	if LastStandService.is_battle_active(rd):
+		raw["damage_pct"] = (1.0 + float(raw.get("damage_pct", 0.0))) * LastStandService.DAMAGE_MULT - 1.0
+		crit_raw += LastStandService.CRIT_BONUS
+	var loop: = Engine.get_main_loop() as SceneTree
+	var env: = loop.get_first_node_in_group("environment_controller") if loop else null
 	if env != null and env.has_method("has_tailwind_crit") and bool(env.call("has_tailwind_crit")):
 		crit_raw += 0.12
+	var crit_cap: = maxf(BrainTraitService.get_crit_cap(rd), PowerCurseItemEffects.get_crit_cap(rd))
 	return {
-		"damage_pct": clampf(float(raw.get("damage_pct", 0.0)), -0.50, 5.0),
-		"attack_speed_pct": clampf(float(raw.get("attack_speed_pct", 0.0)), -0.40, 2.0),
-		"crit_chance": clampf(crit_raw, 0.0, BrainTraitService.get_crit_cap(rd)),
-		"plant_hp_pct": clampf(float(raw.get("plant_hp_pct", 0.0)), -0.40, 4.0),
-		"sun_efficiency": clampf(float(raw.get("sun_efficiency", 0.0)), -0.50, 2.0),
-		"harvesting": clampf(float(raw.get("harvesting", 0.0)), 0.0, 200.0),
+		"damage_pct": clampf(float(raw.get("damage_pct", 0.0)), -0.5, 5.0), 
+		"attack_speed_pct": clampf(float(raw.get("attack_speed_pct", 0.0)), -0.4, 2.0), 
+		"crit_chance": clampf(crit_raw, 0.0, crit_cap), 
+		"crit_chance_raw": crit_raw, 
+		"plant_hp_pct": clampf(float(raw.get("plant_hp_pct", 0.0)), -0.4, 4.0), 
+		"sun_efficiency": clampf(float(raw.get("sun_efficiency", 0.0)), -0.5, 2.0), 
+		"harvesting": clampf(float(raw.get("harvesting", 0.0)), 0.0, 200.0), 
 	}
 
 
@@ -197,43 +204,45 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 	if IZombieMode.is_active():
 		var raw_v: Variant = pd.get(stat)
 		return float(raw_v) if (raw_v is int or raw_v is float) else 0.0
-	var s := clampi(star, 1, PlantGrowthService.MAX_TIER)
-	var totals := get_total_stats()
+	var s: = clampi(star, 1, PlantGrowthService.MAX_TIER)
+	var totals: = get_total_stats()
 	var tier_m: float = PlantGrowthService.get_tier_stat_mult(s, exp)
 
 	match stat:
 		"attack_damage", "explosion_damage":
-			var base := float(pd.get(stat))
-			var live_m := BuildCombatEngine.get_live_damage_mult(null)
-			var brain_m := BrainTraitService.get_global_damage_mult(null)
-			var live_brain_m := minf(MISER_SOLAR_DAMAGE_CAP, live_m * brain_m) if BrainTraitService.get_active_brain_id() == "miser" else (live_m * brain_m)
-			var mult := (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * live_brain_m * EndingRouteCatalog.get_plant_damage_mult(pd, _get_run_data())
+			var base: = float(pd.get(stat))
+			var live_m: = BuildCombatEngine.get_live_damage_mult(null)
+			var brain_m: = BrainTraitService.get_global_damage_mult(null)
+			var live_brain_m: = minf(MISER_SOLAR_DAMAGE_CAP, live_m * brain_m) if BrainTraitService.get_active_brain_id() == "miser" else (live_m * brain_m)
+			var mult: = (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * live_brain_m * EndingRouteCatalog.get_plant_damage_mult(pd, _get_run_data())
 			return maxf(1.0, base * mult)
 		"attack_cooldown":
-			var base_cd := float(pd.attack_cooldown)
+			var base_cd: = float(pd.attack_cooldown)
 			if base_cd <= 0.0:
 				return 0.0
 			var spd_factor: float = maxf(0.5, (1.0 + float(totals["attack_speed_pct"])) * TerrainRule.get_plant_speed_mult(terrain) * BuildCombatEngine.get_live_attack_speed_mult(null) * BrainTraitService.get_global_speed_mult(null))
 			var cd_m: float = float(PlantGrowthService.TIER_ATK_CD_MULT.get(s, 1.0))
-			return clampf(base_cd * cd_m / spd_factor, 0.32, 10.0)
+			return clampf(base_cd * cd_m / spd_factor, 0.32, 60.0)
 		"max_health":
-			var hp_mult := (1.0 + float(totals["plant_hp_pct"])) * tier_m * TerrainRule.get_plant_hp_mult(terrain)
+			var hp_mult: = (1.0 + float(totals["plant_hp_pct"])) * tier_m * TerrainRule.get_plant_hp_mult(terrain)
 			return maxf(20.0, float(pd.max_health) * hp_mult)
 		"sun_cost":
-			var rd := _get_run_data()
+			var rd: = _get_run_data()
 			var flat_delta: float = float(rd.call("get_flat_plant_bonus", pd.plant_id, "sun_cost")) if rd else 0.0
-			var disc := PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s, pd.plant_id)
-			return clampf(float(pd.sun_cost - disc) + flat_delta, 25.0, 999.0)
+			var disc: = PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s, pd.plant_id)
+			var min_sun: float = 0.0 if pd.sun_cost <= 0 else 25.0
+			return clampf(float(pd.sun_cost - disc) + flat_delta + PowerCurseItemEffects.get_card_sun_cost_delta(rd), min_sun, 999.0)
 		"sun_production":
-			var eff := (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)
+			var eff: = (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
 		"cooldown_time":
-			var rd := _get_run_data()
+			var rd: = _get_run_data()
 			var rd_stats: Variant = rd.get("stats") if rd != null else null
-			var cdr_stat := clampf(float((rd_stats as Dictionary).get("cooldown_reduction", 0.0)), -0.50, 0.50) if rd_stats is Dictionary else 0.0
-			var ash_m := (1.0 - float(BuildArchetypeService.get_active_profile(null).get("ash_cdr_pct", 0.0))) if ("bomber" in pd.tags) else 1.0
-			var min_cd := 4.0 if ("bomber" in pd.tags) else 1.5
-			var ext_cd := ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(rd) * (1.0 - cdr_stat)
+			var cdr_stat: = clampf(float((rd_stats as Dictionary).get("cooldown_reduction", 0.0)), -0.5, 0.5) if rd_stats is Dictionary else 0.0
+			var ash_m: = (1.0 - float(BuildArchetypeService.get_active_profile(null).get("ash_cdr_pct", 0.0))) if ("bomber" in pd.tags) else 1.0
+			var min_cd: = 4.0 if ("bomber" in pd.tags) else 1.5
+			var ext_cd: = ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(rd) * (1.0 - cdr_stat)
+			if LastStandService.is_battle_active(rd): ext_cd *= LastStandService.COOLDOWN_MULT
 			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd, min_cd, 60.0)
 		_:
 			return float(pd.get(stat))
@@ -242,13 +251,17 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 static func roll_crit(extra_bonus: float = 0.0) -> bool:
 	if IZombieMode.is_active():
 		return false
-	var totals := get_total_stats()
-	var cap := BrainTraitService.get_crit_cap(_get_run_data())
+	var totals: = get_total_stats()
+	var cap: = maxf(BrainTraitService.get_crit_cap(_get_run_data()), PowerCurseItemEffects.get_crit_cap(_get_run_data()))
 	return randf() < clampf(float(totals.get("crit_chance", 0.0)) + extra_bonus, 0.0, cap)
+
+static func get_crit_overflow(extra_bonus: float = 0.0) -> float:
+	if IZombieMode.is_active(): return 0.0
+	return PowerCurseItemEffects.get_crit_overflow(float(get_total_stats().get("crit_chance_raw", 0.0)) + extra_bonus, _get_run_data())
 
 
 static func format_stat_value(key: String, value: float) -> String:
 	if key == "harvesting":
 		return "+%d" % int(round(value)) if value >= 0 else "%d" % int(round(value))
-	var pct := int(round(value * 100.0))
+	var pct: = int(round(value * 100.0))
 	return "+%d%%" % pct if pct >= 0 else "%d%%" % pct

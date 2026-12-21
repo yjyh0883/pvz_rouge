@@ -72,14 +72,21 @@ static func split_entries(entries: Array, n: int) -> Array:
 	for _i in range(wave_cnt):
 		load.append(0.0)
 
-	var w0_target := mini(light.size(), maxi(3, int(round(float(light.size()) * clampf(0.72 / float(wave_cnt), 0.14, 0.34)))))
-	if light.size() >= 4:
-		w0_target = mini(w0_target, light.size() - 1)
+	var total_non_flag := bosses.size() + yetis.size() + goldens.size() + light.size() + mid.size() + heavy.size()
+	var is_small_early := total_non_flag <= 20
+	var w0_target := mini(light.size(), 1 if is_small_early else 2)
 	for _k in range(w0_target):
-		var ld: Dictionary = light.pop_front()
+		var basic_i := -1
+		for li in range(light.size()):
+			if str((light[li] as Dictionary).get("id", "")) == "basic":
+				basic_i = li
+				break
+		var ld: Dictionary = light[basic_i] if basic_i >= 0 else light.pop_front()
+		if basic_i >= 0:
+			light.remove_at(basic_i)
 		(out[0] as Array).append(ld)
 		load[0] += _threat(ld)
-	# 首波尾部夹带 1 只非冲锋/非重甲的特色预告怪（避免开局全普通僵尸）
+	# 特色预告怪：小关延后至第 2 小波（符合原版首波仅普通僵尸破冰），大关仍置于首波尾部
 	if wave_cnt >= 4 and not mid.is_empty():
 		var sc_idx := -1
 		for mi in range(mid.size() - 1, -1, -1):
@@ -89,8 +96,9 @@ static func split_entries(entries: Array, n: int) -> Array:
 		if sc_idx >= 0:
 			var preview_scout: Dictionary = mid[sc_idx]
 			mid.remove_at(sc_idx)
-			(out[0] as Array).append(preview_scout)
-			load[0] += _threat(preview_scout)
+			var sc_wave := 1 if (is_small_early and wave_cnt >= 2) else 0
+			(out[sc_wave] as Array).append(preview_scout)
+			load[sc_wave] += _threat(preview_scout)
 
 	var major_heavy_target := mini(heavy.size(), maxi(1, ceili(float(heavy.size()) * 0.55)))
 	var rev_majors := majors.duplicate()

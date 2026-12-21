@@ -73,7 +73,7 @@ static func _test_p2_1_plants(r: Node) -> void:
 
 	# 4) cattail: 2刺基础 + T3每第3轮3刺
 	var cat_pd := dr.call("get_plant", "cattail") as PlantData
-	var cat_ok := cat_pd.sun_cost == 200 and is_equal_approx(cat_pd.attack_damage, 14.0)
+	var cat_ok := cat_pd.sun_cost == 225 and is_equal_approx(cat_pd.attack_damage, 20.0)
 
 	# 5) magnet_shroom: 高甲普通怪吸55%、Boss吸22%
 	var z_hvy := z_ps.instantiate() as ZombieBase
@@ -100,7 +100,7 @@ static func _test_p2_1_plants(r: Node) -> void:
 	mag._strip_target(z_jib, 3)
 	EventBus.sun_collected.disconnect(jib_cb)
 	var jib_ok: bool = bool((z_jib.trait_state as Dictionary).get("jack_disarmed", false)) and int(jib_sun_box[0]) == 15
-	var mag_ok := is_equal_approx(arm_after, 900.0) and is_equal_approx(z_boss.current_armor_health, 7800.0)
+	var mag_ok := is_equal_approx(arm_after, 0.0) and is_equal_approx(z_boss.current_armor_health, 7800.0)
 
 	# 6) cherry_bomb 保底 + T4 返50☀；chomper 咀嚼35%减伤；sea_shroom 耐旱；peashooter 0.80；spikeweed T3扛冰车；pumpkin T4 3s ICD
 	var cb := (load("res://scenes/plants/cherry_bomb.tscn") as PackedScene).instantiate() as CherryBomb

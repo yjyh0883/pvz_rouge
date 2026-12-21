@@ -134,7 +134,7 @@ static func _process_harpoon_reach(zb: ZombieBase, delta: float) -> bool:
 		return false
 	zb.trait_state["harpoon_cd"] = 2.8
 	if target.has_method("take_damage"):
-		target.call("take_damage", 22.0 * zb.custom_dmg_mult, zb)
+		target.call("take_damage", 90.0 * zb.custom_dmg_mult, zb)
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 		FeedbackFX.spawn_floating_text(zb.get_parent(), target.position + Vector2(0, -44), "鱼叉突刺!", Color(0.62, 0.94, 0.96), 15)
 	return false

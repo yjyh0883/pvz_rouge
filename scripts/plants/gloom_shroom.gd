@@ -4,6 +4,13 @@ class_name GloomShroom
 ## 忧郁蘑菇（曾哥）：由大喷菇升级进化，3×3 全向高频 4~5 段穿透孢子连喷，无视铁门
 
 
+const FIRE_FRAME := 2
+const FALLBACK_WINDUP_SEC := 0.45
+
+var _attack_pending: bool = false
+var _attack_fallback_t: float = 0.0
+
+
 func _ready() -> void:
 	super._ready()
 	if plant_data != null:
@@ -18,6 +25,14 @@ func _get_effective_range() -> float:
 
 
 func _attack_process(delta: float) -> void:
+	if _attack_pending:
+		_attack_fallback_t -= delta
+		var ready_f := anim_sprite != null and anim_sprite.animation == "attack" and anim_sprite.frame >= FIRE_FRAME
+		var done_f := anim_sprite == null or anim_sprite.animation != "attack"
+		if ready_f or done_f or _attack_fallback_t <= 0.0:
+			_attack_pending = false
+			_emit_pulse_sequence()
+		return
 	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
 	var eff_delta := delta * (tac.get_plant_speed_mult() if tac else 1.0) * BuildCombatEngine.get_bastion_back_speed_mult(self, _get_grid_manager())
 	if _find_targets_in_3x3().is_empty():
@@ -45,9 +60,17 @@ func _find_targets_in_3x3() -> Array[Node2D]:
 
 func _fire_pulse_burst() -> void:
 	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("attack"):
+		anim_sprite.frame = 0
 		anim_sprite.play("attack")
 		if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
 			anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
+		_attack_pending = true
+		_attack_fallback_t = FALLBACK_WINDUP_SEC
+	else:
+		_emit_pulse_sequence()
+
+
+func _emit_pulse_sequence() -> void:
 	var pulses := 5 if star_level >= 4 else 4
 	_pulse_hit(false)
 	for i in range(1, pulses):

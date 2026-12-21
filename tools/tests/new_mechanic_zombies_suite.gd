@@ -154,6 +154,60 @@ static func run(r: Node) -> void:
 	_ok(r, cd_slow > cd_norm * 1.25 and is_equal_approx(cd_disp, cd_norm),
 		"漩涡蛙人: 掀漩涡降邻行25%攻速，三叶草吹散恢复", "norm=%.2f slow=%.2f disp=%.2f" % [cd_norm, cd_slow, cd_disp])
 	z_wd.queue_free()
+
+	# 10. 新机制僵尸与 4 帧 DLC：不回退普通僵尸死亡/焦灰动画、步态防平移律动且受击不归零
+	var no_basic_die := true
+	for zid in IDS:
+		var df := ZombieVisualAssets.get_death_frames(zid)
+		if df.has_animation("die") or df.has_animation("boom_die"):
+			no_basic_die = false
+	for zid_dlc in ["canal_diver", "pansidong_guard", "pansidong_queen", "garden_lantern", "baiguling_skull", "rainforest_totem", "catapult"]:
+		var df_dlc := ZombieVisualAssets.get_death_frames(zid_dlc)
+		if df_dlc.has_animation("boom_die"):
+			no_basic_die = false
+		if zid_dlc == "catapult" and df_dlc.has_animation("die"):
+			no_basic_die = false
+	var z_loc := _spawn_z(gm, "sun_thief", 0, 700.0)
+	var z_cd := _spawn_z(gm, "canal_diver", 1, 700.0)
+	await r.get_tree().process_frame
+	var base_y := z_loc.anim_sprite.position.y if z_loc.anim_sprite != null else 0.0
+	var cd_base_y := z_cd.anim_sprite.position.y if z_cd.anim_sprite != null else 0.0
+	ZombieMechanicAnimHelper.tick_locomotion(z_loc, 0.14)
+	ZombieMechanicAnimHelper.tick_locomotion(z_cd, 0.14)
+	var moved_anim := z_loc.anim_sprite != null and (absf(z_loc.anim_sprite.position.y - base_y) > 0.5 or absf(z_loc.anim_sprite.rotation) > 0.01) and absf(z_loc.anim_sprite.skew) > 0.001
+	var moved_cd := z_cd.anim_sprite != null and (absf(z_cd.anim_sprite.position.y - cd_base_y) > 0.5 or absf(z_cd.anim_sprite.rotation) > 0.01) and absf(z_cd.anim_sprite.skew) > 0.001
+	var rot_before_hit := z_loc.anim_sprite.rotation if z_loc.anim_sprite != null else 0.0
+	z_loc.take_damage(10.0)
+	var kept_rot := z_loc.anim_sprite != null and absf(z_loc.anim_sprite.rotation - rot_before_hit) < 0.001 and absf(z_loc.anim_sprite.rotation) > 0.005
+	ZombieMechanicAnimHelper.play_cast_pulse(z_loc, Color(1.0, 0.88, 0.3), 42.0, -6.0)
+	var basic_sf := VisualAssets.get_zombie_frames("basic")
+	var arm_keep_ok := true
+	for azid in ["lightning_rod", "cleanser_monk", "mirror_magician"]:
+		var za := _spawn_z(gm, azid, 2, 720.0)
+		za.take_damage(999.0, "normal")
+		if is_instance_valid(za) and za.anim_sprite != null and za.anim_sprite.sprite_frames == basic_sf:
+			arm_keep_ok = false
+		if is_instance_valid(za): za.queue_free()
+	var z_aff := _spawn_z(gm, "sun_thief", 3, 720.0)
+	z_aff.affix_id = "armored_plus"
+	ZombieAffix.apply_to_zombie(z_aff)
+	if z_aff.current_armor_health > 0.0:
+		z_aff.take_damage(z_aff.current_armor_health + 5.0, "normal")
+	if is_instance_valid(z_aff) and z_aff.anim_sprite != null and z_aff.anim_sprite.sprite_frames == basic_sf:
+		arm_keep_ok = false
+	var prev_cc := gm.get_child_count()
+	z_loc.die()
+	var died_custom := gm.get_child_count() > prev_cc
+	var z_burn := _spawn_z(gm, "pansidong_guard", 4, 700.0)
+	z_burn._last_damage_type = "burn"
+	var prev_bc := gm.get_child_count()
+	z_burn.die()
+	var burned_custom := gm.get_child_count() > prev_bc
+	z_cd.queue_free()
+	if is_instance_valid(z_aff): z_aff.queue_free()
+	_ok(r, no_basic_die and moved_anim and moved_cd and kept_rot and arm_keep_ok and died_custom and burned_custom,
+		"新机制与DLC僵尸: 禁用普通死亡/焦灰/破甲回退，脚锚步态防平移且受击不归零",
+		"no_die=%s mv=%s/%s keep_r=%s arm=%s die=%s burn=%s" % [no_basic_die, moved_anim, moved_cd, kept_rot, arm_keep_ok, died_custom, burned_custom])
 	await r.call("_free_game", gm)
 
 

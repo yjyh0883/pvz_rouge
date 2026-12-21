@@ -139,7 +139,11 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 	if parent == null:
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(zombie_id)
-	var arm_tex := _load_part(str(layout.get("arm_part", "zombie_arm.png")))
+	var arm_name := str(layout.get("arm_part", ""))
+	if (zombie_id in ZombieVisualAssets.NEW_MECH_IDS) or arm_name == "":
+		ZombieCustomDeathFX.spawn_cloth_hit_puff(parent, world_pos, tint, z_scale)
+		return
+	var arm_tex := _load_part(arm_name)
 	if arm_tex == null:
 		arm_tex = _load_part("zombie_arm_upper.png")
 	var d := _PhysicsDebris.new()
@@ -156,10 +160,13 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 
 
 static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String, tint: Color = Color.WHITE, z_scale: Vector2 = Vector2.ONE) -> void:
-	if parent == null:
+	if parent == null or armor_id == "digger":
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(armor_id)
 	var part_file := _get_broken_armor_file(armor_id)
+	if part_file == "":
+		ZombieCustomDeathFX.spawn_custom_armor_shatter(parent, world_pos, armor_id, z_scale)
+		return
 	var tex := _load_part(part_file)
 	var d := _PhysicsDebris.new()
 	d.tex = tex
@@ -191,7 +198,9 @@ static func _get_broken_armor_file(armor_id: String) -> String:
 		return "ladder_broken.png"
 	if armor_id == "bobsled":
 		return "bobsled_broken.png"
-	return "cone_broken.png"
+	if armor_id == "cone":
+		return "cone_broken.png"
+	return ""
 
 static func get_armor_damage_part(armor_id: String, stage: int) -> Texture2D:
 	var s := clampi(stage, 1, 2)
@@ -219,6 +228,9 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(zombie_id)
 	var df := ZombieVisualAssets.get_death_frames(zombie_id)
+	if not df.has_animation("die"):
+		ZombieCustomDeathFX.spawn_self_collapse_death(parent, world_pos, frame_tex, tint, z_scale, sprite_pos, sprite_scale, flip_h, is_ice, false, zombie_id)
+		return
 	var eff_scale := sprite_scale * z_scale
 	var dir_x := 1.0 if flip_h else -1.0
 	var sp_adj := Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)
@@ -230,7 +242,7 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 		head_anim.position = world_pos + (sp_adj + h_off * sprite_scale) * z_scale
 		head_anim.hold_after = 0.25; head_anim.fade_dur = 0.30
 		parent.add_child(head_anim); head_anim.play("head_drop")
-	else:
+	elif not (zombie_id in ZombieDlcCatalog.SKIP_LOST_HEAD) and str(layout.get("head_part", "")) != "":
 		var head := _PhysicsDebris.new()
 		head.tex = _load_part(str(layout.get("head_part", "zombie_head.png")))
 		head.tint = tint; head.sprite_scale = z_scale * 0.78
@@ -254,21 +266,19 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 	if is_ice: FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
 
 
-static func spawn_ash_death(parent: Node, world_pos: Vector2, _frame_tex: Texture2D, z_scale: Vector2, zombie_id: String = "basic", sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78)) -> void:
+static func spawn_ash_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, z_scale: Vector2, zombie_id: String = "basic", sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78), flip_h: bool = false) -> void:
 	if parent == null:
 		return
 	Sfx.play("zombie_ash", 0.08, -3.0)
 	var df := ZombieVisualAssets.get_death_frames(zombie_id)
 	if df.has_animation("boom_die"):
 		var ash := _PvzOneShotAnim.new()
-		ash.z_index = 6
-		ash.sprite_frames = df
-		ash.scale = sprite_scale * z_scale
-		ash.position = world_pos + sprite_pos * z_scale
-		ash.hold_after = 0.28
-		ash.fade_dur = 0.35
-		parent.add_child(ash)
-		ash.play("boom_die")
+		ash.z_index = 6; ash.sprite_frames = df; ash.scale = sprite_scale * z_scale; ash.flip_h = flip_h
+		ash.position = world_pos + Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y) * z_scale
+		ash.hold_after = 0.28; ash.fade_dur = 0.35
+		parent.add_child(ash); ash.play("boom_die")
+	else:
+		ZombieCustomDeathFX.spawn_self_collapse_death(parent, world_pos, frame_tex, Color.WHITE, z_scale, sprite_pos, sprite_scale, flip_h, false, true, zombie_id)
 
 
 static func spawn_jack_explosion(parent: Node, world_pos: Vector2) -> void:

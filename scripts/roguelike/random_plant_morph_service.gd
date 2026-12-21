@@ -1,0 +1,184 @@
+extends RefCounted
+class_name RandomPlantMorphService
+
+
+
+const POOL_PRODUCER: Array[String] = ["sunflower", "sun_shroom"]
+const POOL_WALL: Array[String] = ["wallnut", "tall_nut", "explode_o_nut"]
+const POOL_UTILITY: Array[String] = ["garlic", "torchwood", "magnet_shroom", "umbrella_leaf", "plantern", "marigold", "chomper", "spikeweed"]
+const POOL_RANGED_ATK: Array[String] = ["peashooter", "kernel_pult", "starfruit", "snow_pea", "repeater", "threepeater", "melon_pult"]
+const POOL_MELEE_ATK: Array[String] = ["puff_shroom", "fume_shroom", "chomper", "spikeweed"]
+const POOL_WATER_ATK: Array[String] = ["cattail", "sea_shroom"]
+const POOL_LEGEND_ATK: Array[String] = ["gloom_shroom", "winter_melon"]
+const POOL_BLAST: Array[String] = ["cherry_bomb", "jalapeno", "squash", "ice_shroom", "potato_mine"]
+const EXCLUDED_IDS: Array[String] = ["lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "blover"]
+
+const RARITY_WEIGHTS: = {"common": 55.0, "rare": 30.0, "epic": 12.0, "legend": 4.0}
+const BASE_MORPH_CHANCE: = 1.0
+const BASE_BUFF_PCT: = 0.15
+const BLOOM_BUFF_PCT: = 0.25
+const BASE_MIRACLE_CHANCE: = 0.08
+const BLOOM_MIRACLE_CHANCE: = 0.16
+const MIN_BLINDBOX_COST: = 25
+const TIER_JUMP_CHANCE: = 0.25
+
+
+static func _dr() -> Node:
+	var ml: = Engine.get_main_loop() as SceneTree
+	return ml.root.get_node_or_null("DataRegistry") if ml else null
+
+
+static func _rd() -> Node:
+	var ml: = Engine.get_main_loop() as SceneTree
+	return ml.root.get_node_or_null("RunData") if ml else null
+
+
+static func is_blindbox_eligible(pid: String) -> bool:
+	return pid != "" and not (pid in EXCLUDED_IDS)
+
+
+static func get_min_blindbox_cost(rd: Node = null) -> int:
+	var r: = rd if rd != null else _rd()
+	return MIN_BLINDBOX_COST if BrainTraitService.get_active_brain_id(r) == "chaos_seed" else 0
+
+
+static func get_base_morph_chance(_rd: Node = null) -> float:
+	return BASE_MORPH_CHANCE
+
+
+static func get_miracle_chance(rd: Node = null) -> float:
+	var r: = rd if rd != null else _rd()
+	return BLOOM_MIRACLE_CHANCE if BrainLevelTraitService.has_special(r, "chaos_bloom") else BASE_MIRACLE_CHANCE
+
+
+static func get_morph_buff_pct(rd: Node = null) -> float:
+	var r: = rd if rd != null else _rd()
+	return BLOOM_BUFF_PCT if BrainLevelTraitService.has_special(r, "chaos_bloom") else BASE_BUFF_PCT
+
+
+static func classify_bucket(pid: String) -> String:
+	if not is_blindbox_eligible(pid):
+		return ""
+	if pid in POOL_PRODUCER:
+		return "producer"
+	if pid in POOL_WALL:
+		return "wall"
+	if pid in POOL_BLAST:
+		return "blast"
+	if pid in POOL_UTILITY:
+		return "utility"
+	if pid in POOL_RANGED_ATK or pid in POOL_MELEE_ATK or pid in POOL_WATER_ATK or pid in POOL_LEGEND_ATK:
+		return "attacker"
+	return ""
+
+
+static func _collect_all_candidate_ids(dr: Node) -> Array[String]:
+	var out: Array[String] = []
+	if dr != null and dr.has_method("get_all_plant_ids"):
+		var raw_ids: Array = dr.call("get_all_plant_ids") as Array
+		for id_v in raw_ids:
+			var sid: = str(id_v)
+			if is_blindbox_eligible(sid) and not (sid in out):
+				out.append(sid)
+		return out
+	for pool: Array[String] in [POOL_PRODUCER, POOL_WALL, POOL_UTILITY, POOL_RANGED_ATK, POOL_MELEE_ATK, POOL_WATER_ATK, POOL_LEGEND_ATK, POOL_BLAST]:
+		for sid: String in pool:
+			if is_blindbox_eligible(sid) and not (sid in out):
+				out.append(sid)
+	return out
+
+
+static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary, rng: RandomNumberGenerator = null, _force_trigger: bool = false) -> Dictionary:
+	var orig_star: = int(eff.get("star", 1))
+	var noop: = {"morphed": false, "plant_id": orig_id, "star": orig_star, "sun_refund": 0, "force_grown": false, "bonus_sun": 0, "bypass_upgrade": false}
+	var rd: = _rd()
+	if BrainTraitService.get_active_brain_id(rd) != "chaos_seed":
+		return noop
+	if not is_blindbox_eligible(orig_id):
+		return noop
+	var dr: = _dr()
+	var orig_pd: = dr.call("get_plant", orig_id) as PlantData if (dr != null and dr.has_method("get_plant")) else null
+	if orig_pd == null or orig_pd.occupies_multiple_cells():
+		return noop
+	var rt: = BrainTraitService.get_runtime()
+	if rt != null:
+		rt.set("chaos_total_placed", int(rt.get("chaos_total_placed")) + 1)
+
+	var terrain: = int(cell.get("terrain_type")) if cell != null else TerrainRule.TerrainType.GRASS
+	var gp: Vector2i = cell.get("grid_pos") as Vector2i if (cell != null and cell.get("grid_pos") is Vector2i) else Vector2i(0, 0)
+	var is_water: = (terrain == TerrainRule.TerrainType.WATER)
+	var has_lily: = cell != null and str(cell.call("get_carrier_id")) == "lily_pad"
+	var targeted: = BrainLevelTraitService.has_special(rd, "chaos_targeted")
+	var has_jump: = BrainLevelTraitService.has_special(rd, "chaos_tier_jump")
+
+
+	var anchor_cost: = maxi(MIN_BLINDBOX_COST, orig_pd.sun_cost)
+	var miracle_roll: = rng.randf() if rng != null else randf()
+	var miracle_up: = 150 if has_jump else 100
+	var min_cost: = anchor_cost if targeted else maxi(MIN_BLINDBOX_COST, anchor_cost - 25)
+	var max_cost: = anchor_cost + (miracle_up if miracle_roll < get_miracle_chance(rd) else 50)
+	var env_ctrl: = gm.get("environment_controller") as Node if gm != null else null
+	var orig_bucket: = classify_bucket(orig_id)
+
+	var raw_cands: = _collect_all_candidate_ids(dr)
+	var weighted: Array[Dictionary] = []
+	for cid: String in raw_cands:
+		if cid == orig_id:
+			continue
+		if not ResourceLoader.exists("res://scenes/plants/%s.tscn" % cid):
+			continue
+		var cpd: = dr.call("get_plant", cid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
+		if cpd == null or cpd.occupies_multiple_cells() or CarrierHelper.is_carrier_data(cpd):
+			continue
+		if not is_water and (cid in POOL_WATER_ATK):
+			continue
+		if is_water and not has_lily and not (cid in POOL_WATER_ATK):
+			continue
+
+		var eff_cand_cost: = maxi(MIN_BLINDBOX_COST, cpd.sun_cost)
+		if eff_cand_cost < min_cost or eff_cand_cost > max_cost:
+			continue
+		var is_legend_bypass: = cid in POOL_LEGEND_ATK
+		if cell != null and not is_legend_bypass:
+			if not bool(cell.call("can_place_plant", cpd)):
+				continue
+			if env_ctrl != null and env_ctrl.has_method("can_place_plant_eco"):
+				if not bool((env_ctrl.call("can_place_plant_eco", gp.y, gp.x, cpd) as Dictionary).get("ok", true)):
+					continue
+		var rar: = StarterShopService.get_plant_rarity(cpd)
+		var w: = float(RARITY_WEIGHTS.get(rar, 30.0))
+		if orig_bucket != "" and classify_bucket(cid) == orig_bucket:
+			w *= (2.0 if targeted else 1.6)
+		weighted.append({"id": cid, "w": w, "cost": eff_cand_cost, "bypass": is_legend_bypass})
+
+	if weighted.is_empty():
+		return noop
+	var total_w: = 0.0
+	for e in weighted:
+		total_w += float(e["w"])
+	var pick_r: = (rng.randf() if rng != null else randf()) * total_w
+	var chosen: Dictionary = weighted[weighted.size() - 1]
+	var acc: = 0.0
+	for e in weighted:
+		acc += float(e["w"])
+		if pick_r <= acc:
+			chosen = e
+			break
+
+	var picked_id: = str(chosen["id"])
+	var new_star: = orig_star
+	if has_jump and new_star < PlantGrowthService.MAX_TIER:
+		var jr: = rng.randf() if rng != null else randf()
+		if jr < TIER_JUMP_CHANCE:
+			new_star += 1
+	if rt != null:
+		rt.set("chaos_morph_count", int(rt.get("chaos_morph_count")) + 1)
+	return {
+		"morphed": true, 
+		"plant_id": picked_id, 
+		"star": new_star, 
+		"sun_refund": 0, 
+		"force_grown": picked_id == "sun_shroom", 
+		"bonus_sun": 0, 
+		"bypass_upgrade": bool(chosen["bypass"]), 
+	}

@@ -109,17 +109,17 @@ func configure(primary: String, _intensity: float, is_frost_theme: bool, grid_no
 
 func _ensure_pools(is_frost_theme: bool) -> void:
 	if raindrops.is_empty():
-		for _i in range(110):
-			raindrops.append({"pos": Vector2(randf_range(0.0, 1360.0), randf_range(0.0, 720.0)), "spd": randf_range(580.0, 820.0), "frame": randi() % 7, "scale": randf_range(0.65, 1.08)})
+		for _i in range(130):
+			raindrops.append({"pos": Vector2(randf_range(-340.0, 1740.0), randf_range(0.0, 720.0)), "spd": randf_range(580.0, 820.0), "frame": randi() % 7, "scale": randf_range(0.65, 1.08)})
 	if clouds.is_empty() and not _cloud_texs.is_empty():
-		for ci in range(4):
-			clouds.append({"tex": _cloud_texs[ci % _cloud_texs.size()], "pos": Vector2(180.0 + float(ci) * 320.0 + randf_range(-40.0, 40.0), randf_range(22.0, 78.0)), "spd": randf_range(12.0, 22.0), "scale": randf_range(0.75, 1.05)})
+		for ci in range(5):
+			clouds.append({"tex": _cloud_texs[ci % _cloud_texs.size()], "pos": Vector2(-120.0 + float(ci) * 380.0 + randf_range(-40.0, 40.0), randf_range(22.0, 78.0)), "spd": randf_range(12.0, 22.0), "scale": randf_range(0.75, 1.05)})
 	if snowflakes.is_empty() or (is_frost_theme and snowflakes.size() < 24):
-		while snowflakes.size() < 78:
-			snowflakes.append({"pos": Vector2(randf_range(0.0, 1380.0), randf_range(0.0, 720.0)), "spd": randf_range(34.0, 64.0), "drift": randf_range(14.0, 28.0), "phase": randf_range(0.0, TAU), "frame": randi() % 3, "scale": randf_range(0.68, 1.25)})
+		while snowflakes.size() < 92:
+			snowflakes.append({"pos": Vector2(randf_range(-340.0, 1740.0), randf_range(0.0, 720.0)), "spd": randf_range(34.0, 64.0), "drift": randf_range(14.0, 28.0), "phase": randf_range(0.0, TAU), "frame": randi() % 3, "scale": randf_range(0.68, 1.25)})
 	if hailstones.is_empty():
-		for _h in range(28):
-			hailstones.append({"pos": Vector2(randf_range(80.0, 1360.0), randf_range(0.0, 720.0)), "spd": randf_range(640.0, 880.0), "size": randf_range(4.0, 7.5)})
+		for _h in range(34):
+			hailstones.append({"pos": Vector2(randf_range(-300.0, 1740.0), randf_range(0.0, 720.0)), "spd": randf_range(640.0, 880.0), "size": randf_range(4.0, 7.5)})
 	if heat_motes.is_empty():
 		for _m in range(26):
 			heat_motes.append({"pos": Vector2(randf_range(140.0, 1120.0), randf_range(110.0, 680.0)), "spd": randf_range(22.0, 42.0), "phase": randf_range(0.0, TAU), "r": randf_range(2.2, 4.4)})
@@ -161,15 +161,15 @@ func tick(delta: float, primary: String, intensity: float, is_frost_theme: bool)
 	if rain_w > 0.02:
 		for drop in raindrops:
 			var p := (drop["pos"] as Vector2) + Vector2(-190.0 * delta, float(drop["spd"]) * delta)
-			if p.y > 740.0 or p.x < -60.0:
-				p = Vector2(randf_range(80.0, 1440.0), randf_range(-80.0, -10.0))
+			if p.y > 760.0 or p.x < -380.0:
+				p = Vector2(randf_range(-240.0, 1780.0), randf_range(-80.0, -10.0))
 			drop["pos"] = p
 	if cloud_w > 0.02:
 		for cl in clouds:
 			var cp := cl["pos"] as Vector2
 			cp.x -= float(cl["spd"]) * delta
-			if cp.x < -220.0:
-				cp.x = 1480.0
+			if cp.x < -420.0:
+				cp.x = 1760.0
 			cl["pos"] = cp
 	if snow_w > 0.02:
 		var wind_vx := lerpf(0.0, -240.0, blizzard_w)
@@ -178,14 +178,14 @@ func tick(delta: float, primary: String, intensity: float, is_frost_theme: bool)
 			var ph := float(sf["phase"]) + delta * 1.8
 			sf["phase"] = ph
 			var sp := (sf["pos"] as Vector2) + Vector2((wind_vx + sin(ph) * float(sf["drift"])) * delta, float(sf["spd"]) * fall_mult * delta)
-			if sp.y > 735.0 or sp.x < -40.0:
-				sp = Vector2(randf_range(0.0, 1380.0), -18.0)
+			if sp.y > 760.0 or sp.x < -380.0:
+				sp = Vector2(randf_range(-280.0, 1780.0), -18.0)
 			sf["pos"] = sp
 	if hail_w > 0.02:
 		for hs in hailstones:
 			var hp := (hs["pos"] as Vector2) + Vector2(-240.0 * delta, float(hs["spd"]) * delta)
-			if hp.y > 735.0 or hp.x < -40.0:
-				hp = Vector2(randf_range(120.0, 1420.0), randf_range(-90.0, -10.0))
+			if hp.y > 760.0 or hp.x < -380.0:
+				hp = Vector2(randf_range(-240.0, 1780.0), randf_range(-90.0, -10.0))
 			hs["pos"] = hp
 	if heat_w > 0.02:
 		for hm in heat_motes:

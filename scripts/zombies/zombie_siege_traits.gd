@@ -1,23 +1,23 @@
 extends RefCounted
 class_name ZombieSiegeTraits
 
-## 重型与攻城僵尸行为辅助器（巨人砸扁与抛小鬼、投石车抛投篮球，并将矿工委托给 ZombieDiggerTraits）
-## 注意：不直接静态引用 Autoload 全局符号，保持与 --script 数据校验兼容
 
 
-static func emit_zombie_died(zb: Node) -> void:
-	var tree := zb.get_tree() if zb != null else null
-	var eb := tree.root.get_node_or_null("EventBus") if tree != null else null
+
+
+static func emit_zombie_died(zb: Node) -> void :
+	var tree: = zb.get_tree() if zb != null else null
+	var eb: = tree.root.get_node_or_null("EventBus") if tree != null else null
 	if eb != null:
 		eb.zombie_died.emit(zb)
 
 
 static func _get_data_registry(zb: Node) -> Node:
-	var tree := zb.get_tree() if zb != null else null
+	var tree: = zb.get_tree() if zb != null else null
 	return tree.root.get_node_or_null("DataRegistry") if tree != null else null
 
 
-static func on_spawn(zb: ZombieBase, tr: String) -> void:
+static func on_spawn(zb: ZombieBase, tr: String) -> void :
 	if tr == "gargantuar_smash":
 		zb.trait_state["imp_thrown"] = false
 		zb.trait_state["throwing"] = false
@@ -26,7 +26,7 @@ static func on_spawn(zb: ZombieBase, tr: String) -> void:
 	elif tr == "digger_tunnel":
 		ZombieDiggerTraits.on_spawn(zb)
 	elif tr == "catapult_siege":
-		zb.trait_state["ammo"] = 8
+		zb.trait_state["ammo"] = 20
 		zb.trait_state["shoot_cd"] = 2.0
 		zb.trait_state["shooting"] = false
 
@@ -39,11 +39,11 @@ static func get_walk_anim(zb: ZombieBase, tr: String) -> String:
 	return "walk"
 
 
-static func on_damaged(zb: ZombieBase, tr: String, _dmg_type: String) -> void:
+static func on_damaged(zb: ZombieBase, tr: String, _dmg_type: String) -> void :
 	if tr != "gargantuar_smash" or bool(zb.trait_state.get("imp_thrown", false)):
 		return
-	var max_hp := zb.zombie_data.max_health * zb.custom_hp_mult
-	if zb.current_health > 0.0 and zb.current_health <= max_hp * 0.50 and zb.position.x > 420.0:
+	var max_hp: = zb.zombie_data.max_health * zb.custom_hp_mult
+	if zb.current_health > 0.0 and zb.current_health <= max_hp * 0.5 and zb.position.x > 420.0:
 		zb.trait_state["imp_thrown"] = true
 		zb.trait_state["throwing"] = true
 		zb.trait_state["throw_timer"] = 0.45
@@ -61,7 +61,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node, tr: String) -> Variant:
 		zb.trait_state["smash_timer"] = 0.55
 		zb.trait_state["smash_hit"] = false
 		zb.trait_state["smash_target"] = plant.get_instance_id()
-		var aname := "smash_alt" if bool(zb.trait_state.get("imp_thrown", false)) else "smash"
+		var aname: = "smash_alt" if bool(zb.trait_state.get("imp_thrown", false)) else "smash"
 		if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation(aname):
 			zb.anim_sprite.play(aname)
 		return true
@@ -90,7 +90,7 @@ static func process_state(zb: ZombieBase, delta: float, tr: String) -> Variant:
 
 static func _process_gargantuar(zb: ZombieBase, delta: float) -> Variant:
 	if bool(zb.trait_state.get("throwing", false)):
-		var tt := float(zb.trait_state.get("throw_timer", 0.0)) - delta
+		var tt: = float(zb.trait_state.get("throw_timer", 0.0)) - delta
 		zb.trait_state["throw_timer"] = tt
 		if tt <= 0.18 and not bool(zb.trait_state.get("imp_spawned", false)):
 			zb.trait_state["imp_spawned"] = true
@@ -101,7 +101,7 @@ static func _process_gargantuar(zb: ZombieBase, delta: float) -> Variant:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb, "gargantuar_smash")))
 		return true
 	if bool(zb.trait_state.get("smashing", false)):
-		var st := float(zb.trait_state.get("smash_timer", 0.0)) - delta
+		var st: = float(zb.trait_state.get("smash_timer", 0.0)) - delta
 		zb.trait_state["smash_timer"] = st
 		if st <= 0.16 and not bool(zb.trait_state.get("smash_hit", false)):
 			zb.trait_state["smash_hit"] = true
@@ -114,70 +114,70 @@ static func _process_gargantuar(zb: ZombieBase, delta: float) -> Variant:
 	return null
 
 
-static func _execute_smash(zb: ZombieBase) -> void:
+static func _execute_smash(zb: ZombieBase) -> void :
 	Sfx.play("gargantuar_thump", 0.06, -1.0)
 	if zb.get_parent() != null:
 		FeedbackFX.shake_node(zb.get_parent(), 5.0, 0.22)
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(-24, 16), Color(0.85, 0.65, 0.35, 0.8), 64.0, 0.22)
-	var target_obj := instance_from_id(int(zb.trait_state.get("smash_target", 0)))
+	var target_obj: = instance_from_id(int(zb.trait_state.get("smash_target", 0)))
 	if target_obj == null or not is_instance_valid(target_obj) or not bool(target_obj.get("is_active")):
-		var grid := zb._get_grid_manager()
+		var grid: = zb._get_grid_manager()
 		if grid != null:
-			var col := clampi(int((zb.position.x - 24.0 - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+			var col: = clampi(int((zb.position.x - 24.0 - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 			target_obj = grid.get_bite_target_at(zb.row, col)
 	if target_obj != null and is_instance_valid(target_obj) and bool(target_obj.get("is_active")):
 		var pd: PlantData = target_obj.get("plant_data") as PlantData
-		var heavy_target := pd != null and pd.plant_id in ["wallnut", "tall_nut", "pumpkin", "spikeweed"]
-		var max_hp := float(target_obj.get("max_effective_health"))
-		var dmg := maxf(900.0, max_hp * 0.65) if heavy_target else 9999.0
+		var heavy_target: = pd != null and pd.plant_id in ["wallnut", "tall_nut", "giant_wallnut", "pumpkin", "spikeweed"]
+		var max_hp: = float(target_obj.get("max_effective_health"))
+		var dmg: = maxf(900.0, max_hp * 0.65) if heavy_target else 9999.0
 		target_obj.call("take_damage", dmg, zb)
 
 
-static func _spawn_thrown_imp(zb: ZombieBase) -> void:
-	var parent := zb.get_parent()
-	var dr := _get_data_registry(zb)
+static func _spawn_thrown_imp(zb: ZombieBase) -> void :
+	var parent: = zb.get_parent()
+	var dr: = _get_data_registry(zb)
 	var zd: ZombieData = dr.call("get_zombie", "imp") as ZombieData if dr != null else null
-	var ps := load("res://scenes/zombies/imp.tscn") as PackedScene
+	var ps: = load("res://scenes/zombies/imp.tscn") as PackedScene
 	if parent == null or zd == null or ps == null:
 		return
-	var imp := ps.instantiate() as ZombieBase
+	var imp: = ps.instantiate() as ZombieBase
 	imp.custom_hp_mult = zb.custom_hp_mult * 0.9
 	imp.custom_speed_mult = zb.custom_speed_mult
 	imp.custom_dmg_mult = zb.custom_dmg_mult
 	imp.setup(zd)
 	imp.row = zb.row
-	var start_p := zb.position + Vector2(-12.0, -56.0)
-	var end_x := clampf(zb.position.x - 270.0, GridManager.GRID_START_X + 70.0, 920.0)
-	var end_p := Vector2(end_x, zb.position.y)
+	var start_p: = zb.position + Vector2(-12.0, -56.0)
+	var end_x: = clampf(zb.position.x - 270.0, GridManager.GRID_START_X + 70.0, 920.0)
+	var end_p: = Vector2(end_x, zb.position.y)
 	imp.position = end_p
 	parent.add_child(imp)
 	Sfx.play("imp_voice", 0.08, -2.0)
 	if imp.anim_sprite != null:
 		imp.position = start_p
-		var tw := imp.create_tween()
-		tw.tween_method(func(t: float) -> void:
+		var tw: = imp.create_tween()
+		tw.tween_method( func(t: float) -> void :
 			if is_instance_valid(imp):
-				imp.position = start_p.lerp(end_p, t) + Vector2(0.0, -sin(t * PI) * 85.0)
+				imp.position = start_p.lerp(end_p, t) + Vector2(0.0, - sin(t * PI) * 85.0)
 		, 0.0, 1.0, 0.55)
-	var sp := zb.get_tree().get_first_node_in_group("zombie_spawner")
+	var sp: = zb.get_tree().get_first_node_in_group("zombie_spawner")
 	if sp != null and sp.get("total_spawn_count") != null:
 		sp.set("total_spawn_count", int(sp.get("total_spawn_count")) + 1)
 		sp.set("spawned_count", int(sp.get("spawned_count")) + 1)
-	var eb := zb.get_tree().root.get_node_or_null("EventBus")
+	var eb: = zb.get_tree().root.get_node_or_null("EventBus")
 	if eb != null:
 		eb.zombie_spawned.emit(imp)
 
 
 static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
-	var grid := zb._get_grid_manager()
+	var grid: = zb._get_grid_manager()
 	if grid == null:
 		return false
-	var spike := _find_row_spikeweed(zb, grid)
+	var spike: = _find_row_spikeweed(zb, grid)
 	if spike != null:
 		_puncture_catapult(zb, spike)
 		return true
-	var ammo := int(zb.trait_state.get("ammo", 0))
-	var target_info := _find_leftmost_row_plant(zb.row, grid)
+	var ammo: = int(zb.trait_state.get("ammo", 0))
+	var target_info: = _find_leftmost_row_plant(zb.row, grid)
 	if ammo <= 0 or target_info.is_empty():
 		if zb.anim_sprite != null and zb.anim_sprite.animation != "walk" and not bool(zb.trait_state.get("shooting", false)):
 			zb.anim_sprite.play("walk")
@@ -185,7 +185,7 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 	if zb.position.x > 1030.0:
 		return false
 	if bool(zb.trait_state.get("shooting", false)):
-		var anim_t := float(zb.trait_state.get("shoot_anim_t", 0.0)) - delta
+		var anim_t: = float(zb.trait_state.get("shoot_anim_t", 0.0)) - delta
 		zb.trait_state["shoot_anim_t"] = anim_t
 		if anim_t <= 0.0:
 			zb.trait_state["shooting"] = false
@@ -193,7 +193,7 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 		return true
 	if zb.anim_sprite != null and zb.anim_sprite.animation != "eat":
 		zb.anim_sprite.play("eat")
-	var cd := float(zb.trait_state.get("shoot_cd", 2.0)) - delta
+	var cd: = float(zb.trait_state.get("shoot_cd", 2.0)) - delta
 	zb.trait_state["shoot_cd"] = cd
 	if cd <= 0.0:
 		zb.trait_state["shoot_cd"] = 3.4
@@ -202,8 +202,8 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 		zb.trait_state["shoot_anim_t"] = 0.55
 		if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("shoot"):
 			zb.anim_sprite.play("shoot")
-		var ball := ZombieBasketball.new()
-		var pnode := target_info["node"] as Node2D
+		var ball: = ZombieBasketball.new()
+		var pnode: = target_info["node"] as Node2D
 		ball.setup(zb.position + Vector2(-10.0, -56.0), pnode.position, target_info["gp"] as Vector2i, 75.0 * zb.custom_dmg_mult)
 		if zb.get_parent() != null: zb.get_parent().add_child(ball)
 	return true
@@ -211,9 +211,9 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 
 static func _find_leftmost_row_plant(row: int, grid: GridManager) -> Dictionary:
 	for c in range(GridManager.COLS):
-		var target := grid.get_bite_target_at(row, c)
+		var target: = grid.get_bite_target_at(row, c)
 		if target != null and is_instance_valid(target) and bool(target.get("is_active")):
-			var pd := target.get("plant_data") as PlantData
+			var pd: = target.get("plant_data") as PlantData
 			if pd == null or pd.plant_type != "trap":
 				return {"node": target, "gp": Vector2i(c, row)}
 	return {}
@@ -221,7 +221,7 @@ static func _find_leftmost_row_plant(row: int, grid: GridManager) -> Dictionary:
 
 static func _find_row_spikeweed(zb: ZombieBase, grid: GridManager) -> Node:
 	for p_v in grid.get_plants_in_row(zb.row):
-		var p := p_v as Node2D
+		var p: = p_v as Node2D
 		if p != null and is_instance_valid(p) and bool(p.get("is_active")):
 			var pd: PlantData = p.get("plant_data") as PlantData
 			if pd != null and pd.plant_id == "spikeweed" and absf(p.position.x - zb.position.x) <= 50.0:
@@ -229,14 +229,14 @@ static func _find_row_spikeweed(zb: ZombieBase, grid: GridManager) -> Node:
 	return null
 
 
-static func _puncture_catapult(zb: ZombieBase, spike: Node) -> void:
+static func _puncture_catapult(zb: ZombieBase, spike: Node) -> void :
 	if not zb.is_active:
 		return
 	Sfx.play("zomboni_pop", 0.06, 0.0)
 	if zb.is_boss:
 		spike.call("die")
-		var ref_hp := (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
-		zb.take_damage(maxf(280.0, (ref_hp + zb.current_armor_health) * 0.20), "normal")
+		var ref_hp: = (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
+		zb.take_damage(maxf(280.0, (ref_hp + zb.current_armor_health) * 0.2), "normal")
 		return
 	if int(spike.get("star_level")) < 3:
 		spike.call("die")

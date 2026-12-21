@@ -1,34 +1,40 @@
-[gd_scene load_steps=3 format=3 uid="uid://heroselect01"]
+[gd_scene format=3 uid="uid://heroselect01"]
 
-[ext_resource type="Script" path="res://scripts/ui/hero_select_ui.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/backgrounds/map_bg.jpg" id="2_bg"]
+[ext_resource type="Script" uid="uid://np105nhmijgd" path="res://scripts/ui/hero_select_ui.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cmkq6u2umq5nr" path="res://assets/backgrounds/map_bg.jpg" id="2"]
 
-[node name="HeroSelect" type="Control"]
+[node name="HeroSelect" type="Control" unique_id=579539533]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_script")
+script = ExtResource("1")
 
-[node name="Background" type="TextureRect" parent="."]
-layout_mode = 0
-offset_right = 1280.0
-offset_bottom = 720.0
+[node name="Background" type="TextureRect" parent="." unique_id=1392999978]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_bg")
+texture = ExtResource("2")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="DimOverlay" type="ColorRect" parent="."]
-layout_mode = 0
-offset_right = 1280.0
-offset_bottom = 720.0
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=2080050682]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-color = Color(0.05, 0.05, 0.03, 0.40)
+color = Color(0.05, 0.05, 0.03, 0.4)
 
-[node name="HeaderPanel" type="Panel" parent="."]
+[node name="HeaderPanel" type="Panel" parent="." unique_id=1865366304]
 layout_mode = 0
 offset_left = 300.0
 offset_top = 8.0
@@ -36,7 +42,7 @@ offset_right = 880.0
 offset_bottom = 58.0
 mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="HeaderPanel"]
+[node name="TitleLabel" type="Label" parent="HeaderPanel" unique_id=682046190]
 layout_mode = 0
 offset_left = 12.0
 offset_top = 4.0
@@ -50,7 +56,7 @@ text = "选择大脑流派"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SubLabel" type="Label" parent="HeaderPanel"]
+[node name="SubLabel" type="Label" parent="HeaderPanel" unique_id=927191298]
 visible = false
 layout_mode = 0
 offset_left = 16.0
@@ -63,14 +69,14 @@ text = "选 1 个大脑 · 加购植物"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DifficultyPanel" type="Panel" parent="."]
+[node name="DifficultyPanel" type="Panel" parent="." unique_id=111185438]
 layout_mode = 0
 offset_left = 28.0
 offset_top = 526.0
 offset_right = 1252.0
 offset_bottom = 594.0
 
-[node name="DiffTitle" type="Label" parent="DifficultyPanel"]
+[node name="DiffTitle" type="Label" parent="DifficultyPanel" unique_id=1937467422]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 14.0
@@ -81,7 +87,7 @@ theme_override_font_sizes/font_size = 17
 text = "挑战难度:"
 vertical_alignment = 1
 
-[node name="DiffButtons" type="HBoxContainer" parent="DifficultyPanel"]
+[node name="DiffButtons" type="HBoxContainer" parent="DifficultyPanel" unique_id=1397273214]
 layout_mode = 0
 offset_left = 122.0
 offset_top = 15.0
@@ -89,7 +95,7 @@ offset_right = 562.0
 offset_bottom = 53.0
 theme_override_constants/separation = 10
 
-[node name="DiffDesc" type="Label" parent="DifficultyPanel"]
+[node name="DiffDesc" type="Label" parent="DifficultyPanel" unique_id=335738780]
 layout_mode = 0
 offset_left = 574.0
 offset_top = 14.0
@@ -98,10 +104,9 @@ offset_bottom = 54.0
 theme_override_colors/font_color = Color(0.84, 0.96, 0.82, 1)
 theme_override_font_sizes/font_size = 14
 text = "标准平衡推荐"
-horizontal_alignment = 0
 vertical_alignment = 1
 
-[node name="HeroesContainer" type="GridContainer" parent="."]
+[node name="HeroesContainer" type="GridContainer" parent="." unique_id=1852482291]
 layout_mode = 0
 offset_left = 28.0
 offset_top = 74.0
@@ -111,7 +116,7 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 5
 
-[node name="BackButton" type="Button" parent="."]
+[node name="BackButton" type="Button" parent="." unique_id=1247621522]
 layout_mode = 0
 offset_left = 28.0
 offset_top = 620.0
@@ -120,7 +125,7 @@ offset_bottom = 682.0
 theme_override_font_sizes/font_size = 18
 text = "返回主菜单"
 
-[node name="SummaryPanel" type="Panel" parent="."]
+[node name="SummaryPanel" type="Panel" parent="." unique_id=1441552722]
 visible = false
 layout_mode = 0
 offset_left = 214.0
@@ -129,7 +134,7 @@ offset_right = 986.0
 offset_bottom = 688.0
 mouse_filter = 2
 
-[node name="SummaryLabel" type="Label" parent="SummaryPanel"]
+[node name="SummaryLabel" type="Label" parent="SummaryPanel" unique_id=251273649]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -146,7 +151,7 @@ text = "已选: 强迫症大脑"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartRunButton" type="Button" parent="."]
+[node name="StartRunButton" type="Button" parent="." unique_id=1703282126]
 layout_mode = 0
 offset_left = 992.0
 offset_top = 616.0

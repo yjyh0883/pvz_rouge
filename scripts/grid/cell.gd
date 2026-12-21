@@ -1,17 +1,17 @@
 extends Area2D
 class_name Cell
 
-## 网格中的单个格子：渲染 PvZ2 特殊砖块、阳光砖块周期产阳与种植状态管理
 
-const SUN_TILE_INTERVAL := 18.0
-const TILE_BLEND_SHADER_PATH := "res://assets/shaders/terrain_tile_blend.gdshader"
-const TILE_BLEND_PROFILES := {
-	TerrainRule.TerrainType.POWER_TILE: [0.55, 0.02, 1.00, 0.92, 0.98, 0.08, 0.08],
-	TerrainRule.TerrainType.SUN_TILE: [0.78, 0.05, 0.94, 0.94, 0.96, 0.08, 0.10],
-	TerrainRule.TerrainType.LAVA_TILE: [0.80, 0.03, 0.95, 0.96, 0.96, 0.06, 0.16],
-	TerrainRule.TerrainType.ICE: [0.86, 0.03, 0.96, 0.98, 0.96, 0.03, 0.08],
-	TerrainRule.TerrainType.WATER: [0.92, 0.04, 0.95, 0.98, 0.96, 0.03, 0.08],
-	TerrainRule.TerrainType.GRAVE: [0.84, 0.05, 0.94, 0.94, 0.96, 0.06, 0.0],
+
+const SUN_TILE_INTERVAL: = 18.0
+const TILE_BLEND_SHADER_PATH: = "res://assets/shaders/terrain_tile_blend.gdshader"
+const TILE_BLEND_PROFILES: = {
+	TerrainRule.TerrainType.POWER_TILE: [0.55, 0.02, 1.0, 0.92, 0.98, 0.08, 0.08], 
+	TerrainRule.TerrainType.SUN_TILE: [0.78, 0.05, 0.94, 0.94, 0.96, 0.08, 0.1], 
+	TerrainRule.TerrainType.LAVA_TILE: [0.8, 0.03, 0.95, 0.96, 0.96, 0.06, 0.16], 
+	TerrainRule.TerrainType.ICE: [0.86, 0.03, 0.96, 0.98, 0.96, 0.03, 0.08], 
+	TerrainRule.TerrainType.WATER: [0.92, 0.04, 0.95, 0.98, 0.96, 0.03, 0.08], 
+	TerrainRule.TerrainType.GRAVE: [0.84, 0.05, 0.94, 0.94, 0.96, 0.06, 0.0], 
 }
 static var _tile_blend_shader: Shader = null
 
@@ -34,7 +34,7 @@ var _sun_tile_timer: float = 14.0
 var _sun_scene: PackedScene = null
 
 
-func _ready() -> void:
+func _ready() -> void :
 	highlight.visible = false
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
@@ -42,12 +42,12 @@ func _ready() -> void:
 	_refresh_terrain_visual()
 
 
-func set_grid_position(pos: Vector2i) -> void:
+func set_grid_position(pos: Vector2i) -> void :
 	grid_pos = pos
 	_pulse_phase = float(pos.x * 2 + pos.y) * 0.7
 
 
-func set_terrain_type(t: int) -> void:
+func set_terrain_type(t: int) -> void :
 	terrain_type = t
 	is_available = (t != TerrainRule.TerrainType.GRAVE)
 	_sun_tile_timer = 14.0
@@ -55,7 +55,7 @@ func set_terrain_type(t: int) -> void:
 		_refresh_terrain_visual()
 
 
-func _ensure_tile_sprite() -> void:
+func _ensure_tile_sprite() -> void :
 	if _tile_sprite != null:
 		return
 	_tile_sprite = Sprite2D.new()
@@ -72,7 +72,7 @@ func _ensure_tile_sprite() -> void:
 		move_child(_tile_sprite, terrain_icon.get_index())
 
 
-func _refresh_terrain_visual() -> void:
+func _refresh_terrain_visual() -> void :
 	if background:
 		background.color = TerrainRule.get_terrain_tint(terrain_type)
 		background.visible = terrain_type == TerrainRule.TerrainType.GRASS
@@ -83,7 +83,7 @@ func _refresh_terrain_visual() -> void:
 		else:
 			terrain_icon.visible = false
 	_ensure_tile_sprite()
-	var brick_tex := TerrainTileVisuals.get_tile_texture(terrain_type)
+	var brick_tex: = TerrainTileVisuals.get_tile_texture(terrain_type)
 	if brick_tex != null:
 		_tile_sprite.texture = brick_tex
 		_tile_sprite.modulate = Color.WHITE
@@ -92,15 +92,15 @@ func _refresh_terrain_visual() -> void:
 	else:
 		_tile_sprite.visible = false
 	set_process(terrain_type in [
-		TerrainRule.TerrainType.POWER_TILE,
-		TerrainRule.TerrainType.SUN_TILE,
-		TerrainRule.TerrainType.LAVA_TILE,
-		TerrainRule.TerrainType.ICE,
-		TerrainRule.TerrainType.WATER,
+		TerrainRule.TerrainType.POWER_TILE, 
+		TerrainRule.TerrainType.SUN_TILE, 
+		TerrainRule.TerrainType.LAVA_TILE, 
+		TerrainRule.TerrainType.ICE, 
+		TerrainRule.TerrainType.WATER, 
 	])
 
 
-func _apply_tile_blend_profile(t: int) -> void:
+func _apply_tile_blend_profile(t: int) -> void :
 	if _tile_mat == null or not TILE_BLEND_PROFILES.has(t):
 		return
 	var p: Array = TILE_BLEND_PROFILES[t]
@@ -113,18 +113,18 @@ func _apply_tile_blend_profile(t: int) -> void:
 	_tile_mat.set_shader_parameter("emissive_boost", float(p[6]))
 
 
-func _process(delta: float) -> void:
+func _process(delta: float) -> void :
 	_pulse_phase += delta * 2.6
 	if _tile_sprite and _tile_sprite.visible:
 		if _tile_mat != null:
 			_tile_mat.set_shader_parameter("pulse_val", 0.5 + 0.5 * sin(_pulse_phase))
 		else:
-			var amp := 0.08 if terrain_type in [TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.POWER_TILE] else 0.04
-			var b := 1.0 + sin(_pulse_phase) * amp
+			var amp: = 0.08 if terrain_type in [TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.POWER_TILE] else 0.04
+			var b: = 1.0 + sin(_pulse_phase) * amp
 			_tile_sprite.modulate = Color(b, b, b, 1.0)
 	if terrain_type == TerrainRule.TerrainType.SUN_TILE and is_occupied and is_instance_valid(current_plant) and not ZombieMechanicFx.is_cell_painted(self):
 		if IZombieMode.is_active(): return
-		var gm := get_tree().get_first_node_in_group("game_manager")
+		var gm: = get_tree().get_first_node_in_group("game_manager")
 		if gm != null and int(gm.get("game_state")) == GameManager.GameState.PLAYING:
 			_sun_tile_timer -= delta
 			if _sun_tile_timer <= 0.0:
@@ -132,20 +132,20 @@ func _process(delta: float) -> void:
 				_spawn_sun_tile_orb(gm)
 
 
-func _spawn_sun_tile_orb(gm: Node) -> void:
+func _spawn_sun_tile_orb(gm: Node) -> void :
 	if _sun_scene == null:
 		_sun_scene = load("res://scenes/effects/sun.tscn")
 	if _sun_scene == null:
 		return
-	var orb := _sun_scene.instantiate() as Sun
+	var orb: = _sun_scene.instantiate() as Sun
 	orb.position = position + Vector2(randf_range(-16.0, 16.0), -26.0)
 	orb.sun_amount = 25
 	gm.add_child(orb)
 	FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.88, 0.28, 0.72), 38.0, 0.24)
 
 
-func on_plant_freshly_placed(gm: Node) -> void:
-	var refund := TerrainRule.get_plant_sun_refund(terrain_type)
+func on_plant_freshly_placed(gm: Node) -> void :
+	var refund: = TerrainRule.get_plant_sun_refund(terrain_type)
 	if refund <= 0 or gm == null:
 		return
 	BattleSunService.grant_refund(refund)
@@ -168,7 +168,7 @@ func get_bite_target() -> Node:
 func get_carrier_id() -> String:
 	if not has_carrier():
 		return ""
-	var pd := carrier_plant.get("plant_data") as PlantData
+	var pd: = carrier_plant.get("plant_data") as PlantData
 	return pd.plant_id if pd != null else ""
 
 
@@ -176,18 +176,21 @@ func can_place_plant(plant_data: PlantData = null) -> bool:
 	return CellSlotHelper.can_place_in_cell(self, plant_data)
 
 
-func _sync_slot_layout() -> void:
-	var on_car := has_carrier()
-	var on_sh := has_shell()
+func _sync_slot_layout() -> void :
+	var on_car: = has_carrier()
+	var on_sh: = has_shell()
 	if on_car:
 		carrier_plant.position = position + Vector2(0.0, 12.0)
 		carrier_plant.z_index = -2
 	if is_occupied and is_instance_valid(current_plant):
-		var y_off := -16.0 if (on_car and on_sh) else (-10.0 if (on_car or on_sh) else 0.0)
-		current_plant.position = position + Vector2(0.0, y_off)
-		current_plant.z_index = 0
-		current_plant.set("carrier_id", get_carrier_id())
-		var sl := current_plant.get("star_label") as Control
+		if MultiCellHelper.is_multi_cell_plant(current_plant):
+			MultiCellHelper.sync_multi_cell_position(self, current_plant)
+		else:
+			var y_off: = -16.0 if (on_car and on_sh) else (-10.0 if (on_car or on_sh) else 0.0)
+			current_plant.position = position + Vector2(0.0, y_off)
+			current_plant.z_index = 0
+			current_plant.set("carrier_id", get_carrier_id())
+		var sl: = current_plant.get("star_label") as Control
 		if sl != null:
 			sl.position = Vector2(-34.0, -42.0) if on_sh else Vector2(-34.0, 22.0)
 		elif on_sh and not current_plant.is_inside_tree():
@@ -198,59 +201,59 @@ func _sync_slot_layout() -> void:
 		shell_plant.set("carrier_id", get_carrier_id())
 
 
-func place_plant(plant: Node) -> void:
+func place_plant(plant: Node) -> void :
 	current_plant = plant
 	is_occupied = true
 	plant.grid_pos = grid_pos
 	_sync_slot_layout()
 
 
-func place_shell(plant: Node) -> void:
+func place_shell(plant: Node) -> void :
 	shell_plant = plant
 	plant.grid_pos = grid_pos
 	_sync_slot_layout()
 
 
-func place_carrier(plant: Node) -> void:
+func place_carrier(plant: Node) -> void :
 	carrier_plant = plant
 	plant.grid_pos = grid_pos
 	plant.set("carrier_id", "")
 	_sync_slot_layout()
 
 
-func _clear_ladder_if_empty(removed_plant: Node = null) -> void:
-	var lp_id := int(get_meta("ladder_plant_id", 0))
-	var match_removed := removed_plant != null and lp_id != 0 and removed_plant.get_instance_id() == lp_id
-	if match_removed or (not is_occupied and not has_shell()):
+func _clear_ladder_if_empty(removed_plant: Node = null) -> void :
+	var lp_id: = int(get_meta("ladder_plant_id", 0))
+	var match_removed: = removed_plant != null and lp_id != 0 and removed_plant.get_instance_id() == lp_id
+	if match_removed or ( not is_occupied and not has_shell()):
 		set_meta("has_ladder", false)
 		remove_meta("ladder_plant_id")
-		var ov := get_node_or_null("LadderOverlay")
+		var ov: = get_node_or_null("LadderOverlay")
 		if ov != null:
 			ov.queue_free()
 
 
-func remove_plant() -> void:
+func remove_plant() -> void :
 	var old: Node = current_plant if is_instance_valid(current_plant) else null
 	current_plant = null
 	is_occupied = false
 	_clear_ladder_if_empty(old)
 
 
-func remove_shell() -> void:
+func remove_shell() -> void :
 	var old: Node = shell_plant if is_instance_valid(shell_plant) else null
 	shell_plant = null
 	_sync_slot_layout()
 	_clear_ladder_if_empty(old)
 
 
-func remove_carrier() -> void:
+func remove_carrier() -> void :
 	carrier_plant = null
 	if has_shell():
-		var sh_pd := shell_plant.get("plant_data") as PlantData
+		var sh_pd: = shell_plant.get("plant_data") as PlantData
 		if terrain_type == TerrainRule.TerrainType.WATER and (sh_pd == null or not ("aquatic" in sh_pd.tags)):
 			if shell_plant.has_method("die"): shell_plant.call("die")
 	if is_occupied and is_instance_valid(current_plant):
-		var pd := current_plant.get("plant_data") as PlantData
+		var pd: = current_plant.get("plant_data") as PlantData
 		if terrain_type == TerrainRule.TerrainType.WATER and (pd == null or not ("aquatic" in pd.tags)):
 			if current_plant.has_method("die"):
 				current_plant.call("die")
@@ -258,29 +261,29 @@ func remove_carrier() -> void:
 	_sync_slot_layout()
 
 
-func set_available(available: bool) -> void:
+func set_available(available: bool) -> void :
 	is_available = available
 	if background:
 		background.color = TerrainRule.get_terrain_tint(terrain_type) if is_available else Color(0.25, 0.12, 0.08, 0.45)
 
 
-func _on_mouse_entered() -> void:
+func _on_mouse_entered() -> void :
 	for p in [current_plant, shell_plant, carrier_plant]:
 		PlantBadgePresenter.set_hovered(p, true)
 	if terrain_type == TerrainRule.TerrainType.POWER_TILE and _tile_mat != null:
 		_tile_mat.set_shader_parameter("tile_alpha", 1.0)
 	if IZombieMode.is_active(): return
-	var gm := get_tree().get_first_node_in_group("game_manager")
+	var gm: = get_tree().get_first_node_in_group("game_manager")
 	var shoveling: bool = (gm != null and gm.get("is_shovel_mode") == true)
 	if shoveling and (is_occupied or has_carrier() or has_shell()):
 		highlight.color = Color(1.0, 0.35, 0.25, 0.32)
 		highlight.visible = true
 	elif can_place_plant():
-		highlight.color = Color(0.55, 1.0, 0.35, 0.20)
+		highlight.color = Color(0.55, 1.0, 0.35, 0.2)
 		highlight.visible = true
 
 
-func _on_mouse_exited() -> void:
+func _on_mouse_exited() -> void :
 	for p in [current_plant, shell_plant, carrier_plant]:
 		PlantBadgePresenter.set_hovered(p, false)
 	if terrain_type == TerrainRule.TerrainType.POWER_TILE and _tile_mat != null:
