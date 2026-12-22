@@ -1,8 +1,6 @@
 extends Node2D
 class_name ZombieBase
 
-
-
 const OFF_BATTLEFIELD_X: = 1190.0
 const OFF_BATTLEFIELD_SPEED_MULT: = 2.4
 
@@ -119,7 +117,7 @@ func _update_health_bar() -> void :
 		var total_current: = current_health + current_armor_health
 		UnitLevelPlate.sync_zombie_plate(self, ( not _fog_hide_hp_bar) and (total_current < total_max), total_current, total_max)
 
-func take_damage(amount: float, damage_type: String = "normal") -> void :
+func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool = false) -> void :
 	if not is_active: return
 	_last_damage_type = damage_type
 	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0)
@@ -137,6 +135,7 @@ func take_damage(amount: float, damage_type: String = "normal") -> void :
 			var next_stage: = 2 if ratio <= 0.33 else (1 if ratio <= 0.66 else 0)
 			if next_stage > _armor_dmg_stage:
 				_armor_dmg_stage = next_stage;_play_sprite_nudge(0.0, 0.09)
+	if direct_hit and hp_dmg > 0.0 and zombie_data != null and zombie_data.trait_id == ZombieGardenTaiji.TRAIT: hp_dmg -= ZombieGardenTaiji.share_damage(self, hp_dmg, damage_type)
 	if hp_dmg > 0.0:
 		current_health -= hp_dmg
 		var is_machine: = zombie_data != null and zombie_data.trait_id in ["ice_crusher", "catapult_siege", "gargantuar_smash"]
@@ -175,7 +174,7 @@ func _hit_flash() -> void :
 
 func die() -> void :
 	if not is_active: return
-	is_active = false;ZombieSpatialCache.invalidate()
+	is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
 	if not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
@@ -225,6 +224,7 @@ func _process(delta: float) -> void :
 	IZombiePotionCombat.tick(self, delta);_process_slow(delta)
 	var stunned_now: = BuildCombatEngine.tick_zombie_stun(self, delta)
 	ZombieTraits.process_terrain_hazard(self, _get_grid_manager(), delta)
+	if stunned_now and zombie_data != null and zombie_data.trait_id == ZombieGardenTaiji.TRAIT: ZombieGardenTaiji.tick_cooldown(self, delta)
 	if not is_active or stunned_now or ZombieTraits.process_special_state(self, delta): return
 	_process_movement(delta)
 
@@ -296,4 +296,4 @@ func _stop_eating() -> void :
 	if anim_sprite and anim_sprite.animation != walk_anim: anim_sprite.play(walk_anim)
 
 func _reach_house() -> void :
-	is_active = false;ZombieSpatialCache.invalidate();EventBus.zombie_reached_house.emit(self);queue_free()
+	is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self);EventBus.zombie_reached_house.emit(self);queue_free()

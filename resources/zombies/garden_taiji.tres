@@ -17,5 +17,5 @@ armor_health = 0.0
 threat_cost = 45
 brain_drop = 38
 theme_tags = Array[String](["chinese_garden"])
-trait_id = "taiji_vortex"
+trait_id = "taiji_balance"
 lane_affinity = "land"

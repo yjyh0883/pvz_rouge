@@ -4553,6 +4553,17 @@ func _suite_phase_a_plants() -> void:
 # 8 种新增原版僵尸与克制联动自动化测试
 # =============================================================================
 
+func _taiji_fixture(g: Node, grid: GridManager, lane: int, col: int, id: String = "basic") -> ZombieBase:
+	var unit := (load("res://scenes/zombies/%s.tscn" % id) as PackedScene).instantiate() as ZombieBase
+	unit.custom_hp_mult = 15.0
+	unit.custom_speed_mult = 0.0
+	unit.setup(DataRegistry.get_zombie(id))
+	unit.row = lane
+	unit.position = grid.grid_to_world(lane, col)
+	g.add_child(unit)
+	return unit
+
+
 func _suite_new_zombies() -> void:
 	print("\n---------- 新增 8 种原版僵尸 (17 -> 25) ----------")
 	var new_zids := ["gargantuar", "balloon", "ladder", "pogo", "digger", "catapult", "dolphin_rider", "bobsled"]
@@ -4993,43 +5004,101 @@ func _suite_new_zombies() -> void:
 		and tj_sf.get_frame_count("walk") == 12 and tj_sf.get_frame_count("taiji_guard") == 8 \
 		and tj_sf.get_frame_count("eat") == 4,
 		"garden_taiji 数据/场景/3套动作图集齐全")
-	g.try_place_selected_at(Vector2i(3, 1), _deck_index("peashooter"))
-	var tj_front := grid.get_plant_at(1, 3) as PlantBase
-	var tj_front_hp0 := tj_front.current_health
-	tj_front.attack_timer = 999.0
-	var z_tj := (load("res://scenes/zombies/garden_taiji.tscn") as PackedScene).instantiate() as ZombieBase
-	z_tj.custom_hp_mult = 15.0; z_tj.setup(tj_zd); z_tj.row = 1; z_tj.custom_speed_mult = 0.0
-	z_tj.position = grid.grid_to_world(1, 6); g.add_child(z_tj)
-	var z_tj_ally := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
-	z_tj_ally.setup(DataRegistry.get_zombie("basic")); z_tj_ally.row = 1; z_tj_ally.custom_speed_mult = 0.0
-	z_tj_ally.position = z_tj.position + Vector2(85.0, 0.0); g.add_child(z_tj_ally)
-	var tj_ally_x0 := z_tj_ally.position.x
-	z_tj.trait_state["taiji_cd"] = 0.05
-	await _wait(0.20)
+	_ok(tj_zd != null and tj_zd.trait_id == "taiji_balance", "太极资源注册新版阴阳分劲")
+	var z_tj := _taiji_fixture(g, grid, 1, 6, "garden_taiji")
+	var same_lane := _taiji_fixture(g, grid, 1, 6)
+	await _wait(0.45)
+	_ok(not z_tj.trait_state.has("taiji_partner"), "太极不和同排或空邻排连线")
+	var below := _taiji_fixture(g, grid, 2, 6)
+	var above := _taiji_fixture(g, grid, 0, 6)
+	var above_late := _taiji_fixture(g, grid, 0, 6)
+	z_tj.trait_state["taiji_cd"] = 0.0
+	await _wait(0.15)
+	var chosen := z_tj.trait_state.get("taiji_partner") as WeakRef
+	_ok(chosen != null and chosen.get_ref() == above and z_tj.trait_state.has("taiji_windup"), "起势锁定上排且同排等距选先出生搭档")
+	var other := _taiji_fixture(g, grid, 1, 6, "garden_taiji")
+	await _wait(0.15)
+	var other_chosen := other.trait_state.get("taiji_partner") as WeakRef
+	_ok(other_chosen != null and other_chosen.get_ref() != above, "起势阶段即独占搭档")
+	other.die()
+	_ok(float(z_tj.trait_state.get("taiji_link", 0.0)) == 0.0, "起势途中还不分摊")
+	var windup_hp := z_tj.current_health
+	z_tj.take_damage(100.0, "normal", true)
+	_ok(is_equal_approx(windup_hp - z_tj.current_health, 100.0), "起势命中正常全额承伤")
+	await _wait(0.75)
+	_ok(float(z_tj.trait_state.get("taiji_link", 0.0)) > 3.5 and z_tj.anim_sprite.animation == "walk", "起势约0.8秒后连线并恢复行进")
+	var lead_hp := z_tj.current_health
+	var partner_hp := above.current_health
 	var straight_p := (load("res://scenes/projectile/pea.tscn") as PackedScene).instantiate() as ProjectileBase
-	straight_p.position = z_tj.position + Vector2(-24, -12)
-	straight_p.set("is_lobbed", false); straight_p.set("max_travel", 0.0); straight_p.set("damage_type_override", "normal"); straight_p.set("damage", 25.0)
+	straight_p.damage = 100.0
+	straight_p.set_meta("gold_bullet", true)
+	straight_p.position = z_tj.position
+	straight_p.row = 1
 	g.add_child(straight_p)
-	var deflected_ok := ZombieAcrobatTraits.try_deflect_projectile(straight_p, z_tj)
-	var deflect_count := int(z_tj.trait_state.get("taiji_absorbed", 0))
+	straight_p._hit_zombie(z_tj)
+	_ok(is_equal_approx(lead_hp - z_tj.current_health, 65.0) and is_equal_approx(partner_hp - above.current_health, 35.0), "直射不反弹，真实弹丸命中结算65/35")
 	var lob_p := (load("res://scenes/projectile/pea.tscn") as PackedScene).instantiate() as ProjectileBase
-	lob_p.set("is_lobbed", true); lob_p.set("damage_type_override", "lob"); g.add_child(lob_p)
-	var lob_bypass_ok := not ZombieAcrobatTraits.try_deflect_projectile(lob_p, z_tj)
-	lob_p.queue_free()
-	await _wait(1.2)
-	_ok(deflected_ok and deflect_count >= 1 and tj_front.current_health < tj_front_hp0 and lob_bypass_ok,
-		"太极将正面直射原路弹回并伤害前排，抛射仍能绕过")
-	await _wait(2.1)
-	_ok(ZombieAcrobatTraits.get_damage_mult(z_tj_ally, "normal") == 1.0 and is_equal_approx(z_tj_ally.position.x, tj_ally_x0),
-		"气旋结束后不会凭空给友军免伤和位移")
-	z_tj.trait_state["taiji_cd"] = 0.05
-	await _wait(0.20)
-	var was_vortex := float(z_tj.trait_state.get("taiji_vortex_t", 0.0)) > 0.0
-	z_tj.apply_stun(1.0, "butter")
-	_ok(was_vortex and float(z_tj.trait_state.get("taiji_vortex_t", 0.0)) <= 0.0,
-		"眩晕/黄油可立即打断太极气旋")
-	z_tj.queue_free(); z_tj_ally.queue_free()
-	if is_instance_valid(tj_front): grid.remove_plant(1, 3, tj_front); tj_front.queue_free()
+	lob_p.damage = 100.0
+	lob_p.set_meta("gold_bullet", true)
+	lob_p.is_lobbed = true
+	lob_p.damage_type_override = "lob"
+	lob_p.position = z_tj.position
+	lob_p.row = 1
+	lob_p.splash_radius = 130.0
+	lob_p.splash_damage_ratio = 0.5
+	g.add_child(lob_p)
+	lead_hp = z_tj.current_health; partner_hp = above.current_health
+	lob_p._hit_zombie(z_tj)
+	_ok(is_equal_approx(lead_hp - z_tj.current_health, 65.0) and is_equal_approx(partner_hp - above.current_health, 85.0), "抛射直击分摊，搭档吃到自己的溅射全额")
+	lead_hp = z_tj.current_health
+	z_tj.take_damage(100.0, "ice")
+	z_tj.take_damage(100.0, "burn")
+	z_tj.take_damage(100.0, "trap", true)
+	z_tj.take_damage(100.0, "execute", true)
+	z_tj.take_damage(0.0, "normal", true)
+	_ok(is_equal_approx(lead_hp - z_tj.current_health, 400.0), "范围冰伤、持续灼烧、地刺、处决不分摊，零伤害不扣血")
+	lead_hp = z_tj.current_health
+	above.take_damage(15.0, "normal", true)
+	_ok(is_equal_approx(z_tj.current_health, lead_hp), "搭档被直接攻击不反向分摊")
+	above.current_health = 20.0
+	above.current_armor_health = 80.0
+	var deaths := [0]
+	var did_die := func(unit: Node) -> void:
+		if unit == above: deaths[0] += 1
+	EventBus.zombie_died.connect(did_die)
+	z_tj.take_damage(100.0, "normal", true)
+	z_tj.take_damage(100.0, "normal", true)
+	EventBus.zombie_died.disconnect(did_die)
+	_ok(deaths[0] == 1 and not above.is_active and is_equal_approx(above.current_armor_health, 80.0) \
+		and is_equal_approx(lead_hp - z_tj.current_health, 180.0) and not z_tj.trait_state.has("taiji_partner"),
+		"搭档仅剩20血只转20、不再过甲、只死一次，同帧后续伤害不再分摊")
+	_ok(is_equal_approx(float(z_tj.trait_state["taiji_cd"]), 8.0), "断线后开始8秒冷却")
+	z_tj.trait_state["taiji_cd"] = 0.0
+	await _wait(0.15)
+	z_tj.apply_stun(0.3, "butter")
+	_ok(not z_tj.trait_state.has("taiji_partner") and not above_late.trait_state.has("taiji_owner"), "黄油打断起势并释放搭档")
+	await _wait(0.45)
+	z_tj.trait_state["taiji_cd"] = 0.0
+	await _wait(1.0)
+	_ok(float(z_tj.trait_state.get("taiji_link", 0.0)) > 0.0, "解除硬控后可重新连线")
+	above_late.position.x += 170.0
+	await _wait(0.1)
+	_ok(not z_tj.trait_state.has("taiji_partner"), "搭档离开1.5格后断线")
+	z_tj.trait_state["taiji_cd"] = 0.0
+	await _wait(1.0)
+	_ok(float(z_tj.trait_state.get("taiji_link", 0.0)) > 0.0, "上方无合格搭档时可选择下方")
+	await _wait(4.0)
+	_ok(not z_tj.trait_state.has("taiji_partner") and not below.trait_state.has("taiji_owner"), "4秒后自然断线")
+	z_tj.trait_state["taiji_cd"] = 0.0
+	await _wait(1.0)
+	z_tj.apply_stun(0.2, "butter")
+	_ok(not z_tj.trait_state.has("taiji_partner") and not below.trait_state.has("taiji_owner"), "生效中的连线也会被眩晕中止")
+	await _wait(0.35)
+	z_tj.trait_state["taiji_cd"] = 0.0
+	await _wait(1.0)
+	z_tj.die()
+	_ok(not below.trait_state.has("taiji_owner"), "太极阵亡立即释放搭档")
+	same_lane.queue_free(); below.queue_free(); above_late.queue_free()
 	_ok(DeckAdvisor.get_weakness_hint("garden_tanghulu") != "" and DeckAdvisor.get_weakness_hint("garden_taiji") != "",
 		"图鉴克制提示覆盖冰糖葫芦与太极僵尸")
 

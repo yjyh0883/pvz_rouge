@@ -236,7 +236,7 @@ func _hit_zombie(zombie: Node) -> void :
 		final_dmg *= armor_damage_mult
 	if _hit_ids.size() > 1: final_dmg *= ZombieAffix.get_secondary_dmg_mult(zombie)
 	var dtype: = damage_type_override if damage_type_override != "" else ("ice" if slow_effect > 0.0 else "normal")
-	zombie.take_damage(final_dmg, dtype)
+	zombie.take_damage(final_dmg, dtype, true)
 	if is_gold and not has_meta("gold_bullet_paid"): set_meta("gold_bullet_paid", true);PowerCurseItemEffects.on_gold_bullet_hit(zombie)
 	if is_crit: BrainTraitService.on_crit_hit(self, zombie);UnlockService.add_stat("total_crits", 1, false);PowerCurseItemEffects.on_crit_overdrive(self, zombie, final_dmg, crit_ov)
 	if not _is_pos_hidden_in_fog(zombie.position):

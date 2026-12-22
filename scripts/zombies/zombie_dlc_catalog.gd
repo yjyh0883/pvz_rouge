@@ -178,7 +178,7 @@ static func get_trait_label(zombie_id: String) -> String:
 		"garden_face_changer": return "红白黑变脸 · 提速/扇挡/减伤抗击退"
 		"garden_stilt_walker": return "高跷跨矮与普通坚果 · 高坚果拦停/风与黄油断跷"
 		"garden_tanghulu": return "5串糖浆标枪·空靶重敲/怕火烧靶与保护伞"
-		"garden_taiji": return "阴阳太极气旋反弹正面直射"
+		"garden_taiji": return "阴阳分劲：邻行搭档分摊单体伤害，可断线"
 		"canal_netter": return "越盾连绳·3咬甩兜泼水"
 		"pansidong_webber": return "蛛笠·破笠留网封格"
 		"pansidong_scout": return "盘丝抗减速"

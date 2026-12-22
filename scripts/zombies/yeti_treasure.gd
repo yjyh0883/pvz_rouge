@@ -76,8 +76,8 @@ func _escape() -> void:
 	queue_free()
 
 
-func take_damage(amount: float, damage_type: String = "normal") -> void:
-	super.take_damage(amount, damage_type)
+func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool = false) -> void:
+	super.take_damage(amount, damage_type, direct_hit)
 	if not is_active or zombie_data == null:
 		return
 	var max_hp := zombie_data.max_health * custom_hp_mult

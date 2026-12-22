@@ -62,11 +62,10 @@ static func is_knockback_immune(zb: Node) -> bool:
 
 
 static func get_damage_mult(zb: Node, _damage_type: String) -> float:
-	var base_m: float = ZombieGardenTaiji.get_damage_mult(zb)
 	if _trait_id(zb) != "face_changer":
-		return base_m
+		return 1.0
 	var mask := str(_state(zb).get("mask_name", "red"))
-	return base_m * (RED_DMG_MULT if mask == "red" else (BLACK_DMG_MULT if mask == "black" else 1.0))
+	return RED_DMG_MULT if mask == "red" else (BLACK_DMG_MULT if mask == "black" else 1.0)
 
 
 static func on_spawn(zb: Node) -> void:
@@ -86,7 +85,7 @@ static func on_spawn(zb: Node) -> void:
 		_state(zb)["stilts_broken_done"] = false
 	elif tr == "tanghulu_throw":
 		ZombieGardenTanghulu.on_spawn(zb)
-	elif tr == "taiji_vortex":
+	elif tr == "taiji_balance":
 		ZombieGardenTaiji.on_spawn(zb)
 
 
@@ -113,11 +112,10 @@ static func _is_tall_blocker(zb: Node, plant: Node) -> bool:
 
 
 static func process_state(zb: Node, delta: float) -> Variant:
-	ZombieGardenTaiji.tick_aura(zb, delta)
 	var tr := _trait_id(zb)
 	if tr == "tanghulu_throw":
 		return ZombieGardenTanghulu.process_state(zb as Node2D, delta)
-	if tr == "taiji_vortex":
+	if tr == "taiji_balance":
 		return ZombieGardenTaiji.process_state(zb as Node2D, delta)
 	if tr == "fire_breather":
 		return ZombieFireBreather.process_state(zb as Node2D, delta)
@@ -161,8 +159,6 @@ static func _apply_mask(zb: Node, mask: String) -> void:
 
 
 static func try_deflect_projectile(proj: Node, zb: Node) -> bool:
-	if ZombieGardenTaiji.try_deflect_projectile(proj, zb):
-		return true
 	if proj == null or _trait_id(zb) != "face_changer":
 		return false
 	var st := _state(zb)
@@ -210,7 +206,7 @@ static func on_blover_gust(zb: Node) -> void:
 
 
 static func on_stun(zb: Node, source: String) -> void:
-	if _trait_id(zb) == "taiji_vortex":
+	if _trait_id(zb) == "taiji_balance":
 		ZombieGardenTaiji.on_stun(zb)
 	if is_on_stilts(zb) and "butter" in source:
 		_break_stilts(zb as Node2D, "黄油断跷!")
@@ -241,5 +237,3 @@ static func on_death(zb: Node) -> void:
 	var tr := _trait_id(zb)
 	if tr == "fire_breather":
 		ZombieFireBreather.on_death(zb)
-	elif tr == "taiji_vortex":
-		ZombieGardenTaiji.on_death(zb)
