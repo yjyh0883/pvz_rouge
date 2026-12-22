@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_garden_tanghulu"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "garden_tanghulu"
+zombie_name = "冰糖葫芦僵尸"
+max_health = 340.0
+speed = 21.0
+attack_damage = 50.0
+attack_cooldown = 0.5
+color = Color(0.84, 0.24, 0.20, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 42
+brain_drop = 34
+theme_tags = Array[String](["chinese_garden"])
+trait_id = "tanghulu_throw"
+lane_affinity = "land"

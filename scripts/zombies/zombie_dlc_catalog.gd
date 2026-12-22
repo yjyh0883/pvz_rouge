@@ -8,6 +8,8 @@ const DEATH_BASE_ALIAS := {
 	"rainforest_scout": "rainforest_scout",
 	"garden_official": "garden_official",
 	"garden_lantern": "garden_official",
+	"garden_tanghulu": "garden_tanghulu",
+	"garden_taiji": "garden_taiji",
 	"baiguling_skull": "baiguling_skull",
 	"baiguling_banner": "baiguling_banner",
 	"canal_netter": "canal_netter",
@@ -34,12 +36,16 @@ const NO_HEAD_DROP := [
 	"garden_fire_breather",
 	"garden_face_changer",
 	"garden_stilt_walker",
+	"garden_tanghulu",
+	"garden_taiji",
 	"baiguling_skull",
 	"baiguling_banner",
 	"canal_netter",
 	"garden_fire_breather",
 	"garden_face_changer",
 	"garden_stilt_walker",
+	"garden_tanghulu",
+	"garden_taiji",
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
@@ -60,6 +66,8 @@ const SKIP_LOST_HEAD := [
 	"garden_fire_breather",
 	"garden_face_changer",
 	"garden_stilt_walker",
+	"garden_tanghulu",
+	"garden_taiji",
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
@@ -124,7 +132,7 @@ static func get_layout(base_id: String) -> Dictionary:
 			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "rainforest_arm.png", "head_part": "rainforest_head.png"}
 		"garden_official", "garden_lantern":
 			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "garden_arm.png", "head_part": "garden_head.png"}
-		"garden_fire_breather", "garden_face_changer":
+		"garden_fire_breather", "garden_face_changer", "garden_tanghulu", "garden_taiji":
 			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
 		"garden_stilt_walker":
 			return {"pos": Vector2(0.0, -35.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "", "head_part": ""}
@@ -169,6 +177,8 @@ static func get_trait_label(zombie_id: String) -> String:
 		"garden_fire_breather": return "蓄火吐焰融冰 · 火引爆油葫芦/冰呛烟打断"
 		"garden_face_changer": return "红白黑变脸 · 提速/扇挡/减伤抗击退"
 		"garden_stilt_walker": return "高跷跨矮与普通坚果 · 高坚果拦停/风与黄油断跷"
+		"garden_tanghulu": return "5串糖浆标枪·空靶重敲/怕火烧靶与保护伞"
+		"garden_taiji": return "阴阳太极气旋反弹正面直射"
 		"canal_netter": return "越盾连绳·3咬甩兜泼水"
 		"pansidong_webber": return "蛛笠·破笠留网封格"
 		"pansidong_scout": return "盘丝抗减速"

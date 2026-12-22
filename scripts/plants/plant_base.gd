@@ -277,7 +277,7 @@ func _process(delta: float) -> void :
 		_eco_toast_cd = maxf(0.0, _eco_toast_cd - delta)
 	PlantBadgePresenter.tick(self, delta)
 	PlantNeedBubble.tick_plant(self, delta)
-	_attack_process(delta * ZombieCanalNetter.get_plant_tick_mult(self))
+	_attack_process(delta * ZombieCanalNetter.get_plant_tick_mult(self) * ZombieGardenTanghulu.get_plant_tick_mult(self))
 
 
 func _attack_process(_delta: float) -> void :

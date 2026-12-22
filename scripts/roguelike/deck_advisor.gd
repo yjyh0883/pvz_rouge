@@ -138,6 +138,8 @@ static func _get_weakness_hint(zid: String) -> String:
 		"garden_fire_breather": return "蓄火喷焰融冰 · 弱：寒冰打断呛烟/火焰引爆油葫芦反杀"
 		"garden_face_changer": return "红加速/白扇挡1弹/黑减伤抗击退 · 弱：大喷菇/抛投/火焰破白脸"
 		"garden_stilt_walker": return "无视地刺与普通坚果 · 弱：高坚果拦停、三叶草吹断或黄油震落"
+		"garden_tanghulu": return "抛射糖浆降速5串、空靶重敲 · 弱：叶子保护伞弹飞/火炬暖源速融/火焰烧靶缴械"
+		"garden_taiji": return "周期气旋原路反弹直射 · 弱：投掷/喷雾/火焰/地刺绕过或冰晕打断"
 		"canal_netter": return "越盾撒湿网连绳降速并3咬甩兜溅水 · 弱：点杀/击退/冰晕断绳解网、坚果后留空"
 		"canal_sailor": return "锚甲碎后暴走砸地 · 弱：磁力菇吸锚/减速集火"
 		"canal_lifeguard": return "集合哨加速周围僵尸 · 弱：优先点杀/大喷菇"

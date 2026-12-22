@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3 uid="uid://zombie_garden_taiji"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "garden_taiji"
+zombie_name = "太极僵尸"
+max_health = 460.0
+speed = 16.0
+attack_damage = 50.0
+attack_cooldown = 0.5
+color = Color(0.22, 0.24, 0.28, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 45
+brain_drop = 38
+theme_tags = Array[String](["chinese_garden"])
+trait_id = "taiji_vortex"
+lane_affinity = "land"

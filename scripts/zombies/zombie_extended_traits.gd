@@ -177,6 +177,8 @@ static func get_eat_anim(zb: ZombieBase) -> String:
 		return "eat_alt"
 	if zb.zombie_data != null and zb.zombie_data.trait_id == "digger_tunnel":
 		return ZombieDiggerTraits.get_eat_anim(zb)
+	if zb.zombie_data != null and zb.zombie_data.trait_id == "tanghulu_throw":
+		return ZombieGardenTanghulu.get_eat_anim(zb)
 	return "eat"
 
 

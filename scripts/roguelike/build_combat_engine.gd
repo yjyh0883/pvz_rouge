@@ -45,7 +45,7 @@ static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "bu
 	zb.set("stun_timer", maxf(float(zb.get("stun_timer")), eff_dur))
 	zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))
 	ZombieCCVisuals.sync_stun_visual(zb)
-	ZombieAcrobatTraits.on_stun(zb, source)
+	(load("res://scripts/zombies/zombie_acrobat_traits.gd") as Script).call("on_stun", zb, source)
 	wave_cc_procs += 1
 	var is_ice_cc: = ZombieCCVisuals.is_ice_source(source)
 	if not is_ice_cc:

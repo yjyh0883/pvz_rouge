@@ -131,6 +131,8 @@ static func on_bite(zb: ZombieBase, target: Node) -> void:
 	zb.trait_state["cast_pulse_t"] = 0.20; zb.trait_state["cast_lunge_x"] = -9.0
 	if zb.zombie_data != null and zb.zombie_data.trait_id == "net_bind":
 		ZombieCanalNetter.on_bite(zb, target)
+	elif zb.zombie_data != null and zb.zombie_data.trait_id == "tanghulu_throw":
+		ZombieGardenTanghulu.on_bite(zb, target)
 	var parent: Node = zb.get_parent()
 	if parent == null or zb.is_hidden_in_fog(): return
 	var sl: _BiteSlashNode = _BiteSlashNode.new()

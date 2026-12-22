@@ -4925,6 +4925,114 @@ func _suite_new_zombies() -> void:
 	_ok(DeckAdvisor.get_weakness_hint("garden_fire_breather") != "" and DeckAdvisor.get_weakness_hint("garden_face_changer") != "" and DeckAdvisor.get_weakness_hint("garden_stilt_walker") != "",
 		"图鉴克制提示覆盖 3 只杂技僵尸")
 
+	# 10b. 冰糖葫芦僵尸（garden_tanghulu）与太极僵尸（garden_taiji）
+	var th_zd := DataRegistry.get_zombie("garden_tanghulu")
+	var th_sf := ZombieVisualAssets.get_zombie_frames("garden_tanghulu")
+	_ok(th_zd != null and ResourceLoader.exists("res://scenes/zombies/garden_tanghulu.tscn") and "chinese_garden" in th_zd.theme_tags \
+		and th_sf.get_frame_count("walk") == 12 and th_sf.get_frame_count("throw") == 6 \
+		and th_sf.get_frame_count("eat") == 5 and th_sf.get_frame_count("eat_alt") == 4,
+		"garden_tanghulu 数据/场景/4套动作图集齐全")
+	g.try_place_selected_at(Vector2i(2, 1), _deck_index("peashooter"))
+	var th_pea := grid.get_plant_at(1, 2) as PlantBase
+	var z_th := (load("res://scenes/zombies/garden_tanghulu.tscn") as PackedScene).instantiate() as ZombieBase
+	z_th.custom_hp_mult = 15.0; z_th.setup(th_zd); z_th.row = 1; z_th.custom_speed_mult = 0.0
+	z_th.position = th_pea.position + Vector2(260.0, 0.0); g.add_child(z_th)
+	z_th.trait_state["tanghulu_cd"] = 0.05
+	await _wait(0.70)
+	await _wait(0.55)
+	_ok(int(z_th.trait_state.get("tanghulu_ammo", -1)) == 4 and ZombieGardenTanghulu.is_plant_syruped(th_pea) \
+		and ZombieGardenTanghulu.get_plant_tick_mult(th_pea) < 0.6,
+		"冰糖葫芦抛射糖串消耗弹药并粘滞减速后排植物")
+	# 保护伞弹飞糖串
+	g.try_place_selected_at(Vector2i(2, 2), _deck_index("peashooter"))
+	var th_pea2 := grid.get_plant_at(2, 2) as PlantBase
+	var th_umb := (load("res://scenes/plants/umbrella_leaf.tscn") as PackedScene).instantiate() as PlantBase
+	th_umb.setup(DataRegistry.get_plant("umbrella_leaf")); th_umb.grid_pos = Vector2i(3, 2)
+	grid.place_plant(th_umb, 2, 3); th_umb.position = grid.grid_to_world(2, 3); g.add_child(th_umb)
+	ZombieGardenTanghulu.launch_skewer(z_th, th_pea2)
+	await _wait(0.55)
+	_ok(not ZombieGardenTanghulu.is_plant_syruped(th_pea2), "叶子保护伞可弹开冰糖葫芦且不挂糖浆")
+	# 暖源加速融糖
+	var warm := (load("res://scenes/plants/torchwood.tscn") as PackedScene).instantiate() as PlantBase
+	warm.setup(DataRegistry.get_plant("torchwood"))
+	var warm_cell: Cell = null
+	for gp: Vector2i in [Vector2i(2,0), Vector2i(1,1), Vector2i(3,1), Vector2i(1,0)]:
+		var candidate := grid.get_cell(gp.y, gp.x)
+		if candidate != null and not candidate.is_occupied:
+			warm_cell = candidate; break
+	g.add_child(warm)
+	if warm_cell != null: warm_cell.place_plant(warm)
+	var warm_detect := ZombieGardenTanghulu._is_plant_warmed(th_pea)
+	await _wait(1.8)
+	_ok(warm_detect and not ZombieGardenTanghulu.is_plant_syruped(th_pea), "暖源格可大幅加速融化冰糖葫芦糖浆")
+	if warm_cell != null: grid.remove_plant(warm.grid_pos.y, warm.grid_pos.x, warm)
+	warm.queue_free()
+
+	# 弹药耗尽空靶重敲 + 火焰烧靶缴械
+	z_th.trait_state["tanghulu_ammo"] = 0
+	z_th.trait_state["tanghulu_target_intact"] = true
+	z_th.trait_state["tanghulu_pole_hits"] = 4
+	var th_p2_hp0 := th_pea2.current_health
+	ZombieGardenTanghulu.on_bite(z_th, th_pea2)
+	_ok(th_pea2.current_health <= th_p2_hp0 - 20.0, "冰糖葫芦弹尽后空草靶重敲造成额外伤害")
+	for _n: int in range(3): ZombieGardenTanghulu.on_bite(z_th, th_pea2)
+	_ok(ZombieGardenTanghulu.get_eat_anim(z_th) == "eat_alt", "空草靶自然打坏后切换普通啃咬")
+	z_th.trait_state["tanghulu_target_intact"] = true
+	z_th.trait_state["tanghulu_ammo"] = 5
+	z_th.take_damage(10.0, "burn")
+	_ok(not bool(z_th.trait_state.get("tanghulu_target_intact", true)) and ZombieGardenTanghulu.get_eat_anim(z_th) == "eat_alt",
+		"火焰伤害立即烧毁草靶提前缴械并切换徒手啃咬")
+	z_th.queue_free()
+	if is_instance_valid(th_umb): grid.remove_plant(2, 3, th_umb); th_umb.queue_free()
+	if is_instance_valid(th_pea2): grid.remove_plant(2, 2, th_pea2); th_pea2.queue_free()
+	if is_instance_valid(th_pea): grid.remove_plant(1, 2, th_pea); th_pea.queue_free()
+
+	var tj_zd := DataRegistry.get_zombie("garden_taiji")
+	var tj_sf := ZombieVisualAssets.get_zombie_frames("garden_taiji")
+	_ok(tj_zd != null and ResourceLoader.exists("res://scenes/zombies/garden_taiji.tscn") and "chinese_garden" in tj_zd.theme_tags \
+		and tj_sf.get_frame_count("walk") == 12 and tj_sf.get_frame_count("taiji_guard") == 8 \
+		and tj_sf.get_frame_count("eat") == 4,
+		"garden_taiji 数据/场景/3套动作图集齐全")
+	g.try_place_selected_at(Vector2i(3, 1), _deck_index("peashooter"))
+	var tj_front := grid.get_plant_at(1, 3) as PlantBase
+	var tj_front_hp0 := tj_front.current_health
+	tj_front.attack_timer = 999.0
+	var z_tj := (load("res://scenes/zombies/garden_taiji.tscn") as PackedScene).instantiate() as ZombieBase
+	z_tj.custom_hp_mult = 15.0; z_tj.setup(tj_zd); z_tj.row = 1; z_tj.custom_speed_mult = 0.0
+	z_tj.position = grid.grid_to_world(1, 6); g.add_child(z_tj)
+	var z_tj_ally := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_tj_ally.setup(DataRegistry.get_zombie("basic")); z_tj_ally.row = 1; z_tj_ally.custom_speed_mult = 0.0
+	z_tj_ally.position = z_tj.position + Vector2(85.0, 0.0); g.add_child(z_tj_ally)
+	var tj_ally_x0 := z_tj_ally.position.x
+	z_tj.trait_state["taiji_cd"] = 0.05
+	await _wait(0.20)
+	var straight_p := (load("res://scenes/projectile/pea.tscn") as PackedScene).instantiate() as ProjectileBase
+	straight_p.position = z_tj.position + Vector2(-24, -12)
+	straight_p.set("is_lobbed", false); straight_p.set("max_travel", 0.0); straight_p.set("damage_type_override", "normal"); straight_p.set("damage", 25.0)
+	g.add_child(straight_p)
+	var deflected_ok := ZombieAcrobatTraits.try_deflect_projectile(straight_p, z_tj)
+	var deflect_count := int(z_tj.trait_state.get("taiji_absorbed", 0))
+	var lob_p := (load("res://scenes/projectile/pea.tscn") as PackedScene).instantiate() as ProjectileBase
+	lob_p.set("is_lobbed", true); lob_p.set("damage_type_override", "lob"); g.add_child(lob_p)
+	var lob_bypass_ok := not ZombieAcrobatTraits.try_deflect_projectile(lob_p, z_tj)
+	lob_p.queue_free()
+	await _wait(1.2)
+	_ok(deflected_ok and deflect_count >= 1 and tj_front.current_health < tj_front_hp0 and lob_bypass_ok,
+		"太极将正面直射原路弹回并伤害前排，抛射仍能绕过")
+	await _wait(2.1)
+	_ok(ZombieAcrobatTraits.get_damage_mult(z_tj_ally, "normal") == 1.0 and is_equal_approx(z_tj_ally.position.x, tj_ally_x0),
+		"气旋结束后不会凭空给友军免伤和位移")
+	z_tj.trait_state["taiji_cd"] = 0.05
+	await _wait(0.20)
+	var was_vortex := float(z_tj.trait_state.get("taiji_vortex_t", 0.0)) > 0.0
+	z_tj.apply_stun(1.0, "butter")
+	_ok(was_vortex and float(z_tj.trait_state.get("taiji_vortex_t", 0.0)) <= 0.0,
+		"眩晕/黄油可立即打断太极气旋")
+	z_tj.queue_free(); z_tj_ally.queue_free()
+	if is_instance_valid(tj_front): grid.remove_plant(1, 3, tj_front); tj_front.queue_free()
+	_ok(DeckAdvisor.get_weakness_hint("garden_tanghulu") != "" and DeckAdvisor.get_weakness_hint("garden_taiji") != "",
+		"图鉴克制提示覆盖冰糖葫芦与太极僵尸")
+
 	# 11. 运河泳池专属僵尸（拖网渔夫/船锚水手/救生哨手/铜盔深潜/鱼叉手）：图集、标签隔离与差异化特性
 	grid.clear_all(); await get_tree().process_frame
 	for kzid: String in ["canal_netter", "canal_sailor", "canal_lifeguard", "canal_diver", "canal_harpooner"]:

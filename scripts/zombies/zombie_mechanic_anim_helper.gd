@@ -7,10 +7,11 @@ const PROCEDURAL_GAIT_DLC_IDS: Array[String] = [
 	"canal_diver", "canal_harpooner", "canal_lifeguard", "canal_netter", "canal_sailor",
 	"pansidong_cocoon", "pansidong_guard", "pansidong_queen", "pansidong_rappler",
 	"pansidong_shaman", "pansidong_spiderling", "pansidong_spinner",
+	"garden_tanghulu", "garden_taiji",
 ]
 
 const HEAVY_DLC_IDS: Array[String] = [
-	"canal_diver", "canal_sailor", "pansidong_guard", "pansidong_cocoon",
+	"canal_diver", "canal_sailor", "pansidong_guard", "pansidong_cocoon", "garden_taiji",
 ]
 
 
