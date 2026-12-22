@@ -11,7 +11,7 @@ script = ExtResource("1_script")
 [node name="AnimSprite" type="AnimatedSprite2D" parent="."]
 scale = Vector2(1.12, 1.0)
 centered = false
-offset = Vector2(0, -29.5)
+offset = Vector2(-16, -29.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape")

@@ -193,6 +193,30 @@ static func apply_mini_stone_button(btn: Button, label_text: String = "僵尸\n�
 	VisualAssets.add_hover_pop(btn, 1.07)
 
 
+static func build_mobile_actions(menu: Control, buttons: Array[Button]) -> void:
+	var bar := HBoxContainer.new()
+	bar.name = "MobileMenuActions"
+	bar.z_index = 12
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_constant_override("separation", 8)
+	menu.add_child(bar)
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	for i in range(buttons.size()):
+		var btn := buttons[i]
+		btn.reparent(bar, false)
+		btn.custom_minimum_size = Vector2(84, 44)
+		btn.text = ["选项", "帮助", "退出"][i]
+		VisualAssets.apply_stone_button_style(btn)
+	var fit := func() -> void:
+		var safe := PlatformProfile.get_safe_margins_viewport(menu.get_viewport())
+		bar.offset_right = -float(safe["right"]) - 18.0
+		bar.offset_left = bar.offset_right - 268.0
+		bar.offset_bottom = -float(safe["bottom"]) - 16.0
+		bar.offset_top = bar.offset_bottom - 44.0
+	menu.resized.connect(fit)
+	fit.call()
+
+
 static func apply_vase_hotspot_button(btn: Button, tip_text: String) -> void :
 	if btn == null:
 		return

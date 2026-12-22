@@ -135,9 +135,12 @@ func _build_extra_mode_slabs() -> void :
 func _setup_styles() -> void :
 	MainMenuDecorHelper.apply_almanac_book_button(almanac_button)
 	MainMenuDecorHelper.apply_mini_stone_button(zombie_almanac_button, "僵尸\n图鉴")
-	MainMenuDecorHelper.apply_vase_hotspot_button(keybind_button, "菜单 / 选项设置")
-	MainMenuDecorHelper.apply_vase_hotspot_button(help_button, "帮助 / 核心玩法")
-	MainMenuDecorHelper.apply_vase_hotspot_button(quit_button, "退出游戏")
+	if PlatformProfile.is_mobile():
+		MainMenuDecorHelper.build_mobile_actions(self, [keybind_button, help_button, quit_button])
+	else:
+		MainMenuDecorHelper.apply_vase_hotspot_button(keybind_button, "菜单 / 选项设置")
+		MainMenuDecorHelper.apply_vase_hotspot_button(help_button, "帮助 / 核心玩法")
+		MainMenuDecorHelper.apply_vase_hotspot_button(quit_button, "退出游戏")
 	continue_button.z_index = 4
 	start_button.z_index = 4
 	travel_button.z_index = 3

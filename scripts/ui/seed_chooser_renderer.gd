@@ -88,7 +88,11 @@ static func render_board_plants(grid: GridContainer, selected: Array[String], by
 			b_lbl.position = Vector2(4, 3);b_lbl.size = Vector2(100, 17)
 			clean_lbl_style(b_lbl, false, 2);card.add_child(b_lbl)
 		else:
-			UiLockIconHelper.set_node_lock_icon(card, true, Vector2(84, 5), 18.0)
+			var lock := UiLockIconHelper.set_node_lock_icon(card, true, Vector2.ZERO, 18.0)
+			lock.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			lock.offset_left = -26.0; lock.offset_right = -8.0
+			lock.offset_top = 8.0; lock.offset_bottom = 26.0
+			card.clip_contents = true
 
 		if is_owned and pd:
 			card.tooltip_text = "%s %d阶 ☀%d\n%s" % [pd.plant_name, star, int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star))), pd.description]

@@ -81,7 +81,8 @@ func _fire_fume_wave() -> void:
 	var eff_range := _get_effective_range()
 	var tac := _get_tactical()
 	var use_focus := tac != null and tac.has_focus_enemies() and _is_focus_in_range(tac)
-	var muzzle := get_muzzle_world_pos(0)
+	var mouth_global := anim_sprite.to_global(Vector2(53.0, -9.0) + anim_sprite.offset) if is_instance_valid(anim_sprite) else to_global(Vector2(53.0, -7.0))
+	var muzzle := (parent_node as Node2D).to_local(mouth_global) if parent_node is Node2D else mouth_global
 	var aim_dir := Vector2.RIGHT
 	var proj := projectile_scene.instantiate() as ProjectileBase
 	proj.position = muzzle
