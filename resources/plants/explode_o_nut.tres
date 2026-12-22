@@ -6,7 +6,7 @@
 script = ExtResource("1")
 plant_id = "explode_o_nut"
 plant_name = "爆炸坚果"
-description = "前排爆破坚果：阵亡（亡语）时触发 3×3 炎爆（附目标血甲 14%），被啃反灼并烧毁搭梯"
+description = "前排爆破坚果，被啃反灼，焚梯不自爆。战斗阵亡触发3×3炎爆，附加目标剩余血甲14%伤害（首领5%，最多2000）"
 max_health = 4000.0
 attack_damage = 0.0
 attack_cooldown = 0.0

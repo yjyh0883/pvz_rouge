@@ -116,7 +116,20 @@ static func get_live_attack_speed_mult(run_data: Node = null) -> float:
 	if gm == null or gm.get("grid_manager") == null:
 		return 1.0
 	var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
-	return 1.0 + minf(0.9, float(mini(18, plants.size())) * per_p)
+	return 1.0 + minf(0.9, get_swarm_count(plants) * per_p)
+
+
+static func get_swarm_count(plants: Array) -> float:
+	# get_all_plants 已按实例去重，多格植物只计一次。
+	var count: float = 0.0
+	for plant: Node in plants:
+		if not is_instance_valid(plant):
+			continue
+		var slot: int = CellSlotHelper.resolve_slot(plant.get("plant_data") as PlantData)
+		count += 0.5 if slot == CellSlotHelper.Slot.CARRIER or slot == CellSlotHelper.Slot.SHELL else 1.0
+		if count >= 18.0:
+			return 18.0
+	return count
 
 
 static func on_sun_collected(gm: Node, amount: int) -> void :

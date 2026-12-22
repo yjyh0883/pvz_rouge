@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "spiky_bark"
 item_name = "荆棘树皮"
-description = "生命+30% / 攻速-8% · 反伤5%HP"
+description = "生命+30% / 攻速-8% · 防御株反伤+0.60%最大生命，其他株按45%计算（合计6–120）"
 price = 22
 rarity = "common"
 stat_mods = {"attack_speed_pct": -0.08, "plant_hp_pct": 0.3}

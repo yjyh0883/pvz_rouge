@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "solar_capacitor"
 item_name = "阳能电容"
-description = "产阳+20%/血-10% · 每100☀伤+7%，每2拾阳天罚"
+description = "产阳+20%/血-10% · 每存100☀伤+7%，累计实收100☀触发天罚（冷却2.5秒）。三产阳时聚光棱镜增伤减半"
 price = 35
 rarity = "rare"
 stat_mods = {"plant_hp_pct": -0.1, "sun_efficiency": 0.2}

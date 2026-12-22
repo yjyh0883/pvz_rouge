@@ -58,7 +58,9 @@ static func get_stat_bonuses(rd: Node = null) -> Dictionary:
 		return out
 	if "gilded_metronome" in owned:
 		var gold: = maxi(0, int(r.get("gold")))
-		out["attack_speed_pct"] = float(out["attack_speed_pct"]) + minf(1.4, float(int(gold / 10)) * 0.035)
+		var steps: int = int(gold / 10)
+		var bonus: float = mini(steps, 20) * 0.035 + maxi(0, steps - 20) * 0.02
+		out["attack_speed_pct"] = float(out["attack_speed_pct"]) + minf(1.4, bonus)
 	if "botanist_codex" in owned:
 		var unique_pids: = _count_unique_deck_plants(r)
 		out["damage_pct"] = float(out["damage_pct"]) + float(mini(12, unique_pids)) * 0.06

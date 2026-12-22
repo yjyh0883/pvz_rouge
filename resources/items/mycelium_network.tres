@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "mycelium_network"
 item_name = "菌丝网络"
-description = "攻速+10%/血-8% · 每株+2.5%速，斩杀<15%血普僵"
+description = "攻速+10%/血-8% · 每株+2.5%速（壳与载体各半株），斩杀<15%血普僵"
 price = 46
 rarity = "epic"
 stat_mods = {"attack_speed_pct": 0.1, "plant_hp_pct": -0.08}

@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "spore_censer"
 item_name = "毒雾香炉"
-description = "攻速+8%/脑收益+8/血-10% · 每株+1%速"
+description = "攻速+8%/脑收益+8/血-10% · 每株+1%速（壳与载体各半株）"
 price = 28
 rarity = "common"
 stat_mods = {"attack_speed_pct": 0.08, "harvesting": 8.0, "plant_hp_pct": -0.10}

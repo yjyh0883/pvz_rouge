@@ -43,6 +43,13 @@ static func get_battle_spawn_pace_mult(difficulty_id: String = "normal", global_
 	return get_battle_duration_mult(difficulty_id, global_floor) / interval_mult
 
 
+static func get_act_entry_hp_mult(act_index: int, global_floor: int) -> float:
+	if act_index != 2 and act_index != 3:
+		return 1.0
+	var layer: int = global_floor - (act_index - 1) * LAYERS_PER_ACT
+	return 0.90 if layer == 1 else (0.95 if layer == 2 else 1.0)
+
+
 static func get_floor_dmg_mult(act_index: int, global_floor: int, base_act_dmg: float) -> float:
 	var act := clampi(act_index, 1, 3)
 	var local_col := global_floor - (act - 1) * LAYERS_PER_ACT

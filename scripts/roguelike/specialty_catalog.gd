@@ -19,7 +19,7 @@ const SPECIALTIES := {
 	"fortress": {
 		"id": "fortress", "name": "堡垒流专精", "short": "堡垒", "title": "钢铁反伤震荡",
 		"color": Color(0.92, 0.72, 0.28, 1.0),
-		"desc": "反伤 +6%HP · 承伤 260 震退 · 掩护后排攻速 +14%",
+		"desc": "防御株反伤+0.72%最大生命 · 承伤18%最大生命（至少260）震退 · 掩护后排攻速 +14%",
 		"passive": {"thorns_hp_pct": 0.06, "fortress_wave_thresh": 260.0, "bastion_back_spd": 0.14},
 	},
 	"barrage": {
@@ -37,7 +37,7 @@ const SPECIALTIES := {
 	"swarm": {
 		"id": "swarm", "name": "菌潮流专精", "short": "菌潮", "title": "暗夜菌丝斩杀",
 		"color": Color(0.76, 0.54, 1.0, 1.0),
-		"desc": "每株植物攻速 +1.8% · 对 <16% 残血普僵孢子斩杀",
+		"desc": "每株植物攻速 +1.8%（壳与载体各半株） · 对 <16% 残血普僵孢子斩杀",
 		"passive": {"swarm_spd_per_plant": 0.018, "swarm_exec_pct": 0.16},
 	},
 }

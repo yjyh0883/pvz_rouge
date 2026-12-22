@@ -6,7 +6,7 @@
 script = ExtResource("1_hero")
 hero_id = "sun_tycoon"
 hero_name = "阳光大亨【阳能流】"
-description = "2阶向日葵+豌豆开局，金+20/阳+30%/脑+12/伤-15%。被动：每100☀伤+5%，每3阳劈落天罚"
+description = "2阶向日葵+豌豆开局，金+20/阳+30%/脑+12/伤-15%。被动：每100☀伤+5%，累计实收125☀触发天罚（冷却2.5秒）"
 icon_plant_id = "sunflower"
 initial_cards = Array[Dictionary]([{"plant_id": "sunflower", "star": 2}, {"plant_id": "peashooter", "star": 1}])
 stat_bonuses = {"damage_pct": -0.15, "harvesting": 12.0, "sun_efficiency": 0.3}

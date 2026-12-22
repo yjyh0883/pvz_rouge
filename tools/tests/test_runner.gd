@@ -34,6 +34,8 @@ const BalanceV2P0Test = preload("res://tools/tests/balance_v2_p0_test.gd")
 const RunTelemetryTest = preload("res://tools/tests/run_telemetry_test.gd")
 const BalanceV2P2Test = preload("res://tools/tests/balance_v2_p2_test.gd")
 const BalanceV2P1Test = preload("res://tools/tests/balance_v2_p1_test.gd")
+const BalanceRoundTwoTest = preload("res://tools/tests/balance_round_two_test.gd")
+const BalanceRoundThreeTest = preload("res://tools/tests/balance_round_three_test.gd")
 const Phase1W5Suite = preload("res://tools/tests/phase1_w5_suite.gd")
 const Phase2SynergyInscriptionSuite = preload("res://tools/tests/phase2_synergy_inscription_suite.gd")
 const Phase2PacingEventsSuite = preload("res://tools/tests/phase2_pacing_events_suite.gd")
@@ -140,6 +142,8 @@ func _ready() -> void:
 	await _run_suite("balance_p3", ["balance"], Callable(BalanceP3Test, "run").bind(self))
 	await _run_suite("balance_v2_p0", ["balance"], Callable(BalanceV2P0Test, "run").bind(self))
 	await _run_suite("balance_v2_p1", ["balance"], Callable(BalanceV2P1Test, "run").bind(self))
+	await _run_suite("balance_round_two", ["balance"], Callable(BalanceRoundTwoTest, "run").bind(self))
+	await _run_suite("balance_round_three", ["balance"], Callable(BalanceRoundThreeTest, "run").bind(self))
 	await _run_suite("balance_v2_p2", ["balance"], Callable(BalanceV2P2Test, "run").bind(self))
 	await _run_suite("run_telemetry", ["data"], Callable(RunTelemetryTest, "run").bind(self))
 	await _run_suite("phase1_w5", ["combat"], Callable(Phase1W5Suite, "run").bind(self))
@@ -2239,8 +2243,10 @@ func _suite_build_archetypes() -> void:
 	get_tree().root.add_child(nut); get_tree().root.add_child(z_att)
 	await get_tree().process_frame
 	var att_hp0 := z_att.current_health
-	nut.take_damage(720.0, z_att)
-	_ok(z_att.current_health < att_hp0 and nut.current_health > nut.max_effective_health - 720.0,
+	var shock_threshold: float = maxf(220.0, nut.max_effective_health * 0.18)
+	nut.take_damage(shock_threshold, z_att)
+	var healed: float = nut.current_health - (nut.max_effective_health - shock_threshold)
+	_ok(z_att.current_health < att_hp0 and is_equal_approx(healed, nut.max_effective_health * 0.05),
 		"堡垒流受击触发百分比生命反伤与铁壁震荡自愈")
 	nut.queue_free(); z_att.queue_free()
 	await get_tree().process_frame
@@ -3166,10 +3172,10 @@ func _suite_balance_curve_batch1() -> void:
 	var a3_l11_d: Dictionary = make_node.call(3, MapGenerator.TOTAL_STEPS - 1, MapNode.NodeType.BATTLE, 202)
 	var hp_curve_ok := (
 		is_equal_approx(float(a1_l1_d["hp_mult"]), 1.0)
-		and float(a2_l1["hp_mult"]) >= 2.9
+		and is_equal_approx(float(a2_l1["hp_mult"]), 1.48 * (1.0 + 7 * 0.095 + 49 * 0.0085) * 0.90)
 		and float(a3_l11_d["hp_mult"]) >= 10.0
 	)
-	_ok(hp_curve_ok, "中后期平衡: F1=1.00x / F13(A2L1)>=2.9x / F35(A3)>=10.0x",
+	_ok(hp_curve_ok, "中后期平衡: F1=1.00x / F13(A2L1)过渡后约2.77x / F35(A3)>=10.0x",
 		"F1=%.2f F13=%.2f F35=%.2f" % [float(a1_l1_d["hp_mult"]), float(a2_l1["hp_mult"]), float(a3_l11_d["hp_mult"])])
 
 	var z_ten := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase

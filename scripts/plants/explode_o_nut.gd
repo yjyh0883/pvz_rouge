@@ -159,7 +159,7 @@ func _detonate() -> void :
 			elif star_level >= 3:
 				BuildCombatEngine.apply_stun_to_zombie(z, 1.2, "explode_o_nut")
 
-	var refund: = 0 if (IZombieMode.is_active() or bool(get_meta("bowling_mode", false))) else (40 if star_level >= 4 else (25 if star_level >= 3 else 0))
+	var refund: = 25 if star_level >= 3 and not IZombieMode.is_active() and not bool(get_meta("bowling_mode", false)) else 0
 	if refund > 0:
 		EventBus.sun_collected.emit(refund)
 		if get_parent():

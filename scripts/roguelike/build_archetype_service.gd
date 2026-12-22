@@ -1,6 +1,8 @@
 extends RefCounted
 class_name BuildArchetypeService
 
+const THORNS_SCALE: float = 0.12
+
 ## 六大肉鸽流派定义、机制参数聚合、动态流派识别与商店/芯片引导（无裸 Autoload 引用）
 
 const ARCHETYPES := {
@@ -105,13 +107,13 @@ const BUILD_CHIPS := [
 	{"id": "chip_frost_shatter", "arch": "control", "rarity": "epic", "title": "极寒碎裂", "stat_label": "受控爆裂 +85 冰伤 · 定身 +8% · 攻速 +6%", "mods": {"shatter_dmg": 85.0, "butter_chance": 0.08}, "stat_bonus": {"attack_speed_pct": 0.06}},
 	{"id": "chip_ash_reload", "arch": "ash", "rarity": "common", "title": "余烬装填", "stat_label": "灰烬冷却 -18% · 击杀 +10☀ · 伤害 +6%", "mods": {"ash_cdr_pct": 0.18, "ash_kill_sun": 10.0}, "stat_bonus": {"damage_pct": 0.06}},
 	{"id": "chip_ash_chain", "arch": "ash", "rarity": "epic", "title": "连锁殉爆", "stat_label": "灰烬 45% 余震 · 击杀缩冷 0.7s · 暴击 +5%", "mods": {"ash_aftershock": 0.45, "ash_kill_cd": 0.70}, "stat_bonus": {"crit_chance": 0.05}},
-	{"id": "chip_bastion_wave", "arch": "fortress", "rarity": "rare", "title": "铁壁反震", "stat_label": "生命反伤 +7% · 震荡自愈 +6% · 生命 +10%", "mods": {"thorns_hp_pct": 0.07, "fortress_wave_thresh": 200.0, "fortress_heal_pct": 0.06}, "stat_bonus": {"plant_hp_pct": 0.10}},
+	{"id": "chip_bastion_wave", "arch": "fortress", "rarity": "rare", "title": "铁壁反震", "stat_label": "防御株反伤 +0.84%最大生命 · 震荡自愈 +6% · 生命 +10%", "mods": {"thorns_hp_pct": 0.07, "fortress_wave_thresh": 200.0, "fortress_heal_pct": 0.06}, "stat_bonus": {"plant_hp_pct": 0.10}},
 	{"id": "chip_volley_storm", "arch": "barrage", "rarity": "common", "title": "狂风齐射", "stat_label": "射手额外齐射 +18% · 攻速 +6%", "mods": {"extra_shot_chance": 0.18}, "stat_bonus": {"attack_speed_pct": 0.06}},
 	{"id": "chip_crit_bounce", "arch": "barrage", "rarity": "rare", "title": "暴击弹射", "stat_label": "暴击近敌弹射 65% · 暴击 +5%", "mods": {"crit_ricochet": 0.65}, "stat_bonus": {"crit_chance": 0.05}},
 	{"id": "chip_solar_beam", "arch": "solar", "rarity": "rare", "title": "阳能天罚", "stat_label": "每100☀伤+6% · 累阳100天罚80 · 产阳 +8%", "mods": {"sun_to_dmg_per_100": 0.06, "sun_beam_every": 100.0, "sun_beam_dmg": 80.0}, "stat_bonus": {"sun_efficiency": 0.08}},
-	{"id": "chip_mycelium_exec", "arch": "swarm", "rarity": "rare", "title": "菌丝斩杀", "stat_label": "每株+2%攻速 · 24%斩杀 · 脑收益 +6", "mods": {"swarm_spd_per_plant": 0.02, "swarm_exec_pct": 0.24}, "stat_bonus": {"harvesting": 6.0}},
+	{"id": "chip_mycelium_exec", "arch": "swarm", "rarity": "rare", "title": "菌丝斩杀", "stat_label": "每株+2%攻速（壳与载体各半株） · 24%斩杀 · 脑收益 +6", "mods": {"swarm_spd_per_plant": 0.02, "swarm_exec_pct": 0.24}, "stat_bonus": {"harvesting": 6.0}},
 	{"id": "chip_star_volley", "arch": "barrage", "rarity": "rare", "title": "星芒齐射", "stat_label": "额外齐射 +14% · 暴击 +6% · 攻速 +5%", "mods": {"extra_shot_chance": 0.14}, "stat_bonus": {"crit_chance": 0.06, "attack_speed_pct": 0.05}},
-	{"id": "chip_iron_aegis", "arch": "fortress", "rarity": "rare", "title": "高垒铁壁", "stat_label": "掩护后排攻速 +18% · 反伤 +5% · 生命 +14%", "mods": {"bastion_back_spd": 0.18, "thorns_hp_pct": 0.05}, "stat_bonus": {"plant_hp_pct": 0.14}},
+	{"id": "chip_iron_aegis", "arch": "fortress", "rarity": "rare", "title": "高垒铁壁", "stat_label": "掩护后排攻速 +18% · 防御株反伤 +0.60%最大生命 · 生命 +14%", "mods": {"bastion_back_spd": 0.18, "thorns_hp_pct": 0.05}, "stat_bonus": {"plant_hp_pct": 0.14}},
 ]
 
 
@@ -174,6 +176,8 @@ static func get_active_profile(run_data: Node = null) -> Dictionary:
 		if seen_items.has(iid): continue
 		seen_items[iid] = true
 		if ITEM_MECHANICS.has(iid): _merge_mods(p, ITEM_MECHANICS[iid] as Dictionary)
+	if int(tags.get("producer", 0)) >= 3 and seen_items.has("sun_prism") and seen_items.has("solar_capacitor"):
+		p["sun_to_dmg_per_100"] = float(p["sun_to_dmg_per_100"]) - 0.5 * float(ITEM_MECHANICS["sun_prism"]["sun_to_dmg_per_100"])
 	var relics: Array = rd.get("boss_relics") if rd.get("boss_relics") is Array else []
 	for rid_v in relics:
 		var rid := str(rid_v)
@@ -286,9 +290,9 @@ static func format_shop_build_header(run_data: Node = null) -> String:
 	if float(prof["cc_vuln_pct"]) > 0.0: badges.append("控伤+%d%%" % int(round(float(prof["cc_vuln_pct"]) * 100.0)))
 	if float(prof["ash_cdr_pct"]) > 0.0: badges.append("灰烬CD-%d%%" % int(round(float(prof["ash_cdr_pct"]) * 100.0)))
 	if float(prof["ash_kill_sun"]) > 0.0: badges.append("杀+%d☀" % int(round(float(prof["ash_kill_sun"]))))
-	if float(prof["thorns_hp_pct"]) > 0.0: badges.append("反伤%d%%HP" % int(round(float(prof["thorns_hp_pct"]) * 100.0)))
+	if float(prof["thorns_hp_pct"]) > 0.0: badges.append("防御株反伤%.2f%%上限120" % (float(prof["thorns_hp_pct"]) * THORNS_SCALE * 100.0))
 	if float(prof["extra_shot_chance"]) > 0.0: badges.append("齐射%d%%" % int(round(float(prof["extra_shot_chance"]) * 100.0)))
-	if float(prof["sun_to_dmg_per_100"]) > 0.0: badges.append("阳能增伤")
+	if float(prof["sun_to_dmg_per_100"]) > 0.0: badges.append("每100☀伤+%s%%" % str(snappedf(100.0 * float(prof["sun_to_dmg_per_100"]), 0.01)).trim_suffix(".0"))
 	if float(prof["swarm_exec_pct"]) > 0.0: badges.append("斩杀%d%%" % int(round(float(prof["swarm_exec_pct"]) * 100.0)))
 	var b_str := " | ".join(badges.slice(0, 3)) if not badges.is_empty() else str(det["loop_desc"])
 	var pfx := "✦" if str(det.get("specialty_id", "")) != "" else ""

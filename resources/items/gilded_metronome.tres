@@ -6,7 +6,7 @@
 script = ExtResource("1")
 item_id = "gilded_metronome"
 item_name = "黄金节拍器"
-description = "每10G攻速+3.5%(上限+140%)；≥150G每5发必爆黄金弹掉+1G(战限30G)"
+description = "每10G攻速+3.5%，超200G部分每10G+2%（550G封顶+140%）；≥150G每5发必爆黄金弹掉+1G(战限30G)"
 price = 64
 rarity = "legend"
 synergy_tags = ["producer", "shooter"]

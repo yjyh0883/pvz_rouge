@@ -198,7 +198,7 @@ static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void 
 	var max_hp: = float(plant.get("max_effective_health"))
 	var thorns_pct: = float(prof["thorns_hp_pct"])
 	if thorns_pct > 0.0 and attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")):
-		var t_dmg: = clampf(max_hp * thorns_pct * 0.12 * (1.0 if is_def else 0.45), 6.0, 120.0)
+		var t_dmg: = clampf(max_hp * thorns_pct * BuildArchetypeService.THORNS_SCALE * (1.0 if is_def else 0.45), 6.0, 120.0)
 		attacker.call("take_damage", t_dmg, "normal")
 
 	var thresh: = float(prof["fortress_wave_thresh"])

@@ -46,7 +46,7 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	p_eco.take_eco_damage(9999.0, "cold")
 	var eco_safe := not p_eco.has_detonated
 
-	# 扶梯搭梯必爆并烧毁梯子
+	# 焚梯不触发亡语或返还
 	var p_lad := exp_ps.instantiate() as ExplodeONut
 	p_lad.setup(pd_exp, 3, 0, 0)
 	gm.grid_manager.place_plant(p_lad, 2, 2)
@@ -54,8 +54,9 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	var lad_z := z_ps.instantiate() as ZombieBase
 	lad_z.setup(dr.call("get_zombie", "ladder")); lad_z.row = 2; lad_z.position = p_lad.position + Vector2(20, 0)
 	gm.add_child(lad_z)
+	gm.current_sun = 50
 	ZombieGadgetHelper.place_ladder_on_cell(lad_z, p_lad)
-	var lad_boom := p_lad.has_detonated and lad_z.current_armor_health <= 0.0
+	var ladder_safe: bool = p_lad.is_active and not p_lad.has_detonated and lad_z.current_armor_health <= 0.0 and lad_z.armor_broken and gm.current_sun == 50
 
 	# 手套可抓起静止爆炸坚果
 	var p_glv := exp_ps.instantiate() as ExplodeONut
@@ -67,10 +68,27 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	var glove_ok := gm.tactical_controller.picked_plant == p_glv
 	gm.tactical_controller.cancel_modes()
 
+	var skull: ZombieData = dr.call("get_zombie", "baiguling_skull") as ZombieData
+	_ok(r, skull.threat_cost == 24 and SquadPoolExtended.classify_tier(skull.zombie_id, skull.threat_cost) == "light",
+		"RW-1a: 白骨颅盔预算24，保留轻型编队")
+	for tier: int in [2, 3, 4]:
+		var nut: ExplodeONut = exp_ps.instantiate() as ExplodeONut
+		nut.setup(pd_exp, tier, 0, 0)
+		gm.grid_manager.place_plant(nut, 0, 4)
+		gm.add_child(nut)
+		gm.current_sun = 50
+		nut.die()
+		var expected: int = 25 if tier >= 3 else 0
+		_ok(r, gm.current_sun == 50 + expected and StatPipeline.get_plant_stat(pd_exp, "sun_cost", tier) == 50.0,
+			"RW-1b: %d阶爆炸坚果费用50，战斗死亡返还%d" % [tier, expected], "阳光=%d" % gm.current_sun)
+
+	RunData.add_item("spiky_bark")
+	var header: String = BuildArchetypeService.format_shop_build_header(RunData)
+	_ok(r, header.contains("防御株反伤1.20%"), "RW-1c: 荆棘树皮与双防御羁绊显示实际反伤比例", header)
 	await r.call("_free_game", gm)
-	_ok(r, shovel_safe and eco_safe and lad_boom and glove_ok,
-		"RW-1: 爆炸坚果铲除/生态不爆、搭梯焚毁必爆且手套可移位",
-		"shv=%s eco=%s lad=%s glv=%s" % [str(shovel_safe), str(eco_safe), str(lad_boom), str(glove_ok)])
+	_ok(r, shovel_safe and eco_safe and ladder_safe and glove_ok,
+		"RW-1: 爆炸坚果铲除/生态不爆、焚梯破甲不返阳且手套可移位",
+		"shv=%s eco=%s lad=%s glv=%s" % [str(shovel_safe), str(eco_safe), str(ladder_safe), str(glove_ok)])
 
 
 static func _test_rw2_giant_nut_multicell(r: Node) -> void:

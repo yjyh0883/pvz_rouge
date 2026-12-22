@@ -80,6 +80,8 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	if not RunData.current_map.is_empty():
 		var act_cfg: = TowerActConfig.get_act(RunData.current_act)
 		act_hp = float(act_cfg.get("hp_mult", 1.0))
+		if not is_elite and not is_boss_mod and not bool(wave_mod.get("travel_mode", false)):
+			act_hp *= BalanceCurveService.get_act_entry_hp_mult(RunData.current_act, g)
 		act_spd = float(act_cfg.get("speed_mult", 1.0))
 		dmg_mult = BalanceCurveService.get_floor_dmg_mult(RunData.current_act, g, float(act_cfg.get("dmg_mult", 1.0)))
 		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
