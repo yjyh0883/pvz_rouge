@@ -34,7 +34,6 @@ static func tick(rt: BrainTraitRuntime, delta: float) -> void:
 			rt.ocd_tick_timer = 6.0
 			if rt.ocd_stacks < 8:
 				rt.ocd_stacks += 1
-				_toast(rt, "强迫症【秩序执念】%d/8 层！" % rt.ocd_stacks, Color(0.42, 0.90, 1.0))
 	if not rt.ocd_grace.is_empty():
 		rt.queue_redraw()
 

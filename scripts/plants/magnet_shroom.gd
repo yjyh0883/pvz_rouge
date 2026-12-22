@@ -96,12 +96,13 @@ func _strip_target(target: Node2D, cap: int) -> void :
 	if (stripped_tool or disarmed_jib) and not IZombieMode.is_active():
 		EventBus.sun_collected.emit(15)
 		if get_parent() != null:
-			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -68), "+15阳光 缴械", Color(1.0, 0.92, 0.35), 14)
+			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -68), "+15☀", Color(1.0, 0.92, 0.35), 14)
 	_spawn_pulled_metal_fx(part_file, start_world, held_count, cap)
 	held_count += 1
 	if get_parent() != null:
 		FeedbackFX.spawn_ring_burst(get_parent(), target.position, Color(0.55, 0.85, 1.0, 0.85), 38.0, 0.22)
-		FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -48), "缴械八音盒" if disarmed_jib else "吸除铁甲", Color(0.65, 0.9, 1.0), 14)
+		if disarmed_jib:
+			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -48), "缴械八音盒", Color(0.65, 0.9, 1.0), 14)
 	Sfx.play("magnet_pull", 0.06, 0.0)
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("attack"):
 		anim_sprite.play("attack")
@@ -220,8 +221,6 @@ func _trigger_chain_lightning(tree: SceneTree, gm: Node, soil: Object, base_dmg:
 		t.call("take_damage", base_dmg * mult, "electric")
 		if is_instance_valid(t) and bool(t.get("is_active")) and t.has_method("apply_stun"):
 			t.call("apply_stun", 0.5, "lightning")
-		if wet and gm != null:
-			FeedbackFX.spawn_floating_text(gm, t.position + Vector2(0, -54), "1.5×感电", Color(0.45, 0.94, 1.0), 14)
 	if env != null and env.has_method("add_chain_arc") and pts.size() >= 2:
 		env.call("add_chain_arc", pts)
 	return pts

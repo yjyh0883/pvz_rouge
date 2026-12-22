@@ -80,8 +80,6 @@ static func on_sun_collected(gm: Node, amount: int) -> void:
 		var heal_amt := maxf(12.0, float(lowest.get("max_effective_health")) * 0.12)
 		if lowest.has_method("heal_eco"):
 			lowest.call("heal_eco", heal_amt)
-		if lowest is Node2D:
-			FeedbackFX.spawn_floating_text(gm, (lowest as Node2D).position + Vector2(0, -34), "☀壁垒 +%d" % int(round(heal_amt)), Color(0.55, 0.96, 0.58), 13)
 
 
 static func on_plant_died(plant: Node, by_combat: bool) -> void:

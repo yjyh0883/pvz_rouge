@@ -13,7 +13,8 @@ const PLANT_POOL_ORDER: = [
 
 const TRAITS: Array[Dictionary] = [
 	{
-		"id": "ocd", "name": "对称狂魔大脑", "tag": "空间对称", "icon_plant_id": "snow_pea", 
+		"id": "ocd", "name": "对称狂魔大脑", "tag": "空间对称", "icon_plant_id": "snow_pea",
+		"icon_path": "res://assets/ui/brains/brain_ocd.png",
 		"accent": Color(0.42, 0.9, 1.0, 1.0), 
 		"recommended": ["sunflower", "snow_pea", "ice_shroom"], 
 		"pros": "上下镜像同株伤+8%/速+6%；对称与无伤过波持续叠层", 
@@ -22,7 +23,8 @@ const TRAITS: Array[Dictionary] = [
 		"stat_mods": {}, "xp_mult": 1.0, "starting_sun_bonus": 0, "starting_gold_bonus": 0, 
 	}, 
 	{
-		"id": "minimalist", "name": "极简主义大脑", "tag": "少株精英", "icon_plant_id": "threepeater", 
+		"id": "minimalist", "name": "极简主义大脑", "tag": "少株精英", "icon_plant_id": "threepeater",
+		"icon_path": "res://assets/ui/brains/brain_minimalist.png",
 		"accent": Color(0.96, 0.8, 0.28, 1.0), 
 		"recommended": ["sunflower", "threepeater", "wallnut"], 
 		"pros": "全队伤+25%/速+14%/血+30%，升级-10%；≤8株(不含载具)暴击+12%", 
@@ -32,7 +34,8 @@ const TRAITS: Array[Dictionary] = [
 		"xp_mult": 0.9, "starting_sun_bonus": 0, "starting_gold_bonus": 0, "max_plants": 12, 
 	}, 
 	{
-		"id": "monochrome", "name": "纯色偏执大脑", "tag": "同族邻接", "icon_plant_id": "repeater", 
+		"id": "monochrome", "name": "纯色偏执大脑", "tag": "同族邻接", "icon_plant_id": "repeater",
+		"icon_path": "res://assets/ui/brains/brain_monochrome.png",
 		"accent": Color(0.55, 0.96, 0.48, 1.0), 
 		"recommended": ["peashooter", "repeater", "sunflower"], 
 		"pros": "开局可重选同卡；四邻接同族触发共振（豌豆伤速、蘑菇伤血、投掷重炮、坚壁叠血、向阳增产）", 
@@ -42,7 +45,8 @@ const TRAITS: Array[Dictionary] = [
 		"allow_duplicate_pick": true, 
 	}, 
 	{
-		"id": "miser", "name": "守财奴大脑", "tag": "囤阳复利", "icon_plant_id": "sun_shroom", 
+		"id": "miser", "name": "守财奴大脑", "tag": "囤阳复利", "icon_plant_id": "sun_shroom",
+		"icon_path": "res://assets/ui/brains/brain_miser.png",
 		"accent": Color(1.0, 0.84, 0.2, 1.0), 
 		"recommended": ["sun_shroom", "repeater", "wallnut"], 
 		"pros": "每100☀伤+4.5%(上限36%，与阳能增伤合计封顶1.9×)；结转上限125☀，余阳转金(上限20G)", 
@@ -52,7 +56,8 @@ const TRAITS: Array[Dictionary] = [
 		"shop_price_mult": 1.1, "carryover_cap": 125, "sun_gold_rate": 4, "sun_gold_cap": 20, 
 	}, 
 	{
-		"id": "hyperactive", "name": "铲子狂魔大脑", "tag": "高频种铲", "icon_plant_id": "puff_shroom", 
+		"id": "hyperactive", "name": "铲子狂魔大脑", "tag": "高频种铲", "icon_plant_id": "puff_shroom",
+		"icon_path": "res://assets/ui/brains/brain_hyperactive.png",
 		"accent": Color(0.84, 0.56, 1.0, 1.0), 
 		"recommended": ["puff_shroom", "sun_shroom", "imitater"], 
 		"pros": "冷却-25%，铲返70%☀；种/铲叠攻速伤并放追踪孢子", 
@@ -62,7 +67,8 @@ const TRAITS: Array[Dictionary] = [
 		"cd_mult": 0.75, "shovel_refund": 0.7, 
 	}, 
 	{
-		"id": "warlord", "name": "以战养战大脑", "tag": "杀敌爆阳", "icon_plant_id": "spikeweed", 
+		"id": "warlord", "name": "以战养战大脑", "tag": "杀敌爆阳", "icon_plant_id": "spikeweed",
+		"icon_path": "res://assets/ui/brains/brain_warlord.png",
 		"accent": Color(1.0, 0.44, 0.26, 1.0), 
 		"recommended": ["peashooter", "spikeweed", "wallnut"], 
 		"pros": "开局+100☀、伤+10%；攻击汲阳+2☀(单僵0.35s冷却/限速)；击杀爆实体阳光球(10/20/35☀)", 
@@ -76,14 +82,15 @@ const TRAITS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/brains/brain_masochist.png", 
 		"accent": Color(0.95, 0.52, 0.34, 1.0), 
 		"recommended": ["wallnut", "spikeweed", "sun_shroom"], 
-		"pros": "生命+40%，被啃反伤8%最大生命；累计承伤300或防御株阵亡触发铁头震击并叠战意(+6%伤/层，上限6层)", 
+		"pros": "生命+40%，被啃反伤1.2%最大生命(10~140)；累计承伤300或防御株阵亡触发铁头震击并叠战意(+6%伤/层，上限6层)", 
 		"cons": "全队攻速-12%", 
 		"summary": "厚血荆棘反伤 · 承伤震击叠战意", 
 		"stat_mods": {"plant_hp_pct": 0.4, "attack_speed_pct": -0.12}, "xp_mult": 1.0, 
 		"starting_sun_bonus": 0, "starting_gold_bonus": 0, 
 	}, 
 	{
-		"id": "chaos_seed", "name": "混沌盲盒大脑", "tag": "随机突变", "icon_plant_id": "imitater", 
+		"id": "chaos_seed", "name": "混沌盲盒大脑", "tag": "随机突变", "icon_plant_id": "imitater",
+		"icon_path": "res://assets/ui/brains/brain_chaos_seed.png",
 		"accent": Color(0.98, 0.58, 0.92, 1.0), 
 		"recommended": ["peashooter", "wallnut", "sunflower"], 
 		"pros": "按原卡阳光开盒出更强植物(最低25☀，范围-25至+50☀，8%奇迹+100☀)，产物伤/速/血+15%", 

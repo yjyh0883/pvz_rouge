@@ -1,0 +1,36 @@
+{
+  "zombie_id": "garden_fire_breather",
+  "cell_w": 236,
+  "cell_h": 180,
+  "pos": [
+    0.0,
+    -29.6
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 12,
+      "fps": 9.5,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 1,
+      "count": 8,
+      "fps": 9.5,
+      "loop": true
+    },
+    {
+      "name": "oil_panic",
+      "row": 2,
+      "count": 4,
+      "fps": 10.0,
+      "loop": true
+    }
+  ]
+}

@@ -60,6 +60,8 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 	var terrain: int = int(cell.get("terrain_type"))
 	if terrain == TerrainRule.TerrainType.GRAVE and not is_upgrade_card(pd):
 		return false
+	if ZombiePansidongFx.is_cell_webbed(cell) and not (pd.plant_id in ["cherry_bomb", "jalapeno", "blover"]):
+		return false
 
 	if is_upgrade_card(pd):
 		return get_upgrade_target(cell, pd.upgrade_from) != null

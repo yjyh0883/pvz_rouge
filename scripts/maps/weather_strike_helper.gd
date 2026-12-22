@@ -140,14 +140,10 @@ static func _resolve_strike_impact(tree: SceneTree, gm: GameManager, soil: SoilE
 static func _apply_plant_lightning(gm: GameManager, grid: GridManager, gp: Vector2i, plant: Node2D) -> void:
 	var umb := EcoAuraHelper.find_covering_umbrella(grid, gp.y, gp.x)
 	if umb != null:
-		if gm != null:
-			FeedbackFX.spawn_floating_text(gm, plant.position + Vector2(0, -48), "挡雷", Color(0.55, 0.96, 1.0), 14)
 		return
 	if grid.get_terrain_at(gp.y, gp.x) == TerrainRule.TerrainType.POWER_TILE:
 		if plant.has_method("heal_eco"):
 			plant.call("heal_eco", 25.0)
-		if gm != null:
-			FeedbackFX.spawn_floating_text(gm, plant.position + Vector2(0, -48), "充能", Color(0.45, 1.0, 0.72), 14)
 		return
 	var pd := plant.get("plant_data") as PlantData
 	var dmg := 12.0 if (pd != null and pd.plant_id in ["wallnut", "tall_nut", "pumpkin"]) else 24.0
@@ -187,7 +183,6 @@ static func _apply_lightning_damage(tree: SceneTree, gm: GameManager, soil: Soil
 	if is_instance_valid(target) and bool(target.get("is_active")) and target.has_method("apply_stun"):
 		target.call("apply_stun", 0.9 if is_metal else 0.6, "lightning")
 	if wet_mult > 1.2 and gm != null:
-		FeedbackFX.spawn_floating_text(gm, target.position + Vector2(0, -56), "水坑感电", Color(0.48, 0.92, 1.0), 15)
 		if tree == null:
 			return
 		for z_v in tree.get_nodes_in_group("zombies"):
@@ -248,7 +243,7 @@ static func _trigger_storm_bell_conduction(tree: SceneTree, gm: GameManager, soi
 	if sun_gain > 0 and tree != null:
 		var eb := tree.root.get_node_or_null("EventBus")
 		if eb != null: eb.sun_collected.emit(sun_gain)
-		if gm != null: FeedbackFX.spawn_floating_text(gm, origin + Vector2(0, -48), "铜铃 +%d阳光" % sun_gain, Color(1.0, 0.92, 0.34), 15)
+		if gm != null: FeedbackFX.spawn_floating_text(gm, origin + Vector2(0, -48), "+%d☀" % sun_gain, Color(1.0, 0.92, 0.34), 15)
 	if tree == null or gm == null or gm.grid_manager == null:
 		return
 	var wet_z: Array[Node2D] = []

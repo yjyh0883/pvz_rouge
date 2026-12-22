@@ -127,7 +127,7 @@ func try_place_selected(gm: Node, grid_pos: Vector2i) -> bool:
 				free_lily_grants -= 1
 
 	if not TravelBoardRestore.can_place_restored(cell, pd, slot):
-		_toast(use_gm, "当前格地形或占用状态无法部署该植物！", Color(1.0, 0.55, 0.38))
+		_toast(use_gm, "该格无法部署", Color(1.0, 0.55, 0.38))
 		return false
 	var placed: = TravelBoardRestore.place_single_entry(use_gm, _rd, entry, grid_pos.y, grid_pos.x, dr)
 	if placed == null:

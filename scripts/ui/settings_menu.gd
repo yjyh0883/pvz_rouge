@@ -31,6 +31,7 @@ var is_draggable: bool = false
 var _in_battle: bool = true
 var _syncing_controls: bool = false
 var _keybind_label: Label = null
+var _dmg_num_button: Button = null
 
 
 func _ready() -> void :
@@ -53,6 +54,7 @@ func _ready() -> void :
 	PauseMenu.apply_pvz_stone_button(quit_button, Color(0.96, 0.86, 0.68), Color(1.0, 0.95, 0.78))
 	_keybind_label = _setup_centered_icon_label(keybind_button, "res://assets/ui/ui_controls.png", "快捷键", 20, 15, base_green, hover_gold)
 	_setup_centered_icon_label(export_bug_button, "res://assets/ui/ui_log.png", "快照" if PlatformProfile.is_mobile() else "快照 [F9]", 19, 14, base_green, hover_gold)
+	_dmg_num_button = PvzOptionsStyleHelper.ensure_damage_num_button(side_buttons, _on_damage_num_toggled)
 	_ensure_display_adapt_button()
 	_apply_platform_visibility()
 
@@ -133,6 +135,9 @@ func _sync_from_saved() -> void :
 	fullscreen_check.button_pressed = PvzOptionsStyleHelper.is_fullscreen()
 	zombie_hp_button.button_pressed = PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
 	plant_hp_button.button_pressed = PvzOptionsStyleHelper.is_plant_hp_bar_visible()
+	if _dmg_num_button != null:
+		_dmg_num_button.button_pressed = PvzOptionsStyleHelper.is_normal_damage_number_visible()
+		PvzOptionsStyleHelper.refresh_damage_num_button(_dmg_num_button)
 	_refresh_hp_toggle_styles()
 	_syncing_controls = false
 
@@ -163,6 +168,14 @@ func _on_plant_hp_toggled(on: bool) -> void :
 		return
 	PvzOptionsStyleHelper.set_plant_hp_bar_visible(on, get_tree())
 	_refresh_hp_toggle_styles()
+	Sfx.play("ui_click", 0.03, -2.0)
+
+
+func _on_damage_num_toggled(on: bool) -> void :
+	if _syncing_controls:
+		return
+	PvzOptionsStyleHelper.set_normal_damage_number_visible(on)
+	PvzOptionsStyleHelper.refresh_damage_num_button(_dmg_num_button)
 	Sfx.play("ui_click", 0.03, -2.0)
 
 
@@ -213,7 +226,7 @@ func hide_menu() -> void :
 func _ensure_display_adapt_button() -> void :
 	if side_buttons == null or side_buttons.get_node_or_null("DisplayAdaptButton") != null:
 		return
-	side_buttons.offset_top = 358.0
+	side_buttons.offset_top = 304.0
 	side_buttons.offset_bottom = 514.0
 	var btn: = Button.new()
 	btn.name = "DisplayAdaptButton"

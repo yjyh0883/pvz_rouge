@@ -94,9 +94,6 @@ static func try_spore_execute(zb: Node, parent: Node) -> void :
 		zb.call("take_damage", clampf(max_hp * 0.009, 65.0, 360.0), "normal")
 		return
 	zb.call("take_damage", float(zb.get("current_health")) + 999.0, "normal")
-	var z2d: = zb as Node2D
-	if z2d != null and parent != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
-		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -52), "斩杀", Color(0.82, 0.55, 1.0), 14)
 
 
 static func get_live_damage_mult(run_data: Node = null) -> float:

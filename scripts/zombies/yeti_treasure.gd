@@ -63,8 +63,6 @@ func _start_fleeing() -> void:
 	if _tag_lbl:
 		UnitBadgeVisuals.apply_badge(_tag_lbl, "badge_flee", Color(0.38, 0.56, 0.84), "逃跑中：即将带着金币离场！")
 	Sfx.play("yeti_flee", 0.04)
-	if get_parent() and not is_hidden_in_fog():
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -64), "雪人逃跑了!", Color(1.0, 0.72, 0.25), 15)
 
 
 func _escape() -> void:

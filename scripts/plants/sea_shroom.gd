@@ -85,9 +85,8 @@ func _tick_dehydration(delta: float) -> void:
 	dehydrate_timer = -1.0
 	_dry_toast_cd -= delta
 	set_eco_status("dehydrated")
-	if (first_dry or _dry_toast_cd <= 0.0) and get_parent() != null:
+	if first_dry or _dry_toast_cd <= 0.0:
 		_dry_toast_cd = 6.0
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "☀ 缺水(-25%速/-15%程)", Color(1.0, 0.78, 0.28), 13)
 
 
 func _clear_dry_state() -> void:

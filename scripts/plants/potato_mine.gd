@@ -42,7 +42,7 @@ func _attack_process(delta: float) -> void:
 			_arm()
 		return
 	for zombie in get_tree().get_nodes_in_group("zombies"):
-		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row") and not ZombieExtendedTraits.is_flying(zombie):
+		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row") and not ZombieExtendedTraits.is_flying(zombie) and not ZombiePansidongRappler.is_airborne(zombie):
 			if zombie.get_row() == grid_pos.y and absf(zombie.position.x - position.x) <= 58.0:
 				_detonate()
 				return
@@ -57,8 +57,6 @@ func _arm() -> void:
 		var tw := create_tween()
 		tw.tween_property(anim_sprite, "scale", ts * 1.25, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(anim_sprite, "scale", ts, 0.12)
-	if get_parent():
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -34), "已就绪!", Color(1.0, 0.88, 0.32), 13)
 
 
 func _detonate() -> void:

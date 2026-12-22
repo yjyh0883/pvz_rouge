@@ -14,8 +14,8 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 9.0,
       "loop": true
     },
     {
@@ -28,8 +28,8 @@
     {
       "name": "walk_alt",
       "row": 2,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 9.0,
       "loop": true
     },
     {

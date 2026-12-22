@@ -127,7 +127,6 @@ func _activate() -> void:
 	Sfx.play("pool_cleaner" if is_water_row else "mower_start", 0.03)
 	mower_triggered.emit(row)
 	FeedbackFX.shake_node(get_parent() as Node2D, 5.5, 0.24)
-	FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(18, -32), "小推车启动!", Color(1.0, 0.88, 0.30), 15)
 	_sweep_row_zombies()
 
 

@@ -176,6 +176,7 @@ func _process(delta: float) -> void :
 		var step: = speed * eff_delta * wind_m
 		position.x += step
 		_traveled += absf(step)
+		if ZombiePansidongFx.try_intercept_projectile(self): queue_free(); return
 		for zombie in ZombieSpatialCache.get_in_row(get_tree(), row):
 			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if absf(zombie.position.x - position.x) < 28.0:
@@ -278,17 +279,4 @@ func _is_pos_hidden_in_fog(world_pos: Vector2) -> bool:
 
 
 func _spawn_damage_popup(pos: Vector2, dmg_val: int, is_crit: bool, is_super_crit: bool = false) -> void :
-	var p: = get_parent()
-	if p == null: return
-	var lbl: = Label.new()
-	lbl.position = pos + Vector2(randf_range(-10, 10), 0)
-	lbl.text = ("超级红暴 %d!" % dmg_val) if is_super_crit else ("%d!" % dmg_val if is_crit else str(dmg_val))
-	lbl.add_theme_font_size_override("font_size", 24 if is_super_crit else (20 if is_crit else 14))
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.24, 0.14) if is_super_crit else (Color(1.0, 0.92, 0.22) if is_crit else Color(0.98, 0.98, 0.98)))
-	lbl.add_theme_color_override("font_outline_color", Color(0.15, 0.05, 0.02))
-	lbl.add_theme_constant_override("outline_size", 3)
-	p.add_child(lbl)
-	var tw: = lbl.create_tween().set_parallel(true)
-	tw.tween_property(lbl, "position:y", lbl.position.y - 26.0, 0.42)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.42)
-	tw.chain().tween_callback(lbl.queue_free)
+	BattleToastHelper.spawn_damage_popup(get_parent(), pos, dmg_val, is_crit, is_super_crit)

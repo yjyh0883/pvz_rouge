@@ -70,7 +70,7 @@ static func try_block_hail_at(tree: SceneTree, world_pos: Vector2) -> bool:
 		if zd != null and zd.trait_id == "lightning_rod" and float(zv.get("current_armor_health")) > 0.0 and not bool(st.get("hail_blocked", false)):
 			if (zv as Node2D).position.distance_to(world_pos) <= 130.0:
 				st["hail_blocked"] = true
-				popup(zv, "挡雹!", Color(0.75, 0.92, 1.0))
+				ZombieAttackFX.spawn_umbrella_hail_block(zv as ZombieBase, world_pos)
 				return true
 	return false
 
@@ -84,7 +84,6 @@ static func tick_paint_vandal(zb: ZombieBase, delta: float) -> bool:
 			ZombieMechanicFx.apply_paint_coat(pcell)
 			zb.trait_state["painting_cell"] = null
 			ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(0.62, 0.64, 0.68, 0.88), 54.0, -6.0)
-			popup(zb, "封砖!", Color(0.8, 0.82, 0.86))
 		return true
 	var grid: = zb._get_grid_manager()
 	if grid == null:
@@ -94,7 +93,6 @@ static func tick_paint_vandal(zb: ZombieBase, delta: float) -> bool:
 	if cell != null and cell.terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE] and not ZombieMechanicFx.is_cell_painted(cell):
 		zb.trait_state["painting_cell"] = cell
 		zb.trait_state["paint_timer"] = PAINT_CAST_SEC
-		popup(zb, "刷漆...", Color(0.75, 0.78, 0.82))
 		return true
 	return false
 
@@ -126,8 +124,6 @@ static func tick_cleanser_monk(zb: ZombieBase, delta: float) -> void :
 			hit += 1
 	if zb.get_parent() != null:
 		ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.88, 0.42, 0.85), 118.0 if hit > 0 else 86.0, 0.0)
-		if hit > 0:
-			popup(zb, "净音!", Color(1.0, 0.9, 0.45))
 
 
 static func start_pot_move(zb: ZombieBase, plant: Node) -> Variant:
@@ -149,7 +145,6 @@ static func start_pot_move(zb: ZombieBase, plant: Node) -> Variant:
 		return null
 	zb.trait_state["lift_target"] = target
 	zb.trait_state["lift_timer"] = LIFT_CAST_SEC
-	popup(zb, "搬移!", Color(1.0, 0.68, 0.25))
 	return true
 
 
@@ -179,9 +174,10 @@ static func tick_pot_mover(zb: ZombieBase, delta: float) -> bool:
 			else:
 				dst_cell.place_plant(target)
 			target.set("grid_pos", Vector2i(dst_col, gp.y))
-			target.position = grid.grid_to_world(gp.y, dst_col)
+			var from_pos: Vector2 = target.position
+			var to_pos: Vector2 = grid.grid_to_world(gp.y, dst_col)
+			ZombieAttackFX.animate_pot_move(zb, target, from_pos, to_pos)
 			ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.72, 0.28, 0.88), 52.0, 8.0)
-			popup(zb, "挪走!", Color(1.0, 0.65, 0.25))
 			return true
 	return false
 
@@ -213,6 +209,7 @@ static func tick_whirlpool_diver(zb: ZombieBase, delta: float) -> void :
 			var cell: = grid.get_cell(zb.row, col)
 			if cell != null and cell.has_carrier() and is_instance_valid(cell.carrier_plant):
 				cell.carrier_plant.call("take_damage", 25.0, zb)
+				ZombieAttackFX.spawn_whirlpool_nibble(zb, cell.carrier_plant as Node2D)
 	else:
 		zb.trait_state["nibble_timer"] = nt
 

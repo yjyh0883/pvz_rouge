@@ -26,26 +26,7 @@ static func shake_node(node: Node2D, intensity: float = 5.0, duration: float = 0
 
 
 static func spawn_floating_text(parent: Node, pos: Vector2, text: String, col: Color, font_size: int = 16, z: int = 55) -> void:
-	if parent == null or not is_instance_valid(parent):
-		return
-	var lbl := Label.new()
-	lbl.position = pos + Vector2(-48.0, -14.0)
-	lbl.custom_minimum_size = Vector2(96.0, 26.0)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.text = text
-	lbl.z_index = z
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", font_size)
-	FontStyles.apply_title(lbl)
-	lbl.add_theme_color_override("font_color", col)
-	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.96))
-	lbl.add_theme_constant_override("outline_size", 4)
-	parent.add_child(lbl)
-
-	var tw := lbl.create_tween().set_parallel(true)
-	tw.tween_property(lbl, "position:y", lbl.position.y - 30.0, 0.56).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.56)
-	tw.chain().tween_callback(lbl.queue_free)
+	BattleToastHelper.spawn_floating_text(parent, pos, text, col, font_size, z)
 
 
 static func spawn_ring_burst(parent: Node, pos: Vector2, col: Color, max_radius: float = 48.0, duration: float = 0.28) -> void:
@@ -154,17 +135,7 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 
 
 static func create_toast_label(parent: Node) -> Label:
-	var lbl := Label.new()
-	lbl.position = Vector2(360, 636)
-	lbl.size = Vector2(560, 34)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.visible = false
-	lbl.add_theme_font_size_override("font_size", 18)
-	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02))
-	lbl.add_theme_constant_override("outline_size", 4)
-	parent.add_child(lbl)
-	return lbl
+	return BattleToastHelper.ensure_hud_toast(parent)
 
 
 static func create_env_banner(parent: Node) -> Dictionary:

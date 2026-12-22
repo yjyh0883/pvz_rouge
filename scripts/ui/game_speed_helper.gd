@@ -28,10 +28,8 @@ static func toggle_speed(hud: HUD = null) -> float:
 	var next_spd: = SPEED_NORMAL if is_fast() else SPEED_FAST
 	var eff: = set_speed(next_spd, hud)
 	Sfx.play("ui_click", 0.04, -3.0)
-	if hud != null:
-		if hud.speed_button != null:
-			FeedbackFX.pulse_control(hud.speed_button, 1.12)
-		hud.show_toast("战斗倍速 ×%d" % (2 if is_fast() else 1), Color(1.0, 0.88, 0.3) if is_fast() else Color(0.92, 0.96, 0.9))
+	if hud != null and hud.speed_button != null:
+		FeedbackFX.pulse_control(hud.speed_button, 1.12)
 	return eff
 
 

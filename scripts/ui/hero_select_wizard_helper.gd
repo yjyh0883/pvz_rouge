@@ -20,14 +20,7 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	var s1_bar: = Control.new();s1_bar.name = "Step1GridHeader"
 	s1_bar.position = Vector2(28, 64);s1_bar.size = Vector2(1224, 34)
 	s1_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var g_lbl: = Label.new();g_lbl.text = "选择大脑倾向"
-	g_lbl.position = Vector2(4, 3);g_lbl.size = Vector2(260, 28)
-	g_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;g_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	g_lbl.add_theme_font_size_override("font_size", 16)
-	g_lbl.add_theme_color_override("font_color", Color(1.0, 0.91, 0.65))
-	g_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
-	g_lbl.add_theme_constant_override("outline_size", 3)
-	s1_bar.add_child(g_lbl)
+	BrainMedalHelper.build_progress_bar(s1_bar)
 	var rand_b: = Button.new();rand_b.name = "RandomBrainButton"
 	rand_b.position = Vector2(1088, 0);rand_b.size = Vector2(136, 34);rand_b.text = "🎲 随机大脑"
 	rand_b.add_theme_font_size_override("font_size", 13);rand_b.focus_mode = Control.FOCUS_NONE
@@ -227,7 +220,9 @@ static func _style_pill(btn: Button, active: bool) -> void :
 		return
 	if active:
 		VisualAssets.apply_small_button_style(btn)
-		btn.add_theme_color_override("font_color", GOLD_SEL)
+		btn.add_theme_color_override("font_color", Color(0.22, 0.12, 0.03))
+		btn.add_theme_constant_override("outline_size", 0)
 	else:
 		VisualAssets.apply_stone_button_style(btn)
-		btn.add_theme_color_override("font_color", Color(0.84, 0.84, 0.78))
+		btn.add_theme_color_override("font_color", Color(0.90, 0.88, 0.80))
+		btn.add_theme_constant_override("outline_size", 2)

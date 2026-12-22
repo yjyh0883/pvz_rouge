@@ -52,7 +52,7 @@ static func get_plant_cooldown_mult(plant: Node) -> float:
 	if plant == null or not is_instance_valid(plant) or not plant.is_inside_tree():
 		return 1.0
 	var fx := plant.get_tree().get_first_node_in_group("ending_battle_fx") as EndingBattleFX
-	if fx == null or fx.active_route_id != "spider_egg" or fx.webbed_cells.is_empty():
+	if fx == null or fx.webbed_cells.is_empty():
 		return 1.0
 	var gp: Vector2i = plant.get("grid_pos") as Vector2i
 	if not fx.webbed_cells.has(gp) or EndingBiomeRules.is_web_immune(plant, fx._grid()):
@@ -79,7 +79,7 @@ static func burn_webs_in_row_ahead(plant: Node, gp: Vector2i) -> int:
 
 
 func on_plant_placed(plant: Node, gp: Vector2i) -> void:
-	if active_route_id != "spider_egg" or plant == null:
+	if (active_route_id != "spider_egg" and webbed_cells.is_empty()) or plant == null:
 		return
 	var pd := plant.get("plant_data") as PlantData
 	if pd != null and (pd.plant_id in FIRE_CLEAR_IDS):
@@ -94,20 +94,29 @@ func spawn_silk_webs(count: int) -> int:
 	return EndingBiomeFxOps.spawn_silk_webs(self, _grid(), count)
 
 
+func place_silk_web(gp: Vector2i) -> bool:
+	if webbed_cells.has(gp):
+		return false
+	webbed_cells[gp] = true
+	set_process(true)
+	queue_redraw()
+	return true
+
+
 func on_major_wave_banner(is_final: bool) -> void:
 	match active_route_id:
 		"spider_egg":
 			var n := spawn_silk_webs(2 if is_final else 1)
 			if n > 0:
-				_toast("盘丝洞震颤：降下 %d 处千丝网！（火焰/爆破可焚毁）" % n, Color(0.84, 0.52, 1.0))
+				_toast("千丝网降临 ×%d" % n, Color(0.84, 0.52, 1.0))
 		"bone_banner":
 			var raised := trigger_grave_eruption(2 if is_final else 1)
 			if raised > 0:
-				_toast("白骨战旗呼啸：墓冢钻出 %d 只骷髅先锋！" % raised, Color(0.45, 0.96, 1.0))
+				_toast("骷髅先锋钻出 ×%d" % raised, Color(0.45, 0.96, 1.0))
 		"scorch_tile":
 			var drops := queue_ember_shower(3 if is_final else 2)
 			if drops > 0:
-				_toast("月夜终顶灼燃：%d 道焚瓦余烬即将坠落！（保护伞可挡）" % drops, Color(1.0, 0.56, 0.22))
+				_toast("焚瓦余烬坠落 ×%d" % drops, Color(1.0, 0.56, 0.22))
 
 
 func trigger_grave_eruption(max_count: int) -> int:
@@ -193,13 +202,14 @@ func queue_ember_shower(count: int) -> int:
 var _spider_tick: float = 0.0
 
 func _process(delta: float) -> void:
-	if active_route_id == "spider_egg" and not webbed_cells.is_empty():
+	var has_webs := not webbed_cells.is_empty()
+	if has_webs:
 		_spider_tick -= delta
 		if _spider_tick <= 0.0:
 			_spider_tick = 0.25
 			EndingBiomeFxOps.refresh_spider_web_haste(self, _grid(), get_tree())
 	if _pending_embers.is_empty():
-		if active_route_id != "spider_egg": set_process(false)
+		if active_route_id != "spider_egg" and not has_webs: set_process(false)
 		return
 	for i in range(_pending_embers.size() - 1, -1, -1):
 		var em := _pending_embers[i]
@@ -208,7 +218,7 @@ func _process(delta: float) -> void:
 		if t <= 0.0:
 			_pending_embers.remove_at(i)
 			_detonate_ember(em["cell"] as Vector2i, em["pos"] as Vector2)
-	if _pending_embers.is_empty() and active_route_id != "spider_egg":
+	if _pending_embers.is_empty() and active_route_id != "spider_egg" and webbed_cells.is_empty():
 		set_process(false)
 	queue_redraw()
 
@@ -232,7 +242,6 @@ func _detonate_ember(gp: Vector2i, pos: Vector2) -> void:
 	if is_protected_by_umbrella(gp):
 		if DisplayServer.get_name() != "headless":
 			FeedbackFX.spawn_ring_burst(self, pos, Color(0.45, 0.96, 0.62, 0.9), 48.0, 0.25)
-			FeedbackFX.spawn_floating_text(self, pos + Vector2(0, -26), "伞面挡焰!", Color(0.55, 1.0, 0.62), 14)
 		return
 	var grid := _grid()
 	if grid != null:
@@ -253,7 +262,7 @@ func _detonate_ember(gp: Vector2i, pos: Vector2) -> void:
 
 func _draw() -> void:
 	var grid := _grid()
-	if grid != null and active_route_id == "spider_egg":
+	if grid != null and (active_route_id == "spider_egg" or not webbed_cells.is_empty()):
 		for kv in webbed_cells:
 			var vk := kv as Vector2i
 			var c := grid.grid_to_world(vk.y, vk.x)

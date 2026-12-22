@@ -119,6 +119,7 @@ func is_pos_hidden_in_fog(world_pos: Vector2) -> bool: return _fog_renderer != n
 func get_active_hazard() -> Dictionary: return active_hazard
 func get_cell_eco(row: int, col: int) -> Dictionary: return soil.get_cell_state(row, col)
 func get_puddle_count() -> int: return soil.count_active_puddles()
+func splash_puddle(row: int, col: int, wetness_val: float = 1.18) -> bool: return soil.splash_puddle(row, col, wetness_val, game_manager.grid_manager if game_manager else null)
 func can_place_plant_eco(row: int, col: int, pd: PlantData) -> Dictionary: return soil.can_place_plant(row, col, pd, game_manager.grid_manager if game_manager else null)
 func on_row_flame(row: int, star_level: int = 1, col: int = -1) -> Dictionary: return soil.on_row_flame(row, game_manager.grid_manager if game_manager else null, star_level, col, current_primary, time_of_day)
 func trigger_gust_for_preview() -> void : _fx.trigger_gust_burst()

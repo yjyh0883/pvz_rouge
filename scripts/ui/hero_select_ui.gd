@@ -84,7 +84,7 @@ func _build_difficulty_buttons() -> void :
 	for tier in DifficultyConfig.get_all_tiers():
 		var did: = str(tier["id"])
 		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(98, 36);btn.flat = false
+		btn.custom_minimum_size = Vector2(102, 36);btn.flat = false
 		btn.text = str(tier["name"]);btn.add_theme_font_size_override("font_size", 15)
 		btn.pressed.connect( func() -> void :
 			selected_difficulty_id = did
@@ -220,23 +220,17 @@ func _refresh_selection() -> void :
 	for bid in brain_cards:
 		BrainSelectStep1Helper.apply_card_state(brain_cards[bid] as Dictionary, bid == selected_brain_id)
 
-	for tier in DifficultyConfig.get_all_tiers():
-		var did: = str(tier["id"])
-		var b: Button = diff_buttons.get(did, null)
-		if b != null:
-			var sel: = (did == selected_difficulty_id)
-			var col: Color = tier["color"]
-			var d_sb: = VisualAssets.make_wood_panel_style(col.darkened(0.55) if sel else Color(0.14, 0.11, 0.07, 0.92), GOLD_SEL if sel else SUBTLE_BORDER)
-			d_sb.set_border_width_all(3 if sel else 1)
-			for st in ["normal", "hover", "pressed", "focus"]:
-				b.add_theme_stylebox_override(st, d_sb)
-			b.add_theme_color_override("font_color", GOLD_SEL if sel else col)
+	BrainMedalHelper.apply_diff_buttons_state(diff_buttons, selected_difficulty_id, selected_brain_id, GOLD_SEL, SUBTLE_BORDER)
+	BrainMedalHelper.refresh_progress_bar(get_node_or_null("Step1GridHeader/BrainProgressBar") as Control)
 	var cur_t: = DifficultyConfig.get_tier(selected_difficulty_id)
 	diff_desc_label.text = str(cur_t["desc"])
 	var desc_col: = Color(1.0, 0.89, 0.62)
 	if selected_difficulty_id == "hard": desc_col = Color(1.0, 0.64, 0.3)
 	elif selected_difficulty_id == "nightmare": desc_col = Color(1.0, 0.44, 0.36)
 	diff_desc_label.add_theme_color_override("font_color", desc_col)
+	diff_desc_label.add_theme_font_size_override("font_size", 15)
+	diff_desc_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
+	diff_desc_label.add_theme_constant_override("outline_size", 1)
 
 	BrainDraftRenderer.render_step1_detail(_detail_panel, selected_brain_id, selected_difficulty_id)
 	HeroSelectWizardHelper.render_step2_bar(_step2_bar, selected_brain_id, selected_difficulty_id, selected_plants, _on_use_recommended, _on_randomize_deck)

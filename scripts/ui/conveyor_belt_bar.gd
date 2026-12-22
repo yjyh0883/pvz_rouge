@@ -243,7 +243,6 @@ func try_place_selected(gm: GameManager, grid_pos: Vector2i) -> bool:
 	if gm.brain_runtime: gm.brain_runtime.on_plant_placed(plant, grid_pos, 0)
 	var wpos: = gm.grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(gm, wpos, Color(0.55, 1.0, 0.45, 0.9), 46.0, 0.25)
-	FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -24), "传送带部署!", Color(0.65, 1.0, 0.65), 14)
 	var btn: = entry.get("btn") as Control
 	if btn != null and is_instance_valid(btn): btn.queue_free()
 	cards.remove_at(selected_index)

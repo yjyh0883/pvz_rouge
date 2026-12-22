@@ -41,7 +41,6 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 			zb.speed = 21.0 * zb.custom_speed_mult
 			if zb.anim_sprite != null:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
-			_spawn_tag_popup(zb, "挡住!", Color(1.0, 0.85, 0.3))
 			return false
 	if tr == "ice_crusher":
 		var pd2: PlantData = plant.get("plant_data") as PlantData
@@ -126,14 +125,12 @@ static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void :
 	if not zb.is_active:
 		return
 	if zb.is_boss:
-		_spawn_tag_popup(zb, "履带受损!", Color(1.0, 0.56, 0.24))
 		Sfx.play("zomboni_pop", 0.06, 0.0)
 		spike.call("die")
 		zb.set("_last_damage_type", "burn")
 		var ref_hp: = (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
 		zb.take_damage(maxf(350.0, (ref_hp + zb.current_armor_health) * 0.2), "burn")
 		return
-	_spawn_tag_popup(zb, "扎胎!", Color(1.0, 0.42, 0.28))
 	Sfx.play("zomboni_pop", 0.06, 0.0)
 	if int(spike.get("star_level")) < 3:
 		spike.call("die")

@@ -45,11 +45,9 @@ static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "bu
 	zb.set("stun_timer", maxf(float(zb.get("stun_timer")), eff_dur))
 	zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))
 	ZombieCCVisuals.sync_stun_visual(zb)
+	ZombieAcrobatTraits.on_stun(zb, source)
 	wave_cc_procs += 1
-	var z2d: = zb as Node2D
 	var is_ice_cc: = ZombieCCVisuals.is_ice_source(source)
-	if z2d != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))) and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), z2d.position + Vector2(0, -64), "冰冻" if is_ice_cc else "定身", Color(0.55, 0.94, 1.0) if is_ice_cc else Color(1.0, 0.9, 0.3), 14)
 	if not is_ice_cc:
 		Sfx.play("butter_stun", 0.08, -3.0)
 	elif source != "ice_shroom":
@@ -103,7 +101,7 @@ static func on_zombie_died(zb: Node, parent: Node) -> void :
 		return
 	var fog_g: = WeatherTrinketHelper.claim_fog_kill_gold(zb)
 	if fog_g > 0 and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
-		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -60), "+%dG 捕雾" % fog_g, Color(1.0, 0.88, 0.28), 14)
+		FeedbackFX.spawn_floating_text(parent, z2d.position + Vector2(0, -60), "+%dG" % fog_g, Color(1.0, 0.88, 0.28), 14)
 	var shatter: = float(BuildArchetypeService.get_active_profile(_rd())["shatter_dmg"])
 	if shatter <= 0.0 or not (bool(zb.get("is_slowed")) or bool(zb.get("is_stunned"))) or _tree() == null:
 		return
@@ -138,7 +136,7 @@ static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: Stri
 		if eb != null:
 			eb.sun_collected.emit(refund)
 		if pnode != null and p2d != null:
-			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -44), "+%d☀ 灰烬回流" % refund, Color(1.0, 0.9, 0.3), 15)
+			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -44), "+%d☀" % refund, Color(1.0, 0.9, 0.3), 15)
 
 	var cd_per: = float(prof["ash_kill_cd"])
 	if cd_per > 0.0 and killed_count > 0 and gm != null and gm.get("hud") != null:

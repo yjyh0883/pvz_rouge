@@ -95,48 +95,13 @@ static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictiona
 	emb.position = Vector2(10, 10)
 	btn.add_child(emb)
 
-	var title: = PvzSeedPacketHelper.make_ink_lbl(_short_name(str(trait_d["name"])), 17, Color(1.0, 0.93, 0.52))
+	var title: = PvzSeedPacketHelper.make_ink_lbl(_short_name(str(trait_d["name"])), 18, Color(1.0, 0.93, 0.52))
 	title.name = "BrainTitle"
-	title.position = Vector2(72, 13);title.size = Vector2(114, 24)
+	title.position = Vector2(72, 22);title.size = Vector2(104, 30)
 	btn.add_child(title)
 
-	var tag_l: = PvzSeedPacketHelper.make_ink_lbl(str(trait_d["tag"]), 13, BrainTraitUiCatalog.SUB_COLOR)
-	tag_l.name = "BrainTag"
-	tag_l.position = Vector2(72, 39);tag_l.size = Vector2(114, 20)
-	btn.add_child(tag_l)
-
-
 	var clear_diff: = BrainTraitUiCatalog.get_highest_cleared_diff(bid)
-	var slot: = Panel.new()
-	slot.name = "StampSlot"
-	slot.position = Vector2(188, 17);slot.size = Vector2(40, 40)
-	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if clear_diff != "":
-		var m_col: = BrainTraitUiCatalog.get_diff_medal_color(clear_diff)
-		slot.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(m_col.darkened(0.55), m_col, 2, 20))
-		var sunf: = TextureRect.new()
-		sunf.position = Vector2(4, 4);sunf.size = Vector2(32, 32)
-		sunf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sunf.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		sunf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sunf.texture = VisualAssets.get_plant_portrait("sunflower")
-		slot.add_child(sunf)
-	else:
-		slot.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.92, 0.84, 0.64, 0.1), Color(0.92, 0.84, 0.64, 0.24), 1, 20))
-		var wm: = PvzSeedPacketHelper.make_ink_lbl(str(meta.get("role", "")), 12, Color(0.92, 0.84, 0.64, 0.42), HORIZONTAL_ALIGNMENT_CENTER)
-		wm.name = "RoleWatermark"
-		wm.set_anchors_preset(Control.PRESET_FULL_RECT)
-		slot.add_child(wm)
-	btn.add_child(slot)
-
-	var chk: = Panel.new()
-	chk.name = "SelectedCheck"
-	chk.position = Vector2(CARD_SZ.x - 16.0, -6.0);chk.size = Vector2(22, 22)
-	chk.mouse_filter = Control.MOUSE_FILTER_IGNORE;chk.visible = false;chk.z_index = 6
-	chk.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.18, 0.64, 0.2, 0.98), Color(0.98, 0.92, 0.56, 1.0), 2, 11))
-	var ck_l: = PvzSeedPacketHelper.make_ink_lbl("✓", 13, Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER)
-	ck_l.set_anchors_preset(Control.PRESET_FULL_RECT);chk.add_child(ck_l)
-	btn.add_child(chk)
+	btn.add_child(BrainMedalHelper.build_card_medal_slot(clear_diff))
 
 	btn.pressed.connect(on_pick.bind(bid))
 	return {"btn": btn, "accent": trait_d["accent"] as Color, "cleared": clear_diff != ""}
@@ -158,15 +123,7 @@ static func apply_card_state(entry: Dictionary, is_sel: bool) -> void :
 	var title: = btn.get_node_or_null("BrainTitle") as Label
 	if title != null:
 		title.add_theme_color_override("font_color", INK_DARK if is_sel else Color(1.0, 0.93, 0.52))
-	var tag_l: = btn.get_node_or_null("BrainTag") as Label
-	if tag_l != null:
-		tag_l.add_theme_color_override("font_color", Color(0.45, 0.31, 0.16) if is_sel else BrainTraitUiCatalog.SUB_COLOR)
-	var wm: = btn.get_node_or_null("StampSlot/RoleWatermark") as Label
-	if wm != null:
-		wm.add_theme_color_override("font_color", Color(0.38, 0.26, 0.14, 0.45) if is_sel else Color(0.92, 0.84, 0.64, 0.42))
-	var chk: = btn.get_node_or_null("SelectedCheck") as Control
-	if chk != null:
-		chk.visible = is_sel
+	BrainMedalHelper.update_card_empty_groove(btn, is_sel)
 
 
 static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String, dr: Node) -> void :
@@ -183,7 +140,7 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	detail_panel.add_child(emb)
 
 	var hdr_row: = HBoxContainer.new()
-	hdr_row.position = Vector2(98, 16);hdr_row.size = Vector2(674, 30)
+	hdr_row.position = Vector2(98, 16);hdr_row.size = Vector2(508, 30)
 	hdr_row.add_theme_constant_override("separation", 10)
 	hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr_row.add_child(PvzSeedPacketHelper.make_ink_lbl(_short_name(str(t["name"])), 24, INK_DARK))
@@ -199,8 +156,9 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	var it_f: = _get_italic_font()
 	if it_f != null:
 		fl.add_theme_font_override("font", it_f)
-	fl.position = Vector2(98, 49);fl.size = Vector2(674, 24)
+	fl.position = Vector2(98, 49);fl.size = Vector2(508, 24)
 	detail_panel.add_child(fl)
+	BrainMedalHelper.attach_parchment_seal(detail_panel, brain_id)
 
 	var hline: = ColorRect.new();hline.position = Vector2(24, 84);hline.size = Vector2(748, 1)
 	hline.color = Color(0.76, 0.66, 0.5, 0.75);hline.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,7 +236,7 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 
 	var budget: = StarterShopService.get_starter_budget(brain_id, diff_id)
 	var note: = PvzSeedPacketHelper.make_ink_lbl(
-		"合计 %d/%dG · 点「快速出战」直接携此卡组开局，或点「下一步」自由换卡" % [total_cost, budget], 
+		"合计 %d/%dG\n点「快速出战」直携开局，或点「下一步」自由换卡" % [total_cost, budget], 
 		12, INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, true
 	)
 	note.position = Vector2(810, 194);note.size = Vector2(392, 46)

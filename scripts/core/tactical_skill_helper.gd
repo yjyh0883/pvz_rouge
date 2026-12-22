@@ -56,6 +56,8 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 		if target == null or not is_instance_valid(target): _toast(tc, "该格没有可移动的植物", Color(0.95, 0.85, 0.55));return
 		if MultiCellHelper.is_multi_cell_plant(target):
 			_toast(tc, "体格过重，无法移位", Color(1.0, 0.45, 0.35));return
+		if ZombieCanalNetter.is_plant_net_bound(target):
+			_toast(tc, "被湿渔网缠住，击杀/打断渔夫可断绳脱困！", Color(1.0, 0.72, 0.32));return
 		if target.plant_data != null and target.plant_data.plant_type == "bomber":
 			if target is PotatoMine:
 				pass
@@ -71,11 +73,10 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 		tc.picked_plant.set_meta("glove_carried", true)
 		tc.picked_plant.modulate.a = 0.24;Sfx.play("glove_pick", 0.05)
 		FeedbackFX.spawn_ring_burst(tc.game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.55, 0.96, 0.92, 0.65), 34.0, 0.2)
-		_toast(tc, "已抓起 %s，拖放或点击目标格落位（点原格取消）" % target.plant_data.plant_name, Color(0.55, 0.96, 0.92))
 		tc.queue_redraw();return
 
 	if grid_pos == tc.picked_origin:
-		tc.cancel_modes();_toast(tc, "已放回原位，未消耗冷却", Color(0.85, 0.92, 0.85));return
+		tc.cancel_modes();return
 	if not cell.can_place_plant(tc.picked_plant.plant_data):
 		_toast(tc, "目标格不可放置该植物！", Color(1.0, 0.42, 0.36));return
 	if tc.game_manager.environment_controller != null:
@@ -94,12 +95,11 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 			pm.arm_timer = pm.get_arm_duration()
 			if pm.anim_sprite != null and pm.anim_sprite.sprite_frames != null and pm.anim_sprite.sprite_frames.has_animation("init"):
 				pm.anim_sprite.play("init")
-			_toast(tc, "土豆雷已移位，出土时间已重置！", Color(0.55, 0.96, 0.92))
+			_toast(tc, "土豆雷重新蓄能", Color(0.55, 0.96, 0.92))
 	moved.modulate.a = 1.0;Sfx.play("glove_drop", 0.05)
 	play_zen_landing_pop(moved);BrainTraitService.notify_tactical_action("glove_drop", moved)
 	var wpos: = grid.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(tc.game_manager, wpos, Color(0.45, 0.96, 0.92, 0.9), 48.0, 0.28)
-	FeedbackFX.spawn_floating_text(tc.game_manager, wpos + Vector2(0, -24), "移位!", Color(0.55, 0.98, 0.95), 16)
 	tc.picked_plant = null;tc.picked_origin = Vector2i(-1, -1);tc.glove_mode = false
 	tc.glove_cd = BrainTraitService.get_glove_cd();tc.queue_redraw()
 

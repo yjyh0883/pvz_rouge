@@ -3,7 +3,7 @@ class_name ZombieDlcTraits
 
 ## 定制地图僵尸专属轻量特性：
 ## - DLC 地图：图腾孢子、丛林抗减速、官帽破符狂奔、青铜斗笠减伤、枯骨寒煞与招魂疾行
-## - 运河泳池：渔夫撒网封口、水手锚碎暴走、救生哨鼓舞提速、铜盔水路潜行、鱼叉中距穿刺
+## - 运河泳池：渔夫越盾连绳与甩兜砸、水手锚碎暴走、救生哨鼓舞提速、铜盔水路潜行、鱼叉中距穿刺
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Variant:
@@ -32,17 +32,21 @@ static func on_spawn(zb: ZombieBase) -> void:
 		return
 	var tr := zb.zombie_data.trait_id
 	if tr == "net_bind":
-		zb.trait_state["net_cd"] = 1.0
+		ZombieCanalNetter.on_spawn(zb)
 	elif tr == "lifeguard_whistle":
 		zb.trait_state["whistle_cd"] = 2.0
 	elif tr == "harpoon_reach":
 		zb.trait_state["harpoon_cd"] = 1.2
 	elif tr == "brass_deep":
 		zb.trait_state["brass_deep_t"] = 0.0
+	ZombieAcrobatTraits.on_spawn(zb)
 	ZombiePansidongTraits.on_spawn(zb)
 
 
 static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
+	var acro_b: Variant = ZombieAcrobatTraits.on_before_bite(zb, plant)
+	if acro_b != null:
+		return acro_b
 	return ZombiePansidongTraits.on_before_bite(zb, plant)
 
 
@@ -58,7 +62,7 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 			zb._sync_anim_speed()
 	var tr := zb.zombie_data.trait_id
 	if tr == "net_bind":
-		return _process_net_bind(zb, delta)
+		return ZombieCanalNetter.process_state(zb, delta)
 	if tr == "lifeguard_whistle":
 		return _process_lifeguard_whistle(zb, delta)
 	if tr == "harpoon_reach":
@@ -70,24 +74,10 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 			zb.trait_state["brass_on_w"] = on_w
 			zb.speed_factors.set_factor("brass_deep", 1.18 if on_w else 1.0)
 			zb._sync_anim_speed()
+	var acro_p: Variant = ZombieAcrobatTraits.process_state(zb, delta)
+	if acro_p != null:
+		return acro_p
 	return ZombiePansidongTraits.process_state(zb, delta)
-
-
-static func _process_net_bind(zb: ZombieBase, delta: float) -> bool:
-	var cd := float(zb.trait_state.get("net_cd", 1.0)) - delta
-	zb.trait_state["net_cd"] = cd
-	if cd > 0.0 or zb.is_eating:
-		return false
-	var target := find_plant_ahead(zb, 150.0, 8.0)
-	if target == null:
-		zb.trait_state["net_cd"] = 0.8
-		return false
-	zb.trait_state["net_cd"] = 6.0
-	target.set("attack_timer", float(target.get("attack_timer")) + 2.0 * DlcItemEffects.get_delay_resist_mult())
-	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_ring_burst(zb.get_parent(), target.position + Vector2(0, -12), Color(0.94, 0.80, 0.36, 0.86), 48.0, 0.30)
-		FeedbackFX.spawn_floating_text(zb.get_parent(), target.position + Vector2(0, -44), "撒网束缚!", Color(1.0, 0.86, 0.38), 15)
-	return false
 
 
 static func _process_lifeguard_whistle(zb: ZombieBase, delta: float) -> bool:
@@ -115,8 +105,8 @@ static func _process_lifeguard_whistle(zb: ZombieBase, delta: float) -> bool:
 		zb.trait_state["whistle_cd"] = 1.2
 		return false
 	zb.trait_state["whistle_cd"] = 8.0
+	ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.72, 0.30, 0.86), 88.0, -4.0)
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -28), Color(1.0, 0.72, 0.30, 0.86), 88.0, 0.36)
 		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -62), "集合哨!", Color(1.0, 0.86, 0.42), 16)
 	return false
 
@@ -135,6 +125,7 @@ static func _process_harpoon_reach(zb: ZombieBase, delta: float) -> bool:
 	zb.trait_state["harpoon_cd"] = 2.8
 	if target.has_method("take_damage"):
 		target.call("take_damage", 90.0 * zb.custom_dmg_mult, zb)
+	ZombieAttackFX.spawn_harpoon_thrust(zb, target)
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 		FeedbackFX.spawn_floating_text(zb.get_parent(), target.position + Vector2(0, -44), "鱼叉突刺!", Color(0.62, 0.94, 0.96), 15)
 	return false
@@ -174,12 +165,9 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 					plant.attack_timer += 0.9 * DlcItemEffects.get_delay_resist_mult()
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -18), Color(0.42, 0.92, 0.36, 0.88), 72.0, 0.34)
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -56), "孢子!", Color(0.55, 1.0, 0.45), 14)
 	elif tr == "talisman_seal":
 		zb.speed_factors.set_factor("talisman_break", 1.45)
 		zb._sync_anim_speed()
-		if zb.get_parent() != null and not zb.is_hidden_in_fog():
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -58), "符破!", Color(1.0, 0.82, 0.28), 16)
 	elif tr == "anchor_break":
 		zb.speed_factors.set_factor("anchor_rage", 1.40)
 		zb._sync_anim_speed()
@@ -196,7 +184,13 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 			FeedbackFX.shake_node(zb.get_parent(), 3.0, 0.16)
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -12), Color(0.78, 0.60, 0.42, 0.86), 66.0, 0.30)
 			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -58), "锚碎暴走!", Color(1.0, 0.72, 0.34), 16)
+	ZombieAcrobatTraits.on_armor_broken(zb)
 	ZombiePansidongTraits.on_armor_broken(zb)
+
+
+static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> void:
+	ZombieAcrobatTraits.on_damaged(zb, hp_dmg, damage_type)
+	ZombiePansidongTraits.on_damaged(zb, hp_dmg, damage_type)
 
 
 static func on_death(zb: ZombieBase, grid: GridManager) -> void:
@@ -217,3 +211,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 				oz._sync_anim_speed()
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -24), Color(0.48, 0.95, 0.92, 0.85), 88.0, 0.36)
+	if tr == "net_bind":
+		ZombieCanalNetter.on_death(zb)
+	ZombieAcrobatTraits.on_death(zb)
+	ZombiePansidongTraits.on_death(zb, grid)

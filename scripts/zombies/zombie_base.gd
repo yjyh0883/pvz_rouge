@@ -215,7 +215,7 @@ func strip_metal_armor(max_strip: float, suppress_pop: bool = false) -> float:
 
 func apply_wind_pushback(dx: float, stagger_slow: float = 0.0) -> void :
 	if not is_active: return
-	var eff_dx: = dx * (0.35 if is_boss else (0.5 if (zombie_data != null and zombie_data.trait_id == "ice_crusher") else 1.0))
+	var eff_dx: = dx * (0.0 if ZombieAcrobatTraits.is_knockback_immune(self) else (0.35 if is_boss else (0.5 if (zombie_data != null and zombie_data.trait_id == "ice_crusher") else 1.0)))
 	position.x = minf(1180.0, position.x + eff_dx)
 	if is_eating: _stop_eating()
 	if stagger_slow > 0.0: apply_slow(stagger_slow, 1.5)
@@ -286,7 +286,7 @@ func _attack_plant(delta: float) -> void :
 	attack_timer -= delta * IZombiePotionCombat.bite_speed(self)
 	if attack_timer <= 0:
 		attack_timer = ZombieTraits.get_bite_cooldown(self)
-		Sfx.play("zombie_chomp", 0.12, -3.0);IZombiePotionCombat.bite_plant(self, current_target, zombie_data.attack_damage * custom_dmg_mult * BrainTraitService.get_zombie_bite_mult())
+		Sfx.play("zombie_chomp", 0.12, -3.0);IZombiePotionCombat.bite_plant(self, current_target, zombie_data.attack_damage * custom_dmg_mult * BrainTraitService.get_zombie_bite_mult());ZombieAttackFX.on_bite(self, current_target)
 		if not is_instance_valid(current_target) or not current_target.is_active:
 			_stop_eating()
 

@@ -111,6 +111,51 @@ static func _ensure_hp_bar_cache() -> void:
 		_show_zombie_hp = bool(cfg.get_value("display", "show_zombie_hp_bar", true))
 
 
+static func reset_display_cache_for_test() -> void:
+	_hp_cache_loaded = false
+	_show_plant_hp = true
+	_show_zombie_hp = true
+	BattleToastHelper.reset_damage_pref_cache()
+
+
+static func is_normal_damage_number_visible() -> bool:
+	return BattleToastHelper.is_normal_damage_number_visible()
+
+
+static func set_normal_damage_number_visible(enabled: bool) -> void:
+	BattleToastHelper.set_normal_damage_number_visible(enabled)
+
+
+static func ensure_damage_num_button(side_buttons: VBoxContainer, on_toggled: Callable) -> Button:
+	if side_buttons == null:
+		return null
+	var existing := side_buttons.get_node_or_null("DamageNumButton") as Button
+	if existing != null:
+		return existing
+	var btn := Button.new()
+	btn.name = "DamageNumButton"
+	btn.toggle_mode = true
+	btn.custom_minimum_size = Vector2(182.0, 44.0)
+	btn.add_theme_font_size_override("font_size", 18)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.button_pressed = is_normal_damage_number_visible()
+	refresh_damage_num_button(btn)
+	btn.toggled.connect(on_toggled)
+	side_buttons.add_child(btn)
+	var adapt := side_buttons.get_node_or_null("DisplayAdaptButton")
+	if adapt != null:
+		side_buttons.move_child(btn, adapt.get_index())
+	return btn
+
+
+static func refresh_damage_num_button(btn: Button) -> void:
+	if btn == null:
+		return
+	var on := btn.button_pressed
+	btn.text = "伤害跳字：全部" if on else "伤害跳字：仅暴击"
+	PauseMenu.apply_pvz_stone_button(btn, Color(0.76, 1.0, 0.56) if on else Color(1.0, 0.88, 0.48), Color(1.0, 0.99, 0.74))
+
+
 static func is_plant_hp_bar_visible() -> bool:
 	_ensure_hp_bar_cache()
 	return _show_plant_hp

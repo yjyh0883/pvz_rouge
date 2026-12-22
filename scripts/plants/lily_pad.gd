@@ -18,9 +18,8 @@ func on_carrier_placed(gm: Node, was_under_lift: bool) -> void:
 		return
 	if was_under_lift:
 		FeedbackFX.spawn_ring_burst(gm, position, Color(0.36, 0.92, 1.0, 0.85), 48.0, 0.28)
-		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -34), "套底托举", Color(0.45, 0.96, 0.88), 15)
 	if carrier_shield_hp > 0.0:
-		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -52), "+120 睡莲护盾", Color(0.55, 0.95, 1.0), 13)
+		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -52), "+120护盾", Color(0.55, 0.95, 1.0), 14)
 
 
 func _attack_process(delta: float) -> void:

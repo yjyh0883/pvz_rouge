@@ -123,10 +123,6 @@ func _emit_placement_feedback(rt: Node, gm: Node, focus_plant: Node, new_links: 
 	if focus_plant != null and is_instance_valid(focus_plant) and not new_links.is_empty():
 		var fid := PlantFamilyService.get_family_id(focus_plant.get("plant_data") as PlantData)
 		var fcol := PlantFamilyService.get_family_color(fid)
-		var adj := int((_graph.get("adj_by_id", {}) as Dictionary).get(focus_plant.get_instance_id(), new_links.size()))
-		var btxt := PlantFamilyService.format_bonus_short(PlantFamilyService.get_adj_bonus(fid, adj))
-		if gm != null and focus_plant is Node2D:
-			FeedbackFX.spawn_floating_text(gm, (focus_plant as Node2D).position + Vector2(0.0, -46.0), "族脉 ×%d · %s" % [adj, btxt], fcol, 14)
 		_flash_plant_tint(focus_plant, fcol)
 		var touched: Dictionary = {}
 		var grid := gm.get("grid_manager") as Node if gm != null else null
@@ -139,8 +135,6 @@ func _emit_placement_feedback(rt: Node, gm: Node, focus_plant: Node, new_links: 
 			if other != null and other != focus_plant: _flash_plant_tint(other, fcol)
 		Sfx.play("card_ready", 0.06, -11.0)
 	if crit_now and not _prev_cluster_crit:
-		if gm != null and focus_plant is Node2D:
-			FeedbackFX.spawn_floating_text(gm, (focus_plant as Node2D).position + Vector2(0.0, -68.0), "纯粹族长！全队暴击 +12%", Color(1.0, 0.90, 0.32), 15)
 		rt.call("_toast", "纯粹族长激活：场上同族满4株，全队暴击 +12%！", Color(1.0, 0.90, 0.32))
 	if fam_n > _free_lim and _prev_fam_count <= _free_lim:
 		rt.call("_toast", "杂族惩罚！当前 %d/%d 族，全队伤害 -%d%%" % [fam_n, _free_lim, (fam_n - _free_lim) * 12], Color(1.0, 0.56, 0.32))

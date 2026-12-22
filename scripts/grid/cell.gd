@@ -150,7 +150,7 @@ func on_plant_freshly_placed(gm: Node) -> void :
 		return
 	BattleSunService.grant_refund(refund)
 	FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.88, 0.28, 0.85), 48.0, 0.28)
-	FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -42), "+%d☀ 阳光砖" % refund, Color(1.0, 0.92, 0.35), 14)
+	FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -42), "+%d☀" % refund, Color(1.0, 0.92, 0.35), 14)
 
 
 func has_carrier() -> bool:

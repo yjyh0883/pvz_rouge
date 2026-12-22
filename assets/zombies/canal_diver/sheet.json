@@ -1,4 +1,5 @@
 {
+  "zombie_id": "canal_diver",
   "cell_w": 200,
   "cell_h": 180,
   "pos": [
@@ -13,15 +14,29 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 9.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 2,
+      "count": 12,
       "fps": 9.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt",
+      "row": 3,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
     }
   ]

@@ -99,7 +99,7 @@ func _on_slam_impact() -> void:
 		if eb != null:
 			eb.sun_collected.emit(sun_back)
 		if get_parent() != null:
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -40), "+%d☀ 窝瓜连杀" % sun_back, Color(1.0, 0.92, 0.30), 14)
+			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -40), "+%d☀" % sun_back, Color(1.0, 0.92, 0.30), 14)
 
 	if star_level >= 3 and _slam_count < 2:
 		var nxt := _find_slam_target(140.0, 95.0)

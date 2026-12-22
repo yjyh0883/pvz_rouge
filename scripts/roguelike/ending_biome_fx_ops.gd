@@ -15,7 +15,9 @@ static func on_ash_exploded(fx: Node, bomb: Node2D, mode: String, dmg_range: flo
 	var route_id := str(fx.get("active_route_id"))
 	var gp_v: Variant = bomb.get("grid_pos")
 	var gp := gp_v as Vector2i if gp_v is Vector2i else Vector2i(-1, -1)
-	if route_id == "spider_egg" and mode != "global_freeze":
+	var webs_v: Variant = fx.get("webbed_cells")
+	var has_webs := (webs_v is Dictionary) and not (webs_v as Dictionary).is_empty()
+	if (route_id == "spider_egg" or has_webs) and mode != "global_freeze":
 		return _burn_webs_for_ash(fx, grid, bomb.position, gp, mode, dmg_range)
 	if route_id == "bone_banner":
 		return _purify_graves_for_ash(fx, grid, bomb.position, gp, mode, dmg_range)
@@ -37,7 +39,6 @@ static func _burn_webs_for_ash(fx: Node, grid: GridManager, pos: Vector2, gp: Ve
 		if DisplayServer.get_name() != "headless":
 			var wp := grid.grid_to_world(vk.y, vk.x)
 			FeedbackFX.spawn_ring_burst(fx, wp, Color(1.0, 0.56, 0.18, 0.9), 52.0, 0.28)
-			FeedbackFX.spawn_floating_text(fx, wp + Vector2(0, -24), "焚丝", Color(1.0, 0.72, 0.24), 14)
 	if cleared > 0:
 		fx.call("queue_redraw")
 	return cleared
@@ -61,9 +62,11 @@ static func _purify_graves_for_ash(fx: Node, grid: GridManager, pos: Vector2, gp
 
 
 static func burn_webs_in_row_ahead(fx: Node, grid: GridManager, gp: Vector2i, max_ahead: int = 2) -> int:
-	if fx == null or grid == null or str(fx.get("active_route_id")) != "spider_egg":
+	if fx == null or grid == null:
 		return 0
 	var webs: Dictionary = fx.get("webbed_cells") as Dictionary
+	if str(fx.get("active_route_id")) != "spider_egg" and webs.is_empty():
+		return 0
 	var cleared := 0
 	for dx in range(0, max_ahead + 1):
 		var k := Vector2i(gp.x + dx, gp.y)
@@ -72,16 +75,17 @@ static func burn_webs_in_row_ahead(fx: Node, grid: GridManager, gp: Vector2i, ma
 			if DisplayServer.get_name() != "headless":
 				var wp := grid.grid_to_world(k.y, k.x)
 				FeedbackFX.spawn_ring_burst(fx, wp, Color(1.0, 0.52, 0.14, 0.85), 44.0, 0.24)
-				FeedbackFX.spawn_floating_text(fx, wp + Vector2(0, -22), "焚丝", Color(1.0, 0.72, 0.24), 13)
 	if cleared > 0:
 		fx.call("queue_redraw")
 	return cleared
 
 
 static func refresh_spider_web_haste(fx: Node, grid: GridManager, tree: SceneTree) -> void:
-	if fx == null or grid == null or tree == null or str(fx.get("active_route_id")) != "spider_egg":
+	if fx == null or grid == null or tree == null:
 		return
 	var webs: Dictionary = fx.get("webbed_cells") as Dictionary
+	if str(fx.get("active_route_id")) != "spider_egg" and webs.is_empty():
+		return
 	for zv in tree.get_nodes_in_group("zombies"):
 		var zb := zv as ZombieBase
 		if zb == null or not is_instance_valid(zb) or not zb.is_active:
@@ -132,7 +136,6 @@ static func burn_webs_near(fx: Node, grid: GridManager, center: Vector2i) -> int
 				if grid != null and DisplayServer.get_name() != "headless":
 					var wp := grid.grid_to_world(k.y, k.x)
 					FeedbackFX.spawn_ring_burst(fx, wp, Color(1.0, 0.56, 0.18, 0.9), 52.0, 0.28)
-					FeedbackFX.spawn_floating_text(fx, wp + Vector2(0, -24), "焚丝", Color(1.0, 0.72, 0.24), 14)
 	if cleared > 0:
 		fx.call("queue_redraw")
 	return cleared

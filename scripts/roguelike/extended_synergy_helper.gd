@@ -127,7 +127,7 @@ static func on_plant_died(plant: Node, by_combat: bool) -> void:
 		if eb != null:
 			eb.sun_collected.emit(5)
 		if pnode != null and p2d != null:
-			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -28), "+5☀ 菌丝回流", Color(0.84, 0.62, 1.0), 14)
+			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -28), "+5☀", Color(0.84, 0.62, 1.0), 14)
 
 	if int(counts.get("carrier", 0)) >= 3 and (CarrierHelper.is_carrier_data(pd) or pd.cell_slot == "shell" or pd.plant_id == "pumpkin") and t != null and p2d != null:
 		for zv in t.get_nodes_in_group("zombies"):

@@ -67,14 +67,6 @@ func toggle_tool(tool_id: String) -> void:
 		return
 	game_manager.cancel_active_tool()
 	active_tool = tool_id
-	match tool_id:
-		"water":
-			var gold := is_golden_can()
-			_toast("黄金水壶 (2×2)" if gold else "园艺水壶", Color(0.45, 0.92, 1.0))
-		"fertilizer":
-			_toast("强效肥料", Color(1.0, 0.88, 0.36))
-		"spray":
-			_toast("除虫喷雾 (3×3)", Color(0.50, 1.0, 0.62))
 	queue_redraw()
 
 

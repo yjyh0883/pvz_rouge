@@ -359,3 +359,47 @@
   - `assets/items/ending/ending_spider_egg.png`（玄丝蛛卵）
   - `assets/items/ending/ending_bone_banner.png`（白骨令旗）
   - `assets/items/ending/ending_scorch_tile.png`（焦黑瓦片）
+
+## 31. 四档难度通关奖章图标 (`assets/ui/medals/`)
+
+- **来源**：用户提供的 4 张 `1024×1024` 透明底手绘 PvZ1 风格奖章原图，经纯 Pillow 清理 `hard` 外围孤立星芒碎点、紧裁透明边界并等比缩放居中至 `128×128` RGBA PNG：
+  - `assets/ui/medals/medal_casual.png`（双叶嫩芽木章，休闲）
+  - `assets/ui/medals/medal_normal.png`（白银向日葵章，标准）
+  - `assets/ui/medals/medal_hard.png`（璀璨金葵花章，困难）
+  - `assets/ui/medals/medal_nightmare.png`（紫金红眼冠章，噩梦）
+
+## 32. 运河/盘丝洞僵尸真实迈腿行走序列（2026-12-22）
+
+- **来源**：
+  - 运河泳池 5 只（4 帧）：基于 `tmp/素材合集/gemini/inbox/canal_zombies/` 既有白底单姿原图，通过内置 `image-generator` 生成 `2×2` 纯白底 4 帧迈腿循环，并由 `tools/bake_dlc_walk_sheets.py` 切图抠图对齐烘焙回既有 `assets/zombies/<id>/sheet.png`（保留 `eat` / `eat_alt` / `die` / `parts/`）。
+  - 盘丝洞 7 只（12 帧 `2400px` 宽原生透明序列）：`pansidong_guard`（含 `walk_alt`，`fps: 9.0`）及用户提供的 7 条 `2000×250` RGBA 12 帧横向行走序列（经 `tools/bake_12f_walk_sheets.py` 切帧、基线对齐与 `crop_top` / `top_rope_pivot` 悬绳顶锚点处理，保留 `eat` / `eat_alt` 原样）。
+- **覆盖清单**：
+  - 运河泳池（4 帧）：`canal_diver`、`canal_harpooner`、`canal_lifeguard`（含 `walk_alt`）、`canal_netter`、`canal_sailor`（含 `walk_alt`）。
+  - 盘丝洞（12 帧）：`pansidong_queen`（`fps: 9.0`）、`pansidong_guard`（含 `walk_alt`，`fps: 9.0`）、`pansidong_shaman`（`fps: 9.0`）、`pansidong_spinner`（`fps: 9.0`）、`pansidong_cocoon`（含 `walk_alt`，`fps: 9.0`）、`pansidong_spiderling`（`fps: 12.0`）、`pansidong_rappler`（裁去顶部树枝保留悬绳并锁定绳顶锚点，`fps: 9.0`）。
+- 同步在 `scripts/zombies/zombie_mechanic_anim_helper.gd` 中调轻 DLC 僵尸的程序化刚体摇摆幅度，突出真实迈腿帧层次。
+
+## 33. 舞狮队离线错相合成图集（2026-12-22）
+
+- **来源**：基于用户提供的 4 条 `2000×250` 原生透明 RGBA 12 帧单体行走序列（引狮员 `leader`、狮头 `head`、狮尾 `tail`、脱衣功夫僵尸 `bare`），由纯 Pillow 脚本 `tools/compose_lion_troupe_sheet.py` 按反相步态（`leader=(i+2)%12`、`head=i`、`tail=(i+6)%12`）与原合体图比例（`leader_h=120`、`head_h=168`、`tail_h=116`）直叠合成，导出符合 `ZombieVisualAssets._load_sheet_frames` 规范的单行横向 `12×1` 图集（保留移动端 `≤4096px` 宽度上限）。
+- **入库文件**（均为美术图集预备入库，尚未接入战斗 `.tres`）：
+  - `assets/zombies/garden_lion_troupe/sheet.{png,json}`（`3792×384`，`cell=316×192`，`walk` 12f@10.0 + `eat` 4f@8.5 占位前倾律动）。
+  - `assets/zombies/garden_lion_bare/sheet.{png,json}`（`2400×360`，`cell=200×180`，`walk` 12f@9.0 + `eat` 4f@8.5 占位律动）。
+  - `assets/zombies/garden_lion_leader/sheet.{png,json}`（`2400×360`，`cell=200×180`，`walk` 12f@10.0 + `eat` 4f@8.5 占位律动）。
+
+## 34. 铜盔深潜僵尸 4×12 双形态动作升级（2026-12-22）
+
+- **来源**：保留原有 `walk`（12f@9.0），并入库用户提供的 `1728×576` 原生透明 RGBA `3×12` 动作精灵表，统一按颈圈比例（戴盔 `136px` / 脱盔 `122px`）与脚底基准线 `y=176` 烘焙为 `assets/zombies/canal_diver/sheet.{png,json}`（`2400×720`，`cell=200×180`）：
+  - `eat`（`12f@10.0`）：闭盔状态下的重拳砸击 + 铜盔头槌撞击（不张嘴啃咬）；
+  - `walk_alt`（`12f@9.0`）与 `eat_alt`（`12f@10.0`）：击破铜盔（`armor_health = 280.0`）后露出僵尸头部并切换为步行/啃咬。
+
+## 35. 船锚水手 8 帧举锚重砸攻击升级（2026-12-22）
+
+- **来源**：保留原有 `walk`（12f@9.0）、`walk_alt`（12f@9.5）、`eat_alt`（8f@10.0），将用户提供的 `2000×500` 白底 8 帧举锚重砸条经四边泛洪去背、连通域分离（保留第 3/4 帧横向交叠铁锚不裁切）、锚环/铁链镂空孔清理并按裸脚基线对齐，对称扩宽为 `270×180` 单元格（`3240×720` RGBA，`pos=[0.0, -29.6]` 与 `die/frame_07.png` 规范一致），写入 `assets/zombies/canal_sailor/sheet.{png,json}` `eat` 行（`8f@10.0`）。
+
+## 36. 中式园林杂技僵尸 3 只贴图与完整入库（2026-12-22）
+
+- **来源**：用户提供的 3 张 `1152×864` 白底合集精灵表，经纯 Pillow 脚本 `tools/bake_garden_acrobats.py` 切行、擦除水平参考线、仅外缘泛洪去背（保护白脸谱与高跷白绑腿）、归并火苗/烟点/汗滴小组件并按脚底基准线对齐烘焙（全部行 `clamped = 0`）：
+  - `assets/zombies/garden_fire_breather/sheet.{png,json}`（`2832×540`，`cell=236×180`，`pos=[0.0, -29.6]`）：`walk` 12f@9.5、`eat` 8f@9.5（饮油蓄火-吐火-呛烟）、`oil_panic` 4f@10.0（油葫芦着火跳脚）。
+  - `assets/zombies/garden_face_changer/sheet.{png,json}`（`2400×540`，`cell=200×180`，`pos=[0.0, -29.6]`）：`walk` 12f@9.5、`eat` 8f@10.0（扇拍啃咬）、`face_swap` 8f@9.0（红-白-黑川剧变脸）。
+  - `assets/zombies/garden_stilt_walker/sheet.{png,json}`（`2592×800`，`cell=216×200`，`pos=[0.0, -35.8]`）：`walk` 12f@8.5、`eat` 8f@9.5（踩高跷踢击）、`walk_alt` 8f@9.0、`eat_alt` 8f@10.0（断跷后常态）。
+- 配套资源与逻辑：`resources/zombies/garden_{fire_breather,face_changer,stilt_walker}.tres`（均带 `theme_tags = ["chinese_garden"]`）、`scenes/zombies/garden_{fire_breather,face_changer,stilt_walker}.tscn`、`scripts/zombies/zombie_acrobat_traits.gd` 与 `scripts/zombies/zombie_fire_breather.gd`。

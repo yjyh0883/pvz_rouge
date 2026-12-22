@@ -84,8 +84,6 @@ static func trigger_bipolar_melt(tree: SceneTree, enhanced: bool) -> int:
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and bool(z.get("is_slowed")):
 			if enhanced: z.position.x = minf(1220.0, z.position.x + 35.0)
 			z.call("take_damage", dmg, "normal");hit += 1
-			if z.get_parent() != null:
-				FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(0, -34), "冰火融爆", Color(1.0, 0.52, 0.24), 13)
 	return hit
 
 

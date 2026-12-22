@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_zombie_data")
 zombie_id = "pansidong_rappler"
-zombie_name = "盘丝悬丝盗贼"
+zombie_name = "盘丝空降盗贼"
 max_health = 300.0
-speed = 24.0
+speed = 22.0
 attack_damage = 50.0
 attack_cooldown = 0.5
 color = Color(0.42, 0.30, 0.56, 1)

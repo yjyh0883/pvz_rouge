@@ -180,16 +180,11 @@ func _make_lbl(parent: Node, pos: Vector2, sz: Vector2, txt: String, fsz: int, c
 
 
 func _build_toast() -> void :
-	_toast_label = _make_lbl(self, Vector2(340, 108), Vector2(600, 34), "", 18, Color(1.0, 0.92, 0.42))
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.modulate.a = 0.0;_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_label = BattleToastHelper.ensure_hud_toast(self)
 
 
 func show_toast(msg: String, color: Color = Color(1.0, 0.92, 0.42)) -> void :
-	if _toast_label == null: return
-	_toast_label.text = msg;_toast_label.add_theme_color_override("font_color", color);_toast_label.modulate.a = 1.0
-	if _toast_tween != null and _toast_tween.is_valid(): _toast_tween.kill()
-	_toast_tween = create_tween();_toast_tween.tween_interval(1.3);_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.45)
+	BattleToastHelper.show_hud_toast(self, msg, color)
 
 
 func refresh_skill_buttons(horn_cd: float, active_timer: float = 0.0) -> void :

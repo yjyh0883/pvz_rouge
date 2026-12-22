@@ -176,9 +176,6 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 	amount *= EcoAuraHelper.get_umbrella_bite_mult(self)
 	var shield_res: = CarrierHelper.absorb_carrier_shield(self, amount)
 	var absorbed: = float(shield_res.get("absorbed", 0.0))
-	if absorbed > 0.0 and get_parent() != null and _eco_toast_cd <= 0.0:
-		_eco_toast_cd = 1.6
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -32), "护盾-%d" % int(round(absorbed)), Color(0.5, 0.94, 1.0), 12)
 	amount = float(shield_res.get("remaining", amount))
 	current_health -= amount
 	refresh_damage_visuals(true)
@@ -236,11 +233,6 @@ func take_eco_damage(amount: float, kind: String) -> void :
 	current_health -= eff_eco
 	refresh_damage_visuals(true)
 	_update_health_bar()
-	if _eco_toast_cd <= 0.0 and get_parent() != null:
-		_eco_toast_cd = 3.5
-		var msg: = "沤根!" if kind == "water" else ("烧根!" if kind == "heat" else ("冻伤!" if kind == "cold" else "冰雹!"))
-		var col: = Color(0.48, 0.86, 1.0) if kind in ["water", "cold", "hail"] else Color(1.0, 0.48, 0.22)
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -34), msg, col, 13)
 	if current_health <= 0.0:
 		_suppress_combat_death = true
 		die()
@@ -285,7 +277,7 @@ func _process(delta: float) -> void :
 		_eco_toast_cd = maxf(0.0, _eco_toast_cd - delta)
 	PlantBadgePresenter.tick(self, delta)
 	PlantNeedBubble.tick_plant(self, delta)
-	_attack_process(delta)
+	_attack_process(delta * ZombieCanalNetter.get_plant_tick_mult(self))
 
 
 func _attack_process(_delta: float) -> void :

@@ -103,7 +103,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	var tl: = Label.new()
 	tl.text = "初见 " + short_title
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_theme_font_size_override("font_size", 14)
+	tl.add_theme_font_size_override("font_size", 17 if PlatformProfile.is_touch_ui() else 14)
 	tl.add_theme_color_override("font_color", accent)
 	col.add_child(tl)
 
@@ -111,7 +111,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 		var sl: = Label.new()
 		sl.text = sub_txt
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.add_theme_font_size_override("font_size", 11)
+		sl.add_theme_font_size_override("font_size", 13 if PlatformProfile.is_touch_ui() else 11)
 		sl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.8, 0.92))
 		col.add_child(sl)
 
@@ -142,7 +142,7 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 		title_txt = "初次遭遇 · " + zd.zombie_name
 		body_txt = ""
 	var tex: Texture2D = ZombieVisualAssets.get_zombie_portrait(zombie_id) if DisplayServer.get_name() != "headless" else null
-	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "已录入僵尸图鉴", tex)
+	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex)
 
 
 func notify_weather_seen(weather_id: String) -> bool:
@@ -151,4 +151,4 @@ func notify_weather_seen(weather_id: String) -> bool:
 	var info: Dictionary = WEATHER_TIPS[weather_id] as Dictionary
 	var ipath: = str(info.get("icon", ""))
 	var tex: Texture2D = VisualAssets.get_texture(ipath) if (ipath != "" and DisplayServer.get_name() != "headless") else null
-	return try_show_first_hint("weather_" + weather_id, str(info["title"]), str(info["body"]), Color(0.55, 0.9, 1.0), "已录入天气图鉴", tex)
+	return try_show_first_hint("weather_" + weather_id, str(info["title"]), str(info["body"]), Color(0.55, 0.9, 1.0), "", tex)

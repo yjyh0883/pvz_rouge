@@ -58,25 +58,11 @@ func _attack_process(delta: float) -> void:
 func _find_overlapping_zombies() -> Array[Node]:
 	var list: Array[Node] = []
 	for zombie in get_tree().get_nodes_in_group("zombies"):
-		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
+		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row") and not ZombieExtendedTraits.is_flying(zombie) and not ZombiePansidongRappler.is_airborne(zombie) and not ZombieAcrobatTraits.is_on_stilts(zombie):
 			if zombie.get_row() == grid_pos.y and absf(zombie.position.x - position.x) <= 56.0:
 				list.append(zombie)
 	return list
 
 
 func _spawn_damage_popup(pos: Vector2, dmg_val: int, is_crit: bool) -> void:
-	var p := get_parent()
-	if p == null:
-		return
-	var lbl := Label.new()
-	lbl.position = pos + Vector2(randf_range(-8, 8), 0)
-	lbl.text = "%d!" % dmg_val if is_crit else str(dmg_val)
-	lbl.add_theme_font_size_override("font_size", 18 if is_crit else 13)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.22) if is_crit else Color(0.95, 0.88, 0.72))
-	lbl.add_theme_color_override("font_outline_color", Color(0.15, 0.05, 0.02))
-	lbl.add_theme_constant_override("outline_size", 3)
-	p.add_child(lbl)
-	var tw := lbl.create_tween().set_parallel(true)
-	tw.tween_property(lbl, "position:y", lbl.position.y - 22.0, 0.36)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.36)
-	tw.chain().tween_callback(lbl.queue_free)
+	BattleToastHelper.spawn_damage_popup(get_parent(), pos, dmg_val, is_crit, false)

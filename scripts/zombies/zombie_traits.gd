@@ -27,7 +27,7 @@ static func init_zombie(zb: ZombieBase) -> void :
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
-	amount *= TravelEnemyContracts.modify_damage_mult(zb)
+	amount *= TravelEnemyContracts.modify_damage_mult(zb) * ZombiePansidongTraits.get_damage_mult(zb) * ZombieAcrobatTraits.get_damage_mult(zb, damage_type)
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
 	var ext_dmg: Variant = ZombieExtendedTraits.modify_incoming_damage(zb, amount, damage_type)

@@ -208,6 +208,60 @@ static func run(r: Node) -> void:
 	_ok(r, no_basic_die and moved_anim and moved_cd and kept_rot and arm_keep_ok and died_custom and burned_custom,
 		"新机制与DLC僵尸: 禁用普通死亡/焦灰/破甲回退，脚锚步态防平移且受击不归零",
 		"no_die=%s mv=%s/%s keep_r=%s arm=%s die=%s burn=%s" % [no_basic_die, moved_anim, moved_cd, kept_rot, arm_keep_ok, died_custom, burned_custom])
+
+	# 11. P0 攻击/技能特效与小丑/雪人零普通回退校验
+	var z_bite := _spawn_z(gm, "canal_harpooner", 0, 700.0)
+	var p_tgt := _place_p(gm, "wallnut", 0, 4)
+	var z_net := _spawn_z(gm, "canal_netter", 1, 720.0)
+	var z_spin := _spawn_z(gm, "pansidong_spinner", 2, 720.0)
+	var z_sha := _spawn_z(gm, "pansidong_shaman", 3, 740.0)
+	var z_wh := _spawn_z(gm, "whirlpool_diver", 2, 680.0)
+	var z_pm_fx := _spawn_z(gm, "pot_mover", 1, 660.0)
+	var z_lr_fx := _spawn_z(gm, "lightning_rod", 4, 700.0)
+	var z_mir_fx := _spawn_z(gm, "mirror_magician", 4, 620.0)
+	var c_before := gm.get_child_count()
+	ZombieAttackFX.on_bite(z_bite, p_tgt)
+	var bite_ok := float(z_bite.trait_state.get("cast_pulse_t", 0.0)) > 0.0 and float(z_bite.trait_state.get("gait_nudge_x", 0.0)) < 0.0 and gm.get_child_count() > c_before
+	ZombieAttackFX.spawn_harpoon_thrust(z_bite, p_tgt)
+	ZombieAttackFX.spawn_net_cast(z_net, p_tgt)
+	ZombieAttackFX.spawn_silk_shot(z_spin, p_tgt, false)
+	ZombieAttackFX.spawn_silk_shot(z_spin, p_tgt, true)
+	var allies: Array[Node2D] = [z_net]
+	ZombieAttackFX.spawn_shaman_cast(z_sha, allies, z_wh)
+	ZombieAttackFX.spawn_whirlpool_nibble(z_wh, p_tgt)
+	var from_pm := p_tgt.position
+	ZombieAttackFX.animate_pot_move(z_pm_fx, p_tgt, from_pm, from_pm + Vector2(88.0, 0.0))
+	var pot_moved := p_tgt.position.distance_to(from_pm + Vector2(88.0, 0.0)) < 1.0
+	p_tgt.position = from_pm
+	ZombieAttackFX.spawn_umbrella_hail_block(z_lr_fx, z_lr_fx.position)
+	ZombieAttackFX.spawn_mirror_glint(z_mir_fx, 1)
+	var skill_lunge_ok := float(z_net.trait_state.get("cast_pulse_t", 0.0)) > 0.0 and float(z_spin.trait_state.get("cast_pulse_t", 0.0)) > 0.0 and float(z_sha.trait_state.get("cast_pulse_t", 0.0)) > 0.0 and float(z_wh.trait_state.get("cast_pulse_t", 0.0)) > 0.0 and float(z_lr_fx.trait_state.get("cast_pulse_t", 0.0)) > 0.0 and float(z_mir_fx.trait_state.get("cast_pulse_t", 0.0)) > 0.0
+	var no_basic_leak := true
+	var df_jack := ZombieVisualAssets.get_death_frames("jackinthebox")
+	var jack_layout := ZombieVisualAssets.get_sprite_layout("jackinthebox")
+	if df_jack.has_animation("head_drop") or str(jack_layout.get("head_part", "")) != "jackbox_head.png":
+		no_basic_leak = false
+	var df_yeti := ZombieVisualAssets.get_death_frames("yeti_treasure")
+	if df_yeti.has_animation("head_drop") or df_yeti.has_animation("lost_head_walk") or df_yeti.has_animation("lost_head_eat"):
+		no_basic_leak = false
+	for zid_m in IDS:
+		var lm := ZombieVisualAssets.get_sprite_layout(zid_m)
+		if str(lm.get("arm_part", "")) != "" or str(lm.get("head_part", "")) != "":
+			no_basic_leak = false
+	_ok(r, bite_ok and pot_moved and skill_lunge_ok and no_basic_leak,
+		"P0 攻击/技能特效全链路与小丑/雪人/新机制零普通回退",
+		"bite=%s pot=%s lunge=%s leak_free=%s" % [bite_ok, pot_moved, skill_lunge_ok, no_basic_leak])
+	var all_12f_ok := true
+	var bad_12f: Array[String] = []
+	for zid12 in IDS + ZombieMechanicAnimHelper.PROCEDURAL_GAIT_DLC_IDS:
+		var sf12 := ZombieVisualAssets.get_zombie_frames(zid12)
+		if sf12 == null or not sf12.has_animation("walk") or sf12.get_frame_count("walk") < 12:
+			all_12f_ok = false; bad_12f.append(zid12 + ":walk")
+		if sf12 != null and sf12.has_animation("walk_alt") and sf12.get_frame_count("walk_alt") < 12:
+			all_12f_ok = false; bad_12f.append(zid12 + ":walk_alt")
+	_ok(r, all_12f_ok, "全部 9 新机制 + 12 DLC 僵尸行走/无甲行走均为 >=12 帧", ",".join(bad_12f))
+	for ztmp in [z_bite, z_net, z_spin, z_sha, z_wh, z_pm_fx, z_lr_fx, z_mir_fx]:
+		if is_instance_valid(ztmp): ztmp.queue_free()
 	await r.call("_free_game", gm)
 
 

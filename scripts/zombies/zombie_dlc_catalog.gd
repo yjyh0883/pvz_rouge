@@ -31,9 +31,15 @@ const NO_HEAD_DROP := [
 	"rainforest_scout",
 	"garden_official",
 	"garden_lantern",
+	"garden_fire_breather",
+	"garden_face_changer",
+	"garden_stilt_walker",
 	"baiguling_skull",
 	"baiguling_banner",
 	"canal_netter",
+	"garden_fire_breather",
+	"garden_face_changer",
+	"garden_stilt_walker",
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
@@ -51,6 +57,9 @@ const NO_HEAD_DROP := [
 
 const SKIP_LOST_HEAD := [
 	"canal_netter",
+	"garden_fire_breather",
+	"garden_face_changer",
+	"garden_stilt_walker",
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
@@ -115,6 +124,10 @@ static func get_layout(base_id: String) -> Dictionary:
 			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "rainforest_arm.png", "head_part": "rainforest_head.png"}
 		"garden_official", "garden_lantern":
 			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "garden_arm.png", "head_part": "garden_head.png"}
+		"garden_fire_breather", "garden_face_changer":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
+		"garden_stilt_walker":
+			return {"pos": Vector2(0.0, -35.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "", "head_part": ""}
 		"baiguling_skull":
 			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "baiguling_arm.png", "head_part": "baiguling_head.png"}
 		"baiguling_banner":
@@ -153,15 +166,19 @@ static func get_layout(base_id: String) -> Dictionary:
 
 static func get_trait_label(zombie_id: String) -> String:
 	match zombie_id:
-		"pansidong_webber": return "蛛笠·破笠缠丝"
+		"garden_fire_breather": return "蓄火吐焰融冰 · 火引爆油葫芦/冰呛烟打断"
+		"garden_face_changer": return "红白黑变脸 · 提速/扇挡/减伤抗击退"
+		"garden_stilt_walker": return "高跷跨矮与普通坚果 · 高坚果拦停/风与黄油断跷"
+		"canal_netter": return "越盾连绳·3咬甩兜泼水"
+		"pansidong_webber": return "蛛笠·破笠留网封格"
 		"pansidong_scout": return "盘丝抗减速"
-		"pansidong_cocoon": return "卵甲·破茧孵怪"
-		"pansidong_queen": return "蛛母·千丝缚阵"
-		"pansidong_spinner": return "远程吐丝滞攻"
-		"pansidong_rappler": return "悬丝荡越前排"
-		"pansidong_guard": return "重盾·抛投可绕"
-		"pansidong_shaman": return "幽灯回血/召蛛"
-		"pansidong_spiderling": return "疾行抗减速小鬼"
+		"pansidong_cocoon": return "卵甲·破茧双孵(惧火)"
+		"pansidong_queen": return "蛛母·裹茧铺网/半血产卵"
+		"pansidong_spinner": return "吐丝滞攻·捕弹丝帘"
+		"pansidong_rappler": return "标点空降·弱风/伞/火"
+		"pansidong_guard": return "重盾·5弹反震/抛投可绕"
+		"pansidong_shaman": return "幽灯回血护体/召蛛"
+		"pansidong_spiderling": return "疾行·啃墙换道"
 		_: return ""
 
 

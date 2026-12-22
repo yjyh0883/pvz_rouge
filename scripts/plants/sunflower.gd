@@ -89,5 +89,5 @@ func _produce_sun() -> void:
 			ex_sun.position = position + Vector2(randf_range(-26, 26), randf_range(-42, -18))
 			ex_sun.sun_amount = 15
 			get_parent().add_child(ex_sun)
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "☀折光+15", Color(1.0, 0.90, 0.30), 14)
+			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "+15☀", Color(1.0, 0.90, 0.30), 14)
 		Tier4BranchService.on_sunflower_produced(self, maxi(10, amount))

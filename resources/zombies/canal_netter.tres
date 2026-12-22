@@ -6,7 +6,7 @@
 script = ExtResource("1_zombie_data")
 zombie_id = "canal_netter"
 zombie_name = "拖网渔夫僵尸"
-max_health = 320.0
+max_health = 360.0
 speed = 22.0
 attack_damage = 50.0
 attack_cooldown = 0.5
@@ -14,7 +14,7 @@ color = Color(0.94, 0.76, 0.22, 1)
 min_difficulty = 1
 is_armored = false
 armor_health = 0.0
-threat_cost = 35
+threat_cost = 40
 brain_drop = 22
 theme_tags = Array[String](["aquatic"])
 trait_id = "net_bind"

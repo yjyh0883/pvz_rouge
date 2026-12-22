@@ -65,6 +65,8 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 		var bypass: bool = bool(proj.get("is_lobbed")) or bool(proj.get("is_focused")) or (str(proj.get("damage_type_override")) in ["fume", "electric", "burn"])
 		if not bypass:
 			return true
+	if ZombieAcrobatTraits.try_deflect_projectile(proj, zb):
+		return true
 	if zd.trait_id != "mirror_shield" or float(zb.get("current_armor_health")) <= 0.0:
 		return false
 	if bool(proj.get("is_lobbed")) or float(proj.get("max_travel")) > 0.0 or (str(proj.get("damage_type_override")) in ["fume", "trap", "burn", "spike", "electric"]):
@@ -72,6 +74,7 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 	var hits := int(st.get("mirror_hits", 0)) + 1
 	st["mirror_hits"] = hits
 	if hits % 4 != 0:
+		ZombieAttackFX.spawn_mirror_glint(zb as ZombieBase, hits)
 		return false
 	var z2d := zb as Node2D
 	var tree := zb.get_tree()
@@ -91,7 +94,6 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 			ZombieMechanicFx.spawn_reflect_bolt(proj.get_parent(), z2d.position + Vector2(-18, -8), best_p.position)
 			if best_p.has_method("take_damage"):
 				best_p.call("take_damage", clampf(float(proj.get("damage")) * 0.8, 20.0, 120.0), zb)
-			ZombieMechanicActions.popup(zb, "折射!", Color(0.45, 0.96, 1.0))
 	proj.queue_free()
 	return true
 
@@ -175,6 +177,9 @@ static func try_magnet_strip(zb: ZombieBase) -> bool:
 static func on_blover_gust(zb: ZombieBase) -> void:
 	if zb == null or zb.zombie_data == null or not zb.is_active:
 		return
+	if ZombiePansidongTraits.on_blover_gust(zb):
+		return
+	ZombieAcrobatTraits.on_blover_gust(zb)
 	match zb.zombie_data.trait_id:
 		"leaf_blower": _detonate_blower(zb)
 		"fog_sprayer":
@@ -193,7 +198,7 @@ static func on_death(zb: ZombieBase, _grid: GridManager) -> void:
 			var reward := mini(100, int(zb.trait_state.get("stolen_sun", 0)) * 2)
 			if reward > 0:
 				BattleSunService.grant_refund(reward)
-				ZombieMechanicActions.popup(zb, "+%d☀ 夺回" % reward, Color(1.0, 0.92, 0.25))
+				ZombieMechanicActions.popup(zb, "+%d☀" % reward, Color(1.0, 0.92, 0.25))
 		"leaf_blower": _detonate_blower(zb)
 		"fog_sprayer": ZombieMechanicFx.detach_mist_cloud(zb, 4.0)
 
@@ -224,7 +229,6 @@ static func _tick_sun_thief(zb: ZombieBase, delta: float) -> void:
 	if BrainTraitService.get_active_brain_id() == "warlord":
 		zb.trait_state["warlord_haste"] = 2.5
 		zb.speed_factors.set_factor("sun_haste", 1.45)
-		ZombieMechanicActions.popup(zb, "疾行!", Color(1.0, 0.85, 0.35))
 		return
 	var stolen := int(zb.trait_state.get("stolen_sun", 0))
 	for child in gm.get_children():

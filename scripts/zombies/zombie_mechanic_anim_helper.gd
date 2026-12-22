@@ -38,15 +38,15 @@ static func apply_nudge(zb: ZombieBase, dx: float, rot: float) -> bool:
 
 static func _get_gait_profile(zid: String) -> Dictionary:
 	if zid == "pansidong_rappler":
-		return {"stride_px": 26.0, "hop": 3.5, "sway": 0.12, "skew": 0.04, "lurch": 8.0, "squash": 0.02, "lean": 0.0, "foot_h": 60.0, "mode": "pendulum"}
+		return {"stride_px": 26.0, "hop": 2.5, "sway": 0.08, "skew": 0.02, "lurch": 5.5, "squash": 0.015, "lean": 0.0, "foot_h": 60.0, "mode": "pendulum"}
 	if zid == "pansidong_spiderling":
-		return {"stride_px": 18.0, "hop": 8.5, "sway": 0.125, "skew": 0.090, "lurch": 3.8, "squash": 0.060, "lean": -0.06, "foot_h": 44.0, "mode": "walk"}
+		return {"stride_px": 18.0, "hop": 3.2, "sway": 0.045, "skew": 0.028, "lurch": 2.0, "squash": 0.026, "lean": -0.02, "foot_h": 44.0, "mode": "walk"}
 	if zid == "pansidong_queen":
-		return {"stride_px": 34.0, "hop": 5.2, "sway": 0.065, "skew": 0.055, "lurch": 3.0, "squash": 0.035, "lean": -0.02, "foot_h": 74.0, "mode": "walk"}
+		return {"stride_px": 34.0, "hop": 2.4, "sway": 0.032, "skew": 0.020, "lurch": 1.6, "squash": 0.020, "lean": -0.01, "foot_h": 74.0, "mode": "walk"}
 	if zid in HEAVY_DLC_IDS:
-		return {"stride_px": 28.0, "hop": 6.4, "sway": 0.115, "skew": 0.095, "lurch": 4.6, "squash": 0.055, "lean": -0.045, "foot_h": 66.0, "mode": "walk"}
+		return {"stride_px": 28.0, "hop": 2.2, "sway": 0.036, "skew": 0.022, "lurch": 1.8, "squash": 0.022, "lean": -0.015, "foot_h": 66.0, "mode": "walk"}
 	if zid in PROCEDURAL_GAIT_DLC_IDS:
-		return {"stride_px": 26.0, "hop": 7.2, "sway": 0.105, "skew": 0.088, "lurch": 4.2, "squash": 0.050, "lean": -0.04, "foot_h": 64.0, "mode": "walk"}
+		return {"stride_px": 26.0, "hop": 2.6, "sway": 0.038, "skew": 0.024, "lurch": 1.8, "squash": 0.022, "lean": -0.015, "foot_h": 64.0, "mode": "walk"}
 	if zid == "fog_sprayer":
 		return {"stride_px": 26.0, "hop": 4.2, "sway": 0.055, "skew": 0.050, "lurch": 3.2, "squash": 0.032, "lean": -0.05, "foot_h": 56.0, "mode": "walk"}
 	return {"stride_px": 26.0, "hop": 7.0, "sway": 0.092, "skew": 0.075, "lurch": 4.0, "squash": 0.045, "lean": -0.04, "foot_h": 56.0, "mode": "walk"}
@@ -127,11 +127,14 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 		var eff_spd := zb.speed * zb.speed_factors.get_product()
 		var stride_px := maxf(10.0, float(prof["stride_px"]))
 		phase += (maxf(eff_spd, 6.0) * delta / stride_px) * TAU
+		var hires_gait := false
 		if sp.sprite_frames != null and sp.sprite_frames.has_animation(sp.animation):
 			var base_fps := maxf(1.0, sp.sprite_frames.get_animation_speed(sp.animation))
-			var target_fps := clampf((eff_spd / stride_px) * 4.0, 2.6, 14.0)
+			hires_gait = sp.sprite_frames.get_frame_count(sp.animation) >= 12
+			var cadence_frames := 12.0 if hires_gait else 4.0
+			var target_fps := clampf((eff_spd / stride_px) * cadence_frames, 2.6, 14.0)
 			sp.speed_scale = clampf(target_fps / base_fps, 0.42, 2.1)
-		if str(prof["mode"]) == "pendulum":
+		if str(prof["mode"]) == "pendulum" and str(st.get("rappler_phase", "init")) != "grounded":
 			var sw := sin(phase)
 			sp.rotation = sw * float(prof["sway"]) + nudge_rot
 			sp.skew = sw * float(prof["skew"])
@@ -140,10 +143,12 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			lift_shadow = 0.55
 		else:
 			var submerged := bool(st.get("dive_submerged", false))
-			var hop_amp := 3.8 if submerged else float(prof["hop"])
-			var sway_amp := 0.05 if submerged else float(prof["sway"])
-			var skew_amp := 0.04 if submerged else float(prof["skew"])
-			var lurch_amp := 2.5 if submerged else float(prof["lurch"])
+			var assist := 0.38 if hires_gait else 1.0
+			var hop_amp := (3.8 if submerged else float(prof["hop"])) * assist
+			var sway_amp := (0.05 if submerged else float(prof["sway"])) * assist
+			var skew_amp := (0.04 if submerged else float(prof["skew"])) * assist
+			var lurch_amp := (2.5 if submerged else float(prof["lurch"])) * assist
+			var squash_amp := float(prof["squash"]) * assist
 			var dive_y := 10.0 if submerged else 0.0
 			var step_s := sin(phase)
 			var lift := absf(step_s)
@@ -153,7 +158,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			var lurch_x := -sin(phase * 2.0) * lurch_amp
 			var rot := float(prof["lean"]) + step_s * sway_amp + nudge_rot
 			var sk := -step_s * skew_amp
-			var sq := (0.5 - lift) * 2.0 * float(prof["squash"])
+			var sq := (0.5 - lift) * 2.0 * squash_amp
 			_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, rot, sk, (1.0 + sq) * sq_p_x, (1.0 - sq) * sq_p_y, Vector2(lurch_x + nudge_x + pulse_lx, hop_y))
 		if zid == "leaf_blower" and not bool(st.get("blower_detonated", false)):
 			_tick_ambient_fx(zb, zid, "wind", delta)

@@ -1,0 +1,29 @@
+{
+  "zombie_id": "garden_lion_troupe",
+  "cell_w": 316,
+  "cell_h": 192,
+  "pos": [
+    -4.0,
+    -34.0
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 1,
+      "count": 4,
+      "fps": 8.5,
+      "loop": true
+    }
+  ]
+}

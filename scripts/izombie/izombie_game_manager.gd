@@ -44,7 +44,7 @@ func _ready() -> void :
 	if background != null:
 		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_day.jpg")
 		background.modulate = Color(0.92, 0.88, 0.96, 1.0)
-	Sfx.bgm("day_battle")
+	Sfx.bgm("act_1")
 	if IZombieMode.supply_offers.is_empty():
 		start_stage(IZombieMode.stage_index)
 	else:

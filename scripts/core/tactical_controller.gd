@@ -139,7 +139,6 @@ func toggle_glove_mode() -> void:
 	if glove_mode: cancel_modes(); return
 	if glove_cd > 0.0: _toast("手套移位冷却中 (%.1fs)" % glove_cd, Color(0.65, 0.92, 1.0)); return
 	_clear_other_tools(); glove_mode = true
-	_toast("手套：点选植物移位", Color(0.55, 0.96, 0.92))
 
 
 static func is_focus_unlocked() -> bool:
@@ -152,7 +151,6 @@ func toggle_focus_mode() -> void:
 	if focus_active: cancel_active_focus(true, "已取消集火"); return
 	if focus_cd > 0.0: _toast("集火攻击冷却中 (%.1fs)" % focus_cd, Color(1.0, 0.62, 0.55)); return
 	_clear_other_tools(); focus_mode = true; _sync_time_scale()
-	_toast("集火：点选目标锁定", Color(1.0, 0.62, 0.34))
 
 
 func cancel_modes() -> void:
@@ -193,7 +191,7 @@ func place_focus_marker(world_pos: Vector2) -> void:
 	var target := FocusFireHelper.find_best_focus_zombie(get_tree(), world_pos, 115.0, false)
 	if target == null: target = FocusFireHelper.find_best_focus_zombie(get_tree(), world_pos, 155.0, false)
 	if target == null or not is_instance_valid(target):
-		_toast("附近没有可锁定的僵尸，请点击目标僵尸！", Color(1.0, 0.72, 0.34)); return
+		_toast("请点击目标僵尸", Color(1.0, 0.72, 0.34)); return
 	focus_mode = false; _sync_time_scale()
 	focus_active = true; focus_timer = FOCUS_DURATION; _focus_confirm_elapsed = 0.0
 	focus_max_cd = BrainTraitService.get_focus_cd(); focus_cd = focus_max_cd

@@ -46,7 +46,8 @@ static func shovel_plant_at(gm: GameManager, grid_pos: Vector2i) -> void :
 		EventBus.sun_changed.emit(gm.current_sun, refund)
 		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -18), "+%d☀" % refund, Color(1.0, 0.92, 0.35), 16)
 	elif is_chaos_morphed:
-		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -18), "盲盒不退阳", Color(0.86, 0.86, 0.9), 14)
+		if gm.hud and gm.hud.has_method("show_toast"):
+			gm.hud.show_toast("盲盒植物不退阳", Color(0.92, 0.86, 0.72))
 	FeedbackFX.spawn_ring_burst(gm, wpos, Color(1.0, 0.78, 0.35, 0.85), 42.0, 0.24)
 	gm.cancel_active_tool()
 
@@ -143,7 +144,6 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 		if m_refund > 0:
 			BattleSunService.grant_refund(m_refund)
 			FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -68), "+%d☀" % m_refund, Color(1.0, 0.92, 0.35), 14)
-		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -48), "盲盒开启", Color(0.98, 0.58, 0.92), 14)
 	FeedbackFX.spawn_ring_burst(gm, wpos, Color(0.98, 0.58, 0.92, 0.9) if morphed else (Color(0.76, 0.72, 1.0, 0.9) if is_im else Color(0.55, 1.0, 0.45, 0.85)), 46.0, 0.26)
 	if gm.hud:
 		var cd: = clampf(StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp) * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)

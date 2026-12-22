@@ -13,8 +13,8 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 4,
-      "fps": 6.5,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
     },
     {

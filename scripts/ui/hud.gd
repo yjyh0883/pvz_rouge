@@ -58,14 +58,7 @@ func _exit_tree() -> void :
 
 
 func show_toast(msg: String, col: Color = Color(1.0, 0.9, 0.35)) -> void :
-	if _toast_label == null:
-		return
-	_toast_label.text = msg
-	_toast_label.add_theme_color_override("font_color", col)
-	_toast_label.modulate.a = 1.0;_toast_label.visible = true
-	var tw: = _toast_label.create_tween()
-	tw.tween_interval(0.8);tw.tween_property(_toast_label, "modulate:a", 0.0, 0.32)
-	tw.tween_callback( func() -> void : _toast_label.visible = false)
+	BattleToastHelper.show_hud_toast(self, msg, col)
 
 
 func show_env_banner(_hazard: Dictionary) -> void :

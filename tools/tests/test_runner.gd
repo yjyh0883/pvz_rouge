@@ -40,6 +40,16 @@ const Phase2PacingEventsSuite = preload("res://tools/tests/phase2_pacing_events_
 const Phase2TravelCapSuite = preload("res://tools/tests/phase2_travel_cap_suite.gd")
 const Phase2DifficultyAscensionSuite = preload("res://tools/tests/phase2_difficulty_ascension_suite.gd")
 const AndroidMobileSuite = preload("res://tools/tests/android_mobile_suite.gd")
+const AndroidMobileP2Suite = preload("res://tools/tests/android_mobile_p2_suite.gd")
+const BowlingNutsSuite = preload("res://tools/tests/bowling_nuts_suite.gd")
+const IZombieCardsSuite = preload("res://tools/tests/izombie_cards_suite.gd")
+const IZombieTowerSuite = preload("res://tools/tests/izombie_tower_suite.gd")
+const IZombiePotionsSuite = preload("res://tools/tests/izombie_potions_suite.gd")
+const IZombieRoutesSuite = preload("res://tools/tests/izombie_routes_suite.gd")
+const TimeLastStandSuite = preload("res://tools/tests/time_laststand_suite.gd")
+const MechanicsReworkSuite = preload("res://tools/tests/mechanics_rework_suite.gd")
+const UiCopyLockSuite = preload("res://tools/tests/ui_copy_lock_suite.gd")
+const PowerCurseItemsSuite = preload("res://tools/tests/power_curse_items_suite.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -56,6 +66,8 @@ const EXTRA_SAVE_PATHS := [
 	"user://pvz_active_run.json",
 	"user://pvz_travel_run.json",
 	"user://pvz_travel_records.cfg",
+	IZombieSaveService.SAVE_FILE,
+	IZombieSaveService.SAVE_FILE + ".tmp",
 ]
 
 
@@ -110,6 +122,7 @@ func _ready() -> void:
 	await _run_suite("sts_map_fog_topology", ["map", "ui"], Callable(self, "_suite_sts_map_fog_and_topology"))
 	await _run_suite("six_ux_fixes", ["combat", "ui"], Callable(self, "_suite_six_ux_fixes"))
 	await _run_suite("hero_select_wizard", ["ui", "hero"], Callable(self, "_suite_hero_select_wizard"))
+	await _run_suite("battle_feedback_clean", ["ui", "feedback"], Callable(BattleFeedbackSuite, "run").bind(self))
 	await _run_suite("map_ui_overhaul", ["ui", "map"], Callable(self, "_suite_map_ui_overhaul"))
 	await _run_suite("four_feature_upgrades", ["combat", "ui", "roguelike"], Callable(self, "_suite_four_feature_upgrades"))
 	await _run_suite("brain_traits_and_jalapeno", ["roguelike", "combat", "weather"], Callable(self, "_suite_brain_traits_and_jalapeno"))
@@ -139,6 +152,16 @@ func _ready() -> void:
 	await _run_suite("ending_relics", ["data", "ui", "roguelike"], Callable(EndingRelicsSuite, "run").bind(self))
 	await _run_suite("izombie_mvp", ["izombie", "combat", "ui"], Callable(IZombieMvpSuite, "run").bind(self))
 	await _run_suite("android_mobile", ["mobile", "ui", "combat"], Callable(AndroidMobileSuite, "run").bind(self))
+	await _run_suite("izombie_cards", ["izombie", "data", "ui", "combat"], Callable(IZombieCardsSuite, "run").bind(self))
+	await _run_suite("izombie_tower", ["izombie"], Callable(IZombieTowerSuite, "run").bind(self))
+	await _run_suite("izombie_potions", ["izombie", "potion"], Callable(IZombiePotionsSuite, "run").bind(self))
+	await _run_suite("izombie_routes", ["izombie"], Callable(IZombieRoutesSuite, "run").bind(self))
+	await _run_suite("time_laststand", ["time_laststand"], Callable(TimeLastStandSuite, "run").bind(self))
+	await _run_suite("android_mobile_p2", ["mobile", "ui", "combat"], Callable(AndroidMobileP2Suite, "run").bind(self))
+	await _run_suite("bowling_nuts", ["data", "combat", "ui"], Callable(BowlingNutsSuite, "run").bind(self))
+	await _run_suite("rework", ["data", "combat", "roguelike", "ui"], Callable(MechanicsReworkSuite, "run").bind(self))
+	await _run_suite("ui_copy_lock", ["ui"], Callable(UiCopyLockSuite, "run").bind(self))
+	await _run_suite("power_curse_items", ["data", "combat", "roguelike", "ui"], Callable(PowerCurseItemsSuite, "run").bind(self))
 	await _run_suite("dlc_items_batch", ["data"], Callable(self, "_suite_dlc_items_batch"))
 	await _run_suite("plants", ["combat"], Callable(self, "_suite_plants"))
 	await _run_suite("save", ["data", "roguelike"], Callable(self, "_suite_save"))
@@ -4037,6 +4060,29 @@ func _suite_p0_p1_p2_assets_and_shaders() -> void:
 		and BgmLayerController.resolve_battle_bgm_id(th_day, mn_grave, 3) == "woody_tombstone" \
 		and BgmLayerController.resolve_battle_bgm_id(th_day, null, 1) == "act_1"
 	_ok(route_ok, "P1 世界主题与夜战/墓地节点 BGM 路由准确")
+	var special_map_ok := true
+	var expect_map_bgm := {
+		"pansidong_cavern": "world_pansidong",
+		"baiguling_ridge": "world_baiguling",
+		"ice_lanes": "frostbite_cave",
+		"frost_basin": "frostbite_cave",
+		"pool_canal": "world_great_wall_pool",
+		"pool": "world_great_wall_pool",
+		"lava_rift": "world_huoyanshan",
+		"graves": "woody_tombstone",
+		"cursed_crypt": "woody_tombstone",
+		"roof": "world_great_wall",
+		"scorch_roof": "twilight_terror",
+	}
+	for preset_k in expect_map_bgm:
+		var n_day := MapNode.new(); n_day.terrain_preset = str(preset_k); n_day.time_of_day = "day"
+		var n_nt := MapNode.new(); n_nt.terrain_preset = str(preset_k); n_nt.time_of_day = "night"
+		if BgmLayerController.resolve_battle_bgm_id(th_day, n_day, 1) != str(expect_map_bgm[preset_k]) \
+			or BgmLayerController.resolve_battle_bgm_id(th_day, n_nt, 2) != str(expect_map_bgm[preset_k]):
+			special_map_ok = false
+	var n_ps_boss := MapNode.new(); n_ps_boss.node_type = MapNode.NodeType.BOSS; n_ps_boss.terrain_preset = "pansidong_cavern"
+	special_map_ok = special_map_ok and BgmLayerController.resolve_battle_bgm_id(th_day, n_ps_boss, 2) == "world_west_boss"
+	_ok(special_map_ok, "特殊地图昼夜均稳定播放配套专属 BGM 且 Boss 路由正确")
 
 	# 4. P2 移植着色器 + 雨天环境音效联动
 	var sh_flame := load("res://assets/shaders/lawn_flame.gdshader") as Shader
@@ -4782,14 +4828,102 @@ func _suite_new_zombies() -> void:
 		"garden_official 半血掉臂切换 walk_alt_armless")
 	z_go.queue_free()
 	var z_gl := (load("res://scenes/zombies/garden_lantern.tscn") as PackedScene).instantiate() as ZombieBase
-	z_gl.setup(DataRegistry.get_zombie("garden_lantern")); z_gl.row = 2; g.add_child(z_gl)
+	z_gl.setup(DataRegistry.get_zombie("garden_lantern")); z_gl.row = 2; z_gl.position = grid.grid_to_world(2, 7); g.add_child(z_gl)
 	_ok(ZombieTraits.adjust_slow_amount(z_gl, 0.5) < 0.25, "garden_lantern 持青铜斗笠期间具备高减速抗性")
 	z_gl.queue_free()
 	for azid: String in ["rainforest_scout", "baiguling_banner"]:
 		var z_az := (load("res://scenes/zombies/%s.tscn" % azid) as PackedScene).instantiate() as ZombieBase
-		z_az.setup(DataRegistry.get_zombie(azid)); z_az.row = 0; g.add_child(z_az)
+		z_az.setup(DataRegistry.get_zombie(azid)); z_az.row = 0; z_az.position = grid.grid_to_world(0, 7); g.add_child(z_az)
 		_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_az, 0.5), 0.25), "%s 具备 50%% 减速抗性" % azid)
 		z_az.queue_free()
+
+	# 10b. 中式园林杂技僵尸 3 只（吐火杂耍/川剧变脸/踩高跷）：资源、隔离与特色机制
+	for azid_g: String in ["garden_fire_breather", "garden_face_changer", "garden_stilt_walker"]:
+		var gzd: ZombieData = DataRegistry.get_zombie(azid_g)
+		_ok(gzd != null and ResourceLoader.exists("res://scenes/zombies/%s.tscn" % azid_g) and "chinese_garden" in gzd.theme_tags and not (azid_g in base_pool_ids),
+			"%s 已注册、带 chinese_garden 标签且未污染常规刷怪池" % azid_g)
+	var fb_sf := ZombieVisualAssets.get_zombie_frames("garden_fire_breather")
+	var fc_sf := ZombieVisualAssets.get_zombie_frames("garden_face_changer")
+	var sw_sf := ZombieVisualAssets.get_zombie_frames("garden_stilt_walker")
+	_ok(fb_sf.has_animation("walk") and fb_sf.has_animation("eat") and fb_sf.has_animation("oil_panic")
+		and fc_sf.has_animation("walk") and fc_sf.has_animation("eat") and fc_sf.has_animation("face_swap")
+		and sw_sf.has_animation("walk") and sw_sf.has_animation("eat") and sw_sf.has_animation("walk_alt") and sw_sf.has_animation("eat_alt"),
+		"3 只杂技僵尸具备完整动作序列动画")
+	# 吐火杂耍：冰系打断蓄火呛烟 + 火系引爆油葫芦伤敌轻灼植
+	var z_fb := (load("res://scenes/zombies/garden_fire_breather.tscn") as PackedScene).instantiate() as ZombieBase
+	z_fb.setup(DataRegistry.get_zombie("garden_fire_breather")); z_fb.row = 1; z_fb.custom_speed_mult = 0.0
+	z_fb.position = grid.grid_to_world(1, 5); g.add_child(z_fb); await get_tree().process_frame
+	z_fb.trait_state["fire_windup"] = 0.5
+	z_fb.take_damage(20.0, "ice")
+	_ok(z_fb.is_stunned and float(z_fb.trait_state.get("fire_windup", 0.0)) <= 0.0, "吐火杂耍蓄火期间被冰击中会呛烟眩晕并打断")
+	z_fb.is_stunned = false; z_fb.stun_timer = 0.0; z_fb.stun_immune_timer = 0.0
+	var z_fb_ally := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_fb_ally.setup(DataRegistry.get_zombie("basic")); z_fb_ally.row = 1; z_fb_ally.custom_speed_mult = 0.0
+	z_fb_ally.position = z_fb.position + Vector2(60.0, 0.0); g.add_child(z_fb_ally); await get_tree().process_frame
+	var fb_ally_hp0 := z_fb_ally.current_health
+	g.try_place_selected_at(Vector2i(5, 1), _deck_index("peashooter"))
+	var fb_plant := grid.get_plant_at(1, 5) as PlantBase
+	var fb_p_hp0 := fb_plant.current_health if fb_plant != null else 0.0
+	z_fb.take_damage(15.0, "burn")
+	_ok(float(z_fb.trait_state.get("oil_panic_t", 0.0)) > 0.0 and String(z_fb.anim_sprite.animation) == "oil_panic", "吐火杂耍受火系伤害立即进入油葫芦慌乱预警")
+	await _wait(0.55)
+	var fb_ally_hit := (not is_instance_valid(z_fb_ally)) or (not z_fb_ally.is_active) or z_fb_ally.current_health < fb_ally_hp0 - 100.0
+	var fb_plant_hit := fb_plant != null and is_instance_valid(fb_plant) and fb_plant.current_health < fb_p_hp0
+	_ok((not is_instance_valid(z_fb) or not z_fb.is_active) and fb_ally_hit and fb_plant_hit, "吐火杂耍炸油自爆重创周围僵尸并轻灼近身植物")
+	if is_instance_valid(z_fb_ally): z_fb_ally.queue_free()
+	if is_instance_valid(z_fb): z_fb.queue_free()
+	if is_instance_valid(fb_plant): grid.remove_plant(1, 5, fb_plant); fb_plant.queue_free()
+	# 川剧变脸：红提速易伤 -> 白扇挡1发直弹(穿透/抛投可绕) -> 黑减伤抗击退
+	var z_fchg := (load("res://scenes/zombies/garden_face_changer.tscn") as PackedScene).instantiate() as ZombieBase
+	z_fchg.setup(DataRegistry.get_zombie("garden_face_changer")); z_fchg.row = 2; z_fchg.custom_speed_mult = 0.0
+	z_fchg.position = grid.grid_to_world(2, 6); g.add_child(z_fchg); await get_tree().process_frame
+	_ok(str(z_fchg.trait_state.get("mask_name", "")) == "red" and z_fchg.speed_factors.get_product() >= 1.3 and ZombieAcrobatTraits.get_damage_mult(z_fchg, "normal") > 1.1,
+		"川剧变脸起手红脸提供提速与易伤")
+	z_fchg.take_damage(160.0, "normal")
+	var white_ok := str(z_fchg.trait_state.get("mask_name", "")) == "white" and bool(z_fchg.trait_state.get("white_deflect_ready", false))
+	var p_straight := Area2D.new(); p_straight.set_script(load("res://scripts/projectiles/projectile_base.gd")); g.add_child(p_straight)
+	var p_fume := Area2D.new(); p_fume.set_script(load("res://scripts/projectiles/projectile_base.gd")); p_fume.set("damage_type_override", "fume"); g.add_child(p_fume)
+	var def_fume := ZombieAcrobatTraits.try_deflect_projectile(p_fume, z_fchg)
+	var def_straight := ZombieAcrobatTraits.try_deflect_projectile(p_straight, z_fchg)
+	var def_again := ZombieAcrobatTraits.try_deflect_projectile(p_fume, z_fchg)
+	if is_instance_valid(p_fume): p_fume.queue_free()
+	if is_instance_valid(p_straight): p_straight.queue_free()
+	_ok(white_ok and not def_fume and def_straight and not def_again and not bool(z_fchg.trait_state.get("white_deflect_ready", true)),
+		"川剧变脸切白脸可扇挡1发直弹且穿透弹可绕过")
+	z_fchg.trait_state["face_swap_t"] = 0.0
+	z_fchg.take_damage(150.0, "normal")
+	var x_blk0 := z_fchg.position.x
+	z_fchg.apply_wind_pushback(45.0)
+	_ok(str(z_fchg.trait_state.get("mask_name", "")) == "black" and ZombieAcrobatTraits.get_damage_mult(z_fchg, "normal") < 0.7 and is_equal_approx(z_fchg.position.x, x_blk0),
+		"川剧变脸切黑脸获减伤并免疫风吹击退")
+	z_fchg.queue_free()
+	# 踩高跷：无视地刺与普通坚果、被高坚果拦停但保留高跷、三叶草/黄油/破甲断跷
+	g.try_place_selected_at(Vector2i(4, 3), _deck_index("wallnut"))
+	var sw_wall := grid.get_plant_at(3, 4) as PlantBase
+	var sw_tall := (load("res://scenes/plants/tall_nut.tscn") as PackedScene).instantiate() as PlantBase
+	sw_tall.setup(DataRegistry.get_plant("tall_nut")); sw_tall.grid_pos = Vector2i(3, 3); sw_tall.position = grid.grid_to_world(3, 3); g.add_child(sw_tall)
+	var sw_sp := (load("res://scenes/plants/spikeweed.tscn") as PackedScene).instantiate() as PlantBase
+	sw_sp.setup(DataRegistry.get_plant("spikeweed")); sw_sp.grid_pos = Vector2i(5, 3); sw_sp.position = grid.grid_to_world(3, 5); g.add_child(sw_sp)
+	var z_sw := (load("res://scenes/zombies/garden_stilt_walker.tscn") as PackedScene).instantiate() as ZombieBase
+	z_sw.setup(DataRegistry.get_zombie("garden_stilt_walker")); z_sw.row = 3; z_sw.custom_speed_mult = 0.0
+	z_sw.position = sw_sp.position; g.add_child(z_sw); await get_tree().process_frame
+	var sp_hits: Array = sw_sp.call("_find_overlapping_zombies")
+	var cross_wall: bool = ZombieTraits.on_before_bite(z_sw, sw_wall)
+	var stop_tall: bool = not ZombieTraits.on_before_bite(z_sw, sw_tall)
+	_ok(ZombieAcrobatTraits.is_on_stilts(z_sw) and not (z_sw in sp_hits) and cross_wall and stop_tall and ZombieAcrobatTraits.is_on_stilts(z_sw),
+		"踩高跷免疫地刺并跨过普通坚果，被高坚果拦停且不断跷")
+	ZombieAcrobatTraits.on_blover_gust(z_sw)
+	_ok(z_sw.armor_broken and not ZombieAcrobatTraits.is_on_stilts(z_sw) and z_sw.is_stunned and ZombieTraits.get_walk_anim(z_sw) == "walk_alt",
+		"三叶草吹风可震断高跷并令其眩晕切换常态")
+	var z_sw2 := (load("res://scenes/zombies/garden_stilt_walker.tscn") as PackedScene).instantiate() as ZombieBase
+	z_sw2.setup(DataRegistry.get_zombie("garden_stilt_walker")); z_sw2.row = 3; z_sw2.custom_speed_mult = 0.0
+	z_sw2.position = grid.grid_to_world(3, 6); g.add_child(z_sw2); await get_tree().process_frame
+	z_sw2.apply_stun(1.2, "butter")
+	_ok(z_sw2.armor_broken and not ZombieAcrobatTraits.is_on_stilts(z_sw2), "黄油眩晕可打断踩高跷")
+	z_sw.queue_free(); z_sw2.queue_free(); sw_tall.queue_free(); sw_sp.queue_free()
+	if is_instance_valid(sw_wall): grid.remove_plant(3, 4, sw_wall); sw_wall.queue_free()
+	_ok(DeckAdvisor.get_weakness_hint("garden_fire_breather") != "" and DeckAdvisor.get_weakness_hint("garden_face_changer") != "" and DeckAdvisor.get_weakness_hint("garden_stilt_walker") != "",
+		"图鉴克制提示覆盖 3 只杂技僵尸")
 
 	# 11. 运河泳池专属僵尸（拖网渔夫/船锚水手/救生哨手/铜盔深潜/鱼叉手）：图集、标签隔离与差异化特性
 	grid.clear_all(); await get_tree().process_frame
@@ -4826,15 +4960,46 @@ func _suite_new_zombies() -> void:
 	_ok(RowSpawnSelector.resolve_zombie_affinity(DataRegistry.get_zombie("canal_diver")) == "water" and RowSpawnSelector.resolve_zombie_affinity(DataRegistry.get_zombie("canal_netter")) == "both", \
 		"铜盔深潜限定水路，其余运河僵尸水陆两栖")
 	g.try_place_selected_at(Vector2i(3, 2), _deck_index("peashooter"))
-	var k_net_plant := grid.get_plant_at(2, 3) as PlantBase
-	k_net_plant.attack_timer = 0.0
+	g.try_place_selected_at(Vector2i(4, 2), _deck_index("wallnut"))
+	var k_net_pea := grid.get_plant_at(2, 3) as PlantBase
+	var k_net_wall := grid.get_plant_at(2, 4) as PlantBase
+	k_net_pea.attack_timer = 0.0
 	var z_knet := (load("res://scenes/zombies/canal_netter.tscn") as PackedScene).instantiate() as ZombieBase
 	z_knet.setup(DataRegistry.get_zombie("canal_netter")); z_knet.row = 2; z_knet.custom_speed_mult = 0.0
-	z_knet.position = k_net_plant.position + Vector2(110.0, 0.0); g.add_child(z_knet)
+	z_knet.position = k_net_wall.position + Vector2(95.0, 0.0); g.add_child(z_knet)
 	z_knet.trait_state["net_cd"] = 0.05
 	await _wait(0.25)
-	_ok(k_net_plant.attack_timer > 1.0 and float(z_knet.trait_state.get("net_cd", 0.0)) > 5.0, "拖网渔夫撒网让前方植物攻击计时推迟 2 秒并进入 6 秒冷却")
-	z_knet.queue_free()
+	_ok(ZombieCanalNetter.get_tether_target(z_knet) == k_net_pea and ZombieCanalNetter.is_plant_net_bound(k_net_pea) and not ZombieCanalNetter.is_plant_net_bound(k_net_wall) \
+		and ZombieCanalNetter.get_plant_tick_mult(k_net_pea) < 0.6 and k_net_pea.attack_timer > 0.8 and float(z_knet.trait_state.get("net_cd", 0.0)) > 5.0, \
+		"拖网渔夫越过坚果撒湿网连绳后排、降速45%%并进入7.5秒冷却")
+	if g.tactical_controller != null:
+		g.tactical_controller.cancel_modes()
+		TacticalSkillHelper.handle_glove_click(g.tactical_controller, Vector2i(3, 2))
+		_ok(g.tactical_controller.picked_plant == null, "被湿网连绳缠住的植物不可被禅境手套移走")
+	var k_pea_hp0 := k_net_pea.current_health; var k_pea_at0 := k_net_pea.attack_timer
+	ZombieCanalNetter.on_bite(z_knet, k_net_wall)
+	ZombieCanalNetter.on_bite(z_knet, k_net_wall)
+	_ok(k_net_pea.current_health <= k_pea_hp0 - 30.0 and k_net_pea.attack_timer > k_pea_at0 and bool(z_knet.trait_state.get("net_smash_primed", false)), \
+		"拖网渔夫前2口拽绳啃咬同步拉伤并迟滞后排，随后蓄力甩兜")
+	var k_wall_hp0 := k_net_wall.current_health; var k_pea_hp1 := k_net_pea.current_health
+	ZombieCanalNetter.on_bite(z_knet, k_net_wall)
+	var k_puddle_ok := g.environment_controller != null and int(g.environment_controller.get_cell_eco(2, 4).get("puddle_level", 0)) >= 1
+	_ok(k_net_wall.current_health <= k_wall_hp0 - 35.0 and k_net_pea.current_health <= k_pea_hp1 - 30.0 and k_puddle_ok, \
+		"拖网渔夫第3咬甩网兜砸额外重击前排、越格溅射后1格并泼出浅水洼")
+	z_knet.apply_wind_pushback(32.0)
+	await get_tree().process_frame; await get_tree().process_frame
+	_ok(not ZombieCanalNetter.is_plant_net_bound(k_net_pea) and ZombieCanalNetter.get_plant_tick_mult(k_net_pea) == 1.0, \
+		"击退拖网渔夫立即断绳解网并恢复后排攻速")
+	z_knet.trait_state["net_cd"] = 0.05
+	await _wait(0.20)
+	var k_rebound := ZombieCanalNetter.is_plant_net_bound(k_net_pea)
+	z_knet.die()
+	await get_tree().process_frame; await get_tree().process_frame
+	_ok(k_rebound and not ZombieCanalNetter.is_plant_net_bound(k_net_pea), \
+		"击杀拖网渔夫立即断绳解救后排植物")
+	if g.environment_controller != null: g.environment_controller.soil.set_cell_puddle_for_test(2, 4, 0)
+	if is_instance_valid(k_net_wall): grid.remove_plant(2, 4, k_net_wall); k_net_wall.queue_free()
+	if is_instance_valid(k_net_pea): grid.remove_plant(2, 3, k_net_pea); k_net_pea.queue_free()
 	g.try_place_selected_at(Vector2i(5, 1), _deck_index("peashooter"))
 	var k_sail_plant := grid.get_plant_at(1, 5) as PlantBase
 	var z_ksail := (load("res://scenes/zombies/canal_sailor.tscn") as PackedScene).instantiate() as ZombieBase
@@ -4869,6 +5034,15 @@ func _suite_new_zombies() -> void:
 	z_kdiv.position = grid.grid_to_world(2, 4); await _wait(0.12)
 	var k_div_land := z_kdiv.speed_factors.get_product()
 	_ok(k_div_water >= 1.15 and k_div_land <= 1.02 and ZombieTraits.adjust_slow_amount(z_kdiv, 0.5) < 0.3, "铜盔深潜在水路提速、上岸恢复且具备 50%% 减速抗性")
+	var div_has_anims := z_kdiv.anim_sprite != null and z_kdiv.anim_sprite.sprite_frames != null \
+		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("eat") == 12 \
+		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("walk_alt") == 12 \
+		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("eat_alt") == 12
+	var div_eat_armored := ZombieTraits.get_eat_anim(z_kdiv)
+	z_kdiv.take_damage(z_kdiv.current_armor_health + 5.0, "normal")
+	_ok(div_has_anims and div_eat_armored == "eat" and z_kdiv.armor_broken \
+		and ZombieTraits.get_walk_anim(z_kdiv) == "walk_alt" and ZombieTraits.get_eat_anim(z_kdiv) == "eat_alt", \
+		"铜盔深潜戴盔重击、破盔后切换无盔步行/啃咬双形态")
 	z_kdiv.queue_free()
 	g.try_place_selected_at(Vector2i(4, 2), _deck_index("peashooter"))
 	var k_harp_plant := grid.get_plant_at(2, 4) as PlantBase
@@ -4969,15 +5143,22 @@ func _suite_new_zombies() -> void:
 	z_pcoc.setup(DataRegistry.get_zombie("pansidong_cocoon")); z_pcoc.row = 2; z_pcoc.custom_speed_mult = 0.0
 	z_pcoc.position = grid.grid_to_world(2, 6); g.add_child(z_pcoc)
 	z_pcoc.take_damage(z_pcoc.current_armor_health + 5.0, "normal")
-	var spawned_imp: ZombieBase = null
+	var spawned_imps: Array[ZombieBase] = []
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		if not (zv in before_imps) and zv != z_pcoc and (zv as ZombieBase).zombie_data != null and (zv as ZombieBase).zombie_data.zombie_id == "pansidong_spiderling":
-			spawned_imp = zv as ZombieBase
-	_ok(z_pcoc.armor_broken and String(z_pcoc.anim_sprite.animation) == "walk_alt" and spawned_imp != null, \
-		"盘丝背卵破茧切换无甲动画并孵出 1 只蛛腿小鬼")
-	if spawned_imp != null:
-		spawned_imp.queue_free()
+			spawned_imps.append(zv as ZombieBase)
+	var coc_normal_ok := z_pcoc.armor_broken and String(z_pcoc.anim_sprite.animation) == "walk_alt" and spawned_imps.size() >= 1 and z_pcoc.speed_factors.get_product() > 1.3
+	for si in spawned_imps: si.queue_free()
 	z_pcoc.queue_free()
+	var z_pcoc_fire := (load("res://scenes/zombies/pansidong_cocoon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pcoc_fire.setup(DataRegistry.get_zombie("pansidong_cocoon")); z_pcoc_fire.row = 2; z_pcoc_fire.custom_speed_mult = 0.0
+	z_pcoc_fire.position = grid.grid_to_world(2, 6); g.add_child(z_pcoc_fire)
+	var pre_fire_cnt := get_tree().get_nodes_in_group("zombies").size()
+	z_pcoc_fire.take_damage(z_pcoc_fire.current_armor_health + 5.0, "burn")
+	var fire_spawned := get_tree().get_nodes_in_group("zombies").size() > pre_fire_cnt
+	_ok(coc_normal_ok and z_pcoc_fire.armor_broken and not fire_spawned, \
+		"盘丝背卵常规破茧双孵并提速，火焰破茧烤巢 0 出怪")
+	z_pcoc_fire.queue_free()
 
 	g.try_place_selected_at(Vector2i(4, 3), _deck_index("peashooter"))
 	var p_q_plant := grid.get_plant_at(3, 4) as PlantBase
@@ -4987,21 +5168,27 @@ func _suite_new_zombies() -> void:
 	z_pqueen.position = p_q_plant.position + Vector2(180.0, 0.0); g.add_child(z_pqueen)
 	z_pqueen.trait_state["queen_web_cd"] = 0.05
 	await _wait(0.25)
-	_ok(p_q_plant.attack_timer >= 1.2 and float(z_pqueen.trait_state.get("queen_web_cd", 0.0)) > 6.0, \
-		"盘丝蛛母千丝缚阵在 180px 外推迟前方植物攻击并进入冷却")
+	var q_webbed := ZombiePansidongFx.is_cell_webbed(grid.get_cell(3, 4))
+	var q_cocoon := p_q_plant.get_node_or_null("SilkCocoonOverlay") != null
+	var q_cleared := ZombiePansidongFx.clear_webs_by_wind(get_tree()) >= 1
+	_ok(p_q_plant.attack_timer >= 1.2 and float(z_pqueen.trait_state.get("queen_web_cd", 0.0)) > 5.0 and q_webbed and q_cocoon and q_cleared, \
+		"盘丝蛛母吐丝裹茧封植并铺禁种粘网（三叶草可清网）")
 	z_pqueen.queue_free()
 
 	var z_pguard := (load("res://scenes/zombies/pansidong_guard.tscn") as PackedScene).instantiate() as ZombieBase
-	z_pguard.setup(DataRegistry.get_zombie("pansidong_guard")); z_pguard.row = 4; z_pguard.custom_speed_mult = 0.0
-	g.add_child(z_pguard)
+	z_pguard.setup(DataRegistry.get_zombie("pansidong_guard")); z_pguard.row = 1; z_pguard.custom_speed_mult = 0.0
+	z_pguard.position = p_web_plant.position + Vector2(180.0, 0.0); g.add_child(z_pguard)
 	var g_fume := ZombieTraits.modify_incoming_damage(z_pguard, 50.0, "fume")
 	var g_lob := ZombieTraits.modify_incoming_damage(z_pguard, 50.0, "lob")
 	var g_norm := ZombieTraits.modify_incoming_damage(z_pguard, 50.0, "normal")
+	var g_hp_before := p_web_plant.current_health
+	for _gi in range(5): ZombieTraits.modify_incoming_damage(z_pguard, 10.0, "normal")
+	var g_counter_ok := p_web_plant.current_health < g_hp_before
 	z_pguard.take_damage(z_pguard.current_armor_health * 1.4 + 20.0, "normal")
 	_ok(float(g_fume.get("armor_dmg", 1.0)) == 0.0 and float(g_fume.get("hp_dmg", 0.0)) == 50.0 \
 		and float(g_lob.get("armor_dmg", 1.0)) == 0.0 and is_equal_approx(float(g_norm.get("armor_dmg", 0.0)), 40.0) \
-		and z_pguard.armor_broken and String(z_pguard.anim_sprite.animation) == "walk_alt", \
-		"蛛甲盾卫支持喷溅/抛投绕盾直伤、常规受盾 0.8x 且碎盾切无甲")
+		and g_counter_ok and z_pguard.armor_broken and String(z_pguard.anim_sprite.animation) == "walk_alt", \
+		"蛛甲盾卫绕盾直伤、常规 0.8x、每5弹反震且碎盾切无甲")
 	z_pguard.queue_free()
 
 	g.try_place_selected_at(Vector2i(5, 2), _deck_index("peashooter"))
@@ -5013,23 +5200,55 @@ func _suite_new_zombies() -> void:
 	z_pspin.position = p_sp_plant.position + Vector2(240.0, 0.0); g.add_child(z_pspin)
 	z_pspin.trait_state["spinner_cd"] = 0.05
 	await _wait(0.25)
-	_ok(p_sp_plant.current_health < sp_hp0 and p_sp_plant.attack_timer >= 1.0, "盘丝纺锤在 240px 外远程吐丝伤害并滞攻")
+	var cur_node: Node2D = null
+	for cv in get_tree().get_nodes_in_group("pansidong_silk_curtains"):
+		cur_node = cv as Node2D
+	var pea_test := ProjectileBase.new(); pea_test.row = 2; pea_test.position = cur_node.position if cur_node != null else Vector2.ZERO
+	g.add_child(pea_test)
+	var blocked_norm := cur_node != null and ZombiePansidongFx.try_intercept_projectile(pea_test)
+	pea_test.queue_free()
+	var fire_test := ProjectileBase.new(); fire_test.row = 2; fire_test.damage_type_override = "burn"; fire_test.position = cur_node.position if cur_node != null else Vector2.ZERO
+	g.add_child(fire_test)
+	var burned_through := cur_node != null and not ZombiePansidongFx.try_intercept_projectile(fire_test)
+	fire_test.queue_free()
+	_ok(p_sp_plant.current_health < sp_hp0 and p_sp_plant.attack_timer >= 1.0 and blocked_norm and burned_through, \
+		"盘丝纺锤远程吐丝并立捕弹丝帘（挡普通豌豆、火豌豆烧穿）")
 	z_pspin.queue_free()
 
-	var z_prap := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
-	z_prap.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap.row = 1; z_prap.custom_speed_mult = 0.0
-	g.add_child(z_prap)
-	var has_rope := z_prap.anim_sprite != null and z_prap.anim_sprite.get_node_or_null("SilkRope") != null
-	var swing_pea := ZombieTraits.on_before_bite(z_prap, p_web_plant)
-	var z_prap2 := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
-	z_prap2.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap2.row = 0; z_prap2.custom_speed_mult = 0.0
-	g.add_child(z_prap2)
 	g.try_place_selected_at(Vector2i(2, 0), _deck_index("tall_nut"))
-	var p_tall := grid.get_plant_at(0, 2) as PlantBase
-	var swing_tall := ZombieTraits.on_before_bite(z_prap2, p_tall)
-	_ok(has_rope and swing_pea and bool(z_prap.trait_state.get("vaulted", false)) and not swing_tall, \
-		"悬丝盗贼挂接洞顶蛛丝，可荡越普通植物并被高坚果拦停")
-	z_prap.queue_free(); z_prap2.queue_free()
+	var z_prap := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
+	z_prap.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap.row = 0; z_prap.custom_speed_mult = 1.0
+	g.add_child(z_prap)
+	var r_anims_ok := z_prap.anim_sprite != null and z_prap.anim_sprite.sprite_frames != null \
+		and z_prap.anim_sprite.sprite_frames.has_animation("walk") and z_prap.anim_sprite.sprite_frames.has_animation("eat") \
+		and z_prap.anim_sprite.sprite_frames.has_animation("walk_alt") and z_prap.anim_sprite.sprite_frames.has_animation("fall") \
+		and z_prap.anim_sprite.get_node_or_null("SilkRope") != null
+	ZombiePansidongRappler.process_state(z_prap, 0.05)
+	var r_tele_ok := ZombiePansidongRappler.is_airborne(z_prap) and ZombiePansidongRappler.is_high_telegraph(z_prap) and z_prap.trait_state.get("rappler_reticle", null) != null
+	ZombieMechanicTraits.on_blover_gust(z_prap)
+	var r_blover_ok := not z_prap.is_active
+	var z_prap_fire := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
+	z_prap_fire.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap_fire.row = 0; z_prap_fire.custom_speed_mult = 1.0
+	g.add_child(z_prap_fire)
+	ZombiePansidongRappler.process_state(z_prap_fire, 0.05)
+	z_prap_fire.take_damage(20.0, "burn")
+	var r_fire_ok := not ZombiePansidongRappler.is_airborne(z_prap_fire) and bool(z_prap_fire.trait_state.get("vaulted", false)) and ZombieTraits.get_walk_anim(z_prap_fire) == "walk_alt"
+	var z_prap_umb := (load("res://scenes/zombies/pansidong_rappler.tscn") as PackedScene).instantiate() as ZombieBase
+	z_prap_umb.setup(DataRegistry.get_zombie("pansidong_rappler")); z_prap_umb.row = 3; z_prap_umb.custom_speed_mult = 1.0
+	g.add_child(z_prap_umb)
+	var umb_node := (load("res://scenes/plants/umbrella_leaf.tscn") as PackedScene).instantiate() as PlantBase
+	umb_node.setup(DataRegistry.get_plant("umbrella_leaf"), 1, TerrainRule.TerrainType.GRASS, 0)
+	umb_node.position = grid.grid_to_world(4, 4); g.add_child(umb_node); grid.place_plant(umb_node, 4, 4)
+	ZombiePansidongRappler.process_state(z_prap_umb, 0.05)
+	z_prap_umb.trait_state["rappler_target_gp"] = Vector2i(4, 4)
+	z_prap_umb.trait_state["rappler_phase"] = "descend"
+	z_prap_umb.trait_state["rappler_t"] = 0.20
+	ZombiePansidongRappler.process_state(z_prap_umb, 0.05)
+	var r_umb_ok := not z_prap_umb.is_active
+	_ok(r_anims_ok and r_tele_ok and r_blover_ok and r_fire_ok and r_umb_ok, \
+		"盘丝空降盗贼 4 套动作齐全，支持标点空降、三叶草吹飞、保护伞弹飞与火焰断丝坠地", \
+		"anim=%s tele=%s blv=%s fire=%s umb=%s" % [r_anims_ok, r_tele_ok, r_blover_ok, r_fire_ok, r_umb_ok])
+	z_prap_fire.queue_free()
 
 	await get_tree().process_frame
 	var z_ally := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
@@ -5042,7 +5261,7 @@ func _suite_new_zombies() -> void:
 	z_psha.position = z_ally.position + Vector2(120.0, 0.0); g.add_child(z_psha)
 	z_psha.trait_state["shaman_cd"] = 0.05
 	await _wait(0.25)
-	var heal_ok := z_ally.current_health > ally_hp0 + 30.0
+	var heal_ok := z_ally.current_health > ally_hp0 + 30.0 and float(z_ally.trait_state.get("lantern_buff_t", 0.0)) > 1.0 and is_equal_approx(ZombiePansidongTraits.get_damage_mult(z_ally), 0.75)
 	z_ally.queue_free(); await get_tree().process_frame
 	z_psha.trait_state["shaman_cd"] = 0.05
 	await _wait(0.25)
@@ -5051,13 +5270,20 @@ func _suite_new_zombies() -> void:
 		var oz := zv as ZombieBase
 		if oz != null and is_instance_valid(oz) and oz.zombie_data != null and oz.zombie_data.zombie_id == "pansidong_spiderling":
 			summoned_sl = oz; break
-	_ok(heal_ok and int(z_psha.trait_state.get("shaman_summons", 0)) >= 2 and summoned_sl != null, \
-		"盘丝灯巫可治疗附近友军并召唤盘丝蛛腿小鬼")
+	_ok(heal_ok and int(z_psha.trait_state.get("shaman_summons", 0)) >= 1 and summoned_sl != null, \
+		"盘丝灯巫可治疗并赋幽灯护体(25%减伤免减速)，无伤员时召蛛腿小鬼")
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var oz := zv as ZombieBase
 		if oz != null and is_instance_valid(oz) and oz.zombie_data != null and oz.zombie_data.zombie_id == "pansidong_spiderling":
 			oz.queue_free()
 	z_psha.queue_free()
+	var z_sp_swap := (load("res://scenes/zombies/pansidong_spiderling.tscn") as PackedScene).instantiate() as ZombieBase
+	z_sp_swap.setup(DataRegistry.get_zombie("pansidong_spiderling")); z_sp_swap.row = 0; z_sp_swap.custom_speed_mult = 0.0
+	z_sp_swap.position = grid.grid_to_world(0, 2) + Vector2(36.0, 0.0); g.add_child(z_sp_swap)
+	z_sp_swap.is_eating = true; z_sp_swap.current_target = grid.get_plant_at(0, 2)
+	ZombiePansidongTraits.process_state(z_sp_swap, 1.3)
+	_ok(bool(z_sp_swap.trait_state.get("lane_swapped", false)) and z_sp_swap.row != 0, "盘丝蛛腿小鬼啃坚果 1.2s 后自动换道")
+	z_sp_swap.queue_free()
 
 	_ok(MapEncounterBuilder._get_zombie_trait_label("pansidong_cocoon", false) != "常规" \
 		and MapEncounterBuilder._get_zombie_trait_label("pansidong_guard", false) != "常规" \
@@ -6786,11 +7012,41 @@ func _suite_six_ux_fixes() -> void:
 
 func _suite_hero_select_wizard() -> void:
 	print("\n---------- 选卡两步向导与卡片层级测试 ----------")
+	var bak_existed := FileAccess.file_exists(SaveService.SAVE_PATH)
+	var bak_bytes := FileAccess.get_file_as_bytes(SaveService.SAVE_PATH) if bak_existed else PackedByteArray()
+	if bak_existed:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.SAVE_PATH))
+
+	var all_medals_ok := true
+	for did in BrainMedalHelper.DIFF_ORDER:
+		var mp := BrainMedalHelper.get_medal_path(did)
+		if mp == "" or VisualAssets.get_texture(mp) == null:
+			all_medals_ok = false
+	_ok(all_medals_ok, "四档难度奖章贴图 (casual/normal/hard/nightmare) 均存在并可加载")
+
 	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
 	get_tree().root.add_child(hs); await get_tree().process_frame
 	_ok(hs.current_step == 1 and hs.heroes_container.visible and not hs._pool_panel.visible \
 		and not hs.summary_panel.visible and hs.start_run_button.text.contains("下一步"),
 		"Step 1 默认展示大脑网格并隐藏植物池与冗余底栏")
+
+	var cards_clean := not hs.brain_cards.is_empty()
+	for bid in hs.brain_cards:
+		var cb: Button = (hs.brain_cards[bid] as Dictionary).get("btn") as Button
+		if cb == null or cb.get_node_or_null("BrainTitle") == null or cb.get_node_or_null("BrainTag") != null \
+			or cb.get_node_or_null("SelectedCheck") != null or cb.get_node_or_null("StampSlot") == null \
+			or cb.get_node_or_null("StampSlot/RoleWatermark") != null:
+			cards_clean = false
+	_ok(cards_clean, "大脑卡已移除小标题(BrainTag)、选中绿勾与灰圈水印，仅保留标题与纯奖章槽")
+
+	var s1_hdr := hs.get_node_or_null("Step1GridHeader")
+	var has_old_hdr := false
+	if s1_hdr != null:
+		for ch in s1_hdr.get_children():
+			if ch is Label and (ch as Label).text == "选择大脑倾向":
+				has_old_hdr = true
+	_ok(s1_hdr != null and s1_hdr.get_node_or_null("BrainProgressBar") != null and not has_old_hdr,
+		"顶栏已将“选择大脑倾向”替换为全局通关进度条")
 
 	hs.set_step(2)
 	await get_tree().process_frame
@@ -6815,6 +7071,47 @@ func _suite_hero_select_wizard() -> void:
 	_ok(found_owned_sun, "已购植物卡使用左上✓角标且同时保留底部☀阳光消耗不被覆盖")
 
 	hs.queue_free(); await get_tree().process_frame
+
+	# 验证：高难奖章自动覆盖低难、羊皮纸印章、切换大脑不覆盖手动选中的难度
+	RunData.start_brain_run("minimalist", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "hard", 20261222)
+	SaveService.record_run(true)
+	var eff_ok := BrainMedalHelper.get_effective_diff_medal("minimalist", "casual") == "hard" \
+		and BrainMedalHelper.get_effective_diff_medal("minimalist", "normal") == "hard" \
+		and BrainMedalHelper.get_effective_diff_medal("minimalist", "hard") == "hard" \
+		and BrainMedalHelper.get_effective_diff_medal("minimalist", "nightmare") == ""
+	_ok(eff_ok, "高难通关奖章向下覆盖低难度（困难覆盖休闲与标准，不覆盖噩梦）")
+
+	var hs2 := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
+	get_tree().root.add_child(hs2); await get_tree().process_frame
+	hs2._on_pick_brain("minimalist")
+	var hard_tex := VisualAssets.get_texture(BrainMedalHelper.get_medal_path("hard"))
+	var btns_ok := (hs2.diff_buttons["casual"] as Button).icon == hard_tex \
+		and (hs2.diff_buttons["normal"] as Button).icon == hard_tex \
+		and (hs2.diff_buttons["hard"] as Button).icon == hard_tex \
+		and (hs2.diff_buttons["nightmare"] as Button).icon == null
+	var min_card_btn := (hs2.brain_cards["minimalist"] as Dictionary).get("btn") as Button
+	var seal_and_card_ok := hs2._detail_panel.get_node_or_null("HonorSeal") != null \
+		and min_card_btn != null and min_card_btn.get_node_or_null("StampSlot/MedalIcon") != null
+	_ok(btns_ok and seal_and_card_ok, "选中已通困难大脑时底栏低难按钮同步显示金葵花章，卡片与羊皮纸均显示荣誉徽章")
+
+	hs2.selected_difficulty_id = "nightmare"
+	hs2._on_pick_brain("tactician")
+	var uncleared_ok := hs2.selected_difficulty_id == "nightmare" \
+		and hs2._detail_panel.get_node_or_null("HonorSeal") == null \
+		and (hs2.diff_buttons["casual"] as Button).icon == null \
+		and (hs2.diff_buttons["normal"] as Button).icon == null \
+		and (hs2.diff_buttons["hard"] as Button).icon == null \
+		and (hs2.diff_buttons["nightmare"] as Button).icon == null
+	_ok(uncleared_ok, "切换至未通关大脑时不覆盖手动选好的难度，且羊皮纸与底栏保持纯净留白")
+
+	hs2.queue_free(); await get_tree().process_frame
+	if bak_existed:
+		var rf := FileAccess.open(SaveService.SAVE_PATH, FileAccess.WRITE)
+		if rf != null:
+			rf.store_buffer(bak_bytes)
+			rf.close()
+	elif FileAccess.file_exists(SaveService.SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.SAVE_PATH))
 	RunData.reset_run()
 
 

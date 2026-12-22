@@ -22,6 +22,28 @@ const WORLD_BGM_IDS: Array[String] = [
 	"world_huoyanshan", "world_japan", "world_leiyinsi", "world_niumogong", "world_pvz3",
 ]
 
+const SPECIAL_PRESET_BGM := {
+	"pansidong_cavern": "world_pansidong",
+	"baiguling_ridge": "world_baiguling",
+	"ice_lanes": "frostbite_cave",
+	"frost_basin": "frostbite_cave",
+	"pool": "world_great_wall_pool",
+	"pool_canal": "world_great_wall_pool",
+	"lava_rift": "world_huoyanshan",
+	"graves": "woody_tombstone",
+	"cursed_crypt": "woody_tombstone",
+	"scorch_roof": "twilight_terror",
+	"roof": "world_great_wall",
+}
+
+const SPECIAL_PRESET_BOSS_BGM := {
+	"pansidong_cavern": "world_west_boss",
+	"baiguling_ridge": "world_west_boss",
+	"scorch_roof": "world_rainforest_boss",
+	"graves": "twilight_terror",
+	"cursed_crypt": "twilight_terror",
+}
+
 var bgm_intensity: int = 0
 var active_bass_id: String = ""
 var current_ambient_id: String = ""
@@ -65,17 +87,19 @@ static func resolve_battle_bgm_id(theme: ThemeData, active_node: MapNode, curren
 		var end_bgm := str(end_ov.get("boss_bgm_id" if is_boss else "bgm_id", ""))
 		if end_bgm != "":
 			return end_bgm
+	var preset := active_node.terrain_preset if active_node != null else ""
 	if is_boss:
+		if preset != "" and SPECIAL_PRESET_BOSS_BGM.has(preset):
+			return str(SPECIAL_PRESET_BOSS_BGM[preset])
 		if theme != null and theme.boss_bgm_id != "":
 			return theme.boss_bgm_id
 		return "boss"
+	if preset != "" and SPECIAL_PRESET_BGM.has(preset):
+		return str(SPECIAL_PRESET_BGM[preset])
 	if theme != null and theme.bgm_id != "":
 		return theme.bgm_id
-	if active_node != null:
-		if active_node.terrain_preset in ["graves", "cursed_crypt"]:
-			return "woody_tombstone"
-		if active_node.time_of_day == "night":
-			return "twilight_terror" if current_act >= 3 else "mist_night"
+	if active_node != null and active_node.time_of_day == "night":
+		return "twilight_terror" if current_act >= 3 else "mist_night"
 	return "act_%d" % clampi(current_act, 1, 3)
 
 

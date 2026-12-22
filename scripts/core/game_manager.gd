@@ -186,7 +186,7 @@ func _on_mower_triggered(row: int) -> void :
 	if MinigameBattleService.handle_mower_triggered(self, row): return
 	RunData.mark_mower_damaged(row);BattleMetricsService.record_mower();BattleEventRing.push("mower_triggered", {"row": row})
 	if brain_runtime: brain_runtime.on_mower_triggered()
-	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车启动清场！（休整营可修复）" % (row + 1), Color(1.0, 0.78, 0.3))
+	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车清场" % (row + 1), Color(1.0, 0.78, 0.3))
 
 func _on_all_zombies_defeated() -> void :
 	if game_state != GameState.PLAYING: return

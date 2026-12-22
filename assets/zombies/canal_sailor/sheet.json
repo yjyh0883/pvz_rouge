@@ -1,5 +1,6 @@
 {
-  "cell_w": 200,
+  "zombie_id": "canal_sailor",
+  "cell_w": 270,
   "cell_h": 180,
   "pos": [
     0.0,
@@ -13,29 +14,29 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 9.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
-      "fps": 9.0,
+      "count": 8,
+      "fps": 10.0,
       "loop": true
     },
     {
       "name": "walk_alt",
       "row": 2,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 9.5,
       "loop": true
     },
     {
       "name": "eat_alt",
       "row": 3,
-      "count": 4,
-      "fps": 9.0,
+      "count": 8,
+      "fps": 10.0,
       "loop": true
     }
   ]

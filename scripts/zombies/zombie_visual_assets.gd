@@ -98,7 +98,7 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 		"night_sprinter":
 			layout = {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "night_arm.png", "head_part": "night_head.png"}
 		"sun_thief", "mirror_magician", "leaf_blower", "fog_sprayer", "lightning_rod", "paint_vandal", "cleanser_monk", "pot_mover", "whirlpool_diver":
-			layout = {"pos": Vector2(-2.0, -18.0), "scale": Vector2(0.82, 0.82), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "zombie_arm.png", "head_part": "zombie_head.png"}
+			layout = {"pos": Vector2(-2.0, -18.0), "scale": Vector2(0.82, 0.82), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "", "head_part": ""}
 		_:
 			var dlc_l := ZombieDlcCatalog.get_layout(base_id)
 			if not dlc_l.is_empty():
@@ -208,8 +208,8 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 	var is_new_mech := d_id in NEW_MECH_IDS
 	var skip_die_fb := not (d_id in CLASSIC_BASIC_BODY_IDS)
 	var skip_boom_fb := not (d_id in CLASSIC_BASIC_BODY_IDS)
-	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD) or is_new_mech
-	var skip_hd := (d_id in ["dancing", "backup_dancer", "football", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP) or is_new_mech
+	var skip_lh := (d_id in ["zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "yeti_treasure"]) or (d_id in ZombieDlcCatalog.SKIP_LOST_HEAD) or is_new_mech
+	var skip_hd := (d_id in ["dancing", "backup_dancer", "football", "jackinthebox", "yeti_treasure", "zomboni", "gargantuar", "catapult", "balloon", "ladder", "pogo", "digger", "dolphin_rider", "bobsled", "frost_cone", "frost_bucket", "night_sprinter"]) or (d_id in ZombieDlcCatalog.NO_HEAD_DROP) or is_new_mech
 	for pair in [["lost_head_walk", 14.0, true, skip_lh], ["lost_head_eat", 12.0, true, skip_lh], ["die", 12.0, false, skip_die_fb], ["head_drop", 13.0, false, skip_hd], ["boom_die", 13.0, false, skip_boom_fb]]:
 		if not sf.has_animation(str(pair[0])):
 			_add_with_fallback(sf, str(pair[0]), d_id, fallback, float(pair[1]), bool(pair[2]), bool(pair[3]))

@@ -9,7 +9,6 @@ func on_carrier_placed(gm: Node, was_under_lift: bool) -> void:
 		return
 	if was_under_lift:
 		FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.72, 0.34, 0.85), 46.0, 0.26)
-		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -34), "套底隔热", Color(1.0, 0.84, 0.38), 15)
 		var grid := _get_grid_manager()
 		var cell := grid.get_cell(grid_pos.y, grid_pos.x) if grid else null
 		if cell != null and cell.is_occupied and is_instance_valid(cell.current_plant) and cell.current_plant is PlantBase:
@@ -19,4 +18,4 @@ func on_carrier_placed(gm: Node, was_under_lift: bool) -> void:
 			top.current_health = top.max_effective_health * ratio
 	if star_level >= 4:
 		BattleSunService.grant_refund(15)
-		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -52), "+15阳光", Color(1.0, 0.92, 0.35), 14)
+		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -52), "+15☀", Color(1.0, 0.92, 0.35), 14)

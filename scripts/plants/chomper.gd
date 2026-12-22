@@ -58,8 +58,6 @@ func _chomp(target: Node2D) -> void:
 	else:
 		target.set("current_armor_health", 0.0)
 		target.call("take_damage", float(target.get("current_health")) + 9999.0, "normal")
-		if get_parent():
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -42), "一口吞!", Color(0.86, 0.56, 1.0), 15)
 		chew_timer = maxf(2.5, base_cd * cd_scale)
 		if star_level >= 4:
 			_bite_splash(target)

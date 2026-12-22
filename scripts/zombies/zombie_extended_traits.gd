@@ -48,6 +48,8 @@ static func can_plant_target_zombie(plant: Node, zb: Node) -> bool:
 	if is_flying(zb):
 		var pd2: = plant.get("plant_data") as PlantData if plant != null else null
 		return pd2 != null and pd2.plant_id in ["cattail", "blover", "starfruit", "cherry_bomb", "jalapeno", "ice_shroom"]
+	if ZombiePansidongRappler.is_high_telegraph(zb):
+		return false
 	return true
 
 
@@ -61,6 +63,8 @@ static func can_projectile_hit_zombie(proj: Node, zb: Node) -> bool:
 		var dt: = str(proj.get("damage_type_override")) if proj != null else ""
 		var multi_dir: = proj != null and (proj.get("custom_dir") is Vector2) and (proj.get("custom_dir") as Vector2) != Vector2.ZERO
 		return focused or multi_dir or dt in ["burn", "ice", "electric"]
+	if ZombiePansidongRappler.is_high_telegraph(zb):
+		return false
 	return true
 
 
@@ -83,6 +87,7 @@ static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> vo
 			pop_balloon(zb, false)
 	else:
 		ZombieSiegeTraits.on_damaged(zb, tr, damage_type)
+	ZombieDlcTraits.on_damaged(zb, hp_dmg, damage_type)
 
 
 static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void :
@@ -92,8 +97,6 @@ static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void :
 	Sfx.play("balloon_pop", 0.08, -2.0)
 	if blown_away:
 		zb.is_active = false
-		if zb.get_parent() != null:
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -48), "吹飞", Color(0.55, 1.0, 0.72), 14)
 		var tw: = zb.create_tween().set_parallel(true)
 		tw.tween_property(zb, "position:x", zb.position.x + 220.0, 0.42)
 		tw.tween_property(zb, "modulate:a", 0.0, 0.42)
@@ -113,8 +116,6 @@ static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void :
 	if grid != null:
 		var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 		if grid.get_terrain_at(zb.row, col) == TerrainRule.TerrainType.WATER:
-			if zb.get_parent() != null:
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -40), "落水", Color(0.45, 0.9, 1.0), 14)
 			zb.take_damage(9999.0, "water")
 
 

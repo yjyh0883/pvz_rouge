@@ -88,6 +88,15 @@ func set_cell_puddle_for_test(row: int, col: int, level: int) -> void :
 	var st: = _cells[_idx(row, col)]; var lv: = clampi(level, 0, 2)
 	st["puddle_level"] = lv;st["wetness"] = 1.75 if lv >= 2 else (0.95 if lv == 1 else 0.0)
 
+func splash_puddle(row: int, col: int, wetness_val: float = 1.18, grid: Node = null) -> bool:
+	if row < 0 or row >= ROWS or col < 0 or col >= COLS: return false
+	var cell: Node = grid.call("get_cell", row, col) as Node if (grid != null and grid.has_method("get_cell")) else null
+	if cell != null and int(cell.get("terrain_type")) in [TerrainRule.TerrainType.WATER, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.GRAVE]: return false
+	var st: Dictionary = _cells[_idx(row, col)]
+	if bool(st.get("warmed", false)): return false
+	st["wetness"] = maxf(float(st.get("wetness", 0.0)), wetness_val); st["puddle_level"] = maxi(int(st.get("puddle_level", 0)), 1)
+	return true
+
 func tick(delta: float, primary: String, overlay: String, time_of_day: String, grid: Node, gm: Node, tailwind_active: bool = false) -> void :
 	if grid == null: return
 	for r in range(5):
