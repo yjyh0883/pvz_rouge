@@ -53,16 +53,21 @@ class _PrepareSubState extends BossState:
 	var _skill_id: String = ""
 	func _init(p_ctrl: BossFsmController) -> void: state_id = "prepare"; _ctrl = p_ctrl
 	func enter(ctx: Dictionary = {}) -> void:
-		_skill_id = str(ctx.get("skill_id", "shockwave_stomp"))
+		_skill_id = BoneMarshalBattle.normalize_skill(boss as ZombieBase, str(ctx.get("skill_id", "shockwave_stomp")))
 		_t = _ctrl.config.prepare_duration if _ctrl.config != null else 0.75
 		if boss is ZombieBase:
 			var zb := boss as ZombieBase
 			zb.speed_factors.set_factor("boss_cast", 0.0)
+			ZombieQueenVisuals.prepare(zb, _skill_id);ZombieMarshalVisuals.prepare(zb, _skill_id)
+			var bone := BoneMarshalBattle.get_for(zb)
+			if bone != null: bone.prepare(_skill_id)
 			zb.tint_comp.set_factor("boss_charge", Color(1.28, 0.92, 0.65, 1.0), zb.anim_sprite)
 		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(true)
 		Sfx.play("boss_charge", 0.04, -2.0)
 	func update(delta: float) -> void:
 		_t -= delta
+		var progress := 1.0 - _t / maxf(0.01, _ctrl.config.prepare_duration if _ctrl.config != null else 0.75)
+		ZombieQueenVisuals.prepare_progress(boss as ZombieBase, progress);ZombieMarshalVisuals.prepare_progress(boss as ZombieBase, progress)
 		if _t <= 0.0: machine.request_state("execute", {"skill_id": _skill_id})
 
 class _ExecuteSubState extends BossState:
@@ -86,9 +91,14 @@ class _RecoverSubState extends BossState:
 		if boss is ZombieBase:
 			var zb := boss as ZombieBase
 			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+			ZombieQueenVisuals.finish(zb);ZombieMarshalVisuals.finish(zb)
+			var bone := BoneMarshalBattle.get_for(zb)
+			if bone != null: bone.clear_mark()
 		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(false)
 	func update(delta: float) -> void:
 		_t -= delta
+		var progress := 1.0 - _t / maxf(0.01, _ctrl.config.recover_duration if _ctrl.config != null else 0.65)
+		ZombieQueenVisuals.recover_progress(boss as ZombieBase, progress);ZombieMarshalVisuals.recover_progress(boss as ZombieBase, progress)
 		if _t <= 0.0 and _ctrl != null: _ctrl.fsm.request_state("advance")
 
 class _DefeatedState extends BossState:
@@ -98,6 +108,9 @@ class _DefeatedState extends BossState:
 		if boss is ZombieBase:
 			var zb := boss as ZombieBase
 			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+			ZombieQueenVisuals.finish(zb);ZombieMarshalVisuals.finish(zb)
+			var bone := BoneMarshalBattle.get_for(zb)
+			if bone != null: bone.clear_all()
 
 
 func _ready() -> void:
@@ -143,7 +156,7 @@ func _initialize_fsm() -> void:
 	_last_skill_id = ""
 	_last_skill_ms = -1
 	sync_max_total_hp()
-	BossSignatureSkills.apply_boss_body_upgrade(boss, config)
+	BossSignatureSkills.apply_boss_body_upgrade(boss, config);BoneMarshalBattle.ensure(boss)
 	_visual_fx = BossVisualFX.attach_to_boss(boss, config, true)
 	_hp_bar = BossHpBar.attach_to_boss(self, boss, config)
 	if _hp_bar != null:
@@ -233,6 +246,12 @@ func _consume_next_skill() -> String:
 		var out := _forced_skill_id
 		_forced_skill_id = ""
 		return out
+	var bone := BoneMarshalBattle.get_for(boss)
+	if bone != null:
+		for i in range(BoneMarshalBattle.SKILLS.size()):
+			var candid := str(BoneMarshalBattle.SKILLS[_skill_cursor % BoneMarshalBattle.SKILLS.size()]);_skill_cursor += 1
+			if bone.eligible(candid,phase): return candid
+		return "bone_barricade"
 	var sid := BossSkillExecutor.pick_next_skill(_skill_cursor, config)
 	_skill_cursor += 1
 	return sid

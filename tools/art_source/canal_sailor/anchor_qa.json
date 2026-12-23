@@ -1,0 +1,953 @@
+{
+  "intact_anchor_placements": 72,
+  "anchor_source_alpha_bbox": [
+    136,
+    49,
+    1118,
+    1210
+  ],
+  "body_frame_count": 128,
+  "min_cell_alpha_margin": 3,
+  "floor_centers": [
+    84,
+    84
+  ],
+  "placements": [
+    {
+      "action": "walk",
+      "frame": 0,
+      "visible_prop_aabb": [
+        119.0,
+        22.0,
+        221.33,
+        128.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 1,
+      "visible_prop_aabb": [
+        120.0,
+        22.0,
+        223.0,
+        127.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 2,
+      "visible_prop_aabb": [
+        121.0,
+        21.33,
+        224.33,
+        126.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 3,
+      "visible_prop_aabb": [
+        121.67,
+        21.0,
+        225.33,
+        126.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 4,
+      "visible_prop_aabb": [
+        122.0,
+        20.67,
+        225.67,
+        125.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 5,
+      "visible_prop_aabb": [
+        121.67,
+        21.0,
+        225.33,
+        126.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 6,
+      "visible_prop_aabb": [
+        121.0,
+        21.33,
+        224.33,
+        126.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 7,
+      "visible_prop_aabb": [
+        120.0,
+        22.0,
+        223.0,
+        127.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 8,
+      "visible_prop_aabb": [
+        119.0,
+        22.0,
+        221.33,
+        128.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 9,
+      "visible_prop_aabb": [
+        117.67,
+        22.0,
+        219.67,
+        129.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 10,
+      "visible_prop_aabb": [
+        117.0,
+        21.33,
+        218.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 11,
+      "visible_prop_aabb": [
+        116.33,
+        21.0,
+        217.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 12,
+      "visible_prop_aabb": [
+        116.0,
+        20.67,
+        217.0,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 13,
+      "visible_prop_aabb": [
+        116.33,
+        21.0,
+        217.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 14,
+      "visible_prop_aabb": [
+        117.0,
+        21.33,
+        218.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk",
+      "frame": 15,
+      "visible_prop_aabb": [
+        117.67,
+        22.0,
+        219.67,
+        129.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 0,
+      "visible_prop_aabb": [
+        119.0,
+        22.0,
+        221.33,
+        128.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 1,
+      "visible_prop_aabb": [
+        120.0,
+        22.0,
+        223.0,
+        127.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 2,
+      "visible_prop_aabb": [
+        121.0,
+        21.33,
+        224.33,
+        126.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 3,
+      "visible_prop_aabb": [
+        121.67,
+        21.0,
+        225.33,
+        126.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 4,
+      "visible_prop_aabb": [
+        122.0,
+        20.67,
+        225.67,
+        125.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 5,
+      "visible_prop_aabb": [
+        121.67,
+        21.0,
+        225.33,
+        126.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 6,
+      "visible_prop_aabb": [
+        121.0,
+        21.33,
+        224.33,
+        126.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 7,
+      "visible_prop_aabb": [
+        120.0,
+        22.0,
+        223.0,
+        127.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 8,
+      "visible_prop_aabb": [
+        119.0,
+        22.0,
+        221.33,
+        128.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 9,
+      "visible_prop_aabb": [
+        117.67,
+        22.0,
+        219.67,
+        129.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 10,
+      "visible_prop_aabb": [
+        117.0,
+        21.33,
+        218.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 11,
+      "visible_prop_aabb": [
+        116.33,
+        21.0,
+        217.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 12,
+      "visible_prop_aabb": [
+        116.0,
+        20.67,
+        217.0,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 13,
+      "visible_prop_aabb": [
+        116.33,
+        21.0,
+        217.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 14,
+      "visible_prop_aabb": [
+        117.0,
+        21.33,
+        218.33,
+        129.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "walk_armless",
+      "frame": 15,
+      "visible_prop_aabb": [
+        117.67,
+        22.0,
+        219.67,
+        129.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 174.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 0,
+      "visible_prop_aabb": [
+        146.0,
+        54.0,
+        248.33,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 1,
+      "visible_prop_aabb": [
+        107.67,
+        105.33,
+        223.33,
+        202.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 2,
+      "visible_prop_aabb": [
+        133.33,
+        31.33,
+        251.0,
+        128.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 3,
+      "visible_prop_aabb": [
+        111.67,
+        7.0,
+        209.0,
+        122.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 4,
+      "visible_prop_aabb": [
+        43.33,
+        71.33,
+        158.67,
+        169.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 5,
+      "visible_prop_aabb": [
+        37.33,
+        104.67,
+        157.33,
+        204.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 6,
+      "visible_prop_aabb": [
+        55.33,
+        93.33,
+        157.33,
+        204.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat",
+      "frame": 7,
+      "visible_prop_aabb": [
+        144.33,
+        54.0,
+        245.67,
+        162.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 0,
+      "visible_prop_aabb": [
+        146.0,
+        54.0,
+        248.33,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 1,
+      "visible_prop_aabb": [
+        107.67,
+        105.33,
+        223.33,
+        202.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 2,
+      "visible_prop_aabb": [
+        133.33,
+        31.33,
+        251.0,
+        128.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 3,
+      "visible_prop_aabb": [
+        111.67,
+        7.0,
+        209.0,
+        122.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 4,
+      "visible_prop_aabb": [
+        43.33,
+        71.33,
+        158.67,
+        169.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 5,
+      "visible_prop_aabb": [
+        37.33,
+        104.67,
+        157.33,
+        204.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 6,
+      "visible_prop_aabb": [
+        55.33,
+        93.33,
+        157.33,
+        204.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "eat_armless",
+      "frame": 7,
+      "visible_prop_aabb": [
+        144.33,
+        54.0,
+        245.67,
+        162.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 0,
+      "visible_prop_aabb": [
+        146.0,
+        54.0,
+        248.33,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 1,
+      "visible_prop_aabb": [
+        112.67,
+        100.67,
+        230.0,
+        198.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 2,
+      "visible_prop_aabb": [
+        127.0,
+        25.0,
+        243.33,
+        122.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 3,
+      "visible_prop_aabb": [
+        102.0,
+        10.0,
+        199.0,
+        126.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 4,
+      "visible_prop_aabb": [
+        33.67,
+        104.0,
+        154.67,
+        206.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 5,
+      "visible_prop_aabb": [
+        37.33,
+        105.33,
+        157.67,
+        206.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 6,
+      "visible_prop_aabb": [
+        59.0,
+        94.33,
+        161.33,
+        204.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash",
+      "frame": 7,
+      "visible_prop_aabb": [
+        144.33,
+        54.0,
+        245.67,
+        162.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 0,
+      "visible_prop_aabb": [
+        146.0,
+        54.0,
+        248.33,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 1,
+      "visible_prop_aabb": [
+        112.67,
+        100.67,
+        230.0,
+        198.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 2,
+      "visible_prop_aabb": [
+        127.0,
+        25.0,
+        243.33,
+        122.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 3,
+      "visible_prop_aabb": [
+        102.0,
+        10.0,
+        199.0,
+        126.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 4,
+      "visible_prop_aabb": [
+        33.67,
+        104.0,
+        154.67,
+        206.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 5,
+      "visible_prop_aabb": [
+        37.33,
+        105.33,
+        157.67,
+        206.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 6,
+      "visible_prop_aabb": [
+        59.0,
+        94.33,
+        161.33,
+        204.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_smash_armless",
+      "frame": 7,
+      "visible_prop_aabb": [
+        144.33,
+        54.0,
+        245.67,
+        162.0
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break",
+      "frame": 0,
+      "visible_prop_aabb": [
+        146.0,
+        54.0,
+        248.33,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break",
+      "frame": 1,
+      "visible_prop_aabb": [
+        145.67,
+        53.33,
+        248.0,
+        159.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break",
+      "frame": 2,
+      "visible_prop_aabb": [
+        143.67,
+        52.0,
+        244.67,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break",
+      "frame": 3,
+      "visible_prop_aabb": [
+        139.33,
+        50.33,
+        238.33,
+        162.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break_armless",
+      "frame": 0,
+      "visible_prop_aabb": [
+        146.0,
+        54.0,
+        248.33,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break_armless",
+      "frame": 1,
+      "visible_prop_aabb": [
+        145.67,
+        53.33,
+        248.0,
+        159.67
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break_armless",
+      "frame": 2,
+      "visible_prop_aabb": [
+        143.67,
+        52.0,
+        244.67,
+        160.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    },
+    {
+      "action": "anchor_break_armless",
+      "frame": 3,
+      "visible_prop_aabb": [
+        139.33,
+        50.33,
+        238.33,
+        162.33
+      ],
+      "padded_alpha_matches": true,
+      "audited_against_floor": 206.0,
+      "grip_target_error_px": 0.0
+    }
+  ]
+}

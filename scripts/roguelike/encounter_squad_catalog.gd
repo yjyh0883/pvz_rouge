@@ -71,7 +71,7 @@ static func get_mechanic_tags_for_entries(entries: Array) -> Array[String]:
 
 
 static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, allow_water: bool) -> bool:
-	if zd == null or zd.zombie_id == "flag" or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS:
+	if zd == null or not ZombieNaturalPool.allows(zd.zombie_id) or zd.zombie_id == "flag" or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS:
 		return false
 	if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water":
 		return false
@@ -191,6 +191,12 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	if pri_core.is_empty():
 		pri_core = fodder_arr
 	var sec_core := _resolve_ids(secondary["core"] as Array, dr, act, col, node.time_of_day, allow_water) if not secondary.is_empty() else ([] as Array[ZombieData])
+	var ranked := ZombieSpawnRanks.uses_weighting(node)
+	if ranked and is_elite:
+		for item in pool:
+			var zd := item as ZombieData
+			if zd != null and zd.zombie_id in ZombotanyEncounters.ELITE_IDS:
+				pri_core.append(zd)
 	var core_ids: Array[String] = []
 	for cz in pri_core:
 		core_ids.append(cz.zombie_id)
@@ -250,8 +256,8 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 				rem -= scost
 				cap_counts[szd.zombie_id] = int(cap_counts.get(szd.zombie_id, 0)) + 1
 		while rem >= 10 and not arr.is_empty():
-			var picked := SquadPoolExtended.pick_affordable_under_cap(arr, rem, cap_counts, cap_fn, rng)
-			if picked == null:
+			var picked := ZombieSpawnRanks.pick(arr, fodder_arr, rem, cap_counts, cap_fn, node, rng) if ranked else SquadPoolExtended.pick_affordable_under_cap(arr, rem, cap_counts, cap_fn, rng)
+			if picked == null and not ranked:
 				picked = SquadPoolExtended.pick_affordable_under_cap(fodder_arr, rem, cap_counts, cap_fn, rng)
 			if picked != null:
 				node.spawn_entries.append({"id": picked.zombie_id, "golden": false}); rem -= maxi(8, picked.threat_cost)

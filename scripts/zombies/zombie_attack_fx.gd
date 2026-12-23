@@ -127,6 +127,7 @@ static func _faction_color(zid: String) -> Color:
 
 static func on_bite(zb: ZombieBase, target: Node) -> void:
 	if zb == null or not is_instance_valid(zb) or not ZombieMechanicAnimHelper.uses_procedural_gait(zb): return
+	if ZombieCanalCombatVisuals.on_melee_hit(zb, target): return
 	ZombieMechanicAnimHelper.apply_nudge(zb, -7.5, -0.12)
 	zb.trait_state["cast_pulse_t"] = 0.20; zb.trait_state["cast_lunge_x"] = -9.0
 	if zb.zombie_data != null and zb.zombie_data.trait_id == "net_bind":

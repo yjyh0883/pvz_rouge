@@ -1,9 +1,9 @@
 {
   "zombie_id": "canal_sailor",
-  "cell_w": 270,
+  "cell_w": 250,
   "cell_h": 180,
   "pos": [
-    0.0,
+    0,
     -29.6
   ],
   "scale": [
@@ -14,30 +14,104 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.0,
-      "loop": true
-    },
-    {
-      "name": "eat",
-      "row": 1,
-      "count": 8,
-      "fps": 10.0,
+      "count": 16,
+      "fps": 12,
       "loop": true
     },
     {
       "name": "walk_alt",
+      "row": 1,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
       "row": 2,
-      "count": 12,
-      "fps": 9.5,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 12,
       "loop": true
     },
     {
       "name": "eat_alt",
+      "row": 4,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 0,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "anchor_actions_sheet.png",
+      "cell_w": 304,
+      "cell_h": 244
+    },
+    {
+      "name": "eat_armless",
+      "row": 1,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "anchor_actions_sheet.png",
+      "cell_w": 304,
+      "cell_h": 244
+    },
+    {
+      "name": "anchor_smash",
+      "row": 2,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "anchor_actions_sheet.png",
+      "cell_w": 304,
+      "cell_h": 244
+    },
+    {
+      "name": "anchor_smash_armless",
       "row": 3,
       "count": 8,
-      "fps": 10.0,
-      "loop": true
+      "fps": 10,
+      "loop": false,
+      "sheet": "anchor_actions_sheet.png",
+      "cell_w": 304,
+      "cell_h": 244
+    },
+    {
+      "name": "anchor_break",
+      "row": 4,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "anchor_actions_sheet.png",
+      "cell_w": 304,
+      "cell_h": 244
+    },
+    {
+      "name": "anchor_break_armless",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "anchor_actions_sheet.png",
+      "cell_w": 304,
+      "cell_h": 244
     }
   ]
 }

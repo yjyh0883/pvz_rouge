@@ -23,6 +23,7 @@ var elapsed: float = 0.0
 var countdown: float = 0.0
 var hp_loss_threshold: float = 0.58
 var hp_accelerated: bool = false
+var natural_countdown: float = 0.0
 
 
 func start_wave(is_next_major: bool, rng: RandomNumberGenerator = null) -> void:
@@ -38,6 +39,7 @@ func start_wave(is_next_major: bool, rng: RandomNumberGenerator = null) -> void:
 		var r2: float = rng.randf() if rng != null else randf()
 		countdown = lerpf(NORMAL_WAVE_MIN_SEC, NORMAL_WAVE_MAX_SEC, r1)
 		hp_loss_threshold = lerpf(HP_LOSS_MIN_RATIO, HP_LOSS_MAX_RATIO, r2)
+	natural_countdown = countdown
 
 
 func reset() -> void:
@@ -45,6 +47,7 @@ func reset() -> void:
 	next_is_major = false
 	elapsed = 0.0
 	countdown = 0.0
+	natural_countdown = 0.0
 	hp_accelerated = false
 
 
@@ -53,13 +56,21 @@ func tick(delta: float, spawner: ZombieSpawner) -> bool:
 		return false
 	elapsed += delta
 	countdown -= delta
-	if not next_is_major and not hp_accelerated and elapsed >= MIN_WAVE_ELAPSED_SEC and not spawner.is_spawning and spawner.spawn_queue.is_empty():
+	natural_countdown -= delta
+	var relief := spawner.has_spawn_rank_relief()
+	if relief and hp_accelerated:
+		countdown = maxf(countdown, natural_countdown)
+		hp_accelerated = false
+	if not relief and not next_is_major and not hp_accelerated and elapsed >= MIN_WAVE_ELAPSED_SEC and not spawner.is_spawning and spawner.spawn_queue.is_empty():
 		var init_hp: float = spawner.current_batch_initial_hp
 		var rem_hp: float = spawner.get_current_batch_remaining_hp()
 		if init_hp > 0.0 and rem_hp <= init_hp * (1.0 - hp_loss_threshold):
 			hp_accelerated = true
 			countdown = minf(countdown, ACCEL_REMAINING_SEC)
 	if countdown <= 0.0:
+		# Advancing the director clears the current queue; never discard a held elite.
+		if not spawner.spawn_rank_runtime.rules.is_empty() and not spawner.spawn_queue.is_empty():
+			return false
 		active = false
 		return true
 	return false

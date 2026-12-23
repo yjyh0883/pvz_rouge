@@ -1,9 +1,9 @@
 {
   "zombie_id": "pansidong_queen",
-  "cell_w": 200,
-  "cell_h": 200,
+  "cell_w": 248,
+  "cell_h": 240,
   "pos": [
-    0.0,
+    0,
     -37.4
   ],
   "scale": [
@@ -14,16 +14,99 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 8.5,
+      "count": 16,
+      "fps": 12,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
-      "fps": 6.5,
+      "count": 12,
+      "fps": 10,
       "loop": true
+    },
+    {
+      "name": "silk_bind_matrix",
+      "row": 2,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "preview_cast_frame": 5
+    },
+    {
+      "name": "summon_squad",
+      "row": 3,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "preview_cast_frame": 5
+    },
+    {
+      "name": "elemental_barrage",
+      "row": 4,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "preview_cast_frame": 5
+    },
+    {
+      "name": "hit",
+      "row": 5,
+      "count": 8,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "die",
+      "row": 6,
+      "count": 12,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_armless",
+      "row": 7,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 8,
+      "count": 12,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "silk_bind_matrix_armless",
+      "row": 9,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "preview_cast_frame": 5
+    },
+    {
+      "name": "summon_squad_armless",
+      "row": 10,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "preview_cast_frame": 5
+    },
+    {
+      "name": "elemental_barrage_armless",
+      "row": 11,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "preview_cast_frame": 5
+    },
+    {
+      "name": "hit_armless",
+      "row": 12,
+      "count": 8,
+      "fps": 12,
+      "loop": false
     }
   ]
 }

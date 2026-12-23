@@ -23,16 +23,10 @@ const PUDDLE_WETNESS: float = 1.18
 const KNOCKBACK_SNAP_DX: float = 18.0
 
 class _NetTetherNode extends Node2D:
-	var caster: ZombieBase = null
-	var target: Node2D = null
-	var duration: float = NET_BIND_DUR
-	var elapsed: float = 0.0
-	var tug_flash: float = 0.0
-	var last_caster_x: float = 0.0
-	var snapped: bool = false
-	var snap_t: float = 0.0
-	var snap_from: Vector2 = Vector2.ZERO
-	var snap_to: Vector2 = Vector2.ZERO
+	var caster: ZombieBase = null; var target: Node2D = null
+	var duration: float = NET_BIND_DUR; var elapsed: float = 0.0; var tug_flash: float = 0.0
+	var last_caster_x: float = 0.0; var snapped: bool = false; var snap_t: float = 0.0
+	var snap_from: Vector2 = Vector2.ZERO; var snap_to: Vector2 = Vector2.ZERO
 
 	func attach(p_caster: ZombieBase, p_target: Node2D) -> void:
 		caster = p_caster; target = p_target
@@ -160,10 +154,8 @@ class _NetSmashFxNode extends Node2D:
 		draw_circle(arc_p + Vector2(6.0, -5.0), 4.0, Color(0.95, 0.43, 0.13, a))
 
 static func on_spawn(zb: ZombieBase) -> void:
-	zb.trait_state["net_cd"] = 1.0
-	zb.trait_state["net_bite_count"] = 0
-	zb.trait_state["net_smash_primed"] = false
-	zb.trait_state["net_tether_id"] = 0
+	zb.trait_state["net_cd"] = 1.0; zb.trait_state["net_bite_count"] = 0
+	zb.trait_state["net_smash_primed"] = false; zb.trait_state["net_tether_id"] = 0
 
 static func is_plant_net_bound(plant: Node) -> bool:
 	if plant == null or not is_instance_valid(plant) or not bool(plant.get_meta("canal_net_bound", false)):
@@ -220,6 +212,7 @@ static func _find_net_target(zb: ZombieBase) -> Node2D:
 	return best_func if best_func != null else best_wall
 
 static func process_state(zb: ZombieBase, delta: float) -> bool:
+	ZombieMechanicAnimHelper.tick_transient_anim(zb, delta, ["net_cast", "net_smash"])
 	if zb.is_stunned: release_tether(zb, true); return false
 	if zb.is_eating: return false
 	var cd: float = float(zb.trait_state.get("net_cd", 1.0)) - delta
@@ -234,6 +227,7 @@ static func process_state(zb: ZombieBase, delta: float) -> bool:
 		var th: _NetTetherNode = _NetTetherNode.new()
 		parent.add_child(th)
 		th.attach(zb, target)
+	ZombieMechanicAnimHelper.play_transient_anim(zb, "net_cast", 8.0 / 11.0)
 	ZombieAttackFX.spawn_net_cast(zb, target)
 	if not zb.is_hidden_in_fog() and parent != null:
 		FeedbackFX.spawn_floating_text(parent, target.position + Vector2(0.0, -46.0), "湿网连绳!", Color(0.98, 0.72, 0.28), 15)
@@ -261,10 +255,13 @@ static func on_bite(zb: ZombieBase, target: Node) -> void:
 				bt.set("attack_timer", float(bt.get("attack_timer")) + TUG_DELAY * DlcItemEffects.get_delay_resist_mult())
 		if bite_n % 3 == 2:
 			zb.trait_state["net_smash_primed"] = true
+			ZombieMechanicAnimHelper.play_transient_anim(zb, "net_smash", 0.80)
 			ZombieMechanicAnimHelper.apply_nudge(zb, 6.0, 0.14)
 		return
 	# 第 3 咬：甩网兜砸（1.8x 重砸 + 溅射后 1 格 + 泼浅水洼）
 	zb.trait_state["net_smash_primed"] = false
+	if zb.anim_sprite != null and zb.anim_sprite.animation != "net_smash":
+		ZombieMechanicAnimHelper.play_transient_anim(zb, "net_smash", 0.30, 5)
 	if target != null and is_instance_valid(target) and bool(target.get("is_active")) and target.has_method("take_damage"):
 		target.call("take_damage", zb.zombie_data.attack_damage * SMASH_BONUS_MULT * zb.custom_dmg_mult, zb)
 	var front_col: int = _resolve_front_col(target if target != null else zb)

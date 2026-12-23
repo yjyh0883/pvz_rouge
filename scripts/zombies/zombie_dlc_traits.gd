@@ -34,16 +34,19 @@ static func on_spawn(zb: ZombieBase) -> void:
 	if tr == "net_bind":
 		ZombieCanalNetter.on_spawn(zb)
 	elif tr == "lifeguard_whistle":
-		zb.trait_state["whistle_cd"] = 2.0
+		ZombieCanalLifeguard.on_spawn(zb)
 	elif tr == "harpoon_reach":
-		zb.trait_state["harpoon_cd"] = 1.2
+		ZombieCanalHarpooner.on_spawn(zb)
 	elif tr == "brass_deep":
 		zb.trait_state["brass_deep_t"] = 0.0
 	ZombieAcrobatTraits.on_spawn(zb)
 	ZombiePansidongTraits.on_spawn(zb)
+	ZombieZombotany.on_spawn(zb)
 
 
 static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
+	if ZombieLongneck.is_longneck(zb) or ZombieZombotany.blocks_bite(zb):
+		return true
 	var acro_b: Variant = ZombieAcrobatTraits.on_before_bite(zb, plant)
 	if acro_b != null:
 		return acro_b
@@ -61,12 +64,15 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 			zb.speed_factors.set_factor("whistle_rally", 1.0)
 			zb._sync_anim_speed()
 	var tr := zb.zombie_data.trait_id
+	if ZombieLongneck.is_longneck(zb): return ZombieLongneck.process_state(zb, delta)
 	if tr == "net_bind":
 		return ZombieCanalNetter.process_state(zb, delta)
 	if tr == "lifeguard_whistle":
-		return _process_lifeguard_whistle(zb, delta)
+		return ZombieCanalLifeguard.process_state(zb, delta)
 	if tr == "harpoon_reach":
-		return _process_harpoon_reach(zb, delta)
+		return ZombieCanalHarpooner.process_state(zb, delta)
+	if tr == "anchor_break" and ZombieCanalCombatVisuals.tick_anchor_break(zb, delta):
+		return true
 	if tr == "brass_deep":
 		var on_w := ZombieGadgetHelper.is_on_water_or_puddle(zb)
 		var prev_w: Variant = zb.trait_state.get("brass_on_w", null)
@@ -74,61 +80,14 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 			zb.trait_state["brass_on_w"] = on_w
 			zb.speed_factors.set_factor("brass_deep", 1.18 if on_w else 1.0)
 			zb._sync_anim_speed()
+		ZombieCanalCombatVisuals.process_diver(zb, delta)
 	var acro_p: Variant = ZombieAcrobatTraits.process_state(zb, delta)
 	if acro_p != null:
 		return acro_p
+	var zbot_p: Variant = ZombieZombotany.process_state(zb, delta)
+	if zbot_p != null:
+		return zbot_p
 	return ZombiePansidongTraits.process_state(zb, delta)
-
-
-static func _process_lifeguard_whistle(zb: ZombieBase, delta: float) -> bool:
-	if zb.is_eating or zb.position.x > 1240.0:
-		return false
-	var cd := float(zb.trait_state.get("whistle_cd", 2.0)) - delta
-	zb.trait_state["whistle_cd"] = cd
-	if cd > 0.0:
-		return false
-	var tree := zb.get_tree()
-	if tree == null:
-		return false
-	var buffed := 0
-	for z_v in ZombieSpatialCache.get_near_rows(tree, zb.row, 1):
-		var oz := z_v as ZombieBase
-		if oz == null or not is_instance_valid(oz) or not oz.is_active or oz == zb or oz.zombie_data == null:
-			continue
-		if absf(oz.position.x - zb.position.x) > 240.0:
-			continue
-		oz.speed_factors.set_factor("whistle_rally", 1.22)
-		oz._sync_anim_speed()
-		oz.trait_state["whistle_buff_t"] = 3.0
-		buffed += 1
-	if buffed <= 0:
-		zb.trait_state["whistle_cd"] = 1.2
-		return false
-	zb.trait_state["whistle_cd"] = 8.0
-	ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.72, 0.30, 0.86), 88.0, -4.0)
-	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -62), "集合哨!", Color(1.0, 0.86, 0.42), 16)
-	return false
-
-
-static func _process_harpoon_reach(zb: ZombieBase, delta: float) -> bool:
-	if zb.is_eating:
-		return false
-	var cd := float(zb.trait_state.get("harpoon_cd", 1.2)) - delta
-	zb.trait_state["harpoon_cd"] = cd
-	if cd > 0.0:
-		return false
-	var target := find_plant_ahead(zb, 132.0, 52.0)
-	if target == null:
-		zb.trait_state["harpoon_cd"] = 0.5
-		return false
-	zb.trait_state["harpoon_cd"] = 2.8
-	if target.has_method("take_damage"):
-		target.call("take_damage", 90.0 * zb.custom_dmg_mult, zb)
-	ZombieAttackFX.spawn_harpoon_thrust(zb, target)
-	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), target.position + Vector2(0, -44), "鱼叉突刺!", Color(0.62, 0.94, 0.96), 15)
-	return false
 
 
 static func find_plant_ahead(zb: ZombieBase, max_dist: float, min_dist: float) -> Node2D:
@@ -189,6 +148,11 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 
 
 static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> void:
+	if zb != null and zb.zombie_data != null and zb.zombie_data.trait_id == "lifeguard_whistle":
+		ZombieCanalLifeguard.sync_pose(zb)
+	elif zb != null and zb.zombie_data != null and zb.zombie_data.trait_id == "harpoon_reach":
+		ZombieCanalHarpooner.sync_pose(zb)
+	ZombieCanalCombatVisuals.sync_after_damage(zb)
 	ZombieAcrobatTraits.on_damaged(zb, hp_dmg, damage_type)
 	ZombiePansidongTraits.on_damaged(zb, hp_dmg, damage_type)
 
@@ -203,7 +167,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 				plant.attack_timer += 1.0 * DlcItemEffects.get_delay_resist_mult()
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -16), Color(0.72, 0.58, 1.0, 0.90), 68.0, 0.34)
-	elif tr == "soul_haste" and zb.get_tree() != null:
+	elif tr == "soul_haste" and not BoneMarshalBattle.is_marshal(zb) and zb.get_tree() != null:
 		for n in zb.get_tree().get_nodes_in_group("zombies"):
 			var oz := n as ZombieBase
 			if oz != null and is_instance_valid(oz) and oz.is_active and oz != zb and oz.row == zb.row and oz.position.distance_to(zb.position) <= 240.0:
@@ -215,3 +179,4 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 		ZombieCanalNetter.on_death(zb)
 	ZombieAcrobatTraits.on_death(zb)
 	ZombiePansidongTraits.on_death(zb, grid)
+	ZombieZombotany.on_death(zb)

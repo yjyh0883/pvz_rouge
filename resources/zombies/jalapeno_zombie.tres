@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "jalapeno_zombie"
+zombie_name = "火爆辣椒僵尸"
+max_health = 290.0
+speed = 23.0
+attack_damage = 0.0
+attack_cooldown = 0.5
+color = Color(0.92, 0.22, 0.14, 1)
+min_difficulty = 2
+is_armored = false
+armor_health = 0.0
+threat_cost = 75
+brain_drop = 32
+theme_tags = Array[String](["zombotany"])
+trait_id = "zbot_jalapeno"
+lane_affinity = "land"

@@ -19,7 +19,7 @@ const EXTRA_HINTS: = {
 	"rainforest_scout": "雨林轻装疾行 · 弱：寒冰减速/地刺/前排承伤", 
 	"garden_lantern": "琉璃铜灯护甲 · 弱：集中爆发/穿透溅射", 
 	"garden_official": "官帽精英护甲 · 弱：穿透输出/寒冰控场", 
-	"baiguling_skull": "白骨颅盔护甲 · 弱：灰烬爆破/抛投输出", 
+	"baiguling_skull": "长颈隔格啃咬 · 高坚果/巨大坚果截颈；贴脸矮植物不受啃咬",
 	"baiguling_banner": "白骨战旗先锋 · 弱：范围溅射/优先点杀", 
 	"yeti_treasure": "限时携宝逃逸 · 弱：高伤集火或定身留人，击杀掉落大量金币", 
 	"basic": "基础前排僵尸 · 常规射手或前排防线即可稳定清理", 

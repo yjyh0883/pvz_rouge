@@ -66,12 +66,12 @@ const ACT_BOSSES := {
 			"boss_taunt": "荒墓大地在脚下震颤！\n红眼巨人霸主 将一棍砸碎你的所有防线——除非你能接住双倍重击！",
 		},
 		{
-			"variant_id": "a3_baiguling_marshal", "boss_id": "baiguling_banner", "boss_name": "白骨旗主",
+			"variant_id": "a3_baiguling_marshal", "boss_id": "baiguling_banner", "boss_name": "白骨元帅",
 			"portrait_path": "res://assets/ui/bosses/a3_baiguling_marshal.png",
 			"boss_skill_config_path": "res://resources/boss/a3_baiguling_marshal.tres",
 			"boss_hp_mult": 16.8, "boss_speed_mult": 0.78, "boss_affix": "giant", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "night_sprinter", "football"],
-			"boss_tip": "执骨旗号令白骨骷髅先锋与暗夜军团高速压境，备好穿透与群体清杂阵型。",
-			"boss_taunt": "白骨战旗已在永夜升起！\n我是 白骨旗主，骷髅先锋将随我的号角倾巢而出！",
+			"boss_tip": "阵亡僵尸提供骨令，白骨拒马挡直射；用穿透、投手绕过，或在碎骨预警时击破骨垒。",
+			"boss_taunt": "白骨战旗不息，骸骨便是我的阵地！\n打碎拒马，才有机会破我的军阵。",
 		},
 		{
 			"variant_id": "a3_dancing_duke", "boss_id": "dancing", "boss_name": "永夜舞王统帅",
@@ -140,6 +140,8 @@ static func get_boss_config_path(id_or_variant: String) -> String:
 
 static func roll_boss_for_act(act_index: int, rng: RandomNumberGenerator = null, exclude_ids: Array = []) -> Dictionary:
 	var list := get_bosses_for_act(act_index)
+	if not ZombieNaturalPool.expanded():
+		list = list.filter(func(d: Dictionary) -> bool: return ZombieNaturalPool.is_original(str(d.get("boss_id", ""))))
 	if list.is_empty():
 		return {}
 	var pool: Array[Dictionary] = []
@@ -157,6 +159,8 @@ static func roll_boss_for_act(act_index: int, rng: RandomNumberGenerator = null,
 
 static func merge_into_act_cfg(act_cfg: Dictionary, variant: Dictionary) -> Dictionary:
 	var out := act_cfg.duplicate(true)
+	if not ZombieNaturalPool.allows(str(variant.get("boss_id", act_cfg.get("boss_id", "football")))):
+		variant = roll_boss_for_act(int(act_cfg.get("act", 3)))
 	if variant.is_empty():
 		return out
 	for k in ["variant_id", "boss_id", "boss_name", "portrait_path", "boss_skill_config_path", "boss_hp_mult", "boss_speed_mult", "boss_affix", "boss_guard", "boss_escorts", "boss_tip", "boss_taunt"]:
@@ -192,10 +196,10 @@ static func populate_boss_entries(node: MapNode, act_index: int, act_cfg: Dictio
 	var b_affix := str(act_cfg.get("boss_affix", "giant" if act_index >= 2 else "armored_plus"))
 	node.spawn_entries.append({"id": b_id, "golden": true, "boss": true, "affix": b_affix})
 	var guard := str(act_cfg.get("boss_guard", "cone"))
-	node.spawn_entries.append({"id": guard, "golden": false})
-	node.spawn_entries.append({"id": guard, "golden": false})
+	node.spawn_entries.append({"id": guard, "golden": false, "boss_escort": true})
+	node.spawn_entries.append({"id": guard, "golden": false, "boss_escort": true})
 	for esc in (act_cfg.get("boss_escorts", []) as Array):
-		node.spawn_entries.append({"id": str(esc), "golden": act_index >= 2})
+		node.spawn_entries.append({"id": str(esc), "golden": act_index >= 2, "boss_escort": true})
 	if ascension >= 4:
 		var cap_id := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
 		node.spawn_entries.append({"id": cap_id, "golden": true})
@@ -233,7 +237,7 @@ static func append_elite_entries(node: MapNode, act_index: int, ev: Dictionary =
 	if node == null:
 		return
 	var cap_id := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
-	var cap_entry := {"id": cap_id, "golden": true}
+	var cap_entry := {"id": cap_id, "golden": true, "elite_captain": true}
 	var src := ev if not ev.is_empty() else node.wave_mod
 	var affix := str(src.get("affix", src.get("elite_affix", "")))
 	if affix != "":

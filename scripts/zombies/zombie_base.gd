@@ -59,12 +59,12 @@ func _setup_visuals() -> void :
 	if sprite_rect: sprite_rect.visible = false
 	if label: label.visible = false
 	_ensure_sprite_nodes()
-	var layout: = ZombieVisualAssets.get_sprite_layout(zombie_data.zombie_id)
+	var visual_id: = ZombieMarshalVisuals.asset_id(self); var layout: = ZombieVisualAssets.get_sprite_layout(visual_id)
 	_base_sprite_pos = layout.get("pos", Vector2(-12, -16))
 	if anim_sprite:
 		anim_sprite.position = _base_sprite_pos
 		anim_sprite.scale = layout.get("scale", Vector2(0.78, 0.78))
-		anim_sprite.sprite_frames = VisualAssets.get_zombie_frames(zombie_data.zombie_id)
+		anim_sprite.sprite_frames = VisualAssets.get_zombie_frames(visual_id)
 		tint_comp.reset();speed_factors.reset()
 		tint_comp.set_base(_get_base_tint(), anim_sprite)
 		anim_sprite.play("walk")
@@ -139,14 +139,14 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	if hp_dmg > 0.0:
 		current_health -= hp_dmg
 		var is_machine: = zombie_data != null and zombie_data.trait_id in ["ice_crusher", "catapult_siege", "gargantuar_smash"]
-		if not arm_dropped and not is_machine and current_health > 0.0 and zombie_data != null and current_health <= zombie_data.max_health * custom_hp_mult * 0.5:
+		if not arm_dropped and not is_machine and current_health > 0.0 and zombie_data != null and current_health <= ZombieMarshalVisuals.damage_max_hp(self) * 0.5:
 			arm_dropped = true
 			Sfx.play("limbs_pop", 0.06, -3.0)
 			if not is_hidden_in_fog():
-				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint(), zombie_data.zombie_id, scale)
+				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint(), ZombieMarshalVisuals.asset_id(self), scale)
 				_play_sprite_nudge(5.0, 0.0)
 		ZombieExtendedTraits.on_damaged(self, hp_dmg, damage_type)
-	ZombieDamageVisuals.sync_damage_state(self)
+	ZombieDamageVisuals.sync_damage_state(self);ZombieQueenVisuals.on_damage(self)
 	if not is_hidden_in_fog(): _hit_flash()
 	_update_health_bar()
 	var _da: = maxf(0.0, _ab - current_armor_health); var _dh: = maxf(0.0, _hb - maxf(0.0, current_health))
@@ -155,7 +155,7 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 
 func _on_armor_broken(suppress_pop: bool = false) -> void :
 	ZombieTraits.on_armor_broken(self)
-	if not suppress_pop and not is_hidden_in_fog():
+	if not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not suppress_pop and not is_hidden_in_fog():
 		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone", _get_base_tint(), scale)
 
 func _play_sprite_nudge(dx: float, rot: float) -> void :
@@ -174,17 +174,17 @@ func _hit_flash() -> void :
 
 func die() -> void :
 	if not is_active: return
-	is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
+	ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
 	if not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
 			frame_tex = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
-		var zid: = "newspaper_angry" if (zombie_data != null and zombie_data.zombie_id == "newspaper" and (armor_broken or is_enraged or current_armor_health <= 0.0)) else (zombie_data.zombie_id if zombie_data else "basic")
+		var zid: = "newspaper_angry" if (zombie_data != null and zombie_data.zombie_id == "newspaper" and (armor_broken or is_enraged or current_armor_health <= 0.0)) else ZombieMarshalVisuals.asset_id(self)
 		var sp_scale: = anim_sprite.scale if anim_sprite else Vector2(0.78, 0.78)
 		var sp_flip: = anim_sprite.flip_h if anim_sprite != null else false
 		if _last_damage_type == "burn":
 			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip)
-		else:
+		elif not ZombieLongneck.spawn_death(self):
 			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice", zid, is_eating, _base_sprite_pos, sp_scale, sp_flip)
 			if current_armor_health > 0 and zombie_data != null and zombie_data.is_armored and zombie_data.trait_id != "ice_crusher": ZombieDeathFX.spawn_armor_pop(get_parent(), position, zid, _get_base_tint(), scale)
 	ZombieTraits.on_death(self, _get_grid_manager());BuildCombatEngine.on_zombie_died(self, get_parent())
@@ -276,24 +276,24 @@ func _check_plant_collision() -> void :
 		if plant.plant_data != null and plant.plant_data.plant_type == "trap": return
 		if MultiCellHelper.is_in_bite_range(position, plant, 50.0):
 			if ZombieTraits.on_before_bite(self, plant): return
-			is_eating = true;current_target = plant;attack_timer = ZombieTraits.get_bite_cooldown(self);IZombiePotionCombat.reveal(self)
+			is_eating = true;current_target = plant;attack_timer = ZombieTraits.get_bite_cooldown(self);IZombiePotionCombat.reveal(self);ZombieCanalCombatVisuals.begin_contact(self)
 			var eat_anim: = ZombieDamageVisuals.get_anim_name(self, ZombieTraits.get_eat_anim(self))
-			if anim_sprite and anim_sprite.animation != eat_anim: anim_sprite.play(eat_anim)
+			if anim_sprite and anim_sprite.animation != eat_anim and not ZombieQueenVisuals.has_pose(self) and not ZombieMarshalVisuals.has_pose(self): anim_sprite.play(eat_anim)
 
 func _attack_plant(delta: float) -> void :
 	if current_target == null or not is_instance_valid(current_target) or not current_target.is_active or not MultiCellHelper.is_in_bite_range(position, current_target, 72.0):
 		_stop_eating();return
-	attack_timer -= delta * IZombiePotionCombat.bite_speed(self)
+	attack_timer -= delta * IZombiePotionCombat.bite_speed(self);ZombieCanalCombatVisuals.sync_contact_pose(self);ZombieQueenVisuals.sync_melee(self)
 	if attack_timer <= 0:
 		attack_timer = ZombieTraits.get_bite_cooldown(self)
-		Sfx.play("zombie_chomp", 0.12, -3.0);IZombiePotionCombat.bite_plant(self, current_target, zombie_data.attack_damage * custom_dmg_mult * BrainTraitService.get_zombie_bite_mult());ZombieAttackFX.on_bite(self, current_target)
+		Sfx.play(ZombieCanalCombatVisuals.melee_sfx(self), 0.12, -3.0);IZombiePotionCombat.bite_plant(self, current_target, zombie_data.attack_damage * custom_dmg_mult * BrainTraitService.get_zombie_bite_mult());ZombieAttackFX.on_bite(self, current_target)
 		if not is_instance_valid(current_target) or not current_target.is_active:
 			_stop_eating()
 
 func _stop_eating() -> void :
-	is_eating = false;current_target = null
+	is_eating = false;current_target = null;trait_state.erase("queen_melee_hit")
 	var walk_anim: = ZombieDamageVisuals.get_anim_name(self, ZombieTraits.get_walk_anim(self))
-	if anim_sprite and anim_sprite.animation != walk_anim: anim_sprite.play(walk_anim)
+	if anim_sprite and anim_sprite.animation != walk_anim and not ZombieQueenVisuals.has_pose(self) and not ZombieMarshalVisuals.has_pose(self): anim_sprite.play(walk_anim)
 
 func _reach_house() -> void :
 	is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self);EventBus.zombie_reached_house.emit(self);queue_free()

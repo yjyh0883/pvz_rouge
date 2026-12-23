@@ -8,7 +8,6 @@ static func execute_act3_skill(skill_id: String, zb: ZombieBase, cfg: BossSkillC
 	match skill_id:
 		"crimson_double_slam": _crimson_double_slam(zb, cfg, phase)
 		"imp_barrage": _imp_barrage(zb, cfg, phase)
-		"bone_banner_rally": _bone_banner_rally(zb, cfg, phase)
 		"eclipse_waltz": _eclipse_waltz(zb, cfg, phase)
 		_:
 			return false
@@ -61,16 +60,6 @@ static func _imp_barrage(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> v
 		, 0.0, 1.0, 0.52)
 
 
-static func _bone_banner_rally(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> void:
-	var parent := zb.get_parent()
-	if parent != null:
-		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(0.36, 0.96, 0.98, 0.92), 140.0, 0.36)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "白骨号令!", Color(0.45, 0.98, 1.0), 17)
-	Sfx.play("dirt_rise", 0.05, -2.0)
-	rally_nearby_zombies(zb, 340.0, 1.28 + float(phase - 1) * 0.06, 0.14, 3.4)
-	spawn_minions(zb, ["baiguling_skull"], 2 if phase >= 3 else 1, 0.50)
-
-
 static func _eclipse_waltz(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> void:
 	var parent := zb.get_parent()
 	if parent != null:
@@ -110,7 +99,7 @@ static func spawn_minions(zb: ZombieBase, ids: Array, count: int, hp_ratio: floa
 	var eb := tree.root.get_node_or_null("EventBus")
 	var spawner := tree.get_first_node_in_group("zombie_spawner")
 	for i: int in range(count):
-		var zid := str(ids[i % ids.size()])
+		var zid := ZombieNaturalPool.resolve_id(str(ids[i % ids.size()]))
 		var zd: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr != null else null
 		var ps_path := "res://scenes/zombies/%s.tscn" % zid
 		if zd == null or not ResourceLoader.exists(ps_path):

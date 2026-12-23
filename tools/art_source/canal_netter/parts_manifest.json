@@ -1,0 +1,155 @@
+{
+  "character_id": "canal_netter",
+  "scope": "reference-matched candidate source cutouts; not the source of the pre-existing 56-frame runtime atlas",
+  "source_reference": "project canal_netter artwork",
+  "parts": [
+    {
+      "id": "head",
+      "png": "parts/head.png",
+      "size": [
+        441,
+        388
+      ],
+      "normalized_anchors_candidate": {
+        "neck": [
+          0.64,
+          0.89
+        ]
+      }
+    },
+    {
+      "id": "body_upper",
+      "png": "parts/body_upper.png",
+      "size": [
+        365,
+        346
+      ],
+      "normalized_anchors_candidate": {
+        "waist": [
+          0.53,
+          0.92
+        ],
+        "shoulder_front": [
+          0.71,
+          0.34
+        ],
+        "shoulder_rear": [
+          0.24,
+          0.33
+        ]
+      }
+    },
+    {
+      "id": "front_arm",
+      "png": "parts/front_arm.png",
+      "size": [
+        199,
+        395
+      ],
+      "normalized_anchors_candidate": {
+        "shoulder": [
+          0.66,
+          0.11
+        ]
+      }
+    },
+    {
+      "id": "rear_arm",
+      "png": "parts/rear_arm.png",
+      "size": [
+        163,
+        399
+      ],
+      "normalized_anchors_candidate": {
+        "shoulder": [
+          0.64,
+          0.11
+        ]
+      }
+    },
+    {
+      "id": "hips_lower",
+      "png": "parts/hips_lower.png",
+      "size": [
+        374,
+        287
+      ],
+      "normalized_anchors_candidate": {
+        "waist": [
+          0.48,
+          0.09
+        ],
+        "hip_front": [
+          0.6,
+          0.68
+        ],
+        "hip_rear": [
+          0.38,
+          0.7
+        ]
+      }
+    },
+    {
+      "id": "front_leg_boot",
+      "png": "parts/front_leg_boot.png",
+      "size": [
+        239,
+        304
+      ],
+      "normalized_anchors_candidate": {
+        "thigh": [
+          0.65,
+          0.11
+        ],
+        "sole": [
+          0.49,
+          0.95
+        ]
+      }
+    },
+    {
+      "id": "rear_leg_boot",
+      "png": "parts/rear_leg_boot.png",
+      "size": [
+        252,
+        305
+      ],
+      "normalized_anchors_candidate": {
+        "thigh": [
+          0.61,
+          0.11
+        ],
+        "sole": [
+          0.49,
+          0.95
+        ]
+      }
+    },
+    {
+      "id": "trawl_net",
+      "png": "parts/trawl_net.png",
+      "size": [
+        469,
+        435
+      ],
+      "normalized_anchors_candidate": {
+        "rope_knot": [
+          0.1,
+          0.07
+        ]
+      }
+    }
+  ],
+  "derived": [
+    "parts/front_arm_stump.png"
+  ],
+  "note": "The normalized pivots are proposed setup anchors; confirm seams with a future rebake. Runtime textures copied from the checked-in working tree are not changed.",
+  "generation_source": "generated_parts.png",
+  "in_game": false,
+  "usage": "Candidate reference-matched parts for a future re-bake; never substitute these files for the existing production atlas.",
+  "confirmed_existing_atlas_sha256": {
+    "sheet.png": "c1d62a3a2007c6eb1e5bc9685d18a18d7e6807610927c2639e25c412bd4ecda4",
+    "sheet.json": "760a87866c0aafeed71f71569ab7567b6a6f59bd2a66641ffafc481851842ae7",
+    "net_smash_sheet.png": "6a5e444471f6604b26cb8d2f9620801bb910a8a985025170c8830f8671eb1676"
+  }
+}

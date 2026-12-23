@@ -137,6 +137,7 @@ static func _process_queen_web(zb: ZombieBase, delta: float) -> bool:
 			if targets.size() >= 2: break
 	if targets.is_empty(): zb.trait_state["queen_web_cd"] = 0.8; return false
 	zb.trait_state["queen_web_cd"] = 6.5
+	if not bool(zb.trait_state.get("queen_fsm_cast", false)): ZombieQueenVisuals.impact(zb, "silk_bind_matrix")
 	for t in targets:
 		t.set("attack_timer", float(t.get("attack_timer")) + 1.6)
 		ZombiePansidongFx.wrap_plant(t, 4.5)
@@ -246,7 +247,7 @@ static func _spawn_minion_row(zb: ZombieBase, minion_id: String, hp_mult: float,
 	var tree: SceneTree = zb.get_tree(); var parent: Node = zb.get_parent()
 	if tree == null or parent == null: return null
 	var root: Node = tree.root; var dr: Node = root.get_node_or_null("DataRegistry")
-	var use_id: String = minion_id
+	var use_id: String = ZombieNaturalPool.resolve_id(minion_id)
 	var zd: ZombieData = dr.call("get_zombie", use_id) as ZombieData if (dr and dr.has_method("get_zombie")) else null
 	if zd == null and use_id != "imp":
 		use_id = "imp"; zd = dr.call("get_zombie", "imp") as ZombieData if (dr and dr.has_method("get_zombie")) else null

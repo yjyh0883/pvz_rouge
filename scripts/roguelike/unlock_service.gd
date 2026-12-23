@@ -5,7 +5,7 @@ class_name UnlockService
 
 const SAVE_PATH := "user://pvz_brotato_save.cfg"
 
-static var bypass_for_test: bool = false
+static var bypass_for_test: bool = false; static var debug_unlock_plants: bool = false
 static var test_isolate_disk: bool = false
 static var _loaded: bool = false; static var _dirty: bool = false; static var _backfilled: bool = false
 static var _unlocked: Dictionary = {"plant": {}, "item": {}, "relic": {}}
@@ -128,7 +128,7 @@ static func flush() -> void:
 
 
 static func is_unlocked(kind: String, id: String) -> bool:
-	if bypass_for_test: return true
+	if bypass_for_test or (kind == "plant" and debug_unlock_plants and OS.is_debug_build()): return true
 	if not UnlockCatalog.is_gated(kind, id): return true
 	_ensure_loaded()
 	return (_unlocked[kind] as Dictionary).has(id)

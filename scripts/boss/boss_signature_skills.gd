@@ -4,7 +4,7 @@ class_name BossSignatureSkills
 ## 9 位专属首领差异化强化与招牌技能执行器（零 Autoload 静态引用，兼容无头单测）
 
 const SUMMON_CLASS_SKILLS: Array[String] = ["summon_squad", "spotlight_encore", "imp_barrage", "eclipse_waltz"]
-const REPOSITION_CLASS_SKILLS: Array[String] = ["shockwave_stomp", "elemental_barrage", "blitz_charge", "siege_volley", "disco_flash", "glacial_trail", "silk_bind_matrix", "music_box_pulse", "crimson_double_slam", "bone_banner_rally"]
+const REPOSITION_CLASS_SKILLS: Array[String] = ["shockwave_stomp", "elemental_barrage", "blitz_charge", "siege_volley", "disco_flash", "glacial_trail", "silk_bind_matrix", "music_box_pulse", "crimson_double_slam", "bone_shatter"]
 
 
 static func is_summon_class(skill_id: String) -> bool:
@@ -175,6 +175,7 @@ static func _silk_bind_matrix(zb: ZombieBase, _cfg: BossSkillConfig, phase: int)
 		p.set("attack_timer", float(p.get("attack_timer")) + delay_s)
 		if p.has_method("take_damage"):
 			p.call("take_damage", 42.0 + float(phase - 1) * 16.0, zb)
+		if ZombieQueenVisuals.is_queen(zb) and is_instance_valid(p): ZombieAttackFX.spawn_silk_shot(zb, p, true)
 		if parent != null:
 			FeedbackFX.spawn_ring_burst(parent, p.position + Vector2(0.0, -10.0), Color(0.82, 0.56, 1.0, 0.88), 54.0, 0.30)
 

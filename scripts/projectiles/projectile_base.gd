@@ -108,6 +108,10 @@ func play_muzzle_pop(aim_dir: Vector2) -> void :
 
 
 func _process(delta: float) -> void :
+	if is_queued_for_deletion():
+		return
+	var segment_start: Vector2 = global_position
+	var traveled_before: float = _traveled
 	var tac: = get_tree().get_first_node_in_group("tactical_controller") as TacticalController
 	var eff_delta: = delta * (tac.get_plant_speed_mult() if tac else 1.0)
 	var env_w: = get_tree().get_first_node_in_group("environment_controller")
@@ -144,6 +148,8 @@ func _process(delta: float) -> void :
 			position += step_v
 			_post_curve_dist += step_v.length()
 		_traveled += step_v.length()
+		if _curve_row_diff == 0 and _curve_launch_dir.x > 0.0 and is_zero_approx(_curve_launch_dir.y) and MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before):
+			return
 		if _trail_pts.is_empty() or _trail_pts[_trail_pts.size() - 1].distance_to(position) >= 7.0:
 			_trail_pts.append(position)
 			if _trail_pts.size() > 6:
@@ -166,6 +172,8 @@ func _process(delta: float) -> void :
 		var step_d: = custom_dir.normalized() * (speed * eff_delta * wind_m)
 		position += step_d
 		_traveled += step_d.length()
+		if custom_dir.x > 0.0 and is_zero_approx(custom_dir.y) and MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before):
+			return
 		for zombie in ZombieSpatialCache.get_all(get_tree()):
 			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if zombie.position.distance_to(position) < 28.0:
@@ -176,6 +184,8 @@ func _process(delta: float) -> void :
 		var step: = speed * eff_delta * wind_m
 		position.x += step
 		_traveled += absf(step)
+		if MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before, true):
+			return
 		if ZombiePansidongFx.try_intercept_projectile(self): queue_free(); return
 		for zombie in ZombieSpatialCache.get_in_row(get_tree(), row):
 			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
@@ -220,7 +230,7 @@ func _draw() -> void :
 
 
 func _hit_zombie(zombie: Node) -> void :
-	if not is_instance_valid(zombie) or not zombie.is_active:
+	if is_queued_for_deletion() or not is_instance_valid(zombie) or not zombie.is_active:
 		return
 	var zid: = zombie.get_instance_id()
 	if zid in _hit_ids or ZombieMechanicTraits.on_projectile_hit_check(self, zombie):

@@ -98,7 +98,7 @@ static func get_trait_label_ext(zid: String) -> String:
 		"garden_official": return "符箓疾行"
 		"rainforest_scout": return "羽旗先锋"
 		"rainforest_totem": return "图腾面甲"
-		"baiguling_skull": return "白骨颅盔"
+		"baiguling_skull": return "长脖骨盔"
 		"baiguling_banner": return "招魂引军"
 		"sun_thief": return "吸阳·击杀双返"
 		"mirror_magician": return "镜盾·四发折射"

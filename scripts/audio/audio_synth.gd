@@ -10,7 +10,7 @@ const SFX_IDS: Array[String] = [
 	"plant_place", "shovel_dig", "glove_pick", "glove_drop",
 	"shoot_pea", "shoot_ice", "shoot_spore", "cherry_boom", "jalapeno_flame", "ice_freeze", "spike_stab", "imitater_morph",
 	"hit_flesh", "hit_plastic", "hit_metal", "hit_paper", "hit_ice", "armor_break", "newspaper_rip",
-	"zombie_chomp", "zombie_groan", "zombie_die", "zombie_ash", "yeti_alert", "yeti_flee", "mower_start", "house_hit",
+	"zombie_chomp", "zombie_groan", "lifeguard_whistle", "zombie_die", "zombie_ash", "yeti_alert", "yeti_flee", "mower_start", "house_hit",
 	"sun_collect", "gold_drop", "gold_collect", "ui_click", "ui_error", "shop_buy", "shop_reroll",
 	"card_ready", "level_up", "relic_gain", "stamp_hit", "wave_horn", "bullet_time_on", "bullet_time_off", "focus_fire",
 ]
@@ -132,6 +132,8 @@ static func _build_sfx(sfx_id: String) -> AudioStreamWAV:
 			b = _alloc(0.26); _mix_tone(b, 0.0, 0.16, 4200.0, 1800.0, 0.50, "noise"); _mix_tone(b, 0.08, 0.16, 220.0, 340.0, 0.36, "soft_sq")
 		"zombie_chomp":
 			b = _alloc(0.14); _mix_tone(b, 0.0, 0.09, 190.0, 90.0, 0.48, "soft_sq"); _mix_tone(b, 0.01, 0.08, 1600.0, 620.0, 0.30, "noise")
+		"lifeguard_whistle":
+			b = _alloc(0.28); _mix_tone(b, 0.0, 0.12, 2140.0, 2400.0, 0.36, "sine"); _mix_tone(b, 0.135, 0.13, 2400.0, 2110.0, 0.30, "sine"); _mix_tone(b, 0.01, 0.23, 4120.0, 4350.0, 0.11, "sine")
 		"zombie_groan":
 			b = _alloc(0.36); _mix_tone(b, 0.0, 0.32, 145.0, 112.0, 0.44, "soft_sq"); _mix_tone(b, 0.02, 0.28, 290.0, 224.0, 0.18, "tri")
 		"zombie_die":

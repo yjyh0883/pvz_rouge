@@ -38,7 +38,8 @@ static func get_round_profile(round_idx: int, difficulty_id: String, contracts: 
 		base_hp = 9.30 + float(r - 6) * 0.68
 	var base_hp_mult := base_hp * float(d_cfg["hp_mult"])
 
-	var raw_budget := int(round((1150.0 + rf * 165.0) * float(d_cfg["budget_mult"])))
+	var growth := rf if r <= 36 else 35.0 + 2.0 * (sqrt(float(r - 35)) - 1.0)
+	var raw_budget := int(round((1150.0 + growth * 165.0) * float(d_cfg["budget_mult"])))
 	var budget := mini(MAX_BUDGET_CAP, raw_budget)
 	var budget_comp := 1.0 + float(maxi(0, raw_budget - budget)) / 3000.0
 	var capped := r > CAP_ROUND

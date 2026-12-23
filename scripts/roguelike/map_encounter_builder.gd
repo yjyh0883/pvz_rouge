@@ -22,6 +22,7 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if (act_index == 1 and lv <= 2) else 2))
 	node.time_of_day = "night" if bool(act_cfg.get("forced_night", false)) else AscensionConfig.maybe_darken_tod(TowerActConfig.pick_node_time_of_day(act_index, lv, node.node_type, rng), act_index, lv, node.node_type, asc, rng)
 	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
+	node.wave_mod["rank_difficulty"] = difficulty_id
 	var season_preset: = str(node.get_meta(SeasonMapDirector.META_TERRAIN_PRESET, ""))
 	node.terrain_preset = season_preset if season_preset != "" else TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
 	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)))
@@ -77,6 +78,11 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if raw_pool.is_empty() and dr:
 		raw_pool = dr.call("query_zombies_by_tags", fallback_tags, max_threat)
 	var pool: = TowerActConfig.filter_act_zombie_pool(raw_pool, act_index, node.col, node.time_of_day, allow_water)
+	# The two ice bosses should have the same fixed sled escort, not a random duplicate.
+	var fixed_ice_sled := act_index == 2 and node.node_type == MapNode.NodeType.BOSS and node.terrain_preset in ["ice_lanes", "frost_basin"]
+	if fixed_ice_sled:
+		pool = pool.filter(func(data: ZombieData) -> bool: return data.zombie_id != "bobsled")
+	if ZombieNaturalPool.expanded(): ZombotanyEncounters.append_elite_candidates(pool, node, dr, max_threat)
 
 
 	var base_sub: = 4 if (act_index == 1 and node.col <= 2) else (5 if (act_index == 1 and node.col <= 6) else (6 if (act_index == 1 or (act_index == 2 and node.col <= 6)) else 7))
@@ -86,16 +92,18 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if node.node_type == MapNode.NodeType.BOSS:
 		node.sub_waves = clampi(7 + act_index, 8, 9)
 
+	node.wave_mod["rank_budget"] = budget
 	node.spawn_entries.clear()
 	var allow_dual: = (act_index >= 3 and node.node_type == MapNode.NodeType.BATTLE) or (act_index == 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < (0.75 if node.col >= 5 else 0.50)) or (asc >= 5 and act_index >= 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < 0.45)
 	if act_index == 1 and node.col <= 1:
 		var cone_cap: = 6 if difficulty_id in ["hard", "nightmare"] else 4
 		_fill_early_budget(node, budget, cone_cap, rng, dr)
-	elif node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_index, node.col, allow_water, used_squad_ids, allow_dual, pool_tags):
+	elif node.node_type == MapNode.NodeType.BOSS or not ZombieNaturalPool.expanded() or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_index, node.col, allow_water, used_squad_ids, allow_dual, pool_tags):
 		_fill_three_pool_budget(node, pool, budget, rng)
 	var reg_cap: = (46 if act_index == 1 else (68 if act_index == 2 else 82)) + (6 if node.node_type == MapNode.NodeType.BOSS else 0)
 	if node.spawn_entries.size() > reg_cap:
 		node.spawn_entries = SquadPoolExtended.trim_preserving_variety(node.spawn_entries, reg_cap, rng)
+	if ZombieNaturalPool.expanded(): ZombotanyEncounters.mix_bucket_slots(node, rng, dr)
 
 	if node.time_of_day == "night" and (act_index >= 2 or node.col >= 3):
 		node.spawn_entries.append({"id": "night_sprinter", "golden": false, "clock_night_reinforcement": true})
@@ -103,7 +111,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		node.spawn_entries.append({"id": "frost_bucket" if (act_index >= 2 and node.col >= 3) else "frost_cone", "golden": false})
 		var skip_extra_bobsled: = node.node_type == MapNode.NodeType.BOSS and act_index == 2 and (str(act_cfg.get("boss_id", "")) == "zomboni" or ("bobsled" in (act_cfg.get("boss_escorts", []) as Array)))
 		if act_index >= 2 and not skip_extra_bobsled and (node.node_type == MapNode.NodeType.BOSS or ("ice_vehicle" in (node.wave_mod.get("mechanic_tags", []) as Array))):
-			node.spawn_entries.append({"id": "bobsled", "golden": false})
+			node.spawn_entries.append({"id": "bobsled", "golden": false, "boss_escort": fixed_ice_sled})
 	if node.node_type == MapNode.NodeType.ELITE:
 		BossRosterCatalog.append_elite_entries(node, act_index)
 	if str(node.wave_mod.get("id", "")) == "treasure":
@@ -113,6 +121,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		node.spawn_entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
 	if node.node_type == MapNode.NodeType.BOSS:
 		BossRosterCatalog.populate_boss_entries(node, act_index, act_cfg, asc)
+	SpawnBudgetGuard.apply(node, dr, budget, rng, asc)
 	if node.spawn_entries.is_empty():
 		node.spawn_entries.append({"id": "basic", "golden": false})
 	var flag_count: = WaveBatchSplitter.get_major_wave_indices(node.sub_waves).size()
@@ -121,9 +130,11 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 
 	var counts: Dictionary = {}
 	var boss_flags: Dictionary = {}
+	var ranks: Dictionary = {}
 	for e in node.spawn_entries:
 		var zid: = str(e.get("id", "basic"))
 		counts[zid] = int(counts.get(zid, 0)) + 1
+		ranks[zid] = maxi(int(ranks.get(zid, -1)), int(e.get("spawn_rank", -1)))
 		if bool(e.get("boss", false)):
 			boss_flags[zid] = true
 
@@ -137,7 +148,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			"name": str(b_entry.get("boss_name", z_info.zombie_name if z_info else zid)) if is_b else (z_info.zombie_name if z_info else zid), 
 			"count": int(counts[zid]), 
 			"threat": z_info.threat_cost if z_info else 10, 
-			"trait_tag": _get_zombie_trait_label(zid, is_b), 
+			"trait_tag": _get_zombie_trait_label(zid, is_b),
+			"rank_label": "奖励事件" if zid == "yeti_treasure" else ZombieSpawnRanks.label(maxi(ZombieSpawnRanks.classify(z_info, is_b), int(ranks[zid]))),
 			"is_boss": is_b, 
 			"portrait_path": str(b_entry.get("portrait_path", "")) if is_b else "", 
 		})
@@ -187,7 +199,7 @@ static func _fill_early_budget(node: MapNode, total_budget: int, cone_cap: int, 
 	var sc_pool: = SquadPoolExtended.EARLY_SCOUT_IDS.duplicate()
 	RunRngService.shuffle_array(sc_pool, rng)
 	for sid in sc_pool:
-		if dr == null or dr.call("get_zombie", sid) != null:
+		if ZombieNaturalPool.allows(sid) and (dr == null or dr.call("get_zombie", sid) != null):
 			scouts.append(sid)
 		if scouts.size() >= 2:
 			break
@@ -208,13 +220,14 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 	var fodder: Array = []
 	var pressure: Array = []
 	var disrupt: Array = []
+	var ranked := ZombieSpawnRanks.uses_weighting(node)
 	for item in pool:
 		var zd: ZombieData = item
 		if zd.zombie_id == "flag":
 			continue
 		if zd.zombie_id in ["basic", "cone"]:
 			fodder.append(zd)
-		elif zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder"]:
+		elif (ranked and ZombieSpawnRanks.classify(zd) == ZombieSpawnRanks.Rank.T3) or zd.zombie_id in ["bucket", "frost_bucket", "newspaper", "screendoor", "football", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder"]:
 			pressure.append(zd)
 		else:
 			disrupt.append(zd)
@@ -234,12 +247,13 @@ static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: in
 		{"arr": disrupt, "b": int(round(float(rem_total) * p_dis))}, 
 	]
 	var cap_counts: Dictionary = {}
+	var cap := func(zid: String) -> int: return EncounterSquadCatalog.get_zombie_level_cap(zid, node.act_index, node.node_type == MapNode.NodeType.ELITE)
 	for q in quotas:
 		var arr: Array = q["arr"]
 		var rem: int = int(q["b"])
 		while rem >= 10 and arr.size() > 0:
-			var picked: ZombieData = EncounterSquadCatalog.enforce_level_cap(arr[rng.randi() % arr.size()] as ZombieData, cap_counts, fodder, node, rng)
-			var cost: = maxi(8, picked.threat_cost)
+			var picked := ZombieSpawnRanks.pick(arr, fodder, rem, cap_counts, cap, node, rng) if ranked else EncounterSquadCatalog.enforce_level_cap(arr[rng.randi() % arr.size()] as ZombieData, cap_counts, fodder, node, rng)
+			var cost: = maxi(8, picked.threat_cost) if picked != null else rem + 1
 			if rem >= cost:
 				node.spawn_entries.append({"id": picked.zombie_id, "golden": false});rem -= cost;cap_counts[picked.zombie_id] = int(cap_counts.get(picked.zombie_id, 0)) + 1
 			else:

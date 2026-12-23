@@ -278,7 +278,7 @@ static func _restore_map(run_data: Node, map_d: Dictionary) -> void :
 			hist.append(lookup[str(hid)])
 	run_data.set("current_map", {"layers": layers, "current_layer": int(map_d.get("current_layer", 0)), "current_node": cur_node, "pending_node": null})
 	run_data.set("path_history", hist)
-	run_data.set("visited_nodes", hist.duplicate())
+	run_data.set("visited_nodes", hist.duplicate());ZombieNaturalPool.sanitize_run_map(run_data)
 
 
 static func _deserialize_node(nd: Dictionary) -> MapNode:

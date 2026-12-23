@@ -152,8 +152,8 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 	if arm_tex != null:
 		d.parts = [{"tex": arm_tex, "offset": Vector2.ZERO, "rot": -0.15, "scale": 1.0}]
 	d.position = world_pos + (layout.get("arm_offset", Vector2(-8, -14)) as Vector2) * z_scale
-	d.ground_y = world_pos.y + 34.0 * z_scale.y
-	d.vel = Vector2(randf_range(38.0, 74.0), randf_range(-165.0, -130.0))
+	d.ground_y = world_pos.y + (26.0 if zombie_id == ZombieMarshalVisuals.ID else 34.0) * z_scale.y
+	d.vel = Vector2(randf_range(-74.0, -38.0) if zombie_id in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID, ZombieLongneck.ID, "baiguling_banner"] else randf_range(38.0, 74.0), randf_range(-165.0, -130.0))
 	d.rot_spd = randf_range(5.5, 9.0)
 	d.max_age = 0.95
 	parent.add_child(d)
@@ -182,8 +182,8 @@ static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String, 
 
 static func _get_broken_armor_file(armor_id: String) -> String:
 	var dlc_b := ZombieDlcCatalog.get_armor_part_file(armor_id, "broken"); if dlc_b != "": return dlc_b
-	if armor_id == "frost_bucket":
-		return "frost_bucket_broken.png"
+	if armor_id == "canal_diver": return "canal_diver_broken.png"
+	if armor_id == "frost_bucket": return "frost_bucket_broken.png"
 	if armor_id == "frost_cone":
 		return "frost_cone_broken.png"
 	if "bucket" in armor_id:
@@ -228,13 +228,13 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(zombie_id)
 	var df := ZombieVisualAssets.get_death_frames(zombie_id)
-	if not df.has_animation("die"):
+	if not df.has_animation("die") or zombie_id in ["canal_diver", "canal_sailor", "canal_harpooner", "canal_lifeguard"]:
 		ZombieCustomDeathFX.spawn_self_collapse_death(parent, world_pos, frame_tex, tint, z_scale, sprite_pos, sprite_scale, flip_h, is_ice, false, zombie_id)
 		return
 	var eff_scale := sprite_scale * z_scale
 	var dir_x := 1.0 if flip_h else -1.0
 	var sp_adj := Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)
-	if df.has_animation("head_drop"):
+	if df.has_animation("head_drop") and zombie_id not in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID]:
 		var head_anim := _PvzOneShotAnim.new()
 		head_anim.z_index = 6; head_anim.sprite_frames = df; head_anim.modulate = tint; head_anim.scale = eff_scale; head_anim.flip_h = flip_h
 		var h_off := layout.get("head_offset", Vector2.ZERO) as Vector2

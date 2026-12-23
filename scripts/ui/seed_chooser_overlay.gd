@@ -33,12 +33,13 @@ static func open_for_node(parent: Node, node: MapNode, on_confirm: Callable, con
 func _ready() -> void :
 	layer = 95
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("debug_seed_chooser")
 	_card_slots = clampi(RunData.card_slots, LoadoutService.BASE_CARD_SLOTS, LoadoutService.MAX_CARD_SLOTS)
 	if RunData.battle_loadout.is_empty():
-		var remembered: = LoadoutMemory.get_usable_last(RunData.deck, _card_slots)
-		_selected = remembered if not remembered.is_empty() else LoadoutService.sanitize_loadout(RunData.deck, [], _card_slots)
+		var remembered: = LoadoutMemory.get_usable_last(CheatLoadoutTools.selection_deck(RunData), _card_slots)
+		_selected = remembered if not remembered.is_empty() else LoadoutService.sanitize_loadout(CheatLoadoutTools.selection_deck(RunData), [], _card_slots)
 	else:
-		_selected = LoadoutService.sanitize_loadout(RunData.deck, RunData.battle_loadout, _card_slots)
+		_selected = LoadoutService.sanitize_loadout(CheatLoadoutTools.selection_deck(RunData), RunData.battle_loadout, _card_slots)
 	_build_ui()
 	_refresh_all()
 	MobileViewportHelper.attach_centered_layout(self)
@@ -100,7 +101,7 @@ func _build_ui() -> void :
 	clear_btn.pressed.connect( func() -> void : _selected.clear();_status_lbl.text = "";_refresh_all());board_bg.add_child(clear_btn)
 	var auto_btn: = _make_chooser_btn("智能补齐", Vector2(250, 530), Vector2(116, 44), true)
 	auto_btn.pressed.connect( func() -> void :
-		_selected = LoadoutService.auto_fill_recommended(RunData.deck, _selected, _card_slots, _node);_status_lbl.text = "";_refresh_all()
+		_selected = LoadoutService.auto_fill_recommended(CheatLoadoutTools.selection_deck(RunData), _selected, _card_slots, _node);_status_lbl.text = "";_refresh_all()
 	);board_bg.add_child(auto_btn)
 	_last_btn = _make_chooser_btn("上次选卡", Vector2(376, 530), Vector2(124, 44), true)
 	_last_btn.name = "LastLoadoutButton"
@@ -139,7 +140,7 @@ func _refresh_all() -> void :
 	_slot_cap_lbl.text = "%d/%d" % [_selected.size(), _card_slots]
 	_rock_btn.disabled = _selected.is_empty()
 	if _last_btn != null:
-		var usable: = LoadoutMemory.get_usable_last(RunData.deck, _card_slots)
+		var usable: = LoadoutMemory.get_usable_last(CheatLoadoutTools.selection_deck(RunData), _card_slots)
 		_last_btn.disabled = usable.is_empty()
 		_last_btn.tooltip_text = "载入上次选卡 %d张" % usable.size() if not usable.is_empty() else "暂无上次选卡"
 	var by_id: = _deck_map()
@@ -150,7 +151,7 @@ func _refresh_all() -> void :
 
 func _on_load_last_pressed() -> void :
 	var raw_last: = LoadoutMemory.get_raw_last()
-	var usable: = LoadoutMemory.get_usable_last(RunData.deck, _card_slots)
+	var usable: = LoadoutMemory.get_usable_last(CheatLoadoutTools.selection_deck(RunData), _card_slots)
 	if usable.is_empty():
 		Sfx.play("ui_error", 0.03)
 		_status_lbl.text = "暂无匹配当前卡库的上次选卡"
@@ -183,7 +184,7 @@ func _toggle_plant(pid: String) -> void :
 
 
 func _refresh_advisor() -> void :
-	var sim_deck: = LoadoutService.resolve_battle_deck(RunData.deck, _selected, _card_slots, true)
+	var sim_deck: = LoadoutService.resolve_battle_deck(CheatLoadoutTools.selection_deck(RunData), _selected, _card_slots, true)
 	if _node != null and _node.is_combat_node():
 		var adv: = DeckAdvisor.analyze_node_warnings(sim_deck, _node)
 		var warn: = bool(adv.get("has_warning", false))
@@ -202,7 +203,8 @@ func _on_confirm_pressed() -> void :
 	if _selected.is_empty(): return
 	Sfx.play("ui_click", 0.04)
 	var out: Array[String] = _selected.duplicate()
-	LoadoutMemory.save_last(out)
+	if CheatLoadoutTools.can_use_free_cards(): CheatLoadoutTools.commit_selected(RunData, out)
+	else: LoadoutMemory.save_last(out)
 	battle_confirmed.emit(out);queue_free()
 
 
@@ -215,7 +217,7 @@ func _close() -> void : closed.emit();queue_free()
 
 func _deck_map() -> Dictionary:
 	var out: Dictionary = {}
-	for s in RunData.deck:
+	for s in CheatLoadoutTools.selection_deck(RunData):
 		var ns: = PlantGrowthService.normalize_slot(s as Dictionary)
 		out[str(ns["plant_id"])] = ns
 	return out

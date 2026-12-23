@@ -1,0 +1,189 @@
+{
+  "atlas_size": [
+    3968,
+    3120
+  ],
+  "cell_size": [
+    248,
+    240
+  ],
+  "frames": 156,
+  "left_facing": true,
+  "ground_baseline": 216,
+  "head_identity": "All frames reuse parts/head.png derived from the project original, including the three spells and fall.",
+  "head_sha256": "e553fc021356e2466d5baebd7e94e9eceb02516a9fc45fd50c8b7e21751c5f50",
+  "parts": {
+    "torso": {
+      "file": "parts/torso.png",
+      "render_dimensions": [
+        48,
+        52
+      ],
+      "pivot_uv": [
+        0.49,
+        0.91
+      ]
+    },
+    "robe": {
+      "file": "parts/robe.png",
+      "render_dimensions": [
+        128,
+        80
+      ],
+      "pivot_uv": [
+        0.286,
+        0.054
+      ]
+    },
+    "arm_near": {
+      "file": "parts/arm_near.png",
+      "render_dimensions": [
+        57,
+        46
+      ],
+      "pivot_uv": [
+        0.899,
+        0.156
+      ]
+    },
+    "abdomen": {
+      "file": "parts/abdomen.png",
+      "render_dimensions": [
+        52,
+        51
+      ],
+      "pivot_uv": [
+        0.542,
+        0.572
+      ]
+    },
+    "silk_veil": {
+      "file": "parts/silk_veil.png",
+      "render_dimensions": [
+        46,
+        57
+      ],
+      "pivot_uv": [
+        0.106,
+        0.068
+      ]
+    },
+    "leg_near": {
+      "file": "parts/leg_near.png",
+      "render_dimensions": [
+        23,
+        55
+      ],
+      "pivot_uv": [
+        0.69,
+        0.05
+      ]
+    },
+    "spider_thigh": {
+      "file": "parts/spider_thigh.png",
+      "render_dimensions": [
+        60,
+        15
+      ],
+      "pivot_uv": [
+        0.07,
+        0.54
+      ]
+    },
+    "spider_shin": {
+      "file": "parts/spider_shin.png",
+      "render_dimensions": [
+        60,
+        13
+      ],
+      "pivot_uv": [
+        0.08,
+        0.56
+      ]
+    },
+    "spider_claw": {
+      "file": "parts/spider_claw.png",
+      "render_dimensions": [
+        20,
+        28
+      ],
+      "pivot_uv": [
+        0.83,
+        0.127
+      ]
+    },
+    "head": {
+      "file": "parts/head.png",
+      "render_dimensions": [
+        59,
+        77
+      ],
+      "pivot_uv": [
+        0.35,
+        0.895
+      ]
+    },
+    "arm_far": {
+      "file": "parts/arm_far.png",
+      "render_dimensions": [
+        53,
+        42
+      ],
+      "pivot_uv": [
+        0.899,
+        0.156
+      ]
+    },
+    "leg_far": {
+      "file": "parts/leg_far.png",
+      "render_dimensions": [
+        22,
+        54
+      ],
+      "pivot_uv": [
+        0.69,
+        0.05
+      ]
+    },
+    "arm_left_stump": {
+      "file": "parts/arm_left_stump.png",
+      "render_dimensions": [
+        57,
+        46
+      ],
+      "pivot_uv": [
+        0.899,
+        0.156
+      ]
+    },
+    "arm_left_drop": {
+      "file": "parts/arm_left_drop.png",
+      "render_dimensions": [
+        57,
+        46
+      ],
+      "pivot_uv": [
+        0.899,
+        0.156
+      ]
+    }
+  },
+  "leg_rig": {
+    "visible_articulated_groups": 6,
+    "bone_lengths_controlled_by_joint_positions": true
+  },
+  "ground_from_center": 96,
+  "production_layout": {
+    "pos": [
+      0,
+      -37.4
+    ],
+    "scale": [
+      0.78,
+      0.78
+    ]
+  },
+  "arm_drop_file": "assets/zombies/parts/pansidong_queen_arm.png",
+  "atlas_file": "assets/zombies/pansidong_queen/sheet.png",
+  "skill_effects_baked": false
+}

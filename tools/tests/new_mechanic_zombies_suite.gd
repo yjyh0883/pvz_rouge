@@ -175,7 +175,7 @@ static func run(r: Node) -> void:
 	ZombieMechanicAnimHelper.tick_locomotion(z_loc, 0.14)
 	ZombieMechanicAnimHelper.tick_locomotion(z_cd, 0.14)
 	var moved_anim := z_loc.anim_sprite != null and (absf(z_loc.anim_sprite.position.y - base_y) > 0.5 or absf(z_loc.anim_sprite.rotation) > 0.01) and absf(z_loc.anim_sprite.skew) > 0.001
-	var moved_cd := z_cd.anim_sprite != null and (absf(z_cd.anim_sprite.position.y - cd_base_y) > 0.5 or absf(z_cd.anim_sprite.rotation) > 0.01) and absf(z_cd.anim_sprite.skew) > 0.001
+	var moved_cd := z_cd.anim_sprite != null and z_cd.anim_sprite.sprite_frames.get_frame_count("walk") == 16 and absf(z_cd.anim_sprite.position.y - cd_base_y) < 0.5 and absf(z_cd.anim_sprite.rotation) < 0.01 and absf(z_cd.anim_sprite.skew) < 0.001
 	var rot_before_hit := z_loc.anim_sprite.rotation if z_loc.anim_sprite != null else 0.0
 	z_loc.take_damage(10.0)
 	var kept_rot := z_loc.anim_sprite != null and absf(z_loc.anim_sprite.rotation - rot_before_hit) < 0.001 and absf(z_loc.anim_sprite.rotation) > 0.005

@@ -1,0 +1,143 @@
+{
+  "preview_only": false,
+  "ground_baseline": 174,
+  "foot_locked_walk_16f": true,
+  "walk_design_speed_px_s": 30,
+  "texture_size": [
+    3200,
+    3600
+  ],
+  "frames": 208,
+  "parts": {
+    "brass_helmet": {
+      "file": "parts/brass_helmet.png",
+      "dimensions": [
+        78,
+        84
+      ],
+      "pivot_uv": [
+        0.58,
+        0.96
+      ]
+    },
+    "bare_head": {
+      "file": "parts/bare_head.png",
+      "dimensions": [
+        54,
+        59
+      ],
+      "pivot_uv": [
+        0.72,
+        0.92
+      ]
+    },
+    "suit_torso": {
+      "file": "parts/suit_torso.png",
+      "dimensions": [
+        50,
+        48
+      ],
+      "pivot_uv": [
+        0.52,
+        0.93
+      ]
+    },
+    "near_arm": {
+      "file": "parts/near_arm.png",
+      "dimensions": [
+        22,
+        44
+      ],
+      "pivot_uv": [
+        0.68,
+        0.14
+      ]
+    },
+    "far_arm": {
+      "file": "parts/far_arm.png",
+      "dimensions": [
+        17,
+        37
+      ],
+      "pivot_uv": [
+        0.67,
+        0.13
+      ]
+    },
+    "hips": {
+      "file": "parts/hips.png",
+      "dimensions": [
+        47,
+        25
+      ],
+      "pivot_uv": [
+        0.5,
+        0.24
+      ]
+    },
+    "near_leg_boot": {
+      "file": "parts/near_leg_boot.png",
+      "dimensions": [
+        39,
+        42
+      ],
+      "pivot_uv": [
+        0.66,
+        0.06
+      ]
+    },
+    "far_leg_boot": {
+      "file": "parts/far_leg_boot.png",
+      "dimensions": [
+        34,
+        41
+      ],
+      "pivot_uv": [
+        0.67,
+        0.06
+      ]
+    },
+    "tank_hose": {
+      "file": "parts/tank_hose.png",
+      "dimensions": [
+        27,
+        56
+      ],
+      "pivot_uv": [
+        0.15,
+        0.08
+      ]
+    },
+    "near_arm_stump": {
+      "file": "parts/near_arm_stump.png",
+      "dimensions": [
+        22,
+        44
+      ],
+      "pivot_uv": [
+        0.68,
+        0.14
+      ]
+    }
+  },
+  "notes": [
+    "Armored attacks use solid copper helmet headbutt, with no jaw movement. Only unarmored attacks deform the shared jaw. No previous attack pixels reused.",
+    "Dive poses are review-only and are not wired to current gameplay.",
+    "Water overlay is review-only; PNG atlas stays transparent."
+  ],
+  "shared_face_source": "parts/bare_head.png",
+  "shared_face_sha256": "d19db0556c97e11c270b0787eb9259fed96bff9335d5df4528ebc7eb0105f3d0",
+  "attack_semantics": {
+    "eat": "armored closed-helmet headbutt",
+    "eat_armless": "armored closed-helmet headbutt",
+    "eat_alt": "bare-head bite",
+    "eat_alt_armless": "bare-head bite"
+  },
+  "rebake": "python tools/art_source/canal_diver/bake.py tmp/work_previews/canal_diver_rebake",
+  "debris": {
+    "canal_diver_head.png": "matching bare head, 56x56",
+    "canal_diver_arm.png": "matching near sleeve and arm, 28x52",
+    "canal_diver_broken.png": "empty copper helmet shell, 76x78"
+  },
+  "death": "Existing eight die PNG frames are preserved unmodified."
+}

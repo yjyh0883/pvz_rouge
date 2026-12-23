@@ -106,7 +106,12 @@ static func populate_zombie_grid(grid: GridContainer, roster: Array) -> void :
 		var is_b: = bool(z.get("is_boss", false))
 		var cell: = Panel.new()
 		cell.custom_minimum_size = Vector2(112, 62)
-		cell.tooltip_text = "%s%s" % [str(z.get("name", "")), (" · " + str(z.get("trait_tag", ""))) if str(z.get("trait_tag", "")) != "" else ""]
+		var info: Array[String] = [str(z.get("name", ""))]
+		for key in ["rank_label", "trait_tag"]:
+			var detail := str(z.get(key, ""))
+			if detail != "" and detail not in info:
+				info.append(detail)
+		cell.tooltip_text = " · ".join(info)
 		cell.add_theme_stylebox_override("panel", _chip_style(
 			Color(0.24, 0.1, 0.1, 0.72) if is_b else Color(0.13, 0.14, 0.11, 0.68), 
 			Color(0.92, 0.36, 0.32, 0.72) if is_b else Color(0.38, 0.34, 0.24, 0.45), 6

@@ -185,11 +185,16 @@ static func _load_sheet_frames(sf: SpriteFrames, base_id: String, filter_names: 
 		var row := int(a.get("row", 0)); var cnt := int(a.get("count", 0))
 		if aname == "" or cnt <= 0: continue
 		if not filter_names.is_empty() and not (aname in filter_names): continue
+		var alt_file := str(a.get("sheet", ""))
+		var a_tex: Texture2D = sheet_tex if alt_file == "" else VisualAssets.get_texture("res://assets/zombies/%s/%s" % [base_id, alt_file])
+		if a_tex == null: continue
+		var a_cw := int(a.get("cell_w", cw)); var a_ch := int(a.get("cell_h", ch))
+		if a_cw <= 0 or a_ch <= 0: continue
 		sf.add_animation(aname)
 		sf.set_animation_speed(aname, float(a.get("fps", 12.0)))
 		sf.set_animation_loop(aname, bool(a.get("loop", true)))
 		for col: int in range(cnt):
-			var at := AtlasTexture.new(); at.atlas = sheet_tex; at.region = Rect2(col * cw, row * ch, cw, ch)
+			var at := AtlasTexture.new(); at.atlas = a_tex; at.region = Rect2(col * a_cw, row * a_ch, a_cw, a_ch)
 			sf.add_frame(aname, at)
 	return sf.has_animation("die") if not filter_names.is_empty() else sf.has_animation("walk")
 
@@ -202,6 +207,10 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"): sf.remove_animation("default")
+	if d_id in ["baiguling_skull", "baiguling_banner"]:
+		_load_sheet_frames(sf, d_id, ["die", "die_helmet", "die_dmg1", "die_dmg2"])
+		_death_cache[d_id] = sf
+		return sf
 	_load_sheet_frames(sf, d_id, ["lost_head_walk", "lost_head_eat", "die"])
 
 	var fallback := "newspaper" if d_id == "newspaper_angry" else "basic"

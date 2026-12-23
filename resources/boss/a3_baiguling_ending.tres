@@ -5,14 +5,14 @@
 [resource]
 script = ExtResource("1_boss_cfg")
 profile_id = "baiguling_ending"
-boss_title = "白骨旗主 · 镇魂"
+boss_title = "白骨元帅 · 镇魂"
 phase2_hp_ratio = 0.65
 phase3_hp_ratio = 0.30
 skill_cooldown = 4.9
 prepare_duration = 1.5
 recover_duration = 0.60
-summon_zombie_ids = Array[String](["baiguling_skull", "night_sprinter"])
-skill_rotation = Array[String](["bone_banner_rally", "summon_squad", "bone_banner_rally", "elemental_barrage"])
+summon_zombie_ids = Array[String]([])
+skill_rotation = Array[String](["bone_barricade", "bone_shatter", "bone_salvage"])
 stomp_damage = 155.0
 element_mode = "grave"
 phase2_speed_mult = 1.22

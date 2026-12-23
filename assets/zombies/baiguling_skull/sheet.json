@@ -1,99 +1,291 @@
 {
-	"zombie_id": "baiguling_skull",
-	"cell_w": 146,
-	"cell_h": 176,
-	"pos": [
-		-10.6,
-		-18.2
-	],
-	"scale": [
-		0.78,
-		0.78
-	],
-	"animations": [
-		{
-			"name": "walk",
-			"row": 0,
-			"fps": 12.0,
-			"loop": true,
-			"count": 24
-		},
-		{
-			"name": "walk_dmg1",
-			"row": 1,
-			"fps": 12.0,
-			"loop": true,
-			"count": 24
-		},
-		{
-			"name": "walk_dmg2",
-			"row": 2,
-			"fps": 12.0,
-			"loop": true,
-			"count": 24
-		},
-		{
-			"name": "walk_armless",
-			"row": 3,
-			"fps": 12.0,
-			"loop": true,
-			"count": 24
-		},
-		{
-			"name": "walk_alt",
-			"row": 4,
-			"fps": 12.0,
-			"loop": true,
-			"count": 24
-		},
-		{
-			"name": "walk_alt_armless",
-			"row": 5,
-			"fps": 12.0,
-			"loop": true,
-			"count": 24
-		},
-		{
-			"name": "eat",
-			"row": 6,
-			"fps": 12.0,
-			"loop": true,
-			"count": 20
-		},
-		{
-			"name": "eat_dmg1",
-			"row": 7,
-			"fps": 12.0,
-			"loop": true,
-			"count": 20
-		},
-		{
-			"name": "eat_dmg2",
-			"row": 8,
-			"fps": 12.0,
-			"loop": true,
-			"count": 20
-		},
-		{
-			"name": "eat_armless",
-			"row": 9,
-			"fps": 12.0,
-			"loop": true,
-			"count": 20
-		},
-		{
-			"name": "eat_alt",
-			"row": 10,
-			"fps": 12.0,
-			"loop": true,
-			"count": 20
-		},
-		{
-			"name": "eat_alt_armless",
-			"row": 11,
-			"fps": 12.0,
-			"loop": true,
-			"count": 20
-		}
-	]
+  "zombie_id": "baiguling_skull",
+  "name": "长脖骨盔僵尸",
+  "cell_w": 216,
+  "cell_h": 220,
+  "pos": [
+    -10.6,
+    -30.68
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "foot_center_offset_px": 84,
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1",
+      "row": 1,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2",
+      "row": 2,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 3,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 4,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1_armless",
+      "row": 5,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2_armless",
+      "row": 6,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 7,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "die",
+      "row": 8,
+      "count": 12,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "die_helmet",
+      "row": 9,
+      "count": 12,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "die_dmg1",
+      "row": 10,
+      "count": 12,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "die_dmg2",
+      "row": 11,
+      "count": 12,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "helmet_break",
+      "row": 12,
+      "count": 8,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "helmet_break_armless",
+      "row": 13,
+      "count": 8,
+      "fps": 12,
+      "loop": false
+    },
+    {
+      "name": "eat",
+      "row": 0,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near",
+      "row": 1,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_dmg1",
+      "row": 2,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_dmg1",
+      "row": 3,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_dmg2",
+      "row": 4,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_dmg2",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_alt",
+      "row": 6,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_alt",
+      "row": 7,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_armless",
+      "row": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_armless",
+      "row": 9,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_dmg1_armless",
+      "row": 10,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_dmg1_armless",
+      "row": 11,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_dmg2_armless",
+      "row": 12,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_dmg2_armless",
+      "row": 13,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 14,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    },
+    {
+      "name": "eat_near_alt_armless",
+      "row": 15,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "neck_attack_sheet.png",
+      "cell_w": 500,
+      "cell_h": 220,
+      "impact_frame": 4
+    }
+  ]
 }

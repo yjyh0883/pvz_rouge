@@ -65,6 +65,7 @@ var _suite_filter: Array[String] = []
 var _suite_timings: Array[Dictionary] = []
 var _run_start_ms: int = 0
 const EXTRA_SAVE_PATHS := [
+	ZombieNaturalPool.CONFIG_PATH,
 	"user://pvz_active_run.json",
 	"user://pvz_travel_run.json",
 	"user://pvz_travel_records.cfg",
@@ -79,6 +80,7 @@ func _ready() -> void:
 		get_tree().quit(0)
 		return
 	RunTelemetryService.enabled = false
+	ZombieNaturalPool.set_test_override(1)
 	# 让游戏内的 change_scene 不会把测试运行器当作当前场景销毁
 	get_tree().current_scene = null
 	# 等待 root 完成首帧子节点搭建，否则 add_child 会被拒绝
@@ -163,6 +165,18 @@ func _ready() -> void:
 	await _run_suite("time_laststand", ["time_laststand"], Callable(TimeLastStandSuite, "run").bind(self))
 	await _run_suite("android_mobile_p2", ["mobile", "ui", "combat"], Callable(AndroidMobileP2Suite, "run").bind(self))
 	await _run_suite("bowling_nuts", ["data", "combat", "ui"], Callable(BowlingNutsSuite, "run").bind(self))
+	await _run_suite("spawn_rank_plan", ["spawn_rank_plan"], Callable(preload("res://tools/tests/spawn_rank_plan_suite.gd"), "run").bind(self))
+	await _run_suite("cheat_loadout", ["cheat_loadout"], Callable(preload("res://tools/tests/cheat_loadout_suite.gd"), "run").bind(self))
+	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
+	await _run_suite("longneck_runtime", ["longneck_runtime"], Callable(preload("res://tools/tests/longneck_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("banner_runtime", ["banner_runtime"], Callable(preload("res://tools/tests/banner_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("marshal_barricade_projectile", ["marshal_runtime", "marshal_barricade_projectile"], Callable(preload("res://tools/tests/marshal_barricade_projectile_suite.gd"), "run").bind(self))
+	await _run_suite("queen_runtime", ["queen_runtime"], Callable(preload("res://tools/tests/queen_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("canal_runtime", ["canal_runtime"], Callable(preload("res://tools/tests/canal_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("canal_lifeguard", ["canal_lifeguard"], Callable(preload("res://tools/tests/canal_lifeguard_suite.gd"), "run").bind(self))
+	await _run_suite("canal_harpooner", ["canal_harpooner"], Callable(preload("res://tools/tests/canal_harpooner_suite.gd"), "run").bind(self))
+	await _run_suite("zombotany", ["zombotany"], Callable(preload("res://tools/tests/zombotany_suite.gd"), "run").bind(self))
 	await _run_suite("rework", ["data", "combat", "roguelike", "ui"], Callable(MechanicsReworkSuite, "run").bind(self))
 	await _run_suite("ui_copy_lock", ["ui"], Callable(UiCopyLockSuite, "run").bind(self))
 	await _run_suite("power_curse_items", ["data", "combat", "roguelike", "ui"], Callable(PowerCurseItemsSuite, "run").bind(self))
@@ -1029,13 +1043,20 @@ func _suite_shop() -> void:
 		RunData.add_plant_card(pid_f, 1, true)
 	_ok(RunData.deck.size() >= 7, "商店购买新植物直接入植物库不受 6 格限制", "deck=%d" % RunData.deck.size())
 	# 测试主动替换植物槽位返金防套利（当植物库满 MAX_ROSTER_SIZE 或显式替换）
-	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": "ice_shroom", "star": 1, "exp_gain": 1, "price": 55, "orig_price": 55, "name": "寒冰菇 (1阶)", "desc": "test", "locked": false, "sold": false}]
+	# Random purchases above may already own ice_shroom; exercise replacement, not duplicate rejection.
+	var replacement_id := ""
+	for candidate in ["ice_shroom", "jalapeno", "squash", "chomper", "tall_nut"]:
+		if RunData.find_plant_slot(candidate) < 0:
+			replacement_id = candidate
+			break
+	_ok(replacement_id != "", "Shop replacement fixture uses an unowned card")
+	var rep_offers: Array[Dictionary] = [{"kind": "plant", "plant_id": replacement_id, "star": 1, "exp_gain": 1, "price": 55, "orig_price": 55, "name": "寒冰菇 (1阶)", "desc": "test", "locked": false, "sold": false}]
 	shop.set("current_offers", rep_offers)
 	var gold_b_rep := RunData.gold
 	var cells_before_rep: int = RunData.total_brain_cells
 	shop.set("_pending_replace_offer_idx", 0)
 	shop.call("_on_deck_slot_clicked", 5)
-	_ok(RunData.find_plant_slot("ice_shroom") == 5, "点击卡槽完成替换入队")
+	_ok(RunData.find_plant_slot(replacement_id) == 5, "点击卡槽完成替换入队")
 	_ok(RunData.total_brain_cells > cells_before_rep, "替换返还被替换卡的脑细胞经验")
 	var net_spent := gold_b_rep - RunData.gold
 	_ok(net_spent > 0 and net_spent < 55, "替换扣新卡价并返还旧卡金币（防套利）", "net_spent=%d" % net_spent)
@@ -1995,7 +2016,7 @@ func _suite_audio_and_damage_visuals() -> void:
 				all_ext_sfx = false
 				break
 		_ok(all_ext_sfx and str(am.call("resolve_sfx_source", "__unknown_sfx__")) == "synth" and str(am.call("resolve_bgm_source", "act_1")) == "external:res://assets/audio/bgm/act_1.ogg",
-			"全部 %d+%d 项游戏音效解析为原版外部 .ogg（未知回退 synth）" % [AudioSynth.get_all_sfx_ids().size(), extra_sfx_ids.size()])
+			"全部 %d+%d 项游戏音效解析为外部音频资源（未知回退 synth）" % [AudioSynth.get_all_sfx_ids().size(), extra_sfx_ids.size()])
 	Sfx.bgm("act_1", 0.0)
 	Sfx.play("shoot_pea", 0.05)
 	var wd := NodeWaveDirector.new()
@@ -4820,7 +4841,7 @@ func _suite_new_zombies() -> void:
 		_ok(dsf.has_animation("walk") and dsf.has_animation("walk_dmg1") and dsf.has_animation("walk_dmg2") \
 			and dsf.has_animation("walk_alt") and dsf.has_animation("walk_alt_armless") and dsf.has_animation("eat_alt_armless"), \
 			"%s 具备完整 DLC 护甲/破甲/断臂精灵图" % dzid)
-		_ok(ddf.has_animation("lost_head_walk") and ddf.has_animation("lost_head_eat") and ddf.has_animation("die") \
+		_ok((ddf.has_animation("die_helmet") and not ddf.has_animation("lost_head_walk") if dzid=="baiguling_skull" else ddf.has_animation("lost_head_walk") and ddf.has_animation("lost_head_eat")) and ddf.has_animation("die") \
 			and str(dlay.get("arm_part", "")) != "zombie_arm.png" and str(dlay.get("head_part", "")) != "zombie_head.png" \
 			and ZombieDeathFX.get_armor_damage_part(dzid, 1) != null and ZombieDamageVisuals.get_broken_armor_texture(dzid) != null, \
 			"%s 具备专属断臂/落头/碎甲部件与死亡序列" % dzid)
@@ -4831,7 +4852,7 @@ func _suite_new_zombies() -> void:
 		var fdf := ZombieVisualAssets.get_death_frames(fzid)
 		var flay := ZombieVisualAssets.get_sprite_layout(fzid)
 		_ok(fsf.has_animation("walk") and fsf.has_animation("eat") and fsf.has_animation("walk_armless") and fsf.has_animation("eat_armless") \
-			and fdf.has_animation("lost_head_walk") and fdf.has_animation("die") \
+			and (not fdf.has_animation("lost_head_walk") and not fdf.has_animation("head_drop") if fzid == "baiguling_banner" else fdf.has_animation("lost_head_walk")) and fdf.has_animation("die") \
 			and str(flay.get("arm_part", "")) != "zombie_arm.png" and str(flay.get("head_part", "")) != "zombie_head.png", \
 			"%s 具备完整 DLC 旗帜精灵图、断臂与死亡序列" % fzid)
 	var z_go := (load("res://scenes/zombies/garden_official.tscn") as PackedScene).instantiate() as ZombieBase
@@ -5190,8 +5211,9 @@ func _suite_new_zombies() -> void:
 	z_ksail.position = k_sail_plant.position + Vector2(90.0, 0.0); g.add_child(z_ksail); await get_tree().process_frame
 	var k_sail_atk := float(k_sail_plant.attack_timer)
 	z_ksail.take_damage(z_ksail.current_armor_health + 5.0, "normal")
-	_ok(z_ksail.armor_broken and String(z_ksail.anim_sprite.animation) == "walk_alt" and z_ksail.speed_factors.get_product() >= 1.35 \
+	_ok(z_ksail.armor_broken and String(z_ksail.anim_sprite.animation) == "anchor_break" and z_ksail.speed_factors.get_product() >= 1.35 \
 		and float(k_sail_plant.attack_timer) >= k_sail_atk + 0.8, "船锚水手碎锚后暴走提速、切换无甲图集并砸停前方植物")
+	await _wait(0.90)
 	z_ksail.take_damage(z_ksail.current_health * 0.60, "normal")
 	_ok(z_ksail.arm_dropped and String(z_ksail.anim_sprite.animation).begins_with("walk_alt") \
 		and str(ZombieVisualAssets.get_sprite_layout("canal_sailor").get("arm_part", "")) == "canal_sailor_arm.png", "船锚水手半血断臂后保留无甲动画并飞出专属断臂部件")
@@ -5203,7 +5225,7 @@ func _suite_new_zombies() -> void:
 	z_klife.setup(DataRegistry.get_zombie("canal_lifeguard")); z_klife.row = 3; z_klife.custom_speed_mult = 0.0
 	z_klife.position = z_kbuf.position + Vector2(-90.0, 0.0); g.add_child(z_klife)
 	z_klife.trait_state["whistle_cd"] = 0.05
-	await _wait(0.35)
+	await _wait(0.48)
 	var k_buff_on := z_kbuf.speed_factors.get_product()
 	await _wait_until(func() -> bool: return z_kbuf.speed_factors.get_product() <= 1.02, 3.6, 0.05)
 	var k_buff_off := z_kbuf.speed_factors.get_product()
@@ -5219,7 +5241,7 @@ func _suite_new_zombies() -> void:
 	_ok(k_div_water >= 1.15 and k_div_land <= 1.02 and ZombieTraits.adjust_slow_amount(z_kdiv, 0.5) < 0.3, "铜盔深潜在水路提速、上岸恢复且具备 50%% 减速抗性")
 	var div_has_anims := z_kdiv.anim_sprite != null and z_kdiv.anim_sprite.sprite_frames != null \
 		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("eat") == 12 \
-		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("walk_alt") == 12 \
+		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("walk_alt") == 16 \
 		and z_kdiv.anim_sprite.sprite_frames.get_frame_count("eat_alt") == 12
 	var div_eat_armored := ZombieTraits.get_eat_anim(z_kdiv)
 	z_kdiv.take_damage(z_kdiv.current_armor_health + 5.0, "normal")
@@ -5234,7 +5256,7 @@ func _suite_new_zombies() -> void:
 	z_kharp.setup(DataRegistry.get_zombie("canal_harpooner")); z_kharp.row = 2; z_kharp.custom_speed_mult = 0.0
 	z_kharp.position = k_harp_plant.position + Vector2(100.0, 0.0); g.add_child(z_kharp)
 	z_kharp.trait_state["harpoon_cd"] = 0.05
-	await _wait(0.25)
+	await _wait(0.55)
 	_ok(k_harp_plant.current_health < k_harp_hp - 15.0, "鱼叉手在啃食距离外中距鱼叉突刺前方植物")
 	z_kharp.queue_free()
 	await get_tree().process_frame

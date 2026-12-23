@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_zombie_data")
 zombie_id = "baiguling_skull"
-zombie_name = "白骨颅盔僵尸"
+zombie_name = "长脖骨盔僵尸"
 max_health = 200.0
 speed = 28.0
 attack_damage = 50.0

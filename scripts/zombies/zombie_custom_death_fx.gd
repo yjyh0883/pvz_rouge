@@ -139,7 +139,7 @@ static func spawn_self_collapse_death(parent: Node, world_pos: Vector2, frame_te
 	var sp_adj := Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)
 	var spawn_pos := world_pos + sp_adj * z_scale
 	var tex_h := float(use_tex.get_height()) if use_tex != null else 140.0
-	var foot_h := tex_h * 0.44 * absf(eff_scale.y)
+	var foot_h := (84.0 if zombie_id in ZombieCanalCombatVisuals.BAKED_IDS else tex_h * 0.44) * absf(eff_scale.y)
 	if use_tex != null:
 		if is_ash:
 			var ash := _AshCrumbleCorpse.new()

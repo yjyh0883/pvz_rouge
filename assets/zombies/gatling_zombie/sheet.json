@@ -1,0 +1,43 @@
+{
+  "zombie_id": "gatling_zombie",
+  "cell_w": 160,
+  "cell_h": 187,
+  "pos": [
+    -22.6,
+    -13.0
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 24,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 1,
+      "count": 20,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 2,
+      "count": 24,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 3,
+      "count": 20,
+      "fps": 12.0,
+      "loop": true
+    }
+  ]
+}

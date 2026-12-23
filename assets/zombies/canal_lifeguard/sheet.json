@@ -2,7 +2,7 @@
   "cell_w": 200,
   "cell_h": 180,
   "pos": [
-    0.0,
+    0,
     -29.6
   ],
   "scale": [
@@ -13,30 +13,86 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.0,
+      "count": 16,
+      "fps": 12,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
       "count": 8,
-      "fps": 10.0,
+      "fps": 10,
       "loop": true
     },
     {
-      "name": "walk_alt",
+      "name": "whistle",
       "row": 2,
-      "count": 12,
-      "fps": 9.0,
+      "count": 8,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_alt",
+      "row": 3,
+      "count": 16,
+      "fps": 12,
       "loop": true
     },
     {
       "name": "eat_alt",
-      "row": 3,
+      "row": 4,
       "count": 8,
-      "fps": 10.0,
+      "fps": 10,
       "loop": true
+    },
+    {
+      "name": "whistle_alt",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_armless",
+      "row": 6,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 7,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 9,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "whistle_armless",
+      "row": 10,
+      "count": 8,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "whistle_alt_armless",
+      "row": 11,
+      "count": 8,
+      "fps": 10,
+      "loop": false
     }
   ]
 }

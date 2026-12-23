@@ -93,7 +93,7 @@ func _draw() -> void:
 		draw_arc(Vector2(0.0, 12.0), pr, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, _pulse * 0.85), 3.5)
 	if style == "iron_red_eye":
 		_draw_red_eyes(bob)
-	_draw_crown(style, accent, _crown_offset + Vector2(0.0, bob))
+	if not ((style == "silk_tiara" and ZombieQueenVisuals.is_queen(boss)) or ZombieMarshalVisuals.is_marshal(boss)): _draw_crown(style, accent, _crown_offset + Vector2(0.0, bob))
 	if phase >= 2:
 		_draw_phase_orbits(accent, _crown_offset + Vector2(0.0, bob))
 

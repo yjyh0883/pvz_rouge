@@ -3,8 +3,6 @@ class_name ZombieSpawner
 
 
 
-
-
 const DEFAULT_MAX_ALIVE_ZOMBIES: = 36
 const MAX_ZOMBIE_SPEED_MULT: = 1.6
 
@@ -25,6 +23,7 @@ var _hp_boost: float = 1.0
 var _travel_boss_base_hp_mult: float = -1.0
 var _sub_wave_idx: int = 0
 var row_selector: RowSpawnSelector = RowSpawnSelector.new()
+var spawn_rank_runtime := SpawnRankRuntime.new()
 
 
 var wave_active: bool = false
@@ -40,7 +39,6 @@ var current_batch_initial_hp: float = 0.0
 var current_batch_refs: Array[WeakRef] = []
 var flag_ratios: Array[float] = []
 var flag_version: int = 0
-
 
 func _ready() -> void :
 	add_to_group("zombie_spawner")
@@ -59,15 +57,14 @@ func _build_zombie_scene_cache() -> void :
 		if ResourceLoader.exists(scene_path):
 			zombie_scenes[zombie_id] = load(scene_path)
 
-
 func start_brotato_wave(wave: int, theme: ThemeData, wave_mod: Dictionary) -> void :
 	var entries: = ZombieQueueBuilder.build_brotato_entries(get_parent(), row_selector, wave, theme, wave_mod, RunData.difficulty_id, RunData.max_waves)
 	start_node_wave(wave, theme, wave_mod, entries)
 
-
 func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_entries: Array, prepare_delay: float = -1.0, hp_boost: float = 1.0, sub_wave_idx: int = 0) -> void :
 	current_wave = wave;_sub_wave_idx = sub_wave_idx;clear_emitted = false;wave_active = true;spawn_queue.clear()
 	current_batch_initial_hp = 0.0;current_batch_refs.clear()
+	spawn_rank_runtime.configure(wave_mod.get("spawn_rank_rules", {}) as Dictionary, sub_wave_idx == 0)
 	if sub_wave_idx == 0 or not row_selector._initialized:
 		var gm_node: = get_parent()
 		row_selector.configure_from_grid(gm_node.get("grid_manager") as GridManager if gm_node != null else null, GridManager.ROWS)
@@ -108,14 +105,13 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	flag_version += 1
 	spawn_timer = 0.0;is_waiting_for_wave = true;is_spawning = true
 
-
 func spawn_wave(wave_index: int) -> void :
 	start_brotato_wave(wave_index, DataRegistry.get_theme(RunData.selected_theme_id), RunData.next_wave_mod)
-
 
 func _process(delta: float) -> void :
 	if not wave_active or clear_emitted:
 		return
+	spawn_rank_runtime.tick(delta, get_tree())
 	if is_spawning:
 		if is_waiting_for_wave:
 			wave_delay_timer -= delta
@@ -133,7 +129,12 @@ func _process(delta: float) -> void :
 				if max_alive_zombies > 0 and not bool(next_e.get("boss", false)) and _count_alive_zombies() >= max_alive_zombies:
 					spawn_timer = 0.25
 					return
-				var entry: Dictionary = spawn_queue.pop_back()
+				var index := spawn_rank_runtime.pick_queue_index(spawn_queue, RunData.wave_mowers_used)
+				if index < 0:
+					spawn_timer = 0.15
+					return
+				var entry := ZombieNaturalPool.sanitize_entry(spawn_queue[index])
+				spawn_queue.remove_at(index)
 				if entry.has("banner"):
 					var b_val: = str(entry["banner"])
 					var is_final_banner: = (b_val == "final" or ("最后" in b_val))
@@ -151,10 +152,7 @@ func _process(delta: float) -> void :
 				is_spawning = false
 		return
 
-
-
 	_check_wave_cleared()
-
 
 func _spawn_from_entry(entry: Dictionary) -> void :
 	var type_id: = str(entry.get("id", "basic"))
@@ -165,7 +163,7 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	var zombie: = scene.instantiate() as ZombieBase
 	var z_data: = DataRegistry.get_zombie(type_id)
 	var affinity: = RowSpawnSelector.resolve_zombie_affinity(z_data)
-	if affinity == "water" and not row_selector.has_water_rows():
+	if affinity == "water" and not row_selector.has_water_rows() and not bool(entry.get("debug_spawn", false)):
 		type_id = "polevault" if zombie_scenes.has("polevault") else "basic"
 		scene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))
 		if scene == null:
@@ -183,17 +181,25 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	var local_w: = maxi(1, ((current_wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
 	var is_el: = str(RunData.next_wave_mod.get("id", "")) == "elite"
 	if type_id != "yeti_treasure":
-		zombie.affix_id = str(entry.get("affix", ZombieAffix.roll_affix(RunData.current_act, local_w, is_el, zombie.is_boss, _sub_wave_idx)))
+		if entry.has("affix"):
+			zombie.affix_id = str(entry["affix"])
+		elif spawn_rank_runtime.rules.is_empty() or zombie.is_boss:
+			zombie.affix_id = ZombieAffix.roll_affix(RunData.current_act, local_w, is_el, zombie.is_boss, _sub_wave_idx)
+	if zombie.affix_id == "frenzied" and not spawn_rank_runtime.rules.is_empty():
+		zombie.custom_speed_mult = minf(zombie.custom_speed_mult, MAX_ZOMBIE_SPEED_MULT / 1.25)
 	if z_data: zombie.setup(z_data)
+	var rank := int(entry.get("spawn_rank", -1))
 	var chosen_row: = int(entry.get("row", -1))
-	if affinity == "water" and chosen_row >= 0 and not row_selector.is_water_row(chosen_row):
+	if affinity == "water" and chosen_row >= 0 and not row_selector.is_water_row(chosen_row) and not bool(entry.get("debug_spawn", false)):
 		chosen_row = -1
 	if chosen_row >= 0 and chosen_row < GridManager.ROWS:
 		row_selector.record_spawn(chosen_row)
 	else:
-		chosen_row = row_selector.select_row(affinity, entry.get("row_weights", []))
+		chosen_row = row_selector.select_row(affinity, spawn_rank_runtime.row_weights(entry.get("row_weights", []), rank == 3))
 		if chosen_row < 0: chosen_row = randi() % GridManager.ROWS
 	zombie.row = chosen_row
+	zombie.set_meta("spawn_rank", rank)
+	spawn_rank_runtime.record(rank, chosen_row)
 	var def_pos: = Vector2(1320.0, GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
 	zombie.position = (entry["spawn_pos"] as Vector2) if (entry.has("spawn_pos") and entry["spawn_pos"] is Vector2) else def_pos
 	get_parent().add_child(zombie)
@@ -207,15 +213,13 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 		Sfx.play("water_enter", 0.06, -3.0)
 	if zombie.is_boss:
 		if z_data == null or z_data.trait_id != "gargantuar_smash": Sfx.play("boss_siren", 0.02, -2.0)
-		BossFsmController.attach_to_boss(zombie, null, BossSkillConfig.resolve_for_spawn( not RunData.current_map.is_empty(), RunData.current_act, type_id, DataRegistry.get_theme(RunData.selected_theme_id)))
+		BossFsmController.attach_to_boss(zombie, null, BossSkillConfig.resolve_debug_boss(RunData.current_act, type_id, DataRegistry.get_theme(RunData.selected_theme_id)) if bool(entry.get("debug_spawn", false)) else BossSkillConfig.resolve_for_spawn(not RunData.current_map.is_empty(), RunData.current_act, type_id, DataRegistry.get_theme(RunData.selected_theme_id)))
 	spawned_count = mini(spawned_count + 1, maxi(1, total_spawn_count))
 	EventBus.zombie_spawned.emit(zombie);BattleMetricsService.record_zombie_spawn(zombie)
-
 
 func _on_zombie_removed(_zombie: Node) -> void :
 	defeated_count = mini(defeated_count + 1, maxi(1, total_spawn_count))
 	_check_wave_cleared()
-
 
 func _check_wave_cleared() -> void :
 	if not wave_active or clear_emitted:
@@ -228,7 +232,6 @@ func _check_wave_cleared() -> void :
 func _count_alive_zombies() -> int:
 	return ZombieSpatialCache.count_alive(get_tree())
 
-
 func get_current_batch_remaining_hp() -> float:
 	var total: float = 0.0
 	for wr in current_batch_refs:
@@ -240,13 +243,14 @@ func get_current_batch_remaining_hp() -> float:
 		total += maxf(0.0, float(obj.get("current_health"))) + maxf(0.0, float(obj.get("current_armor_health")))
 	return total
 
-
 func get_wave_progress() -> float:
 	if clear_emitted:
 		return 1.0
 	var denom: = float(maxi(1, total_spawn_count))
 	return clampf((float(spawned_count) / denom) * 0.94 + (float(defeated_count) / denom) * 0.06, 0.0, 1.0)
 
-
 func get_flag_ratios() -> Array[float]:
 	return flag_ratios
+
+func has_spawn_rank_relief() -> bool:
+	return spawn_rank_runtime.relief(RunData.wave_mowers_used)

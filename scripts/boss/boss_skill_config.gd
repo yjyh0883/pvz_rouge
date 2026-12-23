@@ -49,10 +49,18 @@ static func build_for_theme(theme: ThemeData) -> BossSkillConfig:
 	return _build_by_theme_id(theme.theme_id if theme != null else "day_frontyard")
 
 
+static func resolve_debug_boss(act_index: int, boss_id: String, theme: ThemeData) -> BossSkillConfig:
+	# Explicit F8 boss ID must not inherit the map's unrelated boss profile.
+	var cfg := _build_by_boss_id(act_index, boss_id, theme)
+	if act_index >= 2:
+		cfg.prepare_duration = maxf(cfg.prepare_duration, ACT2_PLUS_MIN_PREPARE_DURATION)
+	return cfg
+
+
 static func resolve_for_spawn(is_map_mode: bool, act_index: int, boss_id: String, theme: ThemeData) -> BossSkillConfig:
 	if not is_map_mode:
 		return build_for_theme(theme)
-	var cfg := _resolve_wave_mod_override()
+	var cfg := _resolve_wave_mod_override() if ZombieNaturalPool.expanded() else null
 	if cfg == null:
 		cfg = _build_by_boss_id(act_index, boss_id, theme)
 	if act_index >= 2:

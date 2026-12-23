@@ -138,7 +138,7 @@ func query_zombies_by_tags(pool_tags: Array[String], max_threat: int = 999) -> A
 	var result: Array[ZombieData] = []
 	for key in _zombies:
 		var zd: ZombieData = _zombies[key]
-		if zd.threat_cost <= max_threat and _shares_tag(zd.theme_tags, pool_tags):
+		if ZombieNaturalPool.allows(zd.zombie_id) and zd.threat_cost <= max_threat and _shares_tag(zd.theme_tags, pool_tags):
 			result.append(zd)
 	return result
 

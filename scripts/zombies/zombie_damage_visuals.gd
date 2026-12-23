@@ -21,7 +21,7 @@ const PART_FILE_MAP := {
 	"yeti_crest": "yeti_head.png",
 }
 
-const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "pop", "place_ladder", "dig", "emerge", "emerge_nopick", "dizzy", "dizzy_nopick", "shoot", "oil_panic", "face_swap"]
+const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "pop", "place_ladder", "dig", "emerge", "emerge_nopick", "dizzy", "dizzy_nopick", "shoot", "oil_panic", "face_swap", "net_cast", "net_smash", "harpoon_thrust", "whistle", "whistle_alt", "whistle_armless", "whistle_alt_armless"]
 
 static var _tex_cache: Dictionary = {}
 
@@ -98,7 +98,7 @@ static func sync_damage_state(zb: Node) -> void:
 	if ZombieSpecialTraits.update_zomboni_visual(zb):
 		return
 	var zd: Resource = zb.get("zombie_data") as Resource
-	var zid := str(zd.get("zombie_id"))
+	var zid := ZombieMarshalVisuals.asset_id(zb as ZombieBase) if zb is ZombieBase else str(zd.get("zombie_id"))
 	var prev_stage := int(zb.get("armor_damage_stage"))
 	var new_stage := compute_armor_stage(zb)
 	zb.set("armor_damage_stage", new_stage)
@@ -121,7 +121,8 @@ static func sync_damage_state(zb: Node) -> void:
 		return
 	if not ZombieMechanicAnimHelper.uses_procedural_gait(zb):
 		anim.rotation = 0.0
-	if str(anim.animation) in TRANSIENT_ANIMS:
+	if ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase): return
+	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)):
 		return
 	var base_act := ZombieTraits.get_eat_anim(zb) if bool(zb.get("is_eating")) else ZombieTraits.get_walk_anim(zb)
 	var target_anim := get_anim_name(zb, base_act)
@@ -147,9 +148,15 @@ static func get_anim_name(zb: Node, base_action: String) -> String:
 	if anim == null or anim.sprite_frames == null:
 		return base_action
 	var sf := anim.sprite_frames
+	if ZombieLongneck.is_longneck(zb as ZombieBase): return ZombieLongneck.anim_name(zb as ZombieBase,base_action)
+	var stage := int(zb.get("armor_damage_stage"))
+	if stage == 3:
+		var zd := zb.get("zombie_data") as ZombieData
+		# The armless sheet has an intact head, so preserve the cracked shell.
+		if zd != null and zd.trait_id == "zbot_wallnut" and sf.has_animation(base_action + "_dmg2"):
+			return base_action + "_dmg2"
 	if bool(zb.get("arm_dropped")) and sf.has_animation(base_action + "_armless"):
 		return base_action + "_armless"
-	var stage := int(zb.get("armor_damage_stage"))
 	if stage in [1, 2]:
 		var dmg_anim := "%s_dmg%d" % [base_action, stage]
 		if sf.has_animation(dmg_anim):

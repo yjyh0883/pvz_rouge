@@ -266,6 +266,10 @@ func _refresh_hp(cur_phase: int, instant: bool) -> void:
 	var sh_base := maxf(1.0, maxf(armor, boss.zombie_data.armor_health * boss.custom_hp_mult if boss.zombie_data != null else 1.0))
 	_shield_fill.size.x = (_bar_w + 4.0) * clampf(armor / sh_base, 0.0, 1.0) if armor > 0.0 else 0.0
 	_hp_lbl.text = "%d / %d" % [int(round(cur)), int(round(_max_total_hp))]
+	var bone := BoneMarshalBattle.get_for(boss)
+	if bone != null:
+		_name_lbl.text = "%s  骨令 %d/4%s" % [config.boss_title, bone.stock, "  骨甲 %d" % int(bone.shield) if bone.shield > 0 else ""]
+		if bone.shield > 0: _shield_fill.size.x = (_bar_w+4.0)*clampf(bone.shield/BoneMarshalBattle.SHIELD_CAP,0,1)
 	if cur_phase != _last_phase:
 		_last_phase = cur_phase
 		var p_col := Color(1.0, 0.42, 0.34) if cur_phase >= 3 else (Color(1.0, 0.72, 0.30) if cur_phase == 2 else Color(0.98, 0.88, 0.50))

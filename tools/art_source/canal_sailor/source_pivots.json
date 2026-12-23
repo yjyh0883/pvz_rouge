@@ -1,0 +1,135 @@
+{
+  "components": [
+    "head",
+    "body_upper",
+    "front_arm",
+    "rear_arm",
+    "hips_lower",
+    "front_leg_barefoot",
+    "rear_leg_barefoot",
+    "anchor",
+    "front_arm_grip",
+    "front_arm_stump"
+  ],
+  "source": "existing original armoured/unarmoured portraits; 6 existing hand-drawn action frames per eat strip; new rest at each endpoint",
+  "partial_occlusion": [
+    "near-body hidden shirt stripes patched",
+    "behind-torso anchor edge reconstructed conservatively; constrained to carried placement",
+    "rear sleeve is partially occluded by torso"
+  ],
+  "pivots_original_crop": {
+    "head": [
+      658,
+      663
+    ],
+    "body_upper": [
+      835,
+      927
+    ],
+    "front_arm": [
+      852,
+      562
+    ],
+    "rear_arm": [
+      573,
+      740
+    ],
+    "hips_lower": [
+      864,
+      976
+    ],
+    "front_leg_barefoot": [
+      996,
+      995
+    ],
+    "rear_leg_barefoot": [
+      738,
+      1012
+    ],
+    "anchor": [
+      770,
+      418
+    ],
+    "front_arm_grip": [
+      693,
+      686
+    ],
+    "front_arm_stump": [
+      852,
+      562
+    ]
+  },
+  "crop_bounds": {
+    "head": [
+      344,
+      324,
+      744,
+      747
+    ],
+    "body_upper": [
+      560,
+      453,
+      1076,
+      1003
+    ],
+    "front_arm": [
+      764,
+      517,
+      948,
+      1129
+    ],
+    "rear_arm": [
+      510,
+      705,
+      650,
+      1081
+    ],
+    "hips_lower": [
+      682,
+      905,
+      1045,
+      1046
+    ],
+    "front_leg_barefoot": [
+      849,
+      932,
+      1141,
+      1335
+    ],
+    "rear_leg_barefoot": [
+      580,
+      974,
+      850,
+      1284
+    ],
+    "anchor": [
+      502,
+      140,
+      1442,
+      949
+    ],
+    "front_arm_grip": [
+      282,
+      631,
+      770,
+      1019
+    ],
+    "front_arm_stump": [
+      764,
+      517,
+      948,
+      1129
+    ]
+  },
+  "atlas": [
+    4000,
+    1800
+  ],
+  "frames": 112,
+  "cell": [
+    250,
+    180
+  ],
+  "foot_y": 174,
+  "preview_only": true
+}

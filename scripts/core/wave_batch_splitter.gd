@@ -26,6 +26,7 @@ static func get_major_wave_indices(n: int) -> Array[int]:
 
 
 static func split_entries(entries: Array, n: int) -> Array:
+	entries = ZombieNaturalPool.sanitize_entries(entries)
 	var wave_cnt := maxi(1, n)
 	var out: Array = []
 	for _i in range(wave_cnt):
@@ -46,9 +47,12 @@ static func split_entries(entries: Array, n: int) -> Array:
 	var light: Array = []
 	var mid: Array = []
 	var heavy: Array = []
+	var ranked := false
 	for item in entries:
 		var d: Dictionary = (item as Dictionary).duplicate(true)
 		var zid := str(d.get("id", "basic"))
+		var rank := int(d.get("spawn_rank", -1))
+		ranked = ranked or rank >= 0
 		if zid == "flag" or bool(d.get("wave_lead", false)) or bool(d.get("mid_lead", false)):
 			continue
 		if bool(d.get("boss", false)):
@@ -57,9 +61,9 @@ static func split_entries(entries: Array, n: int) -> Array:
 			yetis.append(d)
 		elif bool(d.get("golden", false)):
 			goldens.append(d)
-		elif SquadPoolExtended.classify_tier(zid, _threat(d)) == "heavy":
+		elif rank == 3 or (rank < 0 and SquadPoolExtended.classify_tier(zid, _threat(d)) == "heavy"):
 			heavy.append(d)
-		elif SquadPoolExtended.classify_tier(zid, _threat(d)) == "light":
+		elif rank in [0, 1] or (rank < 0 and SquadPoolExtended.classify_tier(zid, _threat(d)) == "light"):
 			light.append(d)
 		else:
 			mid.append(d)
@@ -74,7 +78,7 @@ static func split_entries(entries: Array, n: int) -> Array:
 
 	var total_non_flag := bosses.size() + yetis.size() + goldens.size() + light.size() + mid.size() + heavy.size()
 	var is_small_early := total_non_flag <= 20
-	var w0_target := mini(light.size(), 1 if is_small_early else 2)
+	var w0_target := mini(light.size(), (3 if is_small_early else 4) if ranked else (1 if is_small_early else 2))
 	for _k in range(w0_target):
 		var basic_i := -1
 		for li in range(light.size()):
@@ -139,6 +143,7 @@ static func split_entries(entries: Array, n: int) -> Array:
 					arr_d.remove_at(idx)
 					break
 
+	SpawnRankWavePlanner.distribute(out, majors)
 	for m_idx in majors:
 		(out[m_idx] as Array).append({"id": "flag", "golden": false, "wave_lead": true, "banner": "final" if m_idx == wave_cnt - 1 else "huge"})
 	# 标记 1 个非首尾、非大旗中段小波作为节奏事件波（疾袭/重甲）

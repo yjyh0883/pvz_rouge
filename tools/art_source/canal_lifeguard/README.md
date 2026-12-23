@@ -1,0 +1,1 @@
+Lifeguard zombie: 8 transparent source cutouts, derived front ring and arm stump, original hand-painted bite strip. Rebuild with python tools/art_source/canal_lifeguard/build_runtime.py assets/zombies/canal_lifeguard. Generated using original lifeguard portraits; all walking/whistle poses are left-facing with anchored soles. Source files are not runtime resources.

@@ -25,6 +25,12 @@ static func pick_next_skill(cursor: int, cfg: BossSkillConfig = null) -> String:
 static func execute_skill(ctrl: Node, skill_id: String, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
 	if zb == null or not is_instance_valid(zb) or not zb.is_active:
 		return
+	ZombieQueenVisuals.impact(zb, skill_id)
+	if BoneMarshalBattle.is_marshal(zb):
+		var sid := BoneMarshalBattle.normalize_skill(zb, skill_id)
+		ZombieMarshalVisuals.impact(zb, sid)
+		BoneMarshalBattle.ensure(zb).execute(sid, phase)
+		return
 	if BossSignatureSkills.execute_signature_skill(ctrl, skill_id, zb, cfg, phase):
 		return
 	match skill_id:
@@ -45,7 +51,7 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 	var spawner := zb.get_tree().get_first_node_in_group("zombie_spawner")
 	var spawned := 0
 	for i: int in range(count):
-		var zid := str(ids[i % ids.size()])
+		var zid := ZombieNaturalPool.resolve_id(str(ids[i % ids.size()]))
 		var zd := DataRegistry.get_zombie(zid)
 		var ps_path := "res://scenes/zombies/%s.tscn" % zid
 		if zd == null or not ResourceLoader.exists(ps_path):
@@ -132,6 +138,7 @@ static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkill
 			target.call("take_damage", 95.0 + float(phase - 1) * 35.0, zb)
 		if parent != null:
 			FeedbackFX.spawn_ring_burst(parent, wpos, col, 64.0, 0.28)
+			if mode == "grave" and ZombieQueenVisuals.is_queen(zb): ZombieQueenVisuals.spawn_grave_visual(parent, wpos, col)
 
 
 static func _find_nearby_umbrella(grid: GridManager, gpos: Vector2i) -> Node:

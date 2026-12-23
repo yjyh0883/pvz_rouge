@@ -46,6 +46,7 @@ static func build_round_node(rd: Node, dr: Node) -> MapNode:
 
 	node.wave_mod = _build_wave_mod(node.node_type, cycle, act_i, scene, prof, rng)
 	node.wave_mod["travel_season_index"] = season_idx
+	node.wave_mod["rank_difficulty"] = diff_id
 	var act_cfg: = TowerActConfig.get_act(act_i)
 	if node.node_type == MapNode.NodeType.BOSS:
 		var bv: = BossRosterCatalog.roll_boss_for_act(act_i, rng)
@@ -102,8 +103,9 @@ static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, 
 	var pool: = TowerActConfig.filter_act_zombie_pool(raw_pool, act_i, maxi(4, node.col), node.time_of_day, allow_water)
 	var r_now: = int(node.wave_mod.get("travel_round", 1))
 	var allow_dual: = r_now >= 4
+	node.wave_mod["rank_budget"] = budget
 	node.spawn_entries.clear()
-	if node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], allow_dual, q_tags):
+	if node.node_type == MapNode.NodeType.BOSS or not ZombieNaturalPool.expanded() or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], allow_dual, q_tags):
 		MapEncounterBuilder._fill_three_pool_budget(node, pool, budget, rng)
 
 	var regs: Array[Dictionary] = []
@@ -163,22 +165,24 @@ static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, 
 	if node.node_type == MapNode.NodeType.BOSS:
 		BossRosterCatalog.populate_boss_entries(node, act_i, act_cfg, 0)
 		node.wave_mod["travel_boss_hp_mult"] = maxf(float(node.wave_mod.get("travel_boss_hp_mult", 14.0)), float(act_cfg.get("boss_hp_mult", 14.0)))
+	SpawnBudgetGuard.apply(node, dr, budget, rng)
 	var flag_n: = WaveBatchSplitter.get_major_wave_indices(node.sub_waves).size()
 	for _fi in range(flag_n):
 		node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
 
 
 static func _build_preview(node: MapNode, dr: Node, scene: Dictionary, r: int, cycle: int, slot: int, act_cfg: Dictionary) -> void :
-	var counts: Dictionary = {}; var bosses: Dictionary = {}
+	var counts: Dictionary = {}; var bosses: Dictionary = {}; var ranks: Dictionary = {}
 	for e in node.spawn_entries:
 		var zid: = str((e as Dictionary).get("id", "basic"))
 		counts[zid] = int(counts.get(zid, 0)) + 1
+		ranks[zid] = maxi(int(ranks.get(zid, -1)), int(e.get("spawn_rank", -1)))
 		if bool((e as Dictionary).get("boss", false)):
 			bosses[zid] = true
 	node.zombie_preview.clear()
 	for zid in counts:
 		var zi: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
-		node.zombie_preview.append({"id": zid, "name": zi.zombie_name if zi else zid, "count": int(counts[zid]), "threat": zi.threat_cost if zi else 10, "is_boss": bool(bosses.get(zid, false)), "trait_tag": MapEncounterBuilder._get_zombie_trait_label(zid, bool(bosses.get(zid, false)))})
+		node.zombie_preview.append({"id": zid, "name": zi.zombie_name if zi else zid, "count": int(counts[zid]), "threat": zi.threat_cost if zi else 10, "is_boss": bool(bosses.get(zid, false)), "rank_label": "奖励事件" if zid == "yeti_treasure" else ZombieSpawnRanks.label(maxi(ZombieSpawnRanks.classify(zi, bool(bosses.get(zid, false))), int(ranks[zid]))), "trait_tag": MapEncounterBuilder._get_zombie_trait_label(zid, bool(bosses.get(zid, false)))})
 	node.zombie_preview.sort_custom( func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a["is_boss"]) != bool(b["is_boss"]): return bool(a["is_boss"])
 		return int(a["threat"]) > int(b["threat"])

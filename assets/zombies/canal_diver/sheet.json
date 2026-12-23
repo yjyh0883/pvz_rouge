@@ -3,7 +3,7 @@
   "cell_w": 200,
   "cell_h": 180,
   "pos": [
-    0.0,
+    0,
     -29.6
   ],
   "scale": [
@@ -14,30 +14,162 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.0,
-      "loop": true
+      "count": 16,
+      "fps": 12,
+      "loop": true,
+      "visual": "walk"
     },
     {
       "name": "eat",
       "row": 1,
       "count": 12,
-      "fps": 10.0,
-      "loop": true
+      "fps": 10,
+      "loop": true,
+      "visual": "headbutt"
     },
     {
       "name": "walk_alt",
       "row": 2,
-      "count": 12,
-      "fps": 9.0,
-      "loop": true
+      "count": 16,
+      "fps": 12,
+      "loop": true,
+      "visual": "walk"
     },
     {
       "name": "eat_alt",
       "row": 3,
       "count": 12,
-      "fps": 10.0,
-      "loop": true
+      "fps": 10,
+      "loop": true,
+      "visual": "bite"
+    },
+    {
+      "name": "walk_armless",
+      "row": 4,
+      "count": 16,
+      "fps": 12,
+      "loop": true,
+      "visual": "walk"
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 5,
+      "count": 16,
+      "fps": 12,
+      "loop": true,
+      "visual": "walk"
+    },
+    {
+      "name": "eat_armless",
+      "row": 6,
+      "count": 12,
+      "fps": 10,
+      "loop": true,
+      "visual": "headbutt"
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 7,
+      "count": 12,
+      "fps": 10,
+      "loop": true,
+      "visual": "bite"
+    },
+    {
+      "name": "dive_enter",
+      "row": 8,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_enter"
+    },
+    {
+      "name": "dive_loop",
+      "row": 9,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "visual": "dive_loop"
+    },
+    {
+      "name": "dive_exit",
+      "row": 10,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_exit"
+    },
+    {
+      "name": "dive_enter_alt",
+      "row": 11,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_enter"
+    },
+    {
+      "name": "dive_loop_alt",
+      "row": 12,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "visual": "dive_loop"
+    },
+    {
+      "name": "dive_exit_alt",
+      "row": 13,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_exit"
+    },
+    {
+      "name": "dive_enter_armless",
+      "row": 14,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_enter"
+    },
+    {
+      "name": "dive_loop_armless",
+      "row": 15,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "visual": "dive_loop"
+    },
+    {
+      "name": "dive_exit_armless",
+      "row": 16,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_exit"
+    },
+    {
+      "name": "dive_enter_alt_armless",
+      "row": 17,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_enter"
+    },
+    {
+      "name": "dive_loop_alt_armless",
+      "row": 18,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "visual": "dive_loop"
+    },
+    {
+      "name": "dive_exit_alt_armless",
+      "row": 19,
+      "count": 8,
+      "fps": 12,
+      "loop": false,
+      "visual": "dive_exit"
     }
   ]
 }

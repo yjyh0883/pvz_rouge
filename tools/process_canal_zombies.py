@@ -282,6 +282,9 @@ def process_zombie(zid: str, spec: dict, ingest) -> None:
             "fps": 8.0 if aname.startswith("walk") else 9.0,
             "loop": True,
         })
+    if zid == "canal_harpooner":
+        eat = next(a for a in anims if a["name"] == "eat")
+        anims.append({**eat, "name": "harpoon_thrust", "loop": False})
     sheet.save(out_dir / "sheet.png", "PNG")
     meta = {
         "cell_w": cell_w,

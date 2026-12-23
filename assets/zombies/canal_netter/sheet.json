@@ -13,8 +13,8 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.5,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
@@ -23,6 +23,30 @@
       "count": 8,
       "fps": 10.0,
       "loop": true
+    },
+    {
+      "name": "net_cast",
+      "row": 2,
+      "count": 8,
+      "fps": 11.0,
+      "loop": false
+    },
+    {
+      "name": "walk_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "net_smash",
+      "sheet": "net_smash_sheet.png",
+      "cell_w": 240,
+      "cell_h": 252,
+      "row": 0,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false
     }
   ]
 }

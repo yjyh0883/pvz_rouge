@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "wallnut_zombie"
+zombie_name = "坚果墙僵尸"
+max_health = 270.0
+speed = 18.0
+attack_damage = 0.0
+attack_cooldown = 0.5
+color = Color(0.76, 0.56, 0.28, 1)
+min_difficulty = 1
+is_armored = true
+armor_health = 1100.0
+threat_cost = 40
+brain_drop = 24
+theme_tags = Array[String](["zombotany"])
+trait_id = "zbot_wallnut"
+lane_affinity = "land"

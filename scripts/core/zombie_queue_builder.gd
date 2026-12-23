@@ -60,7 +60,7 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 	var flag_lead: Dictionary = {}
 	var has_surge_event: = false
 	var dr: = _dr()
-	for item in preset_entries:
+	for item in ZombieNaturalPool.sanitize_entries(preset_entries):
 		var d: Dictionary = (item as Dictionary).duplicate()
 		var zid: = str(d.get("id", "basic"))
 		if str(d.get("wave_event", "")) == "surge":
@@ -75,7 +75,8 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 		else:
 			var zd_q: = dr.call("get_zombie", zid) as ZombieData if dr != null else null
 			var t_cost: = float(maxi(8, zd_q.threat_cost)) if zd_q != null else 10.0
-			if SquadPoolExtended.classify_tier(zid, t_cost) == "heavy":
+			var rank := int(d.get("spawn_rank", -1))
+			if rank >= 2 or (rank < 0 and SquadPoolExtended.classify_tier(zid, t_cost) == "heavy"):
 				heavy.append(d)
 			else:
 				light.append(d)
@@ -127,7 +128,7 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 			flag_lead["delay"] = 0.8
 			if not flag_lead.has("banner"):
 				flag_lead["banner"] = "final"
-			if not is_boss_wave and PowerCurseItemEffects.should_spawn_horn_elite(RunRngService.next_for_run(rd, "horn_elite", wave), rd):
+			if not is_boss_wave and not wave_mod.has("spawn_rank_rules") and PowerCurseItemEffects.should_spawn_horn_elite(RunRngService.next_for_run(rd, "horn_elite", wave), rd):
 				queue.append({"id": "frost_bucket" if act_idx == 2 else ("newspaper" if act_idx >= 3 else "bucket"), "golden": true, "affix": "armored_plus", "delay": burst_delay})
 			queue.append(flag_lead)
 		for i in range(main_pool.size() - 1, -1, -1):

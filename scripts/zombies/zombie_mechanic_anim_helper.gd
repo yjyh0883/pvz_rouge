@@ -67,6 +67,7 @@ static func _apply_foot_anchored_pose(sp: AnimatedSprite2D, base_pos: Vector2, b
 static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 	if not uses_procedural_gait(zb) or zb.anim_sprite == null or not zb.is_active:
 		return
+	if ZombieQueenVisuals.tick(zb, delta): return
 	if bool(zb.get_meta("_ground_rising", false)) or bool(zb.trait_state.get("vaulting", false)):
 		return
 	var sp := zb.anim_sprite
@@ -110,6 +111,9 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 		var rot := sin(phase) * 0.14 + nudge_rot
 		_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, rot, -sin(phase) * 0.06, sq_p_x, sq_p_y, Vector2(sin(phase) * 4.5 + nudge_x + pulse_lx, absf(cos(phase)) * 2.0))
 		_tick_ambient_fx(zb, zid, "paint", delta)
+	elif str(sp.animation) in ["net_cast", "net_smash"] or ZombieCanalCombatVisuals.is_baked_transient(str(sp.animation)):
+		zb._sync_anim_speed()
+		_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, nudge_rot, 0.0, sq_p_x, sq_p_y, Vector2(nudge_x + pulse_lx, 0.0))
 	elif lifting:
 		zb._sync_anim_speed()
 		phase += delta * 14.0
@@ -118,6 +122,9 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 		var rot := sin(phase) * 0.08 + nudge_rot
 		_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, rot, -sin(phase) * 0.04, sq_p_x, sq_p_y, Vector2(sin(phase * 1.4) * 2.6 + nudge_x + pulse_lx, -5.0 - hop_l * 6.0))
 		_tick_ambient_fx(zb, zid, "lift", delta)
+	elif zb.is_eating and zid in ["canal_diver", "canal_sailor", "canal_harpooner", "canal_lifeguard"]:
+		zb._sync_anim_speed()
+		_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, nudge_rot, 0.0, 1.0, 1.0, Vector2(nudge_x, 0.0))
 	elif zb.is_eating:
 		zb._sync_anim_speed()
 		phase += delta * 9.5
@@ -129,11 +136,14 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 		var stride_px := maxf(10.0, float(prof["stride_px"]))
 		phase += (maxf(eff_spd, 6.0) * delta / stride_px) * TAU
 		var hires_gait := false
+		var baked_lock := false
 		if sp.sprite_frames != null and sp.sprite_frames.has_animation(sp.animation):
 			var base_fps := maxf(1.0, sp.sprite_frames.get_animation_speed(sp.animation))
-			hires_gait = sp.sprite_frames.get_frame_count(sp.animation) >= 12
+			var fcnt := sp.sprite_frames.get_frame_count(sp.animation)
+			hires_gait = fcnt >= 12
+			baked_lock = zid in ZombieCanalCombatVisuals.BAKED_IDS and fcnt >= 16
 			var cadence_frames := 12.0 if hires_gait else 4.0
-			var target_fps := clampf((eff_spd / stride_px) * cadence_frames, 2.6, 14.0)
+			var target_fps := clampf((eff_spd / (maxf(1.0, zb.zombie_data.speed) if baked_lock else stride_px)) * cadence_frames, 2.6, 16.0 if baked_lock else 14.0)
 			sp.speed_scale = clampf(target_fps / base_fps, 0.42, 2.1)
 		if str(prof["mode"]) == "pendulum" and str(st.get("rappler_phase", "init")) != "grounded":
 			var sw := sin(phase)
@@ -144,7 +154,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			lift_shadow = 0.55
 		else:
 			var submerged := bool(st.get("dive_submerged", false))
-			var assist := 0.38 if hires_gait else 1.0
+			var assist := 0.0 if baked_lock else (0.38 if hires_gait else 1.0)
 			var hop_amp := (3.8 if submerged else float(prof["hop"])) * assist
 			var sway_amp := (0.05 if submerged else float(prof["sway"])) * assist
 			var skew_amp := (0.04 if submerged else float(prof["skew"])) * assist
@@ -157,7 +167,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			var limp := 1.0 + 0.22 * step_s
 			var hop_y := -pow(lift, 0.85) * hop_amp * limp + dive_y
 			var lurch_x := -sin(phase * 2.0) * lurch_amp
-			var rot := float(prof["lean"]) + step_s * sway_amp + nudge_rot
+			var rot := (0.0 if baked_lock else float(prof["lean"])) + step_s * sway_amp + nudge_rot
 			var sk := -step_s * skew_amp
 			var sq := (0.5 - lift) * 2.0 * squash_amp
 			_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, rot, sk, (1.0 + sq) * sq_p_x, (1.0 - sq) * sq_p_y, Vector2(lurch_x + nudge_x + pulse_lx, hop_y))
@@ -170,6 +180,23 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 		zb.shadow_sprite.scale = base_sh * (1.0 - lift_shadow * 0.14)
 		zb.shadow_sprite.modulate.a = clampf(0.90 - lift_shadow * 0.16, 0.55, 1.0)
 	st["mech_anim_ph"] = phase
+
+
+static func play_transient_anim(zb: ZombieBase, anim_name: String, dur: float, start_frame: int = 0) -> void:
+	if zb == null or zb.anim_sprite == null or zb.anim_sprite.sprite_frames == null: return
+	if not zb.anim_sprite.sprite_frames.has_animation(anim_name): return
+	zb.anim_sprite.play(anim_name)
+	if start_frame > 0: zb.anim_sprite.set_frame_and_progress(mini(start_frame, zb.anim_sprite.sprite_frames.get_frame_count(anim_name) - 1), 0.0)
+	zb.trait_state["trans_anim_t"] = dur
+
+
+static func tick_transient_anim(zb: ZombieBase, delta: float, names: Array[String]) -> void:
+	var rem := float(zb.trait_state.get("trans_anim_t", 0.0))
+	if rem <= 0.0: return
+	rem -= delta; zb.trait_state["trans_anim_t"] = maxf(0.0, rem)
+	if rem <= 0.0 and zb.anim_sprite != null and (str(zb.anim_sprite.animation) in names):
+		var back := ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_eat_anim(zb) if zb.is_eating else ZombieTraits.get_walk_anim(zb))
+		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation(back): zb.anim_sprite.play(back)
 
 
 static func reset_pose(zb: ZombieBase) -> void:
@@ -212,7 +239,7 @@ static func play_cast_pulse(zb: ZombieBase, col: Color, ring_r: float = 48.0, lu
 	if uses_procedural_gait(zb):
 		zb.trait_state["cast_pulse_t"] = 0.22
 		zb.trait_state["cast_lunge_x"] = lunge_x
-	elif zb.anim_sprite != null and zb.is_inside_tree():
+	elif zb.anim_sprite != null and zb.is_inside_tree() and not ZombieMarshalVisuals.is_marshal(zb):
 		var base_s := zb.anim_sprite.scale
 		var tw := zb.create_tween().set_parallel(true)
 		tw.tween_property(zb.anim_sprite, "position:x", zb._base_sprite_pos.x + lunge_x, 0.08)

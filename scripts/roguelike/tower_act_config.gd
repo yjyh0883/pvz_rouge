@@ -154,7 +154,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 	var out: Array = []
 	for item in raw_pool:
 		var zd: = item as ZombieData
-		if zd == null or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS: continue
+		if zd == null or not ZombieNaturalPool.allows(zd.zombie_id) or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS: continue
 		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
 		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue

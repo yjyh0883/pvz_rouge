@@ -8,7 +8,9 @@ const NIGHT_ZOMBIE: String = "night_sprinter"
 static func begin_battle(gm: Node, rd: Node, blueprint: MapNode) -> MapNode:
 	var mainline: bool = RunTimeService.uses_mainline_clock(rd)
 	gm.set_meta(LastStandService.BATTLE_FLAG, mainline and LastStandService.is_active(rd))
-	return at_arrival(rd, blueprint) if mainline else blueprint
+	var node := at_arrival(rd, blueprint) if mainline else blueprint
+	ZombieNaturalPool.sanitize_node(node)
+	return node
 
 
 static func at_arrival(rd: Node, blueprint: MapNode) -> MapNode:
@@ -36,6 +38,7 @@ static func at_arrival(rd: Node, blueprint: MapNode) -> MapNode:
 	var first_floor: bool = node.act_index == 1 and node.col == 1 and int(RunTimeService.get_state(rd).get("total_hours", 0)) == RunTimeService.START_HOUR
 	node.env_hazard = _retime_weather({} if first_floor else blueprint.env_hazard, node.time_of_day, node.act_index == 2)
 	_patch_night_roster(node, blueprint)
+	ZombieNaturalPool.sanitize_node(node)
 	node.tactical_tip = MapEncounterTextHelper.build_tactical_tip(node)
 	return node
 

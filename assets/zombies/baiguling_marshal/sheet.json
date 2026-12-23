@@ -1,0 +1,131 @@
+{
+  "zombie_id": "baiguling_marshal",
+  "base_reference": "baiguling_banner is unchanged",
+  "cell_w": 250,
+  "cell_h": 222,
+  "pos": [
+    -21.8,
+    -36.1
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "count": 16,
+      "row": 0,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "count": 16,
+      "row": 1,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "count": 8,
+      "row": 2,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "count": 8,
+      "row": 3,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "bone_barricade",
+      "count": 8,
+      "row": 0,
+      "fps": 10,
+      "loop": false,
+      "impact_frame": 3,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "bone_barricade_armless",
+      "count": 8,
+      "row": 1,
+      "fps": 10,
+      "loop": false,
+      "impact_frame": 3,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "bone_salvage",
+      "count": 8,
+      "row": 2,
+      "fps": 10,
+      "loop": false,
+      "impact_frame": 3,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "bone_salvage_armless",
+      "count": 8,
+      "row": 3,
+      "fps": 10,
+      "loop": false,
+      "impact_frame": 3,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "bone_shatter",
+      "count": 8,
+      "row": 4,
+      "fps": 10,
+      "loop": false,
+      "impact_frame": 3,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "bone_shatter_armless",
+      "count": 8,
+      "row": 5,
+      "fps": 10,
+      "loop": false,
+      "impact_frame": 3,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "left_arm_loss",
+      "count": 8,
+      "row": 6,
+      "fps": 10,
+      "loop": false,
+      "sheet": "boss_skills_sheet.png",
+      "cell_w": 300,
+      "cell_h": 262
+    },
+    {
+      "name": "die",
+      "count": 12,
+      "row": 0,
+      "fps": 12,
+      "loop": false,
+      "sheet": "boss_death_sheet.png",
+      "cell_w": 330,
+      "cell_h": 244
+    }
+  ],
+  "foot_center_offset_px": 95.0
+}

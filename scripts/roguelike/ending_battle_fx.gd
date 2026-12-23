@@ -125,8 +125,10 @@ func trigger_grave_eruption(max_count: int) -> int:
 		return 0
 	var ml := Engine.get_main_loop() as SceneTree
 	var dr := ml.root.get_node_or_null("DataRegistry") if ml else null
-	var zd := dr.call("get_zombie", "baiguling_skull") as ZombieData if dr else null
-	var ps := load("res://scenes/zombies/baiguling_skull.tscn") as PackedScene if ResourceLoader.exists("res://scenes/zombies/baiguling_skull.tscn") else null
+	var zid := ZombieNaturalPool.resolve_id("baiguling_skull")
+	var path := "res://scenes/zombies/%s.tscn" % zid
+	var zd := dr.call("get_zombie", zid) as ZombieData if dr else null
+	var ps := load(path) as PackedScene if ResourceLoader.exists(path) else null
 	if zd == null or ps == null:
 		return 0
 	var graves: Array[Cell] = []

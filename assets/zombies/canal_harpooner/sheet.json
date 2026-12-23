@@ -2,7 +2,7 @@
   "cell_w": 216,
   "cell_h": 180,
   "pos": [
-    0.0,
+    0,
     -29.6
   ],
   "scale": [
@@ -13,16 +13,44 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.5,
+      "count": 16,
+      "fps": 12,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
       "count": 8,
-      "fps": 10.0,
+      "fps": 10,
       "loop": true
+    },
+    {
+      "name": "harpoon_thrust",
+      "row": 2,
+      "count": 8,
+      "fps": 10,
+      "loop": false
+    },
+    {
+      "name": "walk_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 4,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "harpoon_thrust_armless",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": false
     }
   ]
 }

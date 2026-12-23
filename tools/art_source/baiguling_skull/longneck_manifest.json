@@ -1,0 +1,53 @@
+{
+  "frames": 320,
+  "groups": 30,
+  "primary_dimensions": [
+    3456,
+    3080
+  ],
+  "attack_dimensions": [
+    4000,
+    3520
+  ],
+  "foot_offset": 84,
+  "source": "Approved V4 component art, with the organic tapered neck rebuilt by draw_neck; no plant silhouettes are baked.",
+  "source_parts": [
+    "arm_debris.png",
+    "arm_far.png",
+    "arm_near.png",
+    "arm_stump.png",
+    "head.png",
+    "helmet.png",
+    "helmet_dmg1.png",
+    "helmet_dmg2.png",
+    "hips.png",
+    "leg_far.png",
+    "leg_near.png",
+    "torso.png"
+  ],
+  "sprite_layout": {
+    "pos": [
+      -10.6,
+      -30.68
+    ],
+    "scale": [
+      0.78,
+      0.78
+    ],
+    "sole_from_cell_center": 84,
+    "legacy_sole_local_y": 34.84
+  },
+  "attack_impact_frame_zero_based": 4,
+  "attack_names": {
+    "eat*": "one intervening grid cell",
+    "eat_near*": "adjacent tall target"
+  },
+  "standalone_parts": {
+    "arm": "baiguling_skull_arm.png",
+    "head": "baiguling_skull_head.png",
+    "helmet": "baiguling_skull_helmet.png",
+    "dmg1": "baiguling_skull_dmg1.png",
+    "dmg2": "baiguling_skull_dmg2.png",
+    "broken": "baiguling_skull_broken.png"
+  }
+}
