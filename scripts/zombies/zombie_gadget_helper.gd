@@ -117,9 +117,35 @@ static func attach_sled_sprite(zb: ZombieBase) -> void :
 	zb.add_child(sp)
 
 
+static func remove_sled_sprite(zb: ZombieBase) -> void :
+	if zb == null:
+		return
+	var sp: = zb.get_node_or_null("SledSprite") as Sprite2D
+	if sp != null:
+		sp.visible = false
+		zb.remove_child(sp)
+		sp.queue_free()
+
+
 static func sync_bobsled_sled(zb: ZombieBase) -> void :
 	var on_ice: = is_on_ice(zb)
-	zb.speed_factors.set_factor("bobsled_ice", 1.55 if (zb.current_armor_health > 0.0 and on_ice) else 1.0)
+	if on_ice:
+		zb.trait_state["bobsled_saw_ice"] = true
+	var sled_broken: = zb.current_armor_health <= 0.0 or zb.armor_broken
+	if not sled_broken and bool(zb.trait_state.get("bobsled_saw_ice", false)) and not on_ice:
+		zb.current_armor_health = 0.0
+		zb.armor_broken = true
+		sled_broken = true
+		zb.speed = 21.0 * zb.custom_speed_mult
+		if not zb.is_hidden_in_fog():
+			ZombieDeathFX.spawn_armor_pop(zb.get_parent(), zb.position, "bobsled", zb._get_base_tint(), zb.scale)
+	if sled_broken:
+		zb.speed_factors.set_factor("bobsled_ice", 1.0)
+		remove_sled_sprite(zb)
+		if zb.anim_sprite != null and zb.anim_sprite.animation == "walk":
+			ZombieDamageVisuals.play_preserve_progress(zb.anim_sprite, ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk_alt"))
+		return
+	zb.speed_factors.set_factor("bobsled_ice", 1.55 if on_ice else 1.0)
 	var sp: = zb.get_node_or_null("SledSprite") as Sprite2D
 	if sp == null or zb.zombie_data == null or zb.zombie_data.armor_health <= 0.0:
 		return

@@ -38,10 +38,19 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		var pd: PlantData = plant.get("plant_data") as PlantData
 		if pd != null and pd.plant_id in ["tall_nut", "giant_wallnut"]:
 			zb.trait_state["vaulted"] = true
+			zb.trait_state["vault_bonk_t"] = 0.42
+			zb.trait_state["vault_bonk_dur"] = 0.42
+			zb.trait_state["vault_bonk_x"] = zb.position.x
 			zb.speed = 21.0 * zb.custom_speed_mult
-			if zb.anim_sprite != null:
-				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
-			return false
+			if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("jump"):
+				zb.anim_sprite.play("jump")
+				zb.anim_sprite.set_frame_and_progress(mini(3, zb.anim_sprite.sprite_frames.get_frame_count("jump") - 1), 0.0)
+			Sfx.play("hit_plastic", 0.06, 0.0)
+			if not zb.is_hidden_in_fog() and zb.get_parent() != null:
+				FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(-24.0, -24.0), Color(1.0, 0.85, 0.3))
+				FeedbackFX.shake_node(zb.get_parent(), 3.0, 0.16)
+				_spawn_tag_popup(zb, "巨坚果拦杆!" if pd.plant_id == "giant_wallnut" else "撞壁落杆!", Color(1.0, 0.85, 0.3))
+			return true
 	if tr == "ice_crusher":
 		var pd2: PlantData = plant.get("plant_data") as PlantData
 		if pd2 != null and pd2.plant_id == "spikeweed":
@@ -78,6 +87,37 @@ static func process_special_state(zb: ZombieBase, delta: float) -> Variant:
 	if tr == "dance_summon":
 		return _process_dancing_zombie(zb, delta)
 	return null
+
+
+static func _tick_polevault_bonk(zb: ZombieBase, delta: float) -> bool:
+	var rem: = float(zb.trait_state.get("vault_bonk_t", 0.0)) - delta
+	var dur: = maxf(0.1, float(zb.trait_state.get("vault_bonk_dur", 0.42)))
+	var t: = clampf(1.0 - rem / dur, 0.0, 1.0)
+	var base_x: = float(zb.trait_state.get("vault_bonk_x", zb.position.x))
+	var base_sc: Vector2 = zb.get_meta("_base_sprite_scale", Vector2(0.76, 0.76)) as Vector2
+	if zb.anim_sprite != null:
+		if t < 0.38:
+			var k: = t / 0.38
+			zb.anim_sprite.position = zb._base_sprite_pos + Vector2(0.0, -24.0 * sin(k * PI * 0.5))
+			zb.anim_sprite.rotation = -0.16 * k
+			zb.anim_sprite.scale = base_sc
+		else:
+			var k2: = (t - 0.38) / 0.62
+			var bounce: = sin(k2 * PI)
+			zb.position.x = minf(1200.0, base_x + 18.0 * sin(k2 * PI * 0.5))
+			zb.anim_sprite.position = zb._base_sprite_pos + Vector2(0.0, -24.0 * (1.0 - k2 * k2))
+			zb.anim_sprite.rotation = lerpf(-0.16, 0.0, k2)
+			zb.anim_sprite.scale = Vector2(base_sc.x * (1.0 + 0.08 * bounce), base_sc.y * (1.0 - 0.10 * bounce))
+	if rem <= 0.0:
+		zb.trait_state["vault_bonk_t"] = 0.0
+		if zb.anim_sprite != null:
+			zb.anim_sprite.position = zb._base_sprite_pos
+			zb.anim_sprite.rotation = 0.0
+			zb.anim_sprite.scale = base_sc
+			zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, ZombieTraits.get_walk_anim(zb)))
+	else:
+		zb.trait_state["vault_bonk_t"] = rem
+	return true
 
 
 static func _process_zomboni(zb: ZombieBase, delta: float = 0.0) -> bool:

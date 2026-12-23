@@ -102,34 +102,30 @@ offset_left = -218.0
 offset_top = 468.0
 offset_right = -88.0
 offset_bottom = 606.0
-tooltip_text = "僵尸图鉴"
 text = "僵尸图鉴"
 
 [node name="KeybindButton" type="Button" parent="." unique_id=48892787]
 layout_mode = 0
-offset_left = 879.0
-offset_top = 516.0
-offset_right = 1035.0
-offset_bottom = 642.0
-tooltip_text = "按键设置"
+offset_left = 884.0
+offset_top = 534.0
+offset_right = 1034.0
+offset_bottom = 696.0
 text = "选项"
 
 [node name="HelpButton" type="Button" parent="." unique_id=881854269]
 layout_mode = 0
-offset_left = 1021.0
-offset_top = 530.0
-offset_right = 1138.0
-offset_bottom = 672.0
-tooltip_text = "核心玩法"
+offset_left = 1034.0
+offset_top = 522.0
+offset_right = 1132.0
+offset_bottom = 718.0
 text = "帮助"
 
 [node name="QuitButton" type="Button" parent="." unique_id=962742050]
 layout_mode = 0
-offset_left = 1124.0
-offset_top = 533.0
-offset_right = 1254.0
-offset_bottom = 662.0
-tooltip_text = "退出游戏"
+offset_left = 1132.0
+offset_top = 560.0
+offset_right = 1248.0
+offset_bottom = 716.0
 text = "退出"
 
 [node name="VersionLabel" type="Label" parent="." unique_id=1601213504]

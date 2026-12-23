@@ -9,6 +9,15 @@ O=arg.parse_args().output_dir.resolve();O.mkdir(parents=True,exist_ok=True)
 dims={"head":(56,59),"helmet":(78,61),"near_guard":(54,58),"far_guard":(48,51),"torso":(84,91),"near_arm":(31,71),"near_stump":(31,71),"arm_drop":(31,71),"far_arm":(64,55),"hips":(69,38),"near_leg":(42,65),"far_leg":(41,64),"blade":(60,159),"grip_fingers":(64,55),"hem":(46,48),"helmet_cracked":(49,33),"guard_cracked":(41,35),"bone_debris":(32,21),"guard_debris":(35,21)}
 uv={"head":(.62,.87),"helmet":(.585,.695),"near_guard":(.54,.64),"far_guard":(.51,.60),"torso":(.51,.87),"near_arm":(.615,.12),"near_stump":(.615,.12),"arm_drop":(.615,.12),"far_arm":(.76,.23),"hips":(.54,.24),"blade":(.50,.175),"hem":(.15,.28),"helmet_cracked":(.5,.50),"guard_cracked":(.50,.5),"bone_debris":(.5,.5),"guard_debris":(.5,.5)}
 T={k:Image.open(P/(k+".png")).convert("RGBA").resize((w*S,h*S),R) for k,(w,h) in dims.items()}
+_hm_raw=Image.open(P/"helmet.png").convert("RGBA")
+_hm_mask=Image.new("L",_hm_raw.size,0)
+# Far-side cheek guard + dark inner cavity sit behind the zombie head so the brow wraps naturally around the face.
+ImageDraw.Draw(_hm_mask).polygon([(66,200),(77,178),(88,174),(103,180),(114,164),(128,175),(141,161),(156,169),(168,154),(181,165),(197,157),(200,269),(66,269)],fill=255)
+_hm_a=_hm_raw.getchannel("A")
+_hm_back=_hm_raw.copy();_hm_back.putalpha(ImageChops.multiply(_hm_a,_hm_mask))
+_hm_front=_hm_raw.copy();_hm_front.putalpha(ImageChops.subtract(_hm_a,_hm_mask))
+T["helmet_back"]=_hm_back.resize((78*S,61*S),R);T["helmet_front"]=_hm_front.resize((78*S,61*S),R)
+uv["helmet_back"]=uv["helmet"];uv["helmet_front"]=uv["helmet"]
 audit={"hold":[],"frames":[]}
 def xy(a):return tuple(round(S*v) for v in a)
 def bb(a,m=38):return a.getchannel("A").point(lambda x:255 if x>=m else 0).getbbox()
@@ -94,9 +103,11 @@ def weapon(c,grip,want,floor,key,i,max_correction=52):
         return probe.crop((p,p,c.width+p,c.height+p)),a
     raise AssertionError(("blade out of canvas or ground",key,i,grip,want,floor))
 def helmet_and_head(c,at,a,armored):
+    if armored:
+        add(c,"helmet_back",plus(at,rotate((1,-25),a)),a-3,1.08)
     add(c,"head",at,a)
     if armored:
-        add(c,"helmet",plus(at,rotate((-4,-34),a)),a)
+        add(c,"helmet_front",plus(at,rotate((1,-25),a)),a-3,1.08)
 def spec(mode,i,n):
     p=i/n;s=math.sin(2*math.pi*p)
     # shift x,y, torso lean, near arm angle, wrist dx/dy, blade angle, shoulder twist

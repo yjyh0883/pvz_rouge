@@ -77,7 +77,6 @@ const SKIP_LOST_HEAD := [
 	"baiguling_banner",
 	"baiguling_skull",
 	"baiguling_marshal",
-	"canal_netter",
 	"garden_fire_breather",
 	"garden_face_changer",
 	"garden_stilt_walker",
@@ -86,7 +85,6 @@ const SKIP_LOST_HEAD := [
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
-	"canal_harpooner",
 	"pansidong_cocoon",
 	"pansidong_queen",
 	"pansidong_spinner",
@@ -94,10 +92,6 @@ const SKIP_LOST_HEAD := [
 	"pansidong_guard",
 	"pansidong_shaman",
 	"pansidong_spiderling",
-	"peashooter_zombie",
-	"gatling_zombie",
-	"wallnut_zombie",
-	"jalapeno_zombie",
 ]
 
 const ARMOR_STYLE := {

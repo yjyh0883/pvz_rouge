@@ -49,9 +49,9 @@ func _ready() -> void :
 	reset_run()
 
 func _input(event: InputEvent) -> void :
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F9:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F10:
 		BugReportExporter.export_and_notify(get_tree())
-		get_viewport().set_input_handled()
+		get_viewport().set_input_as_handled()
 func reset_run() -> void : start_brotato_run("gardener", "day_frontyard", "normal")
 
 

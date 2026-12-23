@@ -217,25 +217,27 @@ static func build_mobile_actions(menu: Control, buttons: Array[Button]) -> void:
 	fit.call()
 
 
-static func apply_vase_hotspot_button(btn: Button, tip_text: String) -> void :
-	if btn == null:
-		return
-	_prepare_image_button(btn, 0.0);btn.tooltip_text = tip_text
-	var hl: = Panel.new()
-	hl.set_anchors_preset(Control.PRESET_FULL_RECT);hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb: = StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 1.0, 0.78, 0.16);sb.set_corner_radius_all(52)
-	hl.add_theme_stylebox_override("panel", sb);hl.visible = false
-	btn.add_child(hl)
-	btn.mouse_entered.connect( func() -> void : hl.visible = true)
-	btn.mouse_exited.connect( func() -> void : hl.visible = false)
+static func apply_vase_hotspot_button(btn: Button, _tip_text: String, hl_tex_path: String = "") -> void :
+	if btn == null: return
+	_prepare_image_button(btn, 0.0); btn.tooltip_text = ""
+	var old_hl := btn.get_node_or_null("VaseHoverOverlay")
+	if old_hl != null: old_hl.queue_free()
+	var ov := TextureRect.new(); ov.name = "VaseHoverOverlay"
+	ov.set_anchors_preset(Control.PRESET_FULL_RECT); ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ov.stretch_mode = TextureRect.STRETCH_SCALE
+	ov.texture = VisualAssets.get_texture(hl_tex_path) if hl_tex_path != "" else null
+	ov.visible = false; btn.add_child(ov)
+	btn.mouse_entered.connect( func() -> void : if is_instance_valid(ov): ov.visible = true; ov.modulate = Color.WHITE)
+	btn.mouse_exited.connect( func() -> void : if is_instance_valid(ov): ov.visible = false; ov.position = Vector2.ZERO; ov.modulate = Color.WHITE)
+	btn.button_down.connect( func() -> void : if is_instance_valid(ov): ov.visible = true; ov.position = Vector2(0.0, 2.0); ov.modulate = Color(0.88, 0.92, 0.88))
+	btn.button_up.connect( func() -> void : if is_instance_valid(ov): ov.position = Vector2.ZERO; ov.modulate = Color.WHITE)
 
 
 static func build_trophy_pedestal_button(parent: Control, pos: Vector2, sz: Vector2, on_pressed: Callable) -> Button:
 	var btn: = Button.new()
 	btn.name = "AchievementsButton";btn.position = pos;btn.size = sz
 	var clears: = SaveService.get_total_clears()
-	btn.tooltip_text = "成就 %d  印章 %d" % [MetaProgressionService.get_unlocked_achievements().size(), MetaProgressionService.get_total_stamp_count()]
+	btn.tooltip_text = ""
 	_prepare_image_button(btn, 0.0)
 	var tr: = _add_full_tex(btn, TROPHY_GOLD_PATH if clears > 0 else TROPHY_SILVER_PATH)
 	tr.offset_bottom = -16.0

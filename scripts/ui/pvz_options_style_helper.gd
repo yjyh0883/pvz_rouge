@@ -200,3 +200,26 @@ static func refresh_live_hp_bars(tree: SceneTree) -> void:
 	for z in tree.get_nodes_in_group("zombies"):
 		if is_instance_valid(z) and z.has_method("_update_health_bar"):
 			z.call("_update_health_bar")
+
+
+static func ensure_debug_panel_button(side_buttons: VBoxContainer, on_pressed: Callable) -> Button:
+	if side_buttons == null:
+		return null
+	var enabled := bool(ProjectSettings.get_setting("application/config/enable_debug_panel", true)) or OS.is_debug_build()
+	if not enabled:
+		return null
+	var existing := side_buttons.get_node_or_null("DebugPanelButton") as Button
+	if existing != null:
+		return existing
+	side_buttons.offset_top = 272.0
+	side_buttons.offset_bottom = 532.0
+	var btn := Button.new()
+	btn.name = "DebugPanelButton"
+	btn.text = "调试面板 [F9]"
+	btn.custom_minimum_size = Vector2(182.0, 44.0)
+	btn.add_theme_font_size_override("font_size", 17)
+	btn.focus_mode = Control.FOCUS_NONE
+	PauseMenu.apply_pvz_stone_button(btn, Color(0.58, 0.90, 1.0), Color(1.0, 0.99, 0.74))
+	btn.pressed.connect(on_pressed)
+	side_buttons.add_child(btn)
+	return btn

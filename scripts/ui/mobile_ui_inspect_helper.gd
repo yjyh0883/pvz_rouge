@@ -228,15 +228,12 @@ static func open_map_settings(ui: Control) -> void :
 	if ui == null:
 		return
 	Sfx.play("ui_click", 0.04)
-	if PlatformProfile.is_mobile():
-		var sm: = ui.get_node_or_null("MapSettingsMenu") as SettingsMenu
-		if sm == null or not is_instance_valid(sm):
-			var scene: = load("res://scenes/ui/settings_menu.tscn") as PackedScene
-			if scene == null:
-				return
-			sm = scene.instantiate() as SettingsMenu
-			sm.name = "MapSettingsMenu"
-			ui.add_child(sm)
-		sm.show_menu(false)
-	else:
-		ui.add_child(KeybindSettingsOverlay.new())
+	var sm: = ui.get_node_or_null("MapSettingsMenu") as SettingsMenu
+	if sm == null or not is_instance_valid(sm):
+		var scene: = load("res://scenes/ui/settings_menu.tscn") as PackedScene
+		if scene == null:
+			return
+		sm = scene.instantiate() as SettingsMenu
+		sm.name = "MapSettingsMenu"
+		ui.add_child(sm)
+	sm.show_menu(false)

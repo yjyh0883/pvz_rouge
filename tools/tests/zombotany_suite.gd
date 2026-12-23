@@ -204,13 +204,17 @@ static func _test_combat(r: Node) -> void:
 	var death_ok := true
 	for zid: String in NORMAL + ELITE:
 		var anims := ZombieVisualAssets.get_death_frames(zid)
-		death_ok = death_ok and not anims.has_animation("head_drop") and not anims.has_animation("die") and not anims.has_animation("boom_die")
+		death_ok = death_ok and (not anims.has_animation("head_drop")) and anims.has_animation("lost_head_walk") and anims.has_animation("die") and anims.has_animation("boom_die")
 	var art_host := Node2D.new()
 	gm.add_child(art_host)
 	var current_frame := close_pea.anim_sprite.sprite_frames.get_frame_texture(close_pea.anim_sprite.animation, close_pea.anim_sprite.frame)
 	ZombieDeathFX.spawn_normal_death(art_host, Vector2.ZERO, current_frame, Color.WHITE, Vector2.ONE, false, NORMAL[0])
-	var corpse := art_host.get_child(0) as Sprite2D if art_host.get_child_count() > 0 else null
-	r.call("_ok", death_ok and corpse != null and corpse.texture == current_frame, "ZB-18: death retains plant head and never loads normal zombie face")
+	var head_debris := art_host.get_child(0) as Node2D if art_host.get_child_count() > 0 else null
+	var corpse := art_host.get_child(1) as AnimatedSprite2D if art_host.get_child_count() > 1 else null
+	var pea_head := load("res://assets/zombies/parts/peashooter_zombie_head.png") as Texture2D
+	var head_ok: bool = head_debris != null and (head_debris.get("tex") as Texture2D) == pea_head
+	var body_ok: bool = corpse != null and corpse.animation == "lost_head_walk"
+	r.call("_ok", death_ok and head_ok and body_ok, "ZB-18: death drops plant head, staggers armlessly, and falls forward without normal face")
 	await r.call("_free_game", gm)
 
 

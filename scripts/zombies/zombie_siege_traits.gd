@@ -168,6 +168,11 @@ static func _spawn_thrown_imp(zb: ZombieBase) -> void :
 		eb.zombie_spawned.emit(imp)
 
 
+const CATAPULT_SHOOT_DURATION: float = 1.15
+const CATAPULT_RELEASE_DELAY: float = 0.64
+const CATAPULT_BASKET_OFFSET: Vector2 = Vector2(77.0, -68.0)
+
+
 static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 	var grid: = zb._get_grid_manager()
 	if grid == null:
@@ -177,20 +182,26 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 		_puncture_catapult(zb, spike)
 		return true
 	var ammo: = int(zb.trait_state.get("ammo", 0))
-	var target_info: = _find_leftmost_row_plant(zb.row, grid)
-	if ammo <= 0 or target_info.is_empty():
-		if zb.anim_sprite != null and zb.anim_sprite.animation != "walk" and not bool(zb.trait_state.get("shooting", false)):
-			zb.anim_sprite.play("walk")
-		return false
-	if zb.position.x > 1030.0:
-		return false
 	if bool(zb.trait_state.get("shooting", false)):
+		if not bool(zb.trait_state.get("shoot_fired", false)):
+			var rel_t: = float(zb.trait_state.get("shoot_release_t", 0.0)) - delta
+			zb.trait_state["shoot_release_t"] = rel_t
+			if rel_t <= 0.0:
+				zb.trait_state["shoot_fired"] = true
+				_fire_catapult_ball(zb, grid)
 		var anim_t: = float(zb.trait_state.get("shoot_anim_t", 0.0)) - delta
 		zb.trait_state["shoot_anim_t"] = anim_t
 		if anim_t <= 0.0:
 			zb.trait_state["shooting"] = false
 			if zb.anim_sprite != null: zb.anim_sprite.play("eat")
 		return true
+	var target_info: = _find_leftmost_row_plant(zb.row, grid)
+	if ammo <= 0 or target_info.is_empty():
+		if zb.anim_sprite != null and zb.anim_sprite.animation != "walk":
+			zb.anim_sprite.play("walk")
+		return false
+	if zb.position.x > 1030.0:
+		return false
 	if zb.anim_sprite != null and zb.anim_sprite.animation != "eat":
 		zb.anim_sprite.play("eat")
 	var cd: = float(zb.trait_state.get("shoot_cd", 2.0)) - delta
@@ -199,14 +210,30 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 		zb.trait_state["shoot_cd"] = 3.4
 		zb.trait_state["ammo"] = ammo - 1
 		zb.trait_state["shooting"] = true
-		zb.trait_state["shoot_anim_t"] = 0.55
+		zb.trait_state["shoot_fired"] = false
+		zb.trait_state["shoot_release_t"] = CATAPULT_RELEASE_DELAY
+		zb.trait_state["shoot_anim_t"] = CATAPULT_SHOOT_DURATION
+		zb.trait_state["shoot_target_pos"] = (target_info["node"] as Node2D).position
+		zb.trait_state["shoot_target_gp"] = target_info["gp"] as Vector2i
 		if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("shoot"):
 			zb.anim_sprite.play("shoot")
-		var ball: = ZombieBasketball.new()
-		var pnode: = target_info["node"] as Node2D
-		ball.setup(zb.position + Vector2(-10.0, -56.0), pnode.position, target_info["gp"] as Vector2i, 75.0 * zb.custom_dmg_mult)
-		if zb.get_parent() != null: zb.get_parent().add_child(ball)
 	return true
+
+
+static func _fire_catapult_ball(zb: ZombieBase, grid: GridManager) -> void :
+	if zb.get_parent() == null:
+		return
+	var target_info: = _find_leftmost_row_plant(zb.row, grid)
+	var dest_pos: Vector2 = zb.trait_state.get("shoot_target_pos", zb.position + Vector2(-280.0, 0.0)) as Vector2
+	var dest_gp: Vector2i = zb.trait_state.get("shoot_target_gp", Vector2i(0, zb.row)) as Vector2i
+	if not target_info.is_empty():
+		dest_pos = (target_info["node"] as Node2D).position
+		dest_gp = target_info["gp"] as Vector2i
+	var flip_sign: = -1.0 if (zb.anim_sprite != null and zb.anim_sprite.flip_h) else 1.0
+	var launch_off: = Vector2(CATAPULT_BASKET_OFFSET.x * flip_sign, CATAPULT_BASKET_OFFSET.y) * zb.scale
+	var ball: = ZombieBasketball.new()
+	ball.setup(zb.position + launch_off, dest_pos, dest_gp, 75.0 * zb.custom_dmg_mult)
+	zb.get_parent().add_child(ball)
 
 
 static func _find_leftmost_row_plant(row: int, grid: GridManager) -> Dictionary:

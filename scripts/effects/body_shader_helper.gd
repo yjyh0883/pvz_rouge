@@ -5,9 +5,12 @@ class_name BodyShaderHelper
 
 const IMITATER_SHADER_PATH := "res://assets/shaders/imitater_grayscale.gdshader"
 const BODY_CLIP_SHADER_PATH := "res://assets/shaders/body_clip.gdshader"
+const WATER_RIPPLE_DIR := "res://assets/effects/water_ripple"
+const WATER_LINE_OFFSET_Y := 12.0
 
 static var _imitater_shader: Shader = null
 static var _clip_shader: Shader = null
+static var _ripple_frames: SpriteFrames = null
 
 
 static func get_imitater_shader() -> Shader:
@@ -91,3 +94,121 @@ static func sync_water_submerge(host: Node2D, anim: CanvasItem, in_water: bool, 
 	elif was_sub:
 		host.set_meta("_water_submerged", false)
 		clear_body_clip(anim)
+
+
+static func get_water_sink_y(zombie_id: String) -> float:
+	match zombie_id:
+		"canal_lifeguard": return 20.0
+		"canal_harpooner", "canal_netter": return 18.0
+		"canal_diver", "canal_sailor": return 16.0
+		"dolphin_rider": return 12.0
+		_: return 3.0
+
+
+static func _get_ripple_frames() -> SpriteFrames:
+	if _ripple_frames != null:
+		return _ripple_frames
+	var sf := SpriteFrames.new()
+	if sf.has_animation("default"):
+		sf.remove_animation("default")
+	sf.add_animation("ripple")
+	sf.set_animation_speed("ripple", 6.5)
+	sf.set_animation_loop("ripple", true)
+	for i in range(3):
+		var path := "%s/frame_%02d.png" % [WATER_RIPPLE_DIR, i]
+		if ResourceLoader.exists(path):
+			var tex := load(path) as Texture2D
+			if tex != null:
+				sf.add_frame("ripple", tex)
+	if sf.get_frame_count("ripple") > 0:
+		_ripple_frames = sf
+	return _ripple_frames
+
+
+static func _sync_water_ripple(host: Node2D, show: bool, bob_y: float, offset_x: float) -> void:
+	var rip := host.get_node_or_null("WaterRipple") as AnimatedSprite2D
+	if not show:
+		if rip != null:
+			rip.visible = false
+		return
+	if rip == null:
+		var rf := _get_ripple_frames()
+		if rf == null:
+			return
+		rip = AnimatedSprite2D.new()
+		rip.name = "WaterRipple"
+		rip.sprite_frames = rf
+		rip.z_index = 1
+		rip.scale = Vector2(1.06, 1.0)
+		rip.modulate = Color(1.0, 1.0, 1.0, 0.90)
+		host.add_child(rip)
+		rip.play("ripple")
+	rip.visible = true
+	rip.position = Vector2(offset_x, WATER_LINE_OFFSET_Y + bob_y * 0.35)
+
+
+static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) -> void:
+	if zb == null or not is_instance_valid(zb):
+		return
+	var anim := zb.get("anim_sprite") as CanvasItem
+	var shadow := zb.get("shadow_sprite") as CanvasItem
+	if anim == null or not is_instance_valid(anim):
+		return
+	var was_sub := bool(zb.get_meta("_water_submerged", false))
+	if not in_water:
+		if was_sub:
+			zb.set_meta("_water_submerged", false)
+			zb.set_meta("_water_sink_offset", 0.0)
+			if shadow != null and is_instance_valid(shadow):
+				shadow.visible = true
+			clear_body_clip(anim)
+			_sync_water_ripple(zb, false, 0.0, 0.0)
+			var base_p: Variant = zb.get("_base_sprite_pos")
+			if base_p is Vector2:
+				anim.set("position", base_p as Vector2)
+		return
+	if bool(zb.get_meta("_ground_rising", false)):
+		return
+	var zd := zb.get("zombie_data") as ZombieData
+	var zid := zd.zombie_id if zd != null else ""
+	var st_v: Variant = zb.get("trait_state")
+	var st := st_v as Dictionary if st_v is Dictionary else {}
+	if bool(st.get("flying", false)):
+		if was_sub:
+			sync_zombie_water(zb, false, delta)
+		return
+	var is_vault := bool(st.get("vaulting", false))
+	var is_eating := bool(zb.get("is_eating"))
+	var has_swim := false
+	if anim is AnimatedSprite2D and (anim as AnimatedSprite2D).sprite_frames != null:
+		has_swim = (anim as AnimatedSprite2D).sprite_frames.has_animation("swim")
+	var riding_dolphin := (zid == "dolphin_rider") and bool(st.get("has_dolphin", false)) and (not is_vault) and (not is_eating) and has_swim
+	zb.set_meta("_water_submerged", true)
+	if shadow != null and is_instance_valid(shadow):
+		shadow.visible = false
+	if riding_dolphin:
+		zb.set_meta("_water_sink_offset", 0.0)
+		clear_body_clip(anim)
+		_sync_water_ripple(zb, false, 0.0, 0.0)
+		var base_rp: Variant = zb.get("_base_sprite_pos")
+		if base_rp is Vector2:
+			anim.set("position", base_rp as Vector2)
+		return
+	var bob_t := float(zb.get_meta("_water_bob_t", 0.0)) + delta * 3.0
+	zb.set_meta("_water_bob_t", bob_t)
+	var bob_y := sin(bob_t) * 1.6
+	var sink_y := get_water_sink_y(zid) + bob_y
+	zb.set_meta("_water_sink_offset", sink_y)
+	if not is_vault:
+		apply_body_clip(anim, zb.position.y + WATER_LINE_OFFSET_Y, 3.0, false, 7.0)
+		var base_wp: Variant = zb.get("_base_sprite_pos")
+		if base_wp is Vector2 and not (zid in ["canal_diver", "canal_harpooner", "canal_lifeguard", "canal_netter", "canal_sailor"]):
+			var bp := base_wp as Vector2
+			anim.set("position", Vector2(bp.x, bp.y + sink_y))
+		elif base_wp is Vector2 and is_eating:
+			var bp2 := base_wp as Vector2
+			anim.set("position", Vector2(bp2.x, bp2.y + sink_y))
+	else:
+		clear_body_clip(anim)
+	var rip_x := -6.0 if zid in ["basic", "cone", "bucket", "flag", "screendoor", "newspaper"] else 0.0
+	_sync_water_ripple(zb, not is_vault, bob_y, rip_x)

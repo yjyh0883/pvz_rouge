@@ -152,9 +152,7 @@ static func on_armor_broken(zb: ZombieBase) -> bool:
 		ZombieDamageVisuals.play_preserve_progress(zb.anim_sprite, ZombieDamageVisuals.get_anim_name(zb, "eat_alt" if zb.is_eating else "walk_alt"))
 		return true
 	if tr == "bobsled_slide":
-		var sled: = zb.get_node_or_null("SledSprite") as Sprite2D
-		if sled != null:
-			sled.queue_free()
+		ZombieGadgetHelper.remove_sled_sprite(zb)
 		zb.speed = 21.0 * zb.custom_speed_mult
 		ZombieDamageVisuals.play_preserve_progress(zb.anim_sprite, ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk_alt"))
 		return true
@@ -167,7 +165,12 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 		"balloon_fly": return "walk" if is_flying(zb) else "walk_alt"
 		"ladder_place": return "walk_alt" if bool(zb.trait_state.get("ladder_placed", false)) else "walk"
 		"pogo_bounce": return "walk" if bool(zb.trait_state.get("has_pogo", false)) else "walk_alt"
-		"dolphin_leap": return "walk" if bool(zb.trait_state.get("has_dolphin", false)) else "walk_alt"
+		"dolphin_leap":
+			if not bool(zb.trait_state.get("has_dolphin", false)):
+				return "walk_alt"
+			if bool(zb.get_meta("_water_submerged", false)) and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("swim"):
+				return "swim"
+			return "walk"
 		"bobsled_slide": return "walk" if zb.current_armor_health > 0.0 else "walk_alt"
 		_: return ZombieSiegeTraits.get_walk_anim(zb, tr)
 
@@ -185,6 +188,13 @@ static func get_eat_anim(zb: ZombieBase) -> String:
 static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 	var tr: = zb.zombie_data.trait_id
 	if tr == "balloon_fly" and is_flying(zb):
+		var b_pd: = plant.get("plant_data") as PlantData
+		if b_pd != null and b_pd.plant_id in ["tall_nut", "giant_wallnut"]:
+			pop_balloon(zb, false)
+			if not zb.is_hidden_in_fog() and zb.get_parent() != null:
+				FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(-12.0, -36.0), Color(1.0, 0.86, 0.34))
+				FeedbackFX.shake_node(zb.get_parent(), 2.8, 0.14)
+				ZombieSpecialTraits._spawn_tag_popup(zb, "巨坚果拦气球!" if b_pd.plant_id == "giant_wallnut" else "高坚果拦气球!", Color(1.0, 0.86, 0.32))
 		return true
 	if tr == "pogo_bounce" and bool(zb.trait_state.get("has_pogo", false)):
 		var pd: = plant.get("plant_data") as PlantData
@@ -253,7 +263,12 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 		return true
 	if tr == "dolphin_leap":
 		var on_w: = ZombieGadgetHelper.is_on_water_or_puddle(zb)
-		zb.speed_factors.set_factor("dolphin_water", 3.1 if (on_w and bool(zb.trait_state.get("has_dolphin", false))) else 1.0)
+		var has_d: = bool(zb.trait_state.get("has_dolphin", false))
+		zb.speed_factors.set_factor("dolphin_water", 3.1 if (on_w and has_d) else 1.0)
+		if has_d and not zb.is_eating and not bool(zb.trait_state.get("vaulting", false)) and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
+			var want: = "swim" if (bool(zb.get_meta("_water_submerged", false)) and zb.anim_sprite.sprite_frames.has_animation("swim")) else "walk"
+			if zb.anim_sprite.animation != want:
+				zb.anim_sprite.play(want)
 	elif tr == "bobsled_slide":
 		ZombieGadgetHelper.sync_bobsled_sled(zb)
 	elif tr == "pogo_bounce" and bool(zb.trait_state.get("has_pogo", false)) and not bool(zb.trait_state.get("vaulting", false)) and zb.anim_sprite != null:

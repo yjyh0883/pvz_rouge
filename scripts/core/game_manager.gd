@@ -174,6 +174,9 @@ func _on_zombie_died(zombie: Node) -> void :
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
 
 func _on_zombie_reached_house(_zombie: Node) -> void :
+	if bool(get_meta("debug_god_mode", false)):
+		if _zombie != null and is_instance_valid(_zombie): _zombie.queue_free()
+		return
 	if MinigameBattleService.handle_house_breach(self, RunData): return
 	lives -= 1;RunData.run_lives = maxi(0, lives);BattleMetricsService.record_life_lost()
 	BattleEventRing.push("life_lost", {"lives": lives})

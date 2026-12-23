@@ -173,7 +173,7 @@ func _hit_flash() -> void :
 
 func die() -> void :
 	if not is_active: return
-	ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);ZombieBoneLord.cleanup(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
+	ZombieGadgetHelper.remove_sled_sprite(self);ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);ZombieBoneLord.cleanup(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
 	if not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
@@ -250,15 +250,13 @@ func _process_slow(delta: float) -> void :
 		_sync_anim_speed()
 
 func _process_movement(delta: float) -> void :
-	if is_eating:
-		_attack_plant(delta);return
-	speed_factors.set_factor("offscreen", OFF_BATTLEFIELD_SPEED_MULT if position.x > OFF_BATTLEFIELD_X else 1.0)
 	var grid: = _get_grid_manager(); var cur_terrain: = TerrainRule.TerrainType.GRASS
 	if grid:
-		var col: = clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
-		cur_terrain = grid.get_terrain_at(row, col)
-		speed_factors.set_factor("terrain", TerrainRule.get_zombie_speed_mult(cur_terrain))
-	BodyShaderHelper.sync_water_submerge(self, anim_sprite, cur_terrain == TerrainRule.TerrainType.WATER, position.y + 12.0)
+		cur_terrain = grid.get_terrain_at(row, clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1))
+	BodyShaderHelper.sync_zombie_water(self, cur_terrain == TerrainRule.TerrainType.WATER, delta)
+	if is_eating: _attack_plant(delta);return
+	speed_factors.set_factor("offscreen", OFF_BATTLEFIELD_SPEED_MULT if position.x > OFF_BATTLEFIELD_X else 1.0)
+	if grid: speed_factors.set_factor("terrain", TerrainRule.get_zombie_speed_mult(cur_terrain))
 	var env_ctrl: = get_tree().get_first_node_in_group("environment_controller")
 	speed_factors.set_factor("env", float(env_ctrl.call("get_zombie_speed_mult")) if (env_ctrl and env_ctrl.has_method("get_zombie_speed_mult")) else 1.0)
 	speed_factors.set_factor("brain", BrainTraitService.get_zombie_speed_mult())

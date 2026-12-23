@@ -53,9 +53,14 @@ func _ready() -> void :
 	PauseMenu.apply_pvz_stone_button(export_bug_button, base_green, hover_gold)
 	PauseMenu.apply_pvz_stone_button(quit_button, Color(0.96, 0.86, 0.68), Color(1.0, 0.95, 0.78))
 	_keybind_label = _setup_centered_icon_label(keybind_button, "res://assets/ui/ui_controls.png", "快捷键", 20, 15, base_green, hover_gold)
-	_setup_centered_icon_label(export_bug_button, "res://assets/ui/ui_log.png", "快照" if PlatformProfile.is_mobile() else "快照 [F9]", 19, 14, base_green, hover_gold)
+	_setup_centered_icon_label(export_bug_button, "res://assets/ui/ui_log.png", "快照" if PlatformProfile.is_mobile() else "快照 [F10]", 19, 14, base_green, hover_gold)
 	_dmg_num_button = PvzOptionsStyleHelper.ensure_damage_num_button(side_buttons, _on_damage_num_toggled)
 	_ensure_display_adapt_button()
+	PvzOptionsStyleHelper.ensure_debug_panel_button(side_buttons, func() -> void:
+		Sfx.play("ui_click", 0.03); hide_menu()
+		var cp := get_tree().root.get_node_or_null("CheatPanel")
+		if cp != null and cp.has_method("open_panel"): cp.call("open_panel")
+	)
 	_apply_platform_visibility()
 
 	music_slider.value_changed.connect(_on_audio_changed)

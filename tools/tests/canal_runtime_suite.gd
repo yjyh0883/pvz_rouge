@@ -79,6 +79,11 @@ static func run(r: Node) -> void:
 	harpoon._process(0.36)
 	r.call("_ok", absf(hh - h_target.current_health - 90.0) < 0.1 and harpoon.anim_sprite.animation == "harpoon_thrust_armless", "CANAL-S: armless harpoon still strikes once for original damage")
 	gm.grid_manager.apply_terrain_preset("pool_canal", {})
+	var wc := gm.grid_manager.get_cell(2, 4)
+	var pool_tile := wc.get_node_or_null("TileBrickSprite") as Sprite2D if wc != null else null
+	gm.set_meta("active_terrain_preset", "pool_canal")
+	if wc != null: wc.set_terrain_type(TerrainRule.TerrainType.WATER)
+	r.call("_ok", pool_tile == null or not pool_tile.visible, "CANAL-Z: pool lane hides individual water tile borders")
 	var swim := _spawn(gm, DIVER, 2, gm.grid_manager.grid_to_world(2, 7).x)
 	swim._process(0.01)
 	r.call("_ok", swim.anim_sprite.animation == "dive_enter", "CANAL-T: water entry selects actual dive pose")
@@ -93,6 +98,14 @@ static func run(r: Node) -> void:
 	r.call("_ok", swim.anim_sprite.animation == "dive_exit_alt", "CANAL-W: leaving water uses bare-head exit")
 	swim._process(0.70)
 	r.call("_ok", swim.anim_sprite.animation == "walk_alt" and swim.speed_factors.get_product() <= 1.02, "CANAL-X: after surfacing land movement is unchanged")
+	var no_clip_ok := true
+	for cid: String in ZombieCanalCombatVisuals.BAKED_IDS:
+		var cz := _spawn(gm, cid, 2, gm.grid_manager.grid_to_world(2, 7).x)
+		cz._process(0.05)
+		if cz.anim_sprite != null and cz.anim_sprite.material != null:
+			no_clip_ok = false
+		cz.queue_free()
+	r.call("_ok", no_clip_ok, "CANAL-Y: all canal zombies render fully in water lanes without body_clip")
 	await r.call("_free_game", gm)
 	RunData.reset_run()
 

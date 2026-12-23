@@ -84,20 +84,22 @@ func _refresh_terrain_visual() -> void :
 			terrain_icon.visible = false
 	_ensure_tile_sprite()
 	var brick_tex: = TerrainTileVisuals.get_tile_texture(terrain_type)
-	if brick_tex != null:
+	var hide_pool_water: = terrain_type == TerrainRule.TerrainType.WATER and _is_pool_backdrop()
+	if brick_tex != null and not hide_pool_water:
 		_tile_sprite.texture = brick_tex
 		_tile_sprite.modulate = Color.WHITE
 		_apply_tile_blend_profile(terrain_type)
 		_tile_sprite.visible = true
 	else:
 		_tile_sprite.visible = false
-	set_process(terrain_type in [
-		TerrainRule.TerrainType.POWER_TILE, 
-		TerrainRule.TerrainType.SUN_TILE, 
-		TerrainRule.TerrainType.LAVA_TILE, 
-		TerrainRule.TerrainType.ICE, 
-		TerrainRule.TerrainType.WATER, 
-	])
+	set_process(terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.ICE, TerrainRule.TerrainType.WATER] and not hide_pool_water)
+
+func _is_pool_backdrop() -> bool:
+	var gm: Node = get_tree().get_first_node_in_group("game_manager") if get_tree() != null else null
+	if gm == null: return false
+	if str(gm.get_meta("active_terrain_preset", "")) in ["pool", "pool_canal"]: return true
+	var bg: TextureRect = gm.get("background") as TextureRect
+	return bg != null and bg.texture != null and ("pool" in bg.texture.resource_path)
 
 
 func _apply_tile_blend_profile(t: int) -> void :

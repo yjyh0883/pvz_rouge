@@ -68,14 +68,17 @@ static func set_action_keycode(action: String, keycode: int) -> Dictionary:
 	_ensure_keybind_cache()
 	var old_kc: = get_action_keycode(action)
 	var swapped_name: = ""
-	for entry in KEYBIND_ACTIONS:
-		var other_id: = str(entry["id"])
-		if other_id != action and int(_keybind_cache.get(other_id, 0)) == keycode:
-			_keybind_cache[other_id] = old_kc
-			swapped_name = str(entry["label"])
+	var swapped_id: = ""
+	if keycode != KEY_NONE:
+		for entry in KEYBIND_ACTIONS:
+			var other_id: = str(entry["id"])
+			if other_id != action and int(_keybind_cache.get(other_id, 0)) == keycode:
+				_keybind_cache[other_id] = old_kc
+				swapped_name = str(entry["label"])
+				swapped_id = other_id
 	_keybind_cache[action] = keycode
 	_save_keybinds()
-	return {"swapped_with": swapped_name}
+	return {"swapped_with": swapped_name, "swapped_id": swapped_id}
 
 
 static func reset_all_keybinds() -> void :
@@ -104,6 +107,7 @@ static func set_bullet_time_keycode(keycode: int) -> void :
 
 static func get_key_label(keycode: int) -> String:
 	match keycode:
+		KEY_NONE: return "—"
 		KEY_SPACE: return "Space"
 		KEY_TAB: return "Tab"
 		KEY_SHIFT: return "Shift"

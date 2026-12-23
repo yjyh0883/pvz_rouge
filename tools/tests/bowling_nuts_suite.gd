@@ -130,7 +130,7 @@ static func run(r: Node) -> void:
 		pv.set_process(false)
 		await r.get_tree().process_frame
 		var vault_res: Variant = ZombieSpecialTraits.on_before_bite(pv, gnt_p)
-		var vault_blocked := pv.zombie_data != null and (vault_res is bool) and (not bool(vault_res)) and bool(pv.trait_state.get("vaulted", false))
+		var vault_blocked := pv.zombie_data != null and (vault_res is bool) and bool(vault_res) and bool(pv.trait_state.get("vaulted", false)) and float(pv.trait_state.get("vault_bonk_t", 0.0)) > 0.0
 		pv.queue_free()
 
 		var z_a := z_ps.instantiate() as ZombieBase

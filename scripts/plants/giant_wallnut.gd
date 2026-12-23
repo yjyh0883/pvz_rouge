@@ -30,16 +30,20 @@ func _setup_visuals() -> void :
 	_roll_row = grid_pos.y
 	var is_bowl: = bool(get_meta("bowling_mode", false))
 	if shadow_sprite != null:
-		shadow_sprite.scale = Vector2(1.18, 1.05) if is_bowl else Vector2(2.05, 1.15)
-		shadow_sprite.position = Vector2(0, 38)
+		shadow_sprite.scale = Vector2(1.18, 1.05) if is_bowl else Vector2(2.42, 1.18)
+		shadow_sprite.position = Vector2(0, 38) if is_bowl else Vector2(0, 44)
 	if anim_sprite != null:
-		anim_sprite.position = Vector2(0, -6)
-		if not is_bowl:
-			var s: = 1.24 + float(star_level - 1) * 0.04
-			anim_sprite.scale = Vector2(s, s * 0.94)
+		if is_bowl:
+			anim_sprite.position = Vector2(0, -6)
+			anim_sprite.scale = Vector2(1.24, 1.18)
+		else:
+			anim_sprite.position = Vector2(0, -20)
+			var sx: = 1.08 + float(star_level - 1) * 0.03
+			var sy: = 1.02 + float(star_level - 1) * 0.025
+			anim_sprite.scale = Vector2(sx, sy)
 	if health_bar != null and not is_bowl:
-		health_bar.position = Vector2(-56, -64)
-		health_bar.size = Vector2(112, 10)
+		health_bar.position = Vector2(-68, -94)
+		health_bar.size = Vector2(136, 10)
 
 
 func _attack_process(delta: float) -> void :
@@ -90,7 +94,7 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 		return
 	if capped and get_parent() != null and _shake_cd <= 0.0:
 		_shake_cd = 0.25
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -52), "泰坦限伤", Color(1.0, 0.88, 0.34), 14)
+		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -96), "泰坦限伤", Color(1.0, 0.88, 0.34), 14)
 	if star_level >= 4 and attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")):
 		var dmg_pct: = float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
 		attacker.call("take_damage", 60.0 * (1.0 + dmg_pct), "normal")
@@ -121,7 +125,7 @@ func _trigger_titan_quake() -> void :
 				BuildCombatEngine.apply_stun_to_zombie(oz, 1.0, "giant_wallnut")
 	Sfx.play("bowling_impact", 0.08, -1.0)
 	if get_parent():
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -56), "泰坦震荡!", Color(1.0, 0.84, 0.26), 16)
+		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -104), "泰坦震荡!", Color(1.0, 0.84, 0.26), 16)
 		FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.96, 0.76, 0.28, 0.9), rad * 0.85, 0.3)
 	var gm: = get_tree().get_first_node_in_group("game_manager") as Node2D
 	if gm:

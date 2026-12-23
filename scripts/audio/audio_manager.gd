@@ -80,7 +80,12 @@ func _connect_event_bus() -> void:
 			play_sfx("plantern_glow", 0.04, -2.0)
 	)
 	eb.sun_collected.connect(func(_amt: int) -> void: play_sfx("sun_collect", 0.08, -3.0))
-	eb.zombie_reached_house.connect(func(_z: Node) -> void: play_sfx("house_hit", 0.02, 0.0))
+	eb.zombie_reached_house.connect(func(_z: Node) -> void:
+		var gm := get_tree().get_first_node_in_group("game_manager") if get_tree() != null else null
+		if gm != null and bool(gm.get_meta("debug_god_mode", false)):
+			return
+		play_sfx("house_hit", 0.02, 0.0)
+	)
 	eb.zombie_died.connect(func(_z: Node) -> void: play_sfx("zombie_die", 0.10, -5.0))
 
 

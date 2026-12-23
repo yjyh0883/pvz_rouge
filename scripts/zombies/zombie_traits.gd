@@ -35,10 +35,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 	var mech_dmg: Variant = ZombieMechanicTraits.modify_incoming_damage(zb, amount, damage_type)
 	if mech_dmg != null: return mech_dmg as Dictionary
 	var tr: = zb.zombie_data.trait_id; var armor_m: = PowerCurseItemEffects.get_armor_hit_mult(damage_type)
-	if tr == "shield_front":
-		if damage_type in ["trap", "burn", "fume", "lob"]:
-			return {"armor_dmg": 0.0, "hp_dmg": amount}
-		return {"armor_dmg": amount * armor_m, "hp_dmg": 0.0}
+	if tr == "shield_front": return {"armor_dmg": 0.0, "hp_dmg": amount} if damage_type in ["trap", "burn", "fume", "lob"] else {"armor_dmg": amount * armor_m, "hp_dmg": 0.0}
 	return {"armor_dmg": amount * armor_m, "hp_dmg": 0.0}
 
 
@@ -161,6 +158,7 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb)))
 		return true
 
+	if float(zb.trait_state.get("vault_bonk_t", 0.0)) > 0.0: return ZombieSpecialTraits._tick_polevault_bonk(zb, delta)
 	ZombieMechanicAnimHelper.tick_locomotion(zb, delta)
 	if not zb.is_boss and zb.zombie_data.trait_id == "jack_boom" and not bool(zb.trait_state.get("jack_disarmed", false)):
 		return _process_jack_boom(zb, delta)

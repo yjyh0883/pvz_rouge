@@ -3,6 +3,9 @@ class_name Squash
 
 ## 窝瓜：50阳光高性价比定点压杀，跃起空中无敌，3阶连跳二次砸，4阶连跳全伤且击杀返阳
 
+const DEFAULT_FWD_RANGE: float = 180.0
+const DEFAULT_BACK_RANGE: float = 100.0
+
 var is_jumping: bool = false
 var _slam_count: int = 0
 
@@ -16,12 +19,13 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 func _attack_process(_delta: float) -> void:
 	if is_jumping or bool(get_meta("glove_carried", false)):
 		return
-	var target := _find_slam_target(150.0, 50.0)
+	var fwd_px: float = plant_data.attack_range if plant_data != null else DEFAULT_FWD_RANGE
+	var target: Node2D = _find_slam_target(fwd_px, DEFAULT_BACK_RANGE)
 	if target != null:
 		_launch_slam(target)
 
 
-func _find_slam_target(fwd_px: float, back_px: float = 75.0) -> Node2D:
+func _find_slam_target(fwd_px: float, back_px: float = DEFAULT_BACK_RANGE) -> Node2D:
 	var best: Node2D = null
 	var best_dist := 1e9
 	for zv in get_tree().get_nodes_in_group("zombies"):

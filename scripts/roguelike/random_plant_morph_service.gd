@@ -20,6 +20,8 @@ const BLOOM_BUFF_PCT: = 0.25
 const BASE_MIRACLE_CHANCE: = 0.08
 const BLOOM_MIRACLE_CHANCE: = 0.16
 const MIN_BLINDBOX_COST: = 25
+const MAX_UPGRADE_MORPH_COST: = 425
+const MIN_MORPH_POOL_SIZE: = 2
 const TIER_JUMP_CHANCE: = 0.25
 
 
@@ -88,6 +90,60 @@ static func _collect_all_candidate_ids(dr: Node) -> Array[String]:
 	return out
 
 
+static func _get_effective_morph_cost(pd: PlantData, dr: Node) -> int:
+	var cost: = maxi(MIN_BLINDBOX_COST, pd.sun_cost)
+	if pd.upgrade_from != "" and dr != null and dr.has_method("get_plant"):
+		var base_pd: = dr.call("get_plant", pd.upgrade_from) as PlantData
+		if base_pd != null:
+			cost = mini(MAX_UPGRADE_MORPH_COST, cost + maxi(0, base_pd.sun_cost))
+	return cost
+
+
+static func _collect_weighted_candidates(
+	raw_cands: Array[String],
+	orig_id: String,
+	orig_bucket: String,
+	min_cost: int,
+	max_cost: int,
+	is_water: bool,
+	has_lily: bool,
+	targeted: bool,
+	cell: Node,
+	gp: Vector2i,
+	env_ctrl: Node,
+	dr: Node
+) -> Array[Dictionary]:
+	var weighted: Array[Dictionary] = []
+	for cid: String in raw_cands:
+		if cid == orig_id:
+			continue
+		if not ResourceLoader.exists("res://scenes/plants/%s.tscn" % cid):
+			continue
+		var cpd: = dr.call("get_plant", cid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
+		if cpd == null or cpd.occupies_multiple_cells() or CarrierHelper.is_carrier_data(cpd):
+			continue
+		if not is_water and (cid in POOL_WATER_ATK):
+			continue
+		if is_water and not has_lily and not (cid in POOL_WATER_ATK):
+			continue
+		var eff_cand_cost: = _get_effective_morph_cost(cpd, dr)
+		if eff_cand_cost < min_cost or eff_cand_cost > max_cost:
+			continue
+		var is_legend_bypass: = cid in POOL_LEGEND_ATK
+		if cell != null and not is_legend_bypass:
+			if not bool(cell.call("can_place_plant", cpd)):
+				continue
+			if env_ctrl != null and env_ctrl.has_method("can_place_plant_eco"):
+				if not bool((env_ctrl.call("can_place_plant_eco", gp.y, gp.x, cpd) as Dictionary).get("ok", true)):
+					continue
+		var rar: = StarterShopService.get_plant_rarity(cpd)
+		var w: = float(RARITY_WEIGHTS.get(rar, 30.0))
+		if orig_bucket != "" and classify_bucket(cid) == orig_bucket:
+			w *= (2.0 if targeted else 1.6)
+		weighted.append({"id": cid, "w": w, "cost": eff_cand_cost, "bypass": is_legend_bypass})
+	return weighted
+
+
 static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary, rng: RandomNumberGenerator = null, _force_trigger: bool = false) -> Dictionary:
 	var orig_star: = int(eff.get("star", 1))
 	var noop: = {"morphed": false, "plant_id": orig_id, "star": orig_star, "sun_refund": 0, "force_grown": false, "bonus_sun": 0, "bypass_upgrade": false}
@@ -111,8 +167,7 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 	var targeted: = BrainLevelTraitService.has_special(rd, "chaos_targeted")
 	var has_jump: = BrainLevelTraitService.has_special(rd, "chaos_tier_jump")
 
-
-	var anchor_cost: = maxi(MIN_BLINDBOX_COST, orig_pd.sun_cost)
+	var anchor_cost: = _get_effective_morph_cost(orig_pd, dr)
 	var miracle_roll: = rng.randf() if rng != null else randf()
 	var miracle_up: = 150 if has_jump else 100
 	var min_cost: = anchor_cost if targeted else maxi(MIN_BLINDBOX_COST, anchor_cost - 25)
@@ -121,35 +176,10 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 	var orig_bucket: = classify_bucket(orig_id)
 
 	var raw_cands: = _collect_all_candidate_ids(dr)
-	var weighted: Array[Dictionary] = []
-	for cid: String in raw_cands:
-		if cid == orig_id:
-			continue
-		if not ResourceLoader.exists("res://scenes/plants/%s.tscn" % cid):
-			continue
-		var cpd: = dr.call("get_plant", cid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
-		if cpd == null or cpd.occupies_multiple_cells() or CarrierHelper.is_carrier_data(cpd):
-			continue
-		if not is_water and (cid in POOL_WATER_ATK):
-			continue
-		if is_water and not has_lily and not (cid in POOL_WATER_ATK):
-			continue
-
-		var eff_cand_cost: = maxi(MIN_BLINDBOX_COST, cpd.sun_cost)
-		if eff_cand_cost < min_cost or eff_cand_cost > max_cost:
-			continue
-		var is_legend_bypass: = cid in POOL_LEGEND_ATK
-		if cell != null and not is_legend_bypass:
-			if not bool(cell.call("can_place_plant", cpd)):
-				continue
-			if env_ctrl != null and env_ctrl.has_method("can_place_plant_eco"):
-				if not bool((env_ctrl.call("can_place_plant_eco", gp.y, gp.x, cpd) as Dictionary).get("ok", true)):
-					continue
-		var rar: = StarterShopService.get_plant_rarity(cpd)
-		var w: = float(RARITY_WEIGHTS.get(rar, 30.0))
-		if orig_bucket != "" and classify_bucket(cid) == orig_bucket:
-			w *= (2.0 if targeted else 1.6)
-		weighted.append({"id": cid, "w": w, "cost": eff_cand_cost, "bypass": is_legend_bypass})
+	var weighted: Array[Dictionary] = _collect_weighted_candidates(raw_cands, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
+	while weighted.size() < MIN_MORPH_POOL_SIZE and min_cost > MIN_BLINDBOX_COST:
+		min_cost = maxi(MIN_BLINDBOX_COST, min_cost - 25)
+		weighted = _collect_weighted_candidates(raw_cands, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
 
 	if weighted.is_empty():
 		return noop

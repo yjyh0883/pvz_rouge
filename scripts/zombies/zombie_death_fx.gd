@@ -228,12 +228,12 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(zombie_id)
 	var df := ZombieVisualAssets.get_death_frames(zombie_id)
-	if not df.has_animation("die") or zombie_id in ["canal_diver", "canal_sailor", "canal_harpooner", "canal_lifeguard"]:
+	if not df.has_animation("die") or zombie_id in ["canal_diver", "canal_sailor", "canal_lifeguard"]:
 		ZombieCustomDeathFX.spawn_self_collapse_death(parent, world_pos, frame_tex, tint, z_scale, sprite_pos, sprite_scale, flip_h, is_ice, false, zombie_id)
 		return
 	var eff_scale := sprite_scale * z_scale
 	var dir_x := 1.0 if flip_h else -1.0
-	var sp_adj := Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)
+	var sp_adj := Vector2(12.1 if flip_h else -12.1, -13.0) if zombie_id in ["peashooter_zombie", "gatling_zombie", "wallnut_zombie", "jalapeno_zombie"] else Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)
 	if df.has_animation("head_drop") and zombie_id not in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID]:
 		var head_anim := _PvzOneShotAnim.new()
 		head_anim.z_index = 6; head_anim.sprite_frames = df; head_anim.modulate = tint; head_anim.scale = eff_scale; head_anim.flip_h = flip_h
@@ -274,7 +274,7 @@ static func spawn_ash_death(parent: Node, world_pos: Vector2, frame_tex: Texture
 	if df.has_animation("boom_die"):
 		var ash := _PvzOneShotAnim.new()
 		ash.z_index = 6; ash.sprite_frames = df; ash.scale = sprite_scale * z_scale; ash.flip_h = flip_h
-		ash.position = world_pos + Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y) * z_scale
+		ash.position = world_pos + (Vector2(12.1 if flip_h else -12.1, -13.0) if zombie_id in ["peashooter_zombie", "gatling_zombie", "wallnut_zombie", "jalapeno_zombie"] else Vector2(-sprite_pos.x if flip_h else sprite_pos.x, sprite_pos.y)) * z_scale
 		ash.hold_after = 0.28; ash.fade_dur = 0.35
 		parent.add_child(ash); ash.play("boom_die")
 	else:

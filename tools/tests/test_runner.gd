@@ -4497,6 +4497,26 @@ func _suite_phase_a_plants() -> void:
 	g.add_child(z_sd); await _wait(0.65)
 	_ok(not is_instance_valid(z_sd) or not z_sd.is_active, "窝瓜检测近敌跃起砸落无视铁门完成压杀")
 	if is_instance_valid(z_sd): z_sd.queue_free()
+	var sq_pd: PlantData = DataRegistry.get_plant("squash")
+	var sq_ps: PackedScene = load("res://scenes/plants/squash.tscn") as PackedScene
+	var sq_b: Squash = sq_ps.instantiate() as Squash
+	sq_b.setup(sq_pd, 1, 0, 0); grid.place_plant(sq_b, 2, 3); g.add_child(sq_b)
+	var z_bk: ZombieBase = (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bk.setup(DataRegistry.get_zombie("basic")); z_bk.row = 2; z_bk.custom_speed_mult = 0.0
+	z_bk.position = grid.grid_to_world(2, 3) + Vector2(-65.0, 0.0)
+	g.add_child(z_bk); await _wait(0.65)
+	_ok(not is_instance_valid(z_bk) or not z_bk.is_active, "窝瓜可向后索敌并压杀贴背啃食前格植物的僵尸（dx=-65px）")
+	if is_instance_valid(z_bk): z_bk.queue_free()
+	if is_instance_valid(sq_b): grid.remove_plant(2, 3, sq_b); sq_b.queue_free()
+	var sq_f: Squash = sq_ps.instantiate() as Squash
+	sq_f.setup(sq_pd, 1, 0, 0); grid.place_plant(sq_f, 3, 3); g.add_child(sq_f)
+	var z_fw: ZombieBase = (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_fw.setup(DataRegistry.get_zombie("basic")); z_fw.row = 3; z_fw.custom_speed_mult = 0.0
+	z_fw.position = grid.grid_to_world(3, 3) + Vector2(165.0, 0.0)
+	g.add_child(z_fw); await _wait(0.65)
+	_ok(not is_instance_valid(z_fw) or not z_fw.is_active, "窝瓜可向前索敌并压杀前格右侧边缘僵尸（dx=+165px）")
+	if is_instance_valid(z_fw): z_fw.queue_free()
+	if is_instance_valid(sq_f): grid.remove_plant(3, 3, sq_f); sq_f.queue_free()
 
 	# 3. 玉米/西瓜抛物线绕铁门 + 冰瓜紫卡升级进化与制冷光环
 	g.try_place_selected_at(Vector2i(0, 2), _deck_index("melon_pult"))
@@ -4795,8 +4815,42 @@ func _suite_new_zombies() -> void:
 	_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_bob, 0.5), 0.0) and z_bob.get_node_or_null("SledSprite") != null, "雪橇僵尸带车滑行冰面免疫减速并挂载雪橇外观")
 	g.try_place_selected_at(Vector2i(7, 3), _deck_index("spikeweed"))
 	ZombieTraits.on_before_bite(z_bob, grid.get_plant_at(3, 7))
-	_ok(z_bob.current_armor_health <= 0.0 and z_bob.armor_broken, "雪橇撞上地刺瞬间碎橇")
+	_ok(z_bob.current_armor_health <= 0.0 and z_bob.armor_broken and z_bob.get_node_or_null("SledSprite") == null, "雪橇撞上地刺瞬间碎橇且雪橇外观立即消失")
 	z_bob.queue_free()
+
+	# 8b. 高坚果与巨大坚果拦截气球僵尸 + 撑杆跳撞壁落杆动画 + 雪橇离冰弃橇
+	var gnut := (load("res://scenes/plants/giant_wallnut.tscn") as PackedScene).instantiate() as PlantBase
+	gnut.setup(DataRegistry.get_plant("giant_wallnut"), 1, TerrainRule.TerrainType.GRASS, 0)
+	grid.place_plant(gnut, 1, 4); g.add_child(gnut)
+	var z_bal_t := (load("res://scenes/zombies/balloon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bal_t.setup(DataRegistry.get_zombie("balloon")); z_bal_t.row = 2; z_bal_t.custom_speed_mult = 0.0
+	z_bal_t.position = grid.grid_to_world(2, 2); g.add_child(z_bal_t)
+	ZombieTraits.on_before_bite(z_bal_t, grid.get_plant_at(2, 2))
+	var tnut_blk_bal := not ZombieExtendedTraits.is_flying(z_bal_t)
+	z_bal_t.queue_free()
+	var z_bal_g := (load("res://scenes/zombies/balloon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bal_g.setup(DataRegistry.get_zombie("balloon")); z_bal_g.row = 1; z_bal_g.custom_speed_mult = 0.0
+	z_bal_g.position = grid.grid_to_world(1, 4); g.add_child(z_bal_g)
+	ZombieTraits.on_before_bite(z_bal_g, gnut)
+	var gnut_blk_bal := not ZombieExtendedTraits.is_flying(z_bal_g)
+	z_bal_g.queue_free()
+	_ok(tnut_blk_bal and gnut_blk_bal, "高坚果与巨大坚果均可拦停气球僵尸并扎破气球", "tnut=%s gnut=%s" % [str(tnut_blk_bal), str(gnut_blk_bal)])
+	var z_pv := (load("res://scenes/zombies/polevault.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pv.setup(DataRegistry.get_zombie("polevault")); z_pv.row = 2; z_pv.custom_speed_mult = 0.0
+	z_pv.position = grid.grid_to_world(2, 2) + Vector2(36.0, 0.0); g.add_child(z_pv)
+	var pv_blocked := ZombieTraits.on_before_bite(z_pv, grid.get_plant_at(2, 2))
+	var pv_bonking := float(z_pv.trait_state.get("vault_bonk_t", 0.0)) > 0.0
+	await _wait(0.55)
+	_ok(pv_blocked and pv_bonking and float(z_pv.trait_state.get("vault_bonk_t", 0.0)) <= 0.0 and z_pv.anim_sprite != null and z_pv.anim_sprite.animation == "walk_alt",
+		"撑杆跳遇高坚果播放撞壁落杆动画并在硬直后切换无杆步行")
+	z_pv.queue_free()
+	var z_bob_ice := (load("res://scenes/zombies/bobsled.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bob_ice.setup(DataRegistry.get_zombie("bobsled")); z_bob_ice.row = 3; z_bob_ice.custom_speed_mult = 0.0
+	z_bob_ice.position = grid.grid_to_world(3, 7); g.add_child(z_bob_ice); await _wait(0.10)
+	z_bob_ice.position = grid.grid_to_world(3, 4); await _wait(0.10)
+	_ok(z_bob_ice.armor_broken and z_bob_ice.get_node_or_null("SledSprite") == null, "雪橇僵尸离开冰道后雪橇自动破损消失")
+	z_bob_ice.queue_free()
+	grid.remove_plant(1, 4, gnut); gnut.queue_free()
 
 	# 9. 定制主题僵尸（寒霜路障/极冰铁桶/暗夜疾行）：独立图集、掉臂、碎甲与死亡序列
 	for czid: String in ["frost_cone", "frost_bucket"]:

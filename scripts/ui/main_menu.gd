@@ -103,12 +103,10 @@ func _build_left_decor() -> void :
 	log_btn.position = Vector2(86, 256)
 	log_btn.size = Vector2(236, 54)
 	log_btn.text = "对局日志"
-	log_btn.tooltip_text = "打开本地对局记录目录"
 	add_child(log_btn)
 	MainMenuDecorHelper.apply_hanging_wood_button(log_btn, MainMenuDecorHelper.WOOD_PLANK_PATH, 0.24, 20, -1.0, 4.0)
 	log_btn.pressed.connect( func() -> void :
-		if RunTelemetryService.open_directory() != OK:
-			log_btn.tooltip_text = "打开失败"
+		RunTelemetryService.open_directory()
 	)
 
 	MainMenuDecorHelper.add_wood_chip_decor(self, Vector2(96, 304), Vector2(88, 38))
@@ -121,13 +119,13 @@ func _build_left_decor() -> void :
 func _build_extra_mode_slabs() -> void :
 	_challenge_slab_btn = Button.new()
 	_challenge_slab_btn.name = "ChallengeSlabButton"
-	_challenge_slab_btn.tooltip_text = str(GameModeCatalog.get_mode(GameModeCatalog.MODE_CHALLENGE).get("tooltip", ""))
+	_challenge_slab_btn.tooltip_text = ""
 	_challenge_slab_btn.pressed.connect( func() -> void : Sfx.play("grave_button", 0.04);ChallengeHubOverlay.open(self))
 	menu_panel.add_child(_challenge_slab_btn)
 
 	_izombie_slab_btn = Button.new()
 	_izombie_slab_btn.name = "IZombieSlabButton"
-	_izombie_slab_btn.tooltip_text = str(GameModeCatalog.get_mode(GameModeCatalog.MODE_I_ZOMBIE).get("tooltip", ""))
+	_izombie_slab_btn.tooltip_text = ""
 	_izombie_slab_btn.pressed.connect(_on_izombie_pressed)
 	menu_panel.add_child(_izombie_slab_btn)
 
@@ -138,9 +136,9 @@ func _setup_styles() -> void :
 	if PlatformProfile.is_mobile():
 		MainMenuDecorHelper.build_mobile_actions(self, [keybind_button, help_button, quit_button])
 	else:
-		MainMenuDecorHelper.apply_vase_hotspot_button(keybind_button, "菜单 / 选项设置")
-		MainMenuDecorHelper.apply_vase_hotspot_button(help_button, "帮助 / 核心玩法")
-		MainMenuDecorHelper.apply_vase_hotspot_button(quit_button, "退出游戏")
+		MainMenuDecorHelper.apply_vase_hotspot_button(keybind_button, "菜单 / 选项设置", "res://assets/ui/selector_vase_options_hl.png")
+		MainMenuDecorHelper.apply_vase_hotspot_button(help_button, "帮助 / 核心玩法", "res://assets/ui/selector_vase_help_hl.png")
+		MainMenuDecorHelper.apply_vase_hotspot_button(quit_button, "退出游戏", "res://assets/ui/selector_vase_quit_hl.png")
 	continue_button.z_index = 4
 	start_button.z_index = 4
 	travel_button.z_index = 3
@@ -162,26 +160,23 @@ func _refresh_save_state() -> void :
 	var side_lbl: = _side_action_btn.get_node_or_null("WoodLabel") as Label if _side_action_btn != null else null
 	if has_save:
 		var sm: = RunSaveService.get_saved_summary()
-		var h_name: = BrainTraitCatalog.resolve_display_name(str(sm.get("brain_id", "")), str(sm.get("hero_id", "gardener")), DataRegistry)
-		var d_name: = DifficultyConfig.get_tier_name(str(sm.get("difficulty_id", "normal")))
-		var place: = "整备站" if "shop_ui" in str(sm.get("resume_scene", "")) else "路线图"
-		continue_button.tooltip_text = "继续 %s %s ♥%d/5 %s" % [h_name, d_name, int(sm.get("run_lives", 5)), place]
+		continue_button.tooltip_text = ""
 		var adv_badge: = "第%d幕 %d/%d" % [int(sm.get("current_act", 1)), int(sm.get("global_floor", 0)), int(sm.get("total_floors", 36))]
 		_place_and_style(continue_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "继续爬塔", 7.4, 46, 12.0, adv_badge, Vector2(164, 22))
 		if side_lbl != null: side_lbl.text = "新的冒险"
-		if _side_action_btn != null: _side_action_btn.tooltip_text = "放弃当前进度并开启新一局植物爬塔"
+		if _side_action_btn != null: _side_action_btn.tooltip_text = ""
 	else:
-		start_button.tooltip_text = str(GameModeCatalog.get_mode(GameModeCatalog.MODE_PLANT_TOWER).get("tooltip", ""))
+		start_button.tooltip_text = ""
 		_place_and_style(start_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "植物爬塔", 7.4, 46, 12.0, "邻居肉鸽", Vector2(164, 22))
 		var today_spec: = ChallengeCatalog.get_daily_spec(Time.get_date_dict_from_system(), DataRegistry)
 		var today_done: = bool(MetaProgressionService.get_daily_record(str(today_spec.get("date_key", ""))).get("cleared", false))
 		if side_lbl != null: side_lbl.text = "每日挑战 ✓" if today_done else "每日挑战"
-		if _side_action_btn != null: _side_action_btn.tooltip_text = "今日每日挑战已完成！" if today_done else "快捷进入今日随机规则挑战"
+		if _side_action_btn != null: _side_action_btn.tooltip_text = ""
 
 	var travel_label: = ("无尽旅行 · R%d" % int(TravelSaveService.get_saved_summary().get("round", 1))) if has_travel else "无尽旅行"
 	travel_button.disabled = not has_travel
 	travel_button.modulate = Color.WHITE if has_travel else Color(0.84, 0.84, 0.88, 0.78)
-	travel_button.tooltip_text = "继续无尽旅行模式" if has_travel else str(GameModeCatalog.get_mode(GameModeCatalog.MODE_ENDLESS_TRAVEL).get("tooltip", ""))
+	travel_button.tooltip_text = ""
 	_place_and_style(travel_button, RECT_ROW2, SLAB_MID, SLAB_MID_HL, travel_label, 6.9, 34, -2.0)
 	MainMenuDecorHelper.attach_lock_icon(travel_button, not has_travel, 28.0)
 	_place_and_style(_challenge_slab_btn, RECT_ROW3, SLAB_BOT, SLAB_BOT_HL, "挑战模式", 7.6, 38, -2.0)

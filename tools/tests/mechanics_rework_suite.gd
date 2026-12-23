@@ -227,15 +227,26 @@ static func _test_rw4_chaos_seed_brain(r: Node) -> void:
 	var puff_zero_refund_ok := gm.current_sun == 100
 	p_n.queue_free()
 
+	# 验证高费三线射手（325☀）在 chaos_t1+t2+t3 下仍 100% 变身且不局限于单一候选（可开出西瓜/忧郁菇/冰瓜）
+	var tp_seen: Dictionary = {}
+	var tp_all_morphed := true
+	for _i in range(80):
+		var m3 := RandomPlantMorphService.resolve_morph(gm, "threepeater", cell_land, {"star": 1}, rng, false)
+		if not bool(m3["morphed"]):
+			tp_all_morphed = false
+		else:
+			tp_seen[str(m3["plant_id"])] = true
+	var tp_ok := tp_all_morphed and tp_seen.size() >= 2 and not tp_seen.has("threepeater")
+
 	# 验证盲盒分队下 0☀ 卡最低开盒费为 25☀
 	var min_cost_ok := RandomPlantMorphService.get_min_blindbox_cost(RunData) == 25
 	# 验证旧 gambler ID 自动迁移
 	RunData.start_brain_run("gambler", ["peashooter"], "day_frontyard", "normal", 4105)
 	var mig_ok := BrainTraitService.get_active_brain_id(RunData) == "chaos_seed"
 	await r.call("_free_game", gm)
-	_ok(r, always_morph and cross_bucket and no_high_cost_cheat and puff_no_legend and no_refund_or_bonus and t3_no_bonus and (not bad_terrain) and floor_ok and mult_ok and shovel_zero_ok and puff_zero_refund_ok and min_cost_ok and mig_ok,
-		"RW-4: 盲盒分队2.0 100%全池/费用锚定防白嫖/拆封0退阳/最低25☀与旧ID迁移",
-		"am=%s cb=%s nh=%s pnl=%s nr=%s fl=%s sz=%s pz=%s mc=%s mig=%s" % [str(always_morph), str(cross_bucket), str(no_high_cost_cheat), str(puff_no_legend), str(no_refund_or_bonus and t3_no_bonus), str(floor_ok), str(shovel_zero_ok), str(puff_zero_refund_ok), str(min_cost_ok), str(mig_ok)])
+	_ok(r, always_morph and cross_bucket and no_high_cost_cheat and puff_no_legend and no_refund_or_bonus and t3_no_bonus and (not bad_terrain) and floor_ok and tp_ok and mult_ok and shovel_zero_ok and puff_zero_refund_ok and min_cost_ok and mig_ok,
+		"RW-4: 盲盒分队2.0 100%全池/费用锚定防白嫖/三线高费兜底/拆封0退阳/最低25☀与旧ID迁移",
+		"am=%s cb=%s nh=%s pnl=%s nr=%s fl=%s tp=%s(%s) sz=%s pz=%s mc=%s mig=%s" % [str(always_morph), str(cross_bucket), str(no_high_cost_cheat), str(puff_no_legend), str(no_refund_or_bonus and t3_no_bonus), str(floor_ok), str(tp_ok), str(tp_seen.keys()), str(shovel_zero_ok), str(puff_zero_refund_ok), str(min_cost_ok), str(mig_ok)])
 
 
 static func _test_rw5_event_minigames(r: Node) -> void:

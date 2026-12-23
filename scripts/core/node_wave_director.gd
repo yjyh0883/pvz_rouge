@@ -32,6 +32,8 @@ var _timer: float = 0.0
 var _pending: bool = false
 var _early_called_sub: int = -1
 var _pacing: PvzWavePacingHelper = PvzWavePacingHelper.new()
+var debug_pause_spawning: bool = false
+var debug_pause_progress: bool = false
 
 
 func _ready() -> void: set_process(false)
@@ -110,7 +112,7 @@ func get_level_progress(spawner: ZombieSpawner) -> float:
 
 ## 清场回调：返回 true = 本关还没打完（继续投放），false = 可以进入结算
 func on_cleared() -> bool:
-	if _pending: return true
+	if _pending or debug_pause_progress: return true
 	if not has_next(): return false
 	_pacing.reset()
 	sub_index += 1
@@ -132,6 +134,8 @@ func on_cleared() -> bool:
 	return true
 
 func _process(delta: float) -> void:
+	if debug_pause_spawning or debug_pause_progress:
+		return
 	if _pending:
 		_timer -= delta
 		if _timer > 0.0: return

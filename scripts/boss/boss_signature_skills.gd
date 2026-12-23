@@ -96,8 +96,10 @@ static func _siege_volley(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> v
 		var target := grid.get_bite_target_at(cell.grid_pos.y, cell.grid_pos.x)
 		if target == null or not is_instance_valid(target) or not bool(target.get("is_active")):
 			continue
+		var flip_sign := -1.0 if (zb.anim_sprite != null and zb.anim_sprite.flip_h) else 1.0
+		var launch_off := Vector2(77.0 * flip_sign, -68.0) * zb.scale
 		var ball := ZombieBasketball.new()
-		ball.setup(zb.position + Vector2(-12.0, -64.0), (target as Node2D).position, cell.grid_pos, dmg)
+		ball.setup(zb.position + launch_off, (target as Node2D).position, cell.grid_pos, dmg)
 		if parent != null:
 			parent.add_child(ball)
 

@@ -165,7 +165,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			var lift := absf(step_s)
 			lift_shadow = lift
 			var limp := 1.0 + 0.22 * step_s
-			var hop_y := -pow(lift, 0.85) * hop_amp * limp + dive_y
+			var hop_y := -pow(lift, 0.85) * hop_amp * limp + dive_y + float(zb.get_meta("_water_sink_offset", 0.0))
 			var lurch_x := -sin(phase * 2.0) * lurch_amp
 			var rot := (0.0 if baked_lock else float(prof["lean"])) + step_s * sway_amp + nudge_rot
 			var sk := -step_s * skew_amp
@@ -175,7 +175,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			_tick_ambient_fx(zb, zid, "wind", delta)
 	elif zb.is_stunned:
 		sp.speed_scale = 0.0
-	if zb.shadow_sprite != null:
+	if zb.shadow_sprite != null and not bool(zb.get_meta("_water_submerged", false)):
 		var base_sh: Vector2 = zb.get_meta("_base_shadow_scale", zb.shadow_sprite.scale) as Vector2
 		zb.shadow_sprite.scale = base_sh * (1.0 - lift_shadow * 0.14)
 		zb.shadow_sprite.modulate.a = clampf(0.90 - lift_shadow * 0.16, 0.55, 1.0)
@@ -208,7 +208,7 @@ static func reset_pose(zb: ZombieBase) -> void:
 		zb.anim_sprite.skew = 0.0
 		if zb.has_meta("_base_sprite_scale"):
 			zb.anim_sprite.scale = zb.get_meta("_base_sprite_scale") as Vector2
-	if zb.shadow_sprite != null:
+	if zb.shadow_sprite != null and not bool(zb.get_meta("_water_submerged", false)):
 		if zb.has_meta("_base_shadow_scale"):
 			zb.shadow_sprite.scale = zb.get_meta("_base_shadow_scale") as Vector2
 		zb.shadow_sprite.modulate.a = 1.0

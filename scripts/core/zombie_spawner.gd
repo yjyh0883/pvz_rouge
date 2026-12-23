@@ -29,6 +29,8 @@ var spawn_rank_runtime := SpawnRankRuntime.new()
 var wave_active: bool = false
 
 var clear_emitted: bool = false
+var debug_pause_spawning: bool = false
+var debug_pause_progress: bool = false
 
 var level_manager: LevelManager
 var zombie_scenes: Dictionary = {}
@@ -113,6 +115,8 @@ func _process(delta: float) -> void :
 		return
 	spawn_rank_runtime.tick(delta, get_tree())
 	if is_spawning:
+		if debug_pause_spawning:
+			return
 		if is_waiting_for_wave:
 			wave_delay_timer -= delta
 			if wave_delay_timer <= 0.0:
@@ -222,7 +226,7 @@ func _on_zombie_removed(_zombie: Node) -> void :
 	_check_wave_cleared()
 
 func _check_wave_cleared() -> void :
-	if not wave_active or clear_emitted:
+	if not wave_active or clear_emitted or debug_pause_progress:
 		return
 	if is_spawning or is_waiting_for_wave or not spawn_queue.is_empty():
 		return
