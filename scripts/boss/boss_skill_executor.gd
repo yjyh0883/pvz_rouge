@@ -25,6 +25,7 @@ static func pick_next_skill(cursor: int, cfg: BossSkillConfig = null) -> String:
 static func execute_skill(ctrl: Node, skill_id: String, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
 	if zb == null or not is_instance_valid(zb) or not zb.is_active:
 		return
+	if ZombieBoneLord.is_lord(zb): return # Lord owns hit-earned blade state; no default barrage.
 	ZombieQueenVisuals.impact(zb, skill_id)
 	if BoneMarshalBattle.is_marshal(zb):
 		var sid := BoneMarshalBattle.normalize_skill(zb, skill_id)

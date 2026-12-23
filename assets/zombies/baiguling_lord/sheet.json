@@ -1,0 +1,298 @@
+{
+  "zombie_id": "baiguling_lord",
+  "candidate": false,
+  "cell_w": 460,
+  "cell_h": 250,
+  "pos": [
+    -23,
+    -45.34
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "foot_center_offset_px": 103,
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 16,
+      "columns": 8,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 2,
+      "count": 16,
+      "columns": 8,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 4,
+      "count": 16,
+      "columns": 8,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 6,
+      "count": 16,
+      "columns": 8,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 0,
+      "count": 10,
+      "columns": 8,
+      "fps": 11,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "eat_armless",
+      "row": 2,
+      "count": 10,
+      "columns": 8,
+      "fps": 11,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "eat_alt",
+      "row": 4,
+      "count": 10,
+      "columns": 8,
+      "fps": 11,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 6,
+      "count": 10,
+      "columns": 8,
+      "fps": 11,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "bone_sweep",
+      "row": 0,
+      "count": 12,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "sweep_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 6
+    },
+    {
+      "name": "bone_sweep_armless",
+      "row": 2,
+      "count": 12,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "sweep_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 6
+    },
+    {
+      "name": "bone_sweep_alt",
+      "row": 4,
+      "count": 12,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "sweep_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 6
+    },
+    {
+      "name": "bone_sweep_alt_armless",
+      "row": 6,
+      "count": 12,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "sweep_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 6
+    },
+    {
+      "name": "bone_dash_slash",
+      "row": 0,
+      "count": 10,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "dash_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "bone_dash_slash_armless",
+      "row": 2,
+      "count": 10,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "dash_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "bone_dash_slash_alt",
+      "row": 4,
+      "count": 10,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "dash_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "bone_dash_slash_alt_armless",
+      "row": 6,
+      "count": 10,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "dash_sheet.png",
+      "cell_w": 440,
+      "cell_h": 302,
+      "impact_frame": 5
+    },
+    {
+      "name": "armor_break",
+      "row": 0,
+      "count": 8,
+      "columns": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "break_sheet.png",
+      "cell_w": 460,
+      "cell_h": 274,
+      "impact_frame": 2
+    },
+    {
+      "name": "armor_break_armless",
+      "row": 1,
+      "count": 8,
+      "columns": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "break_sheet.png",
+      "cell_w": 460,
+      "cell_h": 274,
+      "impact_frame": 2
+    },
+    {
+      "name": "stance_break",
+      "row": 2,
+      "count": 8,
+      "columns": 8,
+      "fps": 11,
+      "loop": false,
+      "sheet": "break_sheet.png",
+      "cell_w": 460,
+      "cell_h": 274,
+      "impact_frame": 1
+    },
+    {
+      "name": "stance_break_armless",
+      "row": 3,
+      "count": 8,
+      "columns": 8,
+      "fps": 11,
+      "loop": false,
+      "sheet": "break_sheet.png",
+      "cell_w": 460,
+      "cell_h": 274,
+      "impact_frame": 1
+    },
+    {
+      "name": "stance_break_alt",
+      "row": 4,
+      "count": 8,
+      "columns": 8,
+      "fps": 11,
+      "loop": false,
+      "sheet": "break_sheet.png",
+      "cell_w": 460,
+      "cell_h": 274,
+      "impact_frame": 1
+    },
+    {
+      "name": "stance_break_alt_armless",
+      "row": 5,
+      "count": 8,
+      "columns": 8,
+      "fps": 11,
+      "loop": false,
+      "sheet": "break_sheet.png",
+      "cell_w": 460,
+      "cell_h": 274,
+      "impact_frame": 1
+    },
+    {
+      "name": "die",
+      "row": 0,
+      "count": 12,
+      "columns": 8,
+      "fps": 12,
+      "loop": false,
+      "sheet": "death_sheet.png",
+      "cell_w": 420,
+      "cell_h": 282
+    }
+  ],
+  "part_offsets": {
+    "arm": [
+      -23.79,
+      -11.02
+    ],
+    "head": [
+      -2.5,
+      -58.47
+    ],
+    "helmet": [
+      -5.55,
+      -77.24
+    ],
+    "shoulder_left": [
+      -12.45,
+      -43.08
+    ],
+    "shoulder_right": [
+      20.56,
+      -42.31
+    ]
+  }
+}

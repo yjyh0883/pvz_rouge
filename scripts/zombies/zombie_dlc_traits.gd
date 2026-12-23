@@ -45,7 +45,7 @@ static func on_spawn(zb: ZombieBase) -> void:
 
 
 static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
-	if ZombieLongneck.is_longneck(zb) or ZombieZombotany.blocks_bite(zb):
+	if ZombieLongneck.is_longneck(zb) or ZombieBoneLord.is_lord(zb) or ZombieZombotany.blocks_bite(zb):
 		return true
 	var acro_b: Variant = ZombieAcrobatTraits.on_before_bite(zb, plant)
 	if acro_b != null:
@@ -65,6 +65,8 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 			zb._sync_anim_speed()
 	var tr := zb.zombie_data.trait_id
 	if ZombieLongneck.is_longneck(zb): return ZombieLongneck.process_state(zb, delta)
+	if ZombieBoneAcolyte.is_acolyte(zb): return ZombieBoneAcolyte.process_state(zb, delta)
+	if ZombieBoneLord.is_lord(zb): return ZombieBoneLord.process_state(zb, delta)
 	if tr == "net_bind":
 		return ZombieCanalNetter.process_state(zb, delta)
 	if tr == "lifeguard_whistle":
@@ -116,7 +118,9 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 	if zb == null or zb.zombie_data == null:
 		return
 	var tr := zb.zombie_data.trait_id
-	if tr == "totem_spore":
+	if tr == "bone_flame_chain":
+		ZombieBoneAcolyte.cancel_cast(zb)
+	elif tr == "totem_spore":
 		var grid := zb._get_grid_manager()
 		if grid != null:
 			for plant in grid.get_all_plants():

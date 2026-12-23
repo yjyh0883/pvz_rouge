@@ -3,7 +3,6 @@ class_name ZombieBase
 
 const OFF_BATTLEFIELD_X: = 1190.0
 const OFF_BATTLEFIELD_SPEED_MULT: = 2.4
-
 var zombie_data: ZombieData
 var current_health: float = 100.0
 var current_armor_health: float = 0.0
@@ -150,12 +149,12 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	if not is_hidden_in_fog(): _hit_flash()
 	_update_health_bar()
 	var _da: = maxf(0.0, _ab - current_armor_health); var _dh: = maxf(0.0, _hb - maxf(0.0, current_health))
-	BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
+	ZombieBoneLord.on_damage(self, _da + _dh);BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
 	if current_health <= 0.0: die()
 
 func _on_armor_broken(suppress_pop: bool = false) -> void :
 	ZombieTraits.on_armor_broken(self)
-	if not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not suppress_pop and not is_hidden_in_fog():
+	if not ZombieBoneLord.begin_armor_break(self, suppress_pop) and not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not suppress_pop and not is_hidden_in_fog():
 		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone", _get_base_tint(), scale)
 
 func _play_sprite_nudge(dx: float, rot: float) -> void :
@@ -174,7 +173,7 @@ func _hit_flash() -> void :
 
 func die() -> void :
 	if not is_active: return
-	ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
+	ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);ZombieBoneLord.cleanup(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
 	if not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
@@ -184,7 +183,7 @@ func die() -> void :
 		var sp_flip: = anim_sprite.flip_h if anim_sprite != null else false
 		if _last_damage_type == "burn":
 			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip)
-		elif not ZombieLongneck.spawn_death(self):
+		elif not ZombieLongneck.spawn_death(self) and not ZombieBoneAcolyte.spawn_death(self) and not ZombieBoneLord.spawn_death(self):
 			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice", zid, is_eating, _base_sprite_pos, sp_scale, sp_flip)
 			if current_armor_health > 0 and zombie_data != null and zombie_data.is_armored and zombie_data.trait_id != "ice_crusher": ZombieDeathFX.spawn_armor_pop(get_parent(), position, zid, _get_base_tint(), scale)
 	ZombieTraits.on_death(self, _get_grid_manager());BuildCombatEngine.on_zombie_died(self, get_parent())
@@ -225,6 +224,7 @@ func _process(delta: float) -> void :
 	var stunned_now: = BuildCombatEngine.tick_zombie_stun(self, delta)
 	ZombieTraits.process_terrain_hazard(self, _get_grid_manager(), delta)
 	if stunned_now and zombie_data != null and zombie_data.trait_id == ZombieGardenTaiji.TRAIT: ZombieGardenTaiji.tick_cooldown(self, delta)
+	if stunned_now: ZombieBoneAcolyte.cancel_cast(self)
 	if not is_active or stunned_now or ZombieTraits.process_special_state(self, delta): return
 	_process_movement(delta)
 

@@ -17,11 +17,14 @@ static func on_ash_exploded(fx: Node, bomb: Node2D, mode: String, dmg_range: flo
 	var gp := gp_v as Vector2i if gp_v is Vector2i else Vector2i(-1, -1)
 	var webs_v: Variant = fx.get("webbed_cells")
 	var has_webs := (webs_v is Dictionary) and not (webs_v as Dictionary).is_empty()
+	var cleared := 0
 	if (route_id == "spider_egg" or has_webs) and mode != "global_freeze":
-		return _burn_webs_for_ash(fx, grid, bomb.position, gp, mode, dmg_range)
+		cleared += _burn_webs_for_ash(fx, grid, bomb.position, gp, mode, dmg_range)
+	# Residual webs elsewhere (e.g. after a route change) must not suppress
+	# the active white-bone grave cleansing. Mixed hazards can both clear.
 	if route_id == "bone_banner":
-		return _purify_graves_for_ash(fx, grid, bomb.position, gp, mode, dmg_range)
-	return 0
+		cleared += _purify_graves_for_ash(fx, grid, bomb.position, gp, mode, dmg_range)
+	return cleared
 
 
 static func _burn_webs_for_ash(fx: Node, grid: GridManager, pos: Vector2, gp: Vector2i, mode: String, dmg_range: float) -> int:

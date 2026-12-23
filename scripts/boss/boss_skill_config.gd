@@ -14,6 +14,7 @@ const BOSS_CONFIG_PATHS := {
 	"jackinthebox": "res://resources/boss/a2_jack_overlord.tres",
 	"gargantuar": "res://resources/boss/a3_gargantuar_king.tres",
 	"baiguling_banner": "res://resources/boss/a3_baiguling_marshal.tres",
+	"baiguling_lord": "res://resources/boss/a3_baiguling_lord.tres",
 	"dancing": "res://resources/boss/a3_dancing_duke.tres",
 }
 
@@ -59,7 +60,7 @@ static func resolve_debug_boss(act_index: int, boss_id: String, theme: ThemeData
 
 static func resolve_for_spawn(is_map_mode: bool, act_index: int, boss_id: String, theme: ThemeData) -> BossSkillConfig:
 	if not is_map_mode:
-		return build_for_theme(theme)
+		return _build_by_boss_id(act_index, boss_id, theme) if boss_id == "baiguling_lord" else build_for_theme(theme)
 	var cfg := _resolve_wave_mod_override() if ZombieNaturalPool.expanded() else null
 	if cfg == null:
 		cfg = _build_by_boss_id(act_index, boss_id, theme)

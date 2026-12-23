@@ -193,8 +193,9 @@ static func _load_sheet_frames(sf: SpriteFrames, base_id: String, filter_names: 
 		sf.add_animation(aname)
 		sf.set_animation_speed(aname, float(a.get("fps", 12.0)))
 		sf.set_animation_loop(aname, bool(a.get("loop", true)))
-		for col: int in range(cnt):
-			var at := AtlasTexture.new(); at.atlas = a_tex; at.region = Rect2(col * a_cw, row * a_ch, a_cw, a_ch)
+		var columns := maxi(1, int(a.get("columns", cnt)))
+		for frame: int in range(cnt):
+			var at := AtlasTexture.new(); at.atlas = a_tex; at.region = Rect2((frame % columns) * a_cw, (row + floori(float(frame) / columns)) * a_ch, a_cw, a_ch)
 			sf.add_frame(aname, at)
 	return sf.has_animation("die") if not filter_names.is_empty() else sf.has_animation("walk")
 
@@ -207,8 +208,8 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"): sf.remove_animation("default")
-	if d_id in ["baiguling_skull", "baiguling_banner"]:
-		_load_sheet_frames(sf, d_id, ["die", "die_helmet", "die_dmg1", "die_dmg2"])
+	if d_id in ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord"]:
+		_load_sheet_frames(sf, d_id, ["die"] if d_id in ["baiguling_acolyte", "baiguling_lord"] else ["die", "die_helmet", "die_dmg1", "die_dmg2"])
 		_death_cache[d_id] = sf
 		return sf
 	_load_sheet_frames(sf, d_id, ["lost_head_walk", "lost_head_eat", "die"])

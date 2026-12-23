@@ -205,9 +205,12 @@ static func run(r: Node) -> void:
 		if (cv as Cell).terrain_type == TerrainRule.TerrainType.GRAVE: grave_cnt += 1
 	grid_fx.get_cell(2, 6).set_terrain_type(TerrainRule.TerrainType.GRAVE)
 	fx.active_route_id = "bone_banner"
+	# Residual webs in a different lane may not cancel white-bone purification.
+	fx.webbed_cells[Vector2i(5,0)] = true
 	var fake_bomb := Node2D.new(); fake_bomb.set_script(load("res://scripts/plants/plant_base.gd")); fake_bomb.set("grid_pos", Vector2i(6, 2))
 	fake_bomb.position = grid_fx.grid_to_world(2, 6)
 	var purified := EndingBiomeFxOps.on_ash_exploded(fx, fake_bomb, "row_flame", 150.0)
+	_ok(r, grid_fx.get_cell(2,6).terrain_type == TerrainRule.TerrainType.GRASS and fx.webbed_cells.has(Vector2i(5,0)), "白骨 Ridge：异道残余蛛网不再阻止火爆辣椒净化墓碑")
 	fake_bomb.queue_free()
 	grid_fx.apply_terrain_preset("scorch_roof", {})
 	var lava_cnt := 0

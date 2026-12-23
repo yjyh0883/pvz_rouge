@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1_boss_cfg"]
+
+[resource]
+script = ExtResource("1_boss_cfg")
+profile_id = "baiguling_lord"
+boss_title = "白骨大将"
+phase2_hp_ratio = 0.65
+phase3_hp_ratio = 0.30
+skill_cooldown = 6.0
+prepare_duration = 1.5
+recover_duration = 0.8
+summon_zombie_ids = Array[String]([])
+skill_rotation = Array[String](["bone_sweep", "bone_dash_slash"])
+stomp_damage = 220.0
+element_mode = "grave"
+phase2_speed_mult = 1.08
+phase3_speed_mult = 1.16
+crown_style = "bone_lord"
+accent_color = Color(0.90, 0.72, 0.42, 1)
+phase2_color = Color(1, 0.94, 0.88, 1)
+phase3_color = Color(1.1, 0.84, 0.73, 1)
+boss_portrait_path = "res://assets/ui/bosses/a3_baiguling_lord.png"

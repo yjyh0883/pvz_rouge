@@ -121,7 +121,7 @@ static func sync_damage_state(zb: Node) -> void:
 		return
 	if not ZombieMechanicAnimHelper.uses_procedural_gait(zb):
 		anim.rotation = 0.0
-	if ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase): return
+	if ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase) or ZombieBoneAcolyte.sync_damage(zb as ZombieBase) or ZombieBoneLord.sync_damage(zb as ZombieBase): return
 	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)):
 		return
 	var base_act := ZombieTraits.get_eat_anim(zb) if bool(zb.get("is_eating")) else ZombieTraits.get_walk_anim(zb)
@@ -149,6 +149,8 @@ static func get_anim_name(zb: Node, base_action: String) -> String:
 		return base_action
 	var sf := anim.sprite_frames
 	if ZombieLongneck.is_longneck(zb as ZombieBase): return ZombieLongneck.anim_name(zb as ZombieBase,base_action)
+	if ZombieBoneAcolyte.is_acolyte(zb as ZombieBase): return ZombieBoneAcolyte.anim_name(zb as ZombieBase,base_action)
+	if ZombieBoneLord.is_lord(zb as ZombieBase): return ZombieBoneLord.anim_name(zb as ZombieBase,base_action)
 	var stage := int(zb.get("armor_damage_stage"))
 	if stage == 3:
 		var zd := zb.get("zombie_data") as ZombieData

@@ -44,6 +44,7 @@ class _AdvanceState extends BossState:
 		var base_cd := _ctrl.config.skill_cooldown if _ctrl.config != null else 6.5
 		_cd = float(ctx.get("cd", base_cd * (0.78 if _ctrl.phase >= 3 else (0.90 if _ctrl.phase == 2 else 1.0))))
 	func update(delta: float) -> void:
+		if ZombieBoneLord.is_lord(boss as ZombieBase): return
 		_cd -= delta
 		if _cd <= 0.0: machine.request_state("skill_cast", {"skill_id": _ctrl._consume_next_skill()})
 
@@ -217,7 +218,7 @@ func _update_phase() -> void:
 		FeedbackFX.shake_node(boss.get_parent() as Node2D, 6.5, 0.25)
 		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -84.0), "狂暴 P%d" % phase, Color(1.0, 0.42, 0.25), 17)
 	# 转阶段立刻刷新一次攻击节奏：强制下一技能（F21 末两波错峰护栏防召唤与强位移并发）
-	if get_state_id() == "advance":
+	if get_state_id() == "advance" and not ZombieBoneLord.is_lord(boss):
 		var peek_sid := _forced_skill_id if _forced_skill_id != "" else BossSkillExecutor.pick_next_skill(_skill_cursor, config)
 		var elapsed := (BattleClock.now_ms() - _last_skill_ms) if _last_skill_ms >= 0 else BossSkillExecutor.FINAL_WAVE_COMBO_LOCK_MS
 		if not BossSkillExecutor.is_skill_blocked_by_final_wave_guard(peek_sid, _last_skill_id, elapsed, _is_in_final_two_waves()):

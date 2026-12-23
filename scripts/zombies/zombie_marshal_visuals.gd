@@ -17,7 +17,7 @@ static func asset_id(zb: ZombieBase) -> String:
 
 
 static func damage_max_hp(zb: ZombieBase) -> float:
-	return ZombieAffix.get_effective_max_hp(zb) if is_marshal(zb) else (zb.zombie_data.max_health * zb.custom_hp_mult)
+	return ZombieAffix.get_effective_max_hp(zb) if is_marshal(zb) or zb.zombie_data.zombie_id == "baiguling_lord" else (zb.zombie_data.max_health * zb.custom_hp_mult)
 
 
 static func has_pose(zb: ZombieBase) -> bool:

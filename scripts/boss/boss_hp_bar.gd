@@ -270,6 +270,7 @@ func _refresh_hp(cur_phase: int, instant: bool) -> void:
 	if bone != null:
 		_name_lbl.text = "%s  骨令 %d/4%s" % [config.boss_title, bone.stock, "  骨甲 %d" % int(bone.shield) if bone.shield > 0 else ""]
 		if bone.shield > 0: _shield_fill.size.x = (_bar_w+4.0)*clampf(bone.shield/BoneMarshalBattle.SHIELD_CAP,0,1)
+	if ZombieBoneLord.is_lord(boss): _name_lbl.text = "%s  刀势 %d/3%s" % [config.boss_title,int(boss.trait_state.get("lord_stance",0)), "  破势!" if str(boss.trait_state.get("lord_pose",""))=="stance_break" else ""]
 	if cur_phase != _last_phase:
 		_last_phase = cur_phase
 		var p_col := Color(1.0, 0.42, 0.34) if cur_phase >= 3 else (Color(1.0, 0.72, 0.30) if cur_phase == 2 else Color(0.98, 0.88, 0.50))

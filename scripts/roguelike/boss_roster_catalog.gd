@@ -74,6 +74,14 @@ const ACT_BOSSES := {
 			"boss_taunt": "白骨战旗不息，骸骨便是我的阵地！\n打碎拒马，才有机会破我的军阵。",
 		},
 		{
+			"variant_id": "a3_baiguling_lord", "boss_id": "baiguling_lord", "boss_name": "白骨大将",
+			"portrait_path": "res://assets/ui/bosses/a3_baiguling_lord.png",
+			"boss_skill_config_path": "res://resources/boss/a3_baiguling_lord.tres",
+			"boss_hp_mult": 3.0, "boss_speed_mult": 0.90, "boss_affix": "", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "baiguling_acolyte", "bucket"],
+			"boss_tip": "刀势三层后预警横扫或踏步重斩。错列布阵、坚果挡步、蓄力时集火破势；破甲后仅单路攻击。",
+			"boss_taunt": "让你的防线见识白骨巨刃！",
+		},
+		{
 			"variant_id": "a3_dancing_duke", "boss_id": "dancing", "boss_name": "永夜舞王统帅",
 			"portrait_path": "res://assets/ui/bosses/a3_dancing_duke.png",
 			"boss_skill_config_path": "res://resources/boss/a3_dancing_duke.tres",

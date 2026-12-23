@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "baiguling_lord"
+zombie_name = "白骨大将"
+max_health = 1200.0
+speed = 19.0
+attack_damage = 90.0
+attack_cooldown = 0.95
+color = Color(0.55, 0.64, 0.72, 1)
+min_difficulty = 4
+is_armored = true
+armor_health = 800.0
+threat_cost = 100
+brain_drop = 100
+theme_tags = Array[String](["baiguling"])
+trait_id = "bone_lord_blade"

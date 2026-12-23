@@ -153,7 +153,7 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 		d.parts = [{"tex": arm_tex, "offset": Vector2.ZERO, "rot": -0.15, "scale": 1.0}]
 	d.position = world_pos + (layout.get("arm_offset", Vector2(-8, -14)) as Vector2) * z_scale
 	d.ground_y = world_pos.y + (26.0 if zombie_id == ZombieMarshalVisuals.ID else 34.0) * z_scale.y
-	d.vel = Vector2(randf_range(-74.0, -38.0) if zombie_id in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID, ZombieLongneck.ID, "baiguling_banner"] else randf_range(38.0, 74.0), randf_range(-165.0, -130.0))
+	d.vel = Vector2(randf_range(-74.0, -38.0) if zombie_id in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID, ZombieLongneck.ID, "baiguling_banner", "baiguling_acolyte", "baiguling_lord"] else randf_range(38.0, 74.0), randf_range(-165.0, -130.0))
 	d.rot_spd = randf_range(5.5, 9.0)
 	d.max_age = 0.95
 	parent.add_child(d)

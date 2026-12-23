@@ -1,0 +1,228 @@
+{
+  "zombie_id": "baiguling_acolyte",
+  "cell_w": 190,
+  "cell_h": 202,
+  "pos": [
+    -16.0,
+    -30.52
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "foot_center_offset_px": 84,
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 1,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1",
+      "row": 2,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2",
+      "row": 4,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2_armless",
+      "row": 5,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 6,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 7,
+      "count": 16,
+      "fps": 11,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 0,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_armless",
+      "row": 1,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_dmg1",
+      "row": 2,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_dmg1_armless",
+      "row": 3,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_dmg2",
+      "row": 4,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_dmg2_armless",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_alt",
+      "row": 6,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 7,
+      "count": 8,
+      "fps": 10,
+      "loop": true,
+      "sheet": "attack_sheet.png",
+      "cell_w": 190,
+      "cell_h": 202
+    },
+    {
+      "name": "bone_flame",
+      "row": 0,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "cast_sheet.png",
+      "cell_w": 226,
+      "cell_h": 226,
+      "release_frame": 4
+    },
+    {
+      "name": "bone_flame_armless",
+      "row": 1,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "cast_sheet.png",
+      "cell_w": 226,
+      "cell_h": 226,
+      "release_frame": 4
+    },
+    {
+      "name": "bone_flame_dmg1",
+      "row": 2,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "cast_sheet.png",
+      "cell_w": 226,
+      "cell_h": 226,
+      "release_frame": 4
+    },
+    {
+      "name": "bone_flame_dmg1_armless",
+      "row": 3,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "cast_sheet.png",
+      "cell_w": 226,
+      "cell_h": 226,
+      "release_frame": 4
+    },
+    {
+      "name": "bone_flame_dmg2",
+      "row": 4,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "cast_sheet.png",
+      "cell_w": 226,
+      "cell_h": 226,
+      "release_frame": 4
+    },
+    {
+      "name": "bone_flame_dmg2_armless",
+      "row": 5,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "cast_sheet.png",
+      "cell_w": 226,
+      "cell_h": 226,
+      "release_frame": 4
+    },
+    {
+      "name": "die",
+      "row": 0,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "sheet": "death_sheet.png",
+      "cell_w": 276,
+      "cell_h": 226
+    }
+  ]
+}

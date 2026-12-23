@@ -11,6 +11,8 @@ const DEATH_BASE_ALIAS := {
 	"garden_tanghulu": "garden_tanghulu",
 	"garden_taiji": "garden_taiji",
 	"baiguling_skull": "baiguling_skull",
+	"baiguling_acolyte": "baiguling_acolyte",
+	"baiguling_lord": "baiguling_lord",
 	"baiguling_banner": "baiguling_banner",
 	"baiguling_marshal": "baiguling_marshal",
 	"canal_netter": "canal_netter",
@@ -30,6 +32,8 @@ const DEATH_BASE_ALIAS := {
 }
 
 const NO_HEAD_DROP := [
+	"baiguling_lord",
+	"baiguling_acolyte",
 	"rainforest_totem",
 	"rainforest_scout",
 	"garden_official",
@@ -68,6 +72,8 @@ const NO_HEAD_DROP := [
 ]
 
 const SKIP_LOST_HEAD := [
+	"baiguling_lord",
+	"baiguling_acolyte",
 	"baiguling_banner",
 	"baiguling_skull",
 	"baiguling_marshal",
@@ -95,6 +101,8 @@ const SKIP_LOST_HEAD := [
 ]
 
 const ARMOR_STYLE := {
+	"baiguling_lord": {"sfx": "hit_plastic", "chip": Color(.86,.79,.63), "prefix": "baiguling_lord"},
+	"baiguling_acolyte": {"sfx": "hit_plastic", "chip": Color(.60,.92,.85), "prefix": "baiguling_acolyte"},
 	"rainforest_totem": {"sfx": "hit_plastic", "chip": Color(0.56, 0.42, 0.24), "prefix": "rainforest_totem"},
 	"garden_official": {"sfx": "hit_plastic", "chip": Color(0.86, 0.24, 0.22), "prefix": "garden_official"},
 	"garden_lantern": {"sfx": "hit_metal", "chip": Color(0.38, 0.64, 0.56), "prefix": "garden_lantern"},
@@ -108,6 +116,9 @@ const ARMOR_STYLE := {
 }
 
 const PART_FILE_MAP := {
+	"baiguling_acolyte_dmg1": "baiguling_acolyte_dmg1.png",
+	"baiguling_acolyte_dmg2": "baiguling_acolyte_dmg2.png",
+	"baiguling_acolyte_broken": "baiguling_acolyte_broken.png",
 	"rainforest_totem_dmg1": "rainforest_totem_dmg1.png",
 	"rainforest_totem_dmg2": "rainforest_totem_dmg2.png",
 	"rainforest_totem_broken": "rainforest_totem_broken.png",
@@ -155,6 +166,10 @@ static func get_layout(base_id: String) -> Dictionary:
 			return {"pos": Vector2(0.0, -35.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "", "head_part": ""}
 		"baiguling_skull":
 			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "baiguling_skull_arm.png", "head_part": "baiguling_skull_head.png"}
+		"baiguling_lord":
+			return {"pos": Vector2(-23,-45.34), "scale": Vector2(.78,.78), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-23.79,-11.02), "armor_offset": Vector2(-5.55,-77.24), "arm_part": "baiguling_lord_arm.png", "head_part": "baiguling_lord_head.png"}
+		"baiguling_acolyte":
+			return {"pos": Vector2(-16,-30.52), "scale": Vector2(.78,.78), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(7.38,1.85), "armor_offset": Vector2(-5.63,-47.68), "arm_part": "baiguling_acolyte_arm.png", "head_part": "baiguling_acolyte_head.png"}
 		"baiguling_marshal":
 			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-1.85, -9.33), "armor_offset": Vector2.ZERO, "arm_part": "baiguling_marshal_arm.png", "head_part": ""}
 		"baiguling_banner":
@@ -195,6 +210,8 @@ static func get_layout(base_id: String) -> Dictionary:
 
 static func get_trait_label(zombie_id: String) -> String:
 	match zombie_id:
+		"baiguling_lord": return "三式破阵 · 刀势三层、蓄力破势；破甲单路"
+		"baiguling_acolyte": return "同根骨火 · 相邻同种植物连锁；破冠失法"
 		"garden_fire_breather": return "蓄火吐焰融冰 · 火引爆油葫芦/冰呛烟打断"
 		"garden_face_changer": return "红白黑变脸 · 提速/扇挡/减伤抗击退"
 		"garden_stilt_walker": return "高跷跨矮与普通坚果 · 高坚果拦停/风与黄油断跷"

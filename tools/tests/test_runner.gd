@@ -170,6 +170,8 @@ func _ready() -> void:
 	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
 	await _run_suite("longneck_runtime", ["longneck_runtime"], Callable(preload("res://tools/tests/longneck_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("banner_runtime", ["banner_runtime"], Callable(preload("res://tools/tests/banner_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("acolyte_runtime", ["acolyte_runtime"], Callable(preload("res://tools/tests/acolyte_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("lord_runtime", ["lord_runtime"], Callable(preload("res://tools/tests/lord_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_barricade_projectile", ["marshal_runtime", "marshal_barricade_projectile"], Callable(preload("res://tools/tests/marshal_barricade_projectile_suite.gd"), "run").bind(self))
 	await _run_suite("queen_runtime", ["queen_runtime"], Callable(preload("res://tools/tests/queen_runtime_suite.gd"), "run").bind(self))
@@ -6900,8 +6902,8 @@ func _suite_p3_features() -> void:
 	ZombieSpecialTraits._puncture_zomboni(z_boss, spk)
 	var zom_boss_ok := z_boss.is_active and (z_boss.current_health + z_boss.current_armor_health) < hp_pre * 0.90
 	z_boss.queue_free(); spk.queue_free(); await get_tree().process_frame
-	_ok(boss_vars[1].size() == 3 and boss_vars[2].size() == 3 and boss_vars[3].size() == 3 and elite_vars.size() >= 2 and elite_mech_ok and boss_preview_ok and zom_boss_ok,
-		"P3-4: 3幕均出3位Boss变体+无入幕公示横幅+防剧透首领预告，多精英硬机制<=2，冰车Boss踩地刺不被秒杀",
+	_ok(boss_vars[1].size() == 3 and boss_vars[2].size() == 3 and boss_vars[3].size() == 4 and elite_vars.size() >= 2 and elite_mech_ok and boss_preview_ok and zom_boss_ok,
+		"P3-4: 三幕分别3/3/4位Boss变体+无入幕公示横幅+防剧透首领预告，多精英硬机制<=2，冰车Boss踩地刺不被秒杀",
 		"b=%d/%d/%d el=%d mech=%s pv=%s zb=%s" % [boss_vars[1].size(), boss_vars[2].size(), boss_vars[3].size(), elite_vars.size(), str(elite_mech_ok), str(boss_preview_ok), str(zom_boss_ok)])
 
 	# 6. 18 个事件 + 单局去重 + 条件分支 + 跨幕事件链
@@ -7437,7 +7439,7 @@ func _suite_four_feature_upgrades() -> void:
 	var pool_ok: bool = true
 	for act_i: int in [1, 2, 3]:
 		var list_a: Array = BossRosterCatalog.get_bosses_for_act(act_i)
-		if list_a.size() != 3:
+		if list_a.size() != (4 if act_i == 3 else 3):
 			pool_ok = false
 		for entry in list_a:
 			var bid: String = str((entry as Dictionary).get("boss_id", ""))
@@ -7458,7 +7460,7 @@ func _suite_four_feature_upgrades() -> void:
 	var jb_boss_safe: bool = (not bool(z_jb_boss.trait_state.get("opening", false)))
 	z_jb_boss.free()
 	_ok(pool_ok and excl_ok and jb_boss_safe,
-		"FFU-4: 每幕3位非铁桶Boss、排重抽取与小丑Boss不自爆",
+		"FFU-4: 前两幕3位、第三幕4位非铁桶Boss、排重抽取与小丑Boss不自爆",
 		"pool=%s excl=%s jb_safe=%s" % [str(pool_ok), str(excl_ok), str(jb_boss_safe)])
 
 	# 4b. 9位首领独立 BossSkillConfig .tres、立绘、冠冕、红眼强化与永夜舞王统帅命名校验
@@ -7468,7 +7470,7 @@ func _suite_four_feature_upgrades() -> void:
 	var expected_boss_ids := {
 		1: ["football", "catapult", "disco_dancing"],
 		2: ["zomboni", "pansidong_queen", "jackinthebox"],
-		3: ["gargantuar", "baiguling_banner", "dancing"],
+		3: ["gargantuar", "baiguling_banner", "dancing", "baiguling_lord"],
 	}
 	for act_k: int in [1, 2, 3]:
 		var b_list := BossRosterCatalog.get_bosses_for_act(act_k)
@@ -7482,7 +7484,7 @@ func _suite_four_feature_upgrades() -> void:
 				all_9_ok = false
 			var bcfg1 := BossSkillConfig.resolve_for_spawn(true, act_k, bid, day_th)
 			var bcfg2 := BossSkillConfig.resolve_for_spawn(true, act_k, bid, day_th)
-			if bcfg1 == null or bcfg1 == bcfg2 or bcfg1.skill_rotation.size() < 3:
+			if bcfg1 == null or bcfg1 == bcfg2 or bcfg1.skill_rotation.size() < (2 if bid == "baiguling_lord" else 3):
 				all_9_ok = false
 			else:
 				cfg_profiles[bcfg1.profile_id] = true
@@ -7508,8 +7510,8 @@ func _suite_four_feature_upgrades() -> void:
 		BossSignatureSkills.execute_signature_skill(garg_ctrl, "crimson_double_slam", z_garg_boss, garg_cfg, 2)
 		z_garg_boss.queue_free()
 	await get_tree().process_frame
-	_ok(all_9_ok and cfg_profiles.size() == 9 and cfg_crowns.size() == 9 and garg_fx_ok,
-		"FFU-4b: 9位首领独立Config/冠冕/立绘/主题去铁桶与红眼巨人强化体+Boss血条校验",
+	_ok(all_9_ok and cfg_profiles.size() == 10 and cfg_crowns.size() == 10 and garg_fx_ok,
+		"FFU-4b: 10位首领独立Config/冠冕/立绘/主题去铁桶与红眼巨人强化体+Boss血条校验",
 		"ok=%s prof=%d crown=%d garg=%s" % [str(all_9_ok), cfg_profiles.size(), cfg_crowns.size(), str(garg_fx_ok)])
 
 	# 4c. Boss破甲不退化为普通僵尸 & Boss血条居中重设计校验
