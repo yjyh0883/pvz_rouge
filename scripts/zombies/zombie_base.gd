@@ -106,7 +106,6 @@ func _ensure_sprite_nodes() -> void :
 		anim_sprite.position = Vector2(-12, -16);anim_sprite.scale = Vector2(0.78, 0.78)
 		add_child(anim_sprite)
 		if health_bar: move_child(health_bar, get_child_count() - 1)
-
 func _update_health_bar() -> void :
 	if health_bar and zombie_data:
 		var total_max: = ZombieAffix.get_effective_max_total_hp(self)
@@ -152,7 +151,7 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 
 func _on_armor_broken(suppress_pop: bool = false) -> void :
 	ZombieTraits.on_armor_broken(self);EarlyBossCombat.break_armor(self)
-	if not ZombieBoneLord.begin_armor_break(self, suppress_pop) and not ZombieRedEyeTyrant.begin_armor_break(self, suppress_pop) and not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not ZombieDuckTube.armor_break(self, suppress_pop) and not suppress_pop and not is_hidden_in_fog():
+	if not ZombieBoneLord.begin_armor_break(self, suppress_pop) and not ZombieRedEyeTyrant.begin_armor_break(self, suppress_pop) and not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not ZombieDuckTube.armor_break(self, suppress_pop) and not ZombieFrostRoller.is_roller(self) and not suppress_pop and not is_hidden_in_fog():
 		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone", _get_base_tint(), scale)
 
 func _play_sprite_nudge(dx: float, rot: float) -> void :
@@ -179,7 +178,8 @@ func die() -> void :
 		var zid: = "newspaper_angry" if (zombie_data != null and zombie_data.zombie_id == "newspaper" and (armor_broken or is_enraged or current_armor_health <= 0.0)) else ZombieMarshalVisuals.asset_id(self)
 		var sp_scale: = anim_sprite.scale if anim_sprite else Vector2(0.78, 0.78)
 		var sp_flip: = anim_sprite.flip_h if anim_sprite != null else false
-		if _last_damage_type == "burn":
+		if ZombieFrostRoller.spawn_death(self): pass
+		elif _last_damage_type == "burn":
 			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip)
 		elif not ZombieDuckTube.spawn_death(self) and not ZombieCanalDeathFX.spawn_death(self) and not ZombieLongneck.spawn_death(self) and not ZombieBoneAcolyte.spawn_death(self) and not ZombieBoneLord.spawn_death(self) and not ZombieRedEyeTyrant.spawn_death(self):
 			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice", zid, is_eating, _base_sprite_pos, sp_scale, sp_flip)

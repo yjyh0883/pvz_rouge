@@ -72,6 +72,7 @@ static func run(r: Node) -> void:
 			EarlyBossCombat.mower(z)
 			_check(r,z.is_active and absf(before-z.current_health-z.current_armor_health-total*0.45)<0.3 and z.position.x<=1180.0,"mower 45 percent, not instant kill")
 		await r.call("_free_game",gm)
+	await roller_art(r)
 	# Settlement and persistence: early claim never advances acts, no duplicate on reload.
 	_start(1,"hard")
 	var n1:=_node(4);RunData.select_pending_node(n1)
@@ -107,3 +108,50 @@ static func run(r: Node) -> void:
 	ZombieNaturalPool.set_test_override(1)
 
 
+
+# Actual roller state changes: damage, timer, armor break and no fresh ice.
+static func roller_art(r: Node) -> void:
+	_start(2,"normal")
+	var n:=_node(8);RunData.select_pending_node(n)
+	var gm:=await r.call("_spawn_game") as GameManager
+	if gm==null: _check(r,false,"roller art game setup");return
+	gm.zombie_spawner.set_process(false);gm.wave_director.set_process(false)
+	var entry:Dictionary=n.spawn_entries.filter(func(e:Dictionary)->bool:return bool(e.get("boss",false)))[0]
+	gm.zombie_spawner._spawn_from_entry(entry)
+	var z:ZombieBase=null
+	for v in gm.get_tree().get_nodes_in_group("zombies"):
+		if v is ZombieBase and ZombieFrostRoller.is_roller(v): z=v;break
+	if z==null: _check(r,false,"roller art spawn");await r.call("_free_game",gm);return
+	z.set_process(false)
+	var sf:=z.anim_sprite.sprite_frames
+	_check(r,ZombieMarshalVisuals.asset_id(z)=="frost_ice_roller" and sf.has_animation("wheel_break") and sf.get_frame_count("roll")==12 and sf.get_frame_count("die")==12,"roller independent loaded atlas")
+	var classic:=ZombieVisualAssets.get_zombie_frames("zomboni")
+	_check(r,not classic.has_animation("wheel_break"),"classic ice vehicle art unchanged")
+	var p:=DebugActions.place_plant_at(gm,Vector2i(5,z.row),"wallnut",1,false)
+	if not is_instance_valid(p): _check(r,false,"roller test plant");await r.call("_free_game",gm);return
+	p.current_health=5000.0;z.position.x=p.position.x+55;z.trait_state["early_cd"]=0.0
+	EarlyBossCombat.tick(z,0.01)
+	_check(r,z.anim_sprite.animation=="roll","roller uses windup")
+	z.take_damage(100.0,"normal")
+	_check(r,z.anim_sprite.animation=="roll","ordinary hit does not interrupt roll")
+	EarlyBossCombat.tick(z,1.21)
+	var cell:=gm.grid_manager.get_cell(z.row,p.grid_pos.x)
+	_check(r,p.current_health<5000.0 and EarlyBossCombat.iced(cell),"real roll impact damages plant and lays ice")
+	var deadline:=int(cell.get_meta("early_ice_until",0))
+	EarlyBossCombat.tick(z,0.85)
+	z.take_damage(z.current_armor_health+1.0,"normal")
+	_check(r,z.current_armor_health<=0.0 and z.anim_sprite.animation=="wheel_break" and z.speed_factors.get_product()<1.0,"normal damage breaks wheel and slows")
+	EarlyBossCombat.tick(z,0.65)
+	_check(r,z.anim_sprite.animation=="damaged2","broken support wheel animation")
+	var p2:=DebugActions.place_plant_at(gm,Vector2i(2,z.row),"wallnut",1,false)
+	_check(r,is_instance_valid(p2),"second plant setup")
+	if is_instance_valid(p2):
+		p2.current_health=5000.0;z.position.x=p2.position.x+55;z.trait_state["early_cd"]=0.0
+		var c2:=gm.grid_manager.get_cell(z.row,p2.grid_pos.x)
+		_check(r,not EarlyBossCombat.tick(z,1.3) and p2.current_health==5000.0 and not EarlyBossCombat.iced(c2) and int(cell.get_meta("early_ice_until",0))==deadline,"broken wheel cannot crush or lay new ice; old trail kept")
+	_check(r,ZombieFrostRoller.action(z)=="damaged2" and ZombieTraits.get_eat_anim(z)=="eat_broken","no intact pose after break")
+	var parent:=z.get_parent()
+	z.take_damage(z.current_health+1.0,"normal")
+	var corpse:=parent.get_node_or_null("FrostRollerDeath") as AnimatedSprite2D
+	_check(r,not z.is_active and corpse!=null and corpse.animation=="die","roller fatal hit uses broken vehicle death")
+	await r.call("_free_game",gm)

@@ -95,6 +95,8 @@ static func init_zombie_visuals(zb: Node) -> void:
 static func sync_damage_state(zb: Node) -> void:
 	if zb == null or zb.get("zombie_data") == null:
 		return
+	if zb is ZombieBase and ZombieFrostRoller.is_roller(zb):
+		ZombieFrostRoller.sync_damage(zb); return
 	if ZombieSpecialTraits.update_zomboni_visual(zb):
 		return
 	var zd: Resource = zb.get("zombie_data") as Resource

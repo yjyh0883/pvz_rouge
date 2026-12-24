@@ -5,7 +5,7 @@ class_name ZombieVisualAssets
 ## 优先加载由 .reanim.compiled 烘焙的多状态精灵图 (sheet.png + sheet.json)，与原版断肢/死亡序列无缝衔接
 
 const ZOMBIE_SPRITE_ALIAS := {
-	"frontyard_bucket_breaker":"bucket","frontyard_tackle_captain":"football","frost_rime_guard":"bucket","frost_ice_roller":"zomboni",
+	"frontyard_bucket_breaker":"bucket","frontyard_tackle_captain":"football","frost_rime_guard":"bucket","frost_ice_roller":"frost_ice_roller",
 	"frost_cone": "cone",
 	"frost_bucket": "bucket",
 	"night_sprinter": "flag",
@@ -65,6 +65,8 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 			layout = {"pos": Vector2(-12.0, -25.4), "scale": Vector2(0.78, 0.78), "head_offset": Vector2.ZERO, "die_offset": Vector2(28.0, -12.0), "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-4.0, -52.0), "arm_part": "zombie_arm.png", "head_part": "football_head.png"}
 		"jackinthebox":
 			layout = {"pos": Vector2(-6.3, -17.9), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "jackbox_arm.png", "head_part": "jackbox_head.png"}
+		"frost_ice_roller":
+			layout = {"pos": Vector2(20.0, -26.2), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2.ZERO, "armor_offset": Vector2(-65.0, -18.0), "arm_part": "", "head_part": ""}
 		"zomboni":
 			layout = {"pos": Vector2(-18.0, -22.0), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
 		"dancing":

@@ -1,0 +1,109 @@
+{
+  "zombie_id": "frost_ice_roller",
+  "cell_w": 270,
+  "cell_h": 200,
+  "pos": [
+    20,
+    -26.2
+  ],
+  "scale": [
+    0.76,
+    0.76
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "columns": 8,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "damaged1",
+      "row": 2,
+      "columns": 8,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "damaged2",
+      "row": 4,
+      "columns": 8,
+      "count": 16,
+      "fps": 9.6,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 6,
+      "columns": 8,
+      "count": 8,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "eat_broken",
+      "row": 7,
+      "columns": 8,
+      "count": 8,
+      "fps": 8,
+      "loop": true
+    },
+    {
+      "name": "roll",
+      "row": 0,
+      "columns": 8,
+      "count": 12,
+      "fps": 10,
+      "loop": false,
+      "sheet": "action_sheet.png"
+    },
+    {
+      "name": "recover",
+      "row": 2,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": false,
+      "sheet": "action_sheet.png"
+    },
+    {
+      "name": "wheel_break",
+      "row": 3,
+      "columns": 8,
+      "count": 8,
+      "fps": 13.333,
+      "loop": false,
+      "sheet": "action_sheet.png"
+    },
+    {
+      "name": "recover_broken",
+      "row": 4,
+      "columns": 8,
+      "count": 6,
+      "fps": 10,
+      "loop": false,
+      "sheet": "action_sheet.png"
+    },
+    {
+      "name": "die",
+      "row": 5,
+      "columns": 8,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "sheet": "action_sheet.png"
+    },
+    {
+      "name": "die_intact",
+      "row": 7,
+      "columns": 8,
+      "count": 12,
+      "fps": 12,
+      "loop": false,
+      "sheet": "action_sheet.png"
+    }
+  ]
+}

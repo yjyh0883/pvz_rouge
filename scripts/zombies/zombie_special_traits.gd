@@ -278,7 +278,8 @@ static func update_zomboni_visual(zb: Node) -> bool:
 	var total_max: = maxf(1.0, (float(zd.get("max_health")) + float(zd.get("armor_health"))) * float(zb.get("custom_hp_mult")))
 	var ratio: = (float(zb.get("current_health")) + float(zb.get("current_armor_health"))) / total_max
 	var target: = "damaged2" if ratio <= 0.35 else ("damaged1" if ratio <= 0.68 else "walk")
-	if zb is ZombieBase and EarlyBossCombat.id(zb)=="frost_ice_roller": target="damaged2" if float(zb.get("current_armor_health"))<=0.0 else ("damaged1" if ratio<=0.8 else "walk")
+	if zb is ZombieBase and ZombieFrostRoller.is_roller(zb):
+		ZombieFrostRoller.sync_damage(zb); return true
 	if anim.sprite_frames.has_animation(target) and anim.animation != target:
 		anim.play(target)
 	return true

@@ -3,12 +3,12 @@ class_name ZombieTraits
 static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) -> Color:
 	if zombie_id == "yeti_treasure":
 		return Color(0.92, 0.98, 1.25, 1.0)
+	if zombie_id == "frost_ice_roller": return Color.WHITE
 	if is_golden:
 		return Color(1.25, 1.05, 0.35, 1.0)
 	if is_enraged:
 		return Color(1.3, 0.68, 0.68, 1.0)
 	return Color.WHITE
-
 static func init_zombie(zb: ZombieBase) -> void :
 	if zb == null or zb.zombie_data == null:
 		return
@@ -36,17 +36,16 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 	if tr == "shield_front": return {"armor_dmg": 0.0, "hp_dmg": amount} if damage_type in ["trap", "burn", "fume", "lob"] else TacticalItemCombat.apply_armor_pierce(zb, {"armor_dmg": amount * armor_m, "hp_dmg": 0.0})
 	return TacticalItemCombat.apply_armor_pierce(zb, {"armor_dmg": amount * armor_m, "hp_dmg": 0.0})
 
-
 static func get_walk_anim(zb: ZombieBase) -> String:
-	if EarlyBossCombat.id(zb)=="frost_ice_roller" and zb.current_armor_health<=0.0 and zb.anim_sprite!=null and zb.anim_sprite.sprite_frames.has_animation("damaged2"):return "damaged2"
+	if ZombieFrostRoller.is_roller(zb): return ZombieFrostRoller.walk(zb)
 	if ZombieDuckTube.is_duck(zb): return ZombieDuckTube.action(zb, false)
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if ((bool(zb.trait_state.get("vaulted", false)) and (zb.zombie_data == null or zb.zombie_data.trait_id != "pogo_bounce")) or bool(zb.trait_state.get("helmet_lost", false))) and zb.anim_sprite.sprite_frames.has_animation("walk_alt"):
 			return "walk_alt"
 	return ZombieExtendedTraits.get_walk_anim(zb)
 
-
 static func get_eat_anim(zb: ZombieBase) -> String:
+	if ZombieFrostRoller.is_roller(zb): return "eat_broken" if zb.current_armor_health<=0.0 else "eat"
 	if ZombieDuckTube.is_duck(zb): return ZombieDuckTube.action(zb, true)
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if bool(zb.trait_state.get("helmet_lost", false)) and zb.anim_sprite.sprite_frames.has_animation("eat_alt"):

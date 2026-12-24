@@ -416,3 +416,10 @@
   - 火球：`Zombie_boss_fireball_particles.png` → `fireball_particles.png`、`Zombie_boss_fireball_groundparticles.png` → `fireball_ground.png`、`Zombie_boss_fireball_additiveparticle.png` → `fireball_ember.png`。
   - 冰球：`Zombie_boss_iceball_particles.png` → `iceball_particles.png`、`Zombie_boss_iceball_groundparticles.png` → `iceball_ground.png`、`SnowFlakes.png` → `snowflakes.png`、`SnowPea_splats.png` → `snow_splats.png`、`SnowPea_particles.png` → `snow_particles.png`。
   - 砸车/爆炸/烟尘：`Zomboss_particles.png` → `zomboss_debris.png`、`BossExplosion{1,2,3}.png` → `boss_explosion_{1,2,3}.png`、`BlastMark.png` → `blast_mark.png`、`Dust_puffs.png` → `dust_puffs.png`、`ExplosionCloud.png` → `explosion_cloud.png`、`ZamboniSmoke.png` → `zamboni_smoke.png`。
+
+
+## Frost Ice Roller V2 (2026-12-24)
+
+- Original AI-generated illustration and transparent components, approved by the user before implementation. No original Zomboni sprite pixels or externally downloaded textures were used in this independent art.
+- Source: `tools/art_source/frost_ice_roller/parts/` (12 RGBA pieces), reproducible bake: `bake_runtime.py`. Runtime: `assets/zombies/frost_ice_roller/{sheet.png,action_sheet.png,sheet.json}` (122 frames, 11 action groups, 270x200 cells).
+- Retains game mechanic identity and original classic Zomboni assets unchanged.

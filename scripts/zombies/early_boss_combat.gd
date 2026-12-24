@@ -25,12 +25,14 @@ static func begin(z: ZombieBase, pose: String, duration: float, reach: float) ->
 	z.trait_state["early_pose"]=pose; z.trait_state["early_timer"]=duration
 	z.trait_state["early_cd"]=9.0 if pose=="charge" else (10.0 if pose=="roll" else (7.0 if pose=="frost" else 1.8))
 	warn(z,"霜息" if pose=="frost" else ("冲锋" if pose=="charge" else ("碾压" if pose=="roll" else "重击")),reach)
-	if z.anim_sprite!=null and z.anim_sprite.sprite_frames!=null and z.anim_sprite.sprite_frames.has_animation("eat"): z.anim_sprite.play("eat")
+	if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.sync_damage(z)
+	elif z.anim_sprite!=null and z.anim_sprite.sprite_frames!=null and z.anim_sprite.sprite_frames.has_animation("eat"): z.anim_sprite.play("eat")
 static func recover(z: ZombieBase, duration: float) -> void:
 	z.trait_state["early_pose"]="recover"; z.trait_state["early_timer"]=duration
 	z.is_eating=false; z.current_target=null
+	if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.sync_damage(z)
 static func finish(z: ZombieBase) -> void:
-	z.trait_state.erase("early_pose"); z.trait_state.erase("early_timer"); z.is_eating=false; z.current_target=null
+	z.trait_state.erase("early_pose"); z.trait_state.erase("early_timer"); z.trait_state.erase("roller_break"); z.is_eating=false; z.current_target=null
 	if z.anim_sprite!=null: z.anim_sprite.play(ZombieTraits.get_walk_anim(z)); z._sync_anim_speed()
 static func on_stun(z: ZombieBase) -> void:
 	if not is_sample(z): return
@@ -44,7 +46,8 @@ static func break_armor(z: ZombieBase) -> void:
 	if not is_sample(z): return
 	if id(z) in ["frontyard_bucket_breaker","frontyard_tackle_captain"]:
 		z.speed_factors.set_factor("early_armor_break",1.20)
-	if id(z)=="frost_ice_roller": z.speed_factors.set_factor("early_armor_break",0.80)
+	if ZombieFrostRoller.is_roller(z):
+		z.speed_factors.set_factor("early_armor_break",0.80); z.trait_state["roller_break"]=true
 	recover(z,1.2 if id(z)=="frontyard_bucket_breaker" else 0.6)
 static func magnetic_interrupt(z: ZombieBase) -> void:
 	if not is_metal(z): return
@@ -85,6 +88,7 @@ static func tick(z: ZombieBase, delta: float) -> bool:
 	if pose!="":
 		var rem:=float(st.get("early_timer",0.0))-delta
 		st["early_timer"]=rem
+		if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.tick_pose(z,pose,rem)
 		if pose=="dash":
 			if hit_plant(z,55.0,z.zombie_data.attack_damage*z.custom_dmg_mult*1.6): recover(z,1.0); return true
 			var step:=minf(220.0*delta,float(st.get("early_dash_rem",100.0)))
