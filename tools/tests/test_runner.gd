@@ -170,6 +170,7 @@ func _ready() -> void:
 	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
 	await _run_suite("tactical_items", ["combat", "roguelike", "data"], Callable(preload("res://tools/tests/tactical_items_suite.gd"), "run").bind(self))
 	await _run_suite("env_adapt_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/env_adapt_items_suite.gd"), "run").bind(self))
+	await _run_suite("zen_garden_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/zen_garden_items_suite.gd"), "run").bind(self))
 	await _run_suite("map_fallback_inherit", ["combat", "roguelike", "ui"], Callable(preload("res://tools/tests/map_fallback_inherit_suite.gd"), "run").bind(self))
 	await _run_suite("element_status", ["combat"], Callable(preload("res://tools/tests/element_status_suite.gd"), "run").bind(self))
 	await _run_suite("phase1_utility_decouple", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/phase1_utility_decouple_suite.gd"), "run").bind(self))
@@ -5550,17 +5551,26 @@ func _suite_new_zombies() -> void:
 	z_ally.queue_free(); await get_tree().process_frame
 	z_psha.trait_state["shaman_cd"] = 0.05
 	await _wait(0.25)
-	var summoned_sl: ZombieBase = null
+	var wisp_found: Node2D = null
+	for wv in get_tree().get_nodes_in_group(ZombieShamanLantern.GROUP_NAME):
+		var wn := wv as Node2D
+		if wn != null and is_instance_valid(wn):
+			wisp_found = wn; break
+	var no_spider_summoned := true
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var oz := zv as ZombieBase
 		if oz != null and is_instance_valid(oz) and oz.zombie_data != null and oz.zombie_data.zombie_id == "pansidong_spiderling":
-			summoned_sl = oz; break
-	_ok(heal_ok and int(z_psha.trait_state.get("shaman_summons", 0)) >= 1 and summoned_sl != null, \
-		"盘丝灯巫可治疗并赋幽灯护体(25%减伤免减速)，无伤员时召蛛腿小鬼")
-	for zv in get_tree().get_nodes_in_group("zombies"):
-		var oz := zv as ZombieBase
-		if oz != null and is_instance_valid(oz) and oz.zombie_data != null and oz.zombie_data.zombie_id == "pansidong_spiderling":
-			oz.queue_free()
+			no_spider_summoned = false; break
+	var wind_cleared := false
+	if wisp_found != null:
+		wisp_found.call("take_wisp_damage", 999.0, true)
+		wind_cleared = not bool(wisp_found.get("is_active"))
+	_ok(heal_ok and int(z_psha.trait_state.get("shaman_wisps", 0)) >= 1 and wisp_found != null and no_spider_summoned and wind_cleared, \
+		"盘丝灯巫可治疗并赋幽灯护体(25%减伤免减速)，无伤员时放飞引魂幽灯(不再召小鬼)且可被火焰秒净")
+	# Also verify death extinguishes its active lantern wisp
+	var death_wisp := ZombieShamanLantern.spawn_wisp(z_psha)
+	ZombiePansidongTraits.on_death(z_psha, grid)
+	_ok(death_wisp != null and not bool(death_wisp.get("is_active")), "击杀盘丝灯巫立即熄灭其放出的引魂幽灯")
 	z_psha.queue_free()
 	var z_sp_swap := (load("res://scenes/zombies/pansidong_spiderling.tscn") as PackedScene).instantiate() as ZombieBase
 	z_sp_swap.setup(DataRegistry.get_zombie("pansidong_spiderling")); z_sp_swap.row = 0; z_sp_swap.custom_speed_mult = 0.0
@@ -7620,20 +7630,35 @@ func _suite_four_feature_upgrades() -> void:
 	_ok(keep_lord_ok and bar_ui_ok, "FFU-4c: Boss破甲保持专属形象不退化普通僵尸，新血条居中含残影/护盾/阶段徽章",
 		"keep=%s bar=%s" % [str(keep_lord_ok), str(bar_ui_ok)])
 
-	# 4d. 冰冻地图仅冬天出现，且持续寒冷减益并增益寒冰植物
+	# 4d. 新地图（除白骨岭外）禁止自然出现，仅控制台可调出；冰面本身寒冷机制仍生效
+	var banned_maps := ["ice_lanes", "frost_basin", "pansidong_cavern", "scorch_roof"]
 	var non_winter_clean := true
-	for si: int in [0, 1, 2]:
+	for si: int in [0, 1, 2, 3]:
 		for ent in SeasonMapDirector.get_map_bag_weights(si):
-			if str(ent.get("preset", "")) in ["ice_lanes", "frost_basin"]:
+			if str(ent.get("preset", "")) in banned_maps:
 				non_winter_clean = false
-	for act_no: int in [1, 3]:
+	for act_no: int in [1, 2, 3]:
 		for pv in (TowerActConfig.ACTS[act_no]["presets"] as Array):
-			if str(pv) in ["ice_lanes", "frost_basin"]:
+			if str(pv) in banned_maps:
 				non_winter_clean = false
-	var winter_has_ice := false
-	for ent_w in SeasonMapDirector.get_map_bag_weights(SeasonMapDirector.SEASON_WINTER):
-		if str(ent_w.get("preset", "")) in ["ice_lanes", "frost_basin"]:
+	var winter_has_ice := true
+	for ent_w in SeasonMapDirector.get_map_bag_weights(SeasonMapDirector.SEASON_AUTUMN):
+		if str(ent_w.get("preset", "")) == "baiguling_ridge":
 			winter_has_ice = true
+	var tr_rng := RandomNumberGenerator.new(); tr_rng.seed = 20261224
+	for _ti in range(40):
+		for sc in TravelSceneCatalog.roll_migration_choices("sun_frontyard", null, 3, tr_rng):
+			if str(sc.get("id", "")) == "frost_tundra":
+				non_winter_clean = false
+		for act_e: int in [1, 2, 3]:
+			var eid_e := MapEventChainHelper.pick_random_event_id(tr_rng, act_e)
+			if eid_e in ["ending_omen_spider", "ending_omen_roof"]:
+				non_winter_clean = false
+	var dbg_keys: Array[String] = []
+	for opt_v in DebugPanelTabs.TERRAIN_OPTIONS:
+		dbg_keys.append(str(opt_v[0]))
+	var dbg_ok := ("baiguling_ridge" in dbg_keys) and ("pansidong_cavern" in dbg_keys) and ("scorch_roof" in dbg_keys) and ("ice_lanes" in dbg_keys) and ("frost_basin" in dbg_keys)
+	winter_has_ice = winter_has_ice and dbg_ok
 	var soil_ice := SoilEcologyService.new()
 	soil_ice.season_index = SeasonMapDirector.SEASON_WINTER
 	soil_ice.is_ice_map = true
@@ -7665,8 +7690,8 @@ func _suite_four_feature_upgrades() -> void:
 		var eco5 := env_i.get_cell_eco(2, 5) if env_i != null else {}
 		var ice_dbg := "persist=%s t1=%.1f(z%d) t2=%.1f(z%d) e5=%s items=%s sp_cd=%.2f pea_cd=%.2f sp_dmg=%.2f sp_slow=%.2f" % [str(cold_persist), float(st_ice.get("temp_c", 99.0)), int(st_ice.get("temp_zone", -1)), float(st_ice2.get("temp_c", 99.0)), int(st_ice2.get("temp_zone", -1)), str(eco5), str(RunData.owned_items), sp_cd, pea_cd, sp_dmg, sp_slow]
 		await _free_game(g_ice)
-		_ok(non_winter_clean and winter_has_ice and ice_buff_ok, "FFU-4d: 冰冻地图仅冬天出现且寒冷持续生效(减速普通植物、增益寒冰植物)",
-			"clean=%s win=%s buff=%s %s" % [str(non_winter_clean), str(winter_has_ice), str(ice_buff_ok), ice_dbg])
+		_ok(non_winter_clean and winter_has_ice and ice_buff_ok, "FFU-4d: 除白骨岭外新地图禁止自然出现(控制台可调出)，且冰面寒冷机制仍生效",
+			"clean=%s dbg=%s buff=%s %s" % [str(non_winter_clean), str(winter_has_ice), str(ice_buff_ok), ice_dbg])
 	else:
 		_ok(false, "FFU-4d: 冰冻地图测试无法启动游戏")
 

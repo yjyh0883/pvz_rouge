@@ -69,17 +69,22 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 
 	var has_car: bool = bool(cell.call("has_carrier"))
 	var car_id: String = str(cell.call("get_carrier_id"))
+	var on_roof: bool = RoofLayoutHelper.is_roof_active(cell.get_parent())
 	if is_shell_data(pd):
 		if bool(cell.call("has_shell")) or PlantData.node_occupies_multiple_cells(cell.get("current_plant") as Node):
 			return false
 		if terrain == TerrainRule.TerrainType.WATER:
 			return car_id == "lily_pad" or ("aquatic" in pd.tags)
+		if on_roof:
+			return car_id == "flower_pot"
 		return true
 
 	if pd.terrain_mask != 0:
 		var bit: = terrain_to_mask_bit(terrain)
 		var mask_ok: = (pd.terrain_mask & bit) != 0 or (has_car and (pd.terrain_mask & 128) != 0)
 		if not mask_ok:
+			return false
+		if on_roof and pd.plant_id != "flower_pot" and car_id != "flower_pot":
 			return false
 		var slot: = resolve_slot(pd)
 		if slot == Slot.CARRIER:
@@ -133,11 +138,15 @@ static func get_placement_reject_reason(cell: Node, pd: PlantData) -> String:
 	if is_shell_data(pd):
 		if PlantData.node_occupies_multiple_cells(cell.get("current_plant") as Node):
 			return "大型植物无法套壳！"
-		return "该格已有护盾壳！" if bool(cell.call("has_shell")) else "水域需先铺睡莲才能放壳！"
+		if bool(cell.call("has_shell")):
+			return "该格已有护盾壳！"
+		return "屋顶需先放置花盆才能放壳！" if RoofLayoutHelper.is_roof_active(cell.get_parent()) else "水域需先铺睡莲才能放壳！"
 	if CarrierHelper.is_carrier_data(pd):
-		return "该格已有载体或不可托举！"
+		return "屋顶无法直接放置睡莲！" if (pd.plant_id == "lily_pad" and RoofLayoutHelper.is_roof_active(cell.get_parent())) else "该格已有载体或不可托举！"
 	if bool(cell.get("is_occupied")):
 		return "该格已有植物！"
+	if RoofLayoutHelper.is_roof_active(cell.get_parent()) and str(cell.call("get_carrier_id")) != "flower_pot":
+		return "屋顶需先放置花盆才能种植！"
 	return "该地形无法种植！"
 
 

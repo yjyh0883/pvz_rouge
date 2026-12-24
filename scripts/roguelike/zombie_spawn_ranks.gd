@@ -6,7 +6,7 @@ enum Rank { T0, T1, T2, T3, T4 }
 const BASE := ["basic", "duck_tube", "flag", "imp", "pansidong_spiderling", "backup_dancer", "disco_backup_dancer"]
 const MAIN := ["cone", "duck_cone", "frost_cone", "polevault", "newspaper", "night_sprinter", "canal_diver", "canal_lifeguard", "pansidong_webber", "pansidong_spinner", "sun_thief", "paint_vandal", "leaf_blower", "garden_official", "baiguling_skull", "pansidong_scout", "rainforest_scout"]
 const REINFORCED := ["bucket", "duck_bucket", "screendoor", "frost_bucket", "pogo", "bobsled", "dolphin_rider", "canal_netter", "canal_harpooner", "whirlpool_diver", "garden_lantern", "garden_taiji", "garden_tanghulu", "garden_fire_breather", "garden_face_changer", "baiguling_banner", "baiguling_acolyte", "mirror_magician", "cleanser_monk", "pot_mover", "fog_sprayer", "lightning_rod", "wallnut_zombie", "peashooter_zombie", "garden_stilt_walker", "pansidong_rappler", "rainforest_totem"]
-const ELITES := ["football", "zomboni", "catapult", "gargantuar", "dancing", "disco_dancing", "jackinthebox", "digger", "balloon", "ladder", "canal_sailor", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "gatling_zombie", "jalapeno_zombie"]
+const ELITES := ["football", "zomboni", "catapult", "gargantuar", "baiguling_lord", "dancing", "disco_dancing", "jackinthebox", "digger", "balloon", "ladder", "canal_sailor", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "gatling_zombie", "jalapeno_zombie"]
 const WEIGHTS := [Vector4(55,40,5,0), Vector4(38,42,16,4), Vector4(28,40,23,9), Vector4(22,36,29,13), Vector4(16,33,33,18), Vector4(12,28,37,23), Vector4(10,24,38,28), Vector4(10,22,36,32)]
 
 

@@ -24,7 +24,7 @@ static func _broken_pieces(gm:GameManager)->int:
 static func run(r:Node)->void:
 	var data:=DataRegistry.get_zombie(ID)
 	var cfg:=load("res://resources/boss/a3_baiguling_lord.tres") as BossSkillConfig
-	r.call("_ok",data!=null and ZombieSpawnRanks.classify(data)==ZombieSpawnRanks.Rank.T4 and ID in SquadPoolExtended.BOSS_ONLY_IDS and cfg.skill_rotation==["bone_sweep","bone_dash_slash"] and cfg.summon_zombie_ids.is_empty(),"LORD-A: independent boss-only T4, no summons")
+	r.call("_ok",data!=null and ZombieSpawnRanks.classify(data)==ZombieSpawnRanks.Rank.T3 and ZombieSpawnRanks.classify(data,true)==ZombieSpawnRanks.Rank.T4 and not (ID in SquadPoolExtended.BOSS_ONLY_IDS) and ID in ZombieNaturalPool.AUTHORED_BOSS_IDS and cfg.skill_rotation==["bone_sweep","bone_dash_slash"] and cfg.summon_zombie_ids.is_empty(),"LORD-A: regular T3 elite & authored T4 boss, no summons")
 	var sf:=ZombieVisualAssets.get_zombie_frames(ID)
 	var count:=0
 	for n in sf.get_animation_names():count+=sf.get_frame_count(n)
@@ -46,7 +46,7 @@ static func run(r:Node)->void:
 	var z:ZombieBase
 	for n in gm.get_tree().get_nodes_in_group("zombies"):
 		if n is ZombieBase and ZombieBoneLord.is_lord(n):z=n;break
-	r.call("_ok",z!=null and z.is_boss and not ZombieNaturalPool.allows(ID),"LORD-D: F8 boss works from classic-only pool")
+	r.call("_ok",z!=null and z.is_boss and ZombieNaturalPool.allows(ID),"LORD-D: F8 boss works and allowed in default pool")
 	if z==null:
 		await r.call("_free_game",gm);RunData.reset_run();ZombieNaturalPool.set_test_override(1);return
 	z.set_process(false);z.position=p.position+Vector2(55,0);z.speed=0

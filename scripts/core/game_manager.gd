@@ -104,7 +104,7 @@ func _start_wave_battle() -> void :
 	EventBus.sun_changed.emit(current_sun, 0)
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
-	Sfx.bgm(BgmLayerController.resolve_battle_bgm_id(theme, active_node, RunData.current_act))
+	Sfx.bgm(BgmLayerController.resolve_battle_bgm_id(theme, active_node, active_node.act_index if active_node != null else RunData.current_act))
 	BattleEventRing.clear()
 	zombie_spawner.level_manager = level_manager;BattleMetricsService.begin_battle(RunData, active_node, wave_mod, _node_wave_count(active_node))
 	if active_node != null and not active_node.spawn_entries.is_empty():

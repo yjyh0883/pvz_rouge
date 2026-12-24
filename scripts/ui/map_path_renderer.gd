@@ -247,7 +247,7 @@ static func _get_env_symbol(node: MapNode) -> String:
 	if hid == "heatwave" or node.terrain_preset in ["lava_rift", "frost_basin"]: return "暑"
 	if node.terrain_preset == "power_tiles": return "电"
 	if node.terrain_preset == "sun_ruins": return "阳"
-	if node.terrain_preset in ["graves", "cursed_crypt"]: return "墓"
+	if node.terrain_preset in ["graves", "cursed_crypt", "baiguling_ridge"]: return "墓"
 	return "夜" if node.time_of_day == "night" else ("昏" if node.time_of_day == "dusk" else "")
 
 static func _circle_sb(bg: Color, bd: Color, rad: int, bw: int) -> StyleBoxFlat:

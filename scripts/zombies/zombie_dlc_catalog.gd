@@ -226,7 +226,7 @@ static func get_trait_label(zombie_id: String) -> String:
 		"pansidong_spinner": return "吐丝滞攻·捕弹丝帘"
 		"pansidong_rappler": return "标点空降·弱风/伞/火"
 		"pansidong_guard": return "重盾·5弹反震/抛投可绕"
-		"pansidong_shaman": return "幽灯回血护体/召蛛"
+		"pansidong_shaman": return "幽灯护体/引魂幽灯"
 		"pansidong_spiderling": return "疾行·啃墙换道"
 		"peashooter_zombie": return "远程单发豌豆射击植物（坚果可挡）"
 		"gatling_zombie": return "四连发豌豆火力压制无防列"

@@ -13,7 +13,8 @@ const TERRAIN_OPTIONS := [
 	["standard", "标准草坪"], ["pool_canal", "运河泳池"], ["power_tiles", "能量丰沛"],
 	["sun_ruins", "失落金砖"], ["lava_rift", "熔岩裂谷"], ["ice_lanes", "寒霜滑道"],
 	["frost_basin", "冰火盆地"], ["graves", "墓碑荒地"], ["cursed_crypt", "诅咒墓阵"],
-	["roof", "屋顶瓦坡"],
+	["roof", "屋顶瓦坡"], ["baiguling_ridge", "白骨岭荒冢"], ["pansidong_cavern", "盘丝洞幽谷"],
+	["scorch_roof", "月夜终顶"],
 ]
 
 const AFFIX_OPTIONS := [
@@ -139,7 +140,7 @@ static func build_zombie_tab(host: Control, cp: Node) -> void:
 		var zid := str(cp.get("brush_id"))
 		if gm != null and str(cp.get("brush_mode")) == "zombie" and zid != "":
 			var r := randi() % GridManager.ROWS
-			var wp := Vector2(1180.0, GridManager.GRID_START_Y + r * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
+			var wp := Vector2(1180.0, RoofLayoutHelper.get_entity_ground_y(gm.grid_manager, r, 1180.0))
 			DebugActions.spawn_zombie_at(gm, wp, r, zid, int([1, 3, 5][cnt_opt.selected]), str(AFFIX_OPTIONS[aff_opt.selected][0]), boss_chk.button_pressed)
 	, 24.0))
 	foot.add_child(_make_btn("取消笔刷", DebugThemeHelper.COL_NEUTRAL, func() -> void: cp.call("clear_brush"), 24.0))
@@ -221,7 +222,7 @@ static func build_level_tab(host: Control, cp: Node) -> void:
 	var cus_v := VBoxContainer.new(); cus_v.add_theme_constant_override("separation", 3)
 	cus_card.add_child(cus_v)
 	cus_v.add_child(_make_label("自定义战斗关卡", DebugThemeHelper.TXT_MUTED, 10))
-	var act_opt := _add_option_row(cus_v, "幕次：", ["第 I 幕 · 阳光前院", "第 II 幕 · 霜裂冰原", "第 III 幕 · 永夜荒墓"])
+	var act_opt := _add_option_row(cus_v, "幕次：", ["第 I 幕 · 阳光前院", "第 II 幕 · 泳池前院", "第 III 幕 · 永夜荒墓"])
 	var type_keys := ["battle", "elite", "boss", "conveyor"]
 	var type_opt := _add_option_row(cus_v, "类型：", ["普通战", "精英战", "BOSS 战", "传送带关卡"])
 	var ter_names: Array[String] = []

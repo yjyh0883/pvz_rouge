@@ -154,7 +154,7 @@ static func _get_weakness_hint(zid: String) -> String:
 		"pansidong_spinner": return "吐丝滞攻并立捕弹丝帘 · 弱：火豌豆/抛投/大喷菇"
 		"pansidong_rappler": return "标点空降突袭(无视高坚果) · 弱：三叶草/保护伞/火焰/手套"
 		"pansidong_guard": return "蛛甲重盾/每5弹反震 · 弱：大喷菇/西瓜投手/灼烧"
-		"pansidong_shaman": return "幽灯回血+25%减伤免减速/召蛛 · 弱：优先点杀/灰烬"
+		"pansidong_shaman": return "幽灯回血护体/放飞引魂幽灯(盗光+引怪加速) · 弱：子弹打爆/火净/三叶草"
 		"pansidong_spiderling": return "高速小体型/啃墙1.2s换道 · 弱：地刺/大喷菇/杨桃"
 		"cone": return "路障护甲 · 弱：双发/寒冰压制"
 		"flag": return "疾行先锋 · 提前铺好前排输出"

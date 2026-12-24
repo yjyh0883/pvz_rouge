@@ -81,6 +81,7 @@ func _process(delta: float) -> void:
 			Sfx.play("boss_boulder", 0.04, -2.0)
 	else:
 		position.x -= ROLL_SPEED * delta
+		RoofLayoutHelper.sync_entity_y(self, _get_grid(), row)
 		_trail_t += delta
 		_ground_t += delta
 		if _trail_t >= 0.08 and get_parent() != null:
@@ -113,8 +114,10 @@ func _check_crush_plants() -> void:
 	var grid := _get_grid()
 	if grid == null:
 		return
-	var col := clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
-	if position.x < GridManager.GRID_START_X or position.x > GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x:
+	var sx := RoofLayoutHelper.get_start_x(grid)
+	var cw := RoofLayoutHelper.get_cell_size(grid).x
+	var col := clampi(int((position.x - sx) / cw), 0, GridManager.COLS - 1)
+	if position.x < sx or position.x > sx + float(GridManager.COLS) * cw:
 		return
 	if _crushed_cols.has(col):
 		return

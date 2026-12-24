@@ -21,6 +21,8 @@ static func nearest(z: ZombieBase, reach: float) -> PlantBase:
 	return nearest_contact(z,reach).get("plant") as PlantBase
 static func warn(z: ZombieBase, text: String, reach: float) -> void:
 	if z.get_parent()==null or z.is_hidden_in_fog(): return
+	if ZombieFrostRoller.is_roller(z) and text=="碾压": ZombieFrostRoller.on_roll_warn(z, reach); return
+	if ZombieTackleCaptain.is_captain(z) and text=="冲锋": ZombieTackleCaptain.on_charge_warn(z, reach); return
 	FeedbackFX.spawn_floating_text(z.get_parent(),z.position+Vector2(0,-70),text,Color(0.95,0.65,0.25),16)
 	FeedbackFX.spawn_ring_burst(z.get_parent(),z.position+Vector2(-reach*0.5,20),Color(1.0,0.45,0.12,0.75),reach*0.6,0.8)
 static func begin(z: ZombieBase, pose: String, duration: float, reach: float) -> void:
@@ -54,6 +56,7 @@ static func break_armor(z: ZombieBase) -> void:
 	if id(z)=="frontyard_tackle_captain": z.trait_state["helmet_lost"]=true
 	if ZombieFrostRoller.is_roller(z):
 		z.speed_factors.set_factor("early_armor_break",0.80); z.trait_state["roller_break"]=true
+		ZombieFrostRoller.on_armor_broken(z)
 	recover(z,1.2 if id(z)=="frontyard_bucket_breaker" else 0.6)
 static func magnetic_interrupt(z: ZombieBase) -> void:
 	if not is_metal(z): return
@@ -99,12 +102,16 @@ static func dash_step(z: ZombieBase, delta: float, previous_timer: float) -> voi
 	if not contact.is_empty():
 		z.position.x=clampf(float(contact["cell_x"])+55.0,end_x,from_x)
 		st["early_dash_rem"]=maxf(0.0,remaining-(from_x-z.position.x))
-		if apply_plant_hit(z,contact["plant"] as PlantBase,z.zombie_data.attack_damage*z.custom_dmg_mult*1.6):
+		var target_p:=contact["plant"] as PlantBase
+		if apply_plant_hit(z,target_p,z.zombie_data.attack_damage*z.custom_dmg_mult*1.6):
+			if ZombieTackleCaptain.is_captain(z): ZombieTackleCaptain.on_dash_hit(z,target_p)
 			recover(z,1.0);return
+	if ZombieTackleCaptain.is_captain(z): ZombieTackleCaptain.on_dash_step(z,delta)
 	z.position.x=end_x
 	st["early_dash_rem"]=maxf(0.0,remaining-step)
 	if z.position.x<=40.0 or float(st["early_dash_rem"])<=0.001 or previous_timer-delta<=0.0: recover(z,1.0)
 static func tick(z: ZombieBase, delta: float) -> bool:
+	if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.tick_trail(z, delta)
 	if not is_sample(z): return false
 	var st:=z.trait_state
 	var typ:=id(z)
@@ -129,10 +136,8 @@ static func tick(z: ZombieBase, delta: float) -> bool:
 				if z.current_armor_health>0.0: frost_pulse(z)
 				recover(z,0.5)
 			"roll":
-				if z.current_armor_health>0.0:
-					hit_plant(z,85.0,z.zombie_data.attack_damage*z.custom_dmg_mult*1.6)
-					lay_trail(z)
-				recover(z,0.8)
+				var rec:=ZombieFrostRoller.on_roll_impact(z) if ZombieFrostRoller.is_roller(z) else 0.8
+				recover(z,rec)
 		return true
 	if typ=="frontyard_bucket_breaker" and z.current_armor_health>0.0 and nearest(z,65.0)!=null:
 		begin(z,"slam",1.0,70.0); return true
@@ -142,7 +147,7 @@ static func tick(z: ZombieBase, delta: float) -> bool:
 	if typ=="frost_rime_guard" and z.current_armor_health>0.0 and z.position.x<1130.0:
 		begin(z,"frost",0.7,280.0);return true
 	if typ=="frost_ice_roller" and z.current_armor_health>0.0 and nearest(z,85.0)!=null:
-		begin(z,"roll",1.2,90.0);return true
+		begin(z,"roll",1.2,ZombieFrostRoller.ROLL_REACH);return true
 	return false
 
 static func frost_pulse(z: ZombieBase) -> void:
@@ -160,15 +165,18 @@ static func lay_trail(z: ZombieBase) -> void:
 	var grid:=z._get_grid_manager()
 	if grid==null:return
 	var col:=clampi(int(floor((z.position.x-GridManager.GRID_START_X)/GridManager.CELL_SIZE.x)),0,GridManager.COLS-1)
+	var lawn_right:=GridManager.GRID_START_X+float(GridManager.COLS)*GridManager.CELL_SIZE.x
+	var laid:=false
+	var left_c:=col
 	for c in [col,maxi(0,col-1)]:
 		var cell:=grid.get_cell(z.row,c)
 		if cell==null or cell.terrain_type==TerrainRule.TerrainType.WATER: continue
 		cell.set_meta("early_ice_until",BattleClock.now_ms()+10000)
-		var old:=cell.get_node_or_null("EarlyIceTrail")
-		if old!=null: old.queue_free()
-		var rect:=ColorRect.new();rect.name="EarlyIceTrail";rect.position=Vector2(-48,-50);rect.size=Vector2(96,100);rect.color=Color(0.4,0.85,1.0,0.35);rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		cell.add_child(rect)
-		var tw:=rect.create_tween();tw.tween_interval(8.5);tw.tween_property(rect,"color:a",0.0,1.5);tw.tween_callback(rect.queue_free)
+		left_c=mini(left_c,c); laid=true
+		ZombieFrostRoller.attach_seal_overlay(cell)
+	if laid and grid.ice_trail_layer!=null:
+		var left_x:=GridManager.GRID_START_X+float(left_c)*GridManager.CELL_SIZE.x
+		grid.ice_trail_layer.extend_row_heavy_trail(z.row,left_x,lawn_right)
 
 static func iced(cell: Node) -> bool: return cell!=null and BattleClock.now_ms()<int(cell.get_meta("early_ice_until",0))
 static func interval_mult(p: Node) -> float:

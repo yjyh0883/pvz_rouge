@@ -201,6 +201,7 @@ static func clear_webs_by_wind(tree: SceneTree) -> int:
 	for wv in tree.get_nodes_in_group("pansidong_web_tiles"):
 		if is_instance_valid(wv):
 			wv.queue_free(); cnt += 1
+	cnt += ZombieShamanLantern.clear_by_wind(tree)
 	return cnt
 
 static func wrap_plant(plant: Node2D, duration: float = 4.5) -> void:
@@ -265,6 +266,7 @@ static func burn_around(tree: SceneTree, world_pos: Vector2, radius: float = 140
 		var egg: SpiderEggNode = ev as SpiderEggNode
 		if egg != null and is_instance_valid(egg) and egg.global_position.distance_to(world_pos) <= radius:
 			egg.destroy_by_fire()
+	ZombieShamanLantern.burn_around(tree, world_pos, radius)
 
 static func spawn_reticle(parent: Node, world_pos: Vector2) -> Node2D:
 	if parent == null: return null

@@ -245,8 +245,7 @@ func _input(event: InputEvent) -> void:
 			var gm := _get_game_manager()
 			if gm == null or gm.grid_manager == null:
 				return
-			var lawn_rect := Rect2(GridManager.GRID_START_X, GridManager.GRID_START_Y, GridManager.COLS * GridManager.CELL_SIZE.x, GridManager.ROWS * GridManager.CELL_SIZE.y)
-			if not lawn_rect.has_point(mb.position):
+			if not RoofLayoutHelper.is_in_lawn_for(gm.grid_manager, mb.position):
 				return
 			var gp := gm.grid_manager.world_to_grid(mb.position)
 			if brush_mode == "plant":
@@ -254,7 +253,7 @@ func _input(event: InputEvent) -> void:
 			elif brush_mode == "eraser":
 				DebugActions.clear_cell_plants(gm, gp)
 			elif brush_mode == "zombie":
-				DebugActions.spawn_zombie_at(gm, mb.position, gp.y, brush_id, brush_count, brush_affix, brush_boss)
+				DebugActions.spawn_zombie_at(gm, Vector2(mb.position.x, RoofLayoutHelper.get_entity_ground_y(gm.grid_manager, gp.y, mb.position.x)), gp.y, brush_id, brush_count, brush_affix, brush_boss)
 			get_viewport().set_input_as_handled()
 
 

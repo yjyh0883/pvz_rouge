@@ -42,7 +42,7 @@ static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1,
 	for ev_v in all_evs:
 		var ev: = ev_v as Dictionary
 		var eid: = str(ev.get("id", ""))
-		if eid == "" or not _matches_act(ev, act_index) or eid in ["dave_slot_machine", "vase_breaker"]:
+		if eid == "" or not _matches_act(ev, act_index) or eid in ["dave_slot_machine", "vase_breaker"] or eid in MapEventWeightHelper.DISABLED_NATURAL_EVENT_IDS:
 			continue
 		if ev.has("chain_req"):
 			var req: = ev["chain_req"] as Dictionary

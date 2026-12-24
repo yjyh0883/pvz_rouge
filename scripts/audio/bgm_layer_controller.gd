@@ -39,7 +39,8 @@ const SPECIAL_PRESET_BGM := {
 const SPECIAL_PRESET_BOSS_BGM := {
 	"pansidong_cavern": "world_west_boss",
 	"baiguling_ridge": "world_west_boss",
-	"scorch_roof": "world_rainforest_boss",
+	"scorch_roof": "boss",
+	"roof": "boss",
 	"graves": "twilight_terror",
 	"cursed_crypt": "twilight_terror",
 }

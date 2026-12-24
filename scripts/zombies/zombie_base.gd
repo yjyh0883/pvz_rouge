@@ -252,7 +252,7 @@ func _process_movement(delta: float) -> void :
 	if ZombieDuckTube.guard_water(self): return
 	var grid: = _get_grid_manager(); var cur_terrain: = TerrainRule.TerrainType.GRASS
 	if grid:
-		var raw_col: int = int(floor((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x))
+		var raw_col: int = RoofLayoutHelper.world_col(grid, position.x)
 		if raw_col >= 0 and raw_col < GridManager.COLS: cur_terrain = grid.get_terrain_at(row, raw_col)
 	if not ZombieDuckTube.sync_water(self, cur_terrain == TerrainRule.TerrainType.WATER): BodyShaderHelper.sync_zombie_water(self, cur_terrain == TerrainRule.TerrainType.WATER, delta)
 	if is_eating: _attack_plant(delta);return
@@ -261,7 +261,7 @@ func _process_movement(delta: float) -> void :
 	var env_ctrl: = get_tree().get_first_node_in_group("environment_controller")
 	speed_factors.set_factor("env", float(env_ctrl.call("get_zombie_speed_mult")) if (env_ctrl and env_ctrl.has_method("get_zombie_speed_mult")) else 1.0)
 	speed_factors.set_factor("brain", BrainTraitService.get_zombie_speed_mult())
-	position.x -= speed * speed_factors.get_product() * delta
+	position.x -= speed * speed_factors.get_product() * delta; RoofLayoutHelper.sync_entity_y(self, grid, row)
 	if ZombieDuckTube.guard_water(self): return
 	if position.x <= 40:
 		_reach_house();return
@@ -270,7 +270,7 @@ func _process_movement(delta: float) -> void :
 func _check_plant_collision() -> void :
 	var grid: = _get_grid_manager()
 	if grid == null: return
-	var col: = int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x)
+	var col: = RoofLayoutHelper.world_col(grid, position.x)
 	var plant: = grid.get_bite_target_at(row, col) if grid.has_method("get_bite_target_at") else grid.get_plant_at(row, col)
 	if plant != null and is_instance_valid(plant) and plant.is_active:
 		if plant.plant_data != null and plant.plant_data.plant_type == "trap": return

@@ -114,6 +114,11 @@ func _refresh_draw() -> void:
 		_border_layer.queue_redraw()
 
 
+func _is_roof() -> bool:
+	var p := get_parent()
+	return p != null and RoofLayoutHelper.is_roof_active(p.get("grid_manager") as Node)
+
+
 func _cell_rect(cell: Vector2i) -> Rect2:
 	var cs := GridManager.CELL_SIZE
 	var top_left := Vector2(GridManager.GRID_START_X + float(cell.x) * cs.x, GridManager.GRID_START_Y + float(cell.y) * cs.y)
@@ -123,6 +128,7 @@ func _cell_rect(cell: Vector2i) -> Rect2:
 func _draw() -> void:
 	if DisplayServer.get_name() == "headless" or _entries.is_empty():
 		return
+	var roof := _is_roof()
 	for d_v in _entries.values():
 		var d := d_v as Dictionary
 		var shape := str(d.get("shape", "cells"))
@@ -132,18 +138,25 @@ func _draw() -> void:
 		match shape:
 			"cells":
 				for c_v in (d.get("cells", []) as Array):
-					var r := _cell_rect(c_v as Vector2i)
-					draw_rect(r, Color(col.r, col.g, col.b, 0.18 * pulse))
-					var fill_h := r.size.y * prog
-					draw_rect(Rect2(r.position.x, r.position.y + r.size.y - fill_h, r.size.x, fill_h), Color(col.r, col.g, col.b, 0.24 + 0.18 * prog))
-					_draw_stripes(r, Color(col.r, col.g, col.b, 0.20), 16.0)
+					var gp := c_v as Vector2i
+					if roof:
+						draw_colored_polygon(RoofLayoutHelper.get_cell_quad(gp.y, gp.x, 3.0), Color(col.r, col.g, col.b, (0.20 + 0.16 * prog) * pulse))
+					else:
+						var r := _cell_rect(gp)
+						draw_rect(r, Color(col.r, col.g, col.b, 0.18 * pulse))
+						var fill_h := r.size.y * prog
+						draw_rect(Rect2(r.position.x, r.position.y + r.size.y - fill_h, r.size.x, fill_h), Color(col.r, col.g, col.b, 0.24 + 0.18 * prog))
+						_draw_stripes(r, Color(col.r, col.g, col.b, 0.20), 16.0)
 			"lane":
 				var row := clampi(int(d.get("row", 2)), 0, GridManager.ROWS - 1)
-				var lw := float(GridManager.COLS) * GridManager.CELL_SIZE.x
-				var r := Rect2(Vector2(GridManager.GRID_START_X, GridManager.GRID_START_Y + float(row) * GridManager.CELL_SIZE.y + 4.0), Vector2(lw, GridManager.CELL_SIZE.y - 8.0))
-				draw_rect(r, Color(col.r, col.g, col.b, 0.17 * pulse))
-				var fw := r.size.x * prog
-				draw_rect(Rect2(r.position.x + r.size.x - fw, r.position.y, fw, r.size.y), Color(col.r, col.g, col.b, 0.22 + 0.14 * prog))
+				if roof:
+					draw_colored_polygon(RoofLayoutHelper.get_lane_poly(row, 4.0), Color(col.r, col.g, col.b, (0.18 + 0.12 * prog) * pulse))
+				else:
+					var lw := float(GridManager.COLS) * GridManager.CELL_SIZE.x
+					var r := Rect2(Vector2(GridManager.GRID_START_X, GridManager.GRID_START_Y + float(row) * GridManager.CELL_SIZE.y + 4.0), Vector2(lw, GridManager.CELL_SIZE.y - 8.0))
+					draw_rect(r, Color(col.r, col.g, col.b, 0.17 * pulse))
+					var fw := r.size.x * prog
+					draw_rect(Rect2(r.position.x + r.size.x - fw, r.position.y, fw, r.size.y), Color(col.r, col.g, col.b, 0.22 + 0.14 * prog))
 			"circle":
 				var ctr := d.get("center", Vector2(640.0, 360.0)) as Vector2
 				var rad := maxf(24.0, float(d.get("radius", 120.0)))
@@ -160,6 +173,7 @@ func _draw_borders(canvas: Node2D) -> void:
 	if DisplayServer.get_name() == "headless" or _entries.is_empty():
 		return
 	var ink := Color(0.10, 0.04, 0.03, 0.90)
+	var roof := _is_roof()
 	for d_v in _entries.values():
 		var d := d_v as Dictionary
 		var shape := str(d.get("shape", "cells"))
@@ -171,22 +185,35 @@ func _draw_borders(canvas: Node2D) -> void:
 		match shape:
 			"cells":
 				for c_v in (d.get("cells", []) as Array):
-					var r := _cell_rect(c_v as Vector2i)
-					canvas.draw_rect(r, ink, false, w + 2.0)
-					canvas.draw_rect(r, edge, false, w)
-					_draw_corners(canvas, r, edge, 12.0, w)
+					var gp := c_v as Vector2i
+					if roof:
+						var q := RoofLayoutHelper.get_cell_quad(gp.y, gp.x, 3.0)
+						var closed := PackedVector2Array([q[0], q[1], q[2], q[3], q[0]])
+						canvas.draw_polyline(closed, ink, w + 2.0)
+						canvas.draw_polyline(closed, edge, w)
+					else:
+						var r := _cell_rect(gp)
+						canvas.draw_rect(r, ink, false, w + 2.0)
+						canvas.draw_rect(r, edge, false, w)
+						_draw_corners(canvas, r, edge, 12.0, w)
 			"lane":
 				var row := clampi(int(d.get("row", 2)), 0, GridManager.ROWS - 1)
-				var lw := float(GridManager.COLS) * GridManager.CELL_SIZE.x
-				var r := Rect2(Vector2(GridManager.GRID_START_X, GridManager.GRID_START_Y + float(row) * GridManager.CELL_SIZE.y + 4.0), Vector2(lw, GridManager.CELL_SIZE.y - 8.0))
-				canvas.draw_rect(r, ink, false, w + 2.0)
-				canvas.draw_rect(r, edge, false, w)
-				var cy := r.position.y + r.size.y * 0.5
-				var scroll := fmod(_t * 220.0, 96.0)
-				for k in range(6):
-					var ax := r.position.x + lw - 48.0 - float(k) * 118.0 - scroll * 0.45
-					if ax > r.position.x + 24.0 and ax < r.end.x - 16.0:
-						canvas.draw_polyline(PackedVector2Array([Vector2(ax + 14.0, cy - 16.0), Vector2(ax, cy), Vector2(ax + 14.0, cy + 16.0)]), edge, 4.0, true)
+				if roof:
+					var lp := RoofLayoutHelper.get_lane_poly(row, 4.0)
+					var lclosed := PackedVector2Array([lp[0], lp[1], lp[2], lp[3], lp[4], lp[5], lp[0]])
+					canvas.draw_polyline(lclosed, ink, w + 2.0)
+					canvas.draw_polyline(lclosed, edge, w)
+				else:
+					var lw := float(GridManager.COLS) * GridManager.CELL_SIZE.x
+					var r := Rect2(Vector2(GridManager.GRID_START_X, GridManager.GRID_START_Y + float(row) * GridManager.CELL_SIZE.y + 4.0), Vector2(lw, GridManager.CELL_SIZE.y - 8.0))
+					canvas.draw_rect(r, ink, false, w + 2.0)
+					canvas.draw_rect(r, edge, false, w)
+					var cy := r.position.y + r.size.y * 0.5
+					var scroll := fmod(_t * 220.0, 96.0)
+					for k in range(6):
+						var ax := r.position.x + lw - 48.0 - float(k) * 118.0 - scroll * 0.45
+						if ax > r.position.x + 24.0 and ax < r.end.x - 16.0:
+							canvas.draw_polyline(PackedVector2Array([Vector2(ax + 14.0, cy - 16.0), Vector2(ax, cy), Vector2(ax + 14.0, cy + 16.0)]), edge, 4.0, true)
 			"circle":
 				var ctr := d.get("center", Vector2(640.0, 360.0)) as Vector2
 				var rad := maxf(24.0, float(d.get("radius", 120.0)))

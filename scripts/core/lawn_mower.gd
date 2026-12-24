@@ -57,13 +57,13 @@ static func spawn_row_mowers(parent: Node, damaged_rows: Array, on_triggered: Ca
 	for c in parent.get_children():
 		if c is LawnMower and is_instance_valid(c):
 			c.queue_free()
+	var grid: Node = parent.get("grid_manager") as Node
 	for r in range(GridManager.ROWS):
 		if r in damaged_rows:
 			continue
 		var mower := LawnMower.new()
 		mower.row = r
-		var cy := GridManager.GRID_START_Y + float(r) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5 + 8.0
-		mower.position = Vector2(REST_X, cy)
+		mower.position = RoofLayoutHelper.get_mower_rest_pos(grid, r)
 		mower.z_index = 4
 		if on_triggered.is_valid():
 			mower.mower_triggered.connect(on_triggered)
@@ -94,6 +94,9 @@ func _process(delta: float) -> void:
 		_check_trigger()
 		return
 	position.x += DRIVE_SPEED * delta
+	var grid: Node = get_tree().get_first_node_in_group("grid_manager") if get_tree() != null else null
+	if RoofLayoutHelper.is_roof_active(grid):
+		position.y = RoofLayoutHelper.get_entity_ground_y(grid, row, position.x) + 4.0
 	_smoke_offset += delta * 28.0
 	if _anim != null:
 		_anim.position.y = sin(_smoke_offset) * 1.3
@@ -108,11 +111,13 @@ func _process(delta: float) -> void:
 
 func _check_trigger() -> void:
 	TacticalItemCombat.tick_mower_backfire(self)
+	var grid: Node = get_tree().get_first_node_in_group("grid_manager") if get_tree() != null else null
+	var trig_x: float = RoofLayoutHelper.get_mower_trigger_x(grid)
 	for z in get_tree().get_nodes_in_group("zombies"):
 		if not is_instance_valid(z) or not z.is_active:
 			continue
 		if z.has_method("get_row") and int(z.call("get_row")) == row:
-			if z.position.x <= TRIGGER_X:
+			if z.position.x <= trig_x:
 				_activate()
 				return
 

@@ -16,7 +16,8 @@ static func build_custom_battle_node(tree: SceneTree, opts: Dictionary) -> MapNo
 	var rd := _rd(tree)
 	var dr := _dr(tree)
 	var act := clampi(int(opts.get("act", 1)), 1, 3)
-	var theme_id := "frostbite_cave" if act == 2 else ("mist_night" if act == 3 else "day_frontyard")
+	var is_ice := str(opts.get("terrain_preset", "")) in ["ice_lanes", "frost_basin"]
+	var theme_id := "frostbite_cave" if is_ice else ("mist_night" if act == 3 else "day_frontyard")
 	var theme := dr.call("get_theme", theme_id) as ThemeData if dr != null else null
 	var nt_key := str(opts.get("node_type", "battle"))
 	var node := MapNode.new()
@@ -52,7 +53,8 @@ static func jump_to_custom_battle(tree: SceneTree, opts: Dictionary) -> bool:
 		rd.call("reset_run")
 	var act := clampi(int(opts.get("act", 1)), 1, 3)
 	rd.set("current_act", act)
-	rd.set("selected_theme_id", "frostbite_cave" if act == 2 else ("mist_night" if act == 3 else "day_frontyard"))
+	var is_ice := str(opts.get("terrain_preset", "")) in ["ice_lanes", "frost_basin"]
+	rd.set("selected_theme_id", "frostbite_cave" if is_ice else ("mist_night" if act == 3 else "day_frontyard"))
 	rd.call("ensure_map_initialized")
 	var node := build_custom_battle_node(tree, opts)
 	rd.call("select_pending_node", node)
@@ -70,7 +72,7 @@ static func jump_to_act_map(tree: SceneTree, act_index: int) -> bool:
 		rd.call("reset_run")
 	var act := clampi(act_index, 1, 3)
 	rd.set("current_act", act)
-	rd.set("selected_theme_id", "frostbite_cave" if act == 2 else ("mist_night" if act == 3 else "day_frontyard"))
+	rd.set("selected_theme_id", "mist_night" if act == 3 else "day_frontyard")
 	rd.set("act_boss_pending_advance", false)
 	rd.set("last_wave_settlement", {})
 	(rd.get("current_map") as Dictionary).clear()

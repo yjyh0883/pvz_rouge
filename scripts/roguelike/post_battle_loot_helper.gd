@@ -5,7 +5,7 @@ class_name PostBattleLootHelper
 
 
 const ELITE_SKIP_GOLD: = 35
-const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_watering_can", "tree_wisdom_food"]
+const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_watering_can", "tree_wisdom_food", "zen_watering_can", "zen_wheelbarrow"]
 
 
 static func is_unique_item(item_id: String) -> bool:

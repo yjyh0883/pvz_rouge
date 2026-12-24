@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "cob_cannon"
+plant_name = "玉米加农炮"
+description = "需种在两株相邻玉米投手上：点击炮身手动瞄准任意位置，发射巨型玉米导弹造成 3×3 毁灭爆炸"
+max_health = 300.0
+attack_damage = 1800.0
+attack_cooldown = 24.0
+attack_range = 1200.0
+sun_cost = 500
+cooldown_time = 50.0
+plant_type = "attacker"
+color = Color(0.98, 0.84, 0.22, 1)
+tags = Array[String](["bomber", "shooter", "upgrade"])
+theme_tags = Array[String](["common"])
+shop_price = 85
+rarity = "legend"
+explosion_damage = 1800.0
+explosion_range = 155.0
+cell_slot = "main"
+upgrade_from = "kernel_pult"
+footprint = Vector2i(2, 1)
+lobbed_projectile = true

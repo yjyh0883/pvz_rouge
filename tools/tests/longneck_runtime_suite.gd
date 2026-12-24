@@ -33,7 +33,7 @@ static func run(r: Node) -> void:
 	var z: ZombieBase
 	for n in gm.get_tree().get_nodes_in_group("zombies"):
 		if n is ZombieBase and ZombieLongneck.is_longneck(n): z=n;break
-	r.call("_ok",z!=null and not ZombieNaturalPool.allows(ID),"NECK-B: F8 actual spawn while excluded from default pool")
+	r.call("_ok",z!=null and ZombieNaturalPool.allows(ID),"NECK-B: F8 actual spawn and allowed in default pool")
 	if z==null:
 		await r.call("_free_game",gm);RunData.reset_run();ZombieNaturalPool.set_test_override(1);return
 	z.set_process(false);z.position=gm.grid_manager.grid_to_world(0,5);z.speed=0.0

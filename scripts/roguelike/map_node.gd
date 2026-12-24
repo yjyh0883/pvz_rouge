@@ -109,6 +109,8 @@ func get_terrain_label() -> String:
 		"unsodded": return "开荒裸土"
 		"pool", "pool_canal": return "运河泳池"
 		"pansidong_cavern": return "盘丝溶洞"
+		"baiguling_ridge": return "白骨岭荒冢"
+		"scorch_roof": return "月夜终顶"
 		_: return "标准草坪"
 
 

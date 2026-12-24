@@ -182,7 +182,8 @@ func _process(delta: float) -> void :
 						return
 	else:
 		var step: = speed * eff_delta * wind_m
-		position.x += step
+		var prev_x: float = position.x; position.x += step
+		if RoofLayoutHelper.is_roof_active(get_tree().get_first_node_in_group("grid_manager")): RoofLayoutHelper.sync_straight_projectile_y(self, get_tree().get_first_node_in_group("grid_manager"), prev_x)
 		_traveled += absf(step)
 		if MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before, true):
 			return

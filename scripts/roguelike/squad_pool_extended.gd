@@ -9,10 +9,10 @@ const ACT1_COL2_ALLOW_IDS := [
 	"basic", "cone", "bucket", "polevault",
 	"imp", "newspaper", "sun_thief", "paint_vandal",
 ]
-const BOSS_ONLY_IDS := ["frontyard_bucket_breaker","frontyard_tackle_captain","frost_rime_guard","frost_ice_roller","pansidong_queen", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
+const BOSS_ONLY_IDS := ["frontyard_bucket_breaker","frontyard_tackle_captain","frost_rime_guard","frost_ice_roller","pansidong_queen", "red_eye_tyrant", "dr_zomboss"]
 
 const LIGHT_EXPLICIT := ["basic", "cone", "frost_cone", "imp", "pansidong_spiderling", "rainforest_scout", "pansidong_scout", "baiguling_banner", "night_sprinter", "backup_dancer", "disco_backup_dancer"]
-const HEAVY_EXPLICIT := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
+const HEAVY_EXPLICIT := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
 
 const HARD_MECHANIC_EXT := {
 	"canal_sailor": "aquatic",
@@ -47,7 +47,7 @@ const EXTENDED_SQUADS := [
 	{"id": "amphibious_raid", "name": "水陆两栖", "mechanic": "aquatic", "min_act": 1, "min_col": 2, "requires_water": true, "core": ["dolphin_rider", "canal_harpooner", "whirlpool_diver", "bucket", "cone"], "fodder": ["basic", "cone"], "tip": "建议：水陆同步突袭，水路配香蒲、三叶草与高坚果拦截"},
 	{"id": "silk_ambush", "name": "盘丝伏兵", "mechanic": "web_control", "min_act": 1, "min_col": 3, "required_tag": "pansidong", "core": ["pansidong_webber", "pansidong_spinner", "pansidong_scout", "pansidong_rappler"], "fodder": ["basic", "pansidong_spiderling", "cone"], "tip": "建议：缠丝滞攻与悬丝越前排，用远程集火与高坚果护住主C"},
 	{"id": "silk_brood", "name": "蛛巢母阵", "mechanic": "summon", "min_act": 2, "min_col": 1, "required_tag": "pansidong", "core": ["pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "pansidong_spiderling"], "fodder": ["pansidong_spiderling", "cone"], "tip": "建议：破茧孵虫配灯巫回血，优先范围穿透或灰烬清场"},
-	{"id": "bone_procession", "name": "白骨百鬼", "mechanic": "summon", "min_act": 2, "min_col": 2, "required_tag": "baiguling", "core": ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "night_sprinter", "cone"], "fodder": ["basic", "cone", "night_sprinter"], "tip": "建议：长颈骨盔配招魂旗和法冠；错开同种植物、优先破冠"},
+	{"id": "bone_procession", "name": "白骨百鬼", "mechanic": "summon", "min_act": 2, "min_col": 2, "required_tag": "baiguling", "core": ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "night_sprinter", "cone"], "fodder": ["basic", "cone", "night_sprinter"], "tip": "建议：长颈骨盔配招魂旗、法冠与白骨大将；错开同种植物、优先破冠"},
 	{"id": "jade_dynasty", "name": "古园符甲", "mechanic": "metal", "min_act": 1, "min_col": 4, "required_tag": "chinese_garden", "core": ["garden_lantern", "garden_official", "garden_tanghulu", "garden_taiji", "ladder", "bucket"], "fodder": ["basic", "cone"], "tip": "建议：太极向邻行分劲，先打掉搭档或用范围攻击；保护伞与火焰克制糖葫芦"},
 	{"id": "jungle_tribe", "name": "雨林部族", "mechanic": "rush", "min_act": 1, "min_col": 2, "required_tag": "rainforest", "core": ["rainforest_totem", "rainforest_scout", "polevault", "pogo"], "fodder": ["basic", "cone", "rainforest_scout"], "tip": "建议：羽旗疾冲与图腾推进，早放减速或高坚果阻截"},
 	{"id": "carnival_chaos", "name": "狂欢魔匣", "mechanic": "summon", "min_act": 2, "min_col": 4, "core": ["disco_dancing", "jackinthebox", "imp", "cone"], "fodder": ["basic", "cone", "imp"], "tip": "建议：巨人级迪斯科舞王脉冲增益配魔匣压境，优先集火/冰晕打断领队，击杀触发断电冷场"},
@@ -101,6 +101,7 @@ static func get_trait_label_ext(zid: String) -> String:
 		"baiguling_skull": return "长脖骨盔"
 		"baiguling_banner": return "招魂引军"
 		"baiguling_acolyte": return "同根骨火"
+		"baiguling_lord": return "骨刀破阵"
 		"sun_thief": return "吸阳·击杀双返"
 		"mirror_magician": return "镜盾·四发折射"
 		"leaf_blower": return "逆风·爆裂反推"

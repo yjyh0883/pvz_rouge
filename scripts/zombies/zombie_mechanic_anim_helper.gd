@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ZombieMechanicAnimHelper
 
-## 新机制僵尸（9 名）与 4 帧 DLC 僵尸（12 名）的脚步锚定防平移律动、受击/施法脉冲与自身倒地转发助手（零 Autoload 静态引用）
+## 新机制僵尸（9 名）、烘焙盘丝洞（5 名）与其余 DLC 僵尸的脚步锚定律动、受击/施法脉冲与自身倒地转发助手（零 Autoload 静态引用）
 
 const PROCEDURAL_GAIT_DLC_IDS: Array[String] = [
 	"canal_diver", "canal_harpooner", "canal_lifeguard", "canal_netter", "canal_sailor",
@@ -12,6 +12,10 @@ const PROCEDURAL_GAIT_DLC_IDS: Array[String] = [
 
 const HEAVY_DLC_IDS: Array[String] = [
 	"canal_diver", "canal_sailor", "pansidong_guard", "pansidong_cocoon", "garden_taiji",
+]
+
+const BAKED_PANSIDONG_IDS: Array[String] = [
+	"pansidong_spinner", "pansidong_guard", "pansidong_cocoon", "pansidong_rappler", "pansidong_shaman", "pansidong_spiderling",
 ]
 
 
@@ -122,7 +126,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 		var rot := sin(phase) * 0.08 + nudge_rot
 		_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, rot, -sin(phase) * 0.04, sq_p_x, sq_p_y, Vector2(sin(phase * 1.4) * 2.6 + nudge_x + pulse_lx, -5.0 - hop_l * 6.0))
 		_tick_ambient_fx(zb, zid, "lift", delta)
-	elif zb.is_eating and zid in ["canal_diver", "canal_sailor", "canal_harpooner", "canal_lifeguard"]:
+	elif zb.is_eating and (zid in ["canal_diver", "canal_sailor", "canal_harpooner", "canal_lifeguard"] or zid in BAKED_PANSIDONG_IDS):
 		zb._sync_anim_speed()
 		_apply_foot_anchored_pose(sp, zb._base_sprite_pos, base_s, foot_h, nudge_rot, 0.0, 1.0, 1.0, Vector2(nudge_x, 0.0))
 	elif zb.is_eating:
@@ -141,7 +145,7 @@ static func tick_locomotion(zb: ZombieBase, delta: float) -> void:
 			var base_fps := maxf(1.0, sp.sprite_frames.get_animation_speed(sp.animation))
 			var fcnt := sp.sprite_frames.get_frame_count(sp.animation)
 			hires_gait = fcnt >= 12
-			baked_lock = zid in ZombieCanalCombatVisuals.BAKED_IDS and fcnt >= 16
+			baked_lock = (zid in ZombieCanalCombatVisuals.BAKED_IDS or zid in BAKED_PANSIDONG_IDS) and fcnt >= 16
 			var cadence_frames := 12.0 if hires_gait else 4.0
 			var target_fps := clampf((eff_spd / (maxf(1.0, zb.zombie_data.speed) if baked_lock else stride_px)) * cadence_frames, 2.6, 16.0 if baked_lock else 14.0)
 			sp.speed_scale = clampf(target_fps / base_fps, 0.42, 2.1)

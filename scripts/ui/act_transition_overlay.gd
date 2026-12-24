@@ -5,7 +5,7 @@ class_name ActTransitionOverlay
 
 const THEMES: = {
 	1: {"title": "第 I 幕 · 阳光前院", "sub": "阳光与草坪的守望", "col": Color(0.42, 0.92, 0.36)}, 
-	2: {"title": "第 II 幕 · 霜裂冰原", "sub": "冰道加速来袭 · 生命回复 · 小推车修复", "col": Color(0.45, 0.86, 1.0)}, 
+	2: {"title": "第 II 幕 · 泳池前院", "sub": "水陆交锋来袭 · 生命回复 · 小推车修复", "col": Color(0.45, 0.86, 1.0)}, 
 	3: {"title": "第 III 幕 · 永夜荒墓", "sub": "永夜墓阵降临 · 终局决战启程", "col": Color(0.84, 0.56, 1.0)}, 
 }
 

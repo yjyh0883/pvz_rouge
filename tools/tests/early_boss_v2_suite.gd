@@ -133,15 +133,18 @@ static func roller_art(r: Node) -> void:
 	p.current_health=5000.0;z.position.x=p.position.x+55;z.trait_state["early_cd"]=0.0
 	EarlyBossCombat.tick(z,0.01)
 	_check(r,z.anim_sprite.animation=="roll","roller uses windup")
+	_check(r,gm.grid_manager.ice_trail_layer!=null and not gm.grid_manager.ice_trail_layer.get_row_segments(z.row).is_empty() and gm.grid_manager.ice_trail_layer.row_heavy_left_x[z.row]>=0.0,"roller lays continuous heavy grooved ice trail while intact")
+	_check(r,is_zero_approx(ZombieTraits.adjust_slow_amount(z,0.5)),"intact heavy roller resists slow")
 	z.take_damage(100.0,"normal")
 	_check(r,z.anim_sprite.animation=="roll","ordinary hit does not interrupt roll")
 	EarlyBossCombat.tick(z,1.21)
 	var cell:=gm.grid_manager.get_cell(z.row,p.grid_pos.x)
-	_check(r,p.current_health<5000.0 and EarlyBossCombat.iced(cell),"real roll impact damages plant and lays ice")
+	_check(r,p.current_health<5000.0 and EarlyBossCombat.iced(cell) and cell.get_node_or_null("EarlyIceTrail")!=null,"real roll impact damages plant and lays sealed frost overlay")
 	var deadline:=int(cell.get_meta("early_ice_until",0))
+	var trail_left:=gm.grid_manager.ice_trail_layer.row_trail_left_x[z.row]
 	EarlyBossCombat.tick(z,0.85)
 	z.take_damage(z.current_armor_health+1.0,"normal")
-	_check(r,z.current_armor_health<=0.0 and z.anim_sprite.animation=="wheel_break" and z.speed_factors.get_product()<1.0,"normal damage breaks wheel and slows")
+	_check(r,z.current_armor_health<=0.0 and z.anim_sprite.animation=="wheel_break" and z.speed_factors.get_product()<1.0 and EarlyBossCombat.adjust_incoming(z,100.0)>100.0 and ZombieTraits.adjust_slow_amount(z,0.5)>0.0,"normal damage breaks wheel, slows, opens vulnerability, removes slow immunity")
 	EarlyBossCombat.tick(z,0.65)
 	_check(r,z.anim_sprite.animation=="damaged2","broken support wheel animation")
 	var p2:=DebugActions.place_plant_at(gm,Vector2i(2,z.row),"wallnut",1,false)
@@ -149,12 +152,24 @@ static func roller_art(r: Node) -> void:
 	if is_instance_valid(p2):
 		p2.current_health=5000.0;z.position.x=p2.position.x+55;z.trait_state["early_cd"]=0.0
 		var c2:=gm.grid_manager.get_cell(z.row,p2.grid_pos.x)
-		_check(r,not EarlyBossCombat.tick(z,1.3) and p2.current_health==5000.0 and not EarlyBossCombat.iced(c2) and int(cell.get_meta("early_ice_until",0))==deadline,"broken wheel cannot crush or lay new ice; old trail kept")
+		_check(r,not EarlyBossCombat.tick(z,1.3) and p2.current_health==5000.0 and not EarlyBossCombat.iced(c2) and int(cell.get_meta("early_ice_until",0))==deadline and is_equal_approx(gm.grid_manager.ice_trail_layer.row_trail_left_x[z.row],trail_left),"broken wheel cannot crush or lay new ice; old trail kept")
 	_check(r,ZombieFrostRoller.action(z)=="damaged2" and ZombieTraits.get_eat_anim(z)=="eat_broken","no intact pose after break")
 	var parent:=z.get_parent()
 	z.take_damage(z.current_health+1.0,"normal")
 	var corpse:=parent.get_node_or_null("FrostRollerDeath") as AnimatedSprite2D
 	_check(r,not z.is_active and corpse!=null and corpse.animation=="die","roller fatal hit uses broken vehicle death")
+	gm.grid_manager.ice_trail_layer.clear_all_trails()
+	var dbg_r:=DebugActions.spawn_zombie_at(gm,gm.grid_manager.grid_to_world(1,6),1,"frost_ice_roller",1,"",false)
+	var rz:ZombieBase=dbg_r[0] if not dbg_r.is_empty() else null
+	if rz!=null:
+		rz.set_process(false)
+		EarlyBossCombat.tick(rz,0.01)
+		_check(r,rz.is_boss and EarlyBossCombat.is_sample(rz) and gm.grid_manager.ice_trail_layer.row_heavy_left_x[1]>=0.0,"console roller auto-enables boss state and lays ice trail")
+		rz.is_boss=false;gm.grid_manager.ice_trail_layer.clear_row_trail(1)
+		EarlyBossCombat.tick(rz,0.01)
+		_check(r,gm.grid_manager.ice_trail_layer.row_heavy_left_x[1]>=0.0,"non-boss roller still lays ice trail")
+	else:
+		_check(r,false,"console roller spawn")
 	await r.call("_free_game",gm)
 
 # Independent captain rig stays synchronized with the actual combat state.
@@ -244,4 +259,6 @@ static func tackle_art(r:Node) -> void:
 	z.take_damage(z.current_health+1.0,"normal")
 	var corpse:=parent.get_node_or_null("TackleCaptainDeath") as AnimatedSprite2D
 	_check(r,not z.is_active and corpse!=null and corpse.animation=="die","fatal hit uses captain forward death action")
+	var brushed:=DebugActions.spawn_zombie_at(gm,Vector2(900,gm.grid_manager.grid_to_world(2,7).y),2,"frontyard_tackle_captain",1,"",false)
+	_check(r,brushed.size()==1 and brushed[0].is_boss and EarlyBossCombat.is_sample(brushed[0]) and ZombieTackleCaptain.is_captain(brushed[0]),"debug brush spawns early boss captain as boss with charge skill")
 	await r.call("_free_game",gm)

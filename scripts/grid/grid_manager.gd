@@ -16,6 +16,7 @@ const GRID_START_Y: float = 104.0
 
 var cells: Array = []
 var ice_trail_layer: IceTrailLayer = null
+var is_roof_layout: bool = false
 
 @onready var cell_scene: PackedScene = preload("res://scenes/grid/cell.tscn")
 
@@ -55,18 +56,12 @@ func _create_grid() -> void :
 
 
 func grid_to_world(row: int, col: int) -> Vector2:
-	return Vector2(
-		GRID_START_X + col * CELL_SIZE.x + CELL_SIZE.x * 0.5, 
-		GRID_START_Y + row * CELL_SIZE.y + CELL_SIZE.y * 0.5
-	)
-
+	if is_roof_layout: return RoofLayoutHelper.cell_center(row, col)
+	return Vector2(GRID_START_X + col * CELL_SIZE.x + CELL_SIZE.x * 0.5, GRID_START_Y + row * CELL_SIZE.y + CELL_SIZE.y * 0.5)
 
 func world_to_grid(world_pos: Vector2) -> Vector2i:
-	var col: = int((world_pos.x - GRID_START_X) / CELL_SIZE.x)
-	var row: = int((world_pos.y - GRID_START_Y) / CELL_SIZE.y)
-	col = clampi(col, 0, COLS - 1)
-	row = clampi(row, 0, ROWS - 1)
-	return Vector2i(col, row)
+	if is_roof_layout: return RoofLayoutHelper.world_to_grid(world_pos)
+	return Vector2i(clampi(int((world_pos.x - GRID_START_X) / CELL_SIZE.x), 0, COLS - 1), clampi(int((world_pos.y - GRID_START_Y) / CELL_SIZE.y), 0, ROWS - 1))
 
 
 
@@ -115,6 +110,8 @@ func melt_ice_in_row(row: int) -> void :
 
 func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
+	is_roof_layout = RoofLayoutHelper.is_roof_map(map_data)
+	RoofLayoutHelper.sync_grid_cells(self)
 	for r in range(ROWS):
 		for c in range(COLS):
 			var idx: = _idx(r, c)
@@ -138,6 +135,8 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 
 func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
+	is_roof_layout = RoofLayoutHelper.is_roof_preset(preset)
+	RoofLayoutHelper.sync_grid_cells(self)
 	for c_cell in cells:
 		(c_cell as Cell).set_terrain_type(TerrainRule.TerrainType.GRASS)
 	match preset:

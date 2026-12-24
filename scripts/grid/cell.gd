@@ -95,6 +95,7 @@ func _refresh_terrain_visual() -> void :
 	else:
 		_tile_sprite.visible = false
 	set_process(terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.WATER] and not hide_tile)
+	RoofLayoutHelper.sync_cell_visual(self, RoofLayoutHelper.is_roof_active(get_parent()))
 
 func _is_pool_backdrop() -> bool:
 	var gm: Node = get_tree().get_first_node_in_group("game_manager") if get_tree() != null else null
@@ -254,13 +255,14 @@ func remove_shell() -> void :
 
 func remove_carrier() -> void :
 	carrier_plant = null
+	var on_roof: = RoofLayoutHelper.is_roof_active(get_parent())
 	if has_shell():
 		var sh_pd: = shell_plant.get("plant_data") as PlantData
-		if terrain_type == TerrainRule.TerrainType.WATER and (sh_pd == null or not ("aquatic" in sh_pd.tags)):
+		if on_roof or (terrain_type == TerrainRule.TerrainType.WATER and (sh_pd == null or not ("aquatic" in sh_pd.tags))):
 			if shell_plant.has_method("die"): shell_plant.call("die")
 	if is_occupied and is_instance_valid(current_plant):
 		var pd: = current_plant.get("plant_data") as PlantData
-		if terrain_type == TerrainRule.TerrainType.WATER and (pd == null or not ("aquatic" in pd.tags)):
+		if on_roof or (terrain_type == TerrainRule.TerrainType.WATER and (pd == null or not ("aquatic" in pd.tags))):
 			if current_plant.has_method("die"):
 				current_plant.call("die")
 			return

@@ -4,7 +4,7 @@ import json, math, sys
 ROOT=Path(sys.argv[1])
 D=ROOT/"assets/zombies/frontyard_tackle_captain"; PART=ROOT/"assets/zombies/parts"
 m=json.loads((D/"sheet.json").read_text(encoding="utf-8-sig"))
-m["animations"]=[a for a in m["animations"] if a["name"] not in ["die"] and not a.get("sheet","").startswith("state_") and a["name"] not in ["walk_dmg1_armless","walk_dmg2_armless"]]
+m["animations"]=[a for a in m["animations"] if a["name"] not in ["die","eat","eat_alt"] and not a.get("sheet","").startswith("state_") and a["name"] not in ["walk_dmg1_armless","walk_dmg2_armless"]]
 a0={a["name"]:a for a in m["animations"]}; main=Image.open(D/"sheet.png").convert("RGBA")
 W,H=280,240
 def raw(name,i):
@@ -39,15 +39,15 @@ def write_sheet(name, groups, w=W,h=H,cols=8):
     sheet.save(D/name)
 walks=[(f"walk_{s}",[walk(s,i) for i in range(16)],12,True) for s in ("dmg1_armless","dmg2_armless")]
 states=("dmg1","dmg2","alt","armless","dmg1_armless","dmg2_armless","alt_armless")
-for s in states:
-    if s=="alt":continue
-    walks.append(("eat_"+s,[transformed(walk(s,2*i),2.5+3*math.sin(i*math.pi/4),1-.02*math.sin(i*math.pi/4)) for i in range(8)],10,True))
+for s in ("",)+states:
+    e_name="eat_"+s if s else "eat"
+    walks.append((e_name,[transformed(walk(s,2*i),2.5+3*math.sin(i*math.pi/4),1-.02*math.sin(i*math.pi/4)) for i in range(8)],10,True))
 write_sheet("state_walk_sheet.png",walks)
 tr=[];rec=[]
 for s in states:
-    tr.append(("charge_"+s,[transformed(walk(s,i*2),5+3*i,.99-i*.045) for i in range(4)],6,False))
-    tr.append(("dash_"+s,[transformed(walk(s,i*4),17,.89) for i in range(4)],10,True))
-    rec.append(("recover_"+s,[transformed(walk(s,0),[11,6,1][i],[.91,.95,1][i]) for i in range(3)],6,False))
+    tr.append(("charge_"+s,[transformed(walk(s,i*2),[4,9,14,18][i],[.98,.92,.87,.83][i]) for i in range(4)],6,False))
+    tr.append(("dash_"+s,[transformed(walk(s,i*4),22,.85) for i in range(4)],10,True))
+    rec.append(("recover_"+s,[transformed(walk(s,0),[-9,-4,0][i],[.95,.98,1][i]) for i in range(3)],6,False))
 write_sheet("state_charge_sheet.png",tr,cols=4)
 write_sheet("state_recover_sheet.png",rec,cols=4)
 # Death: use the existing bare-headed armless assembly, extract actual head

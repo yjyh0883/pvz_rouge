@@ -5,9 +5,9 @@ class_name ZombossBattleController
 ## 独立接管动画、低头 2 路受击窗口、冰/火巨球克制与肉鸽破球兜底、房车砸击、踩踏与蹦极空降。
 
 const ID := "dr_zomboss"
-const MECH_ORIGIN := Vector2(210.0, 56.0)
+const MECH_ORIGIN := Vector2(390.0, 120.0)
 const HEAD_EXPOSED_X := 975.0
-const ELEVATED_X := 1125.0
+const ELEVATED_X := 1145.0
 
 var boss: ZombieBase = null
 var rig: ZombossReanimPlayer = null
@@ -90,9 +90,10 @@ func _sync_boss_anchor() -> void:
 	if boss == null or not is_instance_valid(boss): return
 	var grid := boss._get_grid_manager()
 	var r := head_row if head_exposed else 2
-	var wy := grid.grid_to_world(r, 8).y if grid != null else (GridManager.GRID_START_Y + float(r) * GridManager.CELL_SIZE.y + 57.0)
+	var tx := HEAD_EXPOSED_X if head_exposed else ELEVATED_X
+	var wy := RoofLayoutHelper.get_entity_ground_y(grid, r, tx)
 	boss.row = r
-	boss.position = Vector2(HEAD_EXPOSED_X if head_exposed else ELEVATED_X, wy)
+	boss.position = Vector2(tx, wy)
 	if rig != null:
 		rig.global_position = MECH_ORIGIN
 		if boss.anim_sprite != null: rig.modulate = boss.anim_sprite.modulate
@@ -130,7 +131,9 @@ func _enter_state(next: String) -> void:
 				var grid := boss._get_grid_manager()
 				_rv_cells = ZombossHazards.pick_rv_target_cells(grid)
 				_rv_center = ZombossHazards.compute_cells_center(grid, _rv_cells)
-				rig.back_arm_offset = Vector2((_rv_center.x - 387.8) / rig.render_scale.x, (_rv_center.y - 28.0 - 453.7) / rig.render_scale.y)
+				var rv_ox := MECH_ORIGIN.x + 129.8 * rig.render_scale.x
+				var rv_oy := MECH_ORIGIN.y + 342.6 * rig.render_scale.y
+				rig.back_arm_offset = Vector2((_rv_center.x - rv_ox) / rig.render_scale.x, (_rv_center.y - 28.0 - rv_oy) / rig.render_scale.y)
 				if boss.get_parent() != null:
 					ZombossAttackFXEmitters.set_rv_shadow(boss.get_parent(), _rv_center, 0.0)
 					_rv_shadow_active = true

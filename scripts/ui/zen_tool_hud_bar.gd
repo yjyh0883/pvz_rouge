@@ -78,6 +78,8 @@ func refresh_hotkey_labels() -> void :
 			var kl: = SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
 			(_slots[k]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if PlatformProfile.should_show_hotkeys() else str(item["pfx"])
 			(_slots[k]["icon"] as TextureRect).texture = VisualAssets.get_texture(str(item["tex"]))
+			if k == "water":
+				(_slots[k]["btn"] as Button).tooltip_text = "黄金水壶 (2×2) · 回血清热" if gold else "绿色水壶 (单格) · 回血清热"
 	if _slots.has("planter"):
 		(_slots["planter"]["title"] as Label).text = ("篮[V]" if PlatformProfile.should_show_hotkeys() else "篮")
 		(_slots["planter"]["icon"] as TextureRect).texture = VisualAssets.get_texture(TEX_PLANTER)

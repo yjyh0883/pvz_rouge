@@ -126,6 +126,11 @@ static func place_plant(grid: Node, plant: Node, row: int, col: int) -> bool:
 	var has_car: = false
 	for gp: Vector2i in coords:
 		var c: = grid.call("get_cell", gp.y, gp.x) as Node
+		if not bypass_upg and CellSlotHelper.is_upgrade_card(pd):
+			var old_p: = CellSlotHelper.get_upgrade_target(c, pd.upgrade_from)
+			if old_p != null and old_p != plant:
+				remove_plant(grid, gp.y, gp.x, old_p)
+				old_p.queue_free()
 		c.set("current_plant", plant)
 		c.set("is_occupied", true)
 		if bool(c.call("has_carrier")):

@@ -3,6 +3,7 @@ class_name MapEventWeightHelper
 
 
 
+const DISABLED_NATURAL_EVENT_IDS: Array[String] = ["ending_omen_spider", "ending_omen_roof"]
 const CATEGORY_ORDER: Array[String] = ["supply", "upgrade", "risk", "condition", "interactive", "chain_start", "ending_omen"]
 
 const EVENT_CATEGORIES: = {
@@ -36,7 +37,7 @@ const EVENT_CATEGORIES: = {
 }
 
 const ACT_WEIGHTS: = {
-	1: {"supply": 19.0, "upgrade": 28.0, "risk": 14.0, "condition": 9.0, "interactive": 16.0, "chain_start": 5.0, "ending_omen": 9.0}, 
+	1: {"supply": 21.0, "upgrade": 30.0, "risk": 15.0, "condition": 10.0, "interactive": 18.0, "chain_start": 6.0, "ending_omen": 0.0}, 
 	2: {"supply": 16.0, "upgrade": 24.0, "risk": 16.0, "condition": 13.0, "interactive": 17.0, "chain_start": 0.0, "ending_omen": 14.0}, 
 	3: {"supply": 12.0, "upgrade": 35.0, "risk": 20.0, "condition": 15.0, "interactive": 18.0, "chain_start": 0.0, "ending_omen": 0.0}, 
 }

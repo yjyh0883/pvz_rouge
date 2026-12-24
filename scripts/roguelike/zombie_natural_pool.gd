@@ -3,6 +3,7 @@ class_name ZombieNaturalPool
 
 ## Original PvZ1 regular roster. Zombotany minigame variants are console-only too.
 const ORIGINAL_IDS := ["basic", "flag", "cone", "bucket", "polevault", "newspaper", "screendoor", "football", "dancing", "backup_dancer", "disco_dancing", "disco_backup_dancer", "dolphin_rider", "balloon", "digger", "pogo", "bobsled", "zomboni", "ladder", "catapult", "gargantuar", "imp", "jackinthebox", "yeti_treasure"]
+const EXTRA_DEFAULT_IDS := ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "canal_diver", "canal_lifeguard", "canal_harpooner", "canal_sailor"]
 const AUTHORED_BOSS_IDS := ["pansidong_queen", "baiguling_banner", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
 const CONFIG_PATH := "user://zombie_natural_pool.cfg"
 static var _loaded := false
@@ -44,7 +45,7 @@ static func set_test_override(value: int) -> void:
 
 
 static func allows(id: String) -> bool:
-	return not EarlyBossCatalog.is_sample(id) and (expanded() or is_original(id))
+	return not EarlyBossCatalog.is_sample(id) and (expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS))
 
 
 static func _registry() -> Node:
@@ -133,7 +134,7 @@ static func sanitize_node(node: MapNode) -> void:
 		node.spawn_entries = entries
 		for preview in node.zombie_preview:
 			var pid := str(preview.get("id", ""))
-			if not (allows_boss(pid) if bool(preview.get("is_boss", false)) else is_original(pid)):
+			if not (allows_boss(pid) if bool(preview.get("is_boss", false)) else allows(pid)):
 				changed = true
 	elif changed:
 		for i in range(node.spawn_entries.size()):

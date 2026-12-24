@@ -137,6 +137,9 @@ const SCENES: = [
 ]
 
 
+const DISABLED_NATURAL_SCENE_IDS: Array[String] = ["frost_tundra"]
+
+
 static func get_all_scenes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s in SCENES:
@@ -155,7 +158,8 @@ static func roll_migration_choices(current_id: String, rd: Node, count: int = 2,
 	var cands: Array[Dictionary] = []
 	for s in SCENES:
 		var d: = (s as Dictionary).duplicate(true)
-		if str(d["id"]) != current_id:
+		var sid: = str(d["id"])
+		if sid != current_id and not (sid in DISABLED_NATURAL_SCENE_IDS):
 			cands.append(d)
 	if cands.is_empty():
 		return get_all_scenes().slice(0, mini(count, SCENES.size()))

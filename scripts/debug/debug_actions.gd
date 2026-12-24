@@ -253,10 +253,11 @@ static func spawn_zombie_at(gm: GameManager, world_pos: Vector2, row: int, zombi
 	var rd := _rd(gm.get_tree())
 	var act := int(rd.get("current_act")) if rd != null else 1
 	var theme := dr.call("get_theme", str(rd.get("selected_theme_id"))) as ThemeData if (dr != null and rd != null) else null
+	var eff_boss := is_boss or zombie_id == "dr_zomboss" or EarlyBossCatalog.is_sample(zombie_id)
 	for i in range(maxi(1, count)):
 		var zb := ps.instantiate() as ZombieBase
-		zb.is_boss = is_boss
-		zb.custom_hp_mult = 4.2 if is_boss else 1.0
+		zb.is_boss = eff_boss
+		zb.custom_hp_mult = 4.2 if eff_boss else 1.0
 		zb.affix_id = affix_id
 		if zd != null:
 			zb.setup(zd)
@@ -265,11 +266,15 @@ static func spawn_zombie_at(gm: GameManager, world_pos: Vector2, row: int, zombi
 		var off_y := float((i % 2) * 8 - (4 if count > 1 else 0))
 		zb.position = ZombieDuckTube.pool_spawn_position(gm.grid_manager,safe_row,(duck_pos as Vector2).x-off_x) if duck_pos != null else Vector2(world_pos.x + off_x, world_pos.y + off_y)
 		gm.add_child(zb)
-		if is_boss:
+		if eff_boss:
 			BossFsmController.attach_to_boss(zb, null, BossSkillConfig.resolve_for_spawn(rd != null and not (rd.get("current_map") as Dictionary).is_empty(), act, zombie_id, theme))
 		if eb != null:
 			eb.emit_signal("zombie_spawned", zb)
 		out.append(zb)
+	if zombie_id == "dr_zomboss" and gm.get_tree() != null:
+		var am := gm.get_tree().root.get_node_or_null("AudioManager")
+		if am != null and str(am.get("current_bgm_id")) != "boss":
+			am.call("play_bgm", "boss")
 	ZombieSpatialCache.invalidate()
 	return out
 

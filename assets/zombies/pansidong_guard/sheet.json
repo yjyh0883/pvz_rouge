@@ -14,29 +14,57 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.0,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
-      "fps": 8.5,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
     },
     {
       "name": "walk_alt",
       "row": 2,
-      "count": 12,
-      "fps": 9.0,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
       "name": "eat_alt",
       "row": 3,
-      "count": 4,
-      "fps": 8.5,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 4,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 5,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 6,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 7,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
     }
   ]

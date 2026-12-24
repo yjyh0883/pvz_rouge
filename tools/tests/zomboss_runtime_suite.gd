@@ -343,5 +343,60 @@ static func run(r: Node) -> void:
 	else:
 		r.call("_ok", false, "ZOMBOSS-K: 战斗场景创建失败")
 
+	# L: Roof layout geometry adaptation (cells, slope, mowers, hit-test, zombie/orb/proj tracking, Zomboss origin)
+	var gm_r := await r.call("_spawn_game") as GameManager
+	if gm_r != null:
+		gm_r.zombie_spawner.set_process(false)
+		gm_r.grid_manager.apply_terrain_preset("roof", {})
+		var all_roundtrip := true
+		for rr in range(GridManager.ROWS):
+			for cc in range(GridManager.COLS):
+				var cp := gm_r.grid_manager.grid_to_world(rr, cc)
+				if gm_r.grid_manager.world_to_grid(cp) != Vector2i(cc, rr) or not RoofLayoutHelper.is_in_lawn(cp):
+					all_roundtrip = false
+		var sky_rejected := not RoofLayoutHelper.is_in_lawn(Vector2(190.0, 110.0))
+		var slope_ok := gm_r.grid_manager.grid_to_world(0, 0).y > gm_r.grid_manager.grid_to_world(0, 5).y + 100.0 \
+			and is_equal_approx(gm_r.grid_manager.grid_to_world(0, 5).y, gm_r.grid_manager.grid_to_world(0, 8).y)
+		var m_r0 := RoofLayoutHelper.get_mower_rest_pos(gm_r.grid_manager, 0)
+		var m_r4 := RoofLayoutHelper.get_mower_rest_pos(gm_r.grid_manager, 4)
+		var mower_ok := m_r0.y > gm_r.grid_manager.grid_to_world(0, 5).y + 120.0 and m_r4.y <= RoofLayoutHelper.MOWER_MAX_Y
+		var zb_fit := ZombossBattleController.MECH_ORIGIN.x >= 350.0 and ZombossBattleController.ELEVATED_X >= 1120.0
+		var orb_r := ZombossElementOrb.spawn_orb(gm_r, null, "ice", 2, Vector2(800.0, gm_r.grid_manager.grid_to_world(2, 6).y), 1.0)
+		orb_r.set_process(false); orb_r._forming = false
+		var orb_y0 := orb_r.position.y
+		for _k in range(150): orb_r._process(0.02)
+		var orb_slope_ok := orb_r.position.y > orb_y0 + 30.0
+		orb_r.queue_free()
+		r.call("_ok", gm_r.grid_manager.is_roof_layout and all_roundtrip and sky_rejected and slope_ok and mower_ok and zb_fit and orb_slope_ok,
+			"ROOF-LAYOUT: 屋顶5x9斜坡格子/点击反解/天空剔除/推车跟随/元素球贴坡/僵王锚点全部对齐",
+			"rt=%s sky=%s slope=%s mow=%s zb=%s orb=%s" % [str(all_roundtrip), str(sky_rejected), str(slope_ok), str(mower_ok), str(zb_fit), str(orb_slope_ok)])
+		# ROOF-POT: bare roof tiles require flower_pot (including shells/instants/lily_pad blocked)
+		var bare_cell := gm_r.grid_manager.get_cell(2, 3)
+		var pd_pea := DataRegistry.get_plant("peashooter")
+		var pd_pot := DataRegistry.get_plant("flower_pot")
+		var pd_pump := DataRegistry.get_plant("pumpkin")
+		var pd_lily := DataRegistry.get_plant("lily_pad")
+		var pd_blover := DataRegistry.get_plant("blover")
+		var pd_cherry := DataRegistry.get_plant("cherry_bomb")
+		var bare_blocked := (not gm_r.grid_manager.can_place_at(2, 3, pd_pea)) \
+			and (not gm_r.grid_manager.can_place_at(2, 3, pd_pump)) \
+			and (not gm_r.grid_manager.can_place_at(2, 3, pd_lily)) \
+			and (not gm_r.grid_manager.can_place_at(2, 3, pd_blover)) \
+			and (not gm_r.grid_manager.can_place_at(2, 3, pd_cherry)) \
+			and gm_r.grid_manager.can_place_at(2, 3, pd_pot)
+		var reject_msg := CellSlotHelper.get_placement_reject_reason(bare_cell, pd_pea)
+		var pot_node := _place(gm_r, "flower_pot", 2, 3)
+		var pot_allows := pot_node != null \
+			and gm_r.grid_manager.can_place_at(2, 3, pd_pea) \
+			and gm_r.grid_manager.can_place_at(2, 3, pd_pump) \
+			and gm_r.grid_manager.can_place_at(2, 3, pd_cherry) \
+			and gm_r.grid_manager.can_place_at(2, 3, pd_blover)
+		r.call("_ok", bare_blocked and ("花盆" in reject_msg) and pot_allows,
+			"ROOF-POT: 屋顶裸瓦禁种常规/瞬发/南瓜壳/睡莲，放置花盆后全部可种且提示正确",
+			"blk=%s msg=%s allow=%s" % [str(bare_blocked), reject_msg, str(pot_allows)])
+		await r.call("_free_game", gm_r)
+	else:
+		r.call("_ok", false, "ROOF-LAYOUT: 战斗场景创建失败")
+
 	RunData.reset_run()
 	ZombieNaturalPool.set_test_override(1)

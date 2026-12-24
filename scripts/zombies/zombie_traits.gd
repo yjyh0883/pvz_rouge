@@ -224,7 +224,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	if ext_s != null: return float(ext_s) * TravelEnemyContracts.adjust_slow_mult(zb)
 	var mech_s: Variant = ZombieMechanicTraits.adjust_slow_amount(zb, amount)
 	if mech_s != null: return float(mech_s) * TravelEnemyContracts.adjust_slow_mult(zb)
-	if tr == "ice_crusher" or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
+	if tr == "ice_crusher" or (ZombieFrostRoller.is_roller(zb) and zb.current_armor_health > 0.0) or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
 		return 0.0
 	var out: = amount
 	if tr == "agile_imp":

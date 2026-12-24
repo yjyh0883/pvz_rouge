@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "zen_watering_can"
+item_name = "绿色水壶"
+description = "解锁主动工具[水壶]：单格回血28%并清灼烧/干旱/寒潮（冷却8s）；与黄金水壶同持时浇水冷却再-15%，全队生命+4%"
+price = 22
+rarity = "common"
+stat_mods = {"plant_hp_pct": 0.04}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["support", "producer"])
+icon_path = "res://assets/ui/zen_tools/watering_can.png"

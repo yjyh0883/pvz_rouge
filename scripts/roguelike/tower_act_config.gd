@@ -17,12 +17,12 @@ const ACTS: = {
 		"boss_id": "pansidong_queen", "boss_name": "盘丝蛛母", "boss_guard": "cone", "boss_escorts": ["pansidong_spiderling", "cone"], 
 	}, 
 	2: {
-		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原", 
-		"subtitle": "冰道加速来袭，善用岩浆与减速压制", 
-		"bg_path": "res://assets/backgrounds/lawn_frostbite.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0), 
+		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 泳池前院", 
+		"subtitle": "水陆交锋来袭，善用睡莲与火力压制", 
+		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0), 
 		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.48, "speed_mult": 1.08, 
 		"budget_mult": 1.32, "dmg_mult": 1.65, "boss_hp_mult": 14.0, "gold_mult": 1.25, "exp_mult": 1.25, 
-		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles", "pool_canal"], 
+		"presets": ["standard", "lava_rift", "power_tiles", "pool_canal"], 
 		"boss_id": "baiguling_banner", "boss_name": "白骨元帅", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "cone", "screendoor"], 
 	}, 
 	3: {
@@ -31,7 +31,7 @@ const ACTS: = {
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.9, 1.04, 1.0), 
 		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.95, "speed_mult": 1.15, 
 		"budget_mult": 1.55, "dmg_mult": 2.5, "boss_hp_mult": 3.0, "gold_mult": 1.5, "exp_mult": 1.55, 
-		"presets": ["graves", "cursed_crypt", "lava_rift", "roof"], 
+		"presets": ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge"], 
 		"boss_id": "baiguling_lord", "boss_name": "白骨大将", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "baiguling_acolyte", "bucket"], 
 	}, 
 }
@@ -140,9 +140,9 @@ static func pick_node_terrain_preset(act_index: int, _lv: int, ntype: int, time_
 	if act_index == 1 and ntype == MapNode.NodeType.BOSS:
 		pool = ["power_tiles", "sun_ruins", "lava_rift"]
 	elif act_index == 2 and ntype == MapNode.NodeType.BOSS:
-		pool = ["ice_lanes", "frost_basin", "lava_rift"]
+		pool = ["power_tiles", "lava_rift", "pool_canal"]
 	elif act_index >= 3 and time_of_day == "night":
-		pool = ["graves", "cursed_crypt", "lava_rift", "roof"]
+		pool = ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge"]
 	return str(pool[rng.randi() % pool.size()])
 
 
@@ -158,11 +158,11 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
 		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
-		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
+		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
 		if act_index == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
-		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
+		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
 		if act_index == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]: continue
-		if act_index == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing"]: continue
+		if act_index == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing", "baiguling_lord"]: continue
 		if act_index == 2 and col <= 2 and zd.zombie_id == "catapult": continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)

@@ -10,7 +10,7 @@ const FLAG_HOLD := 1.25
 const FADE_DURATION := 0.85
 const BURSTS := [[1, "Boss_outerleg_foot"], [12, "Boss_outerarm_hand"], [24, "Boss_innerarm_upper"], [32, "Boss_body2"], [43, "Boss_head"], [57, "Boss_head"], [73, "Boss_body2"], [88, "Boss_outerleg_foot"]]
 
-var mech_origin := Vector2(210.0, 56.0)
+var mech_origin := Vector2(390.0, 120.0)
 var _rig: ZombossReanimPlayer = null
 var _driver: ZombossReanimPlayer = null
 var _incoming: ZombossReanimPlayer = null

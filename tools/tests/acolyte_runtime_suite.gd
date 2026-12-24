@@ -64,7 +64,7 @@ static func run(r:Node)->void:
 	var z:ZombieBase
 	for n in gm.get_tree().get_nodes_in_group("zombies"):
 		if n is ZombieBase and ZombieBoneAcolyte.is_acolyte(n):z=n;break
-	r.call("_ok",z!=null and not ZombieNaturalPool.allows(ID),"ACOLYTE-D: F8 spawn in original-only mode")
+	r.call("_ok",z!=null and ZombieNaturalPool.allows(ID),"ACOLYTE-D: F8 spawn and allowed in default pool")
 	if z==null:
 		await r.call("_free_game",gm);RunData.reset_run();ZombieNaturalPool.set_test_override(1);return
 	z.set_process(false);z.position=p1.position+Vector2(220,0);z.speed=0

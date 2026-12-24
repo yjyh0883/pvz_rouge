@@ -1,10 +1,12 @@
 extends RefCounted
 class_name TacticalItemEffects
 
-## 战术饰品效果辅助（活土移栽铲 / 号角节拍怀表；零 Autoload 静态引用）
+## 战术饰品效果辅助（活土移栽铲 / 号角节拍怀表 / 园丁手推车；零 Autoload 静态引用）
 
 const TROWEL_ID := "living_trowel"
 const WATCH_ID := "bugle_pocketwatch"
+const WHEELBARROW_ID := "zen_wheelbarrow"
+const WHEELBARROW_HEAL_RATIO := 0.20
 const TROWEL_FERTILE_MS := 8000
 const TROWEL_QUAKE_ICD_MS := 4000
 const TROWEL_MIN_ALIVE_MS := 10000
@@ -116,12 +118,24 @@ static func on_plant_placed(gm: Node, _plant: Node, _plant_pd: Resource, anchor:
 	return _trigger_root_quake(gm, anchor, false)
 
 
-static func on_glove_drop(gm: Node, _moved_plant: Node, grid_pos: Vector2i, rd: Node = null) -> int:
+static func on_glove_drop(gm: Node, moved_plant: Node, grid_pos: Vector2i, rd: Node = null) -> int:
+	_apply_wheelbarrow_drop(gm, moved_plant, rd)
 	if not _has(TROWEL_ID, rd):
 		return 0
 	if has_fertile_mark(grid_pos):
 		_clear_fertile_marker(gm, grid_pos)
 	return _trigger_root_quake(gm, grid_pos, true)
+
+
+static func _apply_wheelbarrow_drop(gm: Node, plant: Node, rd: Node = null) -> void:
+	if not _has(WHEELBARROW_ID, rd):
+		return
+	if plant == null or not is_instance_valid(plant) or not bool(plant.get("is_active")):
+		return
+	if plant.has_method("heal_eco"):
+		plant.call("heal_eco", float(plant.get("max_effective_health")) * WHEELBARROW_HEAL_RATIO)
+	if gm != null and is_instance_valid(gm):
+		FeedbackFX.spawn_floating_text(gm, (plant as Node2D).position + Vector2(0.0, -36.0), "推车护送 +20%", Color(0.62, 1.0, 0.62), 14)
 
 
 static func _is_underground(zb: Node) -> bool:

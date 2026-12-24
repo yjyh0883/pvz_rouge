@@ -2,8 +2,130 @@ extends RefCounted
 class_name ZombieFrostRoller
 
 ## Non-classic ice roller art, with a single timer for action and actual impact.
+const TRAIL_OFFSET_X := 6.0
+const ROLL_REACH := 145.0
+const BREAK_VULN_MS := 1800
+const SEAL_DURATION := 10.0
+
 static func is_roller(z: ZombieBase) -> bool:
 	return z != null and z.zombie_data != null and z.zombie_data.zombie_id == "frost_ice_roller"
+
+static func tick_trail(z: ZombieBase, delta: float = 0.0) -> void:
+	if not is_roller(z) or not z.is_active or z.current_armor_health <= 0.0: return
+	var grid := z._get_grid_manager()
+	if grid == null: return
+	var col := clampi(int((z.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+	if grid.get_terrain_at(z.row, col) == TerrainRule.TerrainType.WATER: return
+	var trail_x := z.position.x + TRAIL_OFFSET_X * z.scale.x
+	var lawn_right := GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
+	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0:
+		grid.ice_trail_layer.extend_row_heavy_trail(z.row, trail_x, lawn_right)
+	_tick_frost_spray(z, delta)
+	var last_col := int(z.trait_state.get("last_ice_col", -1))
+	if col != last_col:
+		z.trait_state["last_ice_col"] = col
+		var trail_col := col + 1
+		if trail_col >= 2 and trail_col < GridManager.COLS:
+			var cell := grid.get_cell(z.row, trail_col)
+			if cell != null and not cell.is_occupied and cell.terrain_type == TerrainRule.TerrainType.GRASS:
+				cell.set_terrain_type(TerrainRule.TerrainType.ICE)
+
+static func _tick_frost_spray(z: ZombieBase, delta: float) -> void:
+	if delta <= 0.0 or z.get_parent() == null or z.is_hidden_in_fog() or z.is_eating: return
+	var cd := float(z.trait_state.get("frost_fx_cd", 0.0)) - delta
+	if cd > 0.0: z.trait_state["frost_fx_cd"] = cd; return
+	z.trait_state["frost_fx_cd"] = 0.24
+	var p := z.position + Vector2(TRAIL_OFFSET_X * z.scale.x - 10.0, 28.0)
+	var puff := ColorRect.new(); puff.size = Vector2(9.0, 6.0); puff.position = p
+	puff.color = Color(0.84, 0.96, 1.0, 0.72); puff.z_index = 3; puff.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	z.get_parent().add_child(puff)
+	var tw := puff.create_tween().set_parallel(true)
+	tw.tween_property(puff, "position", p + Vector2(randf_range(16.0, 34.0), randf_range(-18.0, -4.0)), 0.36)
+	tw.tween_property(puff, "modulate:a", 0.0, 0.36)
+	tw.chain().tween_callback(puff.queue_free)
+
+static func on_roll_warn(z: ZombieBase, reach: float) -> void:
+	if z.get_parent() == null or z.is_hidden_in_fog(): return
+	var parent := z.get_parent()
+	FeedbackFX.spawn_floating_text(parent, z.position + Vector2(0, -78), "重滚碾压!", Color(0.55, 0.90, 1.0), 17)
+	FeedbackFX.spawn_ring_burst(parent, z.position + Vector2(-reach * 0.45, 22), Color(0.45, 0.86, 1.0, 0.82), reach * 0.55, 0.95)
+	var zone := ColorRect.new(); zone.name = "RollerTelegraph"
+	zone.position = z.position + Vector2(-reach, -34.0); zone.size = Vector2(reach + 12.0, 82.0)
+	zone.color = Color(0.38, 0.84, 1.0, 0.22); zone.z_index = 1; zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(zone)
+	var tw := zone.create_tween()
+	tw.tween_property(zone, "color:a", 0.42, 0.55)
+	tw.tween_property(zone, "color:a", 0.0, 0.65)
+	tw.tween_callback(zone.queue_free)
+
+static func on_roll_impact(z: ZombieBase) -> float:
+	if z.current_armor_health <= 0.0: return 0.5
+	var grid := z._get_grid_manager()
+	var dmg := z.zombie_data.attack_damage * z.custom_dmg_mult * 1.6
+	var stalled := false; var hit_any := false
+	if grid != null:
+		for c in range(GridManager.COLS):
+			var p := grid.get_bite_target_at(z.row, c) as PlantBase
+			if not is_instance_valid(p) or not p.is_active or p.plant_data == null or p.plant_data.plant_type == "trap": continue
+			var dx := z.position.x - p.position.x
+			if dx >= -12.0 and dx <= ROLL_REACH:
+				p.take_damage(dmg, z); hit_any = true
+				if is_instance_valid(p) and p.is_active and p.plant_data.plant_id in ["tall_nut", "giant_wallnut"]: stalled = true
+				if z.get_parent() != null and not z.is_hidden_in_fog():
+					FeedbackFX.spawn_ring_burst(z.get_parent(), p.position, Color(0.55, 0.90, 1.0, 0.8), 62.0, 0.35)
+	if hit_any and z.get_parent() != null and not z.is_hidden_in_fog():
+		FeedbackFX.shake_node(z.get_parent(), 5.2 if stalled else 3.8, 0.22 if stalled else 0.16)
+		if stalled:
+			FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(0, -86), "卡轮顿挫!", Color(1.0, 0.85, 0.32), 17)
+			Sfx.play("hit_plastic", 0.06, -1.0)
+		else:
+			Sfx.play("zomboni_crush", 0.06, -2.0)
+	EarlyBossCombat.lay_trail(z)
+	return 1.4 if stalled else 0.8
+
+static func on_armor_broken(z: ZombieBase) -> void:
+	z.trait_state["early_vulnerability_until"] = BattleClock.now_ms() + BREAK_VULN_MS
+	if z.get_parent() == null or z.is_hidden_in_fog(): return
+	FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(0, -82), "破轮易伤!", Color(1.0, 0.72, 0.25), 18)
+	FeedbackFX.spawn_ring_burst(z.get_parent(), z.position + Vector2(-28, 18), Color(0.75, 0.93, 1.0, 0.9), 72.0, 0.38)
+	FeedbackFX.shake_node(z.get_parent(), 4.5, 0.2)
+
+static func on_spike_hit(z: ZombieBase) -> void:
+	if not is_roller(z) or not z.is_active or z.get_parent() == null or z.is_hidden_in_fog(): return
+	var now := BattleClock.now_ms()
+	if now < int(z.trait_state.get("spike_fx_until", 0)): return
+	z.trait_state["spike_fx_until"] = now + 450
+	FeedbackFX.spawn_hit_spark(z.get_parent(), z.position + Vector2(-34.0, 32.0), Color(1.0, 0.84, 0.38))
+	FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(-26.0, -48.0), "破轮×3!", Color(1.0, 0.82, 0.30), 15)
+
+static func attach_seal_overlay(cell: Node) -> void:
+	var old := cell.get_node_or_null("EarlyIceTrail")
+	if old != null: old.queue_free()
+	var root := Node2D.new(); root.name = "EarlyIceTrail"; root.z_index = 1
+	var frame := ColorRect.new(); frame.position = Vector2(-46, -40); frame.size = Vector2(92, 80)
+	frame.color = Color(0.32, 0.74, 1.0, 0.16); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(frame)
+	for pts in [
+		[Vector2(-44, -36), Vector2(-24, -18), Vector2(-10, -24)],
+		[Vector2(44, -34), Vector2(22, -16), Vector2(30, -2)],
+		[Vector2(-42, 32), Vector2(-18, 18), Vector2(-6, 26)],
+	]:
+		var ln := Line2D.new(); ln.width = 2.0; ln.default_color = Color(0.88, 0.98, 1.0, 0.78)
+		for pt: Vector2 in pts: ln.add_point(pt)
+		root.add_child(ln)
+	var bar_bg := ColorRect.new(); bar_bg.position = Vector2(-42, 36); bar_bg.size = Vector2(84, 5)
+	bar_bg.color = Color(0.08, 0.22, 0.36, 0.65); bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bar_bg)
+	var bar := ColorRect.new(); bar.position = Vector2(-42, 36); bar.size = Vector2(84, 5)
+	bar.color = Color(0.62, 0.93, 1.0, 0.95); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bar)
+	cell.add_child(root)
+	var tw := root.create_tween().set_parallel(true)
+	tw.tween_property(bar, "size:x", 0.0, SEAL_DURATION)
+	tw.chain().tween_callback(root.queue_free)
+	var fade := root.create_tween()
+	fade.tween_interval(SEAL_DURATION - 1.2)
+	fade.tween_property(root, "modulate:a", 0.0, 1.2)
 
 static func walk(z: ZombieBase) -> String:
 	if z.current_armor_health <= 0.0: return "damaged2"

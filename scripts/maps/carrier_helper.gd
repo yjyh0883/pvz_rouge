@@ -29,7 +29,7 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 	var car_id: String = str(cell.call("get_carrier_id"))
 
 	if pd.plant_id == "lily_pad":
-		if has_car or terrain in [TerrainRule.TerrainType.GRAVE, TerrainRule.TerrainType.LAVA_TILE]:
+		if has_car or terrain in [TerrainRule.TerrainType.GRAVE, TerrainRule.TerrainType.LAVA_TILE] or RoofLayoutHelper.is_roof_active(cell.get_parent()):
 			return false
 		if occupied:
 			return _can_lift_existing_plant(cell.get("current_plant") as Node, false)
@@ -44,6 +44,8 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 
 	if occupied:
 		return false
+	if RoofLayoutHelper.is_roof_active(cell.get_parent()):
+		return car_id == "flower_pot"
 	if pd.plant_id in ["cattail", "blover"]:
 		return true
 	if pd.plant_id == "sea_shroom":

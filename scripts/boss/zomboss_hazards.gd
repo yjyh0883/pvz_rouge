@@ -283,7 +283,7 @@ static func _instantiate_minion_at(boss: ZombieBase, zid: String, row: int, worl
 	m.custom_dmg_mult = boss.custom_dmg_mult
 	m.setup(zd)
 	m.row = clampi(row, 0, GridManager.ROWS - 1)
-	m.position = Vector2(world_x, GridManager.GRID_START_Y + float(m.row) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
+	m.position = Vector2(world_x, RoofLayoutHelper.get_entity_ground_y(boss._get_grid_manager(), m.row, world_x))
 	parent.add_child(m)
 	var spawner := tree.get_first_node_in_group("zombie_spawner")
 	if spawner != null and spawner.get("total_spawn_count") != null:

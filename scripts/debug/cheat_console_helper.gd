@@ -71,6 +71,6 @@ static func _spawn_debug(gm: GameManager, zid: String, row_number: int, count: i
 	sp.total_spawn_count += eff_count
 	for i in range(eff_count):
 		var x: float = (duck_pos as Vector2).x - float(i)*18.0 if duck_pos != null else 1130.0 + float(i) * 18.0
-		var y: float = gm.grid_manager.grid_to_world(row, 0).y
+		var y: float = RoofLayoutHelper.get_entity_ground_y(gm.grid_manager, row, x)
 		sp._spawn_from_entry({"id": zid, "row": row, "debug_spawn": true, "boss": boss, "affix": "", "spawn_pos": Vector2(x, y)})
 	return "已召唤 %s ×%d（第%d行）" % [zid, eff_count, row + 1]

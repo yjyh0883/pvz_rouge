@@ -11,6 +11,8 @@ const BASE_THREAT_COSTS := {
 	"dancing": 50, "catapult": 50,
 	"football": 70, "zomboni": 70,
 	"gargantuar": 100, "disco_dancing": 100,
+	"baiguling_skull": 24, "baiguling_banner": 45, "baiguling_acolyte": 42, "baiguling_lord": 100,
+	"canal_diver": 25, "canal_lifeguard": 30, "canal_harpooner": 35, "canal_sailor": 50,
 }
 
 const BASE_WEIGHTS := {
@@ -20,6 +22,8 @@ const BASE_WEIGHTS := {
 	"balloon": 22.0, "ladder": 20.0, "jackinthebox": 18.0, "digger": 18.0,
 	"dancing": 14.0, "catapult": 12.0,
 	"football": 12.0, "zomboni": 10.0, "gargantuar": 7.0, "disco_dancing": 7.0,
+	"baiguling_skull": 24.0, "baiguling_banner": 16.0, "baiguling_acolyte": 16.0, "baiguling_lord": 8.0,
+	"canal_diver": 26.0, "canal_lifeguard": 22.0, "canal_harpooner": 20.0, "canal_sailor": 14.0,
 }
 
 const REPEAT_DECAY := [0.96, 0.90, 0.78, 0.55]
@@ -37,9 +41,9 @@ static func get_weight(zd: ZombieData, node: MapNode, count: int) -> float:
 	if node != null:
 		if node.terrain_preset in ["ice_lanes", "frost_basin"] and zid in ["bobsled", "zomboni"]:
 			w *= 1.45
-		elif node.terrain_preset in ["pool", "pool_canal"] and zid == "dolphin_rider":
+		elif node.terrain_preset in ["pool", "pool_canal"] and zid in ["dolphin_rider", "canal_diver", "canal_lifeguard", "canal_harpooner", "canal_sailor"]:
 			w *= 1.35
-		if node.act_index == 2 and zid in ["gargantuar", "disco_dancing"]:
+		if node.act_index == 2 and zid in ["gargantuar", "disco_dancing", "baiguling_lord"]:
 			w *= 0.75
 	var rank := clampi(int(ZombieSpawnRanks.classify(zd)), 0, 3)
 	if node != null:
@@ -77,7 +81,7 @@ static func get_mech_cap(node: MapNode, ascension: int, stage: int) -> int:
 static func get_classic_level_cap(zid: String, act: int, col: int, is_elite: bool, is_boss: bool) -> int:
 	var high := is_elite or is_boss
 	match zid:
-		"gargantuar", "disco_dancing":
+		"gargantuar", "disco_dancing", "baiguling_lord":
 			if act <= 1: return 0
 			if act == 2: return 0 if col <= 3 else (2 if high else 1)
 			return (2 if high else 1) if col <= 5 else (3 if high else 2)

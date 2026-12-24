@@ -11,7 +11,7 @@ const POOL_MELEE_ATK: Array[String] = ["puff_shroom", "fume_shroom", "chomper", 
 const POOL_WATER_ATK: Array[String] = ["cattail", "sea_shroom"]
 const POOL_LEGEND_ATK: Array[String] = ["gloom_shroom", "winter_melon"]
 const POOL_BLAST: Array[String] = ["cherry_bomb", "jalapeno", "squash", "ice_shroom", "potato_mine"]
-const EXCLUDED_IDS: Array[String] = ["lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "blover"]
+const EXCLUDED_IDS: Array[String] = ["lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "cob_cannon", "blover"]
 
 const RARITY_WEIGHTS: = {"common": 55.0, "rare": 30.0, "epic": 12.0, "legend": 4.0}
 const BASE_MORPH_CHANCE: = 1.0

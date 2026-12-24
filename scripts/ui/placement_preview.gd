@@ -273,9 +273,7 @@ func _hide_all() -> void :
 	if _refund_label: _refund_label.visible = false
 
 func _is_in_lawn(pos: Vector2) -> bool:
-	var max_x: float = GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
-	var max_y: float = GridManager.GRID_START_Y + float(GridManager.ROWS) * GridManager.CELL_SIZE.y
-	return pos.x >= GridManager.GRID_START_X and pos.x < max_x and pos.y >= GridManager.GRID_START_Y and pos.y < max_y
+	return RoofLayoutHelper.is_in_lawn_for(game_manager.grid_manager if game_manager != null else null, pos)
 
 
 func _draw() -> void :

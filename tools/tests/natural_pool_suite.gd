@@ -7,8 +7,8 @@ static func run(r: Node) -> void:
 	r.call("_ok", not ZombieNaturalPool.expanded() and ZombieNaturalPool.ORIGINAL_IDS.size() == 24, "POOL-1: classic regular PvZ1 allowlist")
 	var legal := true
 	for data in dr.query_zombies_by_tags(["common", "aquatic", "mist_night", "frostbite_cave", "pansidong", "rainforest"], 999):
-		legal = legal and ZombieNaturalPool.is_original(data.zombie_id)
-	r.call("_ok", legal and dr.get_zombie("canal_diver") != null and dr.get_all_zombie_ids().has("pansidong_queen"), "POOL-2: natural query restricted but registry and console catalog full")
+		legal = legal and (ZombieNaturalPool.is_original(data.zombie_id) or (data.zombie_id in ZombieNaturalPool.EXTRA_DEFAULT_IDS))
+	r.call("_ok", legal and dr.get_zombie("canal_diver") != null and dr.get_all_zombie_ids().has("pansidong_queen"), "POOL-2: natural query restricted to default pool while registry and console catalog full")
 	var rng := RandomNumberGenerator.new()
 	var checks := true
 	var bosses := true
@@ -28,11 +28,11 @@ static func run(r: Node) -> void:
 						checks = checks and ZombieNaturalPool.allows_boss(eid)
 						bosses = bosses and eid == str(n.wave_mod.get("boss_id"))
 					else:
-						checks = checks and ZombieNaturalPool.is_original(eid)
+						checks = checks and ZombieNaturalPool.allows(eid)
 				for p in n.zombie_preview:
 					var pid := str(p["id"])
-					preview = preview and (ZombieNaturalPool.allows_boss(pid) if bool(p.get("is_boss", false)) else ZombieNaturalPool.is_original(pid))
-	r.call("_ok", checks and bosses and preview, "POOL-3: 540 actual generated normal/elite/boss nodes use original roster and authored bosses")
+					preview = preview and (ZombieNaturalPool.allows_boss(pid) if bool(p.get("is_boss", false)) else ZombieNaturalPool.allows(pid))
+	r.call("_ok", checks and bosses and preview, "POOL-3: 540 actual generated normal/elite/boss nodes use default roster and authored bosses")
 	var travel_ok := true
 	for i in range(40):
 		RunData.run_seed = 731 + i
@@ -40,12 +40,12 @@ static func run(r: Node) -> void:
 		var n := TravelRoundDirector.build_round_node(RunData, dr)
 		for e in n.spawn_entries:
 			var eid := str(e["id"])
-			travel_ok = travel_ok and (ZombieNaturalPool.allows_boss(eid) if bool(e.get("boss", false)) else ZombieNaturalPool.is_original(eid))
+			travel_ok = travel_ok and (ZombieNaturalPool.allows_boss(eid) if bool(e.get("boss", false)) else ZombieNaturalPool.allows(eid))
 		for e in n.zombie_preview:
 			var pid := str(e["id"])
-			travel_ok = travel_ok and (ZombieNaturalPool.allows_boss(pid) if bool(e.get("is_boss", false)) else ZombieNaturalPool.is_original(pid))
+			travel_ok = travel_ok and (ZombieNaturalPool.allows_boss(pid) if bool(e.get("is_boss", false)) else ZombieNaturalPool.allows(pid))
 	TravelRunService.set_state(RunData, {})
-	r.call("_ok", travel_ok, "POOL-3B: 40 travel rounds/preview use original roster and authored bosses")
+	r.call("_ok", travel_ok, "POOL-3B: 40 travel rounds/preview use default roster and authored bosses")
 	var old := MapNode.new()
 	old.act_index = 2; old.col = 8; old.node_type = MapNode.NodeType.BOSS
 	old.wave_mod = {"boss_id": "football", "boss_variant_id": "a1_football_captain", "boss_name": "old"}
@@ -55,11 +55,11 @@ static func run(r: Node) -> void:
 	var restored := true
 	for e in old.spawn_entries:
 		var eid := str(e["id"])
-		restored = restored and (ZombieNaturalPool.allows_boss(eid) if bool(e.get("boss", false)) else ZombieNaturalPool.is_original(eid))
+		restored = restored and (ZombieNaturalPool.allows_boss(eid) if bool(e.get("boss", false)) else ZombieNaturalPool.allows(eid))
 	r.call("_ok", restored and str(old.wave_mod["boss_id"]) == "baiguling_banner" and str(old.wave_mod["boss_variant_id"]) == "a3_baiguling_marshal" and old.zombie_preview.size() >= 3, "POOL-4: old blueprint replaces removed boss with authored boss and filters custom escorts")
 	var q := ZombieQueueBuilder.build_spawn_queue([{"id":"canal_lifeguard"},{"id":"night_sprinter"},{"id":"flag","wave_lead":true}], 3, 0, {}, DifficultyConfig.get_tier("normal"), 1, 2.0, -1.0, RunData)
 	var queue_ok := true
-	for e in q["queue"]: queue_ok = queue_ok and ZombieNaturalPool.is_original(str(e["id"]))
+	for e in q["queue"]: queue_ok = queue_ok and ZombieNaturalPool.allows(str(e["id"]))
 	r.call("_ok", queue_ok and not q["queue"].is_empty(), "POOL-5: old waves filtered at actual queue")
 	RunData.start_brain_run("ocd", ["wallnut"], "day_frontyard", "normal", 9812)
 	var gm := await r.call("_spawn_game") as GameManager
@@ -77,7 +77,7 @@ static func run(r: Node) -> void:
 	else:
 		r.call("_ok", false, "POOL-6: battle startup")
 	RunData.reset_run()
-	r.call("_ok", not ZombieNaturalPool.expanded() and not ZombieNaturalPool.allows("canal_harpooner"), "POOL-7: a new run does not restore expansion")
+	r.call("_ok", not ZombieNaturalPool.expanded() and not ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("baiguling_skull") and ZombieNaturalPool.allows("baiguling_banner") and ZombieNaturalPool.allows("baiguling_acolyte") and ZombieNaturalPool.allows("baiguling_lord") and ZombieNaturalPool.allows("canal_diver") and ZombieNaturalPool.allows("canal_lifeguard") and ZombieNaturalPool.allows("canal_harpooner") and ZombieNaturalPool.allows("canal_sailor"), "POOL-7: classic pool blocks non-default extended zombies while allowing 4 baiguling + 4 canal zombies")
 	ZombieNaturalPool.set_test_override(-1)
 	var manual := CheatPanel.execute_command("pool classic")
 	RunData.reset_run()
@@ -90,7 +90,7 @@ static func run(r: Node) -> void:
 	ZombieNaturalPool.set_test_override(0)
 	await _test_classic_variety_and_ui(r, dr)
 	ZombieNaturalPool.set_test_override(1)
-	r.call("_ok", ZombieNaturalPool.allows("pansidong_queen") and ZombieNaturalPool.allows("canal_harpooner") and ZombieNaturalPool.allows("gatling_zombie"), "POOL-8: explicit expanded mode restores the whole catalog")
+	r.call("_ok", ZombieNaturalPool.allows("pansidong_queen") and ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("gatling_zombie"), "POOL-8: explicit expanded mode restores the whole catalog")
 	# Leave historical full-catalog regression mode enabled, so existing design tests retain their intended scope.
 
 

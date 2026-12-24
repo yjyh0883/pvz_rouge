@@ -49,7 +49,7 @@ static func get_plant_card_texture(plant_id: String) -> Texture2D:
 static func get_plant_portrait(plant_id: String) -> Texture2D:
 	if plant_id == "imitater":
 		return ImitaterVisuals.get_portrait_texture()
-	if plant_id in ["wallnut", "tall_nut", "explode_o_nut", "giant_wallnut"]:
+	if plant_id in ["wallnut", "tall_nut", "explode_o_nut", "giant_wallnut", "cob_cannon"]:
 		return get_texture("res://assets/plants/%s/idle/frame_00.png" % plant_id)
 	var frame0: = "res://assets/plants/%s/frame_00.png" % plant_id
 	var tex: = get_texture(frame0)
@@ -87,6 +87,8 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 	if plant_id in ["wallnut", "tall_nut", "explode_o_nut", "giant_wallnut"]:
 		_add_dir_frames(sf, "idle", "res://assets/plants/%s/idle" % plant_id, 10.0, true);_add_dir_frames(sf, "cracked1", "res://assets/plants/%s/cracked1" % plant_id, 10.0, true)
 		_add_dir_frames(sf, "cracked2", "res://assets/plants/%s/cracked2" % plant_id, 10.0, true); if DirAccess.dir_exists_absolute("res://assets/plants/%s/roll" % plant_id): _add_dir_frames(sf, "roll", "res://assets/plants/%s/roll" % plant_id, 10.0 if plant_id == "explode_o_nut" else 7.0, true)
+	elif plant_id == "cob_cannon":
+		_add_dir_frames(sf, "idle", "res://assets/plants/cob_cannon/idle", 12.0, true); _add_dir_frames(sf, "unarmed", "res://assets/plants/cob_cannon/unarmed", 12.0, true); _add_dir_frames(sf, "charge", "res://assets/plants/cob_cannon/charge", 12.0, false); _add_dir_frames(sf, "shoot", "res://assets/plants/cob_cannon/shoot", 12.0, false)
 	else:
 		var fps: = 10.0 if plant_id in ["cherry_bomb", "jalapeno", "ice_shroom"] else 12.0
 		_add_dir_frames(sf, "idle", "res://assets/plants/%s" % plant_id, fps, true)

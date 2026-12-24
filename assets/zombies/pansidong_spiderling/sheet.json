@@ -14,15 +14,29 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 11.0,
+      "count": 16,
+      "fps": 14.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
-      "fps": 10.5,
+      "count": 12,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 2,
+      "count": 16,
+      "fps": 14.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 3,
+      "count": 12,
+      "fps": 12.0,
       "loop": true
     }
   ]

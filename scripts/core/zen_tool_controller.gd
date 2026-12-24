@@ -1,7 +1,7 @@
 extends Node2D
 class_name ZenToolController
 
-## 禅境花园战斗手势控制器（水壶/黄金水壶 2×2 Reticle / 肥料超频 / 除虫喷雾 3×3 净化缓速）
+## 禅境花园战斗手势控制器（绿色水壶单格 / 黄金水壶 2×2 Reticle / 肥料超频 / 除虫喷雾 3×3 净化缓速）
 
 const WATER_CD := 8.0
 const FERT_CD := 25.0
@@ -49,6 +49,7 @@ func _ready() -> void:
 func is_golden_can() -> bool:
 	return "gold_watering_can" in RunData.owned_items
 func has_tool(tool_id: String) -> bool:
+	if tool_id == "water" and ("zen_watering_can" in RunData.owned_items): return true
 	var iid := str(ITEM_BY_TOOL.get(tool_id, ""))
 	return iid != "" and (iid in RunData.owned_items)
 func has_any_tool() -> bool:
@@ -126,7 +127,7 @@ func _apply_water_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(1.0, 0.90, 0.35, 0.9) if golden else Color(0.45, 0.90, 1.0, 0.9), 76.0 if golden else 44.0, 0.30)
 	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -26), "黄金浇灌×%d!" % plants.size() if golden else "滋润回血!", Color(0.55, 0.96, 1.0), 15)
 	Sfx.play("watering", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
-	var wcd := WATER_CD * (0.85 if golden else 1.0); cds["water"] = wcd; max_cds["water"] = wcd
+	var wcd := WATER_CD * (0.85 if golden else 1.0) * (0.85 if golden and ("zen_watering_can" in RunData.owned_items) else 1.0); cds["water"] = wcd; max_cds["water"] = wcd
 	cancel_tool()
 	return {"ok": true, "tool": "water", "affected": plants.size(), "golden": golden}
 

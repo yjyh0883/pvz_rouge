@@ -12,6 +12,8 @@ const CAP_OVERLAP_PX := 12.0
 var grid_ref: GridManager = null
 var row_trail_left_x: Array[float] = []
 var row_trail_right_x: Array[float] = []
+var row_heavy_left_x: Array[float] = []
+var row_heavy_right_x: Array[float] = []
 var _ice_tex: Texture2D = null
 var _cap_tex: Texture2D = null
 var _dirty: bool = true
@@ -37,9 +39,13 @@ func _ensure_arrays() -> void:
 	if row_trail_left_x.size() != GridManager.ROWS:
 		row_trail_left_x.resize(GridManager.ROWS)
 		row_trail_right_x.resize(GridManager.ROWS)
+		row_heavy_left_x.resize(GridManager.ROWS)
+		row_heavy_right_x.resize(GridManager.ROWS)
 		for r in range(GridManager.ROWS):
 			row_trail_left_x[r] = -1.0
 			row_trail_right_x[r] = -1.0
+			row_heavy_left_x[r] = -1.0
+			row_heavy_right_x[r] = -1.0
 
 
 func setup(grid: GridManager) -> void:
@@ -76,13 +82,37 @@ func extend_row_trail(row: int, left_x: float, right_x: float = -1.0) -> void:
 		mark_dirty()
 
 
+func extend_row_heavy_trail(row: int, left_x: float, right_x: float = -1.0) -> void:
+	if row < 0 or row >= GridManager.ROWS:
+		return
+	_ensure_arrays()
+	var lawn_right := GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
+	var eff_right := lawn_right if right_x < 0.0 else minf(lawn_right, right_x)
+	var min_left := GridManager.GRID_START_X + 2.0 * GridManager.CELL_SIZE.x
+	var eff_left := clampf(left_x, min_left, eff_right)
+	if eff_right - eff_left < 1.0:
+		return
+	var changed := false
+	if row_heavy_left_x[row] < 0.0 or eff_left < row_heavy_left_x[row] - 0.5:
+		row_heavy_left_x[row] = eff_left
+		changed = true
+	if row_heavy_right_x[row] < 0.0 or eff_right > row_heavy_right_x[row] + 0.5:
+		row_heavy_right_x[row] = eff_right
+		changed = true
+	if changed:
+		extend_row_trail(row, eff_left, eff_right)
+		mark_dirty()
+
+
 func clear_row_trail(row: int) -> void:
 	if row < 0 or row >= GridManager.ROWS:
 		return
 	_ensure_arrays()
-	if row_trail_left_x[row] >= 0.0 or row_trail_right_x[row] >= 0.0:
+	if row_trail_left_x[row] >= 0.0 or row_trail_right_x[row] >= 0.0 or row_heavy_left_x[row] >= 0.0:
 		row_trail_left_x[row] = -1.0
 		row_trail_right_x[row] = -1.0
+		row_heavy_left_x[row] = -1.0
+		row_heavy_right_x[row] = -1.0
 		mark_dirty()
 
 
@@ -91,6 +121,8 @@ func clear_all_trails() -> void:
 	for r in range(GridManager.ROWS):
 		row_trail_left_x[r] = -1.0
 		row_trail_right_x[r] = -1.0
+		row_heavy_left_x[r] = -1.0
+		row_heavy_right_x[r] = -1.0
 	mark_dirty()
 
 
@@ -162,6 +194,28 @@ func _draw() -> void:
 					draw_set_transform(Vector2(x_r + CAP_OVERLAP_PX * scale_xy, y_top), 0.0, Vector2(-1.0, 1.0))
 					draw_texture_rect(_cap_tex, Rect2(0.0, 0.0, cap_w, ICE_HEIGHT), false)
 					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if r < row_heavy_left_x.size() and row_heavy_left_x[r] >= 0.0:
+			_draw_heavy_grooves(row_heavy_left_x[r], row_heavy_right_x[r], y_top)
+
+
+func _draw_heavy_grooves(x_l: float, x_r: float, y_top: float) -> void:
+	var w := x_r - x_l
+	if w <= 2.0:
+		return
+	# 重型压路机双道压实凹辙 + 外侧白霜压边（与普通冰车平滑冰道区分）
+	draw_rect(Rect2(x_l, y_top + 1.0, w, ICE_HEIGHT - 2.0), Color(0.24, 0.56, 0.84, 0.16))
+	draw_rect(Rect2(x_l, y_top + 3.0, w, 4.0), Color(0.90, 0.98, 1.0, 0.62))
+	draw_rect(Rect2(x_l, y_top + ICE_HEIGHT - 7.0, w, 4.0), Color(0.90, 0.98, 1.0, 0.62))
+	for gy in [y_top + 18.0, y_top + ICE_HEIGHT - 28.0]:
+		draw_rect(Rect2(x_l, gy, w, 10.0), Color(0.14, 0.36, 0.62, 0.30))
+		draw_rect(Rect2(x_l, gy + 1.5, w, 2.5), Color(0.84, 0.96, 1.0, 0.45))
+	var step := 44.0
+	var start_x := ceilf(x_l / step) * step
+	var tx := start_x
+	while tx < x_r - 6.0:
+		draw_line(Vector2(tx, y_top + 18.0), Vector2(tx + 5.0, y_top + 28.0), Color(0.12, 0.30, 0.54, 0.34), 2.0)
+		draw_line(Vector2(tx, y_top + ICE_HEIGHT - 28.0), Vector2(tx + 5.0, y_top + ICE_HEIGHT - 18.0), Color(0.12, 0.30, 0.54, 0.34), 2.0)
+		tx += step
 
 
 static func notify_from_cell(cell: Node, was_ice: bool, now_ice: bool) -> void:

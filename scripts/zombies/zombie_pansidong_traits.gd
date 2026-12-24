@@ -51,7 +51,7 @@ static func on_spawn(zb: ZombieBase) -> void:
 	match zb.zombie_data.trait_id:
 		"queen_web": zb.trait_state["queen_web_cd"] = 3.0
 		"silk_spit": zb.trait_state["spinner_cd"] = 2.0
-		"lantern_hex": zb.trait_state["shaman_cd"] = 3.0; zb.trait_state["shaman_summons"] = 0
+		"lantern_hex": zb.trait_state["shaman_cd"] = 3.0; zb.trait_state["shaman_wisps"] = 0
 		"rappler_swing": ZombiePansidongRappler.on_spawn(zb)
 
 static func on_before_bite(_zb: ZombieBase, _plant: Node) -> Variant: return null
@@ -183,16 +183,16 @@ static func _process_lantern_hex(zb: ZombieBase, delta: float) -> bool:
 			oz.tint_comp.set_factor("lantern_buff", Color(1.16, 1.04, 0.72), oz.anim_sprite)
 			oz._update_health_bar(); healed_allies.append(oz)
 			if healed_allies.size() >= 2: break
-	var summons: int = int(zb.trait_state.get("shaman_summons", 0))
-	var summoned_node: Node2D = null
-	if healed_allies.is_empty() and summons < 2:
-		var m_node: ZombieBase = _spawn_minion_row(zb, "pansidong_spiderling", 0.65, 1.0, -36.0, zb.row)
-		if m_node != null: zb.trait_state["shaman_summons"] = summons + 1; summoned_node = m_node
-	if healed_allies.is_empty() and summoned_node == null: zb.trait_state["shaman_cd"] = 1.5; return false
+	var wisps: int = int(zb.trait_state.get("shaman_wisps", 0))
+	var wisp_node: Node2D = null
+	if healed_allies.is_empty() and not ZombieShamanLantern.has_active_for(tree, zb):
+		wisp_node = ZombieShamanLantern.spawn_wisp(zb)
+		if wisp_node != null: zb.trait_state["shaman_wisps"] = wisps + 1
+	if healed_allies.is_empty() and wisp_node == null: zb.trait_state["shaman_cd"] = 1.5; return false
 	zb.trait_state["shaman_cd"] = 5.5
-	ZombieAttackFX.spawn_shaman_cast(zb, healed_allies, summoned_node)
+	ZombieAttackFX.spawn_shaman_cast(zb, healed_allies, wisp_node)
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -60), "灯唤蛛鬼!" if summoned_node != null else "幽灯护体!", Color(1.0, 0.78, 0.36), 15)
+		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -60), "引魂幽灯!" if wisp_node != null else "幽灯护体!", Color(1.0, 0.78, 0.36), 15)
 	return false
 
 static func on_armor_broken(zb: ZombieBase) -> void:
@@ -238,6 +238,7 @@ static func on_death(zb: ZombieBase, _grid: GridManager) -> void:
 	elif tr == "cocoon_burst" and not zb.armor_broken and zb._last_damage_type != "burn" and not bool(zb.trait_state.get("cocoon_roasted", false)) and zb.get_parent() != null:
 		ZombiePansidongFx.spawn_egg(zb.get_parent(), zb.position, zb.row, 2, 2.5, zb.custom_hp_mult, zb.custom_speed_mult, zb.custom_dmg_mult)
 	elif tr == "lantern_hex" and zb.get_tree() != null:
+		ZombieShamanLantern.extinguish_for(zb)
 		for zv in ZombieSpatialCache.get_near_rows(zb.get_tree(), zb.row, 1):
 			var oz: ZombieBase = zv as ZombieBase
 			if oz != null and is_instance_valid(oz) and oz != zb and oz.position.distance_to(zb.position) <= 240.0:

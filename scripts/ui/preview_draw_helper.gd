@@ -82,32 +82,44 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 			_draw_family_hover_inspect(canvas, gm_ref)
 		return
 
-	var cell_rect: = Rect2(hover_world - GridManager.CELL_SIZE * 0.5 + Vector2(2, 2), GridManager.CELL_SIZE - Vector2(4, 4))
+	var grid_n: Node = gm_ref.get("grid_manager") as Node if gm_ref != null else null
+	var roof: bool = RoofLayoutHelper.is_roof_active(grid_n)
+	var cell_sz: Vector2 = RoofLayoutHelper.get_cell_size(grid_n)
+	var cell_rect: = Rect2(hover_world - cell_sz * 0.5 + Vector2(2, 2), cell_sz - Vector2(4, 4))
 	if is_glove:
-		canvas.draw_rect(cell_rect, Color(0.28, 0.95, 0.9, 0.24) if hover_valid else Color(1.0, 0.32, 0.32, 0.2))
-		canvas.draw_rect(cell_rect, Color(0.35, 1.0, 0.96, 0.95) if hover_valid else Color(1.0, 0.38, 0.32, 0.85), false, 2.5)
+		if roof: _draw_quad(canvas, RoofLayoutHelper.get_cell_quad(hover_grid.y, hover_grid.x, 2.0), Color(0.28, 0.95, 0.9, 0.24) if hover_valid else Color(1.0, 0.32, 0.32, 0.2), Color(0.35, 1.0, 0.96, 0.95) if hover_valid else Color(1.0, 0.38, 0.32, 0.85), 2.5)
+		else:
+			canvas.draw_rect(cell_rect, Color(0.28, 0.95, 0.9, 0.24) if hover_valid else Color(1.0, 0.32, 0.32, 0.2))
+			canvas.draw_rect(cell_rect, Color(0.35, 1.0, 0.96, 0.95) if hover_valid else Color(1.0, 0.38, 0.32, 0.85), false, 2.5)
 		var picked_pd: = state.get("picked_pd", null) as PlantData
 		if hover_valid and picked_pd != null and gm_ref != null:
 			var g_info: = FamilySynergyFx.draw_placement_preview(canvas, gm_ref, picked_pd, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
 			_draw_family_pill(canvas, hover_world, hover_grid.y, g_info)
 		return
 	if is_shovel:
-		canvas.draw_rect(cell_rect, Color(1.0, 0.35, 0.25, 0.32) if hover_valid else Color(0.6, 0.6, 0.6, 0.14))
-		canvas.draw_rect(cell_rect, Color(1.0, 0.38, 0.25, 0.92) if hover_valid else Color(0.7, 0.7, 0.7, 0.45), false, 2.5)
+		if roof: _draw_quad(canvas, RoofLayoutHelper.get_cell_quad(hover_grid.y, hover_grid.x, 2.0), Color(1.0, 0.35, 0.25, 0.32) if hover_valid else Color(0.6, 0.6, 0.6, 0.14), Color(1.0, 0.38, 0.25, 0.92) if hover_valid else Color(0.7, 0.7, 0.7, 0.45), 2.5)
+		else:
+			canvas.draw_rect(cell_rect, Color(1.0, 0.35, 0.25, 0.32) if hover_valid else Color(0.6, 0.6, 0.6, 0.14))
+			canvas.draw_rect(cell_rect, Color(1.0, 0.38, 0.25, 0.92) if hover_valid else Color(0.7, 0.7, 0.7, 0.45), false, 2.5)
 		return
 
 	var under_lift: bool = bool(state.get("hover_under_lift", false)) and hover_valid
-	var fp_sz: = Vector2(GridManager.CELL_SIZE.x, GridManager.CELL_SIZE.y)
+	var fp_sz: = cell_sz
 	var is_bowl: = gm_ref != null and gm_ref.get("hud") != null and gm_ref.get("hud").get("conveyor_bar") != null and bool(gm_ref.get("hud").get("conveyor_bar").get("visible")) and str(gm_ref.get("hud").get("conveyor_bar").get("belt_mode")) == "wallnut_bowling"
 	if is_bowl:
-		var line_x: = GridManager.GRID_START_X + float(BowlingMinigameHelper.MAX_LAUNCH_COL + 1) * GridManager.CELL_SIZE.x
-		canvas.draw_line(Vector2(line_x, GridManager.GRID_START_Y), Vector2(line_x, GridManager.GRID_START_Y + float(GridManager.ROWS) * GridManager.CELL_SIZE.y), Color(1.0, 0.3, 0.24, 0.72), 3.0)
+		var line_x: = RoofLayoutHelper.get_start_x(grid_n) + float(BowlingMinigameHelper.MAX_LAUNCH_COL + 1) * cell_sz.x
+		canvas.draw_line(Vector2(line_x, GridManager.GRID_START_Y), Vector2(line_x, GridManager.GRID_START_Y + float(GridManager.ROWS) * cell_sz.y), Color(1.0, 0.3, 0.24, 0.72), 3.0)
 	else:
 		var fp: = MultiCellHelper.get_footprint(active_plant)
-		fp_sz = Vector2(GridManager.CELL_SIZE.x * float(fp.x), GridManager.CELL_SIZE.y * float(fp.y))
+		fp_sz = Vector2(cell_sz.x * float(fp.x), cell_sz.y * float(fp.y))
 	var plant_rect: = Rect2(hover_world - fp_sz * 0.5 + Vector2(2, 2), fp_sz - Vector2(4, 4))
-	canvas.draw_rect(plant_rect, (Color(0.28, 0.96, 0.9, 0.28) if under_lift else Color(0.35, 1.0, 0.38, 0.22)) if hover_valid else Color(1.0, 0.25, 0.25, 0.24))
-	canvas.draw_rect(plant_rect, (Color(0.35, 1.0, 0.96, 0.95) if under_lift else Color(0.45, 1.0, 0.45, 0.92)) if hover_valid else Color(1.0, 0.32, 0.32, 0.92), false, 3.0 if under_lift else 2.5)
+	var p_fill: Color = (Color(0.28, 0.96, 0.9, 0.28) if under_lift else Color(0.35, 1.0, 0.38, 0.22)) if hover_valid else Color(1.0, 0.25, 0.25, 0.24)
+	var p_edge: Color = (Color(0.35, 1.0, 0.96, 0.95) if under_lift else Color(0.45, 1.0, 0.45, 0.92)) if hover_valid else Color(1.0, 0.32, 0.32, 0.92)
+	if roof and (is_bowl or MultiCellHelper.get_footprint(active_plant) == Vector2i.ONE):
+		_draw_quad(canvas, RoofLayoutHelper.get_cell_quad(hover_grid.y, hover_grid.x, 2.0), p_fill, p_edge, 3.0 if under_lift else 2.5)
+	else:
+		canvas.draw_rect(plant_rect, p_fill)
+		canvas.draw_rect(plant_rect, p_edge, false, 3.0 if under_lift else 2.5)
 	if hover_valid and gm_ref != null:
 		LastStandPlacementFeedback.draw_aim(canvas, gm_ref.get("grid_manager") as GridManager, plant_rect, active_plant)
 	var a_star: int = int(state.get("active_star", 1))
@@ -185,3 +197,11 @@ static func _draw_family_pill(canvas: CanvasItem, center: Vector2, row: int, inf
 	canvas.draw_rect(rect, Color(0.08, 0.08, 0.06, 0.88))
 	canvas.draw_rect(rect, Color(col.r, col.g, col.b, 0.92), false, 1.5)
 	canvas.draw_string(font, Vector2(px, py + 15.5), txt, HORIZONTAL_ALIGNMENT_CENTER, pw, fsz, col)
+
+
+static func _draw_quad(canvas: CanvasItem, quad: PackedVector2Array, fill_col: Color, edge_col: Color, width: float) -> void :
+	if quad.size() < 4:
+		return
+	canvas.draw_colored_polygon(quad, fill_col)
+	var closed: = PackedVector2Array([quad[0], quad[1], quad[2], quad[3], quad[0]])
+	canvas.draw_polyline(closed, edge_col, width)
