@@ -123,6 +123,7 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 		if star_level >= 3:
 			proj.armor_damage_mult = 1.25
 	elif pid == "winter_melon":
+		proj.set_meta("element_frost", true)
 		proj.splash_radius = 145.0 if star_level >= 3 else 125.0
 		proj.splash_damage_ratio = 0.55 if star_level >= 4 else (0.45 if star_level >= 3 else 0.325)
 		proj.slow_effect = plant_data.slow_effect if plant_data.slow_effect > 0.0 else 0.50

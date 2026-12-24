@@ -26,9 +26,12 @@ static func reset_wave_counters() -> void :
 	BuildCombatOffense.reset_wave_state()
 	marigold_wave_gold = 0
 	WeatherTrinketHelper.reset_wave_state()
+	EnvAdaptItemEffects.reset_wave_counters()
 	DuoSynergyEffects.reset_wave_counters()
 	DlcItemEffects.reset_wave_counters()
 	PowerCurseItemEffects.reset_wave_counters(_rd())
+	TacticalItemEffects.reset_wave_counters()
+	TacticalItemCombat.reset_wave_counters()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "butter") -> bool:
@@ -44,6 +47,8 @@ static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "bu
 	zb.set_meta("stun_source", source)
 	zb.set("stun_timer", maxf(float(zb.get("stun_timer")), eff_dur))
 	zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))
+	var zch: Script = load("res://scripts/zombies/zombie_control_helper.gd") as Script
+	if zch != null: zch.call("stamp_global_stun_lock", zb, eff_dur)
 	ZombieCCVisuals.sync_stun_visual(zb)
 	(load("res://scripts/zombies/zombie_acrobat_traits.gd") as Script).call("on_stun", zb, source)
 	wave_cc_procs += 1

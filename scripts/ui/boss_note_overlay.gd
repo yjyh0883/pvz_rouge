@@ -45,7 +45,7 @@ func _build_ui() -> void :
 	var act_idx: = _node.act_index if _node != null else RunData.current_act
 	var act_cfg: = TowerActConfig.get_act(act_idx)
 	var b_info: = BossRosterCatalog.resolve_boss_display(act_idx, _node.wave_mod if _node != null else {}, RunMetaHelper.get_act_boss_id(RunData))
-	var boss_id: = str(b_info.get("boss_id", act_cfg.get("boss_id", "football")))
+	var boss_id: = str(b_info.get("boss_id", act_cfg.get("boss_id", "pansidong_queen")))
 	var boss_vid: = str(b_info.get("variant_id", act_cfg.get("boss_variant_id", boss_id)))
 	var boss_name: = str(b_info.get("boss_name", act_cfg.get("boss_name", "阶段首领")))
 	var boss_taunt: = str(b_info.get("boss_taunt", ""))
@@ -140,7 +140,7 @@ func _fill_escorts(box: HBoxContainer) -> void :
 		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.26, 0.18, 0.1, 0.92), Color(0.62, 0.44, 0.22, 0.95)))
 		var ico: = TextureRect.new();ico.position = Vector2(6, 7);ico.size = Vector2(44, 44)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.texture = VisualAssets.get_boss_portrait(str(zp.get("id", "football"))) if bool(zp.get("is_boss", false)) else VisualAssets.get_zombie_portrait(str(zp.get("id", "basic")));pill.add_child(ico)
+		ico.texture = VisualAssets.get_boss_portrait(str(zp.get("id", "pansidong_queen"))) if bool(zp.get("is_boss", false)) else VisualAssets.get_zombie_portrait(str(zp.get("id", "basic")));pill.add_child(ico)
 		var n_l: = _make_lbl(str(zp.get("name", "")), 13, Color(1.0, 0.96, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true, false, false)
 		n_l.position = Vector2(52, 8);n_l.size = Vector2(84, 42);pill.add_child(n_l)
 		box.add_child(pill)

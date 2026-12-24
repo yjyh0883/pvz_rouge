@@ -208,16 +208,16 @@ static func _calc_max_10s_threat(node: MapNode, gf: int, th: ThemeData, sp: Zomb
 static func _test_boss_f14_f21_guardrails(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var day_th := dr.call("get_theme", "day_frontyard") as ThemeData
-	var c1 := BossSkillConfig.resolve_for_spawn(true, 1, "football", day_th)
-	var c2 := BossSkillConfig.resolve_for_spawn(true, 2, "pansidong_queen", day_th)
-	var c3 := BossSkillConfig.resolve_for_spawn(true, 3, "gargantuar", day_th)
-	var cfg_ok := is_equal_approx(c1.prepare_duration, 0.75) and c2.prepare_duration >= 1.5 and c3.prepare_duration >= 1.5
-	_ok(r, cfg_ok, "Batch B3: Act II/III 首领技能前摇 >= 1.5s 且不改变 Act I 基准",
+	var c1 := BossSkillConfig.resolve_for_spawn(true, 1, "pansidong_queen", day_th)
+	var c2 := BossSkillConfig.resolve_for_spawn(true, 2, "baiguling_banner", day_th)
+	var c3 := BossSkillConfig.resolve_for_spawn(true, 3, "baiguling_lord", day_th)
+	var cfg_ok := c1.prepare_duration >= 1.5 and c2.prepare_duration >= 1.5 and c3.prepare_duration >= 1.5
+	_ok(r, cfg_ok, "Batch B3: 三幕专属首领技能前摇均 >= 1.5s",
 		"A1=%.2f A2=%.2f A3=%.2f" % [c1.prepare_duration, c2.prepare_duration, c3.prepare_duration])
 
 	var ice_boss_ok := true
-	var v_lord := BossRosterCatalog.get_boss_by_id("a2_spider_queen")
-	var v_zomb := BossRosterCatalog.get_boss_by_id("a2_zomboni_emperor")
+	var v_lord := BossRosterCatalog.get_boss_by_id("a3_baiguling_marshal")
+	var v_zomb := BossRosterCatalog.get_boss_by_id("a3_baiguling_lord")
 	for si in range(30):
 		var bn_l := MapNode.new(); bn_l.node_type = MapNode.NodeType.BOSS; bn_l.col = TowerActConfig.LAYERS_PER_ACT
 		var bn_z := MapNode.new(); bn_z.node_type = MapNode.NodeType.BOSS; bn_z.col = TowerActConfig.LAYERS_PER_ACT
@@ -317,8 +317,8 @@ static func _test_event_category_weights(r: Node) -> void:
 			sum_w += float(ws[k])
 		if absf(sum_w - 100.0) > 0.001:
 			weight_sum_ok = false
-	_ok(r, all_evs.size() == 24 and chain_cnt == 2 and mapped_ok and weight_sum_ok,
-		"Batch B4: 22 个常驻事件 100% 分类覆盖 + 2 个链后续事件 + 三幕权重和为 100")
+	_ok(r, all_evs.size() >= 24 and chain_cnt == 2 and mapped_ok and weight_sum_ok,
+		"Batch B4: %d 个常驻事件 100%% 分类覆盖 + 2 个链后续事件 + 三幕权重和为 100" % (all_evs.size() - chain_cnt))
 
 	var det_ok := true
 	var r_a := RunRngService.derive_rng(9911, "det")

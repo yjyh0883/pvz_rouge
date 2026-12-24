@@ -42,7 +42,7 @@ func _attack_process(delta: float) -> void:
 
 	if BrainTraitService.is_sun_production_paused():
 		return
-	sun_timer -= delta
+	sun_timer -= delta * TacticalItemEffects.get_tempo_speed_mult()
 	if sun_timer <= 0.0:
 		_produce_sun()
 		var day_spd := (1.0 / 1.10) if (plant_data.plant_id == "sunflower" and tod == "day") else 1.0

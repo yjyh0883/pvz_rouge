@@ -15,12 +15,21 @@ const GRID_START_Y: float = 104.0
 
 
 var cells: Array = []
+var ice_trail_layer: IceTrailLayer = null
 
 @onready var cell_scene: PackedScene = preload("res://scenes/grid/cell.tscn")
 
 func _ready() -> void :
 	add_to_group("grid_manager")
+	ice_trail_layer = IceTrailLayer.new()
+	ice_trail_layer.name = "IceTrailLayer"
+	add_child(ice_trail_layer)
+	ice_trail_layer.setup(self)
 	_create_grid()
+
+
+func notify_ice_changed() -> void :
+	if ice_trail_layer != null: ice_trail_layer.mark_dirty()
 
 
 
@@ -95,11 +104,17 @@ func get_terrain_at(row: int, col: int) -> int:
 func melt_ice_in_row(row: int) -> void :
 	for c in range(COLS):
 		var cell: = get_cell(row, c)
+		if cell != null and cell.has_meta("early_ice_until"):
+			cell.remove_meta("early_ice_until")
+			var trail:=cell.get_node_or_null("EarlyIceTrail")
+			if is_instance_valid(trail): trail.queue_free()
 		if cell != null and cell.terrain_type == TerrainRule.TerrainType.ICE:
 			cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
+	if ice_trail_layer != null: ice_trail_layer.clear_row_trail(row)
 
 
 func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
+	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
 	for r in range(ROWS):
 		for c in range(COLS):
 			var idx: = _idx(r, c)
@@ -122,6 +137,7 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 
 
 func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
+	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
 	for c_cell in cells:
 		(c_cell as Cell).set_terrain_type(TerrainRule.TerrainType.GRASS)
 	match preset:
@@ -263,6 +279,7 @@ func is_row_blocked(row: int, from_col: int) -> bool:
 	return false
 
 func clear_all() -> void :
+	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
 	for cell in cells:
 		if cell.is_occupied:
 			if is_instance_valid(cell.current_plant) and not cell.current_plant.is_queued_for_deletion(): cell.current_plant.queue_free()

@@ -72,6 +72,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	else:
 		_assign_node_types(map, rng)
 		MapTopologyHelper.enforce_sibling_diversity(map, act_steps)
+		EarlyBossCatalog.select_tiers(map,act_index,act_steps)
 		_ensure_min_elites(map, min_elites)
 		var protected_elites: = _place_guaranteed_shops(map, rng, min_elites)
 		MapPathBalanceHelper.enforce_path_balance(map, act_steps, MID_TREASURE_LAYER, protected_elites, min_elites)
@@ -171,7 +172,8 @@ static func _ensure_min_elites(map: Array, min_elites: int) -> void :
 
 static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator, min_elites: int = 2) -> Dictionary:
 	var protected: = _collect_protected_elites(map, min_elites)
-	var s1: = _pick_shop_in_range(map, 3, MID_TREASURE_LAYER - 1, protected, null, rng)
+	var early: bool = (map[4][0] as MapNode).is_early_boss() if map.size()>4 else false
+	var s1: = _pick_shop_in_range(map, 3, 3 if early else MID_TREASURE_LAYER - 1, protected, null, rng)
 	_pick_shop_in_range(map, MID_TREASURE_LAYER + 1, TOTAL_STEPS - 2, protected, s1, rng)
 	return protected
 
@@ -193,7 +195,7 @@ static func _pick_shop_in_range(map: Array, l_from: int, l_to: int, protected: D
 		if layer >= map.size() - 1 or layer == MID_TREASURE_LAYER: continue
 		for mn_v in map[layer]:
 			var mn: = mn_v as MapNode
-			if mn != null and not protected.has(mn) and mn != avoid_node:
+			if mn != null and not protected.has(mn) and mn != avoid_node and mn.node_type!=MapNode.NodeType.BOSS:
 				pool.append(mn)
 	if pool.is_empty(): return null
 	for i in range(pool.size() - 1, 0, -1):

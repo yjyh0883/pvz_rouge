@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "flower_pot"
 plant_name = "花盆"
-description = "托举植物隔绝烧根/岩浆/冰减速/浅水，略增雾视，可套底"
+description = "耐候高台底座(全图上方伤+6%/屋顶+15%，隔烧根/冰/浅水)，可套底"
 max_health = 300.0
 attack_damage = 0.0
 attack_cooldown = 1.5

@@ -9,19 +9,33 @@ static func limits(node: MapNode) -> Dictionary:
 	var s := ZombieSpawnRanks.stage(node)
 	var travel := s == 7
 	var el := node.node_type == MapNode.NodeType.ELITE
+	var is_boss := node.node_type == MapNode.NodeType.BOSS
+	var diff := str(node.wave_mod.get("rank_difficulty", "normal"))
 	var a := clampi(node.act_index, 1, 3)
-	var normal := [0, 1, 3, 3, 6, 5, 9, 12]
-	var elite := [0, 2, 4, 5, 8, 7, 11, 12]
-	var ceiling := int(elite[s] if el else normal[s])
+	var normal := [0, 1, 3, 4, 6, 9, 11, 12]
+	var elite := [0, 2, 5, 6, 9, 11, 13, 13]
+	var boss := [0, 2, 5, 6, 9, 11, 14, 14]
+	var ceiling := int(boss[s] if is_boss else (elite[s] if el else normal[s]))
 	if travel and bool(node.wave_mod.get("travel_mode", false)):
 		ceiling = mini(12, 7 + floori(log(float(maxi(1, int(node.wave_mod.get("travel_round", 1))))) / log(2.0)))
-	var p := (0.45 if travel else float([0.18, 0.30, 0.40][a - 1] if not el else [0.26, 0.38, 0.46][a - 1]))
+		if diff == "hard": ceiling = mini(14, ceiling + 1)
+		elif diff == "nightmare": ceiling = mini(15, ceiling + 2)
+	elif s >= 2:
+		ceiling += (2 if diff == "nightmare" else (1 if diff == "hard" else 0))
+	var high := el or is_boss
+	var p := (0.45 if travel else float([0.18, 0.30, 0.40][a - 1] if not high else [0.28, 0.40, 0.48][a - 1]))
+	if diff == "hard": p = minf(0.54, p + 0.03)
+	elif diff == "nightmare": p = minf(0.54, p + 0.05)
 	var wave_normal := 2 if a >= 3 or travel else 1
 	var wave_flag := 4 if a >= 3 or travel else (3 if a == 2 else 2)
-	if s == 1 and not el: wave_flag = 1
+	if s == 1 and not high: wave_flag = 1
+	var icd := 2.4 if travel else float([4.5, 3.2, 2.4][a - 1])
+	if high: icd *= 0.90
+	if diff in ["hard", "nightmare"]: icd *= 0.92
+	icd = maxf(1.8, icd)
 	return {"total": ceiling, "share": p, "normal_wave": wave_normal, "flag_wave": wave_flag,
-		"alive": 5 if travel else a + 1, "icd": 2.4 if travel else float([4.5, 3.2, 2.4][a-1]),
-		"final": 2 if node.node_type == MapNode.NodeType.BOSS else wave_flag, "stage": s, "boss": node.node_type == MapNode.NodeType.BOSS}
+		"alive": 5 if travel else a + 1, "icd": icd,
+		"final": 2 if is_boss else wave_flag, "stage": s, "boss": is_boss}
 
 
 static func wave_cap(i: int, n: int, majors: Array[int], rules: Dictionary) -> int:
@@ -60,18 +74,52 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 	_append_curse_reinforcements(node, rng, majors.size())
 	ZombieNaturalPool.sanitize_node(node)
 	var ordered: Array[Dictionary] = []
+	var leaders: Array[Dictionary] = []
+	var unique_t3: Array[Dictionary] = []
+	var unique_other: Array[Dictionary] = []
+	var duplicates: Array[Dictionary] = []
+	var seen_ids: Dictionary = {}
 	var out: Array[Dictionary] = []
-	# Pay for authored leaders first; preserve their authored identity.
+	# Pay for authored leaders first; preserve unique T3 and unique lower ranks before duplicates.
 	for e in node.spawn_entries:
-		if bool(e.get("elite_captain", false)) or bool(e.get("boss_escort", false)) or bool(e.get("curse_reinforcement", false)): ordered.append(e)
+		var eid := str(e.get("id", "basic"))
+		var is_spec := bool(e.get("boss", false)) or eid in ["yeti_treasure", "flag"] or bool(e.get("yeti", false))
+		var is_lead := bool(e.get("elite_captain", false)) or bool(e.get("boss_escort", false)) or bool(e.get("curse_reinforcement", false))
+		if is_lead or is_spec:
+			leaders.append(e)
+			if not is_spec:
+				seen_ids[eid] = true
+	var rem_uniq_t3_cost := 0
 	for e in node.spawn_entries:
-		if not (bool(e.get("elite_captain", false)) or bool(e.get("boss_escort", false)) or bool(e.get("curse_reinforcement", false))): ordered.append(e)
-	var mech_cap := 2 if node.node_type != MapNode.NodeType.BATTLE or node.act_index >= 3 or ascension >= 5 or int(rules["stage"]) == 7 else 1
+		var eid := str(e.get("id", "basic"))
+		var is_spec := bool(e.get("boss", false)) or eid in ["yeti_treasure", "flag"] or bool(e.get("yeti", false))
+		var is_lead := bool(e.get("elite_captain", false)) or bool(e.get("boss_escort", false)) or bool(e.get("curse_reinforcement", false))
+		if is_lead or is_spec:
+			continue
+		if not seen_ids.has(eid):
+			seen_ids[eid] = true
+			var ed := dr.call("get_zombie", eid) as ZombieData
+			if ed != null and ZombieSpawnRanks.classify(ed) == ZombieSpawnRanks.Rank.T3:
+				var marked := e.duplicate()
+				marked["_uniq_t3"] = true
+				unique_t3.append(marked)
+				rem_uniq_t3_cost += maxi(8, ed.threat_cost)
+			else:
+				unique_other.append(e)
+		else:
+			duplicates.append(e)
+	ordered.append_array(leaders)
+	ordered.append_array(unique_t3)
+	ordered.append_array(unique_other)
+	ordered.append_array(duplicates)
+	var mech_cap := ClassicRosterPlanner.get_mech_cap(node, ascension, int(rules["stage"]))
 	var can_affix_t3 := int(rules["stage"]) >= 4
 	var fallback := dr.call("get_zombie", "basic") as ZombieData
 	if fallback == null: return
 	for raw in ordered:
 		var e := raw.duplicate()
+		var is_uniq_t3 := bool(e.get("_uniq_t3", false))
+		e.erase("_uniq_t3")
 		var id := str(e.get("id", "basic"))
 		var data := dr.call("get_zombie", id) as ZombieData
 		if bool(e.get("boss", false)) or id in ["yeti_treasure", "flag"] or bool(e.get("yeti", false)):
@@ -80,6 +128,8 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 		var rank := ZombieSpawnRanks.classify(data)
 		if data == null or rank == ZombieSpawnRanks.Rank.T4: continue
 		var cost := maxi(8, data.threat_cost)
+		if is_uniq_t3:
+			rem_uniq_t3_cost = maxi(0, rem_uniq_t3_cost - cost)
 		var mechanic := SquadPoolExtended.get_hard_mechanic(id, EncounterSquadCatalog.HARD_MECHANIC_OF)
 		var unique_cap := _type_cap(id, node, int(rules["stage"]) == 7)
 		if (rank == 3 and (elite_count >= max_t3 or elite_spent + cost > elite_budget)) or (rank >= 2 and high_spent + cost > high_budget) or int(counts.get(id, 0)) >= unique_cap or (mechanic != "" and mechanic not in mechanisms and mechanisms.size() >= mech_cap and not bool(e.get("boss_escort", false))):
@@ -97,14 +147,16 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 			e = {"id": id, "golden": false, "affix": ""}
 		var affix := str(e.get("affix", ""))
 		var captain := bool(e.get("elite_captain", false))
+		var diff_sub := 3 if str(node.wave_mod.get("rank_difficulty", "normal")) == "nightmare" else (2 if str(node.wave_mod.get("rank_difficulty", "normal")) == "hard" else 0)
 		if not e.has("affix") and int(rules["stage"]) > 0:
-			affix = ZombieAffix.roll_affix(node.act_index, node.col, node.node_type == MapNode.NodeType.ELITE, false, 0, rng)
+			affix = ZombieAffix.roll_affix(node.act_index, node.col, node.node_type != MapNode.NodeType.BATTLE, false, diff_sub, rng)
 		if rank == 2 and affix in HIGH_AFFIX and (not can_affix_t3 or elite_count >= max_t3 or elite_spent + cost + 16 > elite_budget or elite_affixed >= elite_affixed_max):
 			affix = "armored_plus" if captain else ""
 		if rank == 3 and (not can_affix_t3 or elite_affixed >= elite_affixed_max): affix = ""
 		var projected := 3 if rank == 2 and affix in HIGH_AFFIX else rank
 		var price := (16 if affix in HIGH_AFFIX else 10) if affix in PAID_AFFIX else 0
-		if price <= 0 or effort + cost + price > budget or (projected >= 2 and high_spent + cost + price > high_budget) or (projected == 3 and elite_spent + cost + price > elite_budget):
+		var reserve_short := (rank == 3 and elite_spent + cost + price + rem_uniq_t3_cost > elite_budget)
+		if price <= 0 or reserve_short or effort + cost + price > budget or (projected >= 2 and high_spent + cost + price > high_budget) or (projected == 3 and elite_spent + cost + price > elite_budget):
 			affix = ""
 			price = 0
 			projected = rank
@@ -129,9 +181,11 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 static func _type_cap(id: String, node: MapNode, travel: bool) -> int:
 	var a := clampi(node.act_index, 1, 3)
 	var el := node.node_type == MapNode.NodeType.ELITE
-	if travel and id in ["gargantuar", "football", "jackinthebox", "zomboni", "catapult"]:
+	if travel and id in ["gargantuar", "disco_dancing", "football", "jackinthebox", "zomboni", "catapult"]:
 		return (5 if id != "football" else 6)
 	if id in ["zomboni", "catapult"] and a == 2: return 3
+	if not travel and not ZombieNaturalPool.expanded():
+		return ClassicRosterPlanner.get_classic_level_cap(id, a, node.col, el, node.node_type == MapNode.NodeType.BOSS)
 	return EncounterSquadCatalog.get_zombie_level_cap(id, a, el, node.node_type == MapNode.NodeType.BOSS)
 
 

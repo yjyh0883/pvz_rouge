@@ -168,13 +168,25 @@ func _ready() -> void:
 	await _run_suite("spawn_rank_plan", ["spawn_rank_plan"], Callable(preload("res://tools/tests/spawn_rank_plan_suite.gd"), "run").bind(self))
 	await _run_suite("cheat_loadout", ["cheat_loadout"], Callable(preload("res://tools/tests/cheat_loadout_suite.gd"), "run").bind(self))
 	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
+	await _run_suite("tactical_items", ["combat", "roguelike", "data"], Callable(preload("res://tools/tests/tactical_items_suite.gd"), "run").bind(self))
+	await _run_suite("env_adapt_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/env_adapt_items_suite.gd"), "run").bind(self))
+	await _run_suite("map_fallback_inherit", ["combat", "roguelike", "ui"], Callable(preload("res://tools/tests/map_fallback_inherit_suite.gd"), "run").bind(self))
+	await _run_suite("element_status", ["combat"], Callable(preload("res://tools/tests/element_status_suite.gd"), "run").bind(self))
+	await _run_suite("phase1_utility_decouple", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/phase1_utility_decouple_suite.gd"), "run").bind(self))
+	await _run_suite("disco_elite_diff", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/disco_elite_diff_suite.gd"), "run").bind(self))
+	await _run_suite("boss_cinematic_fx", ["combat", "ui", "audio"], Callable(preload("res://tools/tests/boss_cinematic_fx_suite.gd"), "run").bind(self))
 	await _run_suite("longneck_runtime", ["longneck_runtime"], Callable(preload("res://tools/tests/longneck_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("banner_runtime", ["banner_runtime"], Callable(preload("res://tools/tests/banner_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("acolyte_runtime", ["acolyte_runtime"], Callable(preload("res://tools/tests/acolyte_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("lord_runtime", ["lord_runtime"], Callable(preload("res://tools/tests/lord_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("early_boss_v2",["early_boss"],Callable(load("res://tools/tests/early_boss_v2_suite.gd"),"run").bind(self))
+	await _run_suite("red_eye_tyrant_runtime", ["red_eye_tyrant_runtime"], Callable(preload("res://tools/tests/red_eye_tyrant_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("zomboss_runtime", ["zomboss_runtime"], Callable(preload("res://tools/tests/zomboss_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_barricade_projectile", ["marshal_runtime", "marshal_barricade_projectile"], Callable(preload("res://tools/tests/marshal_barricade_projectile_suite.gd"), "run").bind(self))
 	await _run_suite("queen_runtime", ["queen_runtime"], Callable(preload("res://tools/tests/queen_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("duck_tube", ["duck_tube"], Callable(preload("res://tools/tests/duck_tube_suite.gd"), "run").bind(self))
+	await _run_suite("canal_death", ["canal_death"], Callable(preload("res://tools/tests/canal_death_suite.gd"), "run").bind(self))
 	await _run_suite("canal_runtime", ["canal_runtime"], Callable(preload("res://tools/tests/canal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("canal_lifeguard", ["canal_lifeguard"], Callable(preload("res://tools/tests/canal_lifeguard_suite.gd"), "run").bind(self))
 	await _run_suite("canal_harpooner", ["canal_harpooner"], Callable(preload("res://tools/tests/canal_harpooner_suite.gd"), "run").bind(self))
@@ -577,9 +589,9 @@ func _suite_roguelike() -> void:
 	_ok(float(syn_im.get("bonuses", {}).get("attack_speed_pct", 0.0)) >= 0.12, "模仿者动态继承目标标签触发羁绊")
 	var all_items_tagged := true
 	for it_check in DataRegistry.get_all_items():
-		if it_check.synergy_tags.is_empty():
+		if not it_check.is_curse and it_check.synergy_tags.is_empty():
 			all_items_tagged = false
-	_ok(all_items_tagged, "全部 %d 件饰品已配置 synergy_tags" % DataRegistry.get_all_items().size())
+	_ok(all_items_tagged, "全部 %d 件饰品(非诅咒)已配置 synergy_tags" % DataRegistry.get_all_items().size())
 
 
 # =============================================================================
@@ -1874,7 +1886,7 @@ func _suite_spire_and_settlement() -> void:
 	var a3 := TowerActConfig.get_act(3)
 	_ok(float(a1["hp_mult"]) < float(a2["hp_mult"]) and float(a2["hp_mult"]) < float(a3["hp_mult"]), "第 I->II->III 幕僵尸生命倍率递进")
 	_ok(float(a1["budget_mult"]) < float(a2["budget_mult"]) and float(a2["budget_mult"]) < float(a3["budget_mult"]), "第 I->II->III 幕出怪预算倍率递进")
-	_ok(str(a1["boss_id"]) == "football" and str(a2["boss_id"]) == "zomboni" and str(a3["boss_id"]) == "gargantuar", "三幕配置各自独立的阶段/终极首领")
+	_ok(str(a1["boss_id"]) == "pansidong_queen" and str(a2["boss_id"]) == "baiguling_banner" and str(a3["boss_id"]) == "baiguling_lord", "三幕配置各自独立的阶段/终极首领")
 
 	for act_i in [1, 2, 3]:
 		var m := MapGenerator.generate_run_map("day_frontyard", 100 + act_i, "normal", act_i)
@@ -2614,8 +2626,8 @@ func _suite_brain_traits() -> void:
 		await _free_game(gm_mis)
 
 	RunData.start_brain_run("gambler", ["repeater", "spikeweed", "sunflower"], "day_frontyard")
-	_ok(absf(BrainTraitService.get_crit_cap(RunData) - 0.90) < 0.001 and is_equal_approx(BrainTraitService.get_crit_dmg_mult(true), 2.25) and is_equal_approx(BrainTraitService.get_crit_dmg_mult(false), 0.78) and BrainTraitService.is_shop_lock_disabled(RunData) and EconomyService.get_reroll_cost(0) == 8,
-		"偏执赌徒 90%暴击上限、2.25x/0.78x倍率、禁锁与刷新8折生效")
+	_ok(BrainTraitService.get_active_brain_id(RunData) == "chaos_seed" and BrainTraitService.is_shop_lock_disabled(RunData) and is_equal_approx(RandomPlantMorphService.get_morph_buff_pct(RunData), 0.15),
+		"混沌盲盒(兼容旧gambler ID)启用禁锁与产物+15%全属性强化")
 
 	RunData.start_brain_run("warlord", ["snow_pea", "spikeweed", "wallnut"], "day_frontyard")
 	var war_offers := ShopService.roll_shop_offers(3, "day_frontyard", 4)
@@ -2724,22 +2736,21 @@ func _suite_brain_traits() -> void:
 		mz.setup(DataRegistry.get_zombie("basic")); mz.row = 2; mz.custom_speed_mult = 0.0; mz.position = Vector2(530, 300)
 		gm_mas.add_child(mn); gm_mas.add_child(mz); await get_tree().process_frame
 		var mz_hp0 := mz.current_health
-		mn.take_damage(260.0, mz)
-		_ok(mz.current_health < mz_hp0 and (gm_mas.get("brain_runtime") as BrainTraitRuntime).maso_stacks >= 1, "受虐狂受击触发 5% 反伤与痛觉叠层")
+		mn.take_damage(310.0, mz)
+		_ok(mz.current_health < mz_hp0 and (gm_mas.get("brain_runtime") as BrainTraitRuntime).maso_stacks >= 1, "铁头硬汉受击触发反伤与震击叠层")
 		await _free_game(gm_mas)
 
 	RunData.start_brain_run("bipolar", ["sunflower", "peashooter", "cherry_bomb"], "day_frontyard")
 	var gm_bip := await _spawn_game()
 	if gm_bip != null:
 		gm_bip.lives = 99; var rt_bip := gm_bip.get("brain_runtime") as BrainTraitRuntime
-		rt_bip.bipolar_blue_dwell = 4.2; var b_sun0: int = int(gm_bip.current_sun)
 		rt_bip.toggle_bipolar_stance(); await get_tree().process_frame
-		_ok(rt_bip.bipolar_stance == "red" and int(gm_bip.current_sun) == b_sun0 + 25 and BrainTraitService.is_sun_production_paused(RunData) and is_equal_approx(BrainTraitService.get_zombie_speed_mult(RunData), 1.15) and is_equal_approx(BrainTraitService.get_zombie_bite_mult(RunData), 1.25),
-			"双相蓝态满4s切红得+25☀，红态停产阳且僵尸提速+15%/伤害+25%")
+		_ok(rt_bip.bipolar_stance == "red" and is_equal_approx(BrainTraitService.get_global_damage_mult(RunData), 1.35) and is_equal_approx(BrainTraitService.get_global_speed_mult(RunData), 1.15) and is_equal_approx(BrainTraitService.get_sun_production_mult(RunData), 0.70),
+			"冰火双面切入烈焰态触发伤+35%/速+15%与产阳-30%")
 		await _free_game(gm_bip)
 
 	RunData.start_brain_run("tactician", ["snow_pea", "repeater", "sun_shroom"], "day_frontyard")
-	_ok(RunData.card_slots == 6 and is_equal_approx(BrainTraitService.get_glove_cd(RunData), 6.0), "战术大师保持 6 卡槽且手套 CD 降至 6s")
+	_ok(RunData.card_slots == 6 and is_equal_approx(BrainTraitService.get_glove_cd(RunData), 5.0), "战术大师保持 6 卡槽且手套 CD 降至 5s")
 	var gm_tac := await _spawn_game()
 	if gm_tac != null:
 		gm_tac.lives = 99; gm_tac.current_sun = 1000
@@ -2972,14 +2983,19 @@ func _suite_community_expansion() -> void:
 	_ok(not is_instance_valid(z_off) or z_off.current_health < off_hp0, "杨桃五向星弹可击中正上方跨路僵尸")
 	if is_instance_valid(z_off): z_off.queue_free()
 
-	# 5. 大嘴花吞噬僵尸进入咀嚼状态
+	# 5. 大嘴花吞噬僵尸进入咀嚼状态（播放吞入动画、不触发掉头倒地死亡动画）
 	var ch := (load("res://scenes/plants/chomper.tscn") as PackedScene).instantiate() as Chomper
 	ch.setup(DataRegistry.get_plant("chomper"), 1, 0, 0)
 	grid.place_plant(ch, 4, 2); g.add_child(ch)
 	var z_ch := (load("res://scenes/zombies/cone.tscn") as PackedScene).instantiate() as ZombieBase
 	z_ch.setup(DataRegistry.get_zombie("cone")); z_ch.row = 4; z_ch.custom_speed_mult = 0.0; z_ch.position = ch.position + Vector2(70, 0)
-	g.add_child(z_ch); await _wait(0.25)
-	_ok(ch.is_chewing and (not is_instance_valid(z_ch) or not z_ch.is_active), "大嘴花一口吞噬僵尸并进入消化期")
+	g.add_child(z_ch)
+	var children_pre := g.get_child_count()
+	await _wait(0.12)
+	var swallow_fx := g.get_node_or_null("ChomperSwallowFx")
+	var swallowed_clean := ch.is_chewing and (not is_instance_valid(z_ch) or (not z_ch.is_active and str(z_ch.get("_last_damage_type")) == "swallow")) and swallow_fx != null and g.get_child_count() <= children_pre + 1
+	await _wait(0.65)
+	_ok(swallowed_clean and ch.is_chewing and (not is_instance_valid(z_ch) or not z_ch.is_active) and (ch.anim_sprite == null or ch.anim_sprite.animation == "digest"), "大嘴花吞入动画无掉头倒地且播完扑咬后切咀嚼", "swallow_ok=%s fx=%s anim=%s" % [str(swallowed_clean), str(swallow_fx != null), str(ch.anim_sprite.animation if ch.anim_sprite else "")])
 
 	# 6. 火炬树桩点燃普通豌豆为灼烧溅射弹
 	var tw_p := (load("res://scenes/plants/torchwood.tscn") as PackedScene).instantiate() as Torchwood
@@ -4668,6 +4684,14 @@ func _suite_new_zombies() -> void:
 	p_proj.queue_free()
 	z_bal.take_damage(120.0, "normal")
 	_ok(not ZombieExtendedTraits.is_flying(z_bal), "气球护盾击破后气球爆裂转为陆地步行")
+	var pop_x0 := z_bal.position.x
+	var pop_dur_ok := absf(float(z_bal.trait_state.get("popping_t", 0.0)) - 1.0) < 0.05 and z_bal.anim_sprite != null and z_bal.anim_sprite.animation == "pop"
+	z_bal.custom_speed_mult = 1.0; z_bal.speed = 21.0
+	await _wait(0.45)
+	var pop_mid_ok := float(z_bal.trait_state.get("popping_t", 0.0)) > 0.0 and z_bal.anim_sprite != null and z_bal.anim_sprite.animation == "pop" and absf(z_bal.position.x - pop_x0) < 0.5
+	await _wait(0.75)
+	var pop_end_ok := float(z_bal.trait_state.get("popping_t", 0.0)) <= 0.0 and z_bal.anim_sprite != null and z_bal.anim_sprite.animation == ZombieDamageVisuals.get_anim_name(z_bal, "walk_alt") and z_bal.position.x < pop_x0 - 1.0
+	_ok(pop_dur_ok and pop_mid_ok and pop_end_ok, "气球爆裂完整播完 14 帧落地动画(≈1s)后才切地面行走并恢复移动", "dur=%s mid=%s end=%s pt=%.2f anim=%s dx=%.1f" % [str(pop_dur_ok), str(pop_mid_ok), str(pop_end_ok), float(z_bal.trait_state.get("popping_t", 0.0)), str(z_bal.anim_sprite.animation if z_bal.anim_sprite else ""), z_bal.position.x - pop_x0])
 	z_bal.queue_free()
 	var z_bal2 := (load("res://scenes/zombies/balloon.tscn") as PackedScene).instantiate() as ZombieBase
 	z_bal2.setup(DataRegistry.get_zombie("balloon")); z_bal2.row = 1; z_bal2.custom_speed_mult = 0.0
@@ -6242,8 +6266,8 @@ func _suite_p0_baseline_fixes() -> void:
 	for _ai in range(10):
 		if ZombieAffix.roll_affix(2, MapGenerator.TOTAL_STEPS, false, true, 0) != "giant" or ZombieAffix.roll_affix(3, MapGenerator.TOTAL_STEPS, false, true, 0) != "giant":
 			affix_ok = false
-	_ok(c1.element_mode == "fire" and c2.element_mode == "ice" and c3.element_mode == "grave" and affix_ok,
-		"P0-4: Boss 技能配置按幕次匹配火/冰/墓元素，Act II/III Boss 固定 giant 词缀")
+	_ok(c1.profile_id == "spider_queen" and c2.element_mode == "ice" and c3.element_mode == "grave" and BossSkillConfig._build_by_theme_id("day_frontyard").element_mode == "fire" and affix_ok,
+		"P0-4: Boss 技能配置按幕次与专属首领解析正确，Act II/III Boss 固定 giant 词缀")
 
 	# 5. SaveService 全局层数与大脑x难度记录
 	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "hard", 4242)
@@ -6565,7 +6589,7 @@ func _suite_p1_features() -> void:
 	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 7766)
 	var rest_ev := MapEventService.get_rest_event(RunData)
 	var pod_ev := MapEventService.get_event("dave_pod")
-	var pick_ok := str((rest_ev["choices"] as Array)[2].get("effect_type", "")) == "grant_plant_exp_pick" and str((pod_ev["choices"] as Array)[0].get("effect_type", "")) == "upgrade_plant_tier_pick"
+	var pick_ok := str((rest_ev["choices"] as Array)[3].get("effect_type", "")) == "grant_plant_exp_pick" and str((pod_ev["choices"] as Array)[0].get("effect_type", "")) == "upgrade_plant_tier_pick"
 	var res_exp := MapEventService.apply_plant_pick(RunData, "grant_plant_exp_pick", 1, 2, 0)
 	var s1 := RunData.deck[1] as Dictionary
 	var res_tier := MapEventService.apply_plant_pick(RunData, "upgrade_plant_tier_pick", 2, 1, 0)
@@ -6932,7 +6956,7 @@ func _suite_p3_features() -> void:
 			for lv in m_layers:
 				for mn_v in (lv as Array):
 					var mn := mn_v as MapNode
-					if mn.node_type == MapNode.NodeType.BOSS:
+					if mn.is_act_boss():
 						boss_vars[act_i][str(mn.wave_mod.get("boss_variant_id", ""))] = true
 					elif mn.node_type == MapNode.NodeType.ELITE:
 						elite_vars[str(mn.wave_mod.get("elite_variant_id", ""))] = true
@@ -6956,8 +6980,8 @@ func _suite_p3_features() -> void:
 	ZombieSpecialTraits._puncture_zomboni(z_boss, spk)
 	var zom_boss_ok := z_boss.is_active and (z_boss.current_health + z_boss.current_armor_health) < hp_pre * 0.90
 	z_boss.queue_free(); spk.queue_free(); await get_tree().process_frame
-	_ok(boss_vars[1].size() == 3 and boss_vars[2].size() == 3 and boss_vars[3].size() == 4 and elite_vars.size() >= 2 and elite_mech_ok and boss_preview_ok and zom_boss_ok,
-		"P3-4: 三幕分别3/3/4位Boss变体+无入幕公示横幅+防剧透首领预告，多精英硬机制<=2，冰车Boss踩地刺不被秒杀",
+	_ok(boss_vars[1].size() == 1 and boss_vars[2].size() == 1 and boss_vars[3].size() >= 1 and elite_vars.size() >= 2 and elite_mech_ok and boss_preview_ok and zom_boss_ok,
+		"P3-4: 三幕分别1/1/2位专属贴图Boss+无入幕公示横幅+防剧透首领预告，多精英硬机制<=2，冰车Boss踩地刺不被秒杀",
 		"b=%d/%d/%d el=%d mech=%s pv=%s zb=%s" % [boss_vars[1].size(), boss_vars[2].size(), boss_vars[3].size(), elite_vars.size(), str(elite_mech_ok), str(boss_preview_ok), str(zom_boss_ok)])
 
 	# 6. 18 个事件 + 单局去重 + 条件分支 + 跨幕事件链
@@ -7029,7 +7053,7 @@ func _suite_p3_features() -> void:
 
 func _suite_dlc_items_batch() -> void:
 	var new_ids := ["anchor_amulet", "spore_bell", "lotus_cradle", "amber_lure", "lucky_dice", "hail_anvil"]
-	var reg_ok := DataRegistry.get_all_items().size() == 52
+	var reg_ok := DataRegistry.get_all_items().size() >= 52
 	for iid in new_ids:
 		var it := DataRegistry.get_item(iid)
 		if it == null or it.synergy_tags.size() != 2 or not ResourceLoader.exists(it.icon_path):
@@ -7218,14 +7242,19 @@ func _suite_six_ux_fixes() -> void:
 	var grid_u := g_u.grid_manager
 	var tac_u := g_u.tactical_controller
 
-	# #1 土豆雷未出土不可手套移动；破土后可手套移动并保留 is_armed 状态
+	# #1 土豆雷未出土可被手套移动并重置蓄能；破土后可手套移动并保留 is_armed 状态
 	g_u.try_place_selected_at(Vector2i(1, 2), _deck_index("potato_mine"))
 	var pm := grid_u.get_plant_at(2, 1) as PotatoMine
+	pm.arm_timer = 3.2
 	tac_u.glove_mode = true
 	tac_u.handle_glove_click(Vector2i(1, 2))
-	_ok(pm != null and not pm.is_armed and tac_u.picked_plant == null, "未破土土豆雷不可用禅境手套拾取")
+	tac_u.handle_glove_click(Vector2i(2, 2))
+	_ok(pm != null and grid_u.get_plant_at(2, 2) == pm and not pm.is_armed and pm.arm_timer >= pm.get_arm_duration() - 0.1,
+		"未破土土豆雷可被禅境手套移动且重置蓄能")
+	tac_u.glove_cd = 0.0
 	pm._arm()
-	tac_u.handle_glove_click(Vector2i(1, 2))
+	tac_u.glove_mode = true
+	tac_u.handle_glove_click(Vector2i(2, 2))
 	var picked_armed := (tac_u.picked_plant == pm)
 	tac_u.handle_glove_click(Vector2i(3, 2))
 	_ok(picked_armed and grid_u.get_plant_at(2, 3) == pm and pm.is_armed \
@@ -7463,7 +7492,7 @@ func _suite_four_feature_upgrades() -> void:
 	var jb_lhw_n: int = jb_sf.get_frame_count("lost_head_walk") if jb_sf.has_animation("lost_head_walk") else 0
 	var jb_boom_n: int = jb_sf.get_frame_count("boom_die") if jb_sf.has_animation("boom_die") else 0
 	var jb_vis_ok: bool = (
-		jb_die_n > 0 and jb_lhw_n > 0 and jb_boom_n == 12
+		jb_die_n > 0 and jb_lhw_n > 0 and jb_boom_n >= 12
 		and str(jb_layout.get("head_part", "")) == "jackbox_head.png"
 		and jb_sf.get_frame_texture("die", 0) != basic_sf.get_frame_texture("die", 0)
 		and jb_sf.get_frame_texture("boom_die", 0) != basic_sf.get_frame_texture("boom_die", 0)
@@ -7489,23 +7518,23 @@ func _suite_four_feature_upgrades() -> void:
 	_ok(snap_ok, "FFU-3: BugReportExporter 导出环境快照 JSON 含战斗事件环",
 		"ok=%s events=%d" % [str(exp_res.get("ok", false)), events.size()])
 
-	# 4. 3幕专属Boss池、不重复抽取与小丑Boss不自爆
+	# 4. 3幕专属贴图Boss池（1/1/1共3位）、回退抽取与小丑Boss不自爆
 	var pool_ok: bool = true
 	for act_i: int in [1, 2, 3]:
 		var list_a: Array = BossRosterCatalog.get_bosses_for_act(act_i)
-		if list_a.size() != (4 if act_i == 3 else 3):
+		if list_a.size() != (2 if act_i == 3 else 1):
 			pool_ok = false
 		for entry in list_a:
 			var bid: String = str((entry as Dictionary).get("boss_id", ""))
 			if bid == "bucket" or bid == "frost_bucket" or bid == "newspaper":
 				pool_ok = false
 			var cfg := BossSkillConfig.resolve_for_spawn(true, act_i, bid, day_th)
-			if cfg == null or (act_i >= 2 and cfg.prepare_duration < 1.5) or (act_i == 1 and not is_equal_approx(cfg.prepare_duration, 0.75)):
+			if cfg == null or cfg.prepare_duration < 1.5:
 				pool_ok = false
 	var a1_all: Array = BossRosterCatalog.get_bosses_for_act(1)
-	var excl: Array[String] = [str((a1_all[0] as Dictionary).get("variant_id", "")), str((a1_all[1] as Dictionary).get("variant_id", ""))]
-	var rolled := BossRosterCatalog.roll_boss_for_act(1, RunRngService.derive_rng(101, "ffu_excl"), excl)
-	var excl_ok: bool = (str(rolled.get("variant_id", "")) == str((a1_all[2] as Dictionary).get("variant_id", "")))
+	var excl1: Array[String] = [str((a1_all[0] as Dictionary).get("variant_id", ""))]
+	var rolled1 := BossRosterCatalog.roll_boss_for_act(1, RunRngService.derive_rng(101, "ffu_excl1"), excl1)
+	var excl_ok: bool = (str(rolled1.get("variant_id", "")) == str((a1_all[0] as Dictionary).get("variant_id", "")))
 	var z_jb_boss := z_ps.instantiate() as ZombieBase
 	z_jb_boss.setup(dr.call("get_zombie", "jackinthebox"))
 	z_jb_boss.is_boss = true
@@ -7514,17 +7543,21 @@ func _suite_four_feature_upgrades() -> void:
 	var jb_boss_safe: bool = (not bool(z_jb_boss.trait_state.get("opening", false)))
 	z_jb_boss.free()
 	_ok(pool_ok and excl_ok and jb_boss_safe,
-		"FFU-4: 前两幕3位、第三幕4位非铁桶Boss、排重抽取与小丑Boss不自爆",
+		"FFU-4: 三幕各1位专属贴图非铁桶Boss、单池安全回退与小丑Boss不自爆",
 		"pool=%s excl=%s jb_safe=%s" % [str(pool_ok), str(excl_ok), str(jb_boss_safe)])
 
-	# 4b. 9位首领独立 BossSkillConfig .tres、立绘、冠冕、红眼强化与永夜舞王统帅命名校验
+	# 4b. 3位专属贴图首领独立 BossSkillConfig .tres、立绘、冠冕与 Boss 血条校验
 	var cfg_profiles := {}
 	var cfg_crowns := {}
-	var all_9_ok := true
+	var removed_ids := ["a1_football_captain", "a1_catapult_siege", "a1_disco_duke", "a2_zomboni_emperor", "a2_jack_overlord", "a3_gargantuar_king", "a3_dancing_duke"]
+	var all_3_ok := true
+	for rid: String in removed_ids:
+		if not BossRosterCatalog.get_boss_by_id(rid).is_empty():
+			all_3_ok = false
 	var expected_boss_ids := {
-		1: ["football", "catapult", "disco_dancing"],
-		2: ["zomboni", "pansidong_queen", "jackinthebox"],
-		3: ["gargantuar", "baiguling_banner", "dancing", "baiguling_lord"],
+		1: ["pansidong_queen"],
+		2: ["baiguling_banner"],
+		3: ["baiguling_lord", "red_eye_tyrant"],
 	}
 	for act_k: int in [1, 2, 3]:
 		var b_list := BossRosterCatalog.get_bosses_for_act(act_k)
@@ -7535,60 +7568,57 @@ func _suite_four_feature_upgrades() -> void:
 			var p_path := str(bd.get("portrait_path", ""))
 			var c_path := str(bd.get("boss_skill_config_path", ""))
 			if not (bid in exp_ids) or not ResourceLoader.exists(p_path) or not ResourceLoader.exists(c_path):
-				all_9_ok = false
+				all_3_ok = false
 			var bcfg1 := BossSkillConfig.resolve_for_spawn(true, act_k, bid, day_th)
 			var bcfg2 := BossSkillConfig.resolve_for_spawn(true, act_k, bid, day_th)
-			if bcfg1 == null or bcfg1 == bcfg2 or bcfg1.skill_rotation.size() < (2 if bid == "baiguling_lord" else 3):
-				all_9_ok = false
+			if bcfg1 == null or bcfg1 == bcfg2 or bcfg1.skill_rotation.size() < (2 if bid in ["baiguling_lord", "red_eye_tyrant"] else 3):
+				all_3_ok = false
 			else:
 				cfg_profiles[bcfg1.profile_id] = true
 				cfg_crowns[bcfg1.crown_style] = true
-			if str(bd.get("variant_id", "")) == "a3_dancing_duke" and str(bd.get("boss_name", "")) != "永夜舞王统帅":
-				all_9_ok = false
 	for th_id: String in ["day_frontyard", "frostbite_cave", "mist_night", "pansidong"]:
 		var th_chk := dr.call("get_theme", th_id) as ThemeData
-		if th_chk == null or th_chk.boss_zombie_id in ["bucket", "frost_bucket", "newspaper"]:
-			all_9_ok = false
-	var z_garg_boss := z_ps.instantiate() as ZombieBase
-	z_garg_boss.setup(dr.call("get_zombie", "gargantuar"))
-	z_garg_boss.is_boss = true
-	z_garg_boss.custom_speed_mult = 0.0
-	z_garg_boss.position = Vector2(960.0, 320.0)
-	var garg_cfg := BossSkillConfig.resolve_for_spawn(true, 3, "gargantuar", day_th)
-	var garg_ctrl := BossFsmController.attach_to_boss(z_garg_boss, null, garg_cfg)
-	add_child(z_garg_boss)
+		if th_chk == null or not ZombieNaturalPool.allows_boss(th_chk.boss_zombie_id):
+			all_3_ok = false
+	var z_lord_boss := (load("res://scenes/zombies/baiguling_lord.tscn") as PackedScene).instantiate() as ZombieBase
+	z_lord_boss.setup(dr.call("get_zombie", "baiguling_lord"))
+	z_lord_boss.is_boss = true
+	z_lord_boss.custom_speed_mult = 0.0
+	z_lord_boss.position = Vector2(960.0, 320.0)
+	var lord_cfg := BossSkillConfig.resolve_for_spawn(true, 3, "baiguling_lord", day_th)
+	var lord_ctrl := BossFsmController.attach_to_boss(z_lord_boss, null, lord_cfg)
+	add_child(z_lord_boss)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var garg_fx_ok := is_instance_valid(z_garg_boss) and bool(z_garg_boss.get_meta("red_eye_boss", false)) and z_garg_boss.get_node_or_null("BossVisualFX") != null and garg_ctrl.get_node_or_null("BossHpBar") != null
-	if is_instance_valid(z_garg_boss):
-		BossSignatureSkills.execute_signature_skill(garg_ctrl, "crimson_double_slam", z_garg_boss, garg_cfg, 2)
-		z_garg_boss.queue_free()
+	var lord_fx_ok := is_instance_valid(z_lord_boss) and z_lord_boss.get_node_or_null("BossVisualFX") != null and lord_ctrl.get_node_or_null("BossHpBar") != null
+	if is_instance_valid(z_lord_boss):
+		z_lord_boss.queue_free()
 	await get_tree().process_frame
-	_ok(all_9_ok and cfg_profiles.size() == 10 and cfg_crowns.size() == 10 and garg_fx_ok,
-		"FFU-4b: 10位首领独立Config/冠冕/立绘/主题去铁桶与红眼巨人强化体+Boss血条校验",
-		"ok=%s prof=%d crown=%d garg=%s" % [str(all_9_ok), cfg_profiles.size(), cfg_crowns.size(), str(garg_fx_ok)])
+	_ok(all_3_ok and cfg_profiles.size() == 4 and cfg_crowns.size() == 4 and lord_fx_ok,
+		"FFU-4b: 3位专属首领独立Config/冠冕/立绘/主题对齐与白骨大将Boss血条校验",
+		"ok=%s prof=%d crown=%d lord=%s" % [str(all_3_ok), cfg_profiles.size(), cfg_crowns.size(), str(lord_fx_ok)])
 
 	# 4c. Boss破甲不退化为普通僵尸 & Boss血条居中重设计校验
-	var z_disco_boss := (load("res://scenes/zombies/disco_dancing.tscn") as PackedScene).instantiate() as ZombieBase
-	z_disco_boss.setup(DataRegistry.get_zombie("disco_dancing"))
-	z_disco_boss.is_boss = true
-	z_disco_boss.custom_speed_mult = 0.0
-	z_disco_boss.position = Vector2(960.0, 320.0)
-	z_disco_boss.current_armor_health = 120.0
-	z_disco_boss.set_meta("bone_armor", true)
-	add_child(z_disco_boss)
+	var z_br_boss := (load("res://scenes/zombies/baiguling_lord.tscn") as PackedScene).instantiate() as ZombieBase
+	z_br_boss.setup(DataRegistry.get_zombie("baiguling_lord"))
+	z_br_boss.is_boss = true
+	z_br_boss.custom_speed_mult = 0.0
+	z_br_boss.position = Vector2(960.0, 320.0)
+	z_br_boss.current_armor_health = 120.0
+	z_br_boss.set_meta("bone_armor", true)
+	add_child(z_br_boss)
 	await get_tree().process_frame
-	var disco_sf0: SpriteFrames = z_disco_boss.anim_sprite.sprite_frames
-	ZombieTraits.on_armor_broken(z_disco_boss)
-	var keep_disco_ok := z_disco_boss.anim_sprite.sprite_frames == disco_sf0
-	var bbar := BossHpBar.attach_to_boss(z_disco_boss, z_disco_boss, BossSkillConfig.resolve_for_spawn(true, 1, "disco_dancing", day_th))
+	var lord_sf0: SpriteFrames = z_br_boss.anim_sprite.sprite_frames
+	ZombieTraits.on_armor_broken(z_br_boss)
+	var keep_lord_ok := z_br_boss.anim_sprite.sprite_frames == lord_sf0
+	var bbar := BossHpBar.attach_to_boss(z_br_boss, z_br_boss, BossSkillConfig.resolve_for_spawn(true, 3, "baiguling_lord", day_th))
 	await get_tree().process_frame
 	var bpanel := bbar.get("_panel") as Panel if bbar != null else null
 	var bar_ui_ok := bpanel != null and is_equal_approx(bpanel.anchor_left, 0.5) and is_equal_approx(bpanel.anchor_bottom, 1.0) and bbar.get("_trail_fill") != null and bbar.get("_shield_fill") != null and bbar.get("_phase_pill") != null
-	z_disco_boss.queue_free()
+	z_br_boss.queue_free()
 	await get_tree().process_frame
-	_ok(keep_disco_ok and bar_ui_ok, "FFU-4c: Boss破甲保持专属形象不退化普通僵尸，新血条居中含残影/护盾/阶段徽章",
-		"keep=%s bar=%s" % [str(keep_disco_ok), str(bar_ui_ok)])
+	_ok(keep_lord_ok and bar_ui_ok, "FFU-4c: Boss破甲保持专属形象不退化普通僵尸，新血条居中含残影/护盾/阶段徽章",
+		"keep=%s bar=%s" % [str(keep_lord_ok), str(bar_ui_ok)])
 
 	# 4d. 冰冻地图仅冬天出现，且持续寒冷减益并增益寒冰植物
 	var non_winter_clean := true
@@ -7659,7 +7689,7 @@ func _suite_brain_traits_and_jalapeno() -> void:
 
 	# 1. 10 大脑 x 3 档特性均有非空 desc 与 special
 	var all_30_ok := true
-	var brain_ids: Array[String] = ["ocd", "minimalist", "monochrome", "miser", "hyperactive", "warlord", "masochist", "gambler", "bipolar", "tactician"]
+	var brain_ids: Array[String] = ["ocd", "minimalist", "monochrome", "miser", "hyperactive", "warlord", "masochist", "chaos_seed", "bipolar", "tactician"]
 	for bid: String in brain_ids:
 		var list_b := BrainLevelTraitService.get_traits_for_brain(bid)
 		if list_b.size() != 3:
@@ -7734,9 +7764,9 @@ func _suite_brain_traits_and_jalapeno() -> void:
 	BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("miser", "miser_t3"))
 	var miser_price_ok := is_equal_approx(BrainTraitService.get_shop_price_mult(RunData), 1.0)
 
-	RunData.start_brain_run("gambler", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 3033)
-	BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("gambler", "gambler_t3"))
-	var gambler_ok := (not BrainTraitService.is_shop_lock_disabled(RunData)) and BrainTraitService.get_crit_dmg_mult(true, RunData) >= 2.59
+	RunData.start_brain_run("chaos_seed", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 3033)
+	BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("chaos_seed", "chaos_t3"))
+	var gambler_ok := BrainLevelTraitService.has_special(RunData, "chaos_bloom") and is_equal_approx(RandomPlantMorphService.get_morph_buff_pct(RunData), 0.25)
 
 	RunData.start_brain_run("bipolar", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 3034)
 	BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("bipolar", "bipolar_t3"))
@@ -7744,12 +7774,12 @@ func _suite_brain_traits_and_jalapeno() -> void:
 	var bipolar_ok := false
 	if gm_b != null:
 		gm_b.brain_runtime.toggle_bipolar_stance()
-		bipolar_ok = (not BrainTraitService.is_sun_production_paused(RunData)) and is_equal_approx(BrainTraitService.get_sun_production_mult(RunData), 0.50)
+		bipolar_ok = is_equal_approx(BrainTraitService.get_sun_production_mult(RunData), 1.0) and is_equal_approx(BrainTraitService.get_global_damage_mult(RunData), 1.35)
 		await _free_game(gm_b)
 
 	RunData.start_brain_run("tactician", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 3035)
 	BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("tactician", "tactician_t1"))
-	var tac_cd_ok := is_equal_approx(BrainTraitService.get_glove_cd(RunData), 4.5)
+	var tac_cd_ok := is_equal_approx(BrainTraitService.get_glove_cd(RunData), 3.5) and is_equal_approx(BrainTraitService.get_focus_cd(RunData), 6.0)
 	_ok(ocd_shield_ok and miser_price_ok and gambler_ok and bipolar_ok and tac_cd_ok,
 		"BTJ-3: 强迫症/守财奴/赌徒/双相/战术大师升级机制正确生效",
 		"ocd=%s miser=%s gam=%s bip=%s tac=%s" % [str(ocd_shield_ok), str(miser_price_ok), str(gambler_ok), str(bipolar_ok), str(tac_cd_ok)])

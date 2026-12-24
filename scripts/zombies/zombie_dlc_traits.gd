@@ -33,6 +33,8 @@ static func on_spawn(zb: ZombieBase) -> void:
 	var tr := zb.zombie_data.trait_id
 	if tr == "net_bind":
 		ZombieCanalNetter.on_spawn(zb)
+	elif tr == "dr_zomboss":
+		ZombossBattleController.ensure(zb)
 	elif tr == "lifeguard_whistle":
 		ZombieCanalLifeguard.on_spawn(zb)
 	elif tr == "harpoon_reach":
@@ -45,7 +47,7 @@ static func on_spawn(zb: ZombieBase) -> void:
 
 
 static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
-	if ZombieLongneck.is_longneck(zb) or ZombieBoneLord.is_lord(zb) or ZombieZombotany.blocks_bite(zb):
+	if ZombieLongneck.is_longneck(zb) or ZombieBoneLord.is_lord(zb) or ZombieRedEyeTyrant.is_tyrant(zb) or ZombossBattleController.is_zomboss(zb) or ZombieZombotany.blocks_bite(zb):
 		return true
 	var acro_b: Variant = ZombieAcrobatTraits.on_before_bite(zb, plant)
 	if acro_b != null:
@@ -67,6 +69,11 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 	if ZombieLongneck.is_longneck(zb): return ZombieLongneck.process_state(zb, delta)
 	if ZombieBoneAcolyte.is_acolyte(zb): return ZombieBoneAcolyte.process_state(zb, delta)
 	if ZombieBoneLord.is_lord(zb): return ZombieBoneLord.process_state(zb, delta)
+	if ZombieRedEyeTyrant.is_tyrant(zb): return ZombieRedEyeTyrant.process_state(zb, delta)
+	if ZombossBattleController.is_zomboss(zb):
+		var zbc := ZombossBattleController.ensure(zb)
+		if zbc != null: zbc.tick(delta)
+		return true
 	if tr == "net_bind":
 		return ZombieCanalNetter.process_state(zb, delta)
 	if tr == "lifeguard_whistle":
@@ -125,7 +132,7 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		if grid != null:
 			for plant in grid.get_all_plants():
 				if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= 140.0:
-					plant.attack_timer += 0.9 * DlcItemEffects.get_delay_resist_mult()
+					plant.attack_timer += 0.9 * DlcItemEffects.get_delay_resist_mult() * ElementStatusHelper.control_duration_mult(plant)
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -18), Color(0.42, 0.92, 0.36, 0.88), 72.0, 0.34)
 	elif tr == "talisman_seal":
@@ -154,6 +161,9 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> void:
 	if zb != null and zb.zombie_data != null and zb.zombie_data.trait_id == "lifeguard_whistle":
 		ZombieCanalLifeguard.sync_pose(zb)
+	elif ZombossBattleController.is_zomboss(zb):
+		var zbc_d := ZombossBattleController.get_for(zb)
+		if zbc_d != null: zbc_d.on_damaged(hp_dmg)
 	elif zb != null and zb.zombie_data != null and zb.zombie_data.trait_id == "harpoon_reach":
 		ZombieCanalHarpooner.sync_pose(zb)
 	ZombieCanalCombatVisuals.sync_after_damage(zb)
@@ -168,7 +178,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 	if tr == "bone_chill" and grid != null:
 		for plant in grid.get_all_plants():
 			if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= 135.0:
-				plant.attack_timer += 1.0 * DlcItemEffects.get_delay_resist_mult()
+				plant.attack_timer += 1.0 * DlcItemEffects.get_delay_resist_mult() * ElementStatusHelper.control_duration_mult(plant)
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -16), Color(0.72, 0.58, 1.0, 0.90), 68.0, 0.34)
 	elif tr == "soul_haste" and not BoneMarshalBattle.is_marshal(zb) and zb.get_tree() != null:
@@ -181,6 +191,8 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -24), Color(0.48, 0.95, 0.92, 0.85), 88.0, 0.36)
 	if tr == "net_bind":
 		ZombieCanalNetter.on_death(zb)
+	elif tr == "dr_zomboss":
+		ZombossBattleController.on_death(zb)
 	ZombieAcrobatTraits.on_death(zb)
 	ZombiePansidongTraits.on_death(zb, grid)
 	ZombieZombotany.on_death(zb)

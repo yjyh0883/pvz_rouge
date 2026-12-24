@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1"]
+[resource]
+script = ExtResource("1")
+zombie_id = "frost_rime_guard"
+zombie_name = "冰甲守卫"
+max_health = 1500.0
+speed = 21.0
+attack_damage = 70.0
+attack_cooldown = 1.0
+armor_health = 1850.0
+is_armored = true
+min_difficulty = 4
+threat_cost = 85
+brain_drop = 60
+theme_tags = Array[String](["boss_only"])
+trait_id = "early_boss_sample"

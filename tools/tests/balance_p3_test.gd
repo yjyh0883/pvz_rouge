@@ -57,7 +57,7 @@ static func _test_event_curve(r: Node) -> void:
 		var expected_heal := mini(max_hp, 2)
 		var expected_cells := BalanceCurveService.get_rest_cells(act)
 		r._ok(int(rest["choices"][0]["amount"]) == expected_heal
-			and int(rest["choices"][1]["amount"]) == expected_cells,
+			and int(rest["choices"][2]["amount"]) == expected_cells,
 			"P3-6: 第%d幕休整回血封顶2且脑细胞随幕缩放" % act)
 		var expected_treasure := BalanceCurveService.get_treasure_rewards(act)
 		var gold_run := _fresh_run(act)
@@ -79,13 +79,13 @@ static func _test_event_curve(r: Node) -> void:
 	rd = _fresh_run()
 	rd.deck.clear()
 	rd.deck.append({"plant_id": "peashooter", "star": 1, "exp": 0})
-	MapEventService.apply_choice(rd, MapEventService.get_rest_event(rd), 2)
+	MapEventService.apply_choice(rd, MapEventService.get_rest_event(rd), 3)
 	r._ok(int(rd.deck[0].get("star", 0)) == 2 and int(rd.deck[0].get("exp", -1)) == 1,
 		"P3-8: 休整指定绿卡 +1EXP 并追加 +1EXP")
 	rd = _fresh_run()
 	rd.deck.clear()
 	rd.deck.append({"plant_id": "starfruit", "star": 1, "exp": 0})
-	MapEventService.apply_choice(rd, MapEventService.get_rest_event(rd), 2)
+	MapEventService.apply_choice(rd, MapEventService.get_rest_event(rd), 3)
 	r._ok(int(rd.deck[0].get("star", 0)) == 2 and int(rd.deck[0].get("exp", -1)) == 0,
 		"P3-9: 休整指定史诗植物只 +1EXP")
 

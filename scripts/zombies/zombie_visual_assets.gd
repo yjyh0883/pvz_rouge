@@ -5,6 +5,7 @@ class_name ZombieVisualAssets
 ## 优先加载由 .reanim.compiled 烘焙的多状态精灵图 (sheet.png + sheet.json)，与原版断肢/死亡序列无缝衔接
 
 const ZOMBIE_SPRITE_ALIAS := {
+	"frontyard_bucket_breaker":"bucket","frontyard_tackle_captain":"football","frost_rime_guard":"bucket","frost_ice_roller":"zomboni",
 	"frost_cone": "cone",
 	"frost_bucket": "bucket",
 	"night_sprinter": "flag",
@@ -100,6 +101,8 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 			layout = {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "night_arm.png", "head_part": "night_head.png"}
 		"sun_thief", "mirror_magician", "leaf_blower", "fog_sprayer", "lightning_rod", "paint_vandal", "cleanser_monk", "pot_mover", "whirlpool_diver":
 			layout = {"pos": Vector2(-2.0, -18.0), "scale": Vector2(0.82, 0.82), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "", "head_part": ""}
+		"dr_zomboss":
+			layout = {"pos": Vector2(-28.0, -34.0), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
 		_:
 			var dlc_l := ZombieDlcCatalog.get_layout(base_id)
 			if not dlc_l.is_empty():
@@ -111,6 +114,8 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 					"arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0),
 					"arm_part": "zombie_arm.png", "head_part": "zombie_head.png",
 				}
+	if base_id in ["duck_tube", "duck_cone", "duck_bucket"]:
+		layout["arm_part"] = ""; layout["head_part"] = ""; layout["armor_offset"] = Vector2(-2.0, -66.0)
 	var meta := _get_sheet_meta(base_id)
 	if not meta.is_empty():
 		var p_arr: Array = meta.get("pos", []) as Array
@@ -197,7 +202,8 @@ static func _load_sheet_frames(sf: SpriteFrames, base_id: String, filter_names: 
 		var columns := maxi(1, int(a.get("columns", cnt)))
 		for frame: int in range(cnt):
 			var at := AtlasTexture.new(); at.atlas = a_tex; at.region = Rect2((frame % columns) * a_cw, (row + floori(float(frame) / columns)) * a_ch, a_cw, a_ch)
-			sf.add_frame(aname, at)
+			var durations: Array = a.get("durations", []) as Array
+			sf.add_frame(aname, at, maxf(0.1, float(durations[frame])) if frame < durations.size() else 1.0)
 	return sf.has_animation("die") if not filter_names.is_empty() else sf.has_animation("walk")
 
 
@@ -209,8 +215,8 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"): sf.remove_animation("default")
-	if d_id in ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord"]:
-		_load_sheet_frames(sf, d_id, ["die"] if d_id in ["baiguling_acolyte", "baiguling_lord"] else ["die", "die_helmet", "die_dmg1", "die_dmg2"])
+	if d_id in ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "red_eye_tyrant"]:
+		_load_sheet_frames(sf, d_id, ["die"] if d_id in ["baiguling_acolyte", "baiguling_lord", "red_eye_tyrant"] else ["die", "die_helmet", "die_dmg1", "die_dmg2"])
 		_death_cache[d_id] = sf
 		return sf
 	_load_sheet_frames(sf, d_id, ["lost_head_walk", "lost_head_eat", "die"])

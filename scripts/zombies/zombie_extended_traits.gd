@@ -50,6 +50,8 @@ static func can_plant_target_zombie(plant: Node, zb: Node) -> bool:
 		return pd2 != null and pd2.plant_id in ["cattail", "blover", "starfruit", "cherry_bomb", "jalapeno", "ice_shroom"]
 	if ZombiePansidongRappler.is_high_telegraph(zb):
 		return false
+	if ZombossBattleController.is_zomboss(zb) and not ZombossBattleController.is_head_exposed(zb):
+		return false
 	return true
 
 
@@ -64,6 +66,8 @@ static func can_projectile_hit_zombie(proj: Node, zb: Node) -> bool:
 		var multi_dir: = proj != null and (proj.get("custom_dir") is Vector2) and (proj.get("custom_dir") as Vector2) != Vector2.ZERO
 		return focused or multi_dir or dt in ["burn", "ice", "electric"]
 	if ZombiePansidongRappler.is_high_telegraph(zb):
+		return false
+	if ZombossBattleController.is_zomboss(zb) and not ZombossBattleController.is_head_exposed(zb):
 		return false
 	return true
 
@@ -88,6 +92,7 @@ static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> vo
 	else:
 		ZombieSiegeTraits.on_damaged(zb, tr, damage_type)
 	ZombieDlcTraits.on_damaged(zb, hp_dmg, damage_type)
+	TacticalItemCombat.on_zombie_hp_damaged(zb)
 
 
 static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void :
@@ -106,12 +111,8 @@ static func pop_balloon(zb: ZombieBase, blown_away: bool = false) -> void :
 				zb.queue_free()
 		)
 		return
-	zb.trait_state["popping_t"] = 0.36
 	zb.speed = 21.0 * zb.custom_speed_mult
-	if zb.anim_sprite != null:
-		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("pop"):
-			zb.anim_sprite.play("pop")
-		zb.anim_sprite.position = zb._base_sprite_pos
+	ZombieGadgetHelper.begin_balloon_pop(zb)
 	var grid: = zb._get_grid_manager()
 	if grid != null:
 		var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
@@ -189,12 +190,16 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 	var tr: = zb.zombie_data.trait_id
 	if tr == "balloon_fly" and is_flying(zb):
 		var b_pd: = plant.get("plant_data") as PlantData
-		if b_pd != null and b_pd.plant_id in ["tall_nut", "giant_wallnut"]:
+		var b_cell: = ZombieGadgetHelper.get_plant_cell(zb, plant)
+		var main_p: Node = b_cell.current_plant if (b_cell != null and is_instance_valid(b_cell.current_plant) and bool(b_cell.current_plant.get("is_active"))) else null
+		var main_pd: = main_p.get("plant_data") as PlantData if main_p != null else null
+		var blk_id: = b_pd.plant_id if (b_pd != null and b_pd.plant_id in ["tall_nut", "giant_wallnut"]) else (main_pd.plant_id if (main_pd != null and main_pd.plant_id in ["tall_nut", "giant_wallnut"]) else "")
+		if blk_id != "":
 			pop_balloon(zb, false)
 			if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 				FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(-12.0, -36.0), Color(1.0, 0.86, 0.34))
 				FeedbackFX.shake_node(zb.get_parent(), 2.8, 0.14)
-				ZombieSpecialTraits._spawn_tag_popup(zb, "巨坚果拦气球!" if b_pd.plant_id == "giant_wallnut" else "高坚果拦气球!", Color(1.0, 0.86, 0.32))
+				ZombieSpecialTraits._spawn_tag_popup(zb, "巨坚果拦气球!" if blk_id == "giant_wallnut" else "高坚果拦气球!", Color(1.0, 0.86, 0.32))
 		return true
 	if tr == "pogo_bounce" and bool(zb.trait_state.get("has_pogo", false)):
 		var pd: = plant.get("plant_data") as PlantData
@@ -246,10 +251,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 static func process_state(zb: ZombieBase, delta: float) -> Variant:
 	var tr: = zb.zombie_data.trait_id
 	if tr == "balloon_fly":
-		if float(zb.trait_state.get("popping_t", 0.0)) > 0.0:
-			var pt: = float(zb.trait_state["popping_t"]) - delta
-			zb.trait_state["popping_t"] = pt
-			if pt <= 0.0 and zb.anim_sprite != null: zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk_alt"))
+		if ZombieGadgetHelper.tick_balloon_pop(zb, delta):
 			return true
 		if is_flying(zb) and zb.anim_sprite != null:
 			var bt: = float(zb.trait_state.get("bob_t", 0.0)) + delta * 3.4
@@ -283,7 +285,7 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
 	var tr: = zb.zombie_data.trait_id
-	if tr == "catapult_siege": return 0.0
+	if tr in ["catapult_siege", "dr_zomboss"]: return 0.0
 	if tr == "gargantuar_smash": return amount * 0.5
 	if tr == "ladder_place" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"]): return 0.0
 	if tr == "bobsled_slide" and zb.current_armor_health > 0.0 and ZombieGadgetHelper.is_on_ice(zb): return 0.0

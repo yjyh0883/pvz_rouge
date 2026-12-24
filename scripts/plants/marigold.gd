@@ -34,7 +34,7 @@ func _get_wave_gold_cap() -> int:
 func _attack_process(delta: float) -> void:
 	if BrainTraitService.is_sun_production_paused():
 		return
-	coin_timer -= delta
+	coin_timer -= delta * TacticalItemEffects.get_tempo_speed_mult()
 	if coin_timer <= 0.0:
 		_spawn_coin()
 		coin_timer = plant_data.sun_production_interval * WeatherAdaptability.get_sun_interval_mult(self)

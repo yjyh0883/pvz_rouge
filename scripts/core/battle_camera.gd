@@ -12,7 +12,10 @@ var _amplitude: Vector2 = Vector2.ZERO
 var _duration: float = 0.0
 var _elapsed: float = 0.0
 var _frequency: float = 22.0
+var _trauma_dir: Vector2 = Vector2.ZERO
 var _pan_tween: Tween = null
+var _zoom_tween: Tween = null
+var last_zoom_peak: float = 1.0
 
 
 func _ready() -> void :
@@ -28,6 +31,9 @@ func _exit_tree() -> void :
 	stop_shake()
 	if _pan_tween != null and _pan_tween.is_valid():
 		_pan_tween.kill()
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	zoom = Vector2.ONE
 
 
 func shake(amplitude: Vector2, duration: float = 0.22, frequency: float = 22.0) -> void :
@@ -55,16 +61,52 @@ func shake_scalar(intensity: float, duration: float = 0.22, frequency: float = 2
 	shake(Vector2(intensity * 0.85, intensity), duration, frequency)
 
 
+func shake_heavy(intensity: float, duration: float = 0.30, dir: Vector2 = Vector2.ZERO, frequency: float = 28.0) -> void :
+	if intensity <= 0.0:
+		return
+	if dir.length_squared() > 0.001:
+		_trauma_dir = dir.normalized()
+		var amp := Vector2(intensity * (1.15 if absf(_trauma_dir.x) > absf(_trauma_dir.y) else 0.90), intensity * (1.15 if absf(_trauma_dir.y) >= absf(_trauma_dir.x) else 0.90))
+		shake(amp, duration, frequency)
+	else:
+		_trauma_dir = Vector2.ZERO
+		shake(Vector2(intensity * 0.92, intensity), duration, frequency)
+
+
+func punch_zoom(focus_world_pos: Vector2, zoom_peak: float = 1.06, hold_sec: float = 0.09, recover_sec: float = 0.24) -> void :
+	var peak := clampf(zoom_peak, 1.0, 1.12)
+	last_zoom_peak = peak
+	if peak <= 1.001 or not is_inside_tree():
+		return
+	var pull := (focus_world_pos - _base_center) * 0.22
+	pull.x = clampf(pull.x, -64.0, 64.0)
+	pull.y = clampf(pull.y, -36.0, 36.0)
+	var target_pos := _base_center + pull
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	_zoom_tween = create_tween().set_ignore_time_scale(true)
+	_zoom_tween.set_parallel(true)
+	_zoom_tween.tween_property(self, "zoom", Vector2(peak, peak), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_zoom_tween.tween_property(self, "position", target_pos, 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_zoom_tween.chain().tween_interval(maxf(0.02, hold_sec))
+	_zoom_tween.chain().set_parallel(true)
+	_zoom_tween.tween_property(self, "zoom", Vector2.ONE, maxf(0.08, recover_sec)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_zoom_tween.tween_property(self, "position", _base_center, maxf(0.08, recover_sec)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
 func _process(delta: float) -> void :
 	if get_tree() == null or get_tree().paused:
 		return
-	_elapsed += delta
+	var real_dt: = delta / maxf(0.05, Engine.time_scale)
+	_elapsed += real_dt
 	if _elapsed >= _duration:
 		stop_shake()
 		return
 	var decay: = 1.0 - _elapsed / _duration
+	var nl: = decay * decay
 	var phase: = TAU * _frequency * _elapsed
-	offset = _base_offset + Vector2(sin(phase * 0.78) * _amplitude.x, cos(phase) * _amplitude.y) * decay
+	var kick: = (_trauma_dir * _amplitude.length() * 0.35 * decay) if (_elapsed < _duration * 0.32) else Vector2.ZERO
+	offset = _base_offset + Vector2(sin(phase * 0.78) * _amplitude.x, cos(phase) * _amplitude.y) * nl + kick
 
 
 func stop_shake() -> void :
@@ -73,6 +115,7 @@ func stop_shake() -> void :
 	_duration = 0.0
 	_elapsed = 0.0
 	_amplitude = Vector2.ZERO
+	_trauma_dir = Vector2.ZERO
 	set_process(false)
 
 
@@ -98,5 +141,9 @@ func apply_mobile_framing(vp: Viewport) -> void :
 func reset_view() -> void :
 	if _pan_tween != null and _pan_tween.is_valid():
 		_pan_tween.kill()
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	zoom = Vector2.ONE
+	last_zoom_peak = 1.0
 	position = _base_center
 	stop_shake()

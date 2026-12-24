@@ -37,6 +37,7 @@ var risk_level: int = 1
 
 
 func get_type_name() -> String:
+	if is_early_boss(): return "层末首领"
 	match node_type:
 		NodeType.BATTLE:
 			return "普通战"
@@ -77,6 +78,9 @@ func get_type_color() -> Color:
 			return Color(0.48, 0.56, 0.44)
 	return Color.WHITE
 
+
+func is_early_boss() -> bool: return node_type == NodeType.BOSS and EarlyBossCatalog.is_early_phase(str(wave_mod.get("boss_tier","")))
+func is_act_boss() -> bool: return node_type == NodeType.BOSS and not is_early_boss()
 
 func is_combat_node() -> bool:
 	return node_type == NodeType.BATTLE or node_type == NodeType.ELITE or node_type == NodeType.BOSS

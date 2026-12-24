@@ -89,12 +89,21 @@ static func get_carried_stat_mult(plant: Node, stat: String) -> float:
 	var grid: = plant.get_tree().get_first_node_in_group("grid_manager")
 	var gp: Vector2i = plant.get("grid_pos") as Vector2i
 	var carrier: = get_cell_carrier(grid, gp)
+	if carrier != null and is_instance_valid(carrier) and EnvAdaptItemEffects.is_temp_carrier(carrier):
+		return 1.0
 	var c_star: = int(carrier.get("star_level")) if (carrier != null and is_instance_valid(carrier)) else 1
 	var terrain: int = int(plant.get("cell_terrain"))
 
 	if cid == "lily_pad":
-		if c_star >= 3 and stat == "attack_cooldown":
-			return 1.0 / 1.18
+		if stat == "attack_cooldown":
+			var tier_spd: = 1.18 if c_star >= 3 else (1.10 if c_star == 2 else 1.0)
+			var is_water_home: = (terrain == TerrainRule.TerrainType.WATER)
+			if not is_water_home:
+				var env: = plant.get_tree().get_first_node_in_group("environment_controller")
+				if env != null and env.has_method("get_cell_eco") and int((env.call("get_cell_eco", gp.y, gp.x) as Dictionary).get("puddle_level", 0)) >= 1:
+					is_water_home = true
+			var home_spd: = 1.08 if is_water_home else 1.0
+			return 1.0 / (tier_spd * home_spd)
 		return 1.0
 	if cid == "flower_pot":
 		var m: = 1.0
@@ -102,8 +111,13 @@ static func get_carried_stat_mult(plant: Node, stat: String) -> float:
 			m *= 1.25
 		if stat == "attack_cooldown" and terrain == TerrainRule.TerrainType.ICE:
 			m *= 0.9
-		if c_star >= 3 and stat in ["attack_damage", "explosion_damage"]:
-			m *= 1.12
+		if stat in ["attack_damage", "explosion_damage"]:
+			var gm: = plant.get_tree().get_first_node_in_group("game_manager")
+			var is_roof_home: = (terrain == TerrainRule.TerrainType.LAVA_TILE) or (gm != null and str(gm.get_meta("active_terrain_preset", "")) in ["roof", "scorch_roof"])
+			if is_roof_home:
+				m *= (1.22 if c_star >= 3 else (1.18 if c_star == 2 else 1.15))
+			else:
+				m *= (1.16 if c_star >= 3 else (1.10 if c_star == 2 else 1.06))
 		return m
 	return 1.0
 
@@ -122,6 +136,8 @@ static func absorb_carrier_shield(plant: Node, amount: float) -> Dictionary:
 		return {"remaining": amount, "absorbed": 0.0}
 	var absorbed: = minf(amount, shield)
 	carrier.set("carrier_shield_hp", shield - absorbed)
+	if absorbed > 0.0:
+		carrier.set_meta("_shield_hit_ms", BattleClock.now_ms())
 	return {"remaining": amount - absorbed, "absorbed": absorbed}
 
 

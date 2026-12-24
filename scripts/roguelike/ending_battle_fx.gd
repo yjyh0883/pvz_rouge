@@ -61,7 +61,7 @@ static func get_plant_cooldown_mult(plant: Node) -> float:
 	if pd != null and (pd.plant_id in FIRE_CLEAR_IDS):
 		fx.burn_webs_near(gp)
 		return 1.0
-	return WEB_CD_MULT
+	return 1.0 + (WEB_CD_MULT - 1.0) * ElementStatusHelper.control_duration_mult(plant)
 
 
 static func on_ash_exploded(bomb: Node2D, mode: String, dmg_range: float) -> int:

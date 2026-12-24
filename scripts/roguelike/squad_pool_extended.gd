@@ -9,7 +9,7 @@ const ACT1_COL2_ALLOW_IDS := [
 	"basic", "cone", "bucket", "polevault",
 	"imp", "newspaper", "sun_thief", "paint_vandal",
 ]
-const BOSS_ONLY_IDS := ["pansidong_queen", "baiguling_lord"]
+const BOSS_ONLY_IDS := ["frontyard_bucket_breaker","frontyard_tackle_captain","frost_rime_guard","frost_ice_roller","pansidong_queen", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
 
 const LIGHT_EXPLICIT := ["basic", "cone", "frost_cone", "imp", "pansidong_spiderling", "rainforest_scout", "pansidong_scout", "baiguling_banner", "night_sprinter", "backup_dancer", "disco_backup_dancer"]
 const HEAVY_EXPLICIT := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
@@ -50,7 +50,7 @@ const EXTENDED_SQUADS := [
 	{"id": "bone_procession", "name": "白骨百鬼", "mechanic": "summon", "min_act": 2, "min_col": 2, "required_tag": "baiguling", "core": ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "night_sprinter", "cone"], "fodder": ["basic", "cone", "night_sprinter"], "tip": "建议：长颈骨盔配招魂旗和法冠；错开同种植物、优先破冠"},
 	{"id": "jade_dynasty", "name": "古园符甲", "mechanic": "metal", "min_act": 1, "min_col": 4, "required_tag": "chinese_garden", "core": ["garden_lantern", "garden_official", "garden_tanghulu", "garden_taiji", "ladder", "bucket"], "fodder": ["basic", "cone"], "tip": "建议：太极向邻行分劲，先打掉搭档或用范围攻击；保护伞与火焰克制糖葫芦"},
 	{"id": "jungle_tribe", "name": "雨林部族", "mechanic": "rush", "min_act": 1, "min_col": 2, "required_tag": "rainforest", "core": ["rainforest_totem", "rainforest_scout", "polevault", "pogo"], "fodder": ["basic", "cone", "rainforest_scout"], "tip": "建议：羽旗疾冲与图腾推进，早放减速或高坚果阻截"},
-	{"id": "carnival_chaos", "name": "狂欢魔匣", "mechanic": "summon", "min_act": 2, "min_col": 1, "core": ["disco_dancing", "jackinthebox", "imp", "cone"], "fodder": ["basic", "cone", "imp"], "tip": "建议：魔匣爆裂与舞团压境，备寒冰控场或灰烬点杀领队"},
+	{"id": "carnival_chaos", "name": "狂欢魔匣", "mechanic": "summon", "min_act": 2, "min_col": 4, "core": ["disco_dancing", "jackinthebox", "imp", "cone"], "fodder": ["basic", "cone", "imp"], "tip": "建议：巨人级迪斯科舞王脉冲增益配魔匣压境，优先集火/冰晕打断领队，击杀触发断电冷场"},
 	{"id": "news_mob", "name": "暴走报社", "mechanic": "rush", "min_act": 1, "min_col": 1, "core": ["newspaper", "cone", "night_sprinter", "imp"], "fodder": ["basic", "cone"], "tip": "建议：破报后极速狂暴，备坚果阻挡或爆发集火速杀"},
 	{"id": "trickster_crew", "name": "诡术扰阵", "mechanic": "chaos", "min_act": 1, "min_col": 4, "core": ["sun_thief", "paint_vandal", "leaf_blower", "mirror_magician"], "fodder": ["basic", "cone"], "tip": "建议：食阳/封砖/逆风/折弹扰阵，善用集火、三叶草与穿透/抛投"},
 	{"id": "storm_cult", "name": "雷雾教团", "mechanic": "chaos", "min_act": 2, "min_col": 1, "core": ["fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"], "fodder": ["basic", "cone"], "tip": "建议：移动雾霾配避雷伞与净音驱散，备磁力菇、路灯花与前排坚果"},
@@ -129,7 +129,7 @@ static func append_act_outworld_tags(q_tags: Array[String], act_index: int, _col
 
 static func get_extended_level_cap(zid: String, act: int, is_elite: bool, _is_boss: bool = false) -> int:
 	match zid:
-		"dancing", "disco_dancing":
+		"dancing":
 			return (2 if act <= 1 else (3 if act == 2 else 4)) + (1 if (is_elite or _is_boss) else 0)
 		"sun_thief", "pot_mover", "paint_vandal", "fog_sprayer", "cleanser_monk", "mirror_magician", "leaf_blower", "lightning_rod", "whirlpool_diver":
 			return (2 if act <= 1 else 3) + (1 if (is_elite or _is_boss) else 0)

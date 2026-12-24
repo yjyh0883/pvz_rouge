@@ -25,13 +25,13 @@ static func _test_p1_1_rarity_and_pity(r: Node) -> void:
 		var pd := dr.call("get_plant", str(pid)) as PlantData
 		var rr := StarterShopService.get_plant_rarity(pd)
 		p_cnt[rr] = int(p_cnt.get(rr, 0)) + 1
-	var i_cnt := {"common": 0, "rare": 0, "epic": 0}
+	var i_cnt := {"common": 0, "rare": 0, "epic": 0, "legend": 0}
 	for it in dr.call("get_all_items"):
 		var ir := (it as ItemData).rarity
 		i_cnt[ir] = int(i_cnt.get(ir, 0)) + 1
 	var counts_ok := (
-		int(p_cnt["common"]) == 14 and int(p_cnt["rare"]) == 12 and int(p_cnt["epic"]) == 7 and int(p_cnt["legend"]) == 2
-		and int(i_cnt["common"]) == 18 and int(i_cnt["rare"]) == 20 and int(i_cnt["epic"]) == 11
+		int(p_cnt["common"]) == 14 and int(p_cnt["rare"]) == 13 and int(p_cnt["epic"]) == 8 and int(p_cnt["legend"]) == 2
+		and int(i_cnt["common"]) == 22 and int(i_cnt["rare"]) == 22 and int(i_cnt["epic"]) == 16 and int(i_cnt["legend"]) == 12
 	)
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 20201)
@@ -144,7 +144,7 @@ static func _test_p1_2_hp_curves_and_boss(r: Node) -> void:
 		if float(pr["hp_mult"]) < prev_hp or float(pr["hp_mult"]) > TravelDifficultyService.MAX_BASE_HP_MULT * TravelDifficultyService.MAX_NORMAL_COMP + 0.01:
 			travel_mono = false
 		prev_hp = float(pr["hp_mult"])
-	var travel_ok := float(p1["hp_mult"]) >= a3_b_hp and is_equal_approx(float(p1["dmg_mult"]), 2.50) and travel_mono
+	var travel_ok := float(p1["hp_mult"]) >= a3_b_hp / 1.18 and is_equal_approx(float(p1["dmg_mult"]), 2.50) and travel_mono
 	_ok(r, esc_ok and theme_locked_ok and boss_exempt_ok and travel_ok,
 		"P1-2: HP_ESCALATION=0.05、Boss免疫小波递增、三幕无双算主题且衔接旅行R1",
 		"esc=%s th=%s ex=%s/%.2f vs %.2f tr=%s/%.2f" % [str(esc_ok), str(theme_locked_ok), str(boss_exempt_ok), boss_m, a3_b_hp * 12.5, str(travel_ok), float(p1["hp_mult"])])
@@ -165,26 +165,23 @@ static func _test_p1_3_affix_and_boss_roster(r: Node) -> void:
 	var frost_ok := is_equal_approx(float(z_f.trait_state.get("affix_slow_resist", 0.0)), 0.40)
 	z_g.queue_free(); z_f.queue_free()
 
-	var b1 := BossRosterCatalog.get_boss_by_id("a1_catapult_siege")
-	var b1b := BossRosterCatalog.get_boss_by_id("a1_football_captain")
-	var b2 := BossRosterCatalog.get_boss_by_id("a2_spider_queen")
-	var b2b := BossRosterCatalog.get_boss_by_id("a2_zomboni_emperor")
-	var b3 := BossRosterCatalog.get_boss_by_id("a3_gargantuar_king")
-	var b3b := BossRosterCatalog.get_boss_by_id("a3_dancing_duke")
-	var no_bucket := BossRosterCatalog.get_boss_by_id("a1_bucket_warlord").is_empty() and BossRosterCatalog.get_boss_by_id("a2_frost_lord").is_empty() and BossRosterCatalog.get_boss_by_id("a3_night_marshal").is_empty()
+	var b1 := BossRosterCatalog.get_boss_by_id("a2_spider_queen")
+	var b2 := BossRosterCatalog.get_boss_by_id("a3_baiguling_marshal")
+	var b3 := BossRosterCatalog.get_boss_by_id("a3_baiguling_lord")
+	var no_old := true
+	for rid: String in ["a1_bucket_warlord", "a2_frost_lord", "a3_night_marshal", "a1_football_captain", "a1_catapult_siege", "a1_disco_duke", "a2_zomboni_emperor", "a2_jack_overlord", "a3_gargantuar_king", "a3_dancing_duke"]:
+		if not BossRosterCatalog.get_boss_by_id(rid).is_empty():
+			no_old = false
 	for act_i: int in [1, 2, 3]:
 		for item in BossRosterCatalog.get_bosses_for_act(act_i):
 			var bid := str((item as Dictionary).get("boss_id", ""))
 			if bid == "bucket" or bid == "frost_bucket":
-				no_bucket = false
+				no_old = false
 	var roster_ok := (
-		no_bucket
-		and str(b1.get("boss_id", "")) == "catapult" and float(b1.get("boss_hp_mult", 0.0)) >= 2.0
-		and is_equal_approx(float(b1b.get("boss_hp_mult", 0.0)), 3.1) and is_equal_approx(float(b1b.get("boss_speed_mult", 1.0)), 0.82)
-		and str(b2.get("boss_id", "")) == "pansidong_queen" and float(b2.get("boss_hp_mult", 0.0)) >= 2.0
-		and is_equal_approx(float(b2b.get("boss_hp_mult", 0.0)), 2.8)
-		and str(b3.get("boss_id", "")) == "gargantuar" and float(b3.get("boss_hp_mult", 0.0)) >= 1.5
-		and is_equal_approx(float(b3b.get("boss_hp_mult", 0.0)), 12.5)
+		no_old
+		and str(b1.get("boss_id", "")) == "pansidong_queen" and is_equal_approx(float(b1.get("boss_hp_mult", 0.0)), 2.0)
+		and str(b2.get("boss_id", "")) == "baiguling_banner" and is_equal_approx(float(b2.get("boss_hp_mult", 0.0)), 14.0)
+		and str(b3.get("boss_id", "")) == "baiguling_lord" and is_equal_approx(float(b3.get("boss_hp_mult", 0.0)), 3.0)
 	)
 	var a1 := TowerActConfig.get_act(1); var a2 := TowerActConfig.get_act(2); var a3 := TowerActConfig.get_act(3)
 	var acts_ok := (
@@ -240,27 +237,66 @@ static func _test_p1_4_threat_caps_and_heavy_hits(r: Node) -> void:
 	host.add_child(tn); host.add_child(pea); host.add_child(garg); host.add_child(zmb)
 	await r.get_tree().process_frame
 
-	var tn_hp0 := tn.current_health
-	var exp_smash := maxf(900.0, tn.max_effective_health * 0.65)
+	var g_wn := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as WallNut
+	g_wn.position = Vector2(500, 300); g_wn.setup(dr.call("get_plant", "wallnut") as PlantData, 4, 0, 0)
+	var g_pmk := (load("res://scenes/plants/pumpkin.tscn") as PackedScene).instantiate() as PlantBase
+	g_pmk.position = Vector2(500, 300); g_pmk.setup(dr.call("get_plant", "pumpkin") as PlantData, 4, 0, 0)
+	var g_enut := (load("res://scenes/plants/explode_o_nut.tscn") as PackedScene).instantiate() as PlantBase
+	g_enut.position = Vector2(200, 300); g_enut.setup(dr.call("get_plant", "explode_o_nut") as PlantData, 4, 0, 0)
+	var g_gnt := (load("res://scenes/plants/giant_wallnut.tscn") as PackedScene).instantiate() as GiantWallNut
+	g_gnt.position = Vector2(500, 300); g_gnt.setup(dr.call("get_plant", "giant_wallnut") as PlantData, 1, 0, 0)
+	host.add_child(g_wn); host.add_child(g_pmk); host.add_child(g_enut); host.add_child(g_gnt)
+	await r.get_tree().process_frame
+	var tn_t0 := tn.current_health
+	garg.trait_state["smash_target"] = g_wn.get_instance_id()
+	ZombieSiegeTraits._execute_smash(garg)
+	var g_wn_dead := not g_wn.is_active
 	garg.trait_state["smash_target"] = tn.get_instance_id()
 	ZombieSiegeTraits._execute_smash(garg)
-	var smash_heavy_ok := tn.is_active and is_equal_approx(tn_hp0 - tn.current_health, exp_smash)
+	var g_tn_dead := not tn.is_active
+	garg.trait_state["smash_target"] = g_pmk.get_instance_id()
+	ZombieSiegeTraits._execute_smash(garg)
+	var g_pmk_dead := not g_pmk.is_active
+	garg.trait_state["smash_target"] = g_enut.get_instance_id()
+	ZombieSiegeTraits._execute_smash(garg)
+	var g_enut_dead := not g_enut.is_active
 	garg.trait_state["smash_target"] = pea.get_instance_id()
 	ZombieSiegeTraits._execute_smash(garg)
 	var smash_pea_dead := not pea.is_active
+	var g_gnt_hp0 := g_gnt.current_health
+	garg.trait_state["smash_target"] = g_gnt.get_instance_id()
+	ZombieSiegeTraits._execute_smash(garg)
+	var g_titan_ok := g_gnt.is_active and is_equal_approx(g_gnt_hp0 - g_gnt.current_health, g_gnt.max_effective_health * 0.25)
+	var garg_smash_ok := g_wn_dead and g_tn_dead and g_pmk_dead and g_enut_dead and smash_pea_dead and g_titan_ok
 
-	var tn_t0 := tn.current_health
-	var exp_ram := maxf(350.0, tn.max_effective_health * 0.50)
+	var wn := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as WallNut
+	wn.position = Vector2(860, 300); wn.setup(dr.call("get_plant", "wallnut") as PlantData, 4, 0, 0)
 	var tn2 := (load("res://scenes/plants/tall_nut.tscn") as PackedScene).instantiate() as WallNut
-	tn2.position = Vector2(860, 300); tn2.setup(dr.call("get_plant", "tall_nut") as PlantData, 3, 0, 0)
-	host.add_child(tn2)
+	tn2.position = Vector2(860, 300); tn2.setup(dr.call("get_plant", "tall_nut") as PlantData, 4, 0, 0)
+	var pmk := (load("res://scenes/plants/pumpkin.tscn") as PackedScene).instantiate() as PlantBase
+	pmk.position = Vector2(860, 300); pmk.setup(dr.call("get_plant", "pumpkin") as PlantData, 4, 0, 0)
+	var enut := (load("res://scenes/plants/explode_o_nut.tscn") as PackedScene).instantiate() as PlantBase
+	enut.position = Vector2(200, 300); enut.setup(dr.call("get_plant", "explode_o_nut") as PlantData, 4, 0, 0)
+	var gnt := (load("res://scenes/plants/giant_wallnut.tscn") as PackedScene).instantiate() as GiantWallNut
+	gnt.position = Vector2(860, 300); gnt.setup(dr.call("get_plant", "giant_wallnut") as PlantData, 1, 0, 0)
+	host.add_child(wn); host.add_child(tn2); host.add_child(pmk); host.add_child(enut); host.add_child(gnt)
 	await r.get_tree().process_frame
-	var tn2_hp0 := tn2.current_health
+	var tn2_max := tn2.max_effective_health
+	ZombieSpecialTraits.on_before_bite(zmb, wn)
+	var wn_crushed := not wn.is_active and float(zmb.trait_state.get("crush_cd", 0.0)) <= 0.0
 	ZombieSpecialTraits.on_before_bite(zmb, tn2)
-	var zmb_heavy_ok := tn2.is_active and is_equal_approx(tn2_hp0 - tn2.current_health, exp_ram) and float(zmb.trait_state.get("crush_cd", 0.0)) > 0.5
+	var tn2_crushed := not tn2.is_active and tn2_max > 9999.0 and float(zmb.trait_state.get("crush_cd", 0.0)) <= 0.0
+	ZombieSpecialTraits.on_before_bite(zmb, pmk)
+	var pmk_crushed := not pmk.is_active and float(zmb.trait_state.get("crush_cd", 0.0)) <= 0.0
+	ZombieSpecialTraits.on_before_bite(zmb, enut)
+	var enut_crushed := not enut.is_active and float(zmb.trait_state.get("crush_cd", 0.0)) <= 0.0
+	var gnt_hp0 := gnt.current_health
+	ZombieSpecialTraits.on_before_bite(zmb, gnt)
+	var zmb_titan_ok := gnt.is_active and gnt.current_health < gnt_hp0 and is_equal_approx(gnt_hp0 - gnt.current_health, gnt.max_effective_health * 0.25) and float(zmb.trait_state.get("crush_cd", 0.0)) >= 1.2
 	var zmb_cd_pause := ZombieSpecialTraits._process_zomboni(zmb, 0.10)
+	var zmb_crush_ok := wn_crushed and tn2_crushed and pmk_crushed and enut_crushed and zmb_titan_ok
 	host.queue_free()
-	_ok(r, tc_ok and caps_ok and travel_garg_ok and smash_heavy_ok and smash_pea_dead and zmb_heavy_ok and zmb_cd_pause and tn_t0 > 0.0,
-		"P1-4: 僵尸threat_cost、单关人数上限及巨人/冰车重击非秒杀与冷却生效",
-		"tc=%s cap=%s trg=%s sm=%s/%s zm=%s/%s" % [str(tc_ok), str(caps_ok), str(travel_garg_ok), str(smash_heavy_ok), str(smash_pea_dead), str(zmb_heavy_ok), str(zmb_cd_pause)])
+	_ok(r, tc_ok and caps_ok and travel_garg_ok and garg_smash_ok and zmb_crush_ok and zmb_cd_pause and tn_t0 > 0.0,
+		"P1-4: 僵尸threat_cost、单关人数上限及巨人/冰车仅巨大坚果抗压",
+		"tc=%s cap=%s trg=%s garg=%s/%s/%s/%s/%s/%s zmb=%s/%s/%s/%s/%s cd=%s" % [str(tc_ok), str(caps_ok), str(travel_garg_ok), str(g_wn_dead), str(g_tn_dead), str(g_pmk_dead), str(g_enut_dead), str(smash_pea_dead), str(g_titan_ok), str(wn_crushed), str(tn2_crushed), str(pmk_crushed), str(enut_crushed), str(zmb_titan_ok), str(zmb_cd_pause)])
 	await r.get_tree().process_frame

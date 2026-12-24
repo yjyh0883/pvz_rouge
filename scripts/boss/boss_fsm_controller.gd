@@ -28,7 +28,7 @@ class _EnterState extends BossState:
 		if zb != null:
 			zb.speed_factors.set_factor("boss_enter", 0.35)
 			if zb.get_parent() != null:
-				FeedbackFX.shake_node(zb.get_parent() as Node2D, 6.0, 0.24)
+				BossCinematicDirector.on_boss_enter(zb, null)
 				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -72.0), "BOSS 降临", Color(1.0, 0.86, 0.24), 18)
 	func exit() -> void:
 		if boss is ZombieBase: (boss as ZombieBase).speed_factors.clear_factor("boss_enter")
@@ -44,7 +44,7 @@ class _AdvanceState extends BossState:
 		var base_cd := _ctrl.config.skill_cooldown if _ctrl.config != null else 6.5
 		_cd = float(ctx.get("cd", base_cd * (0.78 if _ctrl.phase >= 3 else (0.90 if _ctrl.phase == 2 else 1.0))))
 	func update(delta: float) -> void:
-		if ZombieBoneLord.is_lord(boss as ZombieBase): return
+		if ZombieBoneLord.is_lord(boss as ZombieBase) or ZombieRedEyeTyrant.is_tyrant(boss as ZombieBase) or ZombossBattleController.is_zomboss(boss as ZombieBase) or EarlyBossCombat.is_sample(boss as ZombieBase): return
 		_cd -= delta
 		if _cd <= 0.0: machine.request_state("skill_cast", {"skill_id": _ctrl._consume_next_skill()})
 
@@ -62,13 +62,13 @@ class _PrepareSubState extends BossState:
 			ZombieQueenVisuals.prepare(zb, _skill_id);ZombieMarshalVisuals.prepare(zb, _skill_id)
 			var bone := BoneMarshalBattle.get_for(zb)
 			if bone != null: bone.prepare(_skill_id)
-			zb.tint_comp.set_factor("boss_charge", Color(1.28, 0.92, 0.65, 1.0), zb.anim_sprite)
+			zb.tint_comp.set_factor("boss_charge", Color(1.28, 0.92, 0.65, 1.0), zb.anim_sprite);BossCinematicDirector.on_skill_prepare(zb, _skill_id, _ctrl.config, _ctrl.phase)
 		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(true)
 		Sfx.play("boss_charge", 0.04, -2.0)
 	func update(delta: float) -> void:
 		_t -= delta
 		var progress := 1.0 - _t / maxf(0.01, _ctrl.config.prepare_duration if _ctrl.config != null else 0.75)
-		ZombieQueenVisuals.prepare_progress(boss as ZombieBase, progress);ZombieMarshalVisuals.prepare_progress(boss as ZombieBase, progress)
+		ZombieQueenVisuals.prepare_progress(boss as ZombieBase, progress);ZombieMarshalVisuals.prepare_progress(boss as ZombieBase, progress);BossCinematicDirector.on_skill_prepare_progress(boss as ZombieBase, progress, _ctrl.phase)
 		if _t <= 0.0: machine.request_state("execute", {"skill_id": _skill_id})
 
 class _ExecuteSubState extends BossState:
@@ -77,7 +77,7 @@ class _ExecuteSubState extends BossState:
 	func enter(ctx: Dictionary = {}) -> void:
 		var sid := str(ctx.get("skill_id", "shockwave_stomp"))
 		_ctrl.skills_cast_count += 1; _ctrl._last_skill_id = sid; _ctrl._last_skill_ms = BattleClock.now_ms()
-		BossSkillExecutor.execute_skill(_ctrl, sid, boss as ZombieBase, _ctrl.config, _ctrl.phase)
+		BossSkillExecutor.execute_skill(_ctrl, sid, boss as ZombieBase, _ctrl.config, _ctrl.phase);BossCinematicDirector.on_skill_execute(boss as ZombieBase, sid, _ctrl.config, _ctrl.phase)
 		if is_instance_valid(_ctrl._visual_fx): _ctrl._visual_fx.set_charging(false); _ctrl._visual_fx.on_skill_cast(sid)
 		machine.request_state("recover")
 
@@ -91,7 +91,7 @@ class _RecoverSubState extends BossState:
 	func exit() -> void:
 		if boss is ZombieBase:
 			var zb := boss as ZombieBase
-			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite);BossCinematicDirector.on_skill_cancel(zb, false)
 			ZombieQueenVisuals.finish(zb);ZombieMarshalVisuals.finish(zb)
 			var bone := BoneMarshalBattle.get_for(zb)
 			if bone != null: bone.clear_mark()
@@ -105,10 +105,11 @@ class _RecoverSubState extends BossState:
 class _DefeatedState extends BossState:
 	func _init() -> void: state_id = "defeated"
 	func enter(_ctx: Dictionary = {}) -> void:
-		Sfx.play("boss_explosion", 0.02, -1.0)
+		if not ZombossBattleController.is_zomboss(boss): Sfx.play("boss_explosion", 0.02, -1.0)
 		if boss is ZombieBase:
 			var zb := boss as ZombieBase
-			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite)
+			zb.speed_factors.clear_factor("boss_cast"); zb.tint_comp.clear_factor("boss_charge", zb.anim_sprite);BossCinematicDirector.on_skill_cancel(zb, false)
+			if not ZombossBattleController.is_zomboss(zb): BossCinematicDirector.on_boss_defeat(zb, null)
 			ZombieQueenVisuals.finish(zb);ZombieMarshalVisuals.finish(zb)
 			var bone := BoneMarshalBattle.get_for(zb)
 			if bone != null: bone.clear_all()
@@ -215,10 +216,10 @@ func _update_phase() -> void:
 		_visual_fx.sync_phase(phase)
 	Sfx.play("boss_hydraulic", 0.04, -1.0)
 	if boss.get_parent() != null:
-		FeedbackFX.shake_node(boss.get_parent() as Node2D, 6.5, 0.25)
+		BossCinematicDirector.on_phase_shift(boss, phase, config)
 		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -84.0), "狂暴 P%d" % phase, Color(1.0, 0.42, 0.25), 17)
 	# 转阶段立刻刷新一次攻击节奏：强制下一技能（F21 末两波错峰护栏防召唤与强位移并发）
-	if get_state_id() == "advance" and not ZombieBoneLord.is_lord(boss):
+	if get_state_id() == "advance" and not ZombieBoneLord.is_lord(boss) and not ZombieRedEyeTyrant.is_tyrant(boss) and not ZombossBattleController.is_zomboss(boss) and not EarlyBossCombat.is_sample(boss):
 		var peek_sid := _forced_skill_id if _forced_skill_id != "" else BossSkillExecutor.pick_next_skill(_skill_cursor, config)
 		var elapsed := (BattleClock.now_ms() - _last_skill_ms) if _last_skill_ms >= 0 else BossSkillExecutor.FINAL_WAVE_COMBO_LOCK_MS
 		if not BossSkillExecutor.is_skill_blocked_by_final_wave_guard(peek_sid, _last_skill_id, elapsed, _is_in_final_two_waves()):

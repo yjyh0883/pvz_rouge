@@ -13,6 +13,7 @@ static func is_marshal(zb: ZombieBase) -> bool:
 
 
 static func asset_id(zb: ZombieBase) -> String:
+	if EarlyBossCombat.is_sample(zb): return str(EarlyBossCatalog.config(zb.zombie_data.zombie_id).get("art","basic"))
 	return ID if is_marshal(zb) else (zb.zombie_data.zombie_id if zb != null and zb.zombie_data != null else "basic")
 
 

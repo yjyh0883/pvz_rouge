@@ -5,7 +5,7 @@ class_name FlowerPot
 
 
 func on_carrier_placed(gm: Node, was_under_lift: bool) -> void:
-	if gm == null:
+	if gm == null or EnvAdaptItemEffects.is_temp_carrier(self):
 		return
 	if was_under_lift:
 		FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.72, 0.34, 0.85), 46.0, 0.26)
@@ -16,6 +16,8 @@ func on_carrier_placed(gm: Node, was_under_lift: bool) -> void:
 			var ratio := clampf(top.current_health / maxf(1.0, top.max_effective_health), 0.1, 1.0)
 			top.max_effective_health = top.get_effective_stat("max_health")
 			top.current_health = top.max_effective_health * ratio
+			if star_level >= 2:
+				EcoAuraCombatHelper.cleanse_plant_on_pot_lift(top)
 	if star_level >= 4:
 		BattleSunService.grant_refund(15)
 		FeedbackFX.spawn_floating_text(gm, position + Vector2(0, -52), "+15☀", Color(1.0, 0.92, 0.35), 14)

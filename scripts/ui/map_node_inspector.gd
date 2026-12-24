@@ -19,6 +19,7 @@ var _env_masked_lbl: Label
 var _section2_hdr: Label
 var _threat_lbl: Label
 var _threat_fill: ColorRect
+var _zombie_scroll: ScrollContainer
 var _zombie_grid: GridContainer
 var _non_combat_desc: Label
 var _reward_flow: HFlowContainer
@@ -75,10 +76,13 @@ func _ensure_ui() -> void :
 	_threat_fill = ColorRect.new();_threat_fill.position = Vector2.ZERO;_threat_fill.size = Vector2(46, 8)
 	_threat_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE;t_bg.add_child(_threat_fill)
 
+	_zombie_scroll = ScrollContainer.new();_zombie_scroll.position = Vector2(14, 180);_zombie_scroll.size = Vector2(356, 214)
+	_zombie_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_zombie_scroll)
 	_zombie_grid = GridContainer.new();_zombie_grid.columns = 3
-	_zombie_grid.position = Vector2(14, 180);_zombie_grid.size = Vector2(356, 214)
+	_zombie_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_zombie_grid.add_theme_constant_override("h_separation", 8);_zombie_grid.add_theme_constant_override("v_separation", 8)
-	add_child(_zombie_grid)
+	_zombie_scroll.add_child(_zombie_grid)
 
 	_non_combat_desc = _make_lbl("", 13, Color(0.88, 0.94, 0.9), HORIZONTAL_ALIGNMENT_LEFT, true)
 	_non_combat_desc.position = Vector2(14, 184);_non_combat_desc.size = Vector2(356, 206);add_child(_non_combat_desc)
@@ -158,12 +162,13 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	MapInspectorChipsHelper.populate_reward_chips(_reward_flow, node, false, is_reachable)
 
 	if node.is_combat_node():
-		_section2_hdr.text = "出没僵尸"
-		_zombie_grid.visible = true;_non_combat_desc.visible = false
+		_section2_hdr.text = ("出没僵尸 (%d种)" % node.zombie_preview.size()) if not node.zombie_preview.is_empty() else "出没僵尸"
+		_zombie_scroll.visible = true;_zombie_grid.visible = true;_non_combat_desc.visible = false
+		_zombie_scroll.scroll_vertical = 0
 		_render_zombie_roster(node.zombie_preview)
 	else:
 		_section2_hdr.text = "区域概况"
-		_zombie_grid.visible = false;_non_combat_desc.visible = true
+		_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true
 		_non_combat_desc.text = "%s\n\n%s" % [node.wave_summary, node.reward_preview]
 
 	var adv: = DeckAdvisor.analyze_node_warnings(RunData.deck, node)
@@ -199,7 +204,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 	_section2_hdr.text = "待侦察"
 	MapInspectorChipsHelper.update_threat_bar(_threat_fill, _threat_lbl, node, true)
 	MapInspectorChipsHelper.populate_reward_chips(_reward_flow, node, true, is_reachable)
-	_zombie_grid.visible = false;_non_combat_desc.visible = true
+	_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true
 	_non_combat_desc.text = ("%s\n%s" % [b_name, str(b_info.get("boss_tip", _generic_type_summary(node)))]) if is_boss_preview else _generic_type_summary(node)
 	_tip_label.text = str(b_info.get("boss_tip", "提前筹备防线")) if is_boss_preview else ""
 	_tip_strip.visible = (_tip_label.text != "")
@@ -215,6 +220,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 
 
 static func _generic_type_summary(node: MapNode) -> String:
+	if node.is_early_boss(): return node.reward_preview
 	match node.node_type:
 		MapNode.NodeType.BATTLE: return "常规遭遇战"
 		MapNode.NodeType.ELITE: return "精英防线"

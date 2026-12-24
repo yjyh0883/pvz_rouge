@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1"]
+[resource]
+script = ExtResource("1")
+profile_id = "frontyard_tackle_captain"
+boss_title = "橄榄球冲阵队长"
+phase2_hp_ratio = 0.55
+phase3_hp_ratio = 0.20
+skill_cooldown = 99.0
+prepare_duration = 1.0
+recover_duration = 0.8
+summon_zombie_ids = Array[String]([])
+skill_rotation = Array[String]([])
+phase2_speed_mult = 1.0
+phase3_speed_mult = 1.0

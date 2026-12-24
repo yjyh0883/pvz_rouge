@@ -161,12 +161,14 @@ static func run(r: Node) -> void:
 		var df := ZombieVisualAssets.get_death_frames(zid)
 		if df.has_animation("die") or df.has_animation("boom_die"):
 			no_basic_die = false
-	for zid_dlc in ["canal_diver", "pansidong_guard", "pansidong_queen", "garden_lantern", "baiguling_skull", "rainforest_totem", "catapult"]:
+	var basic_df := ZombieVisualAssets.get_death_frames("basic")
+	for zid_dlc in ["canal_diver", "pansidong_guard", "pansidong_queen", "garden_lantern", "baiguling_skull", "rainforest_totem"]:
 		var df_dlc := ZombieVisualAssets.get_death_frames(zid_dlc)
 		if df_dlc.has_animation("boom_die"):
 			no_basic_die = false
-		if zid_dlc == "catapult" and df_dlc.has_animation("die"):
-			no_basic_die = false
+	var cat_df := ZombieVisualAssets.get_death_frames("catapult")
+	if not cat_df.has_animation("die") or not cat_df.has_animation("boom_die") or cat_df.get_frame_texture("die", 0) == basic_df.get_frame_texture("die", 0) or cat_df.get_frame_texture("boom_die", 0) == basic_df.get_frame_texture("boom_die", 0):
+		no_basic_die = false
 	var z_loc := _spawn_z(gm, "sun_thief", 0, 700.0)
 	var z_cd := _spawn_z(gm, "canal_diver", 1, 700.0)
 	await r.get_tree().process_frame

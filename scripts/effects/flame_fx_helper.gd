@@ -6,6 +6,84 @@ class_name FlameFXHelper
 
 const FLAME_SHADER_PATH := "res://assets/shaders/lawn_flame.gdshader"
 static var _cached_shader: Shader = null
+static var _steam_tex: ImageTexture = null
+
+
+static func _get_steam_tex() -> ImageTexture:
+	if _steam_tex != null:
+		return _steam_tex
+	var sz := 32
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var c := Vector2(15.5, 15.5)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var d := Vector2(float(x), float(y)).distance_to(c) / 15.5
+			var a := clampf(1.0 - d * d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a * a * 0.92))
+	_steam_tex = ImageTexture.create_from_image(img)
+	return _steam_tex
+
+
+static func _make_steam_ramp() -> Gradient:
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	grad.colors = PackedColorArray([Color(0.95, 0.99, 1.0, 0.82), Color(0.84, 0.93, 1.0, 0.56), Color(0.88, 0.95, 1.0, 0.0)])
+	return grad
+
+
+static func attach_steam_trail(proj: Node2D) -> CPUParticles2D:
+	if proj == null or not is_instance_valid(proj):
+		return null
+	var old := proj.get_node_or_null("SteamTrail") as CPUParticles2D
+	if old != null and is_instance_valid(old):
+		return old
+	var fx := CPUParticles2D.new()
+	fx.name = "SteamTrail"
+	fx.texture = _get_steam_tex()
+	fx.position = Vector2(-6.0, 0.0)
+	fx.amount = 14
+	fx.lifetime = 0.42
+	fx.local_coords = false
+	fx.direction = Vector2(-1.0, -0.35)
+	fx.spread = 36.0
+	fx.gravity = Vector2(0.0, -52.0)
+	fx.initial_velocity_min = 24.0
+	fx.initial_velocity_max = 62.0
+	fx.scale_amount_min = 0.45
+	fx.scale_amount_max = 0.95
+	fx.color_ramp = _make_steam_ramp()
+	fx.z_index = -1
+	fx.emitting = true
+	proj.add_child(fx)
+	return fx
+
+
+static func spawn_steam_burst(parent: Node, world_pos: Vector2, radius: float = 48.0) -> CPUParticles2D:
+	if parent == null or not is_instance_valid(parent) or not parent.is_inside_tree():
+		return null
+	var fx := CPUParticles2D.new()
+	fx.name = "SteamBurst"
+	fx.texture = _get_steam_tex()
+	fx.position = world_pos
+	fx.one_shot = true
+	fx.explosiveness = 0.88
+	fx.amount = 14
+	fx.lifetime = 0.48
+	fx.spread = 180.0
+	fx.gravity = Vector2(0.0, -68.0)
+	fx.initial_velocity_min = radius * 0.55
+	fx.initial_velocity_max = radius * 1.45
+	fx.scale_amount_min = 0.55
+	fx.scale_amount_max = 1.25
+	fx.color_ramp = _make_steam_ramp()
+	fx.z_index = 6
+	parent.add_child(fx)
+	fx.emitting = true
+	if fx.is_inside_tree():
+		var tw := fx.create_tween()
+		tw.tween_interval(0.62)
+		tw.tween_callback(fx.queue_free)
+	return fx
 
 
 static func get_flame_shader() -> Shader:

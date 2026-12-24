@@ -63,7 +63,9 @@ func can_place_plant(row: int, col: int, pd: PlantData, grid: Node = null) -> Di
 	var cell: = grid.call("get_cell", row, col) as Node if (grid != null and grid.has_method("get_cell")) else null
 	var is_water: = cell != null and int(cell.get("terrain_type")) == TerrainRule.TerrainType.WATER
 	var car_id: = str(cell.call("get_carrier_id")) if (cell != null and cell.has_method("get_carrier_id")) else ""
-	if pd.plant_id in ["lily_pad", "sea_shroom"]:
+	if pd.plant_id == "lily_pad":
+		return {"ok": true, "reason": ""}
+	if pd.plant_id == "sea_shroom":
 		if not is_water and plv < 1:
 			return {"ok": false, "reason": "%s 需种植在水面或积水(水坑)格上！" % pd.plant_name}
 		return {"ok": true, "reason": ""}
@@ -246,7 +248,7 @@ func refresh_temperature(grid: Node, primary: String, time_of_day: String, p_sea
 			if row_warm:
 				st["temp_c"] = minf(maxf(float(st["temp_c"]), 18.0), 31.0) if base_t < 30.0 else float(st["temp_c"])
 				st["warmed"] = true
-			var t: = float(st["temp_c"])
+			var t: = MapFallbackHelper.moderate_temperature(grid.call("get_cell", r, c), float(st["temp_c"]), primary, base_t); st["temp_c"] = t
 			st["temp_zone"] = TempZone.EXTREME_COLD if t <= -10.0 else (TempZone.CHILLY if t <= 4.0 else (TempZone.COMFORT if t < 33.0 else (TempZone.HOT if t < 41.0 else TempZone.SCORCHING)))
 
 
@@ -258,7 +260,7 @@ func _tick_plant_ecology(dt: float, primary: String, overlay: String, time_of_da
 			continue
 		var gp: Vector2i = p.get("grid_pos") as Vector2i
 		var cell_eco: = get_cell_state(gp.y, gp.x)
-		var res: = WeatherAdaptability.evaluate_plant_eco(p, primary, overlay, time_of_day, cell_eco, dt)
+		ElementStatusHelper.sync_lava_health(p); var res: = WeatherAdaptability.evaluate_plant_eco(p, primary, overlay, time_of_day, cell_eco, dt)
 		if p.has_method("set_eco_status"):
 			p.call("set_eco_status", str(res["status"]))
 		var dps_ratio: = float(res.get("dps_ratio", 0.0))

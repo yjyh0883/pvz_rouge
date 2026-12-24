@@ -2,7 +2,6 @@ extends Control
 class_name BattleSettlementOverlay
 
 
-
 signal settlement_closed()
 signal act_advance_requested()
 
@@ -201,7 +200,7 @@ func _populate_bottom_section(st: Dictionary) -> void :
 		for rc in choices:
 			_bottom_row.add_child(_build_relic_choice_card(rc, next_name))
 	elif not RunData.current_map.is_empty():
-		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE
+		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE or str(st.get("early_reward_stage",""))=="item"
 		_is_elite_loot = is_elite
 		if is_elite: SettlementLootHelper.populate_elite_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn)
 		else: SettlementLootHelper.populate_plant_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn, false)
@@ -270,6 +269,7 @@ func _play_entrance_rhythm(target_g: int, target_exp: int) -> void :
 
 
 func _on_continue_pressed() -> void :
+	if EarlyBossRewards.move_to_item(RunData): _picked_loot_pid="";_loot_buttons.clear();_populate_bottom_section(RunData.last_wave_settlement);return
 	if not is_act_boss_mode and _picked_loot_pid == "" and not RunData.current_map.is_empty():
 		RunTelemetryService.choose(RunData, "elite_loot" if _is_elite_loot else "plant_loot", "skip")
 	if not is_act_boss_mode and _is_elite_loot and _picked_loot_pid == "":
@@ -277,6 +277,7 @@ func _on_continue_pressed() -> void :
 		RunData.add_gold(PostBattleLootHelper.ELITE_SKIP_GOLD)
 	if not RunData.last_wave_settlement.is_empty():
 		RunData.last_wave_settlement["overlay_dismissed"] = true
+		if RunData.last_wave_settlement.has("early_boss_tier"): RunData.last_wave_settlement["early_reward_stage"]="done";RunSaveService.save_run(RunData,"res://scenes/level_select.tscn")
 	visible = false
 	if is_act_boss_mode:
 		act_advance_requested.emit()

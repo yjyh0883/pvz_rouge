@@ -83,11 +83,11 @@ static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, al
 		return false
 	if act == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]):
 		return false
-	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]:
+	if act == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]:
 		return false
 	if act == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]:
 		return false
-	if act == 2 and col <= 3 and zd.zombie_id == "gargantuar":
+	if act == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing"]:
 		return false
 	if act == 2 and col <= 2 and zd.zombie_id == "catapult":
 		return false
@@ -109,7 +109,7 @@ static func _resolve_ids(ids: Array, dr: Node, act: int, col: int, tod: String, 
 
 static func get_zombie_level_cap(zid: String, act: int, is_elite: bool, is_boss: bool = false) -> int:
 	match zid:
-		"gargantuar": return 0 if act <= 1 else ((2 if (is_elite or is_boss) else 1) if act == 2 else (4 if (is_elite or is_boss) else 3))
+		"gargantuar", "disco_dancing": return 0 if act <= 1 else ((2 if (is_elite or is_boss) else 1) if act == 2 else (4 if (is_elite or is_boss) else 3))
 		"zomboni", "catapult": return 4 if (is_elite or is_boss) else 3
 		"jackinthebox": return 999 if is_boss else (4 if is_elite else 3)
 		_: return SquadPoolExtended.get_extended_level_cap(zid, act, is_elite, is_boss)
@@ -144,7 +144,7 @@ static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], ex
 			continue
 		if act < int(sq["min_act"]) or (act == int(sq["min_act"]) and col < int(sq["min_col"])):
 			continue
-		if str(sq["id"]) == "garg_legion" and act == 2 and col < 4 and not is_elite:
+		if str(sq["id"]) in ["garg_legion", "carnival_chaos"] and act == 2 and col < 4 and not is_elite:
 			continue
 		all_ok.append(sq)
 		if bool(sq.get("requires_water", false)):
@@ -166,19 +166,22 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	var is_boss := node.node_type == MapNode.NodeType.BOSS
 	var is_travel := bool(node.wave_mod.get("travel_mode", false))
 	var eff_act := 3 if is_travel else act
+	var is_disco_troupe := is_elite and str(node.wave_mod.get("elite_extra", "")) == "disco_troupe" and (act >= 3 or (act == 2 and col >= 4))
 	var primary := _pick_eligible_squad(act, col, used_ids, "", rng, is_elite, allow_water, allow_water, allowed_tags, node.terrain_preset)
 	if primary.is_empty():
 		return false
 	var pri_id := str(primary["id"])
 	if not (pri_id in used_ids):
 		used_ids.append(pri_id)
-	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng, is_elite, allow_water, false, allowed_tags, node.terrain_preset) if (is_elite or allow_dual_override) else {}
+	var secondary: Dictionary = _pick_eligible_squad(act, col, used_ids, str(primary["mechanic"]), rng, is_elite, allow_water, false, allowed_tags, node.terrain_preset) if ((is_elite and not is_disco_troupe) or allow_dual_override) else {}
 	if not secondary.is_empty() and not (str(secondary["id"]) in used_ids):
 		used_ids.append(str(secondary["id"]))
 
 	var mechs: Array[String] = [str(primary["mechanic"])]
 	if not secondary.is_empty():
 		mechs.append(str(secondary["mechanic"]))
+	elif is_disco_troupe and not ("summon" in mechs):
+		mechs.append("summon")
 	node.wave_mod["squad_id"] = pri_id
 	node.wave_mod["squad_name"] = ("%s×%s" % [str(primary["name"]), str(secondary["name"])]) if not secondary.is_empty() else str(primary["name"])
 	node.wave_mod["mechanic_tags"] = mechs

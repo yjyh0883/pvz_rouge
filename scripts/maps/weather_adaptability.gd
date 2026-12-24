@@ -71,7 +71,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 	var pd: = plant.get("plant_data") as PlantData
 	var env: = _get_env(plant)
 	if pd == null: return 1.0
-	if stat == "max_health": return WeatherTrinketHelper.get_plant_hp_mult(pd)
+	if stat == "max_health": return WeatherTrinketHelper.get_plant_hp_mult(pd) * (1.25 if int(plant.get("cell_terrain")) == TerrainRule.TerrainType.LAVA_TILE and ElementStatusHelper.has_cool_aura(plant) and str(plant.get("carrier_id")) != "flower_pot" else 1.0)
 	if env == null: return 1.0
 	var gs: = get_groups(pd.plant_id, pd); var ws: = get_weather_snapshot(plant)
 	var primary: = str(ws.get("primary", "clear")); var overlay: = str(ws.get("overlay", "none")); var tod: = str(ws.get("time_of_day", "day"))
@@ -94,31 +94,31 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 		elif warmed:
 			if primary == "blizzard": spd *= 1.08
 		elif not ("hardy" in gs):
-			if tzone == SoilEcologyService.TempZone.EXTREME_COLD: spd *= WeatherTrinketHelper.adjust_cold_speed_mult(0.8)
-			elif tzone == SoilEcologyService.TempZone.CHILLY: spd *= WeatherTrinketHelper.adjust_cold_speed_mult(0.9)
+			if tzone == SoilEcologyService.TempZone.EXTREME_COLD: spd *= EnvAdaptItemEffects.adjust_cold_speed_mult(plant, 0.8)
+			elif tzone == SoilEcologyService.TempZone.CHILLY: spd *= EnvAdaptItemEffects.adjust_cold_speed_mult(plant, 0.9)
 		elif pd.plant_id == "spikeweed" and tzone == SoilEcologyService.TempZone.EXTREME_COLD: spd *= 0.9
 		if is_mush:
 			if tod == "night": spd *= 1.12
 			elif primary in ["overcast", "rain"] or overlay in ["haze_fog", "dense_fog"]: spd *= 1.08
 			elif tod == "day" and primary in ["clear", "heatwave"] and overlay == "none": spd *= 0.9
-		if eff_plv >= 1 and not is_aquatic and not is_mush: spd *= (0.75 if eff_plv >= 2 else 0.88)
+		if eff_plv >= 1 and not is_aquatic and not is_mush: spd *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.75 if eff_plv >= 2 else 0.88, "puddle")
 		elif plv >= 1 and is_aquatic: spd *= (1.2 if plv >= 2 else 1.1)
 		elif pd.plant_id == "cattail":
 			if int(plant.get("cell_terrain")) == TerrainRule.TerrainType.WATER: spd *= 1.2
 			else: spd *= (0.8 if primary == "heatwave" else 0.85)
-		if tzone >= SoilEcologyService.TempZone.HOT and cid != "flower_pot" and not is_flame and not ("solar" in gs) and not ("hardy" in gs): spd *= 0.88
+		if tzone >= SoilEcologyService.TempZone.HOT and not (cid in ["flower_pot", "lily_pad"]) and not is_flame and not ("solar" in gs) and not ("hardy" in gs): spd *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.88, "heat")
 		spd *= WeatherTrinketHelper.get_puddle_speed_mult(gs, env)
-		return clampf((1.0 / maxf(0.45, spd)) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary), 0.5, 2.2)
+		return clampf((1.0 / maxf(0.45, spd)) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary) * (ElementStatusHelper.COOL_INTERVAL_MULT if ElementStatusHelper.has_cool_aura(plant) else 1.0) * EarlyBossCombat.interval_mult(plant), 0.5, 2.2)
 
 	if stat == "sun_production":
 		var prod: = EcoAuraHelper.get_plantern_sun_mult(plant)
 		if pd.plant_id in ["sunflower", "marigold"]:
 			if primary == "heatwave": prod *= 1.2
-			elif tzone == SoilEcologyService.TempZone.EXTREME_COLD: prod *= 0.9
-			if eff_plv >= 2: prod *= 0.7
+			elif tzone == SoilEcologyService.TempZone.EXTREME_COLD: prod *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.9, "cold")
+			if eff_plv >= 2: prod *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.7, "puddle")
 		elif pd.plant_id == "sun_shroom":
 			if tod == "night": prod *= 1.15
-			if tzone == SoilEcologyService.TempZone.EXTREME_COLD: prod *= 0.88
+			if tzone == SoilEcologyService.TempZone.EXTREME_COLD: prod *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.88, "cold")
 		return prod
 	return 1.0
 
@@ -145,16 +145,16 @@ static func get_sun_interval_mult(plant: Node) -> float:
 		elif primary == "overcast": m *= 1.12
 		elif primary in ["rain", "thunderstorm", "hail"]: m *= 1.22
 		if tod == "night": m *= 1.15
-		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= 1.22
-		elif tzone == SoilEcologyService.TempZone.CHILLY: m *= 1.12
+		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.22, "cold")
+		elif tzone == SoilEcologyService.TempZone.CHILLY: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.12, "cold")
 		if int(plant.get("cell_terrain")) == TerrainRule.TerrainType.SUN_TILE and m > 1.0:
 			m = lerpf(1.0, m, 0.5)
 	elif pd.plant_id == "sun_shroom":
 		if tod == "night": m *= 0.9
 		elif primary in ["overcast", "rain"]: m *= 0.95
-		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= 1.15
+		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.15, "cold")
 	if eff_plv >= 1:
-		m *= (1.25 if eff_plv >= 2 else 1.12)
+		m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.25 if eff_plv >= 2 else 1.12, "puddle")
 	return clampf(m, 0.65, 1.8)
 
 
@@ -271,17 +271,17 @@ static func evaluate_plant_eco(plant: Node, primary: String, _overlay: String, t
 		var rot_dps: = (0.07 if is_flame else (0.0175 if is_mush else 0.035)) * WeatherTrinketHelper.get_waterlog_dps_mult()
 		return {"status": "waterlogged", "dps_ratio": rot_dps, "dmg_kind": "water", "heal_ratio": 0.0, "submerged": false}
 
-	if tzone >= SoilEcologyService.TempZone.HOT and cid != "flower_pot" and pid != "flower_pot" and not is_flame and not is_solar and not on_sun_tile:
+	if tzone >= SoilEcologyService.TempZone.HOT and not (cid in ["flower_pot", "lily_pad"]) and pid != "flower_pot" and not is_flame and not is_solar and not on_sun_tile:
 		var burn_dps: = 0.04 if tzone == SoilEcologyService.TempZone.SCORCHING else 0.025
 		if is_mush:
 			burn_dps *= 1.5
-		return {"status": "scorched", "dps_ratio": burn_dps, "dmg_kind": "heat", "heal_ratio": 0.0, "submerged": false}
+		return {"status": "scorched", "dps_ratio": EnvAdaptItemEffects.adjust_scorch_dps(plant, burn_dps, dt), "dmg_kind": "heat", "heal_ratio": 0.0, "submerged": false}
 
 	var cold_exp: = float(plant.get("eco_cold_exposure")) if plant.get("eco_cold_exposure") != null else 0.0
 	if tzone == SoilEcologyService.TempZone.EXTREME_COLD and not is_frost and not warmed:
 		cold_exp += dt
 		plant.set("eco_cold_exposure", cold_exp)
-		var frost_dps: = 0.02 if (cold_exp >= WeatherTrinketHelper.get_frostbite_delay() and not ("hardy" in gs)) else 0.0
+		var frost_dps: = 0.02 if (cold_exp >= EnvAdaptItemEffects.get_frostbite_delay(plant) and not ("hardy" in gs)) else 0.0
 		return {"status": "chilled", "dps_ratio": frost_dps, "dmg_kind": "cold", "heal_ratio": 0.0, "submerged": false}
 	elif cold_exp > 0.0:
 		plant.set("eco_cold_exposure", maxf(0.0, cold_exp - dt * 2.0))

@@ -9,7 +9,7 @@ const SPRAY_CD := 15.0
 const SPRAY_ZOMBIE_DMG := 0.0
 const SPRAY_SLOW_AMT := 0.25
 const SPRAY_SLOW_DUR := 3.0
-const ITEM_BY_TOOL := {"water": "gold_watering_can", "fertilizer": "zen_fertilizer", "spray": "zen_bug_spray"}
+const ITEM_BY_TOOL := {"water": "gold_watering_can", "fertilizer": "zen_fertilizer", "spray": "zen_bug_spray", "planter": "folding_planter"}
 
 const TEX_WATER := "res://assets/ui/zen_tools/watering_can.png"
 const TEX_WATER_GOLD := "res://assets/ui/zen_tools/watering_can_gold.png"
@@ -20,8 +20,8 @@ const TEX_WATER_DROP := "res://assets/ui/zen_tools/water_particle.png"
 
 var game_manager: GameManager = null
 var active_tool: String = ""
-var cds: Dictionary = {"water": 0.0, "fertilizer": 0.0, "spray": 0.0}
-var max_cds: Dictionary = {"water": WATER_CD, "fertilizer": FERT_CD, "spray": SPRAY_CD}
+var cds: Dictionary = {"water": 0.0, "fertilizer": 0.0, "spray": 0.0, "planter": 0.0}
+var max_cds: Dictionary = {"water": WATER_CD, "fertilizer": FERT_CD, "spray": SPRAY_CD, "planter": 0.1}
 
 var _cursor_sp: Sprite2D = null
 var _reticle_sp: Sprite2D = null
@@ -52,7 +52,7 @@ func has_tool(tool_id: String) -> bool:
 	var iid := str(ITEM_BY_TOOL.get(tool_id, ""))
 	return iid != "" and (iid in RunData.owned_items)
 func has_any_tool() -> bool:
-	return has_tool("water") or has_tool("fertilizer") or has_tool("spray")
+	return has_tool("water") or has_tool("fertilizer") or has_tool("spray") or has_tool("planter")
 
 
 func toggle_tool(tool_id: String) -> void:
@@ -61,6 +61,8 @@ func toggle_tool(tool_id: String) -> void:
 	if active_tool == tool_id:
 		cancel_tool()
 		return
+	if tool_id == "planter" and EnvAdaptItemEffects.get_planter_remaining() <= 0:
+		_toast("本场栽培篮次数已用尽", Color(1.0, 0.72, 0.38)); return
 	var cd_rem := float(cds.get(tool_id, 0.0))
 	if cd_rem > 0.05:
 		_toast("道具冷却中 (%.1fs)" % cd_rem, Color(0.78, 0.90, 1.0))
@@ -104,6 +106,7 @@ func apply_tool_at(grid_pos: Vector2i) -> Dictionary:
 			return _apply_fertilizer_at(grid, grid_pos)
 		"spray":
 			return _apply_spray_at(grid, grid_pos)
+		"planter": return EnvAdaptUiHelper.apply_planter_tool(self, grid_pos)
 	return {"ok": false}
 
 
@@ -238,8 +241,8 @@ func _process(delta: float) -> void:
 
 
 func _sync_cursor_visuals() -> void:
-	if _cursor_sp == null:
-		return
+	if _cursor_sp == null: return
+	if active_tool == "planter": EnvAdaptUiHelper.sync_planter_cursor(_cursor_sp, _mouse_pos, _hover_in_grid); return
 	var tex_p := (TEX_WATER_GOLD if is_golden_can() else TEX_WATER) if active_tool == "water" else (TEX_FERT if active_tool == "fertilizer" else TEX_SPRAY)
 	_cursor_sp.texture = VisualAssets.get_texture(tex_p)
 	_cursor_sp.position = _mouse_pos + Vector2(16, -16)
@@ -272,6 +275,7 @@ func _draw() -> void:
 				var cc := _hover_grid.x + dc
 				if rr >= 0 and rr < GridManager.ROWS and cc >= 0 and cc < GridManager.COLS:
 					_draw_cell_box(grid.grid_to_world(rr, cc), Color(0.45, 1.0, 0.58))
+	elif active_tool == "planter": EnvAdaptUiHelper.draw_planter_preview(self, game_manager, grid, _hover_grid)
 
 
 func _draw_cell_box(wpos: Vector2, col: Color) -> void:

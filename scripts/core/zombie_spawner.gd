@@ -2,7 +2,6 @@ extends Node
 class_name ZombieSpawner
 
 
-
 const DEFAULT_MAX_ALIVE_ZOMBIES: = 36
 const MAX_ZOMBIE_SPEED_MULT: = 1.6
 
@@ -159,6 +158,8 @@ func _process(delta: float) -> void :
 	_check_wave_cleared()
 
 func _spawn_from_entry(entry: Dictionary) -> void :
+	entry = ZombieDuckTube.prepare_spawn_entry(get_parent().get("grid_manager") as Node,entry)
+	if entry.is_empty(): return
 	var type_id: = str(entry.get("id", "basic"))
 	var scene: PackedScene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))
 	if scene == null:
@@ -167,7 +168,7 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	var zombie: = scene.instantiate() as ZombieBase
 	var z_data: = DataRegistry.get_zombie(type_id)
 	var affinity: = RowSpawnSelector.resolve_zombie_affinity(z_data)
-	if affinity == "water" and not row_selector.has_water_rows() and not bool(entry.get("debug_spawn", false)):
+	if affinity == "water" and not row_selector.has_water_rows() and not bool(entry.get("debug_spawn", false)) and type_id not in ZombieDuckTube.IDS:
 		type_id = "polevault" if zombie_scenes.has("polevault") else "basic"
 		scene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))
 		if scene == null:
@@ -181,6 +182,9 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	var eff_hp_m: = (_travel_boss_base_hp_mult if _travel_boss_base_hp_mult > 0.0 else (hp_mult / maxf(0.01, _hp_boost))) if zombie.is_boss else hp_mult
 	zombie.custom_hp_mult = eff_hp_m * (boss_hp_mult if zombie.is_boss else 1.0)
 	zombie.custom_speed_mult = speed_mult * (boss_speed_mult if zombie.is_boss else 1.0)
+	if zombie.is_boss and (EarlyBossCatalog.is_sample(type_id) or bool(RunData.next_wave_mod.get("absolute_base_stats",false))):
+		zombie.custom_hp_mult = EarlyBossCatalog.absolute_hp_mult(type_id,RunData.next_wave_mod,RunData.difficulty_id)
+		zombie.custom_speed_mult = EarlyBossCatalog.absolute_speed_mult(type_id,RunData.next_wave_mod,RunData.difficulty_id)
 	zombie.custom_dmg_mult = dmg_mult
 	var local_w: = maxi(1, ((current_wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
 	var is_el: = str(RunData.next_wave_mod.get("id", "")) == "elite"
@@ -194,7 +198,7 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	if z_data: zombie.setup(z_data)
 	var rank := int(entry.get("spawn_rank", -1))
 	var chosen_row: = int(entry.get("row", -1))
-	if affinity == "water" and chosen_row >= 0 and not row_selector.is_water_row(chosen_row) and not bool(entry.get("debug_spawn", false)):
+	if affinity == "water" and chosen_row >= 0 and not row_selector.is_water_row(chosen_row) and not bool(entry.get("debug_spawn", false)) and type_id not in ZombieDuckTube.IDS:
 		chosen_row = -1
 	if chosen_row >= 0 and chosen_row < GridManager.ROWS:
 		row_selector.record_spawn(chosen_row)
@@ -204,7 +208,7 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	zombie.row = chosen_row
 	zombie.set_meta("spawn_rank", rank)
 	spawn_rank_runtime.record(rank, chosen_row)
-	var def_pos: = Vector2(1320.0, GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
+	var def_pos: = Vector2(1320.0 + float(entry.get("formation_offset",0.0)), GridManager.GRID_START_Y + zombie.row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
 	zombie.position = (entry["spawn_pos"] as Vector2) if (entry.has("spawn_pos") and entry["spawn_pos"] is Vector2) else def_pos
 	get_parent().add_child(zombie)
 	current_batch_initial_hp += maxf(0.0, zombie.current_health) + maxf(0.0, zombie.current_armor_health)
@@ -230,7 +234,7 @@ func _check_wave_cleared() -> void :
 		return
 	if is_spawning or is_waiting_for_wave or not spawn_queue.is_empty():
 		return
-	if _count_alive_zombies() > 0: return
+	if _count_alive_zombies() > 0 or ZombossDefeatFX.is_playing(get_tree()): return
 	clear_emitted = true;wave_active = false;EventBus.all_zombies_defeated.emit()
 
 func _count_alive_zombies() -> int:

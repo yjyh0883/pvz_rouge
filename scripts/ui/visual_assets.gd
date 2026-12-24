@@ -63,9 +63,7 @@ static func get_zombie_portrait(zombie_id: String) -> Texture2D:
 
 
 const BOSS_PORTRAIT_BY_ID: = {
-	"football": "a1_football_captain", "catapult": "a1_catapult_siege", "disco_dancing": "a1_disco_duke", 
-	"zomboni": "a2_zomboni_emperor", "pansidong_queen": "a2_spider_queen", "jackinthebox": "a2_jack_overlord", 
-	"gargantuar": "a3_gargantuar_king", "baiguling_banner": "a3_baiguling_marshal", "dancing": "a3_dancing_duke", 
+	"pansidong_queen": "a2_spider_queen", "baiguling_banner": "a3_baiguling_marshal", "baiguling_lord": "a3_baiguling_lord", "red_eye_tyrant": "a3_red_eye_tyrant", "dr_zomboss": "a4_dr_zomboss", 
 }
 
 
@@ -148,7 +146,7 @@ static func _add_dir_frames(sf: SpriteFrames, anim_name: String, dir_path: Strin
 	while fname != "":
 		if not dir.current_is_dir():
 			var clean: = fname.trim_suffix(".import") if fname.ends_with(".png.import") else (fname if fname.ends_with(".png") else "")
-			if clean != "" and not (clean in files):
+			if clean != "" and clean != "back.png" and not (clean in files):
 				files.append(clean)
 		fname = dir.get_next()
 	dir.list_dir_end()

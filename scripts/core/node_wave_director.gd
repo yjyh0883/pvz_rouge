@@ -29,6 +29,7 @@ var _gm: Node = null
 var _theme: ThemeData = null
 var _wave_mod: Dictionary = {}
 var _timer: float = 0.0
+var _boss_elapsed: float = 0.0
 var _pending: bool = false
 var _early_called_sub: int = -1
 var _pacing: PvzWavePacingHelper = PvzWavePacingHelper.new()
@@ -40,7 +41,7 @@ func _ready() -> void: set_process(false)
 
 func begin(gm: Node, entries: Array, wave_count: int, theme: ThemeData, wave_mod: Dictionary) -> void:
 	_gm = gm; _theme = theme; _wave_mod = wave_mod.duplicate(true)
-	_seen_zids.clear(); _pacing.reset()
+	_seen_zids.clear(); _pacing.reset(); _boss_elapsed = 0.0
 	total_waves = maxi(1, wave_count); major_waves = get_major_wave_indices(total_waves)
 	batches = split_entries(entries, total_waves); sub_index = 0; _pending = false; _early_called_sub = -1; meter_version += 1; _feed()
 
@@ -52,6 +53,7 @@ func has_next() -> bool: return sub_index + 1 < batches.size()
 func is_major_wave(idx: int) -> bool: return idx in major_waves
 
 func can_early_call(spawner: ZombieSpawner) -> int:
+	if float(_wave_mod.get("boss_entry_sec",0.0)) > _boss_elapsed and sub_index+1==total_waves-1: return 0
 	if spawner == null or not has_next() or _pending or _early_called_sub == sub_index:
 		return 0
 	if not spawner.wave_active or spawner.is_spawning or spawner.is_waiting_for_wave or not spawner.spawn_queue.is_empty():
@@ -73,8 +75,10 @@ func early_call_next(spawner: ZombieSpawner) -> int:
 	_toast("提前来袭！+%d☀" % reward, Color(1.0, 0.90, 0.30))
 	if is_major_wave(sub_index):
 		Sfx.set_bgm_intensity(2 if sub_index == total_waves - 1 else 1)
+		if _gm != null and _gm.has_method("on_major_wave_banner"): _gm.call("on_major_wave_banner", sub_index == total_waves - 1)
 		var hud: Node = _gm.get("hud") as Node if _gm else null
 		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "huge")
+	TacticalItemEffects.on_early_call(_gm, spawner)
 	_feed()
 	return reward
 
@@ -90,6 +94,7 @@ func get_wait_state(spawner: ZombieSpawner = null) -> Dictionary:
 
 func skip_wait(spawner: ZombieSpawner = null) -> bool:
 	if _pending and _timer > 0.0:
+		if sub_index==total_waves-1 and _boss_elapsed<float(_wave_mod.get("boss_entry_sec",0.0)): return false
 		var saved := _timer; _timer = 0.0; _pending = false; _pacing.reset(); set_process(false)
 		BattleMetricsService.record_wait_skipped(saved); _feed(); return true
 	if spawner != null and spawner.wave_active and spawner.is_spawning and spawner.is_waiting_for_wave and spawner.wave_delay_timer > 0.0:
@@ -123,9 +128,11 @@ func on_cleared() -> bool:
 	if rd != null:
 		pace_mult = BalanceCurveService.get_battle_duration_mult(str(rd.get("difficulty_id")), int(rd.call("get_global_floor")))
 	_timer = (INTERMISSION_FINAL if is_major else INTERMISSION) * pace_mult
+	if sub_index==total_waves-1: _timer=maxf(_timer,float(_wave_mod.get("boss_entry_sec",0.0))-_boss_elapsed)
 	_pending = true; set_process(true)
 	if is_major:
 		Sfx.set_bgm_intensity(2 if sub_index == total_waves - 1 else 1)
+		if _gm != null and _gm.has_method("on_major_wave_banner"): _gm.call("on_major_wave_banner", sub_index == total_waves - 1)
 		var hud: Node = _gm.get("hud") as Node if _gm else null
 		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "huge")
 	else:
@@ -136,6 +143,7 @@ func on_cleared() -> bool:
 func _process(delta: float) -> void:
 	if debug_pause_spawning or debug_pause_progress:
 		return
+	_boss_elapsed += delta
 	if _pending:
 		_timer -= delta
 		if _timer > 0.0: return
@@ -154,8 +162,10 @@ func _process(delta: float) -> void:
 		if rd != null:
 			pace_mult = BalanceCurveService.get_battle_duration_mult(str(rd.get("difficulty_id")), int(rd.call("get_global_floor")))
 		_timer = INTERMISSION_FINAL * pace_mult
+		if sub_index==total_waves-1: _timer=maxf(_timer,float(_wave_mod.get("boss_entry_sec",0.0))-_boss_elapsed)
 		_pending = true; set_process(true)
 		Sfx.set_bgm_intensity(2 if sub_index == total_waves - 1 else 1)
+		if _gm != null and _gm.has_method("on_major_wave_banner"): _gm.call("on_major_wave_banner", sub_index == total_waves - 1)
 		var hud: Node = _gm.get("hud") as Node if _gm else null
 		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "final" if sub_index == total_waves - 1 else "huge")
 	else:

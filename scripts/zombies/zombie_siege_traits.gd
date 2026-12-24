@@ -127,9 +127,9 @@ static func _execute_smash(zb: ZombieBase) -> void :
 			target_obj = grid.get_bite_target_at(zb.row, col)
 	if target_obj != null and is_instance_valid(target_obj) and bool(target_obj.get("is_active")):
 		var pd: PlantData = target_obj.get("plant_data") as PlantData
-		var heavy_target: = pd != null and pd.plant_id in ["wallnut", "tall_nut", "giant_wallnut", "pumpkin", "spikeweed"]
+		var is_titan: = pd != null and pd.plant_id == "giant_wallnut"
 		var max_hp: = float(target_obj.get("max_effective_health"))
-		var dmg: = maxf(900.0, max_hp * 0.65) if heavy_target else 9999.0
+		var dmg: = maxf(900.0, max_hp * 0.65) if is_titan else maxf(9999.0, (max_hp + 1000.0) * 3.0)
 		target_obj.call("take_damage", dmg, zb)
 
 
@@ -270,5 +270,5 @@ static func _puncture_catapult(zb: ZombieBase, spike: Node) -> void :
 	else:
 		spike.call("take_damage", float(spike.get("max_effective_health")) * 0.55, zb)
 	zb.current_armor_health = 0.0
-	zb.set("_last_damage_type", "burn")
-	zb.take_damage(zb.current_health + 9999.0, "burn")
+	zb.set("_last_damage_type", "trap")
+	zb.take_damage(zb.current_health + 9999.0, "trap")

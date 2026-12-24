@@ -107,9 +107,9 @@ static func populate_zombie_preview(box: GridContainer, node: MapNode) -> void :
 		c.queue_free()
 	if node == null or not node.is_combat_node():
 		return
-	for i in range(mini(node.zombie_preview.size(), 10)):
+	for i in range(node.zombie_preview.size()):
 		var z: Dictionary = node.zombie_preview[i]
-		var chip: = Panel.new();chip.custom_minimum_size = Vector2(192, 48)
+		var chip: = Panel.new();chip.custom_minimum_size = Vector2(186, 48)
 		chip.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.14, 0.12, 0.92), Color(0.42, 0.54, 0.4, 0.8)))
 		var ico: = TextureRect.new();ico.position = Vector2(4, 4);ico.size = Vector2(40, 40)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -120,9 +120,9 @@ static func populate_zombie_preview(box: GridContainer, node: MapNode) -> void :
 		ico.modulate = Color.WHITE if is_b else ZombieTraits.get_base_tint(str(z["id"]), false, false)
 		chip.add_child(ico)
 		var n_l: = make_lbl(str(z["name"]), 12, Color(0.98, 0.95, 0.86))
-		n_l.position = Vector2(48, 4);n_l.size = Vector2(140, 18);chip.add_child(n_l)
+		n_l.position = Vector2(48, 4);n_l.size = Vector2(134, 18);chip.add_child(n_l)
 		var t_l: = make_lbl(str(z.get("trait_tag", "常规")), 11, Color(1.0, 0.76, 0.42))
-		t_l.position = Vector2(48, 24);t_l.size = Vector2(140, 18);chip.add_child(t_l)
+		t_l.position = Vector2(48, 24);t_l.size = Vector2(134, 18);chip.add_child(t_l)
 		box.add_child(chip)
 
 

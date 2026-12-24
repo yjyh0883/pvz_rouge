@@ -218,7 +218,7 @@ static func place_plant_at(gm: GameManager, grid_pos: Vector2i, plant_id: String
 		if is_carrier:
 			cell.set_carrier(plant)
 		elif is_shell:
-			cell.set_shell(plant)
+			cell.place_shell(plant)
 		else:
 			cell.current_plant = plant
 			cell.is_occupied = true
@@ -247,6 +247,8 @@ static func spawn_zombie_at(gm: GameManager, world_pos: Vector2, row: int, zombi
 	if ps == null:
 		return out
 	var safe_row := clampi(row, 0, GridManager.ROWS - 1)
+	var duck_pos: Variant = ZombieDuckTube.pool_spawn_position(gm.grid_manager,safe_row,world_pos.x) if zombie_id in ZombieDuckTube.IDS else null
+	if zombie_id in ZombieDuckTube.IDS and duck_pos == null: return out
 	var eb := _eb(gm.get_tree())
 	var rd := _rd(gm.get_tree())
 	var act := int(rd.get("current_act")) if rd != null else 1
@@ -261,7 +263,7 @@ static func spawn_zombie_at(gm: GameManager, world_pos: Vector2, row: int, zombi
 		zb.row = safe_row
 		var off_x := float(i) * 18.0
 		var off_y := float((i % 2) * 8 - (4 if count > 1 else 0))
-		zb.position = Vector2(world_pos.x + off_x, world_pos.y + off_y)
+		zb.position = ZombieDuckTube.pool_spawn_position(gm.grid_manager,safe_row,(duck_pos as Vector2).x-off_x) if duck_pos != null else Vector2(world_pos.x + off_x, world_pos.y + off_y)
 		gm.add_child(zb)
 		if is_boss:
 			BossFsmController.attach_to_boss(zb, null, BossSkillConfig.resolve_for_spawn(rd != null and not (rd.get("current_map") as Dictionary).is_empty(), act, zombie_id, theme))

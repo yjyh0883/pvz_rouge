@@ -24,6 +24,7 @@ func _setup_visuals() -> void:
 		_back_shell.z_as_relative = false
 		_back_shell.z_index = -1
 		_back_shell.position = Vector2(0, 2)
+		_back_shell.scale = _shell_scale()
 		add_child(_back_shell)
 	if _back_shell != null and is_imitater_copy:
 		BodyShaderHelper.apply_imitater_shader(_back_shell)

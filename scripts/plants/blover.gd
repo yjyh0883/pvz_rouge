@@ -26,7 +26,7 @@ func _trigger_wind_gust() -> void:
 		if env.has_method("dispel_fog"):
 			env.call("dispel_fog", 24.0, true)
 		if env.has_method("activate_tailwind"):
-			env.call("activate_tailwind", 6.0, star_level >= 4)
+			env.call("activate_tailwind", 6.0, star_level >= 4, star_level >= 2)
 	var mult := 1.40 if star_level >= 3 else 1.0
 	var stagger := 0.35 if star_level >= 3 else 0.0
 	ZombiePansidongFx.clear_webs_by_wind(get_tree())
@@ -38,8 +38,12 @@ func _trigger_wind_gust() -> void:
 				ZombieExtendedTraits.pop_balloon(z as ZombieBase, true)
 			elif z.has_method("apply_wind_pushback"):
 				z.call("apply_wind_pushback", randf_range(120.0, 180.0) * mult, stagger)
+				if star_level >= 3 and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
+					z.call("apply_slow", 0.35, 2.0)
+	var reduced_cd := EcoAuraCombatHelper.reduce_other_cards_cooldown(get_tree(), 2.0) if star_level >= 4 else 0
 	var parent_node := get_parent()
 	if parent_node != null:
 		FeedbackFX.spawn_ring_burst(parent_node, position, Color(0.45, 1.0, 0.72, 0.90), 96.0, 0.35)
-		FeedbackFX.spawn_floating_text(parent_node, position + Vector2(0, -40), "吹雾 24s", Color(0.55, 1.0, 0.78), 16)
+		var tip := "吹雾 24s" + (" · 缩冷2s" if reduced_cd > 0 else "")
+		FeedbackFX.spawn_floating_text(parent_node, position + Vector2(0, -40), tip, Color(0.55, 1.0, 0.78), 16)
 	Sfx.play("blover_wind", 0.05, 0.0)

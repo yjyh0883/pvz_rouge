@@ -5,15 +5,10 @@ class_name BossCurseService
 
 const SHOP_PURIFY_COST: = 60
 const BOSS_CURSE_MAP: = {
-	"a1_football_captain": "curse_warlord_horn", 
-	"a1_catapult_siege": "curse_tax_collector", 
-	"a1_disco_duke": "curse_chaos_eclipse", 
-	"a2_zomboni_emperor": "curse_frost_shackle", 
 	"a2_spider_queen": "curse_iron_carapace", 
-	"a2_jack_overlord": "curse_chaos_eclipse", 
-	"a3_gargantuar_king": "curse_iron_carapace", 
 	"a3_baiguling_marshal": "curse_warlord_horn", 
-	"a3_dancing_duke": "curse_frost_shackle", 
+	"a3_baiguling_lord": "curse_tax_collector", 
+	"a3_red_eye_tyrant": "curse_iron_carapace", 
 }
 
 

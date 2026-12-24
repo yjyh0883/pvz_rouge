@@ -80,7 +80,7 @@ static func _try_single_flip(map: Array, end_layer: int, mid_treasure_layer: int
 			if mn == null or protected.has(mn):
 				continue
 			var orig_t := int(mn.node_type)
-			if orig_t in [MapNode.NodeType.SHOP, MapNode.NodeType.TREASURE]:
+			if orig_t in [MapNode.NodeType.SHOP, MapNode.NodeType.TREASURE,MapNode.NodeType.BOSS]:
 				continue
 			if orig_t == MapNode.NodeType.REST and (not allow_rest or rest_count <= 1):
 				continue

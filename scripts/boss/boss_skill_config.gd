@@ -6,16 +6,11 @@ class_name BossSkillConfig
 const ACT2_PLUS_MIN_PREPARE_DURATION := 1.5
 
 const BOSS_CONFIG_PATHS := {
-	"football": "res://resources/boss/a1_football_captain.tres",
-	"catapult": "res://resources/boss/a1_catapult_siege.tres",
-	"disco_dancing": "res://resources/boss/a1_disco_duke.tres",
-	"zomboni": "res://resources/boss/a2_zomboni_emperor.tres",
 	"pansidong_queen": "res://resources/boss/a2_spider_queen.tres",
-	"jackinthebox": "res://resources/boss/a2_jack_overlord.tres",
-	"gargantuar": "res://resources/boss/a3_gargantuar_king.tres",
 	"baiguling_banner": "res://resources/boss/a3_baiguling_marshal.tres",
 	"baiguling_lord": "res://resources/boss/a3_baiguling_lord.tres",
-	"dancing": "res://resources/boss/a3_dancing_duke.tres",
+	"red_eye_tyrant": "res://resources/boss/a3_red_eye_tyrant.tres",
+	"dr_zomboss": "res://resources/boss/a4_dr_zomboss.tres",
 }
 
 @export var profile_id: String = "lawn_overlord"
@@ -39,7 +34,7 @@ const BOSS_CONFIG_PATHS := {
 
 
 static func get_config_path_for_boss(boss_id: String) -> String:
-	return str(BOSS_CONFIG_PATHS.get(boss_id, ""))
+	return "res://resources/boss/%s.tres" % boss_id if EarlyBossCatalog.is_sample(boss_id) else str(BOSS_CONFIG_PATHS.get(boss_id, ""))
 
 
 static func build_for_theme(theme: ThemeData) -> BossSkillConfig:
@@ -60,8 +55,8 @@ static func resolve_debug_boss(act_index: int, boss_id: String, theme: ThemeData
 
 static func resolve_for_spawn(is_map_mode: bool, act_index: int, boss_id: String, theme: ThemeData) -> BossSkillConfig:
 	if not is_map_mode:
-		return _build_by_boss_id(act_index, boss_id, theme) if boss_id == "baiguling_lord" else build_for_theme(theme)
-	var cfg := _resolve_wave_mod_override() if ZombieNaturalPool.expanded() else null
+		return _build_by_boss_id(act_index, boss_id, theme) if boss_id in ["baiguling_lord", "red_eye_tyrant", "dr_zomboss"] else build_for_theme(theme)
+	var cfg := _resolve_wave_mod_override()
 	if cfg == null:
 		cfg = _build_by_boss_id(act_index, boss_id, theme)
 	if act_index >= 2:

@@ -1,0 +1,79 @@
+extends RefCounted
+
+static func run(r: Node) -> void:
+	var rd := r.get_node("/root/RunData")
+	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "lily_pad", "plantern"], "day_frontyard", "normal", 10224)
+	rd.deck.assign([{"plant_id":"peashooter","star":1,"exp":0}, {"plant_id":"lily_pad","star":3,"exp":0}, {"plant_id":"plantern","star":2,"exp":1}])
+	rd.call("set_battle_loadout", ["peashooter", "lily_pad", "plantern"])
+	var counts := StatPipeline.get_tag_counts(rd.deck, [])
+	r.call("_ok", int(counts.get("carrier",0)) == 2, "P3 utility tier3 double count")
+	var pre := CardInheritService.preview(rd, 1, 0)
+	r.call("_ok", bool(pre.get("ok",false)) and int(pre.get("exp",0)) == 2, "P3 75 percent floor, utility thresholds")
+	var before_gold: int = rd.gold
+	var choice := false
+	for ch in CampRestService.build_event(rd).get("choices", []):
+		if str(ch.get("effect_type","")) == "inherit_card" and not bool(ch.get("disabled",true)): choice = true
+	r.call("_ok", choice, "P3 camp exposes eligible inheritance")
+	var callback_result: Array[String] = []
+	CardInheritModal.open(r, rd, func(summary: String) -> void: callback_result.append(summary))
+	var dialog := r.get_node_or_null("CardInheritDialog") as ConfirmationDialog
+	r.call("_ok", dialog != null and not dialog.get_ok_button().disabled, "P3 inheritance modal has valid donor and receiver")
+	if dialog != null: dialog.confirmed.emit()
+	r.call("_ok", callback_result.size() == 1 and rd.deck.size() == 2 and int(rd.deck[0].star)==2 and int(rd.deck[0].exp)==1 and not "lily_pad" in rd.battle_loadout and rd.gold == before_gold, "P3 atomic transfer and sanitization")
+	r.call("_ok", not bool(CardInheritService.transfer(rd,1,0).get("ok",false)), "P3 once per act")
+	rd.current_act += 1
+	r.call("_ok", not CardInheritService.used(rd), "P3 next act resets")
+	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower"], "day_frontyard", "normal", 10225)
+	var node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act":1,"terrain_preset":"pool","time_of_day":"day","weather":"blizzard"})
+	rd.call("select_pending_node", node)
+	var gm := (load("res://scenes/game.tscn") as PackedScene).instantiate() as GameManager
+	r.add_child(gm)
+	gm.zombie_spawner.debug_pause_spawning = true
+	gm.wave_director.debug_pause_spawning = true
+	await r.get_tree().process_frame
+	var rafts: Array = []
+	for p in gm.grid_manager.get_all_plants():
+		if bool(p.get_meta("map_fallback_raft", false)): rafts.append(p)
+	r.call("_ok", rafts.size() == 2, "P3 pool without equipped lily creates two rafts")
+	if rafts.size() == 2:
+		var raft := rafts[0] as LilyPad
+		var gp := raft.grid_pos
+		r.call("_ok", raft.current_health == 300.0 and raft.carrier_shield_hp == 0.0 and gm.grid_manager.can_place_at(gp.y,gp.x,DataRegistry.get_plant("peashooter")), "P3 raft carrier usable without shield")
+	if rafts.size() == 2:
+		var first := rafts[0] as LilyPad
+		var where := first.grid_pos
+		var top := DebugActions.place_plant_at(gm, where, "peashooter", 1, false)
+		r.call("_ok", top != null and top.carrier_id == "lily_pad" and CarrierHelper.get_carried_stat_mult(top, "attack_cooldown") == 1.0, "P3 actual placement on raft no synergy")
+		first.die()
+		gm.wave_director.sub_index = 1
+		MapFallbackHelper.on_flag(gm); MapFallbackHelper.on_flag(gm)
+		var live := 0
+		for p in gm.grid_manager.get_all_plants():
+			if bool(p.get_meta("map_fallback_raft", false)) and p.is_active: live += 1
+		r.call("_ok", live == 2 and (top == null or not top.is_active), "P3 carrier death removes top, flag replenishes once")
+	var shelter_count := 0
+	for cell in gm.grid_manager.cells:
+		if cell.has_meta("map_fallback_shelter"): shelter_count += 1
+	r.call("_ok", shelter_count == 2, "P3 cold no counter two shelters")
+	gm.environment_controller.force_transition_to("clear","none",true)
+	var clear_count := 0
+	for cell in gm.grid_manager.cells:
+		if cell.has_meta("map_fallback_shelter"): clear_count += 1
+	r.call("_ok", clear_count == 0, "P3 shelter clears at climate transition")
+	gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	rd.call("reset_run")
+	rd.call("start_brain_run", "ocd", ["peashooter", "lily_pad", "torchwood"], "day_frontyard", "normal", 10227)
+	var counter_node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act":1,"terrain_preset":"pool","time_of_day":"day","weather":"blizzard"})
+	rd.call("select_pending_node", counter_node)
+	var counter_gm := (load("res://scenes/game.tscn") as PackedScene).instantiate() as GameManager
+	r.add_child(counter_gm)
+	counter_gm.zombie_spawner.debug_pause_spawning = true
+	await r.get_tree().process_frame
+	var counter_rafts := 0; var counter_shelters := 0
+	for p in counter_gm.grid_manager.get_all_plants():
+		if bool(p.get_meta("map_fallback_raft", false)): counter_rafts += 1
+	for c in counter_gm.grid_manager.cells:
+		if c.has_meta("map_fallback_shelter"): counter_shelters += 1
+	r.call("_ok", counter_rafts == 0 and counter_shelters == 0, "P3 equipped counters do not get free fallback")
+	counter_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	rd.call("reset_run")

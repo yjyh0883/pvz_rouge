@@ -145,7 +145,7 @@ func _has_zombies_in_row(tac: TacticalController = null) -> bool:
 	var env: = get_tree().get_first_node_in_group("environment_controller")
 	for zombie in ZombieSpatialCache.get_in_rows(get_tree(), target_rows):
 		if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row") and not IZombiePotionCombat.is_cloaked(zombie):
-			if zombie.get_row() in target_rows and zombie.position.x > position.x:
+			if ZombossBattleController.matches_any_row(zombie, target_rows) and zombie.position.x > position.x:
 				if max_range <= 0.0 or (zombie.position.x - position.x) <= max_range:
 					if WeatherAdaptability.can_plant_detect_zombie(self, zombie as Node2D, env):
 						return true
@@ -223,7 +223,7 @@ func _find_nearest_zombie_in_row(target_row: int, max_range: float) -> Node2D:
 	var best_x: = 99999.0
 	for zv in ZombieSpatialCache.get_in_row(get_tree(), target_row):
 		var z: = zv as Node2D
-		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not IZombiePotionCombat.is_cloaked(z) and not ZombieExtendedTraits.is_flying(z) and not ZombieExtendedTraits.is_underground(z) and z.has_method("get_row") and int(z.call("get_row")) == target_row and z.position.x > position.x:
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not IZombiePotionCombat.is_cloaked(z) and not ZombieExtendedTraits.is_flying(z) and not ZombieExtendedTraits.is_underground(z) and ZombossBattleController.matches_row(z, target_row) and z.position.x > position.x:
 			if (max_range <= 0.0 or (z.position.x - position.x) <= max_range) and z.position.x < best_x:
 				best_x = z.position.x
 				best = z

@@ -9,6 +9,9 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 	if is_boss:
 		return "首领"
 	match zid:
+		"duck_tube": return "水路游泳"
+		"duck_cone": return "水路路障护头"
+		"duck_bucket": return "水路铁桶重甲"
 		"bucket": return "超厚铁桶"
 		"cone": return "路障护甲"
 		"frost_cone": return "寒霜减攻速"
@@ -20,8 +23,10 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"football": return "疾冲重甲"
 		"jackinthebox": return "自爆范围"
 		"zomboni": return "碾压铺冰"
-		"dancing", "disco_dancing": return "召唤伴舞"
-		"backup_dancer", "disco_backup_dancer": return "伴舞协攻"
+		"dancing": return "滑步召伴舞"
+		"disco_dancing": return "舞池光环·巨人级"
+		"backup_dancer": return "伴舞协攻"
+		"disco_backup_dancer": return "高血伴舞·亡语闪光"
 		"imp": return "疾速突袭"
 		"gargantuar": return "巨力砸扁+抛小鬼"
 		"balloon": return "高空飞行"

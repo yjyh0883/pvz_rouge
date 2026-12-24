@@ -207,7 +207,7 @@ func advance_to_next_act() -> bool:
 
 func is_boss_completed() -> bool:
 	var cur: = get_current_map_node()
-	return cur != null and cur.node_type == MapNode.NodeType.BOSS
+	return cur != null and cur.is_act_boss()
 func consume_carryover_sun() -> int:
 	var v: = carryover_sun;carryover_sun = 0;return v
 func record_battle_outcome(rem_lives: int, rem_sun: int) -> void :

@@ -151,14 +151,9 @@ static func has_flower_pot_under(plant: Node, grid: Node) -> bool:
 	return cpd != null and cpd.plant_id == "flower_pot"
 
 
-static func get_roof_pot_damage_mult(plant: Node, stat: String) -> float:
-	if not (stat in ["attack_damage", "explosion_damage"]) or plant == null or not plant.is_inside_tree():
-		return 1.0
-	var gm := plant.get_tree().get_first_node_in_group("game_manager")
-	if gm == null or not (str(gm.get_meta("active_terrain_preset", "")) in ["roof", "scorch_roof"]):
-		return 1.0
-	var grid := gm.get("grid_manager") as Node
-	return 1.15 if has_flower_pot_under(plant, grid) else 1.0
+static func get_roof_pot_damage_mult(_plant: Node, _stat: String) -> float:
+	# 屋顶花盆增伤已统一收口至 CarrierHelper.get_carried_stat_mult（避免重复叠加并排除临时载体）
+	return 1.0
 
 
 static func get_biome_tactical_tip(preset: String) -> String:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_parabolic_rangefinder"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "parabolic_rangefinder"
+item_name = "抛物测距仪"
+description = "伤+6% / 暴+6% / 血-8% · 弹道飞行>4格伤害+14%；抛投命中右半场(5-9列)额外穿透35%护甲、溅射+25%，并对攻城/召唤/重型单位0.35s失衡打断(单怪4.5s冷却)"
+price = 36
+rarity = "rare"
+stat_mods = {"damage_pct": 0.06, "crit_chance": 0.06, "plant_hp_pct": -0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter", "frost"])
+icon_path = "res://assets/items/generated/parabolic_rangefinder.png"

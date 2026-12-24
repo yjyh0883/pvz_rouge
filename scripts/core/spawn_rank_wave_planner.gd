@@ -20,10 +20,16 @@ static func distribute(batches: Array, majors: Array[int]) -> void:
 				(batches[1] as Array).append(entry)
 				batch.remove_at(j)
 	if rules.is_empty(): return
+	elites.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return ClassicRosterPlanner.get_base_threat_cost(str(a.get("id", "basic"))) > ClassicRosterPlanner.get_base_threat_cost(str(b.get("id", "basic")))
+	)
 	var t3: Array[int] = []
 	t3.resize(n)
 	t3.fill(0)
+	var first_major := majors[0] if not majors.is_empty() else (n - 1)
+	var last_major := majors[majors.size() - 1] if not majors.is_empty() else (n - 1)
 	for entry in elites:
+		var cost := ClassicRosterPlanner.get_base_threat_cost(str(entry.get("id", "basic")))
 		var best := -1
 		var best_score := INF
 		for i in range(1, n):
@@ -32,6 +38,15 @@ static func distribute(batches: Array, majors: Array[int]) -> void:
 			if i in majors: w = 1.8
 			elif (i - 1) in majors: w = 0.5
 			if i == n - 1 and bool(rules["boss"]): w *= 0.40
+			if majors.size() >= 2:
+				if cost >= 100:
+					if i == last_major or (i == n - 1 and not bool(rules["boss"])): w *= 2.2
+					elif i <= first_major: w *= 0.22
+				elif cost >= 50:
+					if i >= n / 2: w *= 1.5
+					elif i <= first_major: w *= 0.35
+				elif cost <= 40 and i == first_major:
+					w *= 1.25
 			var score := (float(t3[i]) + 0.35 + float((batches[i] as Array).size()) * 0.035) / w
 			if score < best_score:
 				best = i

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_root_brace_belt"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "root_brace_belt"
+item_name = "根系加固带"
+description = "生命+16% / 攻速-4% · 每场前2次部署正常花盆/睡莲返还+15☀；正常载体上的主植物获180护盾且载体存活时环境伤-35%(不含临时载体)"
+price = 26
+rarity = "common"
+stat_mods = {"plant_hp_pct": 0.16, "attack_speed_pct": -0.04}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["carrier", "hardy"])
+icon_path = "res://assets/items/generated/root_brace_belt.png"

@@ -167,7 +167,9 @@ static func is_on_water_or_puddle(zb: ZombieBase) -> bool:
 	var grid: = zb._get_grid_manager()
 	if grid == null:
 		return false
-	var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
+	var col: int = int(floor((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x))
+	if col < 0 or col >= GridManager.COLS:
+		return false
 	if grid.get_terrain_at(zb.row, col) == TerrainRule.TerrainType.WATER:
 		return true
 	var env: = zb.get_tree().get_first_node_in_group("environment_controller")
@@ -175,3 +177,36 @@ static func is_on_water_or_puddle(zb: ZombieBase) -> bool:
 		var eco: = env.call("get_cell_eco", zb.row, col) as Dictionary
 		return int(eco.get("puddle_level", 0)) >= 1
 	return false
+
+
+static func begin_balloon_pop(zb: ZombieBase) -> void :
+	var pop_dur: float = 1.0
+	if zb.anim_sprite != null:
+		var sf: SpriteFrames = zb.anim_sprite.sprite_frames
+		if sf != null and sf.has_animation("pop"):
+			pop_dur = float(sf.get_frame_count("pop")) / maxf(1.0, sf.get_animation_speed("pop"))
+			zb.anim_sprite.frame = 0
+			zb.anim_sprite.play("pop")
+		zb.anim_sprite.position = zb._base_sprite_pos
+	zb.trait_state["popping_t"] = pop_dur
+	zb.trait_state.erase("popping_wait")
+
+
+static func tick_balloon_pop(zb: ZombieBase, delta: float) -> bool:
+	var pt: float = float(zb.trait_state.get("popping_t", 0.0))
+	if pt <= 0.0:
+		return false
+	var sp_m: float = maxf(0.0, zb.anim_sprite.speed_scale) if zb.anim_sprite != null else 1.0
+	pt = maxf(0.0, pt - delta * sp_m)
+	var wait_t: float = float(zb.trait_state.get("popping_wait", 0.0))
+	var still_playing: bool = zb.anim_sprite != null and zb.anim_sprite.animation == "pop" and zb.anim_sprite.is_playing() and wait_t < 0.25
+	if pt <= 0.0 and still_playing:
+		zb.trait_state["popping_wait"] = wait_t + delta
+		zb.trait_state["popping_t"] = 0.001
+		return true
+	zb.trait_state["popping_t"] = pt
+	if pt <= 0.0:
+		zb.trait_state.erase("popping_wait")
+		if zb.anim_sprite != null:
+			zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk_alt"))
+	return true

@@ -1,0 +1,41 @@
+{
+  "version": "V3.0_FINAL",
+  "locked_poses_identical_to_v28": [
+    "REST",
+    "FAR ARM RAISE",
+    "FAR ARM STRIKE",
+    "NEAR ARM RAISE",
+    "ARM LOSS"
+  ],
+  "near_arm_strike": {
+    "sprite": "parts/front_arm_strike_dorsal.png",
+    "shoulder_src": [
+      1170.0,
+      195.0
+    ],
+    "baseline_grip_src": [
+      410.0,
+      885.0
+    ],
+    "local_grip_socket": [
+      395.0,
+      740.0
+    ],
+    "arm_ccw_deg": 20.0,
+    "hammer_ang_deg": -12.0,
+    "shaft_x": 355.0,
+    "shaft_y": 70.75,
+    "w_sc": 0.53,
+    "weapon_z_order": "strictly_behind_arm_with_contact_ao",
+    "verified_metrics": {
+      "ground_canvas_y": 540,
+      "weapon_bottom_y": 540,
+      "ground_dy_px": 0,
+      "ball_right_x": 273,
+      "front_boot_left_x": 336,
+      "true_boot_gap_px": 63,
+      "hand_sep_px": 200.8,
+      "ball_sep_px": 306.8
+    }
+  }
+}

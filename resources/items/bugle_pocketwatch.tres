@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_bugle_pocketwatch"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "bugle_pocketwatch"
+item_name = "号角节拍怀表"
+description = "脑收益+10 / 血-8% · 旗帜波5s内冷却与产阳×1.35；提前呼波使残怪迟缓3s(移速/攻速-55%)，最长冷却(≥4s)卡牌-6s并额外+15☀"
+price = 30
+rarity = "common"
+stat_mods = {"harvesting": 10.0, "plant_hp_pct": -0.08}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["producer", "bomber"])
+icon_path = "res://assets/items/generated/bugle_pocketwatch.png"

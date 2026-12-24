@@ -1,0 +1,29 @@
+{
+  "zombie_id": "dr_zomboss",
+  "cell_w": 256,
+  "cell_h": 256,
+  "pos": [
+    -28.0,
+    -34.0
+  ],
+  "scale": [
+    0.76,
+    0.76
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 1,
+      "fps": 1.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 0,
+      "count": 1,
+      "fps": 1.0,
+      "loop": true
+    }
+  ]
+}

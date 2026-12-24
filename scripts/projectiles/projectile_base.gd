@@ -188,8 +188,8 @@ func _process(delta: float) -> void :
 			return
 		if ZombiePansidongFx.try_intercept_projectile(self): queue_free(); return
 		for zombie in ZombieSpatialCache.get_in_row(get_tree(), row):
-			if is_instance_valid(zombie) and zombie.is_active and zombie.get_row() == row and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
-				if absf(zombie.position.x - position.x) < 28.0:
+			if is_instance_valid(zombie) and zombie.is_active and ZombossBattleController.matches_row(zombie, row) and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
+				if absf(zombie.position.x - position.x) < (56.0 if ZombossBattleController.is_zomboss(zombie) else 28.0):
 					_hit_zombie(zombie)
 					if pierce_remaining <= 0:
 						return
@@ -239,14 +239,15 @@ func _hit_zombie(zombie: Node) -> void :
 	var is_gold: = bool(get_meta("gold_bullet", false))
 	var crit_ov: = StatPipeline.get_crit_overflow(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
 	var is_crit: = is_gold or StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
-	var final_dmg: = damage * ((1.0 if is_gold else BrainTraitService.get_crit_dmg_mult(is_crit)) + (PowerCurseItemEffects.get_overdrive_crit_dmg_bonus(crit_ov) if is_crit else 0.0)) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self) * DlcItemEffects.get_amber_lure_dmg_mult(self, zombie)
+	var final_dmg: = damage * ((1.0 if is_gold else BrainTraitService.get_crit_dmg_mult(is_crit)) + (PowerCurseItemEffects.get_overdrive_crit_dmg_bonus(crit_ov) if is_crit else 0.0) + (float(get_meta("bonus_crit_dmg", 0.0)) if is_crit else 0.0)) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self) * DlcItemEffects.get_amber_lure_dmg_mult(self, zombie) * TacticalItemCombat.get_rangefinder_dmg_mult(self)
 	var sb: = float(get_meta("slowed_bonus_mult", 1.0))
 	if sb > 1.0 and (bool(zombie.get("is_slowed")) or bool(zombie.get("is_stunned"))): final_dmg *= sb
 	if armor_damage_mult > 1.0 and float(zombie.get("current_armor_health")) > 0.0:
 		final_dmg *= armor_damage_mult
 	if _hit_ids.size() > 1: final_dmg *= ZombieAffix.get_secondary_dmg_mult(zombie)
 	var dtype: = damage_type_override if damage_type_override != "" else ("ice" if slow_effect > 0.0 else "normal")
-	zombie.take_damage(final_dmg, dtype, true)
+	TacticalItemCombat.prepare_rangefinder_hit(self, zombie)
+	ElementStatusHelper.deal_projectile_hit(self, zombie, final_dmg, dtype, true)
 	if is_gold and not has_meta("gold_bullet_paid"): set_meta("gold_bullet_paid", true);PowerCurseItemEffects.on_gold_bullet_hit(zombie)
 	if is_crit: BrainTraitService.on_crit_hit(self, zombie);UnlockService.add_stat("total_crits", 1, false);PowerCurseItemEffects.on_crit_overdrive(self, zombie, final_dmg, crit_ov)
 	if not _is_pos_hidden_in_fog(zombie.position):
@@ -255,6 +256,7 @@ func _hit_zombie(zombie: Node) -> void :
 		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
 	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_slow(slow_effect, slow_duration)
+		if ElementStatusHelper.is_frost_projectile(self): ElementStatusHelper.mark_cold(zombie)
 	if stun_duration > 0.0 and is_instance_valid(zombie) and zombie.is_active:
 		zombie.apply_stun(stun_duration, "butter")
 	BuildCombatEngine.on_projectile_hit(self, zombie, final_dmg, is_crit)
@@ -273,9 +275,10 @@ func _apply_splash(primary_zombie: Node, dtype: String) -> void :
 	for z in ZombieSpatialCache.get_near_rows(get_tree(), row, row_span):
 		if is_instance_valid(z) and z.is_active and z != primary_zombie:
 			if z.position.distance_to(position) <= splash_radius:
-				z.take_damage(s_dmg * ZombieAffix.get_secondary_dmg_mult(z), dtype)
+				ElementStatusHelper.deal_projectile_hit(self, z, s_dmg * ZombieAffix.get_secondary_dmg_mult(z), dtype, false)
 				if splash_slow > 0.0 and is_instance_valid(z) and z.is_active:
 					z.apply_slow(splash_slow, slow_duration)
+					if ElementStatusHelper.is_frost_projectile(self): ElementStatusHelper.mark_cold(z)
 				if splash_stun_duration > 0.0 and is_instance_valid(z) and z.is_active:
 					z.apply_stun(splash_stun_duration, "butter")
 	if not _is_pos_hidden_in_fog(position):

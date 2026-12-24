@@ -23,32 +23,40 @@ static func run(r: Node) -> void:
 				MapEncounterBuilder.populate_node_blueprint(n, dr.get_theme("day_frontyard"), rng, "normal", act)
 				checks = checks and not n.spawn_entries.is_empty()
 				for e in n.spawn_entries:
-					checks = checks and ZombieNaturalPool.is_original(str(e["id"]))
+					var eid := str(e["id"])
 					if bool(e.get("boss", false)):
-						bosses = bosses and str(e["id"]) == str(n.wave_mod.get("boss_id"))
+						checks = checks and ZombieNaturalPool.allows_boss(eid)
+						bosses = bosses and eid == str(n.wave_mod.get("boss_id"))
+					else:
+						checks = checks and ZombieNaturalPool.is_original(eid)
 				for p in n.zombie_preview:
-					preview = preview and ZombieNaturalPool.is_original(str(p["id"]))
-	r.call("_ok", checks and bosses and preview, "POOL-3: 540 actual generated normal/elite/boss nodes and previews are original-only")
+					var pid := str(p["id"])
+					preview = preview and (ZombieNaturalPool.allows_boss(pid) if bool(p.get("is_boss", false)) else ZombieNaturalPool.is_original(pid))
+	r.call("_ok", checks and bosses and preview, "POOL-3: 540 actual generated normal/elite/boss nodes use original roster and authored bosses")
 	var travel_ok := true
 	for i in range(40):
 		RunData.run_seed = 731 + i
 		TravelRunService.set_state(RunData, {"active": true, "round": i + 1, "scene_id": "pool_canal"})
 		var n := TravelRoundDirector.build_round_node(RunData, dr)
 		for e in n.spawn_entries:
-			travel_ok = travel_ok and ZombieNaturalPool.is_original(str(e["id"]))
+			var eid := str(e["id"])
+			travel_ok = travel_ok and (ZombieNaturalPool.allows_boss(eid) if bool(e.get("boss", false)) else ZombieNaturalPool.is_original(eid))
 		for e in n.zombie_preview:
-			travel_ok = travel_ok and ZombieNaturalPool.is_original(str(e["id"]))
+			var pid := str(e["id"])
+			travel_ok = travel_ok and (ZombieNaturalPool.allows_boss(pid) if bool(e.get("is_boss", false)) else ZombieNaturalPool.is_original(pid))
 	TravelRunService.set_state(RunData, {})
-	r.call("_ok", travel_ok, "POOL-3B: 40 travel rounds/preview original-only")
+	r.call("_ok", travel_ok, "POOL-3B: 40 travel rounds/preview use original roster and authored bosses")
 	var old := MapNode.new()
 	old.act_index = 2; old.col = 8; old.node_type = MapNode.NodeType.BOSS
-	old.wave_mod = {"boss_id": "pansidong_queen", "boss_variant_id": "a2_spider_queen", "boss_name": "old", "boss_skill_config_path": "res://resources/boss/a2_spider_queen.tres"}
-	old.spawn_entries = [{"id":"pansidong_queen","boss":true},{"id":"canal_diver","golden":true},{"id":"frost_bucket"},{"id":"peashooter_zombie"},{"id":"flag","wave_lead":true}]
-	old.zombie_preview = [{"id":"pansidong_queen"}]
+	old.wave_mod = {"boss_id": "football", "boss_variant_id": "a1_football_captain", "boss_name": "old"}
+	old.spawn_entries = [{"id":"football","boss":true},{"id":"canal_diver","golden":true},{"id":"frost_bucket"},{"id":"peashooter_zombie"},{"id":"flag","wave_lead":true}]
+	old.zombie_preview = [{"id":"football","is_boss":true}]
 	ZombieNaturalPool.sanitize_node(old)
 	var restored := true
-	for e in old.spawn_entries: restored = restored and ZombieNaturalPool.is_original(str(e["id"]))
-	r.call("_ok", restored and str(old.wave_mod["boss_id"]) == str(old.spawn_entries[0]["id"]) and str(old.wave_mod["boss_variant_id"]) != "a2_spider_queen" and old.zombie_preview.size() >= 3, "POOL-4: old blueprint replaces custom boss, escorts, variants and preview without deleting level")
+	for e in old.spawn_entries:
+		var eid := str(e["id"])
+		restored = restored and (ZombieNaturalPool.allows_boss(eid) if bool(e.get("boss", false)) else ZombieNaturalPool.is_original(eid))
+	r.call("_ok", restored and str(old.wave_mod["boss_id"]) == "baiguling_banner" and str(old.wave_mod["boss_variant_id"]) == "a3_baiguling_marshal" and old.zombie_preview.size() >= 3, "POOL-4: old blueprint replaces removed boss with authored boss and filters custom escorts")
 	var q := ZombieQueueBuilder.build_spawn_queue([{"id":"canal_lifeguard"},{"id":"night_sprinter"},{"id":"flag","wave_lead":true}], 3, 0, {}, DifficultyConfig.get_tier("normal"), 1, 2.0, -1.0, RunData)
 	var queue_ok := true
 	for e in q["queue"]: queue_ok = queue_ok and ZombieNaturalPool.is_original(str(e["id"]))
@@ -79,6 +87,190 @@ static func run(r: Node) -> void:
 	var saved := config.load(ZombieNaturalPool.CONFIG_PATH) == OK and bool(config.get_value("spawn", "expanded", false))
 	r.call("_ok", still_classic and saved and manual.contains("原版") and restored_mode.contains("扩展"), "POOL-7B: actual console switch persists across run reset, explicit restore only")
 	CheatPanel.execute_command("pool classic")
+	ZombieNaturalPool.set_test_override(0)
+	await _test_classic_variety_and_ui(r, dr)
 	ZombieNaturalPool.set_test_override(1)
 	r.call("_ok", ZombieNaturalPool.allows("pansidong_queen") and ZombieNaturalPool.allows("canal_harpooner") and ZombieNaturalPool.allows("gatling_zombie"), "POOL-8: explicit expanded mode restores the whole catalog")
 	# Leave historical full-catalog regression mode enabled, so existing design tests retain their intended scope.
+
+
+static func _test_classic_variety_and_ui(r: Node, dr: Node) -> void:
+	var presets := ["standard", "roof", "ice_lanes", "pool_canal", "graves"]
+	var diffs := ["casual", "normal", "hard", "nightmare"]
+	var th: ThemeData = dr.get_theme("day_frontyard") as ThemeData
+	var rng := RandomNumberGenerator.new()
+	var variety_ok := true
+	var guard_ok := true
+	var pacing_ok := true
+	var first_err := ""
+	var sample_act3_node: MapNode = null
+	var min_a2 := 999
+	var min_a3 := 999
+	var max_a1_early := 0
+	for act in [1, 2, 3]:
+		for pi in range(presets.size()):
+			var preset := str(presets[pi])
+			for di in range(diffs.size()):
+				var diff := str(diffs[di])
+				var cols := [1, 3, 6, 12] if act == 1 else [1, 2, 3, 4, 6, 12]
+				for col in cols:
+					rng.seed = 202612 + act * 10000 + pi * 1000 + di * 100 + col
+					var n := MapNode.new()
+					n.col = col
+					n.node_type = MapNode.NodeType.BOSS if col == 12 else (MapNode.NodeType.ELITE if col == 4 else MapNode.NodeType.BATTLE)
+					n.set_meta(SeasonMapDirector.META_TERRAIN_PRESET, preset)
+					MapEncounterBuilder.populate_node_blueprint(n, th, rng, diff, act)
+					var seen: Dictionary = {}
+					var prev_ids: Dictionary = {}
+					for p in n.zombie_preview:
+						prev_ids[str(p["id"])] = true
+					var rules := n.wave_mod.get("spawn_rank_rules", {}) as Dictionary
+					var budget := int(n.wave_mod.get("rank_budget", 0))
+					var total_spent := 0
+					var high_spent := 0
+					var elite_spent := 0
+					var elite_count := 0
+					for e in n.spawn_entries:
+						var zid := str(e["id"])
+						seen[zid] = true
+						if act == 1 and col <= 1 and zid in ["gargantuar", "zomboni", "catapult", "bobsled"]:
+							variety_ok = false
+							if first_err == "": first_err = "A1C%d illegal %s" % [col, zid]
+						if act == 1 and zid in ["gargantuar", "zomboni", "catapult", "bobsled"] and not bool(e.get("boss", false)):
+							variety_ok = false
+							if first_err == "": first_err = "A1C%d early %s" % [col, zid]
+						if act == 2 and col <= 3 and zid == "gargantuar" and not bool(e.get("boss", false)):
+							variety_ok = false
+							if first_err == "": first_err = "A2C%d early garg" % col
+						if act == 2 and col <= 2 and zid == "catapult" and not bool(e.get("boss", false)):
+							variety_ok = false
+							if first_err == "": first_err = "A2C%d early catapult" % col
+						if preset == "roof" and zid == "digger":
+							variety_ok = false
+							if first_err == "": first_err = "A%dC%d roof digger" % [act, col]
+						if preset != "pool_canal" and zid == "dolphin_rider":
+							variety_ok = false
+							if first_err == "": first_err = "A%dC%d dry dolphin" % [act, col]
+						if bool(e.get("boss", false)) or not e.has("spawn_rank"):
+							continue
+						var zd: ZombieData = dr.get_zombie(zid) as ZombieData
+						var rk := int(e["spawn_rank"])
+						var ax := str(e.get("affix", ""))
+						var amt := maxi(8, zd.threat_cost) + (0 if ax == "" else (16 if ax in SpawnBudgetGuard.HIGH_AFFIX else 10))
+						total_spent += amt
+						if rk >= 2: high_spent += amt
+						if rk == 3:
+							elite_count += 1
+							elite_spent += amt
+					if seen.size() != prev_ids.size():
+						variety_ok = false
+						if first_err == "": first_err = "preview mismatch A%dC%d" % [act, col]
+					if act == 1 and col <= 2:
+						max_a1_early = maxi(max_a1_early, seen.size())
+					if act == 2:
+						min_a2 = mini(min_a2, seen.size())
+						if seen.size() < 10:
+							variety_ok = false
+							if first_err == "": first_err = "A2C%d %s/%s only %d kinds: %s" % [col, preset, diff, seen.size(), str(seen.keys())]
+					if act == 3:
+						min_a3 = mini(min_a3, seen.size())
+						if seen.size() < 20:
+							variety_ok = false
+							if first_err == "": first_err = "A3C%d %s/%s only %d kinds: %s" % [col, preset, diff, seen.size(), str(seen.keys())]
+						if sample_act3_node == null and seen.size() >= 20:
+							sample_act3_node = n
+					if not rules.is_empty():
+						var b_ok := total_spent <= budget and high_spent <= floori(budget * 0.72) and elite_spent <= floori(budget * float(rules["share"])) and elite_count <= int(rules["total"])
+						if not b_ok:
+							guard_ok = false
+							if first_err == "": first_err = "budget A%dC%d %s/%s %d/%d high=%d elite=%d(%d/%d)" % [act, col, preset, diff, total_spent, budget, high_spent, elite_spent, elite_count, int(rules["total"])]
+					var batches := WaveBatchSplitter.split_entries(n.spawn_entries, n.sub_waves)
+					var majors := WaveBatchSplitter.get_major_wave_indices(n.sub_waves)
+					for bi in range(batches.size()):
+						for e in batches[bi]:
+							var rk := int(e.get("spawn_rank", -1))
+							if bi == 0 and rk >= 2:
+								pacing_ok = false
+								if first_err == "": first_err = "A%dC%d wave0 rank %d" % [act, col, rk]
+							if majors.size() >= 2 and bi <= 1 and str(e.get("id", "")) == "gargantuar" and not bool(e.get("boss", false)):
+								pacing_ok = false
+								if first_err == "": first_err = "A%dC%d early wave %d garg" % [act, col, bi]
+	r.call("_ok", variety_ok, "POOL-9: classic Act2>=10 (%d min), Act3>=20 (%d min), A1<=2 max=%d, terrain/timing legal" % [min_a2, min_a3, max_a1_early], first_err)
+	r.call("_ok", guard_ok and pacing_ok, "POOL-10: classic variety nodes satisfy paid budgets, wave0 T0/T1 and late gargantuar pacing", first_err)
+	var insp := MapNodeInspector.new()
+	r.add_child(insp)
+	await r.get_tree().process_frame
+	var ui_ok := sample_act3_node != null
+	if sample_act3_node != null:
+		sample_act3_node.is_available = true
+		insp.inspect_node(sample_act3_node, false, true)
+		var grid_ok := insp._zombie_grid.get_child_count() == sample_act3_node.zombie_preview.size() and insp._zombie_grid.get_child_count() >= 20
+		var chooser := SeedChooserOverlay.open_for_node(r, sample_act3_node, Callable(), true)
+		await r.get_tree().process_frame
+		var box := chooser.get("_zombie_box") as GridContainer
+		var box_ok := box != null and box.get_child_count() == sample_act3_node.zombie_preview.size() and box.get_child_count() >= 20
+		chooser.queue_free()
+		ui_ok = grid_ok and box_ok
+	insp.queue_free()
+	await r.get_tree().process_frame
+	r.call("_ok", ui_ok, "POOL-11: inspector & seed chooser render full 20+ classic roster without truncation")
+	_test_hard_elite_boss_scaling(r, dr, th)
+
+
+static func _test_hard_elite_boss_scaling(r: Node, dr: Node, th: ThemeData) -> void:
+	var scale_ok := true
+	var detail := ""
+	for act in [2, 3]:
+		for col in [4, 12]:
+			var rng_nb := RandomNumberGenerator.new(); rng_nb.seed = 40000 + act * 100 + col
+			var rng_hb := RandomNumberGenerator.new(); rng_hb.seed = 40000 + act * 100 + col
+			var rng_el := RandomNumberGenerator.new(); rng_el.seed = 40000 + act * 100 + col
+			var rng_bs := RandomNumberGenerator.new(); rng_bs.seed = 40000 + act * 100 + col
+			var nb := MapNode.new(); nb.col = col; nb.node_type = MapNode.NodeType.BATTLE
+			var hb := MapNode.new(); hb.col = col; hb.node_type = MapNode.NodeType.BATTLE
+			var el := MapNode.new(); el.col = col; el.node_type = MapNode.NodeType.ELITE
+			var bs := MapNode.new(); bs.col = col; bs.node_type = MapNode.NodeType.BOSS
+			MapEncounterBuilder.populate_node_blueprint(nb, th, rng_nb, "normal", act)
+			MapEncounterBuilder.populate_node_blueprint(hb, th, rng_hb, "hard", act)
+			MapEncounterBuilder.populate_node_blueprint(el, th, rng_el, "normal", act)
+			MapEncounterBuilder.populate_node_blueprint(bs, th, rng_bs, "normal", act)
+			var r_nb := nb.wave_mod["spawn_rank_rules"] as Dictionary
+			var r_hb := hb.wave_mod["spawn_rank_rules"] as Dictionary
+			var r_el := el.wave_mod["spawn_rank_rules"] as Dictionary
+			var r_bs := bs.wave_mod["spawn_rank_rules"] as Dictionary
+			var has_boss_unit := false
+			for be in bs.spawn_entries:
+				if bool(be.get("boss", false)):
+					has_boss_unit = true
+					break
+			var ok_case := (
+				int(hb.wave_mod["rank_budget"]) > int(nb.wave_mod["rank_budget"])
+				and int(el.wave_mod["rank_budget"]) > int(nb.wave_mod["rank_budget"])
+				and int(bs.wave_mod["rank_budget"]) > int(nb.wave_mod["rank_budget"])
+				and float(bs.wave_mod.get("count_mult", 1.0)) > 1.34
+				and has_boss_unit
+				and int(r_hb["total"]) > int(r_nb["total"])
+				and int(r_el["total"]) > int(r_nb["total"])
+				and int(r_bs["total"]) >= int(r_el["total"])
+				and float(r_hb["share"]) > float(r_nb["share"])
+				and float(r_el["share"]) > float(r_nb["share"])
+				and float(r_bs["share"]) >= float(r_el["share"])
+				and float(r_bs["icd"]) < float(r_nb["icd"])
+			)
+			var min_req := 10 if act == 2 else 20
+			for node_chk in [nb, hb, el, bs]:
+				var ids: Dictionary = {}
+				for p in (node_chk as MapNode).zombie_preview:
+					ids[str(p["id"])] = true
+				ok_case = ok_case and ids.size() >= min_req
+			if not ok_case:
+				scale_ok = false
+				if detail == "":
+					detail = "A%dC%d nb=%d/%d/%.2f hb=%d/%d/%.2f el=%d/%d/%.2f bs=%d/%d/%.2f" % [
+						act, col,
+						int(nb.wave_mod["rank_budget"]), int(r_nb["total"]), float(r_nb["share"]),
+						int(hb.wave_mod["rank_budget"]), int(r_hb["total"]), float(r_hb["share"]),
+						int(el.wave_mod["rank_budget"]), int(r_el["total"]), float(r_el["share"]),
+						int(bs.wave_mod["rank_budget"]), int(r_bs["total"]), float(r_bs["share"]),
+					]
+	r.call("_ok", scale_ok, "POOL-12: hard, elite & boss scale strictly above normal battle while keeping variety floors", detail)

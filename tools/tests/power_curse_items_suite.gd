@@ -82,11 +82,13 @@ static func _test_pc2_botanist_codex(r: Node) -> void:
 	var pea_pd := dr.call("get_plant", "peashooter") as PlantData
 	var c_sun := StatPipeline.get_plant_stat(pea_pd, "sun_cost", 1)
 	var puff_pd := dr.call("get_plant", "puff_shroom") as PlantData
-	var c_min := StatPipeline.get_plant_stat(puff_pd, "sun_cost", 1)
-	# 4张卡去重+24%，总星13阶->int(13/3)=4->-16% CD (0.84)
-	_ok(r, absf(float(b["damage_pct"]) - 0.24) < 0.001 and absf(cd_m - 0.84) < 0.001 and c_sun <= 85.0 and c_min == 25.0,
-		"PC-2: 植物学全书去重加伤、星阶减CD与3张4阶全卡-15☀(保底25☀)",
-		"dmg=%.2f cd=%.2f pea=%.0f puff=%.0f" % [float(b["damage_pct"]), cd_m, c_sun, c_min])
+	var c_free := StatPipeline.get_plant_stat(puff_pd, "sun_cost", 1)
+	var lily_pd := dr.call("get_plant", "lily_pad") as PlantData
+	var c_min := StatPipeline.get_plant_stat(lily_pd, "sun_cost", 1)
+	# 4张卡去重+24%，总星13阶->int(13/3)=4->-16% CD (0.84)；0费菇维持0，25费荷叶保底25
+	_ok(r, absf(float(b["damage_pct"]) - 0.24) < 0.001 and absf(cd_m - 0.84) < 0.001 and c_sun <= 85.0 and c_free == 0.0 and c_min == 25.0,
+		"PC-2: 植物学全书去重加伤、星阶减CD与3张4阶全卡-15☀(0费保持0、非0费保底25☀)",
+		"dmg=%.2f cd=%.2f pea=%.0f puff=%.0f lily=%.0f" % [float(b["damage_pct"]), cd_m, c_sun, c_free, c_min])
 
 
 static func _test_pc3_overdrive_and_crown(r: Node) -> void:
@@ -195,12 +197,12 @@ static func _test_pc7_pc8_boss_curse_and_coronation(r: Node) -> void:
 	rd.call("start_brain_run", "ocd", ["peashooter"], "day_frontyard", "normal", 8808)
 	var norm_off := not BossCurseService.should_apply_boss_curse(rd) and BossCurseService.can_shop_purify(rd)
 	rd.set("difficulty_id", "hard")
-	var hard_res := BossCurseService.apply_post_boss_transition(rd, "a1_catapult_siege", RunRngService.derive_rng(8808, "hc"))
+	var hard_res := BossCurseService.apply_post_boss_transition(rd, "a3_baiguling_lord", RunRngService.derive_rng(8808, "hc"))
 	var hard_ok := bool(hard_res["applied"]) and str(hard_res["curse_id"]) == "curse_tax_collector" and BossCurseService.can_shop_purify(rd)
 	var cor_hard := BossCurseService.compute_coronation_reward(rd)
 	rd.set("difficulty_id", "nightmare")
 	var nm_cor := BossCurseService.compute_coronation_reward(rd)
-	var nm_res := BossCurseService.apply_post_boss_transition(rd, "a1_catapult_siege", RunRngService.derive_rng(8808, "nm"))
+	var nm_res := BossCurseService.apply_post_boss_transition(rd, "a3_baiguling_lord", RunRngService.derive_rng(8808, "nm"))
 	var nm_ok := (not BossCurseService.can_shop_purify(rd)) and int(nm_cor["gold"]) == 120 and bool(nm_res["applied"]) and str(nm_res["curse_id"]) != "curse_tax_collector"
 	var pact_txt := BossCurseService.apply_black_market_pact(rd, RunRngService.derive_rng(8808, "pk"))
 	var purified := BossCurseService.purify_curse(rd, "curse_tax_collector")

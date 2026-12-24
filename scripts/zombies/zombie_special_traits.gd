@@ -59,18 +59,17 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		if pd2 != null and pd2.plant_id == "garlic" and int(plant.get("star_level")) >= 3:
 			plant.call("take_damage", float(plant.get("max_effective_health")) * 0.55, zb)
 			return true
-		var heavy_def: = pd2 != null and pd2.plant_id in ["wallnut", "tall_nut", "giant_wallnut", "pumpkin"]
-		if heavy_def:
+		var is_titan: = pd2 != null and pd2.plant_id == "giant_wallnut"
+		if is_titan:
 			var max_hp: = float(plant.get("max_effective_health"))
 			plant.call("take_damage", maxf(350.0, max_hp * 0.5), zb)
 			if is_instance_valid(plant) and bool(plant.get("is_active")):
-				var is_titan: = pd2.plant_id == "giant_wallnut"
-				zb.trait_state["crush_cd"] = 1.25 if is_titan else 0.85
-				if is_titan:
-					zb.apply_slow(0.45, 2.0)
-					zb.take_damage(120.0, "normal")
+				zb.trait_state["crush_cd"] = 1.25
+				zb.apply_slow(0.45, 2.0)
+				zb.take_damage(120.0, "normal")
 		else:
-			plant.call("take_damage", 9999.0, zb)
+			var max_hp: = float(plant.get("max_effective_health"))
+			plant.call("take_damage", maxf(9999.0, (max_hp + 1000.0) * 3.0), zb)
 		Sfx.play("zomboni_crush", 0.08, -2.0)
 		if zb.get_parent() != null:
 			FeedbackFX.shake_node(zb.get_parent(), 3.2, 0.14)
@@ -86,6 +85,8 @@ static func process_special_state(zb: ZombieBase, delta: float) -> Variant:
 		return _process_zomboni(zb, delta)
 	if tr == "dance_summon":
 		return _process_dancing_zombie(zb, delta)
+	if tr == "disco_groove":
+		return ZombieDiscoTraits.process_state(zb, delta)
 	return null
 
 
@@ -139,6 +140,10 @@ static func _process_zomboni(zb: ZombieBase, delta: float = 0.0) -> bool:
 		return true
 	if grid == null:
 		return false
+	var trail_x: = zb.position.x + 30.0 * zb.scale.x
+	var lawn_right: = GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
+	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0:
+		grid.ice_trail_layer.extend_row_trail(zb.row, trail_x, lawn_right)
 	var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 	var last_col: = int(zb.trait_state.get("last_ice_col", -1))
 	if col != last_col:
@@ -167,9 +172,11 @@ static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void :
 	if zb.is_boss:
 		Sfx.play("zomboni_pop", 0.06, 0.0)
 		spike.call("die")
-		zb.set("_last_damage_type", "burn")
+		zb.set("_last_damage_type", "trap")
 		var ref_hp: = (zb.zombie_data.max_health * zb.custom_hp_mult) if zb.zombie_data != null else zb.current_health
-		zb.take_damage(maxf(350.0, (ref_hp + zb.current_armor_health) * 0.2), "burn")
+		zb.take_damage(maxf(350.0, (ref_hp + zb.current_armor_health) * 0.2), "trap")
+		var bcd: Script = load("res://scripts/boss/boss_cinematic_director.gd") as Script
+		if bcd != null: bcd.call("on_counter_parry", zb.get_parent(), zb.position, Vector2i(-1, -1), "地刺破胎!")
 		return
 	Sfx.play("zomboni_pop", 0.06, 0.0)
 	if int(spike.get("star_level")) < 3:
@@ -177,8 +184,8 @@ static func _puncture_zomboni(zb: ZombieBase, spike: Node) -> void :
 	else:
 		spike.call("take_damage", float(spike.get("max_effective_health")) * 0.5, zb)
 	zb.current_armor_health = 0.0
-	zb.set("_last_damage_type", "burn")
-	zb.take_damage(zb.current_health + 9999.0, "burn")
+	zb.set("_last_damage_type", "trap")
+	zb.take_damage(zb.current_health + 9999.0, "trap")
 
 
 static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
@@ -215,12 +222,16 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 
 
 static func _spawn_backup_dancers(zb: ZombieBase) -> void :
+	if zb.zombie_data != null and zb.zombie_data.zombie_id == "disco_dancing":
+		ZombieDiscoTraits.spawn_disco_dancers(zb)
+		return
 	var parent: = zb.get_parent()
-	var dancer_id: = "disco_backup_dancer" if (zb.zombie_data != null and zb.zombie_data.zombie_id == "disco_dancing") else "backup_dancer"
+	var dancer_id: = "backup_dancer"
 	var zd: = DataRegistry.get_zombie(dancer_id)
 	var ps: = load("res://scenes/zombies/%s.tscn" % dancer_id) as PackedScene
 	if parent == null or zd == null or ps == null:
 		return
+	var spawned: Array = []
 	var alive_refs: Array = []
 	for r_id in (zb.trait_state.get("dancer_refs", []) as Array):
 		var obj: = instance_from_id(int(r_id))
@@ -250,14 +261,16 @@ static func _spawn_backup_dancers(zb: ZombieBase) -> void :
 			sp.set("spawned_count", int(sp.get("spawned_count")) + 1)
 		EventBus.zombie_spawned.emit(dancer)
 		alive_refs.append(dancer.get_instance_id())
+		spawned.append(dancer)
 	zb.trait_state["dancer_refs"] = alive_refs
+	ZombieDiscoTraits.apply_dance_sync_haste(zb, spawned)
 	Sfx.play("dancer_summon", 0.05, -3.0)
 	Sfx.play("dirt_rise", 0.06, -4.0)
 
 
 static func update_zomboni_visual(zb: Node) -> bool:
 	var zd: Resource = zb.get("zombie_data") as Resource
-	if zd == null or str(zd.get("trait_id")) != "ice_crusher":
+	if zd == null or (str(zd.get("trait_id")) != "ice_crusher" and not (zb is ZombieBase and EarlyBossCombat.id(zb)=="frost_ice_roller")):
 		return false
 	var anim: = zb.get("anim_sprite") as AnimatedSprite2D
 	if anim == null or anim.sprite_frames == null:
@@ -265,6 +278,7 @@ static func update_zomboni_visual(zb: Node) -> bool:
 	var total_max: = maxf(1.0, (float(zd.get("max_health")) + float(zd.get("armor_health"))) * float(zb.get("custom_hp_mult")))
 	var ratio: = (float(zb.get("current_health")) + float(zb.get("current_armor_health"))) / total_max
 	var target: = "damaged2" if ratio <= 0.35 else ("damaged1" if ratio <= 0.68 else "walk")
+	if zb is ZombieBase and EarlyBossCombat.id(zb)=="frost_ice_roller": target="damaged2" if float(zb.get("current_armor_health"))<=0.0 else ("damaged1" if ratio<=0.8 else "walk")
 	if anim.sprite_frames.has_animation(target) and anim.animation != target:
 		anim.play(target)
 	return true

@@ -27,7 +27,7 @@ static func apply_plant_pick(run_data: Node, effect_type: String, slot_idx: int,
 	if indices.is_empty() and has_under_global_max and effect_type == "upgrade_plant_tier_pick":
 		return {"summary": "当前幕植物已达催熟上限（%d阶），未消耗金币。" % max_t, "gained_levels": 0, "ok": false}
 	var target_idx: = -1 if indices.is_empty() else (slot_idx if (slot_idx in indices) else (indices[rng.randi() % indices.size()] if rng != null else indices[0]))
-	var eff_cost: = (40 if target_idx < 0 else PlantGrowthService.get_pod_upgrade_cost(int((deck[target_idx] as Dictionary).get("star", 1)))) if gold_cost < 0 else gold_cost
+	var eff_cost: = (40 if target_idx < 0 else PlantGrowthService.get_pod_upgrade_cost(int((deck[target_idx] as Dictionary).get("star", 1)), str((deck[target_idx] as Dictionary).get("plant_id", "")))) if gold_cost < 0 else gold_cost
 	if eff_cost > 0 and not bool(run_data.call("spend_gold", eff_cost)):
 		return {"summary": "金币不足（需要 %dG），交易取消。" % eff_cost, "gained_levels": 0, "ok": false}
 	if indices.is_empty():
@@ -41,10 +41,10 @@ static func apply_plant_pick(run_data: Node, effect_type: String, slot_idx: int,
 	var pname: = pd.plant_name if pd else pid
 	if effect_type == "grant_plant_exp_pick":
 		var actual_amount: = maxi(1, amount) + (1 if rarity_exp_bonus and pd != null and StarterShopService.get_plant_rarity(pd) in ["common", "rare"] else 0)
-		var sim: = PlantGrowthService.simulate_exp_gain(old_t, int(slot["exp"]), actual_amount)
+		var sim: = PlantGrowthService.simulate_exp_gain(old_t, int(slot["exp"]), actual_amount, pid)
 		slot["star"] = int(sim["tier"]);slot["exp"] = int(sim["exp"])
 		deck[target_idx] = slot
-		var up_txt: = ("并晋升至 %d阶！" % int(sim["tier"])) if int(sim["tier"]) > old_t else ("（现 %d阶 %s）" % [int(sim["tier"]), PlantGrowthService.format_exp_text(int(sim["tier"]), int(sim["exp"]))])
+		var up_txt: = ("并晋升至 %d阶！" % int(sim["tier"])) if int(sim["tier"]) > old_t else ("（现 %d阶 %s）" % [int(sim["tier"]), PlantGrowthService.format_exp_text(int(sim["tier"]), int(sim["exp"]), pid)])
 		return {"summary": "特训完成！【%s】获得 +%d 经验，%s" % [pname, actual_amount, up_txt], "gained_levels": 0, "ok": true}
 	deck[target_idx] = PlantGrowthService.upgrade_slot_tier(slot, 1)
 	return {"summary": "超频催熟成功！【%s】晋升至 %d阶！" % [pname, int((deck[target_idx] as Dictionary)["star"])], "gained_levels": 0, "ok": true}

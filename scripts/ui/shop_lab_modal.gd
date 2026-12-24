@@ -69,6 +69,8 @@ static func open(shop_ui: ShopUI) -> Control:
 	VisualAssets.apply_stone_button_style(close)
 	close.pressed.connect( func() -> void : ov.queue_free())
 	panel.add_child(close)
+	var inherit_btn := Button.new(); inherit_btn.text = "移栽传功"; inherit_btn.position = Vector2(640, 12); inherit_btn.size = Vector2(140, 36); inherit_btn.disabled = not CardInheritService.has_pair(RunData); panel.add_child(inherit_btn)
+	inherit_btn.pressed.connect(func() -> void: CardInheritModal.open(shop_ui, RunData, func(summary: String) -> void: ov.queue_free(); shop_ui.call("_refresh_all"); FeedbackFX.spawn_floating_text(shop_ui, Vector2(640, 120), summary, Color(0.6, 1, 0.7))))
 
 	var sc: = ScrollContainer.new()
 	sc.position = Vector2(20, 62);sc.size = Vector2(880, 448)

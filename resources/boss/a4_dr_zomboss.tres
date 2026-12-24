@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BossSkillConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/boss/boss_skill_config.gd" id="1_boss_cfg"]
+
+[resource]
+script = ExtResource("1_boss_cfg")
+profile_id = "dr_zomboss"
+boss_title = "僵王博士 · 终顶机甲"
+phase2_hp_ratio = 0.65
+phase3_hp_ratio = 0.30
+skill_cooldown = 5.5
+prepare_duration = 1.5
+recover_duration = 0.75
+summon_zombie_ids = Array[String](["cone", "bucket", "football", "screendoor"])
+skill_rotation = Array[String](["zomboss_drop", "zomboss_ice_ball", "zomboss_stomp", "zomboss_fire_ball", "zomboss_rv_toss"])
+stomp_damage = 9999.0
+element_mode = "fire"
+phase2_speed_mult = 1.0
+phase3_speed_mult = 1.0
+crown_style = "zomboss_mech"
+accent_color = Color(0.76, 0.36, 0.96, 1)
+phase2_color = Color(1.06, 0.96, 0.92, 1)
+phase3_color = Color(1.16, 0.84, 0.80, 1)
+boss_portrait_path = "res://assets/ui/bosses/a4_dr_zomboss.png"

@@ -49,8 +49,10 @@ static func execute_signature_skill(_ctrl: Node, skill_id: String, zb: ZombieBas
 
 static func _blitz_charge(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
 	var parent := zb.get_parent()
+	var from_pos := zb.position
 	var dash_dx := 78.0 + float(phase - 1) * 14.0
 	zb.position.x = maxf(260.0, zb.position.x - dash_dx)
+	BossFxChoreographer.on_step_dash(zb, from_pos, zb.position, Color(1.0, 0.34, 0.22))
 	zb.speed_factors.set_factor("boss_blitz", 1.35)
 	BossSignatureLateSkills.clear_speed_factor_later(zb, "boss_blitz", 1.4)
 	if parent != null:
@@ -65,6 +67,7 @@ static func _blitz_charge(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> v
 	if hit != null:
 		var dmg := (cfg.stomp_damage if cfg != null else 115.0) * (1.0 + float(phase - 1) * 0.20)
 		hit.call("take_damage", dmg, zb)
+		BossCinematicDirector.on_plant_hit(zb, hit, not is_instance_valid(hit) or not bool(hit.get("is_active")), Color(1.0, 0.34, 0.22))
 
 
 static func _siege_volley(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
@@ -88,9 +91,18 @@ static func _siege_volley(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> v
 		return ca.grid_pos.x < cb.grid_pos.x
 	)
 	var count := mini(3 if phase >= 3 else 2, occupied.size())
+	var tele_cells: Array = zb.trait_state.get("_boss_telegraph_cells", []) as Array
+	var pick_cells: Array[Cell] = []
+	for tc_v in tele_cells:
+		var tc := tc_v as Vector2i
+		var cc := grid.get_cell(tc.y, tc.x)
+		if cc != null and cc.is_occupied: pick_cells.append(cc)
+	for oc_v in occupied:
+		if pick_cells.size() >= count: break
+		if not (oc_v in pick_cells): pick_cells.append(oc_v as Cell)
 	var dmg := (80.0 + float(phase - 1) * 28.0) * zb.custom_dmg_mult
-	for i: int in range(count):
-		var cell := occupied[i] as Cell
+	for i: int in range(mini(count, pick_cells.size())):
+		var cell := pick_cells[i]
 		if cell == null:
 			continue
 		var target := grid.get_bite_target_at(cell.grid_pos.y, cell.grid_pos.x)
@@ -154,6 +166,7 @@ static func _glacial_trail(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) ->
 		var tgt := grid.get_bite_target_at(zb.row, c)
 		if tgt != null and is_instance_valid(tgt) and bool(tgt.get("is_active")):
 			tgt.call("take_damage", 60.0 + float(phase - 1) * 20.0, zb)
+			BossCinematicDirector.on_plant_hit(zb, tgt as Node2D, not is_instance_valid(tgt) or not bool(tgt.get("is_active")), Color(0.42, 0.88, 1.0))
 
 
 static func _silk_bind_matrix(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> void:
@@ -169,15 +182,25 @@ static func _silk_bind_matrix(zb: ZombieBase, _cfg: BossSkillConfig, phase: int)
 		return
 	plants.shuffle()
 	var picks := mini(3 if phase >= 3 else 2, plants.size())
+	var picked: Array[Node2D] = []
+	for tc_v in (zb.trait_state.get("_boss_telegraph_cells", []) as Array):
+		var tc := tc_v as Vector2i
+		var tp := grid.get_bite_target_at(tc.y, tc.x) as Node2D
+		if tp != null and is_instance_valid(tp) and bool(tp.get("is_active")) and not (tp in picked):
+			picked.append(tp)
+	for pv in plants:
+		if picked.size() >= picks: break
+		if pv is Node2D and not (pv in picked): picked.append(pv as Node2D)
 	var delay_s := 1.65 * DlcItemEffects.get_delay_resist_mult()
-	for i: int in range(picks):
-		var p := plants[i] as Node2D
+	for p: Node2D in picked:
 		if p == null or not is_instance_valid(p) or not bool(p.get("is_active")):
 			continue
 		p.set("attack_timer", float(p.get("attack_timer")) + delay_s)
 		if p.has_method("take_damage"):
 			p.call("take_damage", 42.0 + float(phase - 1) * 16.0, zb)
+			BossCinematicDirector.on_plant_hit(zb, p, not is_instance_valid(p) or not bool(p.get("is_active")), Color(0.82, 0.44, 1.0))
 		if ZombieQueenVisuals.is_queen(zb) and is_instance_valid(p): ZombieAttackFX.spawn_silk_shot(zb, p, true)
+		if is_instance_valid(p): BossFxChoreographer.on_queen_silk_bind(zb, p)
 		if parent != null:
 			FeedbackFX.spawn_ring_burst(parent, p.position + Vector2(0.0, -10.0), Color(0.82, 0.56, 1.0, 0.88), 54.0, 0.30)
 
@@ -199,6 +222,7 @@ static func _music_box_pulse(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) 
 		var p := p_v as Node2D
 		if p != null and is_instance_valid(p) and bool(p.get("is_active")) and p.position.distance_to(zb.position) <= 170.0:
 			p.call("take_damage", dmg, zb)
+			BossCinematicDirector.on_plant_hit(zb, p, not is_instance_valid(p) or not bool(p.get("is_active")), Color(1.0, 0.36, 0.56))
 
 
 static func _find_nearest_row_plant(zb: ZombieBase, grid: GridManager, max_dist: float) -> Node2D:

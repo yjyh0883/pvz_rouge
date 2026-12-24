@@ -40,6 +40,7 @@ static func _crimson_double_slam(zb: ZombieBase, cfg: BossSkillConfig, phase: in
 				var heavy := pd != null and pd.plant_id in ["wallnut", "tall_nut", "pumpkin", "spikerock"]
 				var dmg := minf(float(tgt.get("max_effective_health")) * 0.55, base_dmg * 1.4) if heavy else base_dmg * 1.15
 				tgt.call("take_damage", dmg, zb)
+				BossCinematicDirector.on_plant_hit(zb, tgt as Node2D, not is_instance_valid(tgt) or not bool(tgt.get("is_active")), Color(1.0, 0.24, 0.18))
 
 
 static func _imp_barrage(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> void:
@@ -98,8 +99,10 @@ static func spawn_minions(zb: ZombieBase, ids: Array, count: int, hp_ratio: floa
 	var dr := tree.root.get_node_or_null("DataRegistry")
 	var eb := tree.root.get_node_or_null("EventBus")
 	var spawner := tree.get_first_node_in_group("zombie_spawner")
+	var keep_authored := ZombieQueenVisuals.is_queen(zb)
 	for i: int in range(count):
-		var zid := ZombieNaturalPool.resolve_id(str(ids[i % ids.size()]))
+		var raw_id := str(ids[i % ids.size()])
+		var zid := raw_id if keep_authored else ZombieNaturalPool.resolve_id(raw_id)
 		var zd: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr != null else null
 		var ps_path := "res://scenes/zombies/%s.tscn" % zid
 		if zd == null or not ResourceLoader.exists(ps_path):

@@ -177,6 +177,10 @@ func _on_choice_picked(idx: int) -> void :
 		var ch: = choices[idx] as Dictionary
 		_telemetry_choice = ch
 		var etype: = str(ch.get("effect_type", ""))
+		if etype == "inherit_card":
+			_choices_box.visible = false
+			CardInheritModal.open(self, RunData, func(summary: String) -> void: RunTimeService.apply_rest(RunData, etype); _show_outcome_summary(summary), func() -> void: _choices_box.visible = true)
+			return
 		if etype == "launch_minigame":
 			MinigameCatalog.set_active_minigame(RunData, str(ch.get("minigame_id", "wallnut_bowling")), RunData.current_act)
 			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")

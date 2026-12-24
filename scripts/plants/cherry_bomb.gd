@@ -53,12 +53,15 @@ func _explode() -> void:
 				refund_sun = 50 if star_level >= 4 else 25
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
-					if zombie.get_row() == grid_pos.y:
+					if ZombossBattleController.matches_row(zombie, grid_pos.y):
+						if ZombossBattleController.is_zomboss(zombie) and not ZombossBattleController.is_head_exposed(zombie):
+							continue
 						var boss_before: float = AshBossRefundService.boss_hp(zombie)
-						zombie.take_damage(explosion_damage * flame_mult + _calc_pct_bonus(zombie), "burn")
+						EarlyBossCombat.capped_hit(zombie,explosion_damage * flame_mult + _calc_pct_bonus(zombie),"burn",0.38)
 						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
+			ZombossBattleController.on_row_flame(get_tree(), grid_pos.y)
 			var grid_ref := _get_grid_manager()
 			if grid_ref:
 				grid_ref.melt_ice_in_row(grid_pos.y)
@@ -74,6 +77,8 @@ func _explode() -> void:
 			var slow_amt := plant_data.slow_effect if plant_data != null else 0.5
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active:
+					if ZombossBattleController.is_zomboss(zombie) and not ZombossBattleController.is_head_exposed(zombie):
+						continue
 					var boss_before: float = AshBossRefundService.boss_hp(zombie)
 					zombie.take_damage(explosion_damage * ice_mult, "ice")
 					hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
@@ -82,8 +87,10 @@ func _explode() -> void:
 							zombie.apply_stun(stun_dur, "ice_shroom")
 						if zombie.has_method("apply_slow"):
 							zombie.apply_slow(slow_amt, slow_dur)
+							ElementStatusHelper.mark_cold(zombie)
 					else:
 						killed_count += 1
+			ZombossBattleController.on_global_freeze(get_tree())
 			_show_freeze_flash_effect()
 		_:
 			Sfx.play("cherry_boom", 0.05)
@@ -92,12 +99,16 @@ func _explode() -> void:
 			if star_level >= 3:
 				refund_sun = 50
 			for zombie in zombies:
-				if is_instance_valid(zombie) and zombie.is_active and position.distance_to(zombie.position) <= dmg_range:
-					var boss_before: float = AshBossRefundService.boss_hp(zombie)
-					zombie.take_damage(explosion_damage + _calc_pct_bonus(zombie), "burn")
-					hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
-					if not is_instance_valid(zombie) or not zombie.is_active:
-						killed_count += 1
+				if is_instance_valid(zombie) and zombie.is_active:
+					var is_zb := ZombossBattleController.is_zomboss(zombie)
+					if is_zb and not ZombossBattleController.is_head_exposed(zombie):
+						continue
+					if position.distance_to(zombie.position) <= dmg_range + (45.0 if is_zb else 0.0):
+						var boss_before: float = AshBossRefundService.boss_hp(zombie)
+						EarlyBossCombat.capped_hit(zombie,explosion_damage + _calc_pct_bonus(zombie),"burn",0.38)
+						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
+						if not is_instance_valid(zombie) or not zombie.is_active:
+							killed_count += 1
 			_show_explosion_effect(dmg_range)
 
 	if refund_sun > 0 and not IZombieMode.is_active():

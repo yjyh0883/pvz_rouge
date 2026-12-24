@@ -43,7 +43,7 @@ class _SugarCoatOverlay extends Node2D:
 			queue_free(); return
 		position = Vector2.ZERO
 		melting = ZombieGardenTanghulu._is_plant_warmed(target)
-		rem -= delta * (WARM_MELT_MULT if melting else 1.0)
+		rem -= delta * (WARM_MELT_MULT if melting else 1.0) / ElementStatusHelper.control_duration_mult(target)
 		if rem <= 0.0:
 			queue_free(); return
 		queue_redraw()

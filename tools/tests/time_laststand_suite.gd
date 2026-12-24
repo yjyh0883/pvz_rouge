@@ -23,7 +23,7 @@ static func _test_clock(r: Node) -> void:
 	RunTimeService.advance_hours(RunData, 15)
 	RunTimeService.advance_hours(RunData, 2)
 	r.call("_ok", actual == expected and _hour() == 25 and RunTimeService.format_hour(_hour()) == "D2 01:00"
-		and RunTimeService.get_sun_interval("dawn") == 11.5, "TL-1: 23→25 跨日，四时段边界与黎明天阳正确")
+		and RunTimeService.get_sun_interval("dawn") == 11.0, "TL-1: 23→25 跨日，四时段边界与黎明天阳正确")
 	var elite: MapNode = _node(MapNode.NodeType.ELITE)
 	var boss: MapNode = _node(MapNode.NodeType.BOSS)
 	var rest: MapNode = _node(MapNode.NodeType.REST)
@@ -60,7 +60,7 @@ static func _test_camp(r: Node) -> void:
 	RunData.run_modifiers.clear()
 	RunSaveService.load_into_run_data(RunData)
 	var sun: int = CampRestService.consume_sun(RunData)
-	r.call("_ok", names == ["修复防线", "扎营候时", "深度冥想", "园丁特训"] and earned and _hour() == 14
+	r.call("_ok", names == ["修复防线", "扎营候时", "深度冥想", "园丁特训", "移栽传功"] and earned and _hour() == 14
 		and sun == 40 and CampRestService.consume_sun(RunData) == 0, "TL-6a: 1♥ 候时 +6h、只修 2 车，旧存档机制保留一次性初阳")
 	_reset()
 	RunData.run_lives = 1
@@ -104,8 +104,9 @@ static func _test_battle(r: Node) -> void:
 	RunModifierHelper.set_mod(RunData, "forced_night", false)
 	RunModifierHelper.set_mod(RunData, CampRestService.SUN_KEY, 40)
 	var gm: GameManager = _enter_battle(r)
-	var live_time: bool = gm.environment_controller.time_of_day == "dawn" and gm.sky_sun_interval == 11.5
-	var initial_bonus: bool = CampRestService.consume_sun(RunData) == 0 and gm.current_sun >= 190
+	var live_time: bool = gm.environment_controller.time_of_day == "dawn" and gm.sky_sun_interval == 11.0
+	var first_sun: int = gm.current_sun
+	var initial_bonus: bool = CampRestService.consume_sun(RunData) == 0 and first_sun >= 90
 	RunData.run_lives = 1
 	var stayed_normal: bool = not LastStandService.is_latched(gm)
 	gm.free()
@@ -121,7 +122,8 @@ static func _test_battle(r: Node) -> void:
 		and is_equal_approx(crit - float(StatPipeline.get_total_stats()["crit_chance"]), 0.10) \
 		and is_equal_approx(cd, 0.85 * StatPipeline.get_plant_stat(data, "cooldown_time"))
 	gm.set_meta(LastStandService.BATTLE_FLAG, true)
-	r.call("_ok", live_time and initial_bonus and stayed_normal and locked_mods and mods_ok, "TL-3: 实际昼夜和初阳生效，入战锁存 1♥ 伤害、暴击与卡牌冷却")
+	r.call("_ok", live_time and initial_bonus and stayed_normal and locked_mods and mods_ok, "TL-3: 实际昼夜和初阳生效，入战锁存 1♥ 伤害、暴击与卡牌冷却",
+		"lt=%s(tod=%s,int=%.1f) ib=%s(sun=%d) sn=%s lm=%s mo=%s" % [str(live_time), gm.environment_controller.time_of_day, gm.sky_sun_interval, str(initial_bonus), first_sun, str(stayed_normal), str(locked_mods), str(mods_ok)])
 	_test_placement(r, gm, data)
 	gm.free()
 

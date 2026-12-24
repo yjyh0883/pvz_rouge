@@ -45,7 +45,7 @@ static func get_upgrade_target(cell: Node, from_id: String) -> Node:
 		return null
 	for prop: String in ["current_plant", "shell_plant", "carrier_plant"]:
 		var p: = cell.get(prop) as Node
-		if p != null and is_instance_valid(p) and bool(p.get("is_active")):
+		if p != null and is_instance_valid(p) and bool(p.get("is_active")) and not EnvAdaptItemEffects.is_temp_carrier(p):
 			var pd: = p.get("plant_data") as PlantData
 			if pd != null and pd.plant_id == from_id:
 				return p
@@ -53,6 +53,7 @@ static func get_upgrade_target(cell: Node, from_id: String) -> Node:
 
 
 static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
+	if EarlyBossCombat.blocks_plant(cell,pd): return false
 	if cell == null or not bool(cell.get("is_available")):
 		return false
 	if pd == null:
@@ -119,6 +120,7 @@ static func get_shovel_target(cell: Node) -> Node:
 
 
 static func get_placement_reject_reason(cell: Node, pd: PlantData) -> String:
+	if EarlyBossCombat.blocks_plant(cell,pd): return "冰辙尚未融化"
 	if cell == null or pd == null:
 		return "该地形无法种植！"
 	if int(cell.get("terrain_type")) == TerrainRule.TerrainType.GRAVE:

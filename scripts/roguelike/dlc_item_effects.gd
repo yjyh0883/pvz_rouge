@@ -73,7 +73,7 @@ static func on_plant_placed(gm: Node, plant: Node, plant_pd: Resource, _cell: No
 		if plant is Node2D:
 			_float_text(plant.get_parent(), (plant as Node2D).position + Vector2(0.0, -34.0), "+25☀", Color(0.95, 0.72, 1.0), 14)
 	var is_carrier := ("carrier" in tags) or str(plant_pd.get("cell_slot")) == "carrier"
-	if _has("lotus_cradle") and is_carrier:
+	if _has("lotus_cradle") and is_carrier and not EnvAdaptItemEffects.is_temp_carrier(plant):
 		BattleSunService.grant_refund(10)
 		if plant is Node2D:
 			_float_text(plant.get_parent(), (plant as Node2D).position + Vector2(0.0, -24.0), "+10☀", Color(0.42, 0.96, 0.68), 14)

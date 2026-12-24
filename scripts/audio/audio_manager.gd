@@ -15,7 +15,7 @@ const BGM_IDS: Array[String] = [
 ]
 const JINGLE_IDS: Array[String] = ["victory", "final_victory", "defeat"]
 var bgm_volume: float = 0.72; var sfx_volume: float = 0.85; var is_muted: bool = false; var current_bgm_id: String = ""
-var _bgm_players: Array[AudioStreamPlayer] = []; var _bgm_active_idx: int = 0; var _bgm_tween: Tween = null
+var _bgm_players: Array[AudioStreamPlayer] = []; var _bgm_active_idx: int = 0; var _bgm_tween: Tween = null; var _duck_tween: Tween = null
 var _sfx_players: Array[AudioStreamPlayer] = []; var _sfx_cursor: int = 0; var _jingle_player: AudioStreamPlayer = null
 var _sfx_last_ms: Dictionary = {}; var _jingle_last_ms: Dictionary = {}; var _last_jingle_id: String = ""
 var _sfx_path_cache: Dictionary = {}; var _bgm_path_cache: Dictionary = {}; var _stream_cache: Dictionary = {}
@@ -33,16 +33,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _bgm_tween != null and is_instance_valid(_bgm_tween):
-		_bgm_tween.kill()
-	_bgm_tween = null
+	if _bgm_tween != null and is_instance_valid(_bgm_tween): _bgm_tween.kill()
+	if _duck_tween != null and is_instance_valid(_duck_tween): _duck_tween.kill()
+	_bgm_tween = null; _duck_tween = null
 	for bp: AudioStreamPlayer in _bgm_players:
 		if is_instance_valid(bp): bp.stop(); bp.stream = null
 	for sp: AudioStreamPlayer in _sfx_players:
 		if is_instance_valid(sp): sp.stop(); sp.stream = null
 	if _jingle_player != null and is_instance_valid(_jingle_player): _jingle_player.stop(); _jingle_player.stream = null
-	_stream_cache.clear()
-	layers.cleanup()
+	_stream_cache.clear(); layers.cleanup()
 
 
 func _build_players() -> void:
@@ -284,3 +283,13 @@ func set_volumes(new_bgm: float, new_sfx: float, muted: bool) -> void:
 	layers.sync_volumes(bgm_volume, sfx_volume, is_muted, _bgm_players[_bgm_active_idx] if _bgm_players.size() >= 2 else null)
 	for sp: AudioStreamPlayer in _sfx_players:
 		if sp.playing: sp.volume_db = _linear_to_db_safe(sfx_volume, 0.0)
+
+
+func duck_bgm(drop_db: float = -4.5, hold_sec: float = 0.16, recover_sec: float = 0.35) -> void:
+	if is_muted or DisplayServer.get_name() == "headless" or _bgm_players.size() < 2: return
+	var cur := _bgm_players[_bgm_active_idx]
+	if cur == null or not is_instance_valid(cur) or not cur.playing: return
+	if _duck_tween != null and is_instance_valid(_duck_tween): _duck_tween.kill()
+	var base_db := _linear_to_db_safe(bgm_volume, -4.0)
+	_duck_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_ignore_time_scale(true)
+	_duck_tween.tween_property(cur, "volume_db", clampf(base_db + drop_db, -80.0, 6.0), 0.04); _duck_tween.tween_interval(maxf(0.02, hold_sec)); _duck_tween.tween_property(cur, "volume_db", base_db, maxf(0.08, recover_sec))

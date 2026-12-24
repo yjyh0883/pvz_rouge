@@ -101,11 +101,23 @@ static func populate_reward_chips(flow: HFlowContainer, node: MapNode, masked: b
 
 static func populate_zombie_grid(grid: GridContainer, roster: Array) -> void :
 	_clear(grid)
-	for i in range(mini(roster.size(), 6)):
+	var compact: = roster.size() > 6
+	grid.columns = 4 if compact else 3
+	grid.add_theme_constant_override("h_separation", 6 if compact else 8)
+	grid.add_theme_constant_override("v_separation", 6 if compact else 8)
+	var cell_sz: = Vector2(81, 56) if compact else Vector2(108, 62)
+	var disc_sz: = Vector2(32, 30) if compact else Vector2(42, 40)
+	var disc_pos: = Vector2(24, 3) if compact else Vector2(33, 3)
+	var ico_sz: = Vector2(30, 28) if compact else Vector2(40, 38)
+	var ico_pos: = Vector2(25, 4) if compact else Vector2(34, 4)
+	var lbl_pos: = Vector2(2, 35) if compact else Vector2(4, 42)
+	var lbl_sz: = Vector2(77, 18) if compact else Vector2(100, 18)
+	var font_sz: = 10 if compact else 11
+	for i in range(roster.size()):
 		var z: Dictionary = roster[i] as Dictionary
 		var is_b: = bool(z.get("is_boss", false))
 		var cell: = Panel.new()
-		cell.custom_minimum_size = Vector2(112, 62)
+		cell.custom_minimum_size = cell_sz
 		var info: Array[String] = [str(z.get("name", ""))]
 		for key in ["rank_label", "trait_tag"]:
 			var detail := str(z.get(key, ""))
@@ -117,11 +129,11 @@ static func populate_zombie_grid(grid: GridContainer, roster: Array) -> void :
 			Color(0.92, 0.36, 0.32, 0.72) if is_b else Color(0.38, 0.34, 0.24, 0.45), 6
 		))
 		var disc: = Panel.new()
-		disc.position = Vector2(35, 3);disc.size = Vector2(42, 40);disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		disc.add_theme_stylebox_override("panel", _chip_style(Color(0.88, 0.84, 0.72, 0.18), Color(0.88, 0.84, 0.72, 0.25), 20))
+		disc.position = disc_pos;disc.size = disc_sz;disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		disc.add_theme_stylebox_override("panel", _chip_style(Color(0.88, 0.84, 0.72, 0.18), Color(0.88, 0.84, 0.72, 0.25), 16 if compact else 20))
 		cell.add_child(disc)
 		var icon: = TextureRect.new()
-		icon.position = Vector2(36, 4);icon.size = Vector2(40, 38);icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = ico_pos;icon.size = ico_sz;icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var p_path: = str(z.get("portrait_path", ""))
 		icon.texture = VisualAssets.get_texture(p_path) if (is_b and p_path != "") else (VisualAssets.get_boss_portrait(str(z["id"])) if is_b else VisualAssets.get_zombie_portrait(str(z["id"])))
@@ -129,11 +141,11 @@ static func populate_zombie_grid(grid: GridContainer, roster: Array) -> void :
 		cell.add_child(icon)
 
 		var lbl: = Label.new()
-		lbl.text = str(z["name"]);lbl.position = Vector2(4, 42);lbl.size = Vector2(104, 18)
+		lbl.text = str(z["name"]);lbl.position = lbl_pos;lbl.size = lbl_sz
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_font_size_override("font_size", font_sz)
 		lbl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86))
 		cell.add_child(lbl)
 		grid.add_child(cell)

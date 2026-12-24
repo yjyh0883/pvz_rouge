@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "lily_pad"
 plant_name = "睡莲"
-description = "种于水面/水坑托举陆生植物，免沤根，可套底"
+description = "水陆两栖承载(水路免沤根+8%速/陆地60护盾防烧根)，可套底"
 max_health = 300.0
 attack_damage = 0.0
 attack_cooldown = 1.5

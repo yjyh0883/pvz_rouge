@@ -56,3 +56,9 @@ static func stop_ambient(fade_sec: float = 0.5) -> void:
 	var mgr := get_manager()
 	if mgr != null and mgr.has_method("stop_ambient"):
 		mgr.call("stop_ambient", fade_sec)
+
+
+static func duck_bgm(drop_db: float = -4.5, hold_sec: float = 0.16, recover_sec: float = 0.35) -> void:
+	var mgr := get_manager()
+	if mgr != null and mgr.has_method("duck_bgm"):
+		mgr.call("duck_bgm", drop_db, hold_sec, recover_sec)

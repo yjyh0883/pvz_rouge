@@ -126,8 +126,8 @@ static func process_diver(zb: ZombieBase, delta: float) -> void:
 	var grid := zb._get_grid_manager()
 	if grid == null:
 		return
-	var col := clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
-	var on_water := grid.get_terrain_at(zb.row, col) == TerrainRule.TerrainType.WATER
+	var col := int(floor((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x))
+	var on_water := (col >= 0 and col < GridManager.COLS) and grid.get_terrain_at(zb.row, col) == TerrainRule.TerrainType.WATER
 	var near := false
 	for i in range(GridManager.COLS):
 		var p := grid.get_bite_target_at(zb.row, i) as PlantBase

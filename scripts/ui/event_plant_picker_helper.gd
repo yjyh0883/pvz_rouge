@@ -16,7 +16,7 @@ static func get_min_pod_upgrade_cost(deck: Array) -> int:
 	for s_v in deck:
 		var t: = int((s_v as Dictionary).get("star", 1))
 		if t < PlantGrowthService.MAX_TIER:
-			best = mini(best, PlantGrowthService.get_pod_upgrade_cost(t))
+			best = mini(best, PlantGrowthService.get_pod_upgrade_cost(t, str((s_v as Dictionary).get("plant_id", ""))))
 	return best if best < 99999 else 40
 
 
@@ -61,7 +61,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		var pname: = pd.plant_name if pd else pid
 		var is_max: = tier >= PlantGrowthService.MAX_TIER
 		var is_capped: = ( not is_max) and mode == "upgrade_plant_tier_pick" and tier >= pod_cap
-		var tier_cost: = PlantGrowthService.get_pod_upgrade_cost(tier) if (tiered_cost and mode == "upgrade_plant_tier_pick" and not is_max and not is_capped) else 0
+		var tier_cost: = PlantGrowthService.get_pod_upgrade_cost(tier, pid) if (tiered_cost and mode == "upgrade_plant_tier_pick" and not is_max and not is_capped) else 0
 		var cant_afford: = tier_cost > 0 and not RunData.can_afford_gold(tier_cost)
 
 		var btn: = Button.new()

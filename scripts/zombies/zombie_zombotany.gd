@@ -21,7 +21,8 @@ const GATLING_GAP := 0.14
 const JALAPENO_TRIGGER_X := 660.0
 const JALAPENO_HP_RATIO := 0.45
 const JALAPENO_FUSE_SEC := 1.2
-const JALAPENO_ROW_DMG := 220.0
+const JALAPENO_ROW_DMG := 380.0
+const JALAPENO_SFX_ID := "jalapeno_flame"
 
 
 class _EnemyPeaNode extends Node2D:
@@ -80,17 +81,12 @@ class _RowFlameFx extends Node2D:
 
 	func _process(delta: float) -> void:
 		elapsed += delta
-		if elapsed >= DUR:
-			queue_free()
-			return
+		if elapsed >= DUR: queue_free(); return
 		queue_redraw()
 
 	func _draw() -> void:
-		var t := clampf(elapsed / DUR, 0.0, 1.0)
-		var a := 1.0 - t * t
-		var x0 := GridManager.GRID_START_X - 24.0
-		var w := GridManager.COLS * GridManager.CELL_SIZE.x + 48.0
-		var h := lerpf(72.0, 32.0, t)
+		var t := clampf(elapsed / DUR, 0.0, 1.0); var a := 1.0 - t * t
+		var x0 := GridManager.GRID_START_X - 24.0; var w := GridManager.COLS * GridManager.CELL_SIZE.x + 48.0; var h := lerpf(72.0, 32.0, t)
 		draw_rect(Rect2(x0, row_y - h * 0.5, w, h), Color(1.0, 0.30, 0.06, 0.72 * a))
 		draw_rect(Rect2(x0, row_y - h * 0.28, w, h * 0.56), Color(1.0, 0.76, 0.16, 0.88 * a))
 		for i in range(GridManager.COLS):
@@ -276,19 +272,20 @@ static func _detonate_jalapeno(zb: Node2D) -> void:
 			if pd != null and pd.plant_type == "trap":
 				continue
 			if p.has_method("take_damage"):
+				var hp0 := float(p.get("current_health"))
 				p.call("take_damage", dmg, zb)
+				if is_instance_valid(p) and bool(p.get("is_active")) and p is PlantBase:
+					PlantBadgePresenter.trigger_tier_reveal(p as PlantBase, 3.0)
+					if DisplayServer.get_name() != "headless" and p.get_parent() != null:
+						var dealt := maxf(0.0, hp0 - float(p.get("current_health")))
+						if dealt > 0.0: FeedbackFX.spawn_floating_text(p.get_parent(), p.position + Vector2(0.0, -36.0), "-%.0f" % dealt, Color(1.0, 0.42, 0.16), 15)
 	var parent := zb.get_parent()
 	if parent != null:
-		var fx := _RowFlameFx.new()
-		fx.row_y = zb.position.y + 8.0
-		fx.z_index = 14
-		parent.add_child(fx)
+		var fx := _RowFlameFx.new(); fx.row_y = zb.position.y + 8.0; fx.z_index = 14; parent.add_child(fx)
 		if DisplayServer.get_name() != "headless":
-			Sfx.play("jalapeno", 0.05, -1.0)
-			FeedbackFX.shake_node(parent, 6.5, 0.26)
+			Sfx.play(JALAPENO_SFX_ID, 0.05, -1.0); FeedbackFX.shake_node(parent, 6.5, 0.26)
 	var bus := tree.root.get_node_or_null("EventBus") if tree != null else null
-	if bus != null:
-		bus.emit_signal("zombie_died", zb)
+	if bus != null: bus.emit_signal("zombie_died", zb)
 	zb.queue_free()
 
 

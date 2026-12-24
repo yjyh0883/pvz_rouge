@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_lawn_engine_badge"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "lawn_engine_badge"
+item_name = "草坪引擎徽章"
+description = "血+12% / 脑收益-6 · 怪入完好推车行1-2列触发回火(1.25s眩晕+0.8格击退+25灼烧+融冰，矿工不位移，每行24s冷却)；前2次发车时他行植物回血15%并震晕1-4列0.9s"
+price = 44
+rarity = "epic"
+stat_mods = {"plant_hp_pct": 0.12, "harvesting": -6.0}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender", "hardy"])
+icon_path = "res://assets/items/generated/lawn_engine_badge.png"

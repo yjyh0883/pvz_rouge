@@ -81,7 +81,7 @@ static func sync_zombie_plate(zb: ZombieBase, show_bar: bool, total_cur: float, 
 		return
 
 	if hb != null:
-		hb.position = ZOMBIE_BAR_POS
+		hb.position = ZOMBIE_BAR_POS + Vector2(0.0,float(zb.get_meta("_duck_render_y",0.0)))
 		hb.size = ZOMBIE_BAR_SIZE
 		hb.max_value = maxf(1.0, total_max)
 		hb.value = clampf(total_cur, 0.0, hb.max_value)

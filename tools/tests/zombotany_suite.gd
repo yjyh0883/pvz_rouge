@@ -201,6 +201,17 @@ static func _test_combat(r: Node) -> void:
 	var hot := _zombie(sp, ELITE[1], 3, obstacle.position.x + 35.0)
 	hot._process(0.1)
 	r.call("_ok", bool(hot.trait_state.get("zbot_fuse_on", false)) and not hot.is_eating and obstacle.current_health == obstacle_hp, "ZB-17: front blocker arms pepper instead of biting")
+	var hot_row := 1
+	var frag := _plant(gm, "peashooter", hot_row, 1)
+	var tank := _plant(gm, "wallnut", hot_row, 6)
+	var tank_hp0 := tank.current_health
+	var hot2 := _zombie(sp, ELITE[1], hot_row, tank.position.x + 35.0)
+	hot2._process(0.1)
+	hot2._process(1.3)
+	var sfx_ok := ZombieZombotany.JALAPENO_SFX_ID == "jalapeno_flame" and ResourceLoader.exists("res://assets/audio/sfx/jalapeno_flame.ogg")
+	var tank_hit_ok := absf((tank_hp0 - tank.current_health) - ZombieZombotany.JALAPENO_ROW_DMG) < 0.5 and PlantBadgePresenter.is_revealed(tank)
+	var frag_dead := not is_instance_valid(frag) or not frag.is_active
+	r.call("_ok", sfx_ok and tank_hit_ok and frag_dead, "ZB-17b: jalapeno kills fragile row plant, damages tank & reveals HP bar, uses jalapeno_flame SFX", "sfx=%s tank_dl=%.1f rev=%s frag_dead=%s" % [str(sfx_ok), tank_hp0 - tank.current_health, str(PlantBadgePresenter.is_revealed(tank)), str(frag_dead)])
 	var death_ok := true
 	for zid: String in NORMAL + ELITE:
 		var anims := ZombieVisualAssets.get_death_frames(zid)

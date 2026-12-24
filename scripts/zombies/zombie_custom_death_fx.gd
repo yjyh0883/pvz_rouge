@@ -130,7 +130,7 @@ class _ShardDebris extends Node2D:
 
 
 static func spawn_self_collapse_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, tint: Color, z_scale: Vector2, sprite_pos: Vector2, sprite_scale: Vector2, flip_h: bool, is_ice: bool, is_ash: bool = false, zombie_id: String = "") -> void:
-	if parent == null:
+	if parent == null or zombie_id == "dr_zomboss":
 		return
 	var use_tex := frame_tex
 	if use_tex == null and zombie_id != "":

@@ -139,6 +139,7 @@ static func tick_plant(plant: PlantBase, delta: float) -> void:
 	_tick_buff_timer(plant, "_zen_water_t", "zen_water", delta)
 	_tick_buff_timer(plant, "_zen_fert_t", "zen_fert", delta)
 	_tick_buff_timer(plant, "_zen_cleanse_t", "zen_cleanse", delta)
+	EnvAdaptItemEffects.tick_plant(plant)
 	var sync_t := float(plant.get_meta("_zen_need_tick", 0.0)) + delta
 	if sync_t >= 0.45:
 		sync_t = 0.0

@@ -12,27 +12,27 @@ const ACTS: = {
 		"subtitle": "平衡阳光与火力，迎战前院首领", 
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(1.0, 1.0, 1.0, 1.0), 
 		"accent_color": Color(0.42, 0.92, 0.36, 1.0), "hp_mult": 1.0, "speed_mult": 1.0, 
-		"budget_mult": 1.0, "dmg_mult": 1.0, "boss_hp_mult": 3.1, "gold_mult": 1.0, "exp_mult": 1.0, 
+		"budget_mult": 1.0, "dmg_mult": 1.0, "boss_hp_mult": 2.0, "gold_mult": 1.0, "exp_mult": 1.0, 
 		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift"], 
-		"boss_id": "football", "boss_name": "狂锋橄榄球长", "boss_guard": "cone", "boss_escorts": ["polevault", "imp"], 
+		"boss_id": "pansidong_queen", "boss_name": "盘丝蛛母", "boss_guard": "cone", "boss_escorts": ["pansidong_spiderling", "cone"], 
 	}, 
 	2: {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 霜裂冰原", 
 		"subtitle": "冰道加速来袭，善用岩浆与减速压制", 
 		"bg_path": "res://assets/backgrounds/lawn_frostbite.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0), 
 		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.48, "speed_mult": 1.08, 
-		"budget_mult": 1.32, "dmg_mult": 1.65, "boss_hp_mult": 2.8, "gold_mult": 1.25, "exp_mult": 1.25, 
+		"budget_mult": 1.32, "dmg_mult": 1.65, "boss_hp_mult": 14.0, "gold_mult": 1.25, "exp_mult": 1.25, 
 		"presets": ["ice_lanes", "frost_basin", "lava_rift", "power_tiles", "pool_canal"], 
-		"boss_id": "zomboni", "boss_name": "霜碾冰车巨霸", "boss_guard": "frost_cone", "boss_escorts": ["bobsled", "frost_bucket", "screendoor"], 
+		"boss_id": "baiguling_banner", "boss_name": "白骨元帅", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "cone", "screendoor"], 
 	}, 
 	3: {
 		"act": 3, "id": "act_3_eternal_night", "short": "第III幕", "name": "第 III 幕 · 永夜荒墓", 
 		"subtitle": "永夜与墓阵交错，迎战终幕霸主", 
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.9, 1.04, 1.0), 
 		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.95, "speed_mult": 1.15, 
-		"budget_mult": 1.55, "dmg_mult": 2.5, "boss_hp_mult": 1.8, "gold_mult": 1.5, "exp_mult": 1.55, 
+		"budget_mult": 1.55, "dmg_mult": 2.5, "boss_hp_mult": 3.0, "gold_mult": 1.5, "exp_mult": 1.55, 
 		"presets": ["graves", "cursed_crypt", "lava_rift", "roof"], 
-		"boss_id": "gargantuar", "boss_name": "红眼巨人霸主", "boss_guard": "night_sprinter", "boss_escorts": ["imp", "football", "screendoor"], 
+		"boss_id": "baiguling_lord", "boss_name": "白骨大将", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "baiguling_acolyte", "bucket"], 
 	}, 
 }
 
@@ -160,9 +160,9 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
 		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
 		if act_index == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
-		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
+		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
 		if act_index == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]: continue
-		if act_index == 2 and col <= 3 and zd.zombie_id == "gargantuar": continue
+		if act_index == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing"]: continue
 		if act_index == 2 and col <= 2 and zd.zombie_id == "catapult": continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)
@@ -231,8 +231,8 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	var harvest: = float(StatPipeline.get_total_stats()["harvesting"])
 	var pending: MapNode = rd.call("get_pending_map_node")
 	var pending_col: = pending.col if pending != null else 0
-	var is_boss_n: = pending != null and pending.node_type == MapNode.NodeType.BOSS
-	var is_elite_n: = pending != null and pending.node_type == MapNode.NodeType.ELITE
+	var is_boss_n: = pending != null and pending.is_act_boss();var early: = pending != null and pending.is_early_boss()
+	var is_elite_n: = pending != null and (pending.node_type == MapNode.NodeType.ELITE or early)
 	var settle: = BrainExpService.settle_wave(cur_w, w_mod, e_haz, lives, start_l, harvest, mow_u, is_boss_n, is_elite_n)
 	var exp_m: = float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0) * EndingRouteService.get_battle_exp_mult(rd)
 	var stand_mult: float = LastStandService.REWARD_MULT if last_stand else 1.0
@@ -243,10 +243,12 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	if bool(coronation.get("active", false)): settle["coronation"] = coronation
 	settle["exp_result"] = rd.call("add_brain_cells", int(settle["total_exp"]))
 	var gold_pw: = pending_col if (has_map and pending_col > 0) else cur_w
-	var g_set: = EconomyService.settle_wave_gold(cur_w, w_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")), gold_pw)
+	var gold_mod:=w_mod.duplicate(true)
+	if early: gold_mod["id"]="elite"
+	var g_set: = EconomyService.settle_wave_gold(cur_w, gold_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")), gold_pw)
 	EconomyService.apply_battle_grade_side_effects(rd, str(g_set.get("grade", "B")))
 	var g_mult: = (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd)
-	EconomyService.apply_settlement_gold_mult(g_set, g_mult * stand_mult)
+	EconomyService.apply_settlement_gold_mult(g_set, g_mult * stand_mult * (1.5 if early and pending.col==8 else 1.0))
 	rd.call("add_gold", int(g_set["total_gold"]))
 	var tax_g: = PowerCurseItemEffects.apply_tax_after_wave(rd)
 	if tax_g > 0: settle["curse_tax_gold"] = tax_g
@@ -259,6 +261,7 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	settle["node_name"] = pending.node_name if pending != null else ("第 %d 波" % cur_w)
 	settle["node_type"] = int(pending.node_type) if pending != null else 0
 	settle["overlay_dismissed"] = false;settle["lives_left"] = lives;settle["mowers_used"] = mow_u
+	if early: EarlyBossRewards.grant(rd,pending,settle,lives,start_l,mow_u)
 	rd.call("complete_pending_node")
 	settle["global_floor"] = int(rd.call("get_global_floor"))
 	settle["total_floors"] = int(rd.call("get_total_floors"))

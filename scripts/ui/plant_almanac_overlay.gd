@@ -201,9 +201,11 @@ func _render_detail(pid: String) -> void :
 	_detail_stats.text = "%s %dG | ☀%d ♥%d 冷%.1fs\n%s" % [str(r_meta["label"]), StarterShopService.get_plant_starter_price(pd), pd.sun_cost, int(pd.max_health), pd.cooldown_time, atk_str]
 	var txt: = AlmanacNavBar.format_state_bbcode("plant", pid, "累计获取")
 	if st != "locked":
+		var t2: = PlantGrowthService.get_tier_trait(pid, 2)
 		var t3: = PlantGrowthService.get_tier_trait(pid, 3)
 		var t4: = PlantGrowthService.get_tier_trait(pid, 4)
 		txt += "[color=#FFE484]【基础能力】[/color]\n%s\n\n[color=#8CE8FF]【生态适应与天气交互】[/color]\n%s\n\n" % [pd.description, EcoAuraHelper.get_almanac_eco_summary(pid)]
+		if not t2.is_empty(): txt += "[color=#66D2FF]【2阶特性 · %s】[/color]\n%s\n\n" % [str(t2["title"]), str(t2["desc"])]
 		if not t3.is_empty(): txt += "[color=#D88CFF]【3阶特性 · %s】[/color]\n%s\n\n" % [str(t3["title"]), str(t3["desc"])]
 		if not t4.is_empty(): txt += "[color=#FFD24A]【4阶特性 · %s】[/color]\n%s" % [str(t4["title"]), str(t4["desc"])]
 	_detail_eco.text = txt

@@ -1,6 +1,5 @@
 extends RefCounted
 class_name ZombieTraits
-
 static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) -> Color:
 	if zombie_id == "yeti_treasure":
 		return Color(0.92, 0.98, 1.25, 1.0)
@@ -9,7 +8,6 @@ static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) 
 	if is_enraged:
 		return Color(1.3, 0.68, 0.68, 1.0)
 	return Color.WHITE
-
 
 static func init_zombie(zb: ZombieBase) -> void :
 	if zb == null or zb.zombie_data == null:
@@ -23,7 +21,7 @@ static func init_zombie(zb: ZombieBase) -> void :
 		zb.trait_state["dancer_refs"] = []
 		zb.trait_state["moonwalk_timer"] = 1.8
 		zb.speed *= 4.5
-	ZombieSpecialTraits.on_zombie_spawned(zb);ZombieExtendedTraits.on_spawn(zb);ZombieMechanicTraits.on_spawn(zb);PowerCurseItemEffects.apply_iron_carapace(zb)
+	ZombieDiscoTraits.init_zombie(zb);ZombieSpecialTraits.on_zombie_spawned(zb);ZombieExtendedTraits.on_spawn(zb);ZombieMechanicTraits.on_spawn(zb);PowerCurseItemEffects.apply_iron_carapace(zb);TacticalItemCombat.record_initial_armor(zb)
 
 
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
@@ -35,11 +33,13 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 	var mech_dmg: Variant = ZombieMechanicTraits.modify_incoming_damage(zb, amount, damage_type)
 	if mech_dmg != null: return mech_dmg as Dictionary
 	var tr: = zb.zombie_data.trait_id; var armor_m: = PowerCurseItemEffects.get_armor_hit_mult(damage_type)
-	if tr == "shield_front": return {"armor_dmg": 0.0, "hp_dmg": amount} if damage_type in ["trap", "burn", "fume", "lob"] else {"armor_dmg": amount * armor_m, "hp_dmg": 0.0}
-	return {"armor_dmg": amount * armor_m, "hp_dmg": 0.0}
+	if tr == "shield_front": return {"armor_dmg": 0.0, "hp_dmg": amount} if damage_type in ["trap", "burn", "fume", "lob"] else TacticalItemCombat.apply_armor_pierce(zb, {"armor_dmg": amount * armor_m, "hp_dmg": 0.0})
+	return TacticalItemCombat.apply_armor_pierce(zb, {"armor_dmg": amount * armor_m, "hp_dmg": 0.0})
 
 
 static func get_walk_anim(zb: ZombieBase) -> String:
+	if EarlyBossCombat.id(zb)=="frost_ice_roller" and zb.current_armor_health<=0.0 and zb.anim_sprite!=null and zb.anim_sprite.sprite_frames.has_animation("damaged2"):return "damaged2"
+	if ZombieDuckTube.is_duck(zb): return ZombieDuckTube.action(zb, false)
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if ((bool(zb.trait_state.get("vaulted", false)) and (zb.zombie_data == null or zb.zombie_data.trait_id != "pogo_bounce")) or bool(zb.trait_state.get("helmet_lost", false))) and zb.anim_sprite.sprite_frames.has_animation("walk_alt"):
 			return "walk_alt"
@@ -47,6 +47,7 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 
 
 static func get_eat_anim(zb: ZombieBase) -> String:
+	if ZombieDuckTube.is_duck(zb): return ZombieDuckTube.action(zb, true)
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if bool(zb.trait_state.get("helmet_lost", false)) and zb.anim_sprite.sprite_frames.has_animation("eat_alt"):
 			return "eat_alt"
@@ -54,7 +55,7 @@ static func get_eat_anim(zb: ZombieBase) -> String:
 
 
 static func on_armor_broken(zb: ZombieBase) -> void :
-	TravelEnemyContracts.on_armor_broken(zb)
+	TravelEnemyContracts.on_armor_broken(zb);TacticalItemCombat.on_armor_broken(zb)
 	if zb == null or zb.anim_sprite == null:
 		return
 	var trait_id: = zb.zombie_data.trait_id if zb.zombie_data else ""
@@ -131,6 +132,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 
 
 static func process_special_state(zb: ZombieBase, delta: float) -> bool:
+	if EarlyBossCombat.tick(zb,delta): return true
 	if zb == null or zb.zombie_data == null or not zb.is_active:
 		return false
 	if float(zb.trait_state.get("lost_paper_timer", 0.0)) > 0.0:
@@ -238,7 +240,7 @@ static func get_bite_cooldown(zb: ZombieBase) -> float:
 		return 1.0
 	var base: = zb.zombie_data.attack_cooldown
 	var cd: = base * 0.62 if zb.is_enraged else base
-	return cd * float(zb.trait_state.get("affix_bite_mult", 1.0))
+	return cd * float(zb.trait_state.get("affix_bite_mult", 1.0)) * TacticalItemEffects.get_bite_cd_mult(zb)
 
 
 static func on_death(zb: ZombieBase, grid: GridManager) -> void :
@@ -248,8 +250,8 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void :
 	if zb.zombie_data.trait_id == "frost_aura":
 		for plant in grid.get_all_plants():
 			if is_instance_valid(plant) and plant.position.distance_to(zb.position) <= 130.0:
-				plant.attack_timer += 0.8
-	ZombieDlcTraits.on_death(zb, grid);ZombieMechanicTraits.on_death(zb, grid)
+				plant.attack_timer += 0.8 * ElementStatusHelper.control_duration_mult(plant)
+	ZombieDlcTraits.on_death(zb, grid);ZombieMechanicTraits.on_death(zb, grid);ZombieDiscoTraits.on_death(zb, grid)
 
 
 static func get_fog_visibility(zb: ZombieBase) -> float:

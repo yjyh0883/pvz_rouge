@@ -19,6 +19,7 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		return
 	var act_cfg: = BossRosterCatalog.merge_into_act_cfg(TowerActConfig.get_act(act_index), opts.get("boss_variant", {}) as Dictionary)
 	var asc: = int(opts.get("ascension", 0))
+	if node.is_early_boss(): EarlyBossCatalog.populate(node,rng,difficulty_id,asc); return
 	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if (act_index == 1 and lv <= 2) else 2))
 	node.time_of_day = "night" if bool(act_cfg.get("forced_night", false)) else AscensionConfig.maybe_darken_tod(TowerActConfig.pick_node_time_of_day(act_index, lv, node.node_type, rng), act_index, lv, node.node_type, asc, rng)
 	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
@@ -40,10 +41,10 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	if ntype == MapNode.NodeType.BOSS:
 		var is_final: = int(act_cfg["act"]) >= EndingRouteService.compute_effective_max_acts()
-		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.3 if is_final else 1.25, "exp_mult": 1.85, "speed_mult": 1.08 if is_final else 1.06}
+		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.48 if is_final else 1.42, "exp_mult": 1.85, "speed_mult": 1.12 if is_final else 1.09}
 	if ntype == MapNode.NodeType.ELITE:
-		var wm: = {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报", "count_mult": 1.25, "exp_mult": 1.45, "speed_mult": 1.06}
-		BossRosterCatalog.apply_elite_mod_defaults(wm, BossRosterCatalog.roll_elite_variant(rng))
+		var wm: = {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报", "count_mult": 1.34, "exp_mult": 1.45, "speed_mult": 1.08}
+		BossRosterCatalog.apply_elite_mod_defaults(wm, BossRosterCatalog.roll_elite_variant(rng, int(act_cfg.get("act", 1)), lv))
 		return wm
 	return ShopService.WAVE_MODS[rng.randi() % ShopService.WAVE_MODS.size()].duplicate()
 
@@ -70,6 +71,10 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if base_tags.is_empty():
 		base_tags = theme.zombie_pool_tags if theme else fallback_tags
 	var pool_tags: Array[String] = base_tags.duplicate()
+	if not ZombieNaturalPool.expanded():
+		for ct in ["common", "mist_night", "frostbite_cave"]:
+			if not (ct in pool_tags):
+				pool_tags.append(ct)
 	var allow_water: = (theme != null and ("aquatic" in theme.zombie_pool_tags)) or (node.terrain_preset in ["pool", "pool_canal"])
 	if allow_water and not ("aquatic" in pool_tags):
 		pool_tags.append("aquatic")
@@ -78,6 +83,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if raw_pool.is_empty() and dr:
 		raw_pool = dr.call("query_zombies_by_tags", fallback_tags, max_threat)
 	var pool: = TowerActConfig.filter_act_zombie_pool(raw_pool, act_index, node.col, node.time_of_day, allow_water)
+	pool = pool.filter(func(data: ZombieData) -> bool: return not EndingBiomeRules.is_zombie_banned_on_preset(data.zombie_id, node.terrain_preset))
 	# The two ice bosses should have the same fixed sled escort, not a random duplicate.
 	var fixed_ice_sled := act_index == 2 and node.node_type == MapNode.NodeType.BOSS and node.terrain_preset in ["ice_lanes", "frost_basin"]
 	if fixed_ice_sled:
@@ -90,7 +96,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	budget = int(pacing["budget"])
 	node.sub_waves = clampi(int(pacing["sub_waves"]) + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 4, 8)
 	if node.node_type == MapNode.NodeType.BOSS:
-		node.sub_waves = clampi(7 + act_index, 8, 9)
+		node.sub_waves = 3 if act_index in [1,2] and node.col==12 else clampi(7 + act_index, 8, 9)
 
 	node.wave_mod["rank_budget"] = budget
 	node.spawn_entries.clear()
@@ -98,7 +104,9 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if act_index == 1 and node.col <= 1:
 		var cone_cap: = 6 if difficulty_id in ["hard", "nightmare"] else 4
 		_fill_early_budget(node, budget, cone_cap, rng, dr)
-	elif node.node_type == MapNode.NodeType.BOSS or not ZombieNaturalPool.expanded() or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_index, node.col, allow_water, used_squad_ids, allow_dual, pool_tags):
+	elif not ZombieNaturalPool.expanded():
+		ClassicRosterPlanner.fill_classic_budget(node, pool, budget, rng)
+	elif node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_index, node.col, allow_water, used_squad_ids, allow_dual, pool_tags):
 		_fill_three_pool_budget(node, pool, budget, rng)
 	var reg_cap: = (46 if act_index == 1 else (68 if act_index == 2 else 82)) + (6 if node.node_type == MapNode.NodeType.BOSS else 0)
 	if node.spawn_entries.size() > reg_cap:
@@ -120,7 +128,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	for _yi in range(yeti_n):
 		node.spawn_entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
 	if node.node_type == MapNode.NodeType.BOSS:
-		BossRosterCatalog.populate_boss_entries(node, act_index, act_cfg, asc)
+		BossRosterCatalog.populate_boss_entries(node, act_index, act_cfg, asc); EarlyBossCatalog.finalize_act_panel(node,dr)
 	SpawnBudgetGuard.apply(node, dr, budget, rng, asc)
 	if node.spawn_entries.is_empty():
 		node.spawn_entries.append({"id": "basic", "golden": false})

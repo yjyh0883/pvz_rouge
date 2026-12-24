@@ -12,12 +12,14 @@ const WEATHER_TRINKET_IDS := [
 const ECO_AURA_PLANTS := ["lily_pad", "flower_pot", "plantern", "umbrella_leaf", "torchwood", "magnet_shroom"]
 const COUNTER_ITEMS := {
 	"fog": ["mist_lantern_charm", "barometer_dial"],
-	"rain": ["tidal_moss_stone", "storm_copper_bell", "tailwind_vane"],
-	"thunder": ["storm_copper_bell", "barometer_dial", "terrarium_orb"],
-	"hail": ["frost_thermos", "tailwind_vane"],
-	"heat": ["helios_mirror", "terrarium_orb"],
-	"ice": ["frost_thermos", "barometer_dial"],
+	"rain": ["tidal_moss_stone", "storm_copper_bell", "tailwind_vane", "storm_canopy"],
+	"thunder": ["storm_copper_bell", "barometer_dial", "terrarium_orb", "storm_canopy"],
+	"hail": ["frost_thermos", "tailwind_vane", "storm_canopy"],
+	"heat": ["helios_mirror", "terrarium_orb", "storm_canopy", "seasonal_graft_needle"],
+	"ice": ["frost_thermos", "barometer_dial", "storm_canopy", "seasonal_graft_needle"],
 	"night": ["mist_lantern_charm", "tidal_moss_stone"],
+	"pool": ["folding_planter", "root_brace_belt", "seasonal_graft_needle"],
+	"roof": ["folding_planter", "root_brace_belt", "seasonal_graft_needle"],
 }
 
 static var wave_fog_gold: int = 0

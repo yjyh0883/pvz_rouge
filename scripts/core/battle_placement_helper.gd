@@ -27,16 +27,20 @@ static func shovel_plant_at(gm: GameManager, grid_pos: Vector2i) -> void :
 		return
 	var refund: = 25
 	var is_chaos_morphed: = false
-	if plant is PlantBase and plant.plant_data:
+	var is_temp_car: = EnvAdaptItemEffects.is_temp_carrier(plant)
+	if is_temp_car:
+		refund = 0
+	elif plant is PlantBase and plant.plant_data:
 		is_chaos_morphed = bool(plant.get_meta("chaos_morphed", false))
 		if is_chaos_morphed:
 			refund = 0
 		else:
 			var orig_sc: = float(plant.get_meta("orig_sun_cost")) if plant.has_meta("orig_sun_cost") else StatPipeline.get_plant_stat(plant.plant_data, "sun_cost", plant.star_level, plant.cell_terrain, plant.exp_level)
-			refund = 0 if orig_sc <= 0.0 else maxi(10, int(round(orig_sc * BrainTraitService.get_shovel_refund_ratio(RunData))))
+			refund = 0 if orig_sc <= 0.0 else maxi(10, int(round(orig_sc * TacticalItemEffects.get_shovel_refund_ratio(plant, RunData))))
 	var wpos: = gm.grid_manager.grid_to_world(grid_pos.y, grid_pos.x)
 	if gm.brain_runtime:
 		gm.brain_runtime.on_plant_shoveled(plant, grid_pos)
+	TacticalItemEffects.on_plant_shoveled(gm, plant, grid_pos)
 	BattleMetricsService.record_plant_shoveled()
 	gm.grid_manager.remove_plant(grid_pos.y, grid_pos.x, plant)
 	plant.queue_free()
@@ -45,6 +49,9 @@ static func shovel_plant_at(gm: GameManager, grid_pos: Vector2i) -> void :
 		gm.current_sun = mini(gm.current_sun + refund, gm.max_sun)
 		EventBus.sun_changed.emit(gm.current_sun, refund)
 		FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -18), "+%d☀" % refund, Color(1.0, 0.92, 0.35), 16)
+	elif is_temp_car:
+		if gm.hud and gm.hud.has_method("show_toast"):
+			gm.hud.show_toast("临时载体不返还阳光与次数", Color(0.78, 0.92, 1.0))
 	elif is_chaos_morphed:
 		if gm.hud and gm.hud.has_method("show_toast"):
 			gm.hud.show_toast("盲盒植物不退阳", Color(0.92, 0.86, 0.72))
@@ -138,6 +145,8 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	if gm.brain_runtime:
 		gm.brain_runtime.on_plant_placed(plant, anchor, eff_cost)
 	DlcItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
+	var ea_res: = EnvAdaptItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
+	TacticalItemEffects.on_plant_placed(gm, plant, plant_pd, anchor)
 	var wpos: = MultiCellHelper.compute_world_center(gm.grid_manager, anchor, plant_pd)
 	if morphed:
 		var m_refund: = int(morph.get("sun_refund", 0)) + int(morph.get("bonus_sun", 0))
@@ -147,5 +156,6 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	FeedbackFX.spawn_ring_burst(gm, wpos, Color(0.98, 0.58, 0.92, 0.9) if morphed else (Color(0.76, 0.72, 1.0, 0.9) if is_im else Color(0.55, 1.0, 0.45, 0.85)), 46.0, 0.26)
 	if gm.hud:
 		var cd: = clampf(StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp) * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
+		if bool(ea_res.get("halve_card_cd", false)): cd = maxf(1.5, cd * 0.5)
 		gm.hud.start_card_cooldown(slot_idx, cd)
 		gm.hud.clear_selection()

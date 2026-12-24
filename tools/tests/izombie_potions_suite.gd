@@ -202,7 +202,7 @@ static func _test_catalyst(r: Node) -> void:
 	var cast: bool = FIELD.cast(mgr, 0, zombie.position, false)
 	var boosted: bool = zombie.speed_factors.get_factor(EFFECT.CATALYST) == 1.3
 	EFFECT.tick(zombie, 1.0)
-	var drained: bool = is_equal_approx(zombie.current_health, 141.0)
+	var drained: bool = is_equal_approx(zombie.current_health, zombie.zombie_data.max_health * 0.94)
 	zombie.current_health = 5.0
 	EFFECT.tick(zombie, 1.0)
 	var floor_ok: bool = is_equal_approx(zombie.current_health, 1.0)

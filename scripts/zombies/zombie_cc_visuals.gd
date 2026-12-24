@@ -5,10 +5,17 @@ class_name ZombieCCVisuals
 
 static var _butter_tex: ImageTexture = null
 static var _ice_tex: ImageTexture = null
+const STUN_STARS_PATH := "res://assets/effects/stun_stars.png"
+const STUN_EMP_PATH := "res://assets/effects/stun_emp.png"
+const TRINKET_SOURCES: Array[String] = ["emp_shock", "mower_backfire", "mower_roar", "trowel_quake", "rangefinder_slam"]
 
 
 static func is_ice_source(source: String) -> bool:
 	return source.begins_with("ice")
+
+
+static func is_trinket_source(source: String) -> bool:
+	return source in TRINKET_SOURCES
 
 
 static func get_butter_texture() -> Texture2D:
@@ -72,16 +79,25 @@ static func get_ice_texture() -> Texture2D:
 	return _ice_tex
 
 
+static func get_trinket_stun_texture(is_emp: bool) -> Texture2D:
+	var path := STUN_EMP_PATH if is_emp else STUN_STARS_PATH
+	return VisualAssets.get_texture(path)
+
+
 static func sync_stun_visual(zb: Node) -> void:
 	if zb == null or not is_instance_valid(zb):
 		return
 	var stunned := bool(zb.get("is_stunned"))
 	var src := str(zb.get_meta("stun_source", "")) if zb.has_meta("stun_source") else ""
 	var is_ice := is_ice_source(src)
+	var is_trinket := is_trinket_source(src)
+	var is_emp := src == "emp_shock"
 	var butter_ov := zb.get_node_or_null("ButterOverlay") as Sprite2D
 	var ice_ov := zb.get_node_or_null("IceOverlay") as Sprite2D
+	var fx_ov := zb.get_node_or_null("StunFxOverlay") as Sprite2D
 	if stunned and is_ice:
 		if butter_ov != null: butter_ov.visible = false
+		if fx_ov != null: fx_ov.visible = false
 		if ice_ov == null:
 			ice_ov = Sprite2D.new()
 			ice_ov.name = "IceOverlay"
@@ -90,8 +106,21 @@ static func sync_stun_visual(zb: Node) -> void:
 		ice_ov.texture = get_ice_texture()
 		ice_ov.position = Vector2(2, 22)
 		ice_ov.visible = true
+	elif stunned and is_trinket:
+		if butter_ov != null: butter_ov.visible = false
+		if ice_ov != null: ice_ov.visible = false
+		if fx_ov == null:
+			fx_ov = Sprite2D.new()
+			fx_ov.name = "StunFxOverlay"
+			fx_ov.z_index = 3
+			zb.add_child(fx_ov)
+		fx_ov.texture = get_trinket_stun_texture(is_emp)
+		fx_ov.position = Vector2(-4, -56)
+		fx_ov.scale = Vector2(0.85, 0.85)
+		fx_ov.visible = true
 	elif stunned:
 		if ice_ov != null: ice_ov.visible = false
+		if fx_ov != null: fx_ov.visible = false
 		if butter_ov == null:
 			butter_ov = Sprite2D.new()
 			butter_ov.name = "ButterOverlay"
@@ -103,13 +132,14 @@ static func sync_stun_visual(zb: Node) -> void:
 	else:
 		if butter_ov != null: butter_ov.visible = false
 		if ice_ov != null: ice_ov.visible = false
+		if fx_ov != null: fx_ov.visible = false
 
 	var anim := zb.get("anim_sprite") as AnimatedSprite2D
 	var tc := zb.get("tint_comp") as TintCompositor
 	var sf := zb.get("speed_factors") as FactorComposer
 	if anim != null:
 		if stunned:
-			var tint := Color(0.62, 0.90, 1.32, 1.0) if is_ice else Color(1.18, 1.05, 0.58, 1.0)
+			var tint := Color(0.62, 0.90, 1.32, 1.0) if is_ice else (Color(0.65, 0.94, 1.38, 1.0) if is_emp else (Color(1.25, 0.98, 0.62, 1.0) if is_trinket else Color(1.18, 1.05, 0.58, 1.0)))
 			if tc != null: tc.set_factor("stun", tint, anim)
 			else: anim.modulate = tint
 			if sf != null: sf.set_factor("stun", 0.0)

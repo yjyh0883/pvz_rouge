@@ -20,6 +20,7 @@ var _zombie_box: GridContainer
 var _rock_btn: Button
 var _last_btn: Button
 var _status_lbl: Label
+var _right_panel: Panel
 
 
 static func open_for_node(parent: Node, node: MapNode, on_confirm: Callable, configure_only: bool = false) -> SeedChooserOverlay:
@@ -114,10 +115,10 @@ func _build_ui() -> void :
 
 	var right_p: = Panel.new();right_p.position = Vector2(822, 114);right_p.size = Vector2(434, 594)
 	right_p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.96), Color(0.76, 0.56, 0.22, 1.0)))
-	add_child(right_p)
+	_right_panel = right_p; add_child(right_p)
 
 	var rt: = SeedChooserRenderer.make_lbl(_node.node_name if _node != null else "当前出战阵容预览", 20, Color(1.0, 0.92, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
-	rt.position = Vector2(16, 14);rt.size = Vector2(402, 32);right_p.add_child(rt)
+	rt.name = "NodeTitleLbl"; rt.position = Vector2(16, 14);rt.size = Vector2(402, 32);right_p.add_child(rt)
 	var env_txt: = ("%s · %s · %s" % [_node.get_time_label(), _node.get_terrain_label(), str(_node.env_hazard.get("name", "晴朗"))]) if (_node != null and _node.is_combat_node()) else ""
 	var re: = SeedChooserRenderer.make_lbl(env_txt, 13, Color(0.84, 0.94, 0.82), HORIZONTAL_ALIGNMENT_LEFT, true)
 	re.position = Vector2(16, 50);re.size = Vector2(402, 34);right_p.add_child(re)
@@ -126,13 +127,19 @@ func _build_ui() -> void :
 	_advisor_lbl.position = Vector2(16, 92);_advisor_lbl.size = Vector2(402, 74);right_p.add_child(_advisor_lbl)
 	_synergy_lbl = SeedChooserRenderer.make_lbl("", 13, Color(0.98, 0.86, 0.42), HORIZONTAL_ALIGNMENT_LEFT, true)
 	_synergy_lbl.position = Vector2(16, 172);_synergy_lbl.size = Vector2(402, 54);right_p.add_child(_synergy_lbl)
-	var zh: = SeedChooserRenderer.make_lbl("本关出没僵尸预览", 14, Color(1.0, 0.84, 0.44))
+	var zh_txt: = ("本关出没僵尸预览 (%d种)" % _node.zombie_preview.size()) if (_node != null and _node.is_combat_node() and not _node.zombie_preview.is_empty()) else "本关出没僵尸预览"
+	var zh: = SeedChooserRenderer.make_lbl(zh_txt, 14, Color(1.0, 0.84, 0.44))
 	zh.position = Vector2(16, 234);zh.size = Vector2(402, 24);right_p.add_child(zh)
 
+	var z_scroll: = ScrollContainer.new()
+	z_scroll.position = Vector2(16, 264);z_scroll.size = Vector2(402, 314)
+	z_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_p.add_child(z_scroll)
+
 	_zombie_box = GridContainer.new();_zombie_box.columns = 2
-	_zombie_box.position = Vector2(16, 264);_zombie_box.size = Vector2(402, 314)
+	_zombie_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_zombie_box.add_theme_constant_override("h_separation", 8);_zombie_box.add_theme_constant_override("v_separation", 8)
-	right_p.add_child(_zombie_box)
+	z_scroll.add_child(_zombie_box)
 	SeedChooserRenderer.populate_zombie_preview(_zombie_box, _node)
 
 
@@ -146,6 +153,7 @@ func _refresh_all() -> void :
 	var by_id: = _deck_map()
 	SeedChooserRenderer.render_bank_slots(_bank_box, _selected, _card_slots, by_id, _on_remove_slot)
 	SeedChooserRenderer.render_board_plants(_board_grid, _selected, by_id, _toggle_plant)
+	EnvAdaptUiHelper.sync_seed_chooser_graft_bar(self, _right_panel, _selected)
 	_refresh_advisor()
 
 

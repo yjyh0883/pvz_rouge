@@ -1,9 +1,10 @@
 extends PlantBase
 class_name UmbrellaLeaf
 
-## 叶子保护伞（三防守护）：3×3（4阶3×5）100%格挡冰雹、暴雨积水-80%、酷暑遮阴-8°C、被啃减伤10%
+## 叶子保护伞（三防守护）：3×3（4阶3×5）挡冰雹/投石、积水-80%、遮阴-8°C；2阶减伤18%且缓回，3阶提速+反击，4阶格挡返阳
 
 var _revert_timer: float = 0.0
+var _heal_timer: float = 3.0
 
 
 func _attack_process(delta: float) -> void:
@@ -11,6 +12,11 @@ func _attack_process(delta: float) -> void:
 		_revert_timer -= delta
 		if _revert_timer <= 0.0 and anim_sprite != null and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 			anim_sprite.play("idle")
+	if star_level >= 2:
+		_heal_timer -= delta
+		if _heal_timer <= 0.0:
+			_heal_timer = 3.0
+			EcoAuraCombatHelper.tick_umbrella_heal(self, _get_grid_manager())
 
 
 func on_hail_intercepted(impact_pos: Vector2) -> void:
@@ -23,15 +29,10 @@ func on_hail_intercepted(impact_pos: Vector2) -> void:
 	if parent_node != null:
 		FeedbackFX.spawn_ring_burst(parent_node, position + Vector2(0, -14), Color(0.45, 0.98, 0.56, 0.85), 54.0, 0.24)
 	Sfx.play("umbrella_boing", 0.06, -3.0)
-	if star_level >= 3:
-		for zv in get_tree().get_nodes_in_group("zombies"):
-			var z := zv as Node2D
-			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(impact_pos) <= 140.0:
-				z.call("take_damage", 45.0, "normal")
-				FeedbackFX.spawn_hit_spark(parent_node, z.position, Color(0.55, 1.0, 0.62))
+	EcoAuraCombatHelper.on_umbrella_block_reward(self, impact_pos, get_tree())
 
 
-func on_projectile_deflected(_impact_pos: Vector2) -> void:
+func on_projectile_deflected(impact_pos: Vector2) -> void:
 	if not is_active or not is_inside_tree():
 		return
 	if anim_sprite != null and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("attack"):
@@ -40,6 +41,7 @@ func on_projectile_deflected(_impact_pos: Vector2) -> void:
 	if get_parent() != null:
 		FeedbackFX.spawn_ring_burst(get_parent(), position + Vector2(0, -14), Color(0.50, 1.0, 0.62, 0.85), 48.0, 0.22)
 	Sfx.play("umbrella_boing", 0.06, -3.0)
+	EcoAuraCombatHelper.on_umbrella_block_reward(self, impact_pos, get_tree())
 
 
 static func find_protector_for_cell(tree: SceneTree, gp: Vector2i) -> UmbrellaLeaf:

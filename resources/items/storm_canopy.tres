@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_storm_canopy"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "storm_canopy"
+item_name = "气象护棚"
+description = "生命+14% / 脑收益+8 / 攻速-5% · 全队环境伤与生态扣血-30%(饰品减免封顶45%)；每场首批4株受环境伤植物展开15s护棚：回血15%、免生态扣血且冷热攻速罚-40%"
+price = 34
+rarity = "rare"
+stat_mods = {"plant_hp_pct": 0.14, "harvesting": 8.0, "attack_speed_pct": -0.05}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["hardy", "support"])
+icon_path = "res://assets/items/generated/storm_canopy.png"

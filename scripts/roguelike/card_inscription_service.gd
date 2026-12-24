@@ -80,6 +80,12 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 static func apply_to_projectile(plant: Node, proj: Node) -> void :
 	if plant != null and proj != null:
 		DlcItemEffects.tag_projectile(plant, proj);PowerCurseItemEffects.tag_shot_projectile(plant, proj)
+		var pl_crit: float = EcoAuraCombatHelper.get_plantern_crit_bonus(plant)
+		if pl_crit > 0.0:
+			proj.set_meta("bonus_crit", float(proj.get_meta("bonus_crit", 0.0)) + pl_crit)
+		var pot_cdmg: float = EcoAuraCombatHelper.get_carrier_crit_dmg_bonus(plant)
+		if pot_cdmg > 0.0:
+			proj.set_meta("bonus_crit_dmg", float(proj.get_meta("bonus_crit_dmg", 0.0)) + pot_cdmg)
 	if plant == null or proj == null or str(plant.get("inscription")) != "sniper":
 		return
 	var gp: Variant = plant.get("grid_pos")

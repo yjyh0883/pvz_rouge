@@ -1,0 +1,155 @@
+extends RefCounted
+class_name EarlyBossCombat
+
+static func is_sample(z: ZombieBase) -> bool:
+	return z!=null and z.is_boss and z.zombie_data!=null and EarlyBossCatalog.is_sample(z.zombie_data.zombie_id)
+static func id(z: ZombieBase) -> String: return z.zombie_data.zombie_id if is_sample(z) else ""
+static func is_metal(z: ZombieBase) -> bool: return id(z) in ["frontyard_bucket_breaker","frontyard_tackle_captain"]
+static func nearest(z: ZombieBase, reach: float) -> PlantBase:
+	var grid:=z._get_grid_manager()
+	if grid==null: return null
+	var best: PlantBase=null
+	var dx_best:=reach
+	for c in range(GridManager.COLS):
+		var p:=grid.get_bite_target_at(z.row,c) as PlantBase
+		if not is_instance_valid(p) or not p.is_active or p.plant_data==null or p.plant_data.plant_type=="trap": continue
+		var dx:=z.position.x-grid.grid_to_world(z.row,c).x
+		if dx>=-12.0 and dx<=dx_best: best=p; dx_best=dx
+	return best
+static func warn(z: ZombieBase, text: String, reach: float) -> void:
+	if z.get_parent()==null or z.is_hidden_in_fog(): return
+	FeedbackFX.spawn_floating_text(z.get_parent(),z.position+Vector2(0,-70),text,Color(0.95,0.65,0.25),16)
+	FeedbackFX.spawn_ring_burst(z.get_parent(),z.position+Vector2(-reach*0.5,20),Color(1.0,0.45,0.12,0.75),reach*0.6,0.8)
+static func begin(z: ZombieBase, pose: String, duration: float, reach: float) -> void:
+	z.is_eating=false; z.current_target=null
+	z.trait_state["early_pose"]=pose; z.trait_state["early_timer"]=duration
+	z.trait_state["early_cd"]=9.0 if pose=="charge" else (10.0 if pose=="roll" else (7.0 if pose=="frost" else 1.8))
+	warn(z,"霜息" if pose=="frost" else ("冲锋" if pose=="charge" else ("碾压" if pose=="roll" else "重击")),reach)
+	if z.anim_sprite!=null and z.anim_sprite.sprite_frames!=null and z.anim_sprite.sprite_frames.has_animation("eat"): z.anim_sprite.play("eat")
+static func recover(z: ZombieBase, duration: float) -> void:
+	z.trait_state["early_pose"]="recover"; z.trait_state["early_timer"]=duration
+	z.is_eating=false; z.current_target=null
+static func finish(z: ZombieBase) -> void:
+	z.trait_state.erase("early_pose"); z.trait_state.erase("early_timer"); z.is_eating=false; z.current_target=null
+	if z.anim_sprite!=null: z.anim_sprite.play(ZombieTraits.get_walk_anim(z)); z._sync_anim_speed()
+static func on_stun(z: ZombieBase) -> void:
+	if not is_sample(z): return
+	var pose:=str(z.trait_state.get("early_pose",""))
+	if pose in ["slam","roll","frost","charge","dash"]:
+		if pose in ["charge","dash"]:
+			z.trait_state["early_vulnerability_until"]=BattleClock.now_ms()+1500
+			z.stun_timer=maxf(z.stun_timer,1.5)
+		recover(z,0.3)
+static func break_armor(z: ZombieBase) -> void:
+	if not is_sample(z): return
+	if id(z) in ["frontyard_bucket_breaker","frontyard_tackle_captain"]:
+		z.speed_factors.set_factor("early_armor_break",1.20)
+	if id(z)=="frost_ice_roller": z.speed_factors.set_factor("early_armor_break",0.80)
+	recover(z,1.2 if id(z)=="frontyard_bucket_breaker" else 0.6)
+static func magnetic_interrupt(z: ZombieBase) -> void:
+	if not is_metal(z): return
+	if str(z.trait_state.get("early_pose","")) in ["slam","charge","dash"]: recover(z,0.8)
+static func adjust_incoming(z: ZombieBase, amount: float) -> float:
+	return amount*1.2 if is_sample(z) and BattleClock.now_ms()<int(z.trait_state.get("early_vulnerability_until",0)) else amount
+static func limit_damage(z: ZombieBase, armor: float, body: float, cap: float) -> Vector2:
+	if not is_sample(z) or cap<=0.0: return Vector2(armor,body)
+	var max_total:=ZombieAffix.get_effective_max_total_hp(z)
+	var total:=minf(max_total*cap,maxf(0.0,armor+body))
+	var a:=minf(total,z.current_armor_health)
+	return Vector2(a,total-a)
+static func capped_hit(z: Node, amount: float, kind: String, cap: float) -> void:
+	if not is_instance_valid(z): return
+	if z is ZombieBase and is_sample(z): z.set_meta("early_boss_damage_cap",cap)
+	z.call("take_damage",amount,kind)
+	if is_instance_valid(z) and z.has_meta("early_boss_damage_cap"):z.remove_meta("early_boss_damage_cap")
+static func mower(z: ZombieBase) -> void:
+	if not is_sample(z): return
+	capped_hit(z,999999.0,"normal",0.45)
+	if is_instance_valid(z) and z.is_active:
+		z.position.x=minf(1180.0,z.position.x+350.0)
+		z.apply_stun(2.0,"mower")
+		z.stun_timer=maxf(z.stun_timer,2.0)
+		recover(z,0.3)
+static func hit_plant(z: ZombieBase, reach: float, amount: float) -> bool:
+	var p:=nearest(z,reach)
+	if not is_instance_valid(p): return false
+	p.take_damage(amount,z)
+	if z.get_parent()!=null and not z.is_hidden_in_fog(): FeedbackFX.spawn_ring_burst(z.get_parent(),p.position,Color(1,0.5,0.25,0.7),56.0,0.3)
+	return true
+static func tick(z: ZombieBase, delta: float) -> bool:
+	if not is_sample(z): return false
+	var st:=z.trait_state
+	var typ:=id(z)
+	var pose:=str(st.get("early_pose",""))
+	st["early_cd"]=maxf(0.0,float(st.get("early_cd",2.0))-delta)
+	if pose!="":
+		var rem:=float(st.get("early_timer",0.0))-delta
+		st["early_timer"]=rem
+		if pose=="dash":
+			if hit_plant(z,55.0,z.zombie_data.attack_damage*z.custom_dmg_mult*1.6): recover(z,1.0); return true
+			var step:=minf(220.0*delta,float(st.get("early_dash_rem",100.0)))
+			z.position.x=maxf(40.0,z.position.x-step); st["early_dash_rem"]=float(st.get("early_dash_rem",100.0))-step
+			if z.position.x<=40.0 or float(st["early_dash_rem"])<=0.0 or rem<=0.0: recover(z,1.0)
+			return true
+		if rem>0.0:return true
+		match pose:
+			"recover": finish(z); return true
+			"slam": hit_plant(z,70.0,200.0*z.custom_dmg_mult);recover(z,0.8)
+			"charge": st["early_pose"]="dash";st["early_timer"]=0.6;st["early_dash_rem"]=100.0
+			"frost":
+				if z.current_armor_health>0.0: frost_pulse(z)
+				recover(z,0.5)
+			"roll":
+				if z.current_armor_health>0.0:
+					hit_plant(z,85.0,z.zombie_data.attack_damage*z.custom_dmg_mult*1.6)
+					lay_trail(z)
+				recover(z,0.8)
+		return true
+	if typ=="frontyard_bucket_breaker" and z.current_armor_health>0.0 and nearest(z,65.0)!=null:
+		begin(z,"slam",1.0,70.0); return true
+	if float(st["early_cd"])>0.0: return false
+	if typ=="frontyard_tackle_captain" and nearest(z,155.0)!=null:
+		begin(z,"charge",1.3,150.0);return true
+	if typ=="frost_rime_guard" and z.current_armor_health>0.0 and z.position.x<1130.0:
+		begin(z,"frost",0.7,280.0);return true
+	if typ=="frost_ice_roller" and z.current_armor_health>0.0 and nearest(z,85.0)!=null:
+		begin(z,"roll",1.2,90.0);return true
+	return false
+
+static func frost_pulse(z: ZombieBase) -> void:
+	var grid:=z._get_grid_manager()
+	if grid==null: return
+	for n in grid.get_all_plants():
+		var p:=n as PlantBase
+		if not is_instance_valid(p) or not p.is_active: continue
+		var dy:=absi(p.grid_pos.y-z.row)
+		var dx:=z.position.x-p.position.x
+		if dy<=1 and dx>=-12.0 and dx<=(400.0 if dy==0 else 200.0):
+			p.set_meta("early_frost_until",BattleClock.now_ms()+3500)
+			FeedbackFX.spawn_ring_burst(p.get_parent(),p.position,Color(0.55,0.87,1.0,0.75),30.0,0.4)
+static func lay_trail(z: ZombieBase) -> void:
+	var grid:=z._get_grid_manager()
+	if grid==null:return
+	var col:=clampi(int(floor((z.position.x-GridManager.GRID_START_X)/GridManager.CELL_SIZE.x)),0,GridManager.COLS-1)
+	for c in [col,maxi(0,col-1)]:
+		var cell:=grid.get_cell(z.row,c)
+		if cell==null or cell.terrain_type==TerrainRule.TerrainType.WATER: continue
+		cell.set_meta("early_ice_until",BattleClock.now_ms()+10000)
+		var old:=cell.get_node_or_null("EarlyIceTrail")
+		if old!=null: old.queue_free()
+		var rect:=ColorRect.new();rect.name="EarlyIceTrail";rect.position=Vector2(-48,-50);rect.size=Vector2(96,100);rect.color=Color(0.4,0.85,1.0,0.35);rect.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		cell.add_child(rect)
+		var tw:=rect.create_tween();tw.tween_interval(8.5);tw.tween_property(rect,"color:a",0.0,1.5);tw.tween_callback(rect.queue_free)
+
+static func iced(cell: Node) -> bool: return cell!=null and BattleClock.now_ms()<int(cell.get_meta("early_ice_until",0))
+static func interval_mult(p: Node) -> float:
+	if p==null:return 1.0
+	var slow:=0.22 if BattleClock.now_ms()<int(p.get_meta("early_frost_until",0)) else 0.0
+	if p.is_inside_tree():
+		var grid:=p.get_tree().get_first_node_in_group("grid_manager") as GridManager
+		var gp: Vector2i=p.get("grid_pos")
+		if grid!=null and iced(grid.get_cell(gp.y,gp.x)): slow=maxf(slow,0.15)
+	return 1.0/maxf(0.78,1.0-slow)
+static func blocks_plant(cell: Node,pd: PlantData) -> bool:
+	return iced(cell) and not bool(cell.get("is_occupied")) and pd!=null and pd.cell_slot=="main" and pd.plant_id not in ["cherry_bomb","jalapeno","squash","potato_mine"]
+

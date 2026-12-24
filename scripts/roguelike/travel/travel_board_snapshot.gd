@@ -28,7 +28,7 @@ static func capture(grid: Node) -> Array[Dictionary]:
 static func _capture_plant(p: Node, row: int, col: int, slot_name: String) -> Dictionary:
 	if p == null or not is_instance_valid(p) or not bool(p.get("is_active")):
 		return {}
-	if bool(p.get_meta("from_conveyor", false)):
+	if bool(p.get_meta("from_conveyor", false)) or EnvAdaptItemEffects.is_temp_carrier(p):
 		return {}
 	var pd := p.get("plant_data") as PlantData
 	if pd == null or (pd.plant_type in EXCLUDED_TYPES):

@@ -97,7 +97,7 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 				pm.anim_sprite.play("init")
 			_toast(tc, "土豆雷重新蓄能", Color(0.55, 0.96, 0.92))
 	moved.modulate.a = 1.0;Sfx.play("glove_drop", 0.05)
-	play_zen_landing_pop(moved);BrainTraitService.notify_tactical_action("glove_drop", moved)
+	play_zen_landing_pop(moved);BrainTraitService.notify_tactical_action("glove_drop", moved);TacticalItemEffects.on_glove_drop(tc.game_manager, moved, grid_pos)
 	var wpos: = grid.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(tc.game_manager, wpos, Color(0.45, 0.96, 0.92, 0.9), 48.0, 0.28)
 	tc.picked_plant = null;tc.picked_origin = Vector2i(-1, -1);tc.glove_mode = false

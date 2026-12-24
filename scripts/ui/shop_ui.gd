@@ -165,7 +165,7 @@ func _on_chip_skip() -> void :
 	var g: = LevelUpChipHelper.skip_chip(RunData);FeedbackFX.spawn_buff_banner(self, "跳过芯片", "+%dG" % g, Color(1.0, 0.86, 0.34), VisualAssets.get_texture("res://assets/ui/icon_shop.png"));Sfx.play("dave_short", 0.04, -2.0);_refresh_all();_check_level_up_popup()
 
 func _render_offers() -> void : ShopUIRenderer.render_offers(self, offers_container, current_offers, _pending_replace_offer_idx)
-func _render_deck() -> void : ShopUIRenderer.render_deck(self, deck_container, deck_header_label, synergy_label, _pending_replace_offer_idx, _pending_decompose_slot)
+func _render_deck() -> void : ShopUIRenderer.render_deck(self, deck_container, deck_header_label, synergy_label, _pending_replace_offer_idx, _pending_decompose_slot);EnvAdaptUiHelper.sync_shop_graft_button(self, deck_panel)
 func _on_cycle_imitater(slot_idx: int) -> void : _pending_decompose_slot = -1;RunData.cycle_imitater_target(slot_idx);_render_deck()
 func _on_open_loadout_chooser() -> void :
 	SeedChooserOverlay.open_for_node(self, null, func(lo: Array[String]) -> void :

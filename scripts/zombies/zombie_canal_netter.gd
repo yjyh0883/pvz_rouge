@@ -79,7 +79,7 @@ class _NetTetherNode extends Node2D:
 			snap_t += delta
 			if snap_t >= 0.36: queue_free(); return
 			queue_redraw(); return
-		elapsed += delta
+		elapsed += delta / ElementStatusHelper.control_duration_mult(target)
 		if tug_flash > 0.0: tug_flash = maxf(0.0, tug_flash - delta * 2.8)
 		if caster == null or not is_instance_valid(caster) or not caster.is_active or caster.is_stunned or caster.position.x > last_caster_x + KNOCKBACK_SNAP_DX:
 			snap_release(true); return

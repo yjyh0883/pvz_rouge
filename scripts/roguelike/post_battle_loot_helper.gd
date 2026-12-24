@@ -9,7 +9,7 @@ const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_w
 
 
 static func is_unique_item(item_id: String) -> bool:
-	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id)
+	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id)
 
 
 static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
@@ -29,7 +29,7 @@ static func _get_data_registry() -> Node:
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int = 3, rng: RandomNumberGenerator = null, exclude_ids: Array = []) -> Array[Dictionary]:
+static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int = 3, rng: RandomNumberGenerator = null, exclude_ids: Array = [], rarities: Array = []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var dr: = _get_data_registry()
 	if dr == null:
@@ -94,6 +94,9 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 				if not excl_map.has(pd.plant_id):
 					fresh_cands.append(pd)
 		var use_pool: Array[PlantData] = fresh_cands if not fresh_cands.is_empty() else rem_cands
+		if not rarities.is_empty():
+			var preferred := use_pool.filter(func(p: PlantData)->bool: return StarterShopService.get_plant_rarity(p) in rarities)
+			if not preferred.is_empty(): use_pool.assign(preferred)
 		var chosen: = LootRarityHelper.pick_weighted_plant(use_pool, owned_tiers, core_plants, wave, is_elite, pity, r, run_data, true, up_tags)
 		if chosen == null:
 			break
@@ -138,7 +141,7 @@ static func apply_on_sale_tag(offers: Array[Dictionary], rng: RandomNumberGenera
 	picked["price"] = maxi(10, EconomyService.round_to_5(float(cur_price) * 0.65))
 
 
-static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
+static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomNumberGenerator = null, rarities: Array = []) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var dr: = _get_data_registry()
 	if dr == null:
@@ -151,7 +154,7 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 	var cands: Array[ItemData] = []
 	for iv in all_items:
 		var it: = iv as ItemData
-		if it == null:
+		if it == null or (not rarities.is_empty() and not it.rarity in rarities):
 			continue
 		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 			continue

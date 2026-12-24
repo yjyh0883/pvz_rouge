@@ -107,6 +107,7 @@ func _process(delta: float) -> void:
 
 
 func _check_trigger() -> void:
+	TacticalItemCombat.tick_mower_backfire(self)
 	for z in get_tree().get_nodes_in_group("zombies"):
 		if not is_instance_valid(z) or not z.is_active:
 			continue
@@ -138,4 +139,6 @@ func _sweep_row_zombies() -> void:
 			if z.position.x <= position.x + 38.0 and z.position.x >= position.x - 160.0:
 				if z.has_method("take_damage"):
 					z.set_meta("_skip_warlord_siphon", true)
-					z.call("take_damage", 99999.0, "normal")
+					if z is ZombieBase and EarlyBossCombat.is_sample(z):
+						if not z.has_meta("early_mower_%d" % get_instance_id()): z.set_meta("early_mower_%d" % get_instance_id(),true); EarlyBossCombat.mower(z)
+					else: z.call("take_damage", 99999.0, "normal")

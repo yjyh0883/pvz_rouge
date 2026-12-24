@@ -303,9 +303,9 @@ static func _test_p2_3_brains(r: Node) -> void:
 	rd.call("start_brain_run", "minimalist", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 30304)
 	var min_stats := is_equal_approx(float((rd.get("stats") as Dictionary)["damage_pct"]), 0.25) and is_equal_approx(float(rd.get("xp_mult")), 0.90)
 
-	# masochist: -10%伤、0.90控时、take_eco_damage 充能、阵亡防御+2层
+	# masochist(铁头硬汉): 生命+40%、take_eco_damage 承伤>=300充能、阵亡防御+1层
 	rd.call("start_brain_run", "masochist", ["wallnut", "peashooter", "sunflower"], "day_frontyard", "normal", 30305)
-	var mas_cc := is_equal_approx(BrainTraitService.get_zombie_cc_dur_mult(rd), 0.90)
+	var mas_cc := float((rd.get("stats") as Dictionary)["plant_hp_pct"]) >= 0.39
 	var gm_m := await r.call("_spawn_game") as GameManager
 	var mas_eco_ok := false; var mas_def_ok := false
 	if gm_m != null:
@@ -313,27 +313,26 @@ static func _test_p2_3_brains(r: Node) -> void:
 		var nut := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as PlantBase
 		nut.setup(dr.call("get_plant", "wallnut") as PlantData, 1, 0, 0)
 		gm_m.grid_manager.place_plant(nut, 0, 0); gm_m.add_child(nut)
-		nut.take_eco_damage(260.0, "cold")
+		nut.take_eco_damage(310.0, "cold")
 		mas_eco_ok = int(rt.get("maso_stacks")) >= 1
 		var st_before := int(rt.get("maso_stacks"))
 		nut.die()
-		mas_def_ok = int(rt.get("maso_stacks")) == mini(8, st_before + 2)
+		mas_def_ok = int(rt.get("maso_stacks")) == mini(6, st_before + 1)
 		await r.call("_free_game", gm_m)
 
-	# tactician: 6槽，focus 刷新 15s，35s 阈值
+	# tactician: 6槽、手套5s CD、手套移位超频+25%
 	rd.call("start_brain_run", "tactician", ["snow_pea", "repeater", "sun_shroom"], "day_frontyard", "normal", 30306)
-	var tac_slots := int(rd.get("card_slots")) == 6
+	var tac_slots := int(rd.get("card_slots")) == 6 and is_equal_approx(BrainTraitService.get_glove_cd(rd), 5.0)
 	var gm_t := await r.call("_spawn_game") as GameManager
 	var tac_focus_ok := false
 	if gm_t != null:
 		var tp := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
 		tp.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0)
 		gm_t.grid_manager.place_plant(tp, 0, 0); gm_t.add_child(tp)
-		tp.set_meta("last_moved_ms", BattleClock.now_ms() - 40000)
-		var dmg_stale := is_equal_approx(BrainTraitService.get_plant_local_mult(tp, "attack_damage"), 0.88)
-		BrainTraitService.notify_tactical_action("focus", null)
-		var dmg_refreshed := is_equal_approx(BrainTraitService.get_plant_local_mult(tp, "attack_damage"), 1.0)
-		tac_focus_ok = dmg_stale and dmg_refreshed
+		var dmg_base := is_equal_approx(BrainTraitService.get_plant_local_mult(tp, "attack_damage"), 1.0)
+		BrainTraitRuntimeFx.handle_tactical_overclock(r.get_tree(), tp)
+		var dmg_oc := is_equal_approx(BrainTraitService.get_plant_local_mult(tp, "attack_damage"), 1.25)
+		tac_focus_ok = dmg_base and dmg_oc
 		await r.call("_free_game", gm_t)
 
 	_ok(r, mono_2_ok and mono_3_ok and min_stats and mas_cc and mas_eco_ok and mas_def_ok and tac_slots and tac_focus_ok,
@@ -368,11 +367,11 @@ static func _test_p2_4_inscriptions(r: Node) -> void:
 	zm.position = Vector2(700, 300); zm.setup(dr.call("get_zombie", "bucket") as ZombieData)
 	host.add_child(zm)
 	var x0 := zm.position.x; var ehp0 := zm.current_health + zm.current_armor_health
-	var pm := (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as PlantBase
+	var pm := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
 	pm.inscription = "martyr"; pm.position = Vector2(680, 300)
-	pm.setup(dr.call("get_plant", "wallnut") as PlantData, 1, 0, 0); host.add_child(pm)
+	pm.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0); host.add_child(pm)
 	pm.die()
-	var mt_kb := zm.position.x > x0 + 30.0 and (ehp0 - (zm.current_health + zm.current_armor_health)) >= 299.0 and zm.is_stunned
+	var mt_kb := zm.position.x > x0 + 30.0 and (ehp0 - (zm.current_health + zm.current_armor_health)) >= 220.0 and zm.is_stunned
 	host.queue_free()
 	await tree.process_frame
 

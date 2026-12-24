@@ -18,9 +18,22 @@ static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	title_lbl.text = "战利品植物：任选 1 张"
 	cont_btn.disabled = false;cont_btn.text = owner_ov.call("_get_map_continue_text", false)
 	owner_ov.set_meta("plant_loot_rerolls", 0)
-	var picks: Array[Dictionary] = PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3)
-	_render_plant_choices(owner_ov, row, picks)
-	_sync_plant_reroll_button(owner_ov, row, is_elite)
+	var picks: Array[Dictionary] = []
+	var st:=RunData.last_wave_settlement
+	if st.has("early_plants"):
+		picks.assign(st["early_plants"])
+		if str(st.get("early_boss_tier",""))=="early_boss_t1":
+			var item: Dictionary=st.get("early_item_granted",{})
+			title_lbl.text="第一层奖励：卡槽+%d  %s  · 植物三选一" % [int(st.get("early_slot_gain",0)),str(item.get("name","普通饰品补偿"))]
+		else: title_lbl.text="第二层奖励 1/2：植物三选一"
+	else: picks=PostBattleLootHelper.roll_battle_plant_rewards(RunData,is_elite,3)
+	_render_plant_choices(owner_ov,row,picks)
+	if not st.has("early_plants"): _sync_plant_reroll_button(owner_ov,row,is_elite)
+	elif str(st.get("early_plant_pick",""))!="":
+		owner_ov.set("_picked_loot_pid",str(st["early_plant_pick"]))
+		for btn in row.get_children():
+			if btn is Button: btn.disabled=true
+		cont_btn.text=owner_ov.call("_get_map_continue_text",true)
 
 
 static func _render_plant_choices(owner_ov: Control, row: HBoxContainer, picks: Array[Dictionary]) -> void :
@@ -153,7 +166,7 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 	if str(owner_ov.get("_picked_loot_pid")) != "": return
 	var pid: = str(item["plant_id"])
 	owner_ov.set("_picked_loot_pid", pid)
-	RunData.add_plant_card(pid, int(item.get("star", 1)), true)
+	RunData.add_plant_card(pid, int(item.get("star", 1)), true);EarlyBossRewards.save_pick(RunData,"plant",pid)
 	RunTelemetryService.choose(RunData, "plant_loot", "pick", item)
 	var loot_btns: = owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
@@ -176,7 +189,13 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	title_lbl.text = "精英饰品"
 	cont_btn.disabled = false
 	cont_btn.text = owner_ov.call("_get_map_continue_text", false)
-	var picks: Array[Dictionary] = PostBattleLootHelper.roll_elite_item_rewards(RunData, 2)
+	var picks: Array[Dictionary] = []
+	if RunData.last_wave_settlement.has("early_items"):
+		picks.assign(RunData.last_wave_settlement["early_items"])
+		title_lbl.text="第二层奖励 2/2：稀有饰品二选一"
+		if bool(RunData.last_wave_settlement.get("early_curse_exempt",false)):title_lbl.text+=" · 无损豁免诅咒"
+		elif str(RunData.last_wave_settlement.get("early_curse_granted",""))!="":title_lbl.text+=" · 已获得诅咒"
+	else: picks=PostBattleLootHelper.roll_elite_item_rewards(RunData,2)
 	RunTelemetryService.present(RunData, "elite_loot", picks)
 	if picks.is_empty():
 		var empty_l: = Label.new()
@@ -185,6 +204,12 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 		return
 	for item in picks:
 		row.add_child(build_elite_item_card(owner_ov, item))
+	var picked:=str(RunData.last_wave_settlement.get("early_item_pick",""))
+	if picked!="":
+		owner_ov.set("_picked_loot_pid",picked)
+		for child in row.get_children():
+			if child is Button: child.disabled=true
+		cont_btn.text=owner_ov.call("_get_map_continue_text",true)
 
 
 static func build_elite_item_card(owner_ov: Control, item: Dictionary) -> Button:
@@ -229,6 +254,7 @@ static func pick_elite_item(owner_ov: Control, item: Dictionary, picked_btn: But
 	var it: = DataRegistry.get_item(iid)
 	if it != null:
 		RunData.acquire_item(it)
+	EarlyBossRewards.save_pick(RunData,"item",iid)
 	RunTelemetryService.choose(RunData, "elite_loot", "pick", item)
 	var loot_btns: = owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:

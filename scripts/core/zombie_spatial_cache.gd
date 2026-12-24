@@ -33,6 +33,13 @@ static func _ensure(tree: SceneTree) -> void:
 		if zv is Node2D and is_instance_valid(zv) and bool(zv.get("is_active")):
 			var z := zv as Node2D
 			_all.append(z)
+			var zbc := z.get_node_or_null("ZombossBattleController")
+			if zbc != null and zbc.has_method("get_my_covered_rows"):
+				for zr_v in (zbc.call("get_my_covered_rows") as Array):
+					var zr := int(zr_v)
+					if not _by_row.has(zr): _by_row[zr] = []
+					(_by_row[zr] as Array).append(z)
+				continue
 			var rv: Variant = z.call("get_row") if z.has_method("get_row") else z.get("row")
 			var r := int(rv) if rv != null else 0
 			if not _by_row.has(r):

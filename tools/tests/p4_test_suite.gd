@@ -122,21 +122,25 @@ static func _test_p40(runner: Node) -> void:
 		and str(bg_rfp["path"]).ends_with("lawn_roof_day.jpg")
 		and str(bg_rfn["path"]).ends_with("lawn_roof_night.jpg"),
 		"P4.0-3: SceneBackgroundCatalog 永夜/黑夜按生态正确切换昼夜底图")
-	var late_presets := ["roof", "pool", "pool_canal", "graves", "cursed_crypt"]
+	var late_a1 := ["roof", "pool", "pool_canal", "graves", "cursed_crypt"]
+	var late_a2 := ["roof", "pool", "graves", "cursed_crypt"]
 	var a1_p := TowerActConfig.get_act(1)["presets"] as Array
 	var a2_p := TowerActConfig.get_act(2)["presets"] as Array
 	var a3_p := TowerActConfig.get_act(3)["presets"] as Array
-	var tier_ok := ("roof" in a3_p)
-	for lp in late_presets:
-		if (lp in a1_p) or (lp in a2_p):
+	var tier_ok := ("roof" in a3_p) and ("pool_canal" in a2_p)
+	for lp in late_a1:
+		if lp in a1_p:
+			tier_ok = false
+	for lp in late_a2:
+		if lp in a2_p:
 			tier_ok = false
 	var pick_rng := RandomNumberGenerator.new(); pick_rng.seed = 20261219
 	for _i in range(60):
 		var p1 := TowerActConfig.pick_node_terrain_preset(1, 1, MapNode.NodeType.BATTLE, "day", pick_rng)
 		var p2 := TowerActConfig.pick_node_terrain_preset(2, 1, MapNode.NodeType.BATTLE, "day", pick_rng)
-		if (p1 in late_presets) or (p2 in late_presets):
+		if (p1 in late_a1) or (p2 in late_a2):
 			tier_ok = false
-	_ok(runner, tier_ok, "P4.0-4: 原版后期地形(屋顶/泳池/墓阵)仅在第III幕出现，不进入第I/II幕")
+	_ok(runner, tier_ok, "P4.0-4: 原版后期地形(屋顶/墓阵)仅在第III幕出现，pool_canal 仅在第II+幕出现")
 
 
 static func _test_p41(runner: Node) -> void:

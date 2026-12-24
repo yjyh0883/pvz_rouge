@@ -1,9 +1,6 @@
 extends Node2D
 class_name GameManager
 
-
-
-
 enum GameState{READY, PLAYING, PAUSED, WAVE_CLEAR, LEVEL_COMPLETE, GAME_OVER}
 
 var game_state: GameState = GameState.READY
@@ -26,13 +23,11 @@ var _last_zombie_death_pos: Vector2 = Vector2(640.0, 360.0)
 @onready var level_manager: LevelManager = $LevelManager
 @onready var hud: CanvasLayer = $HUD
 
-
 func _ready() -> void :
 	MobileViewportHelper.ensure_android_back_policy(get_tree());MobileViewportHelper.ensure_battle_backdrop(self)
 	add_to_group("game_manager");_ensure_fx_layers();_build_plant_scene_cache();_connect_signals();_start_wave_battle()
 func _notification(what: int) -> void :
 	if what == NOTIFICATION_APPLICATION_PAUSED: MobileViewportHelper.handle_battle_app_pause(self)
-
 
 func _ensure_fx_layers() -> void :
 	if environment_controller == null: environment_controller = EnvironmentController.new();add_child(environment_controller)
@@ -43,7 +38,6 @@ func _ensure_fx_layers() -> void :
 	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new();brain_runtime.game_manager = self;add_child(brain_runtime)
 	if zen_tool_controller == null: zen_tool_controller = ZenToolController.new();zen_tool_controller.game_manager = self;add_child(zen_tool_controller)
 	if ending_fx == null: ending_fx = EndingBattleFX.new();add_child(ending_fx)
-
 
 func _build_plant_scene_cache() -> void :
 	_plant_scene_cache.clear()
@@ -93,6 +87,7 @@ func _start_wave_battle() -> void :
 	if brain_runtime: brain_runtime.on_battle_start()
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
 	TravelBattleBridge.on_battle_start(self, RunData)
+	if mg_ctx.is_empty(): MapFallbackHelper.begin(self, wave_mod)
 
 	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if not mg_ctx.is_empty() else RunData.consume_carryover_sun()
 	var diff_sun: = int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
@@ -127,6 +122,7 @@ func _start_wave_battle() -> void :
 
 func on_major_wave_banner(is_final: bool) -> void :
 	if ending_fx: ending_fx.on_major_wave_banner(is_final)
+	TacticalItemEffects.on_major_wave_banner(self, is_final); MapFallbackHelper.on_flag(self)
 func _node_wave_count(active_node: MapNode) -> int:
 	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
 
@@ -181,13 +177,14 @@ func _on_zombie_reached_house(_zombie: Node) -> void :
 	lives -= 1;RunData.run_lives = maxi(0, lives);BattleMetricsService.record_life_lost()
 	BattleEventRing.push("life_lost", {"lives": lives})
 	if brain_runtime: brain_runtime.on_life_lost()
-	FeedbackFX.shake_node(self, 7.0, 0.26)
+	BossCinematicDirector.on_failure_penalty(self, "breach", -1, (_zombie as Node2D).position if _zombie is Node2D else Vector2(220.0, 360.0))
 	if hud and hud.has_method("update_lives"): hud.update_lives(lives);hud.show_toast("防线受损！剩余生命 ♥ × %d" % maxi(0, lives), Color(1.0, 0.35, 0.35))
 	if lives <= 0: _game_over(false)
 
 func _on_mower_triggered(row: int) -> void :
 	if MinigameBattleService.handle_mower_triggered(self, row): return
 	RunData.mark_mower_damaged(row);BattleMetricsService.record_mower();BattleEventRing.push("mower_triggered", {"row": row})
+	TacticalItemCombat.on_mower_launched(self, row);BossCinematicDirector.on_failure_penalty(self, "mower", row)
 	if brain_runtime: brain_runtime.on_mower_triggered()
 	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车清场" % (row + 1), Color(1.0, 0.78, 0.3))
 
@@ -201,12 +198,12 @@ func _on_all_zombies_defeated() -> void :
 	_finish_wave_and_transition()
 
 func _finish_wave_and_transition() -> void :
-	GameSpeedHelper.clear_active_scale()
+	GameSpeedHelper.clear_active_scale();FactorComposer.clear_time_scale_factor("boss_impact")
 	if MinigameBattleService.is_active(RunData): await MinigameBattleService.handle_victory(self, RunData);return
 	if TravelRunService.is_active(RunData): await TravelBattleBridge.on_battle_victory(self, RunData, lives, current_sun);return
 	var p_node: = RunData.get_pending_map_node()
 	var is_boss_battle: = p_node != null and p_node.node_type == MapNode.NodeType.BOSS
-	var will_final: = (is_boss_battle and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
+	var will_final: = (p_node != null and p_node.is_act_boss() and RunData.current_act >= RunData.max_acts) or (RunData.current_map.is_empty() and RunData.current_wave >= RunData.max_waves)
 	if tactical_controller: tactical_controller.reset_time_scale()
 	if brain_runtime: brain_runtime.on_wave_finished()
 	for child in get_children():
@@ -234,7 +231,7 @@ func _game_over(victory: bool) -> void :
 	if game_state == GameState.GAME_OVER: return
 	cancel_active_tool()
 	if tactical_controller: tactical_controller.reset_time_scale()
-	GameSpeedHelper.clear_active_scale()
+	GameSpeedHelper.clear_active_scale();FactorComposer.clear_time_scale_factor("boss_impact")
 	if not victory:
 		RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
 		BattleMetricsService.finish_battle(false, lives, RunData.wave_mowers_used)

@@ -25,7 +25,7 @@ static func pick_next_skill(cursor: int, cfg: BossSkillConfig = null) -> String:
 static func execute_skill(ctrl: Node, skill_id: String, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
 	if zb == null or not is_instance_valid(zb) or not zb.is_active:
 		return
-	if ZombieBoneLord.is_lord(zb): return # Lord owns hit-earned blade state; no default barrage.
+	if ZombieBoneLord.is_lord(zb) or ZombieRedEyeTyrant.is_tyrant(zb) or ZombossBattleController.is_zomboss(zb): return # Bespoke Boss owns its own combat loop.
 	ZombieQueenVisuals.impact(zb, skill_id)
 	if BoneMarshalBattle.is_marshal(zb):
 		var sid := BoneMarshalBattle.normalize_skill(zb, skill_id)
@@ -51,8 +51,11 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 	var count := 3 if phase >= 3 else 2
 	var spawner := zb.get_tree().get_first_node_in_group("zombie_spawner")
 	var spawned := 0
+	var spawned_pos: Array[Vector2] = []
+	var keep_authored := ZombieQueenVisuals.is_queen(zb) or (cfg != null and cfg.profile_id.begins_with("spider_queen"))
 	for i: int in range(count):
-		var zid := ZombieNaturalPool.resolve_id(str(ids[i % ids.size()]))
+		var raw_id := str(ids[i % ids.size()])
+		var zid := raw_id if keep_authored else ZombieNaturalPool.resolve_id(raw_id)
 		var zd := DataRegistry.get_zombie(zid)
 		var ps_path := "res://scenes/zombies/%s.tscn" % zid
 		if zd == null or not ResourceLoader.exists(ps_path):
@@ -76,8 +79,10 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 			spawner.set("total_spawn_count", int(spawner.get("total_spawn_count")) + 1)
 			spawner.set("spawned_count", int(spawner.get("spawned_count")) + 1)
 		EventBus.zombie_spawned.emit(minion)
+		spawned_pos.append(minion.position)
 		spawned += 1
 	if spawned > 0:
+		BossFxChoreographer.on_boss_summon(zb, spawned_pos, cfg)
 		Sfx.play("dirt_rise", 0.05, -2.0)
 		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "召唤援军", Color(0.85, 0.58, 1.0), 16)
 
@@ -105,6 +110,7 @@ static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: 
 			var target := grid.get_bite_target_at(r, c)
 			if target != null and is_instance_valid(target) and bool(target.get("is_active")):
 				target.call("take_damage", dmg, zb)
+				BossCinematicDirector.on_plant_hit(zb, target as Node2D, not is_instance_valid(target) or not bool(target.get("is_active")), Color(1.0, 0.48, 0.22))
 
 
 static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
@@ -123,21 +129,31 @@ static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkill
 	if occupied.is_empty():
 		return
 	var picks := mini(2 if phase >= 3 else 1, occupied.size())
-	occupied.shuffle()
-	for i: int in range(picks):
-		var cell := occupied[i] as Cell
-		if cell == null:
-			continue
-		var gpos := cell.grid_pos
+	var target_cells: Array[Vector2i] = []
+	for tc_v in (zb.trait_state.get("_boss_telegraph_cells", []) as Array):
+		var tc := tc_v as Vector2i
+		var c_chk := grid.get_cell(tc.y, tc.x)
+		if c_chk != null and c_chk.is_occupied and is_instance_valid(c_chk.current_plant):
+			target_cells.append(tc)
+	if target_cells.size() < picks:
+		occupied.shuffle()
+		for oc_v in occupied:
+			if target_cells.size() >= picks: break
+			var gp := (oc_v as Cell).grid_pos
+			if not (gp in target_cells): target_cells.append(gp)
+	for gpos: Vector2i in target_cells:
 		var wpos := grid.grid_to_world(gpos.y, gpos.x)
 		var umbrella := _find_nearby_umbrella(grid, gpos)
 		if umbrella != null:
 			umbrella.call("on_hail_intercepted", wpos)
+			BossCinematicDirector.on_counter_parry(parent, wpos, gpos, "伞盾反弹!")
 			continue
 		var target := grid.get_bite_target_at(gpos.y, gpos.x)
 		if target != null and is_instance_valid(target) and bool(target.get("is_active")):
 			target.call("take_damage", 95.0 + float(phase - 1) * 35.0, zb)
+			BossCinematicDirector.on_plant_hit(zb, target as Node2D, not is_instance_valid(target) or not bool(target.get("is_active")), col)
 		if parent != null:
+			BossFxChoreographer.on_barrage_strike(zb, wpos, col)
 			FeedbackFX.spawn_ring_burst(parent, wpos, col, 64.0, 0.28)
 			if mode == "grave" and ZombieQueenVisuals.is_queen(zb): ZombieQueenVisuals.spawn_grave_visual(parent, wpos, col)
 

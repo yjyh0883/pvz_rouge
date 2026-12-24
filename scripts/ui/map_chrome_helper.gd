@@ -47,7 +47,12 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	d_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;d_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
+	if cur_act<=2 and max_layers==12:
+		var checkpoints: Array[String]=[]
+		for gate in [4,8,12]: checkpoints.append("●" if cur_layer>=gate else ("◉" if cur_layer>=gate-4 else "○"))
+		d_lbl.text="%s  %d/%d" % [" ".join(checkpoints),cur_layer,max_layers]
+		dots_pill.tooltip_text+="\n本幕关底：第4关 / 第8关 / 第12关"
+	else: d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
 	d_lbl.add_theme_font_size_override("font_size", 13)
 	d_lbl.add_theme_color_override("font_color", act_col)
 	dots_pill.add_child(d_lbl)

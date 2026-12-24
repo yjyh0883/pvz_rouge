@@ -35,6 +35,7 @@ static func build_event(rd: Node) -> Dictionary:
 		{"label": "深度冥想", "effect_desc": _describe(rd, "add_cells", med_desc), "effect_type": "add_cells", "amount": cells}, 
 		{"label": "园丁特训", "effect_desc": _describe(rd, "grant_plant_exp_pick", train_desc), "effect_type": "grant_plant_exp_pick", "exp_amount": 2 if last_stand else 1, "rarity_exp_bonus": true}, 
 	]
+	choices.append({"label": "移栽传功", "effect_desc": _describe(rd, "inherit_card", "分解功能卡，继承75%成长经验（每幕一次）"), "effect_type": "inherit_card", "disabled": not CardInheritService.has_pair(rd), "disabled_reason": "本幕已使用或无可传承组合"})
 	var curses: = BossCurseService.get_owned_curses(rd)
 	if not curses.is_empty():
 		choices.append({"label": "净化诅咒", "effect_desc": _describe(rd, "camp_wait", "移除 1 道已持有诅咒。"), "effect_type": "purify_curse", "curse_id": curses[0]})

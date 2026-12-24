@@ -79,6 +79,11 @@ func _tick_rolling(delta: float) -> void :
 		var z: = zv as Node2D
 		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
 			continue
+		var st_v: Variant = z.get("trait_state")
+		if st_v is Dictionary:
+			var st: = st_v as Dictionary
+			if str(st.get("digger_phase", "")) == "tunnel" or bool(st.get("flying", false)):
+				continue
 		var zid: = z.get_instance_id()
 		if _hit_ids.has(zid):
 			continue

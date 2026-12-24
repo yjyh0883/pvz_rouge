@@ -65,7 +65,7 @@ static func on_battle_victory(gm: Node, rd: Node, lives: int) -> Array[Dictionar
 				if wid in EXTREME_WEATHERS:
 					UnlockService.add_stat("extreme_weather_wins", 1, false)
 
-	var is_boss: = p_node != null and p_node.node_type == MapNode.NodeType.BOSS
+	var is_boss: = p_node != null and p_node.is_act_boss()
 	var cur_act: = int(rd.get("current_act"))
 	var diff_id: = str(rd.get("difficulty_id"))
 	var brain_id: = str(rd.get("selected_brain_id"))

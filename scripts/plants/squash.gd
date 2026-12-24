@@ -76,7 +76,7 @@ func _on_slam_impact() -> void:
 			if absf(z.position.x - position.x) <= rng_px:
 				hit_count += 1
 				var boss_before: float = AshBossRefundService.boss_hp(z)
-				z.call("take_damage", base_dmg, "trap")
+				EarlyBossCombat.capped_hit(z,base_dmg,"trap",0.38)
 				hit_boss = AshBossRefundService.was_hit(z, boss_before) or hit_boss
 				if not is_instance_valid(z) or not bool(z.get("is_active")):
 					killed += 1

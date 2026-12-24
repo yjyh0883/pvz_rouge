@@ -6,6 +6,7 @@ class_name ZombiePansidongFx
 class StickyWebTile extends Node2D:
 	var cell_ref: Node = null
 	var rem_time: float = 10.0
+	var _pulse: float = 0.0
 	func _ready() -> void:
 		name = "StickyWebTile"
 		add_to_group("pansidong_web_tiles")
@@ -14,6 +15,7 @@ class StickyWebTile extends Node2D:
 		if cell_ref != null and is_instance_valid(cell_ref):
 			cell_ref.remove_meta("pansidong_web_active")
 	func _process(delta: float) -> void:
+		_pulse += delta * 4.5
 		rem_time -= delta
 		if rem_time <= 0.0:
 			queue_free(); return
@@ -22,6 +24,8 @@ class StickyWebTile extends Node2D:
 		var a: float = clampf(rem_time / 2.0, 0.30, 1.0)
 		var c: Color = Color(0.84, 0.72, 0.96, 0.72 * a)
 		var rim: Color = Color(0.32, 0.16, 0.46, 0.56 * a)
+		var p_a: float = (0.34 + 0.22 * sin(_pulse)) * a
+		draw_arc(Vector2.ZERO, 30.0 + sin(_pulse) * 3.0, 0.0, TAU, 20, Color(0.86, 0.48, 1.0, p_a), 2.2)
 		for i in range(6):
 			var ang: float = float(i) * (TAU / 6.0)
 			var end_pt: Vector2 = Vector2(cos(ang) * 40.0, sin(ang) * 34.0)
@@ -44,7 +48,7 @@ class SilkCocoonOverlay extends Node2D:
 		z_index = 6
 	func _process(delta: float) -> void:
 		phase += delta * 5.0
-		rem_time -= delta
+		rem_time -= delta / ElementStatusHelper.control_duration_mult(plant_ref)
 		if rem_time <= 0.0 or plant_ref == null or not is_instance_valid(plant_ref) or not bool(plant_ref.get("is_active")):
 			queue_free(); return
 		var at: float = float(plant_ref.get("attack_timer"))

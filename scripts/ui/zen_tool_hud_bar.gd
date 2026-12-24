@@ -7,6 +7,7 @@ const TEX_WATER: = "res://assets/ui/zen_tools/watering_can.png"
 const TEX_WATER_GOLD: = "res://assets/ui/zen_tools/watering_can_gold.png"
 const TEX_FERT: = "res://assets/ui/zen_tools/fertilizer.png"
 const TEX_SPRAY: = "res://assets/ui/zen_tools/bug_spray.png"
+const TEX_PLANTER: = "res://assets/items/generated/folding_planter.png"
 
 var zen_ctrl: ZenToolController = null
 var _slots: Dictionary = {}
@@ -77,6 +78,9 @@ func refresh_hotkey_labels() -> void :
 			var kl: = SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
 			(_slots[k]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if PlatformProfile.should_show_hotkeys() else str(item["pfx"])
 			(_slots[k]["icon"] as TextureRect).texture = VisualAssets.get_texture(str(item["tex"]))
+	if _slots.has("planter"):
+		(_slots["planter"]["title"] as Label).text = ("篮[V]" if PlatformProfile.should_show_hotkeys() else "篮")
+		(_slots["planter"]["icon"] as TextureRect).texture = VisualAssets.get_texture(TEX_PLANTER)
 	_sync_visibility()
 
 
@@ -87,6 +91,7 @@ func _build_buttons() -> void :
 	_add_btn("water", "金壶[Z]", TEX_WATER_GOLD, Color(0.35, 0.88, 1.0), "黄金水壶 (2×2) · 回血清热")
 	_add_btn("fertilizer", "肥料[X]", TEX_FERT, Color(1.0, 0.84, 0.28), "强效肥料 · 超频 8s (冷却25s)")
 	_add_btn("spray", "喷雾[C]", TEX_SPRAY, Color(0.45, 0.96, 0.56), "除虫喷雾 (3×3) · 净化缓速")
+	_add_btn("planter", "篮[V]", TEX_PLANTER, Color(0.58, 0.92, 0.52), "折叠栽培篮 · 25☀ 部署临时载体")
 	refresh_hotkey_labels()
 
 
@@ -153,6 +158,17 @@ func _process(_delta: float) -> void :
 			btn.add_theme_stylebox_override("hover", sb)
 			btn.add_theme_stylebox_override("pressed", sb)
 			btn.add_theme_stylebox_override("focus", sb)
+		if k_str == "planter":
+			var rem: = EnvAdaptItemEffects.get_planter_remaining()
+			var gm_cur: Node = zen_ctrl.game_manager
+			var sun_ok: = gm_cur != null and int(gm_cur.get("current_sun")) >= EnvAdaptItemEffects.PLANTER_SUN_COST
+			(s["title"] as Label).text = "篮×%d" % rem
+			var blocked: = (rem <= 0 or not sun_ok) and not is_on
+			mask.visible = blocked; lbl.visible = blocked
+			if blocked:
+				mask.size.y = btn.size.y
+				lbl.text = "耗尽" if rem <= 0 else "25☀"
+			continue
 		var on_cd: bool = cd > 0.05 and not is_on
 		mask.visible = on_cd;lbl.visible = on_cd
 		if on_cd:
@@ -169,4 +185,6 @@ func handle_shortcut_key(kc: int) -> bool:
 		zen_ctrl.toggle_tool("fertilizer");return true
 	if kc == SaveService.get_action_keycode("zen_spray") and zen_ctrl.has_tool("spray"):
 		zen_ctrl.toggle_tool("spray");return true
+	if kc == KEY_V and zen_ctrl.has_tool("planter"):
+		zen_ctrl.toggle_tool("planter");return true
 	return false

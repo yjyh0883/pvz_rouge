@@ -51,8 +51,14 @@ static func run(r: Node) -> void:
 		and UnlockService.is_plant_unlocked("magnet_shroom") and UnlockService.is_plant_unlocked("cherry_bomb")
 	var locked_ok := (not UnlockService.is_plant_unlocked("winter_melon")) and (not UnlockService.is_item_unlocked("lucky_dice")) \
 		and (not UnlockService.is_relic_unlocked("relic_burn_bridges"))
-	_ok(r, unl_p == 27 and unl_i == 40 and unl_r == 12 and core_ok and locked_ok,
-		"初始解锁数量准确 (27/35植物, 40/52饰品含3结局印记与2主动工具, 12/17圣物) 且核心对策卡未锁定",
+	var locked_p := 0; var locked_i := 0; var locked_r := 0
+	for rule in UnlockCatalog.RULES:
+		var rk := str(rule["kind"])
+		if rk == "plant": locked_p += 1
+		elif rk == "item": locked_i += 1
+		elif rk == "relic": locked_r += 1
+	_ok(r, unl_p == all_pids.size() - locked_p and unl_i == all_items.size() - locked_i and unl_r == TowerActConfig.BOSS_RELICS.size() - locked_r and core_ok and locked_ok,
+		"初始解锁数量准确 (%d/%d植物, %d/%d饰品, %d/%d圣物) 且核心对策卡未锁定" % [unl_p, all_pids.size(), unl_i, all_items.size(), unl_r, TowerActConfig.BOSS_RELICS.size()],
 		"p=%d i=%d r=%d core=%s lock=%s" % [unl_p, unl_i, unl_r, core_ok, locked_ok])
 
 	# 3. 池子门禁过滤验证（开局补给台/商店/Boss 圣物池）
@@ -101,7 +107,7 @@ static func run(r: Node) -> void:
 	var slip_ov := UnlockSlipHelper.show_custom_slips(r, slips.slice(0, 1))
 	await r.get_tree().process_frame
 	var ui_ok: bool = p_ov != null and i_ov != null and r_ov != null and z_ov != null and w_ov != null \
-		and slip_ov != null and i_ov.get_filtered_ids().size() == all_items.size() \
+		and slip_ov != null and i_ov.get_filtered_ids().size() == all_items.size() + TowerActConfig.BOSS_RELICS.size() \
 		and r_ov.call("get_filtered_ids").size() == TowerActConfig.BOSS_RELICS.size()
 	for ov in [p_ov, i_ov, r_ov, z_ov, w_ov, slip_ov]:
 		if ov != null and is_instance_valid(ov): ov.queue_free()

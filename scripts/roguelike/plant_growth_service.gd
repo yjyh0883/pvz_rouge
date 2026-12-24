@@ -38,14 +38,9 @@ const TIER_TRAITS: = {
 	"starfruit": {3: {"title": "星轨贯通", "desc": "3阶：星弹提速并穿透1敌"}, 4: {"title": "聚星爆裂", "desc": "4阶：65px溅射45%，30%双轮齐射"}}, 
 	"chomper": {3: {"title": "速化消化", "desc": "3阶：消化缩35%，完食回血30%+25☀"}, 4: {"title": "狂噬盛宴", "desc": "4阶：消化缩半、95px溅射，完食回血45%+35☀"}}, 
 	"torchwood": {3: {"title": "烈焰焚城", "desc": "3阶：火豆伤2.1×(78px溅射)，反灼42"}, 4: {"title": "幽冥冰焰", "desc": "4阶：普通豆2.4×，冰豆升级1.35×霜焰溅射"}}, 
-	"lily_pad": {3: {"title": "生机托莲", "desc": "3阶：上方攻速+18%，每2s回血4%"}, 4: {"title": "碧波护盾", "desc": "4阶：为上方植物提供120点护盾"}}, 
-	"flower_pot": {3: {"title": "沃土滋养", "desc": "3阶：盆栽直伤与爆破伤+12%"}, 4: {"title": "聚财盆栽", "desc": "4阶：种植/套底返15☀，全土质通吃"}}, 
 	"cattail": {3: {"title": "三刺破盾", "desc": "3阶：每第3轮齐射附加第3刺，对护甲/飞行+35%"}, 4: {"title": "水泽猎手", "desc": "4阶：命中水上僵尸减速35%且伤+20%"}}, 
 	"sea_shroom": {3: {"title": "海潮穿透", "desc": "3阶：射程+40%，孢子穿透1敌"}, 4: {"title": "蓄水耐旱", "desc": "4阶：缺水时不枯萎，射程与攻速受轻度减益"}}, 
-	"plantern": {3: {"title": "灼目强光", "desc": "3阶：破雾320px，照亮僵尸易伤+12%"}, 4: {"title": "聚光生阳", "desc": "4阶：自身每18s额外产25☀"}}, 
-	"umbrella_leaf": {3: {"title": "弹叶反击", "desc": "3阶：挡雹向140px内弹射45伤"}, 4: {"title": "巨伞穹顶", "desc": "4阶：庇护范围扩至3×5"}}, 
 	"magnet_shroom": {3: {"title": "双极磁吸", "desc": "3阶：冷却前可连续吸除2件金属甲"}, 4: {"title": "雷暴超载", "desc": "4阶：完成消化时释放3目标感电链"}}, 
-	"blover": {3: {"title": "飓风强推", "desc": "3阶：击退+40%，附带1.5s减速35%"}, 4: {"title": "瑞风赐福", "desc": "4阶：顺风期间全队暴击+12%"}}, 
 	"pumpkin": {3: {"title": "棘壳护阵", "desc": "3阶：反伤32且壳内植物攻速+12%"}, 4: {"title": "再生震壳", "desc": "4阶：反伤55、每4s回血6%，碎裂震退定身1s"}}, 
 	"squash": {3: {"title": "连环重压", "desc": "3阶：压杀后若140px有敌则连跳(伤75%)"}, 4: {"title": "狂震回收", "desc": "4阶：二连跳伤害130%，每击杀返20☀"}}, 
 	"kernel_pult": {3: {"title": "重磅黄油", "desc": "3阶：黄油率35%且65px范围溅射定身1.6s"}, 4: {"title": "双粒黄油", "desc": "4阶：黄油率45%且每次额外追投1枚玉米粒"}}, 
@@ -59,8 +54,8 @@ const TIER_TRAITS: = {
 }
 
 
-static func get_exp_to_next(tier: int) -> int:
-	return int(EXP_TO_NEXT.get(clampi(tier, 1, MAX_TIER), 0))
+static func get_exp_to_next(tier: int, plant_id: String = "") -> int:
+	return UtilityGrowthHelper.get_exp_to_next(tier, plant_id)
 
 
 static func get_card_exp_value(card_tier: int) -> int:
@@ -71,12 +66,12 @@ static func get_tier_color(tier: int) -> Color:
 	return TIER_COLORS.get(clampi(tier, 1, MAX_TIER), TIER_COLORS[1])
 
 
-static func get_tier_stat_mult(tier: int, exp: int = 0) -> float:
+static func get_tier_stat_mult(tier: int, exp: int = 0, plant_id: String = "") -> float:
 	var t: = clampi(tier, 1, MAX_TIER)
 	var base: = float(TIER_MULT.get(t, 1.0))
 	if t >= MAX_TIER or exp <= 0:
 		return base
-	var need: = get_exp_to_next(t)
+	var need: = get_exp_to_next(t, plant_id)
 	if need <= 0:
 		return base
 	var nxt: = float(TIER_MULT.get(t + 1, base))
@@ -97,8 +92,8 @@ static func get_tier_sun_discount(base_cost: int, tier: int, plant_id: String = 
 	return disc
 
 
-static func get_pod_upgrade_cost(tier: int) -> int:
-	return 35 if tier <= 1 else (60 if tier == 2 else (95 if tier == 3 else 40))
+static func get_pod_upgrade_cost(tier: int, plant_id: String = "") -> int:
+	return UtilityGrowthHelper.get_pod_upgrade_cost(tier, plant_id)
 
 
 static func get_decompose_exp(tier: int, exp: int = 0) -> int:
@@ -114,14 +109,16 @@ static func format_tier_text(tier: int) -> String:
 	return "%d阶" % clampi(tier, 1, MAX_TIER)
 
 
-static func format_exp_text(tier: int, exp: int) -> String:
+static func format_exp_text(tier: int, exp: int, plant_id: String = "") -> String:
 	var t: = clampi(tier, 1, MAX_TIER)
 	if t >= MAX_TIER:
 		return "已满阶"
-	return "EXP %d/%d" % [maxi(0, exp), get_exp_to_next(t)]
+	return "EXP %d/%d" % [maxi(0, exp), get_exp_to_next(t, plant_id)]
 
 
 static func get_tier_trait(plant_id: String, tier: int) -> Dictionary:
+	var ut: Dictionary = UtilityGrowthHelper.get_tier_trait(plant_id, tier)
+	if not ut.is_empty(): return ut
 	var t: = clampi(tier, 1, MAX_TIER)
 	var entry: Dictionary = TIER_TRAITS.get(plant_id, {})
 	if entry.has(t):
@@ -132,21 +129,21 @@ static func get_tier_trait(plant_id: String, tier: int) -> Dictionary:
 
 
 static func format_upgrade_preview(plant_id: String, cur_tier: int, cur_exp: int, add_exp: int) -> String:
-	var sim: = simulate_exp_gain(cur_tier, cur_exp, add_exp)
+	var sim: = simulate_exp_gain(cur_tier, cur_exp, add_exp, plant_id)
 	var nt: = int(sim["tier"])
 	var ne: = int(sim["exp"])
 	if nt > cur_tier:
 		var tr: = get_tier_trait(plant_id, nt)
 		var tr_str: = (" · 解锁【%s】" % str(tr["title"])) if not tr.is_empty() else ""
-		return "进阶：%d阶→%d阶 (%s)%s" % [cur_tier, nt, format_exp_text(nt, ne), tr_str]
-	return "进阶：%d阶 %s" % [nt, format_exp_text(nt, ne)]
+		return "进阶：%d阶→%d阶 (%s)%s" % [cur_tier, nt, format_exp_text(nt, ne, plant_id), tr_str]
+	return "进阶：%d阶 %s" % [nt, format_exp_text(nt, ne, plant_id)]
 
 
-static func simulate_exp_gain(cur_tier: int, cur_exp: int, add_exp: int) -> Dictionary:
+static func simulate_exp_gain(cur_tier: int, cur_exp: int, add_exp: int, plant_id: String = "") -> Dictionary:
 	var t: = clampi(cur_tier, 1, MAX_TIER)
 	var e: = maxi(0, cur_exp) + maxi(0, add_exp)
 	while t < MAX_TIER:
-		var need: = get_exp_to_next(t)
+		var need: = get_exp_to_next(t, plant_id)
 		if e < need:
 			break
 		e -= need
@@ -181,7 +178,7 @@ static func apply_card_to_deck(deck: Array, plant_id: String, card_tier: int, ma
 		if old_tier >= MAX_TIER:
 			return {"status": "max_overflow", "slot_idx": idx, "old_tier": old_tier, "new_tier": old_tier, "exp": 0, "brain_cells": MAX_OVERFLOW_BRAIN_CELLS}
 		var add_exp: = get_card_exp_value(card_tier)
-		var sim: = simulate_exp_gain(old_tier, int(slot["exp"]), add_exp)
+		var sim: = simulate_exp_gain(old_tier, int(slot["exp"]), add_exp, plant_id)
 		var new_tier: = int(sim["tier"])
 		var new_exp: = int(sim["exp"])
 		slot["star"] = new_tier

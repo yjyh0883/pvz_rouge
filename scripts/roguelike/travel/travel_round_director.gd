@@ -101,11 +101,14 @@ static func _fill_entries(node: MapNode, dr: Node, budget: int, max_total: int, 
 	if raw_pool.is_empty() and dr != null:
 		raw_pool = dr.call("get_all_zombies") as Array
 	var pool: = TowerActConfig.filter_act_zombie_pool(raw_pool, act_i, maxi(4, node.col), node.time_of_day, allow_water)
+	pool = pool.filter(func(data: ZombieData) -> bool: return not EndingBiomeRules.is_zombie_banned_on_preset(data.zombie_id, node.terrain_preset))
 	var r_now: = int(node.wave_mod.get("travel_round", 1))
 	var allow_dual: = r_now >= 4
 	node.wave_mod["rank_budget"] = budget
 	node.spawn_entries.clear()
-	if node.node_type == MapNode.NodeType.BOSS or not ZombieNaturalPool.expanded() or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], allow_dual, q_tags):
+	if not ZombieNaturalPool.expanded():
+		ClassicRosterPlanner.fill_classic_budget(node, pool, budget, rng)
+	elif node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_i, maxi(4, node.col), allow_water, [], allow_dual, q_tags):
 		MapEncounterBuilder._fill_three_pool_budget(node, pool, budget, rng)
 
 	var regs: Array[Dictionary] = []

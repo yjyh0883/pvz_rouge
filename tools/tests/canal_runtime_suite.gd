@@ -43,12 +43,11 @@ static func run(r: Node) -> void:
 	z.take_damage(120.0)
 	z._process(0.1)
 	r.call("_ok", z.arm_dropped and z.anim_sprite.animation == "eat_alt_armless", "CANAL-I: broken and armless head never restores old pose")
-	var frame_tex := z.anim_sprite.sprite_frames.get_frame_texture(z.anim_sprite.animation, z.anim_sprite.frame)
 	z.take_damage(5000.0)
 	var live_corpse := false
 	for n in gm.get_children():
-		if n is Sprite2D and n.texture == frame_tex: live_corpse = true
-	r.call("_ok", live_corpse, "CANAL-J: death uses current frame, not a different head")
+		if n is AnimatedSprite2D and str(n.get_meta("canal_death_id","")) == DIVER and n.animation == "death_forward_alt": live_corpse = true
+	r.call("_ok", live_corpse, "CANAL-J: broken helmet uses dedicated armless head-drop forward collapse")
 	var other := _plant(gm, 1, 4)
 	var sail := _spawn(gm, SAILOR, 1, other.position.x + 25.0)
 	var sh := other.current_health
@@ -98,14 +97,16 @@ static func run(r: Node) -> void:
 	r.call("_ok", swim.anim_sprite.animation == "dive_exit_alt", "CANAL-W: leaving water uses bare-head exit")
 	swim._process(0.70)
 	r.call("_ok", swim.anim_sprite.animation == "walk_alt" and swim.speed_factors.get_product() <= 1.02, "CANAL-X: after surfacing land movement is unchanged")
-	var no_clip_ok := true
+	var water_fx_ok := true
 	for cid: String in ZombieCanalCombatVisuals.BAKED_IDS:
 		var cz := _spawn(gm, cid, 2, gm.grid_manager.grid_to_world(2, 7).x)
 		cz._process(0.05)
-		if cz.anim_sprite != null and cz.anim_sprite.material != null:
-			no_clip_ok = false
+		var cz_sh := cz.get_node_or_null("Shadow") as CanvasItem
+		var has_rip := cz.get_node_or_null("WaterRipple") != null
+		if cz.anim_sprite == null or cz.anim_sprite.material == null or not has_rip or (cz_sh != null and cz_sh.visible):
+			water_fx_ok = false
 		cz.queue_free()
-	r.call("_ok", no_clip_ok, "CANAL-Y: all canal zombies render fully in water lanes without body_clip")
+	r.call("_ok", water_fx_ok, "CANAL-Y: all canal zombies apply waterline body_clip, ripple and hide shadow in water lanes")
 	await r.call("_free_game", gm)
 	RunData.reset_run()
 

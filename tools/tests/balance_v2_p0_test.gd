@@ -143,7 +143,7 @@ static func _sim_icd_counts(tn: Node, zb: Node, step: float, host: Node) -> Arra
 		if now_s + 1e-6 >= next_probe:
 			var before_icd := int(tn.get_meta("bastion_wave_icd_ms", -99999))
 			tn.set("current_health", float(tn.get("max_effective_health")) * 0.5)
-			BuildCombatEngine.on_plant_bitten(tn, 500.0, null)
+			BuildCombatEngine.on_plant_bitten(tn, float(tn.get("max_effective_health")) * 0.25, null)
 			if int(tn.get_meta("bastion_wave_icd_ms", -99999)) != before_icd:
 				bastion_hits += 1
 			var zb_hp0 := float(zb.get("current_health"))
@@ -190,8 +190,8 @@ static func _test_v2_p0_3_battle_clock_invariance(r: Node) -> void:
 	host.add_child(pea)
 	var m_init := is_equal_approx(BrainTraitService.get_plant_local_mult(pea, "attack_damage"), 1.0)
 	BrainTraitRuntimeFx.handle_tactical_overclock(tree, pea)
-	var m_oc := is_equal_approx(BrainTraitService.get_plant_local_mult(pea, "attack_damage"), 1.15)
-	BattleClock.advance_ms(3500)
+	var m_oc := is_equal_approx(BrainTraitService.get_plant_local_mult(pea, "attack_damage"), 1.25)
+	BattleClock.advance_ms(5500)
 	var m_post := is_equal_approx(BrainTraitService.get_plant_local_mult(pea, "attack_damage"), 1.0)
 
 	host.queue_free()

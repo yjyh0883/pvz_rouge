@@ -53,7 +53,7 @@ func _has_any_target(tac: TacticalController) -> bool:
 	if tac != null and tac.has_focus_enemies() and FocusFireHelper.can_plant_support_focus(self, tac.get_focus_position(), tac.get_focus_row()):
 		return true
 	for z in get_tree().get_nodes_in_group("zombies"):
-		if is_instance_valid(z) and z.is_active and not IZombiePotionCombat.is_cloaked(z) and z.position.distance_to(position) <= 1100.0:
+		if is_instance_valid(z) and z.is_active and not IZombiePotionCombat.is_cloaked(z) and not (ZombossBattleController.is_zomboss(z) and not ZombossBattleController.is_head_exposed(z)) and z.position.distance_to(position) <= 1100.0:
 			return true
 	return false
 
@@ -106,7 +106,7 @@ func _fire_bonus_homing_stars(count: int, tac: TacticalController = null) -> voi
 	var cands: Array[Node2D] = []
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z: = zv as Node2D
-		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not IZombiePotionCombat.is_cloaked(z) and z.position.distance_to(position) <= 1100.0:
+		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and not IZombiePotionCombat.is_cloaked(z) and not (ZombossBattleController.is_zomboss(z) and not ZombossBattleController.is_head_exposed(z)) and z.position.distance_to(position) <= 1100.0:
 			cands.append(z)
 	if cands.is_empty():
 		return

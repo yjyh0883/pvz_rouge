@@ -48,11 +48,13 @@ func set_grid_position(pos: Vector2i) -> void :
 
 
 func set_terrain_type(t: int) -> void :
+	var was_ice: = terrain_type == TerrainRule.TerrainType.ICE
 	terrain_type = t
 	is_available = (t != TerrainRule.TerrainType.GRAVE)
 	_sun_tile_timer = 14.0
 	if is_inside_tree():
 		_refresh_terrain_visual()
+		IceTrailLayer.notify_from_cell(self, was_ice, t == TerrainRule.TerrainType.ICE)
 
 
 func _ensure_tile_sprite() -> void :
@@ -84,15 +86,15 @@ func _refresh_terrain_visual() -> void :
 			terrain_icon.visible = false
 	_ensure_tile_sprite()
 	var brick_tex: = TerrainTileVisuals.get_tile_texture(terrain_type)
-	var hide_pool_water: = terrain_type == TerrainRule.TerrainType.WATER and _is_pool_backdrop()
-	if brick_tex != null and not hide_pool_water:
+	var hide_tile: = (terrain_type == TerrainRule.TerrainType.WATER and _is_pool_backdrop()) or terrain_type == TerrainRule.TerrainType.ICE
+	if brick_tex != null and not hide_tile:
 		_tile_sprite.texture = brick_tex
 		_tile_sprite.modulate = Color.WHITE
 		_apply_tile_blend_profile(terrain_type)
 		_tile_sprite.visible = true
 	else:
 		_tile_sprite.visible = false
-	set_process(terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.ICE, TerrainRule.TerrainType.WATER] and not hide_pool_water)
+	set_process(terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.WATER] and not hide_tile)
 
 func _is_pool_backdrop() -> bool:
 	var gm: Node = get_tree().get_first_node_in_group("game_manager") if get_tree() != null else null
@@ -197,6 +199,8 @@ func _sync_slot_layout() -> void :
 			sl.position = Vector2(-34.0, -42.0) if on_sh else Vector2(-34.0, 22.0)
 		elif on_sh and not current_plant.is_inside_tree():
 			call_deferred("_sync_slot_layout")
+		var shd: = current_plant.get("shadow_sprite") as CanvasItem
+		if shd != null: shd.visible = not on_sh
 	if on_sh:
 		shell_plant.position = position + (Vector2(0.0, 6.0) if on_car else Vector2(0.0, 14.0))
 		shell_plant.z_index = 1

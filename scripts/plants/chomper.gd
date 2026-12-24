@@ -56,19 +56,68 @@ func _chomp(target: Node2D) -> void:
 			target.call("apply_stun", 1.2, "chomp")
 		chew_timer = 1.8 * cd_scale
 	else:
-		target.set("current_armor_health", 0.0)
-		target.call("take_damage", float(target.get("current_health")) + 9999.0, "normal")
+		_swallow_target(target)
 		chew_timer = maxf(2.5, base_cd * cd_scale)
 		if star_level >= 4:
 			_bite_splash(target)
 
 	is_chewing = true
+	var digest_delay := 0.64
+	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("attack"):
+		var sf := anim_sprite.sprite_frames
+		digest_delay = maxf(0.45, float(sf.get_frame_count("attack")) / maxf(1.0, sf.get_animation_speed("attack")))
 	var tw := create_tween()
-	tw.tween_interval(0.45)
+	tw.tween_interval(digest_delay)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(self) and is_chewing and anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("digest"):
 			anim_sprite.play("digest")
 	)
+
+
+func _swallow_target(target: Node2D) -> void:
+	var arm_b := float(target.get("current_armor_health"))
+	var hp_b := maxf(0.0, float(target.get("current_health")))
+	_spawn_swallow_fx(target)
+	target.set("current_armor_health", 0.0)
+	target.set("current_health", 0.0)
+	target.set("_last_damage_type", "swallow")
+	BattleMetricsService.record_damage(target, arm_b, hp_b, "swallow", false)
+	if target.has_method("die"):
+		target.call("die")
+
+
+func _spawn_swallow_fx(target: Node2D) -> void:
+	var parent := get_parent()
+	if parent == null or not is_instance_valid(target):
+		return
+	if target.has_method("is_hidden_in_fog") and bool(target.call("is_hidden_in_fog")):
+		return
+	var z_anim := target.get("anim_sprite") as AnimatedSprite2D
+	if z_anim == null or z_anim.sprite_frames == null or not z_anim.sprite_frames.has_animation(z_anim.animation):
+		return
+	var tex := z_anim.sprite_frames.get_frame_texture(z_anim.animation, z_anim.frame)
+	if tex == null:
+		return
+	var ghost := Sprite2D.new()
+	ghost.name = "ChomperSwallowFx"
+	ghost.texture = tex
+	ghost.flip_h = z_anim.flip_h
+	ghost.modulate = z_anim.modulate
+	ghost.z_index = maxi(1, z_index)
+	var base_pos := target.position + z_anim.position * target.scale
+	var base_sc := z_anim.scale * target.scale
+	ghost.position = base_pos
+	ghost.scale = base_sc
+	parent.add_child(ghost)
+	var mouth_pos := position + Vector2(26.0, -14.0)
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "position", base_pos.lerp(mouth_pos, 0.25) + Vector2(0.0, -8.0), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(ghost, "rotation", -0.18, 0.16)
+	tw.tween_property(ghost, "position", mouth_pos, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(ghost, "scale", base_sc * 0.18, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(ghost, "rotation", -0.62, 0.30)
+	tw.parallel().tween_property(ghost, "modulate:a", 0.0, 0.26).set_delay(0.06)
+	tw.tween_callback(ghost.queue_free)
 
 
 func _bite_splash(primary: Node2D) -> void:

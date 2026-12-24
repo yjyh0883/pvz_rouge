@@ -102,7 +102,7 @@ func _pick_target(tac: TacticalController) -> Node2D:
 	var best_score: = 1000000000.0
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z: = zv as Node2D
-		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")) or ZombieExtendedTraits.is_underground(z) or IZombiePotionCombat.is_cloaked(z):
+		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")) or ZombieExtendedTraits.is_underground(z) or IZombiePotionCombat.is_cloaked(z) or (ZombossBattleController.is_zomboss(z) and not ZombossBattleController.is_head_exposed(z)):
 			continue
 		if not ZombieExtendedTraits.is_flying(z) and env != null and env.has_method("get_fog_visibility_at"):
 			if float(env.call("get_fog_visibility_at", z.position)) < 0.2:

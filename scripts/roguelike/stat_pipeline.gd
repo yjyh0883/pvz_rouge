@@ -79,7 +79,7 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 		if pd == null:
 			continue
 		for t in pd.tags:
-			counts[t] = int(counts.get(t, 0)) + 1
+			counts[t] = int(counts.get(t, 0)) + (2 if t in ["carrier", "support"] and UtilityGrowthHelper.is_utility_plant(raw_pid) and int(slot.get("star", 1)) >= 3 else 1)
 
 	var plant_tags: Dictionary = counts.duplicate()
 	if BrainTraitService.get_active_brain_id() == "warlord":
@@ -186,6 +186,8 @@ static func get_total_stats() -> Dictionary:
 	var env: = loop.get_first_node_in_group("environment_controller") if loop else null
 	if env != null and env.has_method("has_tailwind_crit") and bool(env.call("has_tailwind_crit")):
 		crit_raw += 0.12
+	if env != null and env.has_method("has_tailwind_speed") and bool(env.call("has_tailwind_speed")):
+		raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + 0.12
 	var crit_cap: = maxf(BrainTraitService.get_crit_cap(rd), PowerCurseItemEffects.get_crit_cap(rd))
 	return {
 		"damage_pct": clampf(float(raw.get("damage_pct", 0.0)), -0.5, 5.0), 

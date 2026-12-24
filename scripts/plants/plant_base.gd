@@ -33,6 +33,7 @@ var star_label: Control = null
 
 
 func _ready() -> void :
+	set_meta("spawn_ms", BattleClock.now_ms())
 	if plant_data != null:
 		_setup_visuals()
 
@@ -176,7 +177,7 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 	amount *= EcoAuraHelper.get_umbrella_bite_mult(self)
 	var shield_res: = CarrierHelper.absorb_carrier_shield(self, amount)
 	var absorbed: = float(shield_res.get("absorbed", 0.0))
-	amount = float(shield_res.get("remaining", amount))
+	amount = EnvAdaptItemEffects.absorb_root_brace_shield(self, float(shield_res.get("remaining", amount)))
 	current_health -= amount
 	refresh_damage_visuals(true)
 	PlantDamageVisuals.spawn_bite_debris(self)
@@ -229,7 +230,9 @@ func set_eco_status(status: String) -> void :
 func take_eco_damage(amount: float, kind: String) -> void :
 	if not is_active or amount <= 0.0:
 		return
-	var eff_eco: = amount * ExtendedSynergyHelper.get_eco_damage_mult()
+	var eff_eco: = EnvAdaptItemEffects.absorb_root_brace_shield(self, EnvAdaptItemEffects.resolve_eco_damage(self, amount, kind) * ExtendedSynergyHelper.get_eco_damage_mult())
+	if eff_eco <= 0.0:
+		return
 	current_health -= eff_eco
 	refresh_damage_visuals(true)
 	_update_health_bar()
@@ -263,7 +266,7 @@ func get_effective_stat(stat: String) -> float:
 		val = val / ZombieMechanicFx.get_whirlpool_speed_mult(self) * EndingBattleFX.get_plant_cooldown_mult(self)
 	if is_imitater_copy and imitater_bonus_mult > 1.0 and stat in ["attack_damage", "explosion_damage", "max_health", "sun_production"]:
 		val *= imitater_bonus_mult
-	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat) * DlcItemEffects.get_lotus_cradle_mult(self, stat) * EndingBiomeRules.get_roof_pot_damage_mult(self, stat)
+	return val * BrainTraitService.get_plant_local_mult(self, stat) * WeatherAdaptability.get_plant_stat_mult(self, stat) * CarrierHelper.get_carried_stat_mult(self, stat) * CellSlotHelper.get_shell_stat_mult(self, stat) * PlantNeedBubble.get_stat_mult(self, stat) * ExtendedSynergyHelper.get_plant_local_mult(self, stat) * CardInscriptionService.get_plant_local_mult(self, stat) * Tier4BranchService.get_plant_stat_mult(self, stat) * DlcItemEffects.get_lotus_cradle_mult(self, stat) * EndingBiomeRules.get_roof_pot_damage_mult(self, stat) * EnvAdaptItemEffects.get_plant_stat_mult(self, stat) * EcoAuraCombatHelper.get_plant_aura_stat_mult(self, stat)
 
 
 func _get_grid_manager() -> GridManager:

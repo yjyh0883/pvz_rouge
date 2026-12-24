@@ -64,11 +64,13 @@ static func _spawn_debug(gm: GameManager, zid: String, row_number: int, count: i
 	var sp: ZombieSpawner = gm.zombie_spawner
 	var row: int = clampi(row_number - 1, 0, GridManager.ROWS - 1)
 	var eff_count: int = 1 if boss else clampi(count, 1, 20)
+	var duck_pos: Variant = ZombieDuckTube.pool_spawn_position(gm.grid_manager,row,1130.0) if zid in ZombieDuckTube.IDS else null
+	if zid in ZombieDuckTube.IDS and duck_pos == null: return "鸭子僵尸只能在泳道中召唤"
 	if not sp.row_selector._initialized:
 		sp.row_selector.configure_from_grid(gm.grid_manager, GridManager.ROWS)
 	sp.total_spawn_count += eff_count
 	for i in range(eff_count):
-		var x: float = 1130.0 + float(i) * 18.0
+		var x: float = (duck_pos as Vector2).x - float(i)*18.0 if duck_pos != null else 1130.0 + float(i) * 18.0
 		var y: float = gm.grid_manager.grid_to_world(row, 0).y
 		sp._spawn_from_entry({"id": zid, "row": row, "debug_spawn": true, "boss": boss, "affix": "", "spawn_pos": Vector2(x, y)})
 	return "已召唤 %s ×%d（第%d行）" % [zid, eff_count, row + 1]

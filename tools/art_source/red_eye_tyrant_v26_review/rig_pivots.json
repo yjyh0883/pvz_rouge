@@ -1,0 +1,78 @@
+{
+  "version": "v2.6",
+  "ground_y_base": 488.0,
+  "front_boot_persp_dy": 1.5,
+  "boots": {
+    "rear_leg_grounded": {
+      "width": 180,
+      "height": 242,
+      "scale": 0.52,
+      "rot_deg": 5.2,
+      "pos_x": 221.0,
+      "pos_y": 364.0,
+      "target_sole_y": 488.0,
+      "isolated_toe_y": 487.0,
+      "isolated_heel_y": 487.0,
+      "isolated_x_min": 221.0,
+      "isolated_x_max": 304.0,
+      "leveled_slope_deg": 0.0
+    },
+    "front_leg_grounded": {
+      "width": 192,
+      "height": 231,
+      "scale": 0.53,
+      "rot_deg": 7.0,
+      "pos_x": 291.0,
+      "pos_y": 369.5,
+      "target_sole_y": 489.5,
+      "isolated_toe_y": 489.5,
+      "isolated_heel_y": 488.5,
+      "isolated_x_min": 292.0,
+      "isolated_x_max": 383.0,
+      "leveled_slope_deg": -1.27
+    }
+  },
+  "front_arm_strike": {
+    "source": "concept_portrait.jpg genuine left hand + near_strike.png twin-rivet flat bracer",
+    "parts": [
+      "front_arm_strike_back (left arm + twin-rivet bracer + inner thumb/wrist)",
+      "weapon",
+      "front_arm_strike_fingers (4 curled left fingers)"
+    ],
+    "shoulder_src": [
+      1170,
+      195
+    ],
+    "grip_src": [
+      556.4,
+      839.5
+    ],
+    "shoulder_dst": [
+      337.0,
+      264.0
+    ],
+    "grip_dst": [
+      224.0,
+      382.0
+    ],
+    "weapon_angle_rel_to_strike": -312.49,
+    "hand_graft_scale": 2.02,
+    "hand_graft_angle": -60.0
+  },
+  "helmet": {
+    "pivot_src": [
+      72.0,
+      145.0
+    ],
+    "pivot_dst": [
+      221.0,
+      204.0
+    ],
+    "scale_xy": [
+      0.7,
+      0.61
+    ],
+    "angle_deg": -5.0,
+    "head_part": "head_armored_v26.png"
+  }
+}

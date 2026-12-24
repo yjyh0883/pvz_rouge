@@ -145,9 +145,9 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 				img.modulate = Color(0.74, 0.78, 0.94, 1.0)
 			slot_btn.add_child(img)
 
-			var tier_l: = _make_label("%s · %s" % [StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp)], 12, tier_col)
+			var tier_l: = _make_label("%s · %s" % [StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp, pid)], 12, tier_col)
 			tier_l.position = Vector2(4, 90);tier_l.size = Vector2(126, 20);slot_btn.add_child(tier_l)
-			_add_exp_bar(slot_btn, tier, exp)
+			_add_exp_bar(slot_btn, tier, exp, pid)
 
 			var name_txt: = ("模仿→%s" % (im_pd.plant_name if im_pd else im_target)) if is_im else (pd.plant_name if pd else pid)
 			if is_im and not is_replacing:
@@ -174,7 +174,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 
 			var ins_id: = str(slot.get("inscription", ""))
 			var ins_def: = CardInscriptionService.get_def(ins_id) if ins_id != "" else {}
-			var tr: = PlantGrowthService.get_tier_trait(pid, maxi(3, tier))
+			var tr: = UtilityGrowthHelper.get_preview_trait(pid, tier)
 			var tr_hint: = ("\n%s" % str(tr["desc"])) if not tr.is_empty() else ""
 			var ins_hint: = ("\n铭文【%s】：%s" % [str(ins_def["name"]), str(ins_def["desc"])]) if not ins_def.is_empty() else ""
 			if in_battle:
@@ -185,7 +185,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 				var il: = _make_label("[%s]" % str(ins_def["short"]), 10, ins_def["color"] as Color)
 				il.position = Vector2(96, 3);il.size = Vector2(34, 16);il.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				slot_btn.add_child(il)
-			slot_btn.tooltip_text = "%s %s %s%s%s" % [name_txt, StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp), ins_hint, tr_hint]
+			slot_btn.tooltip_text = "%s %s %s%s%s" % [name_txt, StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp, pid), ins_hint, tr_hint]
 			slot_btn.disabled = ( not is_replacing) and (RunData.deck.size() <= 1)
 			slot_btn.pressed.connect(shop_ui._on_deck_slot_clicked.bind(i))
 		else:
@@ -225,11 +225,11 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
 	BossCurseShopPanel.append_purify(shop_ui, box, RunData)
 
 
-static func _add_exp_bar(parent: Control, tier: int, exp: int) -> void :
+static func _add_exp_bar(parent: Control, tier: int, exp: int, plant_id: String = "") -> void :
 	var bar: = ProgressBar.new()
 	bar.position = Vector2(14, 112);bar.size = Vector2(106, 8);bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var need: = PlantGrowthService.get_exp_to_next(tier)
+	var need: = PlantGrowthService.get_exp_to_next(tier, plant_id)
 	bar.max_value = maxf(1.0, float(need))
 	bar.value = bar.max_value if tier >= PlantGrowthService.MAX_TIER else float(clampi(exp, 0, need))
 	var bs: = VisualAssets.make_health_bar_styles(PlantGrowthService.get_tier_color(tier))
@@ -244,11 +244,11 @@ static func _make_strike_label(txt: String, font_sz: int, col: Color) -> RichTex
 	l.add_theme_font_size_override("normal_font_size", font_sz);l.add_theme_font_size_override("bold_font_size", font_sz)
 	return l
 
-static func _get_offer_top_tag(_offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, _exp_gain: int, need_replace: bool, replacing_this: bool) -> String:
+static func _get_offer_top_tag(offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, _exp_gain: int, need_replace: bool, replacing_this: bool) -> String:
 	if not is_plant: return ""
 	if is_owned:
 		if cur_tier >= PlantGrowthService.MAX_TIER: return "已满阶"
-		var need: = maxi(1, PlantGrowthService.get_exp_to_next(cur_tier))
+		var need: = maxi(1, PlantGrowthService.get_exp_to_next(cur_tier, str(offer.get("plant_id", ""))))
 		return "可进阶 %d/%d" % [clampi(cur_exp, 0, need), need]
 	if replacing_this: return "请选择替换卡槽"
 	return "可替换" if need_replace else ""

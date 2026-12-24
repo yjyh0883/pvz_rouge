@@ -122,7 +122,7 @@ static func _test_grave_drop(r: Node) -> void:
 	var decoy: ZombieBase = tree.get_first_node_in_group(IZombieBoardHelper.DECOY_GROUP) as ZombieBase
 	if decoy != null:
 		EventBus.zombie_reached_house.emit(decoy)
-	var accepted: bool = cast and decoy != null and is_equal_approx(decoy.current_health, 75.0)
+	var accepted: bool = cast and decoy != null and is_equal_approx(decoy.current_health, DataRegistry.get_zombie("basic").max_health * 0.5)
 	r.call("_ok", too_expensive and accepted and mgr.current_sun == sun_before - IZombieGraveDrop.SUN_COST
 		and IZombieRogueRuntime.grave_drop_cd_remaining == IZombieGraveDrop.COOLDOWN and mgr.selected_zombie_id.is_empty()
 		and not IZombieRogueRuntime.stage_first_free_used and IZombieRogueRuntime.stage_row_shield_used.is_empty()

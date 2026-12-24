@@ -176,7 +176,7 @@ static func _test_p0_4_item_tags_and_warlord(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var tags_le2 := true
 	for it in dr.call("get_all_items"):
-		if (it as ItemData).synergy_tags.is_empty() or (it as ItemData).synergy_tags.size() > 2:
+		if (not (it as ItemData).is_curse and (it as ItemData).synergy_tags.is_empty()) or (it as ItemData).synergy_tags.size() > 2:
 			tags_le2 = false
 	rd.call("start_brain_run", "ocd", ["peashooter", "wallnut"], "day_frontyard", "normal", 10107)
 	var c_empty := StatPipeline.get_tag_counts([], ["sun_prism", "gold_watering_can", "tree_wisdom_food"])

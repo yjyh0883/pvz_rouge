@@ -93,3 +93,38 @@ static func open_shop(tree: SceneTree) -> bool:
 	FactorComposer.clear_all_pause_factors(tree)
 	tree.change_scene_to_file("res://scenes/ui/shop_ui.tscn")
 	return true
+
+
+static func jump_to_zomboss_battle(tree: SceneTree) -> bool:
+	var rd := _rd(tree)
+	if rd == null:
+		return false
+	if (rd.get("deck") as Array).is_empty():
+		rd.call("reset_run")
+	rd.set("current_act", 3)
+	rd.set("selected_theme_id", "mist_night")
+	rd.call("ensure_map_initialized")
+	var node := MapNode.new()
+	node.act_index = 4
+	node.col = 5
+	node.row = 0
+	node.node_id = "debug_zomboss_roof"
+	node.node_type = MapNode.NodeType.BOSS
+	node.node_name = "[调试] 僵王博士 · 屋顶决战"
+	node.terrain_preset = "roof"
+	node.time_of_day = "night"
+	node.spawn_entries.append({"id": "dr_zomboss", "boss": true, "golden": false, "affix": ""})
+	node.wave_mod = {
+		"id": "boss", "name": "僵王博士决战", "desc": "原版僵王博士屋顶终战",
+		"boss_id": "dr_zomboss", "boss_variant_id": "a4_dr_zomboss", "boss_name": "僵王博士 · 终顶机甲",
+		"boss_skill_config_path": "res://resources/boss/a4_dr_zomboss.tres",
+		"boss_portrait_path": "res://assets/ui/bosses/a4_dr_zomboss.png",
+		"boss_hp_mult": 2.0, "boss_speed_mult": 1.0, "boss_bgm_id": "boss",
+		"count_mult": 1.0, "exp_mult": 1.0, "speed_mult": 1.0,
+	}
+	node.env_hazard = WeatherCatalog.normalize_hazard({"id": "clear", "primary": "clear", "overlay": "none", "intensity": 1.0}, "night", false)
+	rd.call("select_pending_node", node)
+	FactorComposer.clear_all_time_scale_factors()
+	FactorComposer.clear_all_pause_factors(tree)
+	tree.change_scene_to_file("res://scenes/game.tscn")
+	return true

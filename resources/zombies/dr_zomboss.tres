@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1_zombie_data"]
+
+[resource]
+script = ExtResource("1_zombie_data")
+zombie_id = "dr_zomboss"
+zombie_name = "僵王博士"
+max_health = 3200.0
+speed = 1.0
+attack_damage = 180.0
+attack_cooldown = 1.0
+color = Color(0.52, 0.56, 0.64, 1)
+min_difficulty = 5
+is_armored = false
+armor_health = 0.0
+threat_cost = 140
+brain_drop = 180
+theme_tags = Array[String](["common", "special"])
+trait_id = "dr_zomboss"

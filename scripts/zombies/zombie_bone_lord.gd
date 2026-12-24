@@ -56,11 +56,16 @@ static func nearest(zb:ZombieBase)->Dictionary:
 			best=dx;choice={"cell":cell,"plant":p,"dx":dx}
 	return choice
 
+static func _lord_phase(zb:ZombieBase)->int:
+	var ctrl:=zb.get_node_or_null("BossFsmController") as BossFsmController
+	return ctrl.get_phase() if ctrl!=null else (1 if armored(zb) else 2)
+
 static func _clear_marks(zb:ZombieBase)->void:
 	for n in zb.trait_state.get("lord_fx_marks",[]):
 		if is_instance_valid(n):n.queue_free()
 	zb.trait_state.erase("lord_fx_marks")
 	zb.trait_state.erase("lord_cells")
+	BossCinematicDirector.on_skill_cancel(zb,false)
 
 static func cleanup(zb:ZombieBase)->void:
 	if is_lord(zb):_clear_marks(zb)
@@ -87,18 +92,8 @@ static func _begin(zb:ZombieBase,pose:String,dur:float,target:Dictionary={})->vo
 
 static func _mark(zb:ZombieBase,cells:Array[Vector2i])->void:
 	zb.trait_state["lord_cells"]=cells
-	if zb.is_hidden_in_fog() or zb.get_parent()==null or DisplayServer.get_name()=="headless":return
-	var grid:=zb._get_grid_manager()
-	if grid==null:return
-	var nodes:Array[Node2D]=[]
-	var half:=GridManager.CELL_SIZE*.5-Vector2(5,5)
-	for cell in cells:
-		var poly:=Polygon2D.new()
-		poly.polygon=PackedVector2Array([-half,Vector2(half.x,-half.y),half,Vector2(-half.x,half.y)])
-		poly.color=Color(1,.35,.11,.26);poly.z_index=1
-		poly.position=grid.grid_to_world(cell.y,cell.x)
-		zb.get_parent().add_child(poly);nodes.append(poly)
-	zb.trait_state["lord_fx_marks"]=nodes
+	if zb.is_hidden_in_fog() or zb.get_parent()==null:return
+	BossCinematicDirector.on_skill_prepare(zb,str(zb.trait_state.get("lord_pose","bone_sweep")),null,_lord_phase(zb))
 	Sfx.play("boss_charge",.04,-2.0)
 
 static func interrupt_threshold(zb:ZombieBase)->float:
@@ -110,7 +105,8 @@ static func on_damage(zb:ZombieBase,amount:float)->void:
 	if str(st.get("lord_pose","")) not in ["bone_sweep","bone_dash_slash"] or bool(st.get("lord_hit",false)):return
 	st["lord_interrupt_damage"]=float(st.get("lord_interrupt_damage",0.0))+amount
 	if float(st["lord_interrupt_damage"])>=interrupt_threshold(zb):
-		st["lord_stance"]=0
+		st["lord_stance"]=0;BossFxChoreographer.on_lord_stance_changed(zb,0)
+		BossCinematicDirector.on_skill_cancel(zb,true)
 		_begin(zb,"stance_break",STAGGER)
 		if zb.get_parent()!=null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_floating_text(zb.get_parent(),zb.position+Vector2(0,-70),"破势!",Color(1,.83,.38),18)
@@ -118,8 +114,9 @@ static func on_damage(zb:ZombieBase,amount:float)->void:
 static func begin_armor_break(zb:ZombieBase,suppress_pop:bool)->bool:
 	if not is_lord(zb):return false
 	var interrupted:=str(zb.trait_state.get("lord_pose","")) in ["bone_sweep","bone_dash_slash"] and not bool(zb.trait_state.get("lord_hit",false))
-	zb.trait_state["lord_stance"]=0
+	zb.trait_state["lord_stance"]=0;BossFxChoreographer.on_lord_stance_changed(zb,0)
 	if suppress_pop:_walk(zb);return true
+	if interrupted:BossCinematicDirector.on_skill_cancel(zb,true)
 	_begin(zb,"armor_break",STAGGER if interrupted else .8)
 	return true
 
@@ -133,7 +130,7 @@ static func _select_special(zb:ZombieBase,target:Dictionary)->void:
 		if _cell_target(grid,c)!=null:count+=1
 	var sweep:=armored(zb) and float(target["dx"])<=MELEE+40.0 and count>=2
 	var pose:="bone_sweep" if sweep else "bone_dash_slash"
-	zb.trait_state["lord_stance"]=0
+	zb.trait_state["lord_stance"]=0;BossFxChoreographer.on_lord_stance_changed(zb,0)
 	_begin(zb,pose,WINDUP+RECOVER,target)
 	if not sweep:cells=[cell]
 	_mark(zb,cells)
@@ -163,13 +160,14 @@ static func _resolve(zb:ZombieBase,pose:String)->bool:
 	if pose=="eat":
 		if dx>MELEE or not zb.is_eating:return false
 		p.take_damage(zb.zombie_data.attack_damage*zb.custom_dmg_mult*BrainTraitService.get_zombie_bite_mult(),zb)
-		st["lord_stance"]=mini(STANCE_CAP,int(st.get("lord_stance",0))+1)
+		st["lord_stance"]=mini(STANCE_CAP,int(st.get("lord_stance",0))+1);BossFxChoreographer.on_lord_stance_changed(zb,int(st["lord_stance"]))
 		return true
 	if dx>GridManager.CELL_SIZE.x+MELEE:return false
 	# Step no more than one tile, stop to the right of the first obstruction.
+	var dash_from:=zb.position
 	var step:=clampf(dx-52.0,0.0,GridManager.CELL_SIZE.x)
 	zb.position.x-=step;ZombieSpatialCache.invalidate()
-	p.take_damage(260.0*zb.custom_dmg_mult,zb)
+	p.take_damage(260.0*zb.custom_dmg_mult,zb);BossFxChoreographer.on_lord_dash_slash(zb,dash_from,zb.position,p.position)
 	return true
 
 static func _record_skill(zb:ZombieBase,pose:String)->void:
@@ -198,9 +196,10 @@ static func process_state(zb:ZombieBase,delta:float)->bool:
 		if not bool(st.get("lord_hit",false)) and t>=impact:
 			_show(zb,pose,hit_frame);st["lord_hit"]=true
 			_resolve(zb,pose)
-			if pose!="eat":_record_skill(zb,pose)
+			if pose!="eat":_record_skill(zb,pose);BossCinematicDirector.on_skill_execute(zb,pose,null,_lord_phase(zb))
 			_clear_marks(zb)
 		elif t<dur:
+			if pose!="eat" and t<impact:BossCinematicDirector.on_skill_prepare_progress(zb,clampf(t/maxf(.01,impact),0.0,1.0),_lord_phase(zb))
 			var f:=mini(hit_frame-1,int(t/impact*hit_frame)) if t<impact else mini(total_frames-1,hit_frame+int((t-impact)/maxf(.01,dur-impact)*(total_frames-hit_frame)))
 			_show(zb,pose,f)
 		if t>=dur:_walk(zb)

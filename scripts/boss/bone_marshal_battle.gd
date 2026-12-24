@@ -101,8 +101,8 @@ func clear_all() -> void:
 
 
 func clear_mark() -> void:
-	if is_instance_valid(marked_wall):
-		marked_wall.marked_target = null
+	BossFxChoreographer.clear_marshal_shatter_mark(boss)
+	if is_instance_valid(marked_wall): marked_wall.marked_target = null
 	marked_wall = null; marked_plant = null
 
 
@@ -209,7 +209,7 @@ func build(phase: int) -> int:
 		walls.append(wall)
 		stock -= 1;made += 1
 	if made > 0:
-		_popup("白骨拒马 ×%d" % made)
+		_popup("白骨拒马 ×%d" % made);BossFxChoreographer.on_marshal_barricades(boss, walls)
 	return made
 
 
@@ -222,7 +222,7 @@ func prepare(sid: String) -> void:
 		var p := _closest_plant(w.row,w.global_position.x,360.0)
 		if p != null and a != null and a.global_position.x > w.global_position.x+20.0:
 			marked_wall = w;marked_plant = p
-			w.marked_target = p
+			w.marked_target = p;BossFxChoreographer.on_marshal_shatter_mark(boss, w, p)
 			_popup("碎骨预警！")
 			return
 
@@ -232,7 +232,7 @@ func shatter(phase: int) -> bool:
 	var w := marked_wall;var p := marked_plant
 	clear_mark();_prune()
 	if not is_instance_valid(w) or not w.is_active or not is_instance_valid(p) or not bool(p.get("is_active")):
-		_popup("碎骨中断");return false
+		_popup("碎骨中断");BossCinematicDirector.on_counter_parry(boss.get_parent(), boss.position, Vector2i(-1, -1), "碎骨破招!");return false
 	var a := _anchor_for(w.row)
 	if a == null or a.global_position.x <= w.global_position.x+20.0 or int((p.get("grid_pos") as Vector2i).y) != w.row or p.global_position.x >= w.global_position.x or w.global_position.x-p.global_position.x > 360.0:
 		_popup("碎骨中断");return false
@@ -243,7 +243,7 @@ func shatter(phase: int) -> bool:
 	if DisplayServer.get_name() != "headless":
 		FeedbackFX.spawn_ring_burst(boss.get_parent(), origin, Color(0.69,0.92,0.93,0.9), 45.0,0.25)
 		FeedbackFX.spawn_ring_burst(boss.get_parent(), dest, Color(1.0,0.62,0.25,0.9), 38.0,0.26)
-	p.call("take_damage", 140.0 if phase >= 3 else 100.0, boss)
+	p.call("take_damage", 140.0 if phase >= 3 else 100.0, boss);BossCinematicDirector.on_plant_hit(boss, p, not is_instance_valid(p) or not bool(p.get("is_active")), Color(0.60, 0.94, 0.91));BossFxChoreographer.on_marshal_shatter_fire(boss, origin, dest)
 	_popup("碎骨破城！")
 	return true
 
@@ -251,11 +251,10 @@ func shatter(phase: int) -> bool:
 func salvage() -> float:
 	_prune()
 	if walls.is_empty() or shield > 0.0: return 0.0
-	var value := 0.0
+	var value := 0.0;var w_pos: Array[Vector2] = []
 	for w in walls:
-		value += w.current_health*0.65
-		w.deactivate()
-	walls.clear()
+		w_pos.append(w.position);value += w.current_health*0.65;w.deactivate()
+	walls.clear();BossFxChoreographer.on_marshal_salvage(boss, w_pos)
 	shield = minf(SHIELD_CAP,minf(boss.zombie_data.max_health*boss.custom_hp_mult*0.15,value))
 	shield_t = SHIELD_SECONDS if shield > 0.0 else 0.0
 	if shield > 0.0: _popup("残阵骨甲 +%d" % int(shield))

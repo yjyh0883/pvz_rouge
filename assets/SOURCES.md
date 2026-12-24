@@ -403,3 +403,16 @@
   - `assets/zombies/garden_face_changer/sheet.{png,json}`（`2400×540`，`cell=200×180`，`pos=[0.0, -29.6]`）：`walk` 12f@9.5、`eat` 8f@10.0（扇拍啃咬）、`face_swap` 8f@9.0（红-白-黑川剧变脸）。
   - `assets/zombies/garden_stilt_walker/sheet.{png,json}`（`2592×800`，`cell=216×200`，`pos=[0.0, -35.8]`）：`walk` 12f@8.5、`eat` 8f@9.5（踩高跷踢击）、`walk_alt` 8f@9.0、`eat_alt` 8f@10.0（断跷后常态）。
 - 配套资源与逻辑：`resources/zombies/garden_{fire_breather,face_changer,stilt_walker}.tres`（均带 `theme_tags = ["chinese_garden"]`）、`scenes/zombies/garden_{fire_breather,face_changer,stilt_walker}.tscn`、`scripts/zombies/zombie_acrobat_traits.gd` 与 `scripts/zombies/zombie_fire_breather.gd`。
+
+## 37. 原版僵王博士（Zombot 巨型机甲）拆件与 Reanim 轨道（2026-12-24）
+
+- **来源**（同 §1/7/12）：`https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/`
+  - `reanim/Zombie_boss.reanim`、`reanim/Zombie_Boss_driver.reanim`、`reanim/Zombie_boss_fireball.reanim`、`reanim/Zombie_boss_iceball.reanim`（由 `tools/fetch_zomboss_assets.py` 编译为紧凑 JSON 存放于 `assets/zombies/dr_zomboss/reanim_*.json`）。
+  - `reanim/Zombie_boss*.png`、`reanim/Zombie_bossdriver*.png`（含 `damage1`/`damage2` 三阶战损、`eyeglow`/`mouthglow` 冰火发光、`rv`/`rv2`、`flag`/`flagpole`）。
+  - RGB+Alpha 合成对：`reanim/Zombie_boss_neck.{jpg,_.png}` → `zombie_boss_neck.png`、`reanim/Zombie_boss_upperbody.{jpg,_.png}` → `zombie_boss_upperbody.png`。
+  - `images/BungeeCord.png`、`images/BungeeTarget.png` → `assets/zombies/dr_zomboss/parts/bungee_{cord,target}.png`。
+- **生成文件**：`assets/zombies/dr_zomboss/{reanim_boss,reanim_driver,reanim_fireball,reanim_iceball}.json`、`assets/zombies/dr_zomboss/parts/*.png`（77 张 RGBA PNG）、`assets/zombies/dr_zomboss/sheet.{png,json}`、`assets/ui/bosses/a4_dr_zomboss.png`（256×256 立绘）。
+- **攻击粒子特效贴图（`assets/zombies/dr_zomboss/fx/`，16 张 RGBA PNG，同源 `particles/`）**：
+  - 火球：`Zombie_boss_fireball_particles.png` → `fireball_particles.png`、`Zombie_boss_fireball_groundparticles.png` → `fireball_ground.png`、`Zombie_boss_fireball_additiveparticle.png` → `fireball_ember.png`。
+  - 冰球：`Zombie_boss_iceball_particles.png` → `iceball_particles.png`、`Zombie_boss_iceball_groundparticles.png` → `iceball_ground.png`、`SnowFlakes.png` → `snowflakes.png`、`SnowPea_splats.png` → `snow_splats.png`、`SnowPea_particles.png` → `snow_particles.png`。
+  - 砸车/爆炸/烟尘：`Zomboss_particles.png` → `zomboss_debris.png`、`BossExplosion{1,2,3}.png` → `boss_explosion_{1,2,3}.png`、`BlastMark.png` → `blast_mark.png`、`Dust_puffs.png` → `dust_puffs.png`、`ExplosionCloud.png` → `explosion_cloud.png`、`ZamboniSmoke.png` → `zamboni_smoke.png`。

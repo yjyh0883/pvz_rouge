@@ -172,13 +172,13 @@ func refresh_hotkey() -> void :
 		if is_imitater:
 			extra = "\n[模仿者 %d阶] 复制目标：%s (%s)" % [imitater_tier, plant_data.plant_name, tier_txt]
 		else:
-			var tr: = PlantGrowthService.get_tier_trait(plant_data.plant_id, maxi(3, star_level))
+			var tr: = UtilityGrowthHelper.get_preview_trait(plant_data.plant_id, star_level)
 			if not tr.is_empty():
 				extra = "\n%s" % str(tr["desc"])
 		if BrainTraitService.get_active_brain_id() == "monochrome":
 			var fid: = PlantFamilyService.get_family_id(plant_data)
 			extra += "\n[家族] %s%s" % [PlantFamilyService.get_family_name(fid), "" if PlantFamilyService.is_penalty_countable(plant_data) else "（免计杂族）"]
-		tooltip_text = "[%s] %s %s %s ☀%d\n%s%s" % [kl, plant_data.plant_name, tier_txt, PlantGrowthService.format_exp_text(star_level, exp_level), eff_cost, plant_data.description, extra]
+		tooltip_text = "[%s] %s %s %s ☀%d\n%s%s" % [kl, plant_data.plant_name, tier_txt, PlantGrowthService.format_exp_text(star_level, exp_level, plant_data.plant_id), eff_cost, plant_data.description, extra]
 
 
 func is_plantable() -> bool:
@@ -270,7 +270,7 @@ func _process(delta: float) -> void :
 	if is_on_cooldown:
 		var real_dt: = delta / maxf(0.05, Engine.time_scale)
 		var cd_step: = delta if Engine.time_scale >= 0.99 else (real_dt * 0.65)
-		cooldown_remaining -= cd_step
+		cooldown_remaining -= cd_step * TacticalItemEffects.get_tempo_speed_mult()
 		cooldown_overlay.size.y = maxf(0.0, (cooldown_remaining / total_cooldown) * size.y)
 		if cooldown_remaining <= 0.0:
 			cooldown_remaining = 0.0

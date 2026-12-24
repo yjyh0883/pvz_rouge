@@ -20,6 +20,8 @@ const EXTRA_HINTS: = {
 	"garden_lantern": "琉璃铜灯护甲 · 弱：集中爆发/穿透溅射", 
 	"garden_official": "官帽精英护甲 · 弱：穿透输出/寒冰控场", 
 	"baiguling_lord": "巨刀后拖 · 命中积攒刀势，蓄力可打断；破甲失横扫",
+	"red_eye_tyrant": "双锤猛将 · 命中积攒震势，蓄力双锤连砸/裂地重锤可打断；断臂后改单锤",
+	"dr_zomboss": "终顶机甲 · 低头时双路受击；火爆辣椒秒化冰球、寒冰菇秒灭火球并冰冻僵王，保护伞可挡房车与蹦极",
 	"baiguling_acolyte": "同根骨火 · 相邻同种植物最多连锁3株；破冠后仅啃咬",
 	"baiguling_skull": "长颈隔格啃咬 · 高坚果/巨大坚果截颈；贴脸矮植物不受啃咬",
 	"baiguling_banner": "白骨战旗先锋 · 弱：范围溅射/优先点杀", 
@@ -230,7 +232,7 @@ func _refresh_grid() -> void :
 		var lbl: = Label.new();lbl.position = Vector2(3, 90);lbl.size = Vector2(92, 24)
 		lbl.text = zd.zombie_name;lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", 11);lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if zid == "pansidong_queen": lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
+		if zid in ["pansidong_queen", "red_eye_tyrant", "dr_zomboss"]: lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
 		elif _is_dlc_exclusive(zd): lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 1.0))
 		elif not unl: lbl.add_theme_color_override("font_color", Color(0.72, 0.74, 0.76))
 		btn.add_child(lbl);_grid.add_child(btn);_card_btns[zid] = btn

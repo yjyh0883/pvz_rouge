@@ -72,7 +72,7 @@ func _detonate() -> void:
 	for zombie in get_tree().get_nodes_in_group("zombies"):
 		if is_instance_valid(zombie) and zombie.is_active and position.distance_to(zombie.position) <= dmg_range:
 			var boss_before: float = AshBossRefundService.boss_hp(zombie)
-			zombie.take_damage(dmg, "burn")
+			EarlyBossCombat.capped_hit(zombie,dmg,"burn",0.38)
 			hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 			if not is_instance_valid(zombie) or not zombie.is_active:
 				killed += 1

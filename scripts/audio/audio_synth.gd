@@ -13,6 +13,7 @@ const SFX_IDS: Array[String] = [
 	"zombie_chomp", "zombie_groan", "lifeguard_whistle", "zombie_die", "zombie_ash", "yeti_alert", "yeti_flee", "mower_start", "house_hit",
 	"sun_collect", "gold_drop", "gold_collect", "ui_click", "ui_error", "shop_buy", "shop_reroll",
 	"card_ready", "level_up", "relic_gain", "stamp_hit", "wave_horn", "bullet_time_on", "bullet_time_off", "focus_fire",
+	"boss_telegraph_rise", "boss_impact_heavy", "boss_ground_crack", "boss_phase_roar", "boss_penalty_sting", "boss_parry_clang",
 ]
 
 
@@ -176,6 +177,18 @@ static func _build_sfx(sfx_id: String) -> AudioStreamWAV:
 			b = _alloc(0.22); _mix_tone(b, 0.0, 0.20, 280.0, 740.0, 0.38, "sine")
 		"focus_fire":
 			b = _alloc(0.18); _mix_tone(b, 0.0, 0.14, 620.0, 940.0, 0.36, "tri")
+		"boss_telegraph_rise":
+			b = _alloc(0.55); _mix_tone(b, 0.0, 0.52, 165.0, 540.0, 0.38, "tri"); _mix_tone(b, 0.0, 0.45, 110.0, 260.0, 0.24, "soft_sq"); _mix_tone(b, 0.05, 0.14, 92.0, 52.0, 0.34, "sine"); _mix_tone(b, 0.28, 0.16, 98.0, 54.0, 0.38, "sine")
+		"boss_impact_heavy":
+			b = _alloc(0.46); _mix_tone(b, 0.0, 0.42, 72.0, 28.0, 0.78, "sine"); _mix_tone(b, 0.0, 0.34, 125.0, 40.0, 0.48, "soft_sq"); _mix_tone(b, 0.0, 0.32, 1200.0, 180.0, 0.56, "noise")
+		"boss_ground_crack":
+			b = _alloc(0.30); _mix_tone(b, 0.0, 0.16, 2600.0, 720.0, 0.48, "noise"); _mix_tone(b, 0.05, 0.20, 380.0, 95.0, 0.44, "tri"); _mix_tone(b, 0.11, 0.15, 1900.0, 540.0, 0.34, "noise")
+		"boss_phase_roar":
+			b = _alloc(0.62); _mix_tone(b, 0.0, 0.56, 150.0, 92.0, 0.52, "soft_sq"); _mix_tone(b, 0.02, 0.54, 225.0, 138.0, 0.38, "tri"); _mix_tone(b, 0.0, 0.40, 680.0, 240.0, 0.28, "noise")
+		"boss_penalty_sting":
+			b = _alloc(0.34); _mix_tone(b, 0.0, 0.28, 146.0, 92.0, 0.50, "soft_sq"); _mix_tone(b, 0.0, 0.28, 155.0, 98.0, 0.46, "soft_sq"); _mix_tone(b, 0.04, 0.22, 620.0, 220.0, 0.22, "noise")
+		"boss_parry_clang":
+			b = _alloc(0.32); _mix_tone(b, 0.0, 0.28, 988.0, 1318.5, 0.44, "sine"); _mix_tone(b, 0.0, 0.24, 1480.0, 1976.0, 0.34, "tri"); _mix_tone(b, 0.0, 0.08, 3200.0, 1600.0, 0.22, "noise")
 		_:
 			b = _alloc(0.08); _mix_tone(b, 0.0, 0.07, 720.0, 920.0, 0.34, "sine")
 	return make_wav(b, false)

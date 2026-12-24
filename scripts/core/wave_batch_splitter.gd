@@ -28,6 +28,7 @@ static func get_major_wave_indices(n: int) -> Array[int]:
 static func split_entries(entries: Array, n: int) -> Array:
 	entries = ZombieNaturalPool.sanitize_entries(entries)
 	var wave_cnt := maxi(1, n)
+	if entries.any(func(e: Dictionary)->bool: return e.has("early_wave")): return EarlyBossCatalog.split(entries,wave_cnt)
 	var out: Array = []
 	for _i in range(wave_cnt):
 		out.append([])

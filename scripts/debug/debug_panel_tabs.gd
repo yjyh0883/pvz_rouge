@@ -204,6 +204,9 @@ static func build_level_tab(host: Control, cp: Node) -> void:
 	pre_g.add_child(_make_btn("👑 第1幕 Boss", DebugThemeHelper.COL_DANGER, func() -> void:
 		DebugActions.jump_to_custom_battle(cp.get_tree(), {"act": 1, "node_type": "boss", "terrain_preset": "standard", "time_of_day": "dusk", "weather": "clear"})
 	, 26.0))
+	pre_g.add_child(_make_btn("🤖 僵王屋顶决战", DebugThemeHelper.COL_DANGER, func() -> void:
+		DebugLevelActions.jump_to_zomboss_battle(cp.get_tree())
+	, 26.0))
 	pre_g.add_child(_make_btn("⛈ 黑夜雷暴压测", DebugThemeHelper.COL_NEUTRAL, func() -> void:
 		DebugActions.jump_to_custom_battle(cp.get_tree(), {"act": 3, "node_type": "elite", "terrain_preset": "graves", "time_of_day": "night", "weather": "thunderstorm"})
 	, 26.0))

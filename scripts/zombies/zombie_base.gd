@@ -1,6 +1,5 @@
 extends Node2D
 class_name ZombieBase
-
 const OFF_BATTLEFIELD_X: = 1190.0
 const OFF_BATTLEFIELD_SPEED_MULT: = 2.4
 var zombie_data: ZombieData
@@ -37,18 +36,15 @@ var speed_factors: FactorComposer = FactorComposer.new()
 @onready var label: Label = $Label
 var shadow_sprite: Sprite2D = null
 var anim_sprite: AnimatedSprite2D = null
-
 func _ready() -> void :
 	z_index = 2
 	if IZombieMode.is_active(): speed_factors.product_cap = IZombiePotionCombat.SPEED_CAP
 	add_to_group("zombies");ZombieSpatialCache.invalidate()
 	if zombie_data != null: _setup_visuals()
 	set_fog_visibility(ZombieTraits.get_fog_visibility(self))
-
 func setup(z_data: ZombieData) -> void :
 	zombie_data = z_data
 	if is_inside_tree(): _setup_visuals()
-
 func _setup_visuals() -> void :
 	if zombie_data == null: return
 	current_health = zombie_data.max_health * custom_hp_mult
@@ -78,6 +74,7 @@ func _setup_visuals() -> void :
 	if zombie_data.is_armored: current_armor_health = zombie_data.armor_health * custom_hp_mult
 	ZombieTraits.init_zombie(self)
 	ZombieDamageVisuals.init_zombie_visuals(self)
+	if ZombieDuckTube.is_duck(self): ZombieDuckTube.sync_water(self, ZombieDuckTube.in_pool(self))
 	if affix_id != "": ZombieAffix.apply_to_zombie(self)
 	_update_health_bar();set_fog_visibility(ZombieTraits.get_fog_visibility(self))
 	var gm: = get_tree().get_first_node_in_group("game_manager")
@@ -118,17 +115,18 @@ func _update_health_bar() -> void :
 
 func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool = false) -> void :
 	if not is_active: return
-	_last_damage_type = damage_type
-	amount *= BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0)
+	var boss_cap:=float(get_meta("early_boss_damage_cap",0.0));set_meta("early_boss_damage_cap",null)
+	_last_damage_type = damage_type; amount = EarlyBossCombat.adjust_incoming(self,amount)
+	amount *= ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res: = ZombieTraits.modify_incoming_damage(self, IZombiePotionCombat.absorb(self, amount), damage_type)
-	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0))
-	var hp_dmg: = float(dmg_res.get("hp_dmg", 0.0))
+	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0)) * ElementStatusHelper.armor_mult(self, damage_type)
+	var hp_dmg: = float(dmg_res.get("hp_dmg", 0.0));var limited := EarlyBossCombat.limit_damage(self,armor_dmg,hp_dmg,boss_cap);armor_dmg=limited.x;hp_dmg=limited.y
 	var _ab: = current_armor_health; var _hb: = current_health; var _abrk: = armor_broken
 	if current_armor_health > 0.0 and armor_dmg > 0.0:
 		current_armor_health -= armor_dmg
 		if current_armor_health <= 0.0:
-			hp_dmg += - current_armor_health;current_armor_health = 0.0;armor_broken = true;_on_armor_broken()
+			hp_dmg += - current_armor_health / ElementStatusHelper.armor_mult(self, damage_type);current_armor_health = 0.0;armor_broken = true;_on_armor_broken()
 		elif zombie_data != null and zombie_data.armor_health > 0.0:
 			var ratio: = current_armor_health / (zombie_data.armor_health * custom_hp_mult)
 			var next_stage: = 2 if ratio <= 0.33 else (1 if ratio <= 0.66 else 0)
@@ -137,24 +135,24 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	if direct_hit and hp_dmg > 0.0 and zombie_data != null and zombie_data.trait_id == ZombieGardenTaiji.TRAIT: hp_dmg -= ZombieGardenTaiji.share_damage(self, hp_dmg, damage_type)
 	if hp_dmg > 0.0:
 		current_health -= hp_dmg
-		var is_machine: = zombie_data != null and zombie_data.trait_id in ["ice_crusher", "catapult_siege", "gargantuar_smash"]
+		var is_machine: = zombie_data != null and zombie_data.trait_id in ["ice_crusher", "catapult_siege", "gargantuar_smash", "dr_zomboss"] or EarlyBossCombat.id(self)=="frost_ice_roller"
 		if not arm_dropped and not is_machine and current_health > 0.0 and zombie_data != null and current_health <= ZombieMarshalVisuals.damage_max_hp(self) * 0.5:
 			arm_dropped = true
 			Sfx.play("limbs_pop", 0.06, -3.0)
-			if not is_hidden_in_fog():
+			if _last_damage_type != "swallow" and not is_hidden_in_fog():
 				ZombieDeathFX.spawn_arm_drop(get_parent(), position, _get_base_tint(), ZombieMarshalVisuals.asset_id(self), scale)
 				_play_sprite_nudge(5.0, 0.0)
 		ZombieExtendedTraits.on_damaged(self, hp_dmg, damage_type)
 	ZombieDamageVisuals.sync_damage_state(self);ZombieQueenVisuals.on_damage(self)
-	if not is_hidden_in_fog(): _hit_flash()
+	if _last_damage_type != "swallow" and not is_hidden_in_fog(): _hit_flash()
 	_update_health_bar()
 	var _da: = maxf(0.0, _ab - current_armor_health); var _dh: = maxf(0.0, _hb - maxf(0.0, current_health))
-	ZombieBoneLord.on_damage(self, _da + _dh);BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
+	ZombieBoneLord.on_damage(self, _da + _dh);ZombieRedEyeTyrant.on_damage(self, _da + _dh);BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
 	if current_health <= 0.0: die()
 
 func _on_armor_broken(suppress_pop: bool = false) -> void :
-	ZombieTraits.on_armor_broken(self)
-	if not ZombieBoneLord.begin_armor_break(self, suppress_pop) and not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not suppress_pop and not is_hidden_in_fog():
+	ZombieTraits.on_armor_broken(self);EarlyBossCombat.break_armor(self)
+	if not ZombieBoneLord.begin_armor_break(self, suppress_pop) and not ZombieRedEyeTyrant.begin_armor_break(self, suppress_pop) and not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not ZombieDuckTube.armor_break(self, suppress_pop) and not suppress_pop and not is_hidden_in_fog():
 		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone", _get_base_tint(), scale)
 
 func _play_sprite_nudge(dx: float, rot: float) -> void :
@@ -173,8 +171,8 @@ func _hit_flash() -> void :
 
 func die() -> void :
 	if not is_active: return
-	ZombieGadgetHelper.remove_sled_sprite(self);ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);ZombieBoneLord.cleanup(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
-	if not is_hidden_in_fog():
+	ZombieGadgetHelper.remove_sled_sprite(self);ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);ZombieBoneLord.cleanup(self);ZombieRedEyeTyrant.cleanup(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
+	if not ZombossBattleController.is_zomboss(self) and _last_damage_type != "swallow" and not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
 		if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
 			frame_tex = anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
@@ -183,7 +181,7 @@ func die() -> void :
 		var sp_flip: = anim_sprite.flip_h if anim_sprite != null else false
 		if _last_damage_type == "burn":
 			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip)
-		elif not ZombieLongneck.spawn_death(self) and not ZombieBoneAcolyte.spawn_death(self) and not ZombieBoneLord.spawn_death(self):
+		elif not ZombieDuckTube.spawn_death(self) and not ZombieCanalDeathFX.spawn_death(self) and not ZombieLongneck.spawn_death(self) and not ZombieBoneAcolyte.spawn_death(self) and not ZombieBoneLord.spawn_death(self) and not ZombieRedEyeTyrant.spawn_death(self):
 			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice", zid, is_eating, _base_sprite_pos, sp_scale, sp_flip)
 			if current_armor_health > 0 and zombie_data != null and zombie_data.is_armored and zombie_data.trait_id != "ice_crusher": ZombieDeathFX.spawn_armor_pop(get_parent(), position, zid, _get_base_tint(), scale)
 	ZombieTraits.on_death(self, _get_grid_manager());BuildCombatEngine.on_zombie_died(self, get_parent())
@@ -214,17 +212,18 @@ func strip_metal_armor(max_strip: float, suppress_pop: bool = false) -> float:
 func apply_wind_pushback(dx: float, stagger_slow: float = 0.0) -> void :
 	if not is_active: return
 	var eff_dx: = dx * (0.0 if ZombieAcrobatTraits.is_knockback_immune(self) else (0.35 if is_boss else (0.5 if (zombie_data != null and zombie_data.trait_id == "ice_crusher") else 1.0)))
-	position.x = minf(1180.0, position.x + eff_dx)
+	position.x = minf(1180.0, position.x + eff_dx);ZombieDuckTube.clamp_pushback(self)
 	if is_eating: _stop_eating()
 	if stagger_slow > 0.0: apply_slow(stagger_slow, 1.5)
 
 func _process(delta: float) -> void :
 	if not is_active: return
-	IZombiePotionCombat.tick(self, delta);_process_slow(delta)
+	IZombiePotionCombat.tick(self, delta);_process_slow(delta);ElementStatusHelper.tick(self, delta)
+	if not is_active: return
 	var stunned_now: = BuildCombatEngine.tick_zombie_stun(self, delta)
 	ZombieTraits.process_terrain_hazard(self, _get_grid_manager(), delta)
 	if stunned_now and zombie_data != null and zombie_data.trait_id == ZombieGardenTaiji.TRAIT: ZombieGardenTaiji.tick_cooldown(self, delta)
-	if stunned_now: ZombieBoneAcolyte.cancel_cast(self)
+	if stunned_now: ZombieBoneAcolyte.cancel_cast(self);EarlyBossCombat.on_stun(self)
 	if not is_active or stunned_now or ZombieTraits.process_special_state(self, delta): return
 	_process_movement(delta)
 
@@ -250,10 +249,12 @@ func _process_slow(delta: float) -> void :
 		_sync_anim_speed()
 
 func _process_movement(delta: float) -> void :
+	if ZombieDuckTube.guard_water(self): return
 	var grid: = _get_grid_manager(); var cur_terrain: = TerrainRule.TerrainType.GRASS
 	if grid:
-		cur_terrain = grid.get_terrain_at(row, clampi(int((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1))
-	BodyShaderHelper.sync_zombie_water(self, cur_terrain == TerrainRule.TerrainType.WATER, delta)
+		var raw_col: int = int(floor((position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x))
+		if raw_col >= 0 and raw_col < GridManager.COLS: cur_terrain = grid.get_terrain_at(row, raw_col)
+	if not ZombieDuckTube.sync_water(self, cur_terrain == TerrainRule.TerrainType.WATER): BodyShaderHelper.sync_zombie_water(self, cur_terrain == TerrainRule.TerrainType.WATER, delta)
 	if is_eating: _attack_plant(delta);return
 	speed_factors.set_factor("offscreen", OFF_BATTLEFIELD_SPEED_MULT if position.x > OFF_BATTLEFIELD_X else 1.0)
 	if grid: speed_factors.set_factor("terrain", TerrainRule.get_zombie_speed_mult(cur_terrain))
@@ -261,6 +262,7 @@ func _process_movement(delta: float) -> void :
 	speed_factors.set_factor("env", float(env_ctrl.call("get_zombie_speed_mult")) if (env_ctrl and env_ctrl.has_method("get_zombie_speed_mult")) else 1.0)
 	speed_factors.set_factor("brain", BrainTraitService.get_zombie_speed_mult())
 	position.x -= speed * speed_factors.get_product() * delta
+	if ZombieDuckTube.guard_water(self): return
 	if position.x <= 40:
 		_reach_house();return
 	_check_plant_collision()

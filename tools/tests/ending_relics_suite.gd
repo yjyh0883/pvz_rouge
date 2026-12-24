@@ -112,7 +112,9 @@ static func run(r: Node) -> void:
 	var bar := TowerProgressBar.build_spire_progress(host, {"current_act": 4, "current_layer": 2, "total_floors": int(rd.call("get_total_floors"))})
 	var i_ov := ItemAlmanacOverlay.open(r, 60)
 	i_ov.set_filter("legend")
-	var legend_n := i_ov.get_filtered_ids().size()
+	var legend_ids := i_ov.get_filtered_ids()
+	var legend_n := legend_ids.size()
+	var has_3_omens := ("ending_spider_egg" in legend_ids) and ("ending_bone_banner" in legend_ids) and ("ending_scorch_tile" in legend_ids)
 	i_ov.queue_free(); bar.queue_free(); host.queue_free()
 	await r.get_tree().process_frame
 	var rf_ok := int(rd.get("max_acts")) == 4 and int(rd.call("get_total_floors")) == 41 \
@@ -120,7 +122,7 @@ static func run(r: Node) -> void:
 		and is_equal_approx(EndingRouteService.get_prep_delay_reduction(rd), 1.0) \
 		and is_equal_approx(EndingRouteService.get_plant_damage_mult(pult_pd, rd), 1.15) \
 		and str(act4_cfg["name"]) == "第 IV 幕 · 月夜终顶" \
-		and a4_map.size() == 6 and legend_n == 3 \
+		and a4_map.size() == 6 and legend_n >= 3 and has_3_omens \
 		and ((a4_map[4] as Array)[0] as MapNode).node_type == MapNode.NodeType.REST \
 		and ((a4_map[5] as Array)[0] as MapNode).node_type == MapNode.NodeType.BOSS
 	_ok(r, rf_ok, "焦黑瓦片追加 5 层第IV幕【月夜终顶】(总41层)、4段进度条与图鉴印记筛选", "acts=%d floors=%d map_sz=%d legend=%d" % [int(rd.get("max_acts")), int(rd.call("get_total_floors")), a4_map.size(), legend_n])
@@ -145,8 +147,8 @@ static func run(r: Node) -> void:
 	var sp_boss_bgm := BgmLayerController.resolve_battle_bgm_id(null, fake_boss, 3)
 	rd.set("next_wave_mod", {"boss_skill_config_path": "res://resources/boss/a3_spider_queen_ending.tres"})
 	var sp_cfg := BossSkillConfig.resolve_for_spawn(true, 3, "pansidong_queen", null)
-	rd.set("next_wave_mod", {"boss_skill_config_path": "res://resources/boss/a4_scorch_overlord.tres"})
-	var a4_cfg := BossSkillConfig.resolve_for_spawn(true, 4, "gargantuar", null)
+	rd.set("next_wave_mod", {"boss_skill_config_path": "res://resources/boss/a4_dr_zomboss.tres"})
+	var a4_cfg := BossSkillConfig.resolve_for_spawn(true, 4, "dr_zomboss", null)
 	rd.set("next_wave_mod", {"boss_skill_config_path": "res://resources/boss/a3_baiguling_ending.tres"})
 	var bn_cfg := BossSkillConfig.resolve_for_spawn(true, 3, "baiguling_banner", null)
 	var a4_bgm := BgmLayerController.resolve_battle_bgm_id(null, null, 4)
@@ -160,9 +162,9 @@ static func run(r: Node) -> void:
 	hdr.queue_free(); mframe.queue_free()
 	await r.get_tree().process_frame
 	_ok(r, warn_ok and dup_dis and sp_bgm == "world_pansidong" and sp_boss_bgm == "world_west_boss"
-		and a4_bgm == "twilight_terror" and a4_boss_bgm == "world_rainforest_boss"
+		and a4_bgm == "twilight_terror" and a4_boss_bgm == "boss"
 		and sp_cfg.profile_id == "spider_queen_ending" and bn_cfg.profile_id == "baiguling_ending"
-		and a4_cfg.profile_id == "scorch_overlord" and a4_cfg.element_mode == "fire"
+		and a4_cfg.profile_id == "dr_zomboss" and a4_cfg.element_mode == "fire"
 		and ep_ok and badges.size() >= 2 and has_seal,
 		"结局专属 Boss 配置、BGM 路由、禁阳警告/防重与地图印记条全部生效",
 		"sp=%s bn=%s a4=%s bgm=%s/%s seal=%s warn=%s dup=%s" % [sp_cfg.profile_id, bn_cfg.profile_id, a4_cfg.profile_id, sp_bgm, a4_boss_bgm, str(has_seal), str(warn_ok), str(dup_dis)])

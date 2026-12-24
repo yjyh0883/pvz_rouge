@@ -73,7 +73,7 @@ static func get_illuminated_zombie_dmg_mult(zombie: Node2D, tree: SceneTree) -> 
 		var pd: = p.get("plant_data") as PlantData
 		if pd != null and pd.plant_id == "plantern" and int(p.get("star_level")) >= 3:
 			if p.position.distance_to(zombie.position) <= get_plantern_fog_radius(p):
-				return 1.12
+				return 1.15
 	return 1.0
 
 
@@ -96,9 +96,8 @@ static func find_covering_umbrella(grid: Node, row: int, col: int) -> Node:
 static func get_umbrella_bite_mult(plant: Node) -> float:
 	if plant == null or not plant.is_inside_tree():
 		return 1.0
-	var gp: Vector2i = plant.get("grid_pos") as Vector2i
 	var grid: = _get_grid(plant)
-	var m: = UMBRELLA_BITE_MULT if find_covering_umbrella(grid, gp.y, gp.x) != null else 1.0
+	var m: = EcoAuraCombatHelper.get_umbrella_bite_mult(plant)
 	return m * BrainTraitModifiers.get_mirror_bite_mult(plant, grid)
 
 
@@ -193,18 +192,18 @@ static func draw_eco_fx(canvas: CanvasItem, grid: Node, tailwind_timer: float, c
 
 static func get_almanac_eco_summary(plant_id: String) -> String:
 	match plant_id:
-		"lily_pad": return "水生承载：种于水面/水坑，支持套底托举，彻底免沤根"
-		"flower_pot": return "耐候承载：可种草地/冰/岩浆/浅水，支持套底隔绝烧根与冰减速，略增雾视"
+		"lily_pad": return "水陆两栖承载：水路免沤根+8%速，陆地提供60水膜护盾防烧根，支持套底；2阶+10%速，3阶+18%速缓回，4阶150再生护盾+返10☀"
+		"flower_pot": return "耐候高台底座：全图上方伤+6%(屋顶+15%)，隔绝烧根/冰减速/浅水；2阶+10%(屋顶+18%)且套底净化，3阶+16%(+22%)，4阶返15☀+暴伤20%"
 		"cattail": return "全图追踪：可直接入水并享加速；陆地略降攻速；无视逆风可半雾索敌"
 		"sea_shroom": return "水生菌菇：仅可入水，享黑夜/积水双加成；水坑干涸15s枯萎(4阶30s)"
-		"plantern": return "核心照明：2.5格破雾并驱散雷暴黑屏；3×3内产阳+25%且提速"
-		"umbrella_leaf": return "三防保护伞：3×3挡冰雹、积水-80%、遮阴-8°C防烧根，友方被啃减伤10%"
+		"plantern": return "照明增幅塔：2.5格破雾驱暗、3×3产阳+25%；2阶暴击/攻速+8%，3阶圈内僵尸全图易伤+15%，4阶每15s产25☀并耀光闪"
+		"umbrella_leaf": return "三防守护伞：3×3挡雹/投石、积水-80%、遮阴-8°C、被啃减伤10%；2阶减伤18%缓回，3阶提速+8%反击80，4阶3×5格挡返10☀"
 		"magnet_shroom": return "破甲避雷针：吸金属甲(黑夜更快)；雷暴吸收3格落雷重置冷并放感电链"
-		"blover": return "顺风清场：吹雾8s、击退僵尸并开启6s顺风(弹速+25%/蒸发×3)"
-		"torchwood": return "火系热源：3×3供暖驱寒、局部破雾并蒸发积水；深水坑中增益降40%"
-		"snow_pea": return "寒冰适应：降雪/暴雪/寒区伤+15%~25%、攻速提升、减速延长"
-		"ice_shroom": return "寒冰菌菇：黑夜与暴雪延长冻结，大雾不损失控制收益"
-		"jalapeno": return "烈焰清行：融化整行冰面，留下10s温暖与蒸发效果"
+		"blover": return "顺风清场：吹雾击退并开6s顺风(弹速+25%/蒸发×3)；2阶全队攻速+12%，3阶击退+40%缓2s，4阶全队暴击+12%缩冷2s"
+		"torchwood": return "3×3供暖；非寒天气邻近友方受控/攻击延迟-30%。普通豌豆原火球；其他弹体炙烤+15%并灼烧2秒，1–3阶冰豆转霜焰蒸汽；深水/降雨减弱火力。火伤对护甲+15%。"
+		"snow_pea": return "降雪/寒区伤+15%~25%，减速延长；3次寒冰命中或持续减速2秒触发脆化（全伤+10%）；非酷暑邻格攻击间隔-5%，抵消岩浆生命惩罚。"
+		"ice_shroom": return "全场冻结：夜晚与暴雪延长冻结；寒冰减速可触发脆化；本身不提供邻格降温光环。"
+		"jalapeno": return "整行火焰，火伤对护甲+15%；融冰/清障，保留10秒暖株带。"
 		"sunflower": return "喜阳植物：晴天/酷暑提速；阴雨/黑夜/极寒/深水降产，可用路灯花弥补"
 		"sun_shroom", "puff_shroom", "fume_shroom": return "菌菇家族：黑夜/阴雨浓雾增强且免疫雾遮挡；酷暑降速并易烧根"
 		"potato_mine", "spikeweed": return "地下耐候：免疫冰雹与部分寒风减益，被深水淹没时失效"
@@ -213,7 +212,7 @@ static func get_almanac_eco_summary(plant_id: String) -> String:
 		"pumpkin": return "外壳护盾：不占主格优先承咬与挡冰雹，耐候抗冷"
 		"squash": return "近距压杀：无视护甲与迷雾，耐候免冷降速"
 		"kernel_pult", "melon_pult": return "抛物线重炮：绕过铁门，酷暑无盆易烧根、深水易沤根"
-		"winter_melon": return "冰霜重炮：自带4°C邻格制冷，暴雪与极寒下伤害提升"
+		"winter_melon": return "4°C邻格制冷；降雪/极寒增伤；3次寒冰命中或持续减速2秒触发脆化（全伤+10%）；非酷暑邻格攻间隔-5%，抵消岩浆生命惩罚。"
 		"gloom_shroom": return "夜战毒菌：黑夜/阴雨浓雾全向增强，炎热易烧根"
 		"garlic": return "耐候改道：强制啃食僵尸换路，耐寒抗冻"
 		"marigold": return "喜阳金花：晴天/酷暑加快产币节奏，阴雨与极寒变慢"

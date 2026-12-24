@@ -53,6 +53,7 @@ static func build_brotato_entries(gm_node: Node, row_selector: RowSpawnSelector,
 
 
 static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: int, wave_mod: Dictionary, d_cfg: Dictionary, act_idx: int, spawn_interval: float, prepare_delay: float, rd: Node) -> Dictionary:
+	if EarlyBossCatalog.is_early_phase(str(wave_mod.get("boss_tier",""))): return EarlyBossCatalog.queue(preset_entries,d_cfg,sub_wave_idx,prepare_delay,rd)
 	var light: Array[Dictionary] = []
 	var heavy: Array[Dictionary] = []
 	var yeti_list: Array[Dictionary] = []

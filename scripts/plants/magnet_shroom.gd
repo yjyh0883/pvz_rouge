@@ -62,7 +62,7 @@ func _find_metal_zombie() -> Node2D:
 			continue
 		var zd: = z.get("zombie_data") as ZombieData
 		var st: Dictionary = z.get("trait_state") as Dictionary if z.get("trait_state") is Dictionary else {}
-		var has_armor_metal: = float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"] or z.has_meta("iz_vault_shield"))
+		var has_armor_metal: = float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "duck_bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"] or z.has_meta("iz_vault_shield") or EarlyBossCombat.is_metal(z as ZombieBase))
 		var has_jack_box: = zd != null and zd.trait_id == "jack_boom" and not bool(st.get("jack_disarmed", false)) and not bool(st.get("opening", false))
 		var has_tool_metal: = bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false)) or has_jack_box or ZombieMechanicTraits.can_magnet_strip(z)
 		if not has_armor_metal and not has_tool_metal:
@@ -89,6 +89,8 @@ func _strip_target(target: Node2D, cap: int) -> void :
 		var cur_armor: = float(target.get("current_armor_health"))
 		if IZombieMode.is_active():
 			target.call("strip_metal_armor", cur_armor, true)
+		elif EarlyBossCombat.is_metal(target as ZombieBase):
+			target.call("strip_metal_armor",300.0,true);EarlyBossCombat.magnetic_interrupt(target as ZombieBase)
 		elif bool(target.get("is_boss")):
 			target.call("strip_metal_armor", maxf(STRIP_AMOUNT, cur_armor * 0.22), true)
 		else:
@@ -97,6 +99,7 @@ func _strip_target(target: Node2D, cap: int) -> void :
 		EventBus.sun_collected.emit(15)
 		if get_parent() != null:
 			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -68), "+15☀", Color(1.0, 0.92, 0.35), 14)
+	TacticalItemCombat.on_magnet_strip(self, target, stripped_tool or disarmed_jib)
 	_spawn_pulled_metal_fx(part_file, start_world, held_count, cap)
 	held_count += 1
 	if get_parent() != null:
@@ -109,7 +112,7 @@ func _strip_target(target: Node2D, cap: int) -> void :
 		_revert_timer = 0.42
 	if held_count >= cap:
 		var tod: = str(WeatherAdaptability.get_weather_snapshot(self).get("time_of_day", "day"))
-		digest_timer = BASE_DIGEST * (0.75 if tod == "night" else 1.0)
+		digest_timer = BASE_DIGEST * (0.75 if tod == "night" else 1.0) * TacticalItemCombat.consume_magnet_cd_mult(self)
 
 
 func _resolve_pulled_metal_part(target: Node2D, zd: ZombieData, st: Dictionary) -> String:
@@ -117,7 +120,7 @@ func _resolve_pulled_metal_part(target: Node2D, zd: ZombieData, st: Dictionary) 
 	if bool(st.get("has_pickaxe", false)): return "digger_pickaxe.png"
 	if zd != null:
 		match zd.zombie_id:
-			"bucket": return "bucket_dmg1.png"
+			"bucket", "duck_bucket": return "bucket_dmg1.png"
 			"frost_bucket": return "frost_bucket_dmg1.png"
 			"screendoor": return "screendoor_dmg1.png"
 			"football": return "football_helmet_dmg1.png"
@@ -129,6 +132,7 @@ func _resolve_pulled_metal_part(target: Node2D, zd: ZombieData, st: Dictionary) 
 func _get_target_part_offset(target: Node2D, zd: ZombieData) -> Vector2:
 	var layout: = ZombieVisualAssets.get_sprite_layout(zd.zombie_id if zd != null else "bucket")
 	var off: Vector2 = layout.get("armor_offset", Vector2(0.0, -44.0)) as Vector2
+	if zd != null and zd.zombie_id == "duck_bucket" and bool(target.get_meta("_water_submerged", false)): off.y += 20.0
 	if off == Vector2.ZERO: off = Vector2(0.0, -42.0)
 	return off * target.scale
 

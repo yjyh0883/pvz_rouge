@@ -40,7 +40,7 @@ var _hail_timer: float = 2.4
 var _flash_alpha: float = 0.0
 var _light_sample_timer: float = 0.0
 var tailwind_timer: float = 0.0
-var tailwind_crit_bonus: bool = false
+var tailwind_crit_bonus: bool = false; var tailwind_speed_bonus: bool = false
 var _chain_arcs: Array = []
 var _pending_strike: Dictionary = {}
 
@@ -69,7 +69,7 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void :
 	_timeline = (norm.get("timeline", []) as Array).duplicate(true);_phase_idx = 0
 	_bolt_segments.clear();_cached_lights.clear();_pending_strike.clear()
 	_fog_dispel_timer = 0.0;_fog_alpha_mult = 1.0;_flash_alpha = 0.0;_lightning_count = 0;_hail_timer = 2.2
-	tailwind_timer = 0.0;tailwind_crit_bonus = false;_chain_arcs.clear()
+	tailwind_timer = 0.0;tailwind_crit_bonus = false;tailwind_speed_bonus = false;_chain_arcs.clear()
 	WeatherTrinketHelper.reset_wave_state()
 	soil.season_index = int(active_hazard.get("season_index", -1));soil.is_ice_map = (node != null and node.terrain_preset in ["ice_lanes", "frost_basin"]);soil.reset(gm.grid_manager if gm else null)
 	_enter_phase(0, true)
@@ -106,6 +106,7 @@ func _apply_weather_state(instant: bool) -> void :
 		Sfx.set_ambient("rain_loop", -8.0 if current_primary == "thunderstorm" else -11.0, 0.55)
 	else:
 		Sfx.stop_ambient(0.6)
+	if game_manager != null: MapFallbackHelper.refresh_shelters(game_manager)
 	soil.refresh_temperature(game_manager.grid_manager if game_manager else null, current_primary, time_of_day, int(active_hazard.get("season_index", -1)))
 	if game_manager != null and game_manager.hud != null and game_manager.hud.get("left_hint_toast") != null:
 		game_manager.hud.get("left_hint_toast").notify_weather_seen(current_primary)
@@ -123,10 +124,11 @@ func splash_puddle(row: int, col: int, wetness_val: float = 1.18) -> bool: retur
 func can_place_plant_eco(row: int, col: int, pd: PlantData) -> Dictionary: return soil.can_place_plant(row, col, pd, game_manager.grid_manager if game_manager else null)
 func on_row_flame(row: int, star_level: int = 1, col: int = -1) -> Dictionary: return soil.on_row_flame(row, game_manager.grid_manager if game_manager else null, star_level, col, current_primary, time_of_day)
 func trigger_gust_for_preview() -> void : _fx.trigger_gust_burst()
-func activate_tailwind(duration: float, with_crit: bool = false) -> void :
+func activate_tailwind(duration: float, with_crit: bool = false, with_speed: bool = false) -> void :
 	tailwind_timer = maxf(tailwind_timer, duration + WeatherTrinketHelper.get_tailwind_extra_duration())
-	tailwind_crit_bonus = tailwind_crit_bonus or with_crit
+	tailwind_crit_bonus = tailwind_crit_bonus or with_crit; tailwind_speed_bonus = tailwind_speed_bonus or with_speed
 func has_tailwind_crit() -> bool: return tailwind_timer > 0.0 and tailwind_crit_bonus
+func has_tailwind_speed() -> bool: return tailwind_timer > 0.0 and tailwind_speed_bonus
 func add_chain_arc(pts: Array) -> void : _chain_arcs.append({"pts": pts, "timer": 0.38})
 func get_sky_sun_interval_mult() -> float: return float(WeatherCatalog.get_primary_def(current_primary).get("sky_sun_mult", 1.0))
 func get_zombie_speed_mult() -> float: return 1.12 if (current_primary == "rain" and _fx.is_gust_active()) else (1.06 if current_primary == "blizzard" else 1.0)
@@ -211,7 +213,7 @@ func _process(delta: float) -> void :
 		if _hail_timer <= 0.0: _hail_timer = 2.4;WeatherStrikeHelper.drop_hail_impact(get_tree(), game_manager, _fx)
 	if tailwind_timer > 0.0:
 		tailwind_timer = maxf(0.0, tailwind_timer - delta)
-		if tailwind_timer <= 0.0: tailwind_crit_bonus = false
+		if tailwind_timer <= 0.0: tailwind_crit_bonus = false; tailwind_speed_bonus = false
 	for i in range(_chain_arcs.size() - 1, -1, -1):
 		var arc: = _chain_arcs[i] as Dictionary
 		arc["timer"] = float(arc["timer"]) - delta

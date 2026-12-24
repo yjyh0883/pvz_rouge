@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZombieData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/zombie_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+zombie_id = "duck_tube"
+zombie_name = "鸭子游泳圈僵尸"
+max_health = 200.0
+speed = 21.0
+attack_damage = 50.0
+attack_cooldown = 0.5
+color = Color(0.95, 0.82, 0.26, 1)
+min_difficulty = 1
+is_armored = false
+armor_health = 0.0
+threat_cost = 12
+brain_drop = 10
+theme_tags = Array[String](["aquatic"])
+trait_id = "duck_tube"
+lane_affinity = "water"

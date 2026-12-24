@@ -12,9 +12,9 @@ func _ready() -> void:
 func _attack_process(_delta: float) -> void:
 	for p_v in get_tree().get_nodes_in_group("projectiles"):
 		var proj := p_v as ProjectileBase
-		if proj == null or not is_instance_valid(proj) or bool(proj.get_meta("torch_handled", false)):
+		if proj == null or not is_instance_valid(proj) or proj.is_queued_for_deletion() or bool(proj.get_meta("torch_handled", false)) or bool(proj.get_meta("element_scorched", false)):
 			continue
-		if proj.is_focused:
+		if proj.is_focused or proj.is_lobbed or proj.custom_dir != Vector2.ZERO:
 			if proj.position.distance_to(position) > 42.0:
 				continue
 		elif proj.row != grid_pos.y or absf(proj.position.x - position.x) > 28.0:
@@ -25,6 +25,8 @@ func _attack_process(_delta: float) -> void:
 		elif proj is Pea:
 			proj.set_meta("torch_handled", true)
 			_ignite_pea(proj)
+		else:
+			ElementStatusHelper.ignite_other(proj, WeatherAdaptability.get_torch_fire_mult(self))
 
 
 func _ignite_pea(proj: ProjectileBase) -> void:
@@ -53,12 +55,9 @@ func _handle_ice_pea(proj: ProjectileBase) -> void:
 		proj.splash_damage_ratio = maxf(proj.splash_damage_ratio, 0.35)
 		proj.modulate = Color(0.85, 0.96, 1.25, 1.0)
 		return
-	proj.slow_effect = 0.0
-	var sp := proj.get_node_or_null("Sprite2D") as Sprite2D
-	if sp != null:
-		var ptex := VisualAssets.get_texture("res://assets/effects/pea.png")
-		if ptex != null:
-			sp.texture = ptex
+	ElementStatusHelper.steam(proj)
+	if get_parent() != null:
+		FlameFXHelper.spawn_steam_burst(get_parent(), proj.position, 46.0)
 
 
 func take_damage(amount: float, attacker: Node = null) -> void:
