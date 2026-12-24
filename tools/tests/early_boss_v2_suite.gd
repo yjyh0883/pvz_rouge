@@ -72,6 +72,7 @@ static func run(r: Node) -> void:
 			EarlyBossCombat.mower(z)
 			_check(r,z.is_active and absf(before-z.current_health-z.current_armor_health-total*0.45)<0.3 and z.position.x<=1180.0,"mower 45 percent, not instant kill")
 		await r.call("_free_game",gm)
+	await tackle_art(r)
 	await roller_art(r)
 	# Settlement and persistence: early claim never advances acts, no duplicate on reload.
 	_start(1,"hard")
@@ -154,4 +155,93 @@ static func roller_art(r: Node) -> void:
 	z.take_damage(z.current_health+1.0,"normal")
 	var corpse:=parent.get_node_or_null("FrostRollerDeath") as AnimatedSprite2D
 	_check(r,not z.is_active and corpse!=null and corpse.animation=="die","roller fatal hit uses broken vehicle death")
+	await r.call("_free_game",gm)
+
+# Independent captain rig stays synchronized with the actual combat state.
+static func tackle_art(r:Node) -> void:
+	_start(1,"normal")
+	var n:=_node(8);RunData.select_pending_node(n)
+	var gm:=await r.call("_spawn_game") as GameManager
+	if gm==null: _check(r,false,"captain art game setup");return
+	gm.zombie_spawner.set_process(false);gm.wave_director.set_process(false)
+	var entry:Dictionary=n.spawn_entries.filter(func(e:Dictionary)->bool:return bool(e.get("boss",false)))[0]
+	gm.zombie_spawner._spawn_from_entry(entry)
+	var z:ZombieBase=null
+	for v in gm.get_tree().get_nodes_in_group("zombies"):
+		if v is ZombieBase and ZombieTackleCaptain.is_captain(v): z=v;break
+	if z==null: _check(r,false,"captain art spawn");await r.call("_free_game",gm);return
+	z.set_process(false)
+	var sf:=z.anim_sprite.sprite_frames
+	var full:=true
+	for action in ["walk","eat","charge","dash","recover"]:
+		for variant in ["","_dmg1","_dmg2","_alt","_armless","_dmg1_armless","_dmg2_armless","_alt_armless"]:
+			full=full and sf.has_animation(action+variant)
+	_check(r,ZombieMarshalVisuals.asset_id(z)=="frontyard_tackle_captain" and full and sf.get_frame_count("die")==12,"captain independent all arm and helmet states")
+	_check(r,not ZombieVisualAssets.get_zombie_frames("football").has_animation("charge_alt_armless"),"classic football art unchanged")
+	_check(r,BossVisualFX.suppress_head_overlay(z),"captain generic crown and head orbits disabled")
+	var crest:=z.get_node_or_null("BossCrest") as Control
+	var hp_label:=z.get_node_or_null("BossHpLabel") as Label
+	var top:=z.anim_sprite.position.y-z.anim_sprite.scale.y*120.0
+	_check(r,z.health_bar.position==UnitLevelPlate.BOSS_BAR_POS+Vector2(0,-43) and z.health_bar.position.y+z.health_bar.size.y<top and crest!=null and crest.position.y+crest.size.y<top and hp_label!=null and hp_label.position.y+hp_label.size.y<top,"captain all plate widgets above entire helmet cell")
+	var p:=DebugActions.place_plant_at(gm,Vector2i(5,z.row),"wallnut",1,false)
+	if not is_instance_valid(p): _check(r,false,"captain test plant");await r.call("_free_game",gm);return
+	# Exact 155px boundary, plus coarse frame to catch skipped collision.
+	var cell_x:=gm.grid_manager.grid_to_world(z.row,p.grid_pos.x).x
+	for dt:float in [1.0/60.0,1.0/30.0,0.6]:
+		p.current_health=5000.0;z.position.x=cell_x+155.0;z.trait_state["early_cd"]=0.0
+		EarlyBossCombat.tick(z,0.01);EarlyBossCombat.tick(z,1.31)
+		for i in range(50):
+			if str(z.trait_state.get("early_pose",""))!="dash":break
+			EarlyBossCombat.tick(z,dt)
+		var after:=p.current_health
+		_check(r,after<5000.0 and is_equal_approx(z.position.x,cell_x+55.0) and str(z.trait_state.get("early_pose",""))=="recover","captain edge collision at dt="+str(dt))
+		EarlyBossCombat.tick(z,0.5)
+		_check(r,p.current_health==after,"captain dash hits once at dt="+str(dt))
+		EarlyBossCombat.tick(z,0.6)
+	# Coarse step would have jumped over plant from 80px to -20px.
+	p.current_health=5000.0;z.position.x=cell_x+80.0
+	z.trait_state["early_pose"]="dash";z.trait_state["early_timer"]=0.6;z.trait_state["early_dash_rem"]=100.0
+	EarlyBossCombat.tick(z,0.6)
+	_check(r,p.current_health<5000.0 and is_equal_approx(z.position.x,cell_x+55.0),"captain swept hit stops at plant, no tunneling")
+	EarlyBossCombat.tick(z,1.01)
+	p.current_health=5000.0;z.position.x=cell_x+156.0;z.trait_state["early_cd"]=0.0
+	_check(r,not EarlyBossCombat.tick(z,0.01),"captain unchanged windup range")
+	z.trait_state["early_pose"]="dash";z.trait_state["early_timer"]=0.6;z.trait_state["early_dash_rem"]=100.0
+	EarlyBossCombat.tick(z,0.6)
+	_check(r,p.current_health==5000.0 and is_equal_approx(z.position.x,cell_x+56.0),"captain dash does not extend hit or movement range")
+	EarlyBossCombat.tick(z,1.01)
+	p.current_health=5000;z.position.x=p.position.x+120;z.trait_state["early_cd"]=0.0
+	EarlyBossCombat.tick(z,0.01)
+	_check(r,z.anim_sprite.animation=="charge","captain proper charge windup")
+	z.take_damage(300.0,"normal")
+	_check(r,z.anim_sprite.animation=="charge_dmg1" and z.current_armor_health>0,"hit changes armor pose without cancelling windup")
+	EarlyBossCombat.tick(z,1.31)
+	_check(r,z.anim_sprite.animation=="dash_dmg1","charge leads to matching dash art")
+	var from_x:=z.position.x
+	EarlyBossCombat.tick(z,0.3);EarlyBossCombat.tick(z,0.05)
+	_check(r,z.position.x<from_x and p.current_health<5000 and z.anim_sprite.animation=="recover_dmg1","dash actually moves and damages plant")
+	EarlyBossCombat.tick(z,1.01)
+	z.trait_state["early_cd"]=0.0
+	EarlyBossCombat.tick(z,0.01)
+	var armor:=z.current_armor_health
+	z.strip_metal_armor(300.0,true);EarlyBossCombat.magnetic_interrupt(z)
+	_check(r,absf(z.current_armor_health-(armor-300.0))<0.1 and z.anim_sprite.animation=="recover_dmg2","magnet removes 300, interrupts, no restored armor")
+	EarlyBossCombat.tick(z,0.81)
+	z.take_damage(z.current_armor_health+1.0,"normal")
+	_check(r,z.current_armor_health==0.0 and z.anim_sprite.animation=="recover_alt","helmet break recovery never restores helmet")
+	EarlyBossCombat.tick(z,0.65)
+	z.take_damage(z.current_health*0.55,"normal")
+	_check(r,z.is_active and z.arm_dropped and z.anim_sprite.animation=="walk_alt_armless","half health drops arm and keeps bare head")
+	z.trait_state["early_cd"]=0.0
+	EarlyBossCombat.tick(z,0.01)
+	_check(r,z.anim_sprite.animation=="charge_alt_armless","second charge retains bare head and lost arm")
+	EarlyBossCombat.on_stun(z)
+	_check(r,z.anim_sprite.animation=="recover_alt_armless" and EarlyBossCombat.adjust_incoming(z,100.0)>100.0,"hard control cancels and exposes vulnerability")
+	EarlyBossCombat.tick(z,0.35)
+	z.is_eating=true;ZombieTackleCaptain.sync_damage(z)
+	_check(r,z.anim_sprite.animation=="eat_alt_armless","contact pose retains damage state")
+	var parent:=z.get_parent()
+	z.take_damage(z.current_health+1.0,"normal")
+	var corpse:=parent.get_node_or_null("TackleCaptainDeath") as AnimatedSprite2D
+	_check(r,not z.is_active and corpse!=null and corpse.animation=="die","fatal hit uses captain forward death action")
 	await r.call("_free_game",gm)

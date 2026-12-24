@@ -68,13 +68,15 @@ static func sync_zombie_plate(zb: ZombieBase, show_bar: bool, total_cur: float, 
 	var allow_z := PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
 	var hb := zb.health_bar
 	if zb.is_boss:
+		# The independent captain's tall helmet reaches above the old plate.
+		var offset:=Vector2(0.0,-43.0) if zb.zombie_data!=null and zb.zombie_data.zombie_id=="frontyard_tackle_captain" else Vector2.ZERO
 		if hb != null:
-			hb.position = BOSS_BAR_POS
+			hb.position = BOSS_BAR_POS+offset
 			hb.size = BOSS_BAR_SIZE
 			hb.max_value = maxf(1.0, total_max)
 			hb.value = clampf(total_cur, 0.0, hb.max_value)
 			hb.visible = (not zb._fog_hide_hp_bar) and allow_z
-		_sync_boss_widgets(zb, total_cur, inv_s, allow_z)
+		_sync_boss_widgets(zb, total_cur, inv_s, allow_z, offset)
 		var old_affix := zb.get_node_or_null("AffixBadge") as Control
 		if old_affix != null:
 			old_affix.visible = false
@@ -91,7 +93,7 @@ static func sync_zombie_plate(zb: ZombieBase, show_bar: bool, total_cur: float, 
 		affix.visible = false
 
 
-static func _sync_boss_widgets(zb: ZombieBase, total_cur: float, _inv_s: float, allow_hp_bar: bool = true) -> void:
+static func _sync_boss_widgets(zb: ZombieBase, total_cur: float, _inv_s: float, allow_hp_bar: bool = true, offset: Vector2 = Vector2.ZERO) -> void:
 	var crest := zb.get_node_or_null("BossCrest") as Control
 	if crest == null:
 		crest = LevelCrest.new()
@@ -102,7 +104,7 @@ static func _sync_boss_widgets(zb: ZombieBase, total_cur: float, _inv_s: float, 
 		crest.z_index = 12
 		zb.add_child(crest)
 	var act_lv := maxi(1, int(zb.get_meta("boss_level", 1)))
-	crest.position = BOSS_CREST_POS
+	crest.position = BOSS_CREST_POS+offset
 	crest.size = BOSS_CREST_SIZE
 	crest.call("setup_level", act_lv, Color(0.96, 0.78, 0.22), true, true)
 	crest.visible = not zb._fog_hide_hp_bar
@@ -123,6 +125,7 @@ static func _sync_boss_widgets(zb: ZombieBase, total_cur: float, _inv_s: float, 
 		hp_lbl.add_theme_constant_override("outline_size", 4)
 		FontStyles.apply_title(hp_lbl)
 		zb.add_child(hp_lbl)
+	hp_lbl.position = Vector2(BOSS_BAR_POS.x + 1.0, BOSS_BAR_POS.y - 18.0)+offset
 	hp_lbl.text = str(maxi(0, int(round(total_cur))))
 	hp_lbl.visible = (not zb._fog_hide_hp_bar) and allow_hp_bar
 

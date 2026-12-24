@@ -124,6 +124,7 @@ func _resolve_pulled_metal_part(target: Node2D, zd: ZombieData, st: Dictionary) 
 			"frost_bucket": return "frost_bucket_dmg1.png"
 			"screendoor": return "screendoor_dmg1.png"
 			"football": return "football_helmet_dmg1.png"
+			"frontyard_tackle_captain": return "frontyard_tackle_captain_helmet_chip.png"
 			"ladder": return "ladder_prop.png"
 			"canal_sailor": return "canal_sailor_dmg1.png"
 	return "screendoor_dmg1.png" if target.has_meta("iz_vault_shield") else ""

@@ -124,6 +124,7 @@ static func sync_damage_state(zb: Node) -> void:
 	if not ZombieMechanicAnimHelper.uses_procedural_gait(zb):
 		anim.rotation = 0.0
 	if ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase) or ZombieBoneAcolyte.sync_damage(zb as ZombieBase) or ZombieBoneLord.sync_damage(zb as ZombieBase) or ZombieRedEyeTyrant.sync_damage(zb as ZombieBase): return
+	if ZombieTackleCaptain.is_captain(zb as ZombieBase): ZombieTackleCaptain.sync_damage(zb as ZombieBase); return
 	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)):
 		return
 	var base_act := ZombieTraits.get_eat_anim(zb) if bool(zb.get("is_eating")) else ZombieTraits.get_walk_anim(zb)
@@ -150,6 +151,7 @@ static func get_anim_name(zb: Node, base_action: String) -> String:
 	if anim == null or anim.sprite_frames == null:
 		return base_action
 	var sf := anim.sprite_frames
+	if ZombieTackleCaptain.is_captain(zb as ZombieBase): return ZombieTackleCaptain.action(zb as ZombieBase, "eat" if base_action.begins_with("eat") else "walk")
 	if ZombieLongneck.is_longneck(zb as ZombieBase): return ZombieLongneck.anim_name(zb as ZombieBase,base_action)
 	if ZombieBoneAcolyte.is_acolyte(zb as ZombieBase): return ZombieBoneAcolyte.anim_name(zb as ZombieBase,base_action)
 	if ZombieBoneLord.is_lord(zb as ZombieBase): return ZombieBoneLord.anim_name(zb as ZombieBase,base_action)
@@ -174,7 +176,7 @@ static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 		var zid := str((zb.get("zombie_data") as Resource).get("zombie_id"))
 		if ZombieDlcCatalog.ARMOR_STYLE.has(zid):
 			return str((ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["sfx"])
-		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled", "lightning_rod", "cleanser_monk"]:
+		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled", "lightning_rod", "cleanser_monk", "frontyard_tackle_captain"]:
 			return "hit_metal"
 		if "newspaper" in zid:
 			return "hit_paper"

@@ -423,3 +423,9 @@
 - Original AI-generated illustration and transparent components, approved by the user before implementation. No original Zomboni sprite pixels or externally downloaded textures were used in this independent art.
 - Source: `tools/art_source/frost_ice_roller/parts/` (12 RGBA pieces), reproducible bake: `bake_runtime.py`. Runtime: `assets/zombies/frost_ice_roller/{sheet.png,action_sheet.png,sheet.json}` (122 frames, 11 action groups, 270x200 cells).
 - Retains game mechanic identity and original classic Zomboni assets unchanged.
+
+
+## Frontyard tackle captain state binding (2026-12-24)
+
+- Uses pre-existing local standalone captain art (original generation method not independently established). Binding uses the local sheet/action atlas and separated arm/helmet textures, not the classic football sprite.
+- Derived state atlases and front-fall death strip: `assets/zombies/frontyard_tackle_captain/`; reproducible generation: `tools/art_source/frontyard_tackle_captain/bind_variants.py`. 302 active frames / 42 actions; all active cells have transparent margins.

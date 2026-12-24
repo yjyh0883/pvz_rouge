@@ -178,7 +178,7 @@ func die() -> void :
 		var zid: = "newspaper_angry" if (zombie_data != null and zombie_data.zombie_id == "newspaper" and (armor_broken or is_enraged or current_armor_health <= 0.0)) else ZombieMarshalVisuals.asset_id(self)
 		var sp_scale: = anim_sprite.scale if anim_sprite else Vector2(0.78, 0.78)
 		var sp_flip: = anim_sprite.flip_h if anim_sprite != null else false
-		if ZombieFrostRoller.spawn_death(self): pass
+		if ZombieFrostRoller.spawn_death(self) or (_last_damage_type != "burn" and ZombieTackleCaptain.spawn_death(self)): pass
 		elif _last_damage_type == "burn":
 			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip)
 		elif not ZombieDuckTube.spawn_death(self) and not ZombieCanalDeathFX.spawn_death(self) and not ZombieLongneck.spawn_death(self) and not ZombieBoneAcolyte.spawn_death(self) and not ZombieBoneLord.spawn_death(self) and not ZombieRedEyeTyrant.spawn_death(self):

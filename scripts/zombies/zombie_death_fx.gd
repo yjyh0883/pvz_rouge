@@ -148,12 +148,12 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 		arm_tex = _load_part("zombie_arm_upper.png")
 	var d := _PhysicsDebris.new()
 	d.tint = tint
-	d.sprite_scale = z_scale * 0.78
+	d.sprite_scale = z_scale * (0.64 if zombie_id=="frontyard_tackle_captain" else 0.78)
 	if arm_tex != null:
 		d.parts = [{"tex": arm_tex, "offset": Vector2.ZERO, "rot": -0.15, "scale": 1.0}]
 	d.position = world_pos + (layout.get("arm_offset", Vector2(-8, -14)) as Vector2) * z_scale
 	d.ground_y = world_pos.y + (26.0 if zombie_id == ZombieMarshalVisuals.ID else 34.0) * z_scale.y
-	d.vel = Vector2(randf_range(-74.0, -38.0) if zombie_id in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID, ZombieLongneck.ID, "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "canal_lifeguard", "canal_sailor", "canal_diver"] else randf_range(38.0, 74.0), randf_range(-165.0, -130.0))
+	d.vel = Vector2(randf_range(-74.0, -38.0) if zombie_id in [ZombieQueenVisuals.ID, ZombieMarshalVisuals.ID, ZombieLongneck.ID, "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "canal_lifeguard", "canal_sailor", "canal_diver", "frontyard_tackle_captain"] else randf_range(38.0, 74.0), randf_range(-165.0, -130.0))
 	d.rot_spd = randf_range(5.5, 9.0)
 	d.max_age = 0.95
 	parent.add_child(d)
@@ -171,7 +171,7 @@ static func spawn_armor_pop(parent: Node, world_pos: Vector2, armor_id: String, 
 	var d := _PhysicsDebris.new()
 	d.tex = tex
 	d.tint = tint
-	d.sprite_scale = z_scale * 0.78
+	d.sprite_scale = z_scale * (0.64 if armor_id=="frontyard_tackle_captain" else 0.78)
 	d.position = world_pos + (layout.get("armor_offset", Vector2(0, -46)) as Vector2) * z_scale
 	d.ground_y = world_pos.y + 36.0 * z_scale.y
 	d.vel = Vector2(randf_range(40.0, 96.0), randf_range(-215.0, -165.0))
@@ -190,8 +190,8 @@ static func _get_broken_armor_file(armor_id: String) -> String:
 		return "bucket_broken.png"
 	if armor_id == "screendoor":
 		return "screendoor_broken.png"
-	if armor_id == "football":
-		return "football_helmet_broken.png"
+	if armor_id == "football": return "football_helmet_broken.png"
+	if armor_id == "frontyard_tackle_captain": return "frontyard_tackle_captain_helmet_shell.png"
 	if armor_id == "newspaper":
 		return "newspaper_broken.png"
 	if armor_id == "ladder":
@@ -213,8 +213,8 @@ static func get_armor_damage_part(armor_id: String, stage: int) -> Texture2D:
 		return _load_part("bucket_dmg%d.png" % s)
 	if armor_id == "screendoor":
 		return _load_part("screendoor_dmg%d.png" % s)
-	if armor_id == "football":
-		return _load_part("football_helmet_dmg%d.png" % s)
+	if armor_id == "football": return _load_part("football_helmet_dmg%d.png" % s)
+	if armor_id == "frontyard_tackle_captain": return _load_part("frontyard_tackle_captain_helmet_chip.png")
 	if armor_id == "newspaper":
 		return _load_part("newspaper_dmg%d.png" % s)
 	return _load_part("cone_dmg%d.png" % s)

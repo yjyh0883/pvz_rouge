@@ -1,0 +1,453 @@
+{
+  "zombie_id": "frontyard_tackle_captain",
+  "cell_w": 280,
+  "cell_h": 240,
+  "pos": [
+    -6.0,
+    -27.0
+  ],
+  "scale": [
+    0.64,
+    0.64
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "columns": 8,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1",
+      "row": 2,
+      "columns": 8,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2",
+      "row": 4,
+      "columns": 8,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 6,
+      "columns": 8,
+      "count": 16,
+      "fps": 14.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 8,
+      "columns": 8,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 10,
+      "columns": 8,
+      "count": 16,
+      "fps": 14.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 12,
+      "columns": 8,
+      "count": 8,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt",
+      "row": 13,
+      "columns": 8,
+      "count": 12,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "charge_dash",
+      "sheet": "action_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 0,
+      "columns": 8,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false
+    },
+    {
+      "name": "charge",
+      "sheet": "action_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 1,
+      "columns": 8,
+      "count": 4,
+      "fps": 6.0,
+      "loop": false
+    },
+    {
+      "name": "dash",
+      "sheet": "action_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 2,
+      "columns": 8,
+      "count": 2,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "recover",
+      "sheet": "action_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 3,
+      "columns": 8,
+      "count": 3,
+      "fps": 6.0,
+      "loop": false
+    },
+    {
+      "name": "walk_dmg1_armless",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 0,
+      "columns": 8,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2_armless",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 2,
+      "columns": 8,
+      "count": 16,
+      "fps": 12,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg1",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 4,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg2",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 5,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 6,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg1_armless",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 7,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg2_armless",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 8,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "sheet": "state_walk_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 9,
+      "columns": 8,
+      "count": 8,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_dmg1",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 0,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_dmg1",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 1,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_dmg2",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 2,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_dmg2",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 3,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_alt",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 4,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_alt",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 5,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 6,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 7,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_dmg1_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 8,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_dmg1_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 9,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_dmg2_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 10,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_dmg2_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 11,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "charge_alt_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 12,
+      "columns": 4,
+      "count": 4,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "dash_alt_armless",
+      "sheet": "state_charge_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 13,
+      "columns": 4,
+      "count": 4,
+      "fps": 10,
+      "loop": true
+    },
+    {
+      "name": "recover_dmg1",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 0,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "recover_dmg2",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 1,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "recover_alt",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 2,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "recover_armless",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 3,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "recover_dmg1_armless",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 4,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "recover_dmg2_armless",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 5,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "recover_alt_armless",
+      "sheet": "state_recover_sheet.png",
+      "cell_w": 280,
+      "cell_h": 240,
+      "row": 6,
+      "columns": 4,
+      "count": 3,
+      "fps": 6,
+      "loop": false
+    },
+    {
+      "name": "die",
+      "sheet": "state_death_sheet.png",
+      "cell_w": 440,
+      "cell_h": 240,
+      "row": 0,
+      "columns": 8,
+      "count": 12,
+      "fps": 12,
+      "loop": false
+    }
+  ]
+}

@@ -79,6 +79,11 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+static func suppress_head_overlay(z: ZombieBase) -> bool:
+	# Independent captain has a baked sports helmet and a separate boss plate.
+	return ZombieTackleCaptain.is_captain(z)
+
+
 func _draw() -> void:
 	if boss == null or not is_instance_valid(boss) or not boss.is_active or ZombossBattleController.is_zomboss(boss):
 		return
@@ -91,6 +96,7 @@ func _draw() -> void:
 	if _pulse > 0.01:
 		var pr := 44.0 + (1.0 - _pulse) * 62.0
 		draw_arc(Vector2(0.0, 12.0), pr, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, _pulse * 0.85), 3.5)
+	if suppress_head_overlay(boss): return
 	if style == "iron_red_eye":
 		_draw_red_eyes(bob)
 	if not ((style == "silk_tiara" and ZombieQueenVisuals.is_queen(boss)) or ZombieMarshalVisuals.is_marshal(boss) or ZombieBoneLord.is_lord(boss) or ZombieRedEyeTyrant.is_tyrant(boss)): _draw_crown(style, accent, _crown_offset + Vector2(0.0, bob))
@@ -116,7 +122,8 @@ func _draw_ground_aura(accent: Color) -> void:
 func _draw_charge_ring(accent: Color) -> void:
 	var rr := 50.0 + sin(_t * 14.0) * 6.0
 	_draw_ellipse_ring(Vector2(0.0, 34.0), rr, rr * 0.36, Color(1.0, 0.92, 0.48, 0.92), 3.6)
-	draw_circle(_crown_offset + Vector2(0.0, -2.0), 16.0 + sin(_t * 16.0) * 3.0, Color(accent.r, accent.g, accent.b, 0.28))
+	if not suppress_head_overlay(boss):
+		draw_circle(_crown_offset + Vector2(0.0, -2.0), 16.0 + sin(_t * 16.0) * 3.0, Color(accent.r, accent.g, accent.b, 0.28))
 
 
 func _draw_red_eyes(bob: float) -> void:

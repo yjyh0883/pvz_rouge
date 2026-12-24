@@ -3,7 +3,7 @@ class_name ZombieTraits
 static func get_base_tint(zombie_id: String, is_golden: bool, is_enraged: bool) -> Color:
 	if zombie_id == "yeti_treasure":
 		return Color(0.92, 0.98, 1.25, 1.0)
-	if zombie_id == "frost_ice_roller": return Color.WHITE
+	if zombie_id in ["frost_ice_roller","frontyard_tackle_captain"]: return Color.WHITE
 	if is_golden:
 		return Color(1.25, 1.05, 0.35, 1.0)
 	if is_enraged:
@@ -38,6 +38,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 
 static func get_walk_anim(zb: ZombieBase) -> String:
 	if ZombieFrostRoller.is_roller(zb): return ZombieFrostRoller.walk(zb)
+	if ZombieTackleCaptain.is_captain(zb): return ZombieTackleCaptain.action(zb,"walk")
 	if ZombieDuckTube.is_duck(zb): return ZombieDuckTube.action(zb, false)
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if ((bool(zb.trait_state.get("vaulted", false)) and (zb.zombie_data == null or zb.zombie_data.trait_id != "pogo_bounce")) or bool(zb.trait_state.get("helmet_lost", false))) and zb.anim_sprite.sprite_frames.has_animation("walk_alt"):
@@ -46,12 +47,12 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 
 static func get_eat_anim(zb: ZombieBase) -> String:
 	if ZombieFrostRoller.is_roller(zb): return "eat_broken" if zb.current_armor_health<=0.0 else "eat"
+	if ZombieTackleCaptain.is_captain(zb): return ZombieTackleCaptain.action(zb,"eat")
 	if ZombieDuckTube.is_duck(zb): return ZombieDuckTube.action(zb, true)
 	if zb != null and zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null:
 		if bool(zb.trait_state.get("helmet_lost", false)) and zb.anim_sprite.sprite_frames.has_animation("eat_alt"):
 			return "eat_alt"
 	return ZombieExtendedTraits.get_eat_anim(zb)
-
 
 static func on_armor_broken(zb: ZombieBase) -> void :
 	TravelEnemyContracts.on_armor_broken(zb);TacticalItemCombat.on_armor_broken(zb)

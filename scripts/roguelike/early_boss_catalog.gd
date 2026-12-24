@@ -4,7 +4,7 @@ class_name EarlyBossCatalog
 const IDS := ["frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller"]
 const CONFIG := {
 	"frontyard_bucket_breaker": {"variant_id":"a1_l1_bucket_breaker","name":"铁桶破阵手","body":420.0,"armor":460.0,"speed":21.0,"hp":1.15,"spd":0.90,"affix":"armored_plus","guard":["cone"],"escorts":["basic","basic"],"art":"bucket","curse":"","tip":"重击前有预警，冰控或拆甲可以打断。"},
-	"frontyard_tackle_captain": {"variant_id":"a1_l2_tackle_captain","name":"橄榄球冲阵队长","body":720.0,"armor":640.0,"speed":30.0,"hp":1.25,"spd":0.80,"affix":"","guard":["cone"],"escorts":["polevault","basic","basic"],"art":"football","curse":"curse_tax_collector","tip":"冲锋预警时硬控可打断并制造易伤窗口。"},
+	"frontyard_tackle_captain": {"variant_id":"a1_l2_tackle_captain","name":"橄榄球冲阵队长","body":720.0,"armor":640.0,"speed":30.0,"hp":1.25,"spd":0.80,"affix":"","guard":["cone"],"escorts":["polevault","basic","basic"],"art":"frontyard_tackle_captain","curse":"curse_tax_collector","tip":"冲锋预警时硬控可打断并制造易伤窗口。"},
 	"frost_rime_guard": {"variant_id":"a2_l1_rime_guard","name":"冰甲守卫","body":1500.0,"armor":1850.0,"speed":21.0,"hp":1.05,"spd":0.85,"affix":"frost_immune","guard":["cone"],"escorts":["bucket","basic"],"art":"frost_bucket","curse":"","tip":"霜息覆盖前方三行；打破冰甲后霜息永久停止。"},
 	"frost_ice_roller": {"variant_id":"a2_l2_ice_roller","name":"冰辙压路王","body":2500.0,"armor":1450.0,"speed":22.0,"hp":1.15,"spd":0.75,"affix":"tenacious","guard":["bucket","cone"],"escorts":["basic","basic"],"art":"frost_ice_roller","curse":"curse_frost_shackle","tip":"地刺高效破轮，普通伤害也能破轮；临时冰辙会融化。"},
 }
