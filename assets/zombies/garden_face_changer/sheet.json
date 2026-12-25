@@ -14,23 +14,100 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.5,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 8,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 2,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 3,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_white",
+      "row": 4,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_white",
+      "row": 5,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_white_armless",
+      "row": 6,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_white_armless",
+      "row": 7,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_black",
+      "row": 8,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_black",
+      "row": 9,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_black_armless",
+      "row": 10,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_black_armless",
+      "row": 11,
+      "count": 12,
       "fps": 10.0,
       "loop": true
     },
     {
       "name": "face_swap",
-      "row": 2,
+      "row": 12,
       "count": 8,
-      "fps": 9.0,
-      "loop": true
+      "fps": 20.0,
+      "loop": false
+    },
+    {
+      "name": "face_swap_armless",
+      "row": 13,
+      "count": 8,
+      "fps": 20.0,
+      "loop": false
     }
   ]
 }

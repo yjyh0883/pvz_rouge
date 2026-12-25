@@ -1,28 +1,85 @@
 {
-  "cell_w": 160,
-  "cell_h": 160,
+  "zombie_id": "leaf_blower",
+  "cell_w": 240,
+  "cell_h": 180,
   "pos": [
-    -2.0,
-    -18.0
+    0.0,
+    -29.6
   ],
   "scale": [
-    0.82,
-    0.82
+    0.78,
+    0.78
   ],
   "animations": [
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 10.0,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 2,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt",
+      "row": 3,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 4,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 5,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 6,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 7,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "detonate",
+      "row": 8,
+      "count": 8,
+      "fps": 14.0,
+      "loop": false
+    },
+    {
+      "name": "detonate_armless",
+      "row": 9,
+      "count": 8,
+      "fps": 14.0,
+      "loop": false
     }
   ]
 }

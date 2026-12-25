@@ -1,28 +1,85 @@
 {
-  "cell_w": 160,
-  "cell_h": 160,
+  "zombie_id": "whirlpool_diver",
+  "cell_w": 220,
+  "cell_h": 180,
   "pos": [
-    -2.0,
-    -18.0
+    0.0,
+    -29.6
   ],
   "scale": [
-    0.82,
-    0.82
+    0.78,
+    0.78
   ],
   "animations": [
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 10.0,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
       "name": "eat",
       "row": 1,
-      "count": 4,
-      "fps": 8.0,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 2,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 3,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "dive_enter",
+      "row": 4,
+      "count": 8,
+      "fps": 12.0,
+      "loop": false
+    },
+    {
+      "name": "dive_enter_armless",
+      "row": 5,
+      "count": 8,
+      "fps": 12.0,
+      "loop": false
+    },
+    {
+      "name": "dive_loop",
+      "row": 6,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "dive_loop_armless",
+      "row": 7,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "dive_exit",
+      "row": 8,
+      "count": 8,
+      "fps": 12.0,
+      "loop": false
+    },
+    {
+      "name": "dive_exit_armless",
+      "row": 9,
+      "count": 8,
+      "fps": 12.0,
+      "loop": false
     }
   ]
 }

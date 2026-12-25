@@ -1,43 +1,43 @@
 {
-	"zombie_id": "pansidong_scout",
-	"cell_w": 174,
-	"cell_h": 222,
-	"pos": [
-		-21.8,
-		-36.1
-	],
-	"scale": [
-		0.78,
-		0.78
-	],
-	"animations": [
-		{
-			"name": "walk",
-			"row": 0,
-			"fps": 11.0,
-			"loop": true,
-			"count": 16
-		},
-		{
-			"name": "eat",
-			"row": 1,
-			"fps": 11.0,
-			"loop": true,
-			"count": 14
-		},
-		{
-			"name": "walk_armless",
-			"row": 2,
-			"fps": 11.0,
-			"loop": true,
-			"count": 16
-		},
-		{
-			"name": "eat_armless",
-			"row": 3,
-			"fps": 11.0,
-			"loop": true,
-			"count": 14
-		}
-	]
+  "zombie_id": "pansidong_scout",
+  "cell_w": 200,
+  "cell_h": 180,
+  "pos": [
+    0.0,
+    -29.6
+  ],
+  "scale": [
+    0.78,
+    0.78
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 1,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 2,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 3,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    }
+  ]
 }

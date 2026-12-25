@@ -1,0 +1,297 @@
+{
+  "zombie_id": "frost_rime_guard",
+  "cell_w": 240,
+  "cell_h": 200,
+  "pos": [
+    -4.0,
+    -34.0
+  ],
+  "scale": [
+    0.76,
+    0.76
+  ],
+  "animations": [
+    {
+      "name": "walk",
+      "row": 0,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 1,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1",
+      "row": 2,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2",
+      "row": 4,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2_armless",
+      "row": 5,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 6,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 7,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 8,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 9,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg1",
+      "row": 10,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg1_armless",
+      "row": 11,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg2",
+      "row": 12,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg2_armless",
+      "row": 13,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt",
+      "row": 14,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 15,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "frost",
+      "row": 0,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_armless",
+      "row": 1,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_dmg1",
+      "row": 2,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_dmg1_armless",
+      "row": 3,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_dmg2",
+      "row": 4,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_dmg2_armless",
+      "row": 5,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_alt",
+      "row": 6,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "frost_alt_armless",
+      "row": 7,
+      "count": 10,
+      "fps": 12.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover",
+      "row": 8,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_armless",
+      "row": 9,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_dmg1",
+      "row": 10,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_dmg1_armless",
+      "row": 11,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_dmg2",
+      "row": 12,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_dmg2_armless",
+      "row": 13,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_alt",
+      "row": 14,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "recover_alt_armless",
+      "row": 15,
+      "count": 8,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    },
+    {
+      "name": "die",
+      "row": 16,
+      "count": 12,
+      "fps": 10.0,
+      "loop": false,
+      "sheet": "action_sheet.png",
+      "cell_w": 240,
+      "cell_h": 200
+    }
+  ]
+}

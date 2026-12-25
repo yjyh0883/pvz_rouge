@@ -14,22 +14,43 @@
     {
       "name": "walk",
       "row": 0,
-      "count": 12,
-      "fps": 9.0,
-      "loop": true
-    },
-    {
-      "name": "taiji_guard",
-      "row": 1,
-      "count": 8,
-      "fps": 9.0,
+      "count": 16,
+      "fps": 12.0,
       "loop": true
     },
     {
       "name": "eat",
+      "row": 1,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "taiji_guard",
       "row": 2,
-      "count": 4,
-      "fps": 9.0,
+      "count": 12,
+      "fps": 15.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat_armless",
+      "row": 4,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "taiji_guard_armless",
+      "row": 5,
+      "count": 12,
+      "fps": 15.0,
       "loop": true
     }
   ]

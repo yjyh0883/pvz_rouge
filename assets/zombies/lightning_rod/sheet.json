@@ -1,28 +1,141 @@
 {
-  "cell_w": 160,
-  "cell_h": 160,
+  "zombie_id": "lightning_rod",
+  "cell_w": 220,
+  "cell_h": 220,
   "pos": [
-    -2.0,
-    -18.0
+    0.0,
+    -42.1
   ],
   "scale": [
-    0.82,
-    0.82
+    0.78,
+    0.78
   ],
   "animations": [
     {
       "name": "walk",
       "row": 0,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_armless",
+      "row": 1,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1",
+      "row": 2,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg1_armless",
+      "row": 3,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2",
+      "row": 4,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_dmg2_armless",
+      "row": 5,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt",
+      "row": 6,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "walk_alt_armless",
+      "row": 7,
+      "count": 16,
+      "fps": 12.0,
+      "loop": true
+    },
+    {
+      "name": "eat",
+      "row": 8,
       "count": 12,
       "fps": 10.0,
       "loop": true
     },
     {
-      "name": "eat",
-      "row": 1,
-      "count": 4,
-      "fps": 8.0,
+      "name": "eat_armless",
+      "row": 9,
+      "count": 12,
+      "fps": 10.0,
       "loop": true
+    },
+    {
+      "name": "eat_dmg1",
+      "row": 10,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg1_armless",
+      "row": 11,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg2",
+      "row": 12,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_dmg2_armless",
+      "row": 13,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt",
+      "row": 14,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "eat_alt_armless",
+      "row": 15,
+      "count": 12,
+      "fps": 10.0,
+      "loop": true
+    },
+    {
+      "name": "absorb",
+      "row": 16,
+      "count": 8,
+      "fps": 14.0,
+      "loop": false
+    },
+    {
+      "name": "absorb_armless",
+      "row": 17,
+      "count": 8,
+      "fps": 14.0,
+      "loop": false
     }
   ]
 }
