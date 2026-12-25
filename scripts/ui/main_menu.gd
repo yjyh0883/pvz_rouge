@@ -102,11 +102,12 @@ func _build_left_decor() -> void :
 	log_btn.name = "OpenTelemetryButton"
 	log_btn.position = Vector2(86, 256)
 	log_btn.size = Vector2(236, 54)
-	log_btn.text = "对局日志"
+	log_btn.text = "对局记录"
 	add_child(log_btn)
 	MainMenuDecorHelper.apply_hanging_wood_button(log_btn, MainMenuDecorHelper.WOOD_PLANK_PATH, 0.24, 20, -1.0, 4.0)
 	log_btn.pressed.connect( func() -> void :
-		RunTelemetryService.open_directory()
+		Sfx.play("ui_click", 0.04)
+		RunHistoryOverlay.open(self)
 	)
 
 	MainMenuDecorHelper.add_wood_chip_decor(self, Vector2(96, 304), Vector2(88, 38))

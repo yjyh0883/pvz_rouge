@@ -229,8 +229,6 @@ static func process_state(zb: ZombieBase, delta: float) -> bool:
 		th.attach(zb, target)
 	ZombieMechanicAnimHelper.play_transient_anim(zb, "net_cast", 8.0 / 11.0)
 	ZombieAttackFX.spawn_net_cast(zb, target)
-	if not zb.is_hidden_in_fog() and parent != null:
-		FeedbackFX.spawn_floating_text(parent, target.position + Vector2(0.0, -46.0), "湿网连绳!", Color(0.98, 0.72, 0.28), 15)
 	return false
 
 static func _resolve_front_col(target: Node) -> int:
@@ -287,7 +285,6 @@ static func on_bite(zb: ZombieBase, target: Node) -> void:
 		var fx: _NetSmashFxNode = _NetSmashFxNode.new()
 		fx.front_pos = front_pos; fx.back_pos = back_pos; fx.z_index = 15; parent.add_child(fx)
 		FeedbackFX.shake_node(parent, 2.8, 0.14)
-		FeedbackFX.spawn_floating_text(parent, front_pos + Vector2(0.0, -52.0), "甩网兜砸!", Color(0.42, 0.94, 0.72), 16)
 
 static func on_death(zb: ZombieBase) -> void:
 	release_tether(zb, true)

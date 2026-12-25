@@ -13,7 +13,7 @@ const PLANT_POOL_ORDER: = [
 
 const TRAITS: Array[Dictionary] = [
 	{
-		"id": "ocd", "name": "对称狂魔大脑", "tag": "空间对称", "icon_plant_id": "snow_pea",
+		"id": "ocd", "name": "强迫症患者大脑", "tag": "空间对称", "icon_plant_id": "snow_pea",
 		"icon_path": "res://assets/ui/brains/brain_ocd.png",
 		"accent": Color(0.42, 0.9, 1.0, 1.0), 
 		"recommended": ["sunflower", "snow_pea", "ice_shroom"], 
@@ -34,7 +34,7 @@ const TRAITS: Array[Dictionary] = [
 		"xp_mult": 0.9, "starting_sun_bonus": 0, "starting_gold_bonus": 0, "max_plants": 12, 
 	}, 
 	{
-		"id": "monochrome", "name": "纯色偏执大脑", "tag": "同族邻接", "icon_plant_id": "repeater",
+		"id": "monochrome", "name": "种族主义大脑", "tag": "同族邻接", "icon_plant_id": "repeater",
 		"icon_path": "res://assets/ui/brains/brain_monochrome.png",
 		"accent": Color(0.55, 0.96, 0.48, 1.0), 
 		"recommended": ["peashooter", "repeater", "sunflower"], 
@@ -45,7 +45,7 @@ const TRAITS: Array[Dictionary] = [
 		"allow_duplicate_pick": true, 
 	}, 
 	{
-		"id": "miser", "name": "守财奴大脑", "tag": "囤阳复利", "icon_plant_id": "sun_shroom",
+		"id": "miser", "name": "铁公鸡大脑", "tag": "囤阳复利", "icon_plant_id": "sun_shroom",
 		"icon_path": "res://assets/ui/brains/brain_miser.png",
 		"accent": Color(1.0, 0.84, 0.2, 1.0), 
 		"recommended": ["sun_shroom", "repeater", "wallnut"], 
@@ -56,7 +56,7 @@ const TRAITS: Array[Dictionary] = [
 		"shop_price_mult": 1.1, "carryover_cap": 125, "sun_gold_rate": 4, "sun_gold_cap": 20, 
 	}, 
 	{
-		"id": "hyperactive", "name": "铲子狂魔大脑", "tag": "高频种铲", "icon_plant_id": "puff_shroom",
+		"id": "hyperactive", "name": "多动症大脑", "tag": "高频种铲", "icon_plant_id": "puff_shroom",
 		"icon_path": "res://assets/ui/brains/brain_hyperactive.png",
 		"accent": Color(0.84, 0.56, 1.0, 1.0), 
 		"recommended": ["puff_shroom", "sun_shroom", "imitater"], 
@@ -67,7 +67,7 @@ const TRAITS: Array[Dictionary] = [
 		"cd_mult": 0.75, "shovel_refund": 0.7, 
 	}, 
 	{
-		"id": "warlord", "name": "以战养战大脑", "tag": "杀敌爆阳", "icon_plant_id": "spikeweed",
+		"id": "warlord", "name": "战斗狂大脑", "tag": "杀敌爆阳", "icon_plant_id": "spikeweed",
 		"icon_path": "res://assets/ui/brains/brain_warlord.png",
 		"accent": Color(1.0, 0.44, 0.26, 1.0), 
 		"recommended": ["peashooter", "spikeweed", "wallnut"], 
@@ -78,7 +78,7 @@ const TRAITS: Array[Dictionary] = [
 		"ban_tags": ["producer"], "disable_sky_sun": true, 
 	}, 
 	{
-		"id": "masochist", "name": "铁头硬汉大脑", "tag": "承伤反击", "icon_plant_id": "wallnut", 
+		"id": "masochist", "name": "M大脑", "tag": "承伤反击", "icon_plant_id": "wallnut", 
 		"icon_path": "res://assets/ui/brains/brain_masochist.png", 
 		"accent": Color(0.95, 0.52, 0.34, 1.0), 
 		"recommended": ["wallnut", "spikeweed", "sun_shroom"], 
@@ -89,7 +89,7 @@ const TRAITS: Array[Dictionary] = [
 		"starting_sun_bonus": 0, "starting_gold_bonus": 0, 
 	}, 
 	{
-		"id": "chaos_seed", "name": "混沌盲盒大脑", "tag": "随机突变", "icon_plant_id": "imitater",
+		"id": "chaos_seed", "name": "赌狗大脑", "tag": "随机突变", "icon_plant_id": "imitater",
 		"icon_path": "res://assets/ui/brains/brain_chaos_seed.png",
 		"accent": Color(0.98, 0.58, 0.92, 1.0), 
 		"recommended": ["peashooter", "wallnut", "sunflower"], 
@@ -100,7 +100,7 @@ const TRAITS: Array[Dictionary] = [
 		"disable_shop_lock": true, 
 	}, 
 	{
-		"id": "bipolar", "name": "冰火双面大脑", "tag": "姿态切换", "icon_plant_id": "cherry_bomb", 
+		"id": "bipolar", "name": "两面派大脑", "tag": "姿态切换", "icon_plant_id": "cherry_bomb", 
 		"icon_path": "res://assets/ui/brains/brain_bipolar.png", 
 		"accent": Color(0.45, 0.78, 1.0, 1.0), 
 		"recommended": ["sunflower", "peashooter", "cherry_bomb"], 
@@ -110,7 +110,7 @@ const TRAITS: Array[Dictionary] = [
 		"stat_mods": {}, "xp_mult": 1.0, "starting_sun_bonus": 0, "starting_gold_bonus": 0, 
 	}, 
 	{
-		"id": "tactician", "name": "战术大师大脑", "tag": "机动微操", "icon_plant_id": "jalapeno", 
+		"id": "tactician", "name": "操盘手大脑", "tag": "机动微操", "icon_plant_id": "jalapeno", 
 		"icon_path": "res://assets/ui/brains/brain_tactician.png", 
 		"accent": Color(0.32, 0.92, 0.86, 1.0), 
 		"recommended": ["snow_pea", "repeater", "sun_shroom"], 

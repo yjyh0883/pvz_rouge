@@ -20,7 +20,6 @@ static func _crimson_double_slam(zb: ZombieBase, cfg: BossSkillConfig, phase: in
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 8.2 + float(phase), 0.30)
 		FeedbackFX.spawn_ring_burst(parent, zb.position + Vector2(-24.0, 14.0), Color(1.0, 0.22, 0.18, 0.92), 138.0, 0.34)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -92.0), "红眼双锤!", Color(1.0, 0.28, 0.22), 18)
 	var grid := zb._get_grid_manager()
 	if grid == null:
 		return
@@ -46,8 +45,6 @@ static func _crimson_double_slam(zb: ZombieBase, cfg: BossSkillConfig, phase: in
 static func _imp_barrage(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> void:
 	var parent := zb.get_parent()
 	Sfx.play("imp_voice", 0.08, -2.0)
-	if parent != null:
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -88.0), "小鬼抛射!", Color(1.0, 0.42, 0.28), 17)
 	var count := 2 if phase >= 3 else 1
 	var spawned := spawn_minions(zb, ["imp"], count, 0.55, -240.0)
 	for imp: ZombieBase in spawned:
@@ -66,7 +63,6 @@ static func _eclipse_waltz(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) ->
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 5.4, 0.24)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(0.68, 0.56, 1.0, 0.92), 152.0, 0.36)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "永夜华尔兹!", Color(0.78, 0.66, 1.0), 17)
 	Sfx.play("dancer_summon", 0.04, -2.0)
 	rally_nearby_zombies(zb, 300.0, 1.25, 0.06, 2.8)
 	spawn_minions(zb, ["backup_dancer", "night_sprinter"], 3 if phase >= 3 else 2, 0.45)

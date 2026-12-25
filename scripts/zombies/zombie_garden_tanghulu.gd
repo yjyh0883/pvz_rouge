@@ -101,7 +101,6 @@ class _TanghuluProjectile extends Node2D:
 					if umb.has_method("play_deflect_anim"): umb.call("play_deflect_anim")
 					if get_parent() != null:
 						FeedbackFX.spawn_ring_burst(get_parent(), last_target_pos, Color(0.45, 0.96, 0.50, 0.88), 44.0, 0.24)
-						FeedbackFX.spawn_floating_text(get_parent(), last_target_pos + Vector2(0.0, -34.0), "伞弹糖串!", Color(0.55, 1.0, 0.58), 14)
 					Sfx.play("lob_throw", 0.08, -2.0); return
 		if target.has_method("take_damage"):
 			target.call("take_damage", dmg, caster_ref if (caster_ref != null and is_instance_valid(caster_ref)) else null)
@@ -119,10 +118,8 @@ static func _play_anim(zb: Node, anim_name: String) -> void:
 	var target := anim_name + "_armless" if (bool(zb.get("arm_dropped")) and sp.sprite_frames.has_animation(anim_name + "_armless")) else anim_name
 	if sp.sprite_frames.has_animation(target): sp.play(target)
 
-static func _popup(zb: Node2D, text: String, col: Color) -> void:
-	if zb == null or zb.get_parent() == null: return
-	if zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog")): return
-	FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -64.0), text, col, 15)
+static func _popup(_zb: Node2D, _text: String, _col: Color) -> void:
+	pass
 
 static func on_spawn(zb: Node) -> void:
 	var st := _state(zb)

@@ -253,11 +253,9 @@ func force_next_action(action: String, target_row: int = 2, p_orb_type: String =
 	_forced_queue.append({"action": action, "row": target_row, "orb_type": p_orb_type})
 
 
-func enter_head_stun(duration: float, kind: String = "freeze") -> void:
+func enter_head_stun(duration: float, _kind: String = "freeze") -> void:
 	stun_rem = maxf(stun_rem, duration)
 	_enter_state("head_stunned")
-	if boss != null and boss.get_parent() != null and DisplayServer.get_name() != "headless":
-		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -82.0), "冻结破防!" if kind == "freeze" else "灼烧硬直!", Color(0.55, 0.90, 1.0) if kind == "freeze" else Color(1.0, 0.56, 0.22), 18)
 
 
 func on_damaged(amount: float) -> void:

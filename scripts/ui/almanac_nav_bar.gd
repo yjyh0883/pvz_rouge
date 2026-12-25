@@ -116,8 +116,9 @@ static func apply_state_badge(btn: Control, tex: TextureRect, state: String) -> 
 		return
 	var pill: = Panel.new()
 	pill.name = "StateBadge"
-	pill.position = Vector2(btn.custom_minimum_size.x - 28.0 if btn.custom_minimum_size.x > 40.0 else 66.0, 4.0)
-	pill.size = Vector2(24, 17)
+	var mob: bool = PlatformProfile.is_touch_ui()
+	pill.size = Vector2(28, 22) if mob else Vector2(24, 17)
+	pill.position = Vector2(btn.custom_minimum_size.x - (pill.size.x + 4.0) if btn.custom_minimum_size.x > 40.0 else 66.0, 3.0 if mob else 4.0)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb: = StyleBoxFlat.new()
 	sb.bg_color = Color(0.42, 0.24, 0.08, 0.96) if state == "locked" else Color(0.14, 0.44, 0.18, 0.96)
@@ -126,7 +127,7 @@ static func apply_state_badge(btn: Control, tex: TextureRect, state: String) -> 
 	pill.add_theme_stylebox_override("panel", sb)
 	if state == "locked":
 		var ic: = UiLockIconHelper.make_lock_icon(12.0)
-		ic.position = Vector2(6.0, 2.5)
+		ic.position = (pill.size - ic.size) * 0.5
 		pill.add_child(ic)
 	else:
 		var lbl: = Label.new()
@@ -134,7 +135,7 @@ static func apply_state_badge(btn: Control, tex: TextureRect, state: String) -> 
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.text = "新"
-		lbl.add_theme_font_size_override("font_size", 10)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(10, 12, 14))
 		lbl.add_theme_color_override("font_color", Color(0.84, 1.0, 0.84))
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pill.add_child(lbl)

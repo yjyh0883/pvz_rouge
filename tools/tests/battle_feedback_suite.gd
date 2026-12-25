@@ -89,12 +89,20 @@ static func run(runner: Node) -> void:
 	for ch in gm.get_children():
 		if ch is Label and not pre_labels.has(ch.get_instance_id()) and (ch as Label).text.contains("盲盒开启"):
 			saw_blindbox_open = true
+	var morphed_p: Node = gm.grid_manager.get_plant_at(2, 2)
+	var morph_fx_node: Node = morphed_p.get_node_or_null(BlindboxMorphFX.NODE_NAME) if morphed_p != null else null
+	var morph_started: bool = morphed_p != null and morph_fx_node != null and bool(morphed_p.get_meta("blindbox_morph_playing", false))
+	if morph_fx_node != null:
+		for _mi in range(45):
+			if not is_instance_valid(morph_fx_node): break
+			morph_fx_node._process(0.03)
+	var morph_finished: bool = morphed_p != null and bool(morphed_p.get_meta("blindbox_morph_done", false)) and not bool(morphed_p.get_meta("blindbox_morph_playing", false)) and (morphed_p.get("anim_sprite") == null or bool((morphed_p.get("anim_sprite") as CanvasItem).visible))
 	gm.is_shovel_mode = true
 	BattlePlacementHelper.shovel_plant_at(gm, Vector2i(2, 2))
 	await tree.process_frame
 	var hud_n: HUD = gm.hud as HUD
 	var shovel_toast_ok: bool = hud_n != null and hud_n._toast_label != null and hud_n._toast_label.text == "盲盒植物不退阳"
-	ok.call(not saw_blindbox_open and shovel_toast_ok, "盲盒分队种植已移除“盲盒开启”飘字，铲除改走清晰HUD吐司")
+	ok.call(not saw_blindbox_open and morph_started and morph_finished and shovel_toast_ok, "盲盒分队种植播放模仿者式变身动画且无“盲盒开启”飘字，铲除改走清晰HUD吐司")
 
 	# 5. HUD 吐司胶囊防 Tween 互杀 + 手机端安全区与大字号
 	PlatformProfile.set_mobile_preview(true)
@@ -115,6 +123,26 @@ static func run(runner: Node) -> void:
 		not lht_src.contains("已录入僵尸图鉴") and not lht_src.contains("已录入天气图鉴"),
 		"LeftHintToast 已移除 11px 冗余“已录入XX图鉴”副标题"
 	)
+
+	# 7. 普通小波不再弹出“第X/N波·新威胁：XX僵尸”冗余吐司；大波仅显示原版一大波横幅
+	if gm.wave_director != null:
+		var wd := gm.wave_director
+		var test_entries: Array = [
+			{"id": "basic"}, {"id": "basic"}, {"id": "cone"}, {"id": "bucket"}, {"id": "polevault"},
+			{"id": "newspaper"}, {"id": "football"}, {"id": "cone"}, {"id": "bucket"}, {"id": "basic"},
+		]
+		wd.begin(gm, test_entries, 5, DataRegistry.get_theme("day_frontyard"), {})
+		hud_n._toast_label.text = ""
+		wd.on_cleared()
+		var no_sub_toast: bool = hud_n._toast_label.text == ""
+		var found_major := false
+		while wd.has_next():
+			wd._pending = false
+			wd.on_cleared()
+			if wd.is_major_wave(wd.sub_index):
+				found_major = hud_n.get_node_or_null("PvzWaveBanner") != null
+				break
+		ok.call(no_sub_toast and found_major, "普通小波不弹冗余僵尸播报吐司，大波次显示原版「一大波僵尸即将来袭！」横幅")
 
 	gm.queue_free()
 	await tree.process_frame

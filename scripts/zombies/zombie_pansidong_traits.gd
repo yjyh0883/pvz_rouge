@@ -74,7 +74,6 @@ static func on_damaged(zb: ZombieBase, _hp_dmg: float, damage_type: String) -> v
 				if nr < 0 or nr >= GridManager.ROWS: continue
 				var ey: float = grid.grid_to_world(nr, 4).y if grid != null else zb.position.y + float(dr) * 90.0
 				ZombiePansidongFx.spawn_egg(zb.get_parent(), Vector2(clampf(zb.position.x - 40.0, 200.0, 1100.0), ey), nr, 1, 2.5, zb.custom_hp_mult, zb.custom_speed_mult, zb.custom_dmg_mult)
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -64), "产卵!", Color(0.92, 0.64, 1.0), 16)
 
 static func process_state(zb: ZombieBase, delta: float) -> Variant:
 	if zb == null or zb.zombie_data == null or not zb.is_active: return null
@@ -144,8 +143,6 @@ static func _process_queen_web(zb: ZombieBase, delta: float) -> bool:
 		var gp: Vector2i = t.get("grid_pos") as Vector2i
 		ZombiePansidongFx.apply_web_tile(grid.get_cell(gp.y, gp.x), 10.0)
 		ZombieAttackFX.spawn_silk_shot(zb, t, true)
-	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), targets[0].position + Vector2(0, -48), "千丝缚阵!", Color(0.88, 0.62, 1.0), 15)
 	return false
 
 static func _process_silk_spit(zb: ZombieBase, delta: float) -> bool:
@@ -191,8 +188,6 @@ static func _process_lantern_hex(zb: ZombieBase, delta: float) -> bool:
 	if healed_allies.is_empty() and wisp_node == null: zb.trait_state["shaman_cd"] = 1.5; return false
 	zb.trait_state["shaman_cd"] = 5.5
 	ZombieAttackFX.spawn_shaman_cast(zb, healed_allies, wisp_node)
-	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -60), "引魂幽灯!" if wisp_node != null else "幽灯护体!", Color(1.0, 0.78, 0.36), 15)
 	return false
 
 static func on_armor_broken(zb: ZombieBase) -> void:
@@ -214,7 +209,6 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		if zb._last_damage_type == "burn" or bool(zb.trait_state.get("cocoon_roasted", false)):
 			if zb.get_parent() != null and not zb.is_hidden_in_fog():
 				FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -16), Color(1.0, 0.46, 0.16, 0.92), 68.0, 0.34)
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -58), "焚巢!", Color(1.0, 0.56, 0.20), 16)
 			return
 		var cgrid: GridManager = zb._get_grid_manager()
 		if cgrid != null:
@@ -229,7 +223,6 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		zb.speed_factors.set_factor("cocoon_light", 1.45); zb._sync_anim_speed()
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -16), Color(0.92, 0.82, 0.5, 0.88), 64.0, 0.34)
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -58), "破茧涌出!", Color(1.0, 0.88, 0.56), 16)
 
 static func on_death(zb: ZombieBase, _grid: GridManager) -> void:
 	if zb == null or zb.zombie_data == null: return

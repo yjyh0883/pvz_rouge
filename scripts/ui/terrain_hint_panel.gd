@@ -164,8 +164,10 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var top_tag := Label.new()
 	top_tag.text = "地形速览" if is_inspect else "首次发现地形"
-	top_tag.add_theme_font_size_override("font_size", 10)
-	top_tag.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0) if is_inspect else Color(1.0, 0.86, 0.42))
+	top_tag.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16))
+	top_tag.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0) if is_inspect else Color(1.0, 0.88, 0.44))
+	top_tag.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
+	top_tag.add_theme_constant_override("outline_size", 1)
 	vbox.add_child(top_tag)
 
 	var header := HBoxContainer.new()
@@ -196,7 +198,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var title_lbl := Label.new()
 	title_lbl.text = str(meta.get("name", ""))
-	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 20))
 	title_lbl.add_theme_color_override("font_color", accent)
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 	title_lbl.add_theme_constant_override("outline_size", 2)
@@ -204,23 +206,28 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var sub_lbl := Label.new()
 	sub_lbl.text = str(meta.get("tag", ""))
-	sub_lbl.add_theme_font_size_override("font_size", 10)
-	sub_lbl.add_theme_color_override("font_color", Color(0.80, 0.78, 0.70))
+	sub_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
+	sub_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_SECONDARY)
+	sub_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
+	sub_lbl.add_theme_constant_override("outline_size", 1)
 	title_box.add_child(sub_lbl)
 
 	var desc_lbl := Label.new()
 	desc_lbl.text = str(meta.get("brief", meta.get("desc", "")))
 	desc_lbl.custom_minimum_size = Vector2(126.0, 0.0)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", 11)
-	desc_lbl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.88))
+	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18))
+	desc_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
+	desc_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
+	desc_lbl.add_theme_constant_override("outline_size", 1)
+	FontStyles.apply_body(desc_lbl)
 	vbox.add_child(desc_lbl)
 
 	if not is_inspect:
 		var ok_btn := Button.new()
 		ok_btn.text = "×"
 		ok_btn.custom_minimum_size = Vector2(126.0, 24.0)
-		ok_btn.add_theme_font_size_override("font_size", 11)
+		ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18))
 		_style_dismiss_button(ok_btn, accent)
 		ok_btn.pressed.connect(func() -> void: _dismiss_card(card))
 		vbox.add_child(ok_btn)

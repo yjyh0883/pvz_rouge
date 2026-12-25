@@ -150,11 +150,6 @@ static func interrupt_zombie_action(zb: Node) -> bool:
 			var w_anim: String = ZombieDamageVisuals.get_anim_name(zb, "walk")
 			if sp.sprite_frames.has_animation(w_anim):
 				sp.play(w_anim)
-		var z2d: Node2D = zb as Node2D
-		if z2d != null and z2d.get_parent() != null:
-			var hidden: bool = zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))
-			if not hidden:
-				FeedbackFX.spawn_floating_text(z2d.get_parent(), z2d.position + Vector2(0.0, -72.0), "打断!", Color(1.0, 0.84, 0.30), 15)
 	return cancelled
 
 

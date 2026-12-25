@@ -49,7 +49,6 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 			if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 				FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(-24.0, -24.0), Color(1.0, 0.85, 0.3))
 				FeedbackFX.shake_node(zb.get_parent(), 3.0, 0.16)
-				_spawn_tag_popup(zb, "巨坚果拦杆!" if pd.plant_id == "giant_wallnut" else "撞壁落杆!", Color(1.0, 0.85, 0.3))
 			return true
 	if tr == "ice_crusher":
 		var pd2: PlantData = plant.get("plant_data") as PlantData
@@ -216,7 +215,6 @@ static func _process_dancing_zombie(zb: ZombieBase, delta: float) -> bool:
 			zb.trait_state["summon_anim_timer"] = 0.85
 			if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("summon"):
 				zb.anim_sprite.play("summon")
-			_spawn_tag_popup(zb, "起舞召唤!", Color(0.84, 0.54, 1.0))
 			return true
 	return false
 

@@ -42,7 +42,6 @@ static func tick_pose(z: ZombieBase, remaining: float) -> void:
 static func on_charge_warn(z: ZombieBase, reach: float) -> void:
 	if z.get_parent()==null or z.is_hidden_in_fog(): return
 	var parent:=z.get_parent()
-	FeedbackFX.spawn_floating_text(parent,z.position+Vector2(0,-78),"冲锋!",Color(1.0,0.68,0.22),17)
 	var zone:=ColorRect.new(); zone.name="CaptainTelegraph"
 	zone.position=z.position+Vector2(-reach,-28.0); zone.size=Vector2(reach+10.0,70.0)
 	zone.color=Color(1.0,0.45,0.14,0.20); zone.z_index=1; zone.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -73,7 +72,6 @@ static func on_dash_hit(z: ZombieBase, p: PlantBase) -> void:
 	var hit_pos:=p.position if is_instance_valid(p) else z.position+Vector2(-42.0,0.0)
 	FeedbackFX.spawn_hit_spark(parent,hit_pos+Vector2(8.0,-8.0),Color(1.0,0.82,0.28))
 	FeedbackFX.spawn_ring_burst(parent,hit_pos,Color(1.0,0.52,0.16,0.90),70.0,0.28)
-	FeedbackFX.spawn_floating_text(parent,z.position+Vector2(0,-84),"冲撞!",Color(1.0,0.56,0.20),18)
 	FeedbackFX.shake_node(parent,4.8,0.20)
 	Sfx.play("zomboni_crush",0.08,-3.0)
 

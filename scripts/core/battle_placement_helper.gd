@@ -110,7 +110,7 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	var real_star: = int(morph.get("star", star))
 	var plant_pd: = DataRegistry.get_plant(real_id) if morphed else pd
 	var cache: Dictionary = gm.get("_plant_scene_cache") as Dictionary
-	var plant_scene: PackedScene = load(str(cache[real_id])) if cache.has(real_id) else null
+	var plant_scene: PackedScene = BlindboxMorphFX.get_cached_scene(real_id, str(cache[real_id])) if cache.has(real_id) else null
 	if plant_scene == null or plant_pd == null:
 		BattleSunService.grant_refund(eff_cost)
 		return
@@ -139,7 +139,9 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	BattleMetricsService.record_plant_placed()
 	if plant.has_method("on_carrier_placed"):
 		plant.call("on_carrier_placed", gm, was_occupied)
-	if is_im:
+	if morphed:
+		BlindboxMorphFX.play_morph(plant, real_star > star)
+	elif is_im:
 		Sfx.play("imitater_morph", 0.04)
 	cell.on_plant_freshly_placed(gm)
 	if gm.brain_runtime:

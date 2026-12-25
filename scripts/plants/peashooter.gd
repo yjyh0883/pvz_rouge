@@ -149,7 +149,7 @@ func _has_zombies_in_row(tac: TacticalController = null) -> bool:
 				if max_range <= 0.0 or (zombie.position.x - position.x) <= max_range:
 					if WeatherAdaptability.can_plant_detect_zombie(self, zombie as Node2D, env):
 						return true
-	return false
+	return GraveCombatHelper.has_grave_ahead(self, target_rows, max_range)
 
 
 func _shoot() -> void :

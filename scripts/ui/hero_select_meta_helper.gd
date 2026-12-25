@@ -68,6 +68,28 @@ static func setup(ui: HeroSelectUI) -> void :
 
 	ui.selected_ascension = 0
 	ui.diff_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_apply_pending_replay(ui, si, seed_btn)
+
+
+static func _apply_pending_replay(ui: HeroSelectUI, si: LineEdit, seed_btn: Button) -> void:
+	var replay: Dictionary = RunHistoryService.consume_pending_replay()
+	if replay.is_empty():
+		return
+	var s_str: String = str(replay.get("seed_str", "")).strip_edges()
+	if s_str != "" and si != null:
+		si.text = s_str
+		if seed_btn != null:
+			seed_btn.modulate = Color(1.0, 0.92, 0.45)
+			seed_btn.tooltip_text = "已载入复刻种子：" + s_str
+	var bid: String = str(replay.get("brain_id", ""))
+	if bid != "" and not BrainTraitCatalog.get_trait(bid).is_empty():
+		ui.selected_brain_id = bid
+	var did: String = str(replay.get("difficulty_id", ""))
+	if did != "":
+		for tier_v: Variant in DifficultyConfig.get_all_tiers():
+			if str((tier_v as Dictionary).get("id", "")) == did:
+				ui.selected_difficulty_id = did
+				break
 
 
 static func _make_top_icon_btn(n: String, pos: Vector2, icon_path: String, tip: String) -> Button:

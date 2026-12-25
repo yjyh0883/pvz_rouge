@@ -158,11 +158,11 @@ func _render_records() -> void :
 			var st: = "已通关" if clr else ("最佳第%d层" % bf if bf > 0 else "可挑战")
 			right.add_child(_lbl("%s [%s] — %s" % [str(ch["name"]), str(ch["seed_text"]), st], Vector2(14, 52 + i * 68), Vector2(450, 24), 14, Color(0.6, 0.98, 0.54) if clr else Color(0.94, 0.9, 0.8)))
 		else:
-			right.add_child(_lbl("%s [%s]" % [str(ch["name"]), str(ch["seed_text"])], Vector2(14, 52 + i * 68), Vector2(424, 24), 14, Color(0.68, 0.64, 0.58)))
+			right.add_child(_lbl("%s [%s]" % [str(ch["name"]), str(ch["seed_text"])], Vector2(14, 52 + i * 68), Vector2(424, 24), FontStyles.sz(14, 15, 18), Color(0.78, 0.74, 0.68)))
 			var lic: = UiLockIconHelper.make_lock_icon(16.0)
 			lic.position = Vector2(446, 56 + i * 68)
 			right.add_child(lic)
-		right.add_child(_lbl(str(ch["rules_tag"]), Vector2(14, 78 + i * 68), Vector2(450, 20), 12, Color(0.8, 0.76, 0.66)))
+		right.add_child(_lbl(str(ch["rules_tag"]), Vector2(14, 78 + i * 68), Vector2(450, 20), FontStyles.sz(12, 14, 16), FontStyles.INK_DARK_SECONDARY))
 
 
 func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:

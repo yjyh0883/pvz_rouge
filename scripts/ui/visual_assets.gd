@@ -267,7 +267,7 @@ static func apply_button_icon(btn: Button, icon_path: String, max_width: int = 2
 		return
 	btn.icon = tex
 	btn.expand_icon = true
-	btn.add_theme_constant_override("icon_max_width", max_width)
+	btn.add_theme_constant_override("icon_max_width", maxi(max_width, 22) if PlatformProfile.is_touch_ui() else max_width)
 
 
 static func make_icon(icon_path: String, icon_size: float) -> TextureRect:

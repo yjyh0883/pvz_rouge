@@ -39,14 +39,23 @@ static func _test_am10_main_menu_izombie_closed(r: Node) -> void:
 	await r.get_tree().process_frame
 	var iz_btn := mm._izombie_slab_btn
 	var log_btn := mm.get_node_or_null("OpenTelemetryButton") as Control
-	var mob_ok := iz_btn != null and iz_btn.disabled and (log_btn == null or not log_btn.visible)
+	var ov_mob := RunHistoryOverlay.open(mm)
+	await r.get_tree().process_frame
+	var dir_mob := ov_mob.find_child("OpenDirButton", true, false) as Control
+	var mob_ok := iz_btn != null and iz_btn.disabled and (log_btn != null and log_btn.visible) and (dir_mob == null or not dir_mob.visible)
+	ov_mob.queue_free()
+	await r.get_tree().process_frame
 	PlatformProfile.set_mobile_preview(false)
 	mm._refresh_save_state()
-	var desk_ok := iz_btn != null and (not iz_btn.disabled) and (log_btn != null and log_btn.visible)
+	var ov_desk := RunHistoryOverlay.open(mm)
+	await r.get_tree().process_frame
+	var dir_desk := ov_desk.find_child("OpenDirButton", true, false) as Control
+	var desk_ok := iz_btn != null and (not iz_btn.disabled) and (log_btn != null and log_btn.visible) and (dir_desk != null and dir_desk.visible)
+	ov_desk.queue_free()
 	mm.queue_free()
 	await r.get_tree().process_frame
 	PlatformProfile.reset_override()
-	_ok(r, mob_ok and desk_ok, "AM-10: 主菜单移动端暂闭「我是僵尸」入口并隐藏对局日志按钮，桌面端保持开放",
+	_ok(r, mob_ok and desk_ok, "AM-10: 主菜单移动端暂闭「我是僵尸」；对局记录双端开放且移动端隐藏日志目录按钮",
 		"mob=%s desk=%s" % [str(mob_ok), str(desk_ok)])
 
 

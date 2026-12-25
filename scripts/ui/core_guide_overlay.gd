@@ -109,7 +109,7 @@ func _build_cards() -> Array[Dictionary]:
 		{
 			"icon": "res://assets/ui/ui_controls.png", 
 			"title": "快捷键", 
-			"body": "[%s] 缓时 · [%s] 手套 · [%s] 铲子 · [%s] 暂停（[%s] 集火仅战术大师）" % [k_bt, k_gl, k_sh, k_ps, k_fc], 
+			"body": "[%s] 缓时 · [%s] 手套 · [%s] 铲子 · [%s] 暂停（[%s] 集火仅操盘手）" % [k_bt, k_gl, k_sh, k_ps, k_fc], 
 		}, 
 		{
 			"icon": "res://assets/ui/ui_log.png", 

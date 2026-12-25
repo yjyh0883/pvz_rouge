@@ -5,11 +5,11 @@ class_name ClassicRosterPlanner
 
 const BASE_THREAT_COSTS := {
 	"basic": 10, "flag": 10, "imp": 10, "backup_dancer": 10, "disco_backup_dancer": 15,
-	"cone": 20, "polevault": 20, "newspaper": 20, "balloon": 20,
+	"cone": 20, "polevault": 20, "balloon": 20,
 	"dolphin_rider": 30, "jackinthebox": 30, "yeti_treasure": 30,
 	"bucket": 40, "screendoor": 40, "pogo": 40, "bobsled": 40, "digger": 40, "ladder": 40,
 	"dancing": 50, "catapult": 50,
-	"football": 70, "zomboni": 70,
+	"football": 70, "zomboni": 70, "newspaper": 60,
 	"gargantuar": 100, "disco_dancing": 100,
 	"baiguling_skull": 24, "baiguling_banner": 45, "baiguling_acolyte": 42, "baiguling_lord": 100,
 	"canal_diver": 25, "canal_lifeguard": 30, "canal_harpooner": 35, "canal_sailor": 50,
@@ -19,7 +19,7 @@ const BASE_THREAT_COSTS := {
 
 const BASE_WEIGHTS := {
 	"basic": 40.0, "imp": 22.0, "backup_dancer": 10.0, "disco_backup_dancer": 10.0,
-	"cone": 42.0, "newspaper": 26.0, "polevault": 26.0,
+	"cone": 42.0, "newspaper": 15.0, "polevault": 26.0,
 	"bucket": 34.0, "screendoor": 28.0, "dolphin_rider": 28.0, "pogo": 18.0, "bobsled": 16.0,
 	"balloon": 22.0, "ladder": 20.0, "jackinthebox": 18.0, "digger": 18.0,
 	"dancing": 14.0, "catapult": 12.0,
@@ -96,7 +96,7 @@ static func get_classic_level_cap(zid: String, act: int, col: int, is_elite: boo
 		"zomboni", "catapult":
 			if act <= 1: return 0
 			return (3 if high else 2) if act == 2 else (4 if high else 3)
-		"football":
+		"football", "newspaper":
 			return (2 if high else 1) if act <= 1 else ((3 if high else 2) if act == 2 else (4 if high else 3))
 		"jackinthebox":
 			return (2 if high else 1) if act <= 1 else ((3 if high else 2) if act == 2 else (4 if high else 3))

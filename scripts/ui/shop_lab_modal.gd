@@ -23,7 +23,7 @@ static func ensure_shop_buttons(shop_ui: ShopUI) -> void :
 	var lab_btn: = Button.new()
 	lab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lab_btn.text = "双核实验室"
-	lab_btn.add_theme_font_size_override("font_size", 12)
+	lab_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 	VisualAssets.apply_small_button_style(lab_btn)
 	lab_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);open(shop_ui))
 	bar.add_child(lab_btn)
@@ -31,7 +31,7 @@ static func ensure_shop_buttons(shop_ui: ShopUI) -> void :
 	var t4_btn: = Button.new()
 	t4_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t4_btn.text = "4阶改造"
-	t4_btn.add_theme_font_size_override("font_size", 12)
+	t4_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 	VisualAssets.apply_small_button_style(t4_btn)
 	t4_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);Tier4BranchModal.open(shop_ui, RunData, func() -> void : shop_ui.call("_refresh_all")))
 	bar.add_child(t4_btn)
@@ -91,10 +91,10 @@ static func open(shop_ui: ShopUI) -> Control:
 		var card: = Panel.new();card.custom_minimum_size = Vector2(424, 134)
 		var bd: = Color(1.0, 0.52, 0.88, 1.0) if elig else Color(0.45, 0.36, 0.24, 0.8)
 		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.2, 0.14, 0.1, 0.96), bd))
-		var t_l: = _lbl("%s · [%s]" % [str(d["title"]), str(d["arch_name"])], 16, Color(1.0, 0.92, 0.42))
+		var t_l: = _lbl("%s · [%s]" % [str(d["title"]), str(d["arch_name"])], FontStyles.sz(16, 18, 22), Color(1.0, 0.92, 0.42))
 		t_l.position = Vector2(12, 8);t_l.size = Vector2(400, 24);t_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.add_child(t_l)
-		var desc_l: = _lbl(str(d["stat_label"]), 12, Color(0.92, 0.9, 0.84))
+		var desc_l: = _lbl(str(d["stat_label"]), FontStyles.sz(12, 15, 18), FontStyles.INK_DARK_PRIMARY)
 		desc_l.position = Vector2(12, 34);desc_l.size = Vector2(400, 52);desc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		card.add_child(desc_l)
 		var btn: = Button.new()

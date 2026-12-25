@@ -8,14 +8,15 @@ const DEFAULT_TINT: = Color(1.0, 0.94, 0.78, 0.96)
 
 
 static func make_lock_icon(icon_size: float = 16.0, tint: Color = DEFAULT_TINT) -> TextureRect:
+	var eff_sz: float = maxf(icon_size, 20.0) if PlatformProfile.is_touch_ui() else icon_size
 	var ic: = TextureRect.new()
 	ic.name = "LockIcon"
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ic.custom_minimum_size = Vector2(icon_size, icon_size)
+	ic.custom_minimum_size = Vector2(eff_sz, eff_sz)
 	ic.texture = VisualAssets.get_texture(LOCK_TEX_PATH)
-	ic.size = Vector2(icon_size, icon_size)
+	ic.size = Vector2(eff_sz, eff_sz)
 	ic.modulate = tint
 	return ic
 

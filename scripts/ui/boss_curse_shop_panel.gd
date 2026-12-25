@@ -9,7 +9,7 @@ static func append_purify(shop: Node, box: HBoxContainer, rd: Node) -> void :
 	b.name = "PurifyCurse"
 	b.text = "净化诅咒 %dG" % BossCurseService.SHOP_PURIFY_COST
 	b.custom_minimum_size = Vector2(88, 40)
-	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16))
 	b.disabled = not bool(rd.call("can_afford_gold", BossCurseService.SHOP_PURIFY_COST))
 	VisualAssets.apply_stone_button_style(b)
 	b.pressed.connect( func() -> void : _open(shop, b, rd))

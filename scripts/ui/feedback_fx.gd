@@ -111,13 +111,14 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	var t_lbl := Label.new()
 	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 24.0)
 	t_lbl.text = title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	t_lbl.add_theme_font_size_override("font_size", 16); t_lbl.add_theme_color_override("font_color", accent)
+	t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 22)); t_lbl.add_theme_color_override("font_color", accent)
 	FontStyles.apply_title(t_lbl)
 	banner.add_child(t_lbl)
 	var d_lbl := Label.new()
 	d_lbl.position = Vector2(tx, 30.0); d_lbl.size = Vector2(444.0 - tx, 22.0)
 	d_lbl.text = detail; d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	d_lbl.add_theme_font_size_override("font_size", 12); d_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 0.88))
+	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18)); d_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
+	d_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04)); d_lbl.add_theme_constant_override("outline_size", 1)
 	FontStyles.apply_body(d_lbl)
 	banner.add_child(d_lbl)
 	parent.add_child(banner)
@@ -150,7 +151,7 @@ static func create_env_banner(parent: Node) -> Dictionary:
 	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 22))
 	lbl.add_theme_color_override("font_color", Color(0.86, 0.95, 1.0))
 	panel.add_child(lbl)
 	return {"panel": panel, "label": lbl}
@@ -172,10 +173,12 @@ class _RingBurstNode extends Node2D:
 	func _draw() -> void:
 		var t: float = clampf(elapsed / duration, 0.0, 1.0)
 		var eased: float = 1.0 - pow(1.0 - t, 2.0)
-		var r: float = lerpf(10.0, max_radius, eased)
+		var mob: bool = PlatformProfile.is_touch_ui()
+		var r: float = lerpf(10.0, max_radius * (1.12 if mob else 1.0), eased)
 		var c := ring_color
 		c.a = ring_color.a * (1.0 - t)
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, c, maxf(1.5, 4.0 * (1.0 - t)))
+		var lw: float = maxf(2.4 if mob else 1.5, (5.5 if mob else 4.0) * (1.0 - t))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, c, lw)
 
 
 class _HitSparkNode extends Node2D:
@@ -192,14 +195,18 @@ class _HitSparkNode extends Node2D:
 
 	func _draw() -> void:
 		var t: float = clampf(elapsed / duration, 0.0, 1.0)
+		var mob: bool = PlatformProfile.is_touch_ui()
 		var c := spark_color
 		c.a = 1.0 - t
-		var r: float = lerpf(4.0, 16.0, t)
+		var r: float = lerpf(6.0 if mob else 4.0, 22.0 if mob else 16.0, t)
+		var lw: float = 3.4 if mob else 2.2
 		for i in range(6):
 			var ang: float = float(i) * TAU / 6.0 + 0.3
 			var dir := Vector2(cos(ang), sin(ang))
-			draw_line(dir * (r * 0.3), dir * r, c, 2.2)
-		draw_circle(Vector2.ZERO, lerpf(6.0, 1.5, t), Color(1.0, 1.0, 1.0, 1.0 - t))
+			draw_line(dir * (r * 0.3), dir * r, c, lw)
+		if mob:
+			draw_circle(Vector2.ZERO, lerpf(10.0, 2.5, t), Color(spark_color.r, spark_color.g, spark_color.b, (1.0 - t) * 0.42))
+		draw_circle(Vector2.ZERO, lerpf(7.5 if mob else 6.0, 2.0 if mob else 1.5, t), Color(1.0, 1.0, 1.0, 1.0 - t))
 
 
 class _MuzzlePuffNode extends Node2D:
@@ -217,16 +224,18 @@ class _MuzzlePuffNode extends Node2D:
 
 	func _draw() -> void:
 		var t: float = clampf(elapsed / duration, 0.0, 1.0)
+		var mob: bool = PlatformProfile.is_touch_ui()
+		var sc: float = 1.28 if mob else 1.0
 		var alpha: float = (1.0 - t) * 0.85
 		var ring_c := Color(puff_color.r, puff_color.g, puff_color.b, alpha * 0.65)
-		var ring_r: float = lerpf(3.0, 11.0, t)
-		draw_arc(aim_dir * (3.0 + t * 5.0), ring_r, 0.0, TAU, 16, ring_c, maxf(1.0, 2.2 * (1.0 - t)))
+		var ring_r: float = lerpf(3.0, 11.0, t) * sc
+		draw_arc(aim_dir * ((3.0 + t * 5.0) * sc), ring_r, 0.0, TAU, 16, ring_c, maxf(1.8 if mob else 1.0, 2.6 * (1.0 - t) * sc))
 		var perp := Vector2(-aim_dir.y, aim_dir.x)
 		for offset_y in [-0.28, 0.0, 0.28]:
 			var shot_v: Vector2 = (aim_dir + perp * offset_y).normalized()
-			var p: Vector2 = shot_v * lerpf(2.0, 16.0 if offset_y == 0.0 else 12.0, t)
+			var p: Vector2 = shot_v * lerpf(2.0, 16.0 if offset_y == 0.0 else 12.0, t) * sc
 			var dot_c := Color(1.0, 1.0, 1.0, alpha) if offset_y == 0.0 else Color(puff_color.r, puff_color.g, puff_color.b, alpha)
-			draw_circle(p, lerpf(3.2, 1.0, t), dot_c)
+			draw_circle(p, lerpf(3.2, 1.0, t) * sc, dot_c)
 
 
 class _SolarBoltNode extends Node2D:

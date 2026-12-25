@@ -278,9 +278,8 @@ func execute(sid: String, phase: int) -> void:
 		"bone_salvage": salvage()
 
 
-func _popup(msg: String) -> void:
-	if is_instance_valid(boss) and boss.get_parent() != null:
-		FeedbackFX.spawn_floating_text(boss.get_parent(),boss.position+Vector2(0,-86),msg,Color(0.60,0.94,0.91),16)
+func _popup(_msg: String) -> void:
+	pass
 
 
 func _draw() -> void:

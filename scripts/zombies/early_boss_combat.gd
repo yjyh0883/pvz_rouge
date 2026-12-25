@@ -23,7 +23,6 @@ static func warn(z: ZombieBase, text: String, reach: float) -> void:
 	if z.get_parent()==null or z.is_hidden_in_fog(): return
 	if ZombieFrostRoller.is_roller(z) and text=="碾压": ZombieFrostRoller.on_roll_warn(z, reach); return
 	if ZombieTackleCaptain.is_captain(z) and text=="冲锋": ZombieTackleCaptain.on_charge_warn(z, reach); return
-	FeedbackFX.spawn_floating_text(z.get_parent(),z.position+Vector2(0,-70),text,Color(0.95,0.65,0.25),16)
 	FeedbackFX.spawn_ring_burst(z.get_parent(),z.position+Vector2(-reach*0.5,20),Color(1.0,0.45,0.12,0.75),reach*0.6,0.8)
 static func begin(z: ZombieBase, pose: String, duration: float, reach: float) -> void:
 	z.is_eating=false; z.current_target=null

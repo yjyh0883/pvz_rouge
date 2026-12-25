@@ -71,8 +71,8 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 		lbl.position = Vector2(8.0, 2.0 if compact else 4.0)
 		lbl.size = Vector2(seg_w - (26.0 if is_locked else 16.0), 20.0 if compact else 24.0)
 		lbl.text = ("%s  %s" % [title_t, status_tag]).strip_edges() if compact else title_t
-		lbl.add_theme_font_size_override("font_size", 11 if compact else 13)
-		lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86) if not is_locked else Color(0.62, 0.6, 0.56))
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11 if compact else 13, 13 if compact else 15, 17))
+		lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86) if not is_locked else Color(0.76, 0.74, 0.68))
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		seg.add_child(lbl)
 		if is_locked:
@@ -83,7 +83,7 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 			sub.position = Vector2(8.0, 24.0);sub.size = Vector2(seg_w - 16.0, 20.0)
 			var b_disp: = str(opts.get("act_boss_name", "")) if (act_i == current_act and str(opts.get("act_boss_name", "")) != "") else str(act_cfg["boss_name"])
 			sub.text = ("%s %s" % [status_tag, b_disp]) if status_tag != "" else b_disp
-			sub.add_theme_font_size_override("font_size", 11)
+			sub.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
 			sub.add_theme_color_override("font_color", bd_c)
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			seg.add_child(sub)
@@ -107,7 +107,7 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pl.text = ("总 %d/%d 层" if compact else "爬塔总进度\n第 %d / %d 层") % [g_floor, t_floors]
-	pl.add_theme_font_size_override("font_size", 12 if compact else 13)
+	pl.add_theme_font_size_override("font_size", FontStyles.sz(12 if compact else 13, 14 if compact else 15, 17))
 	pl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
 	pill.add_child(pl);hbox.add_child(pill)
 	return box
@@ -175,7 +175,7 @@ static func _add_chip(parent: Control, title: String, tag: String, icon_path: St
 
 	var t_lbl: = Label.new()
 	t_lbl.position = Vector2(38.0, 6.0);t_lbl.size = Vector2(chip.custom_minimum_size.x - 42.0, 18.0)
-	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", 10)
+	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(10, 13, 15))
 	t_lbl.add_theme_color_override("font_color", accent)
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(t_lbl)
@@ -183,7 +183,7 @@ static func _add_chip(parent: Control, title: String, tag: String, icon_path: St
 	var n_lbl: = Label.new()
 	n_lbl.position = Vector2(38.0, 22.0);n_lbl.size = Vector2(chip.custom_minimum_size.x - 42.0, 28.0)
 	n_lbl.text = title;n_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n_lbl.add_theme_font_size_override("font_size", 11)
+	n_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
 	n_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
 	n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(n_lbl)

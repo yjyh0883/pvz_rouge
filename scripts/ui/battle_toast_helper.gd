@@ -218,9 +218,9 @@ static func spawn_damage_popup(parent: Node, pos: Vector2, dmg_val: int, is_crit
 	lbl.text = ("超级红暴 %d!" % dmg_val) if is_super_crit else ("%d!" % dmg_val if is_crit else str(dmg_val))
 	var fsz: = (26 if is_mob else 24) if is_super_crit else ((22 if is_mob else 20) if is_crit else (16 if is_mob else 14))
 	lbl.add_theme_font_size_override("font_size", fsz)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.24, 0.14) if is_super_crit else (Color(1.0, 0.92, 0.22) if is_crit else Color(0.98, 0.98, 0.98)))
-	lbl.add_theme_color_override("font_outline_color", Color(0.15, 0.05, 0.02))
-	lbl.add_theme_constant_override("outline_size", 3)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.24) if is_super_crit else (Color(1.0, 0.94, 0.28) if is_crit else Color(0.99, 0.99, 0.99)))
+	lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.02))
+	lbl.add_theme_constant_override("outline_size", 4 if is_super_crit else 3)
 	lbl.position = pos + Vector2(randf_range(-10.0, 10.0), -10.0 if is_mob else 0.0)
 	parent.add_child(lbl)
 	if lbl.is_inside_tree():

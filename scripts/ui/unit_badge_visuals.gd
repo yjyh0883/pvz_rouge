@@ -47,9 +47,10 @@ static func get_icon(icon_name: String) -> Texture2D:
 
 
 static func make_badge(icon_name: String, diameter: float, accent: Color, tooltip_text: String = "", count: int = 0) -> Control:
+	var eff_d := maxf(diameter, 22.0) if PlatformProfile.is_touch_ui() else diameter
 	var badge := BadgeIcon.new()
-	badge.custom_minimum_size = Vector2(diameter, diameter)
-	badge.size = Vector2(diameter, diameter)
+	badge.custom_minimum_size = Vector2(eff_d, eff_d)
+	badge.size = Vector2(eff_d, eff_d)
 	# 用 PASS 允许悬停触发 tooltip_text，同时不调用 accept_event，点击照常透传至棋盘
 	badge.mouse_filter = Control.MOUSE_FILTER_PASS
 	badge.z_as_relative = false
@@ -95,7 +96,7 @@ class BadgeIcon extends Control:
 		draw_circle(c - Vector2(inner * 0.04, inner * 0.06), inner * 0.84, accent)
 		draw_arc(c, inner - maxf(1.0, d * 0.05), PI * 1.02, PI * 1.72, 14, Color(1.0, 1.0, 1.0, 0.46), maxf(1.0, d * 0.055), true)
 		if icon_tex != null:
-			var isz := d * 0.70
+			var isz := d * 0.74
 			draw_texture_rect(icon_tex, Rect2(c - Vector2(isz * 0.5, isz * 0.5), Vector2(isz, isz)), false, Color(1.0, 1.0, 1.0, 1.0))
 		if count > 1:
 			_draw_count(d, c)
@@ -104,7 +105,7 @@ class BadgeIcon extends Control:
 		var font := ThemeDB.fallback_font
 		if font == null:
 			return
-		var fs := maxi(9, int(round(d * 0.44)))
+		var fs := maxi(11 if PlatformProfile.is_touch_ui() else 9, int(round(d * 0.48)))
 		var text := str(count)
 		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var br := maxf(4.8, d * 0.27)

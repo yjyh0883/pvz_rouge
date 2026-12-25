@@ -84,7 +84,6 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 	if spawned > 0:
 		BossFxChoreographer.on_boss_summon(zb, spawned_pos, cfg)
 		Sfx.play("dirt_rise", 0.05, -2.0)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "召唤援军", Color(0.85, 0.58, 1.0), 16)
 
 
 static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
@@ -93,7 +92,6 @@ static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: 
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 7.0 + float(phase), 0.26)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(1.0, 0.46, 0.22, 0.90), 125.0, 0.34)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), "震荡践踏", Color(1.0, 0.56, 0.26), 17)
 	Sfx.play("zomboni_crush", 0.05, -1.0)
 	if grid == null:
 		return
@@ -118,9 +116,7 @@ static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkill
 	var grid := zb._get_grid_manager()
 	var mode := cfg.element_mode if cfg != null else "fire"
 	var col := Color(0.45, 0.88, 1.0) if mode == "ice" else (Color(0.75, 0.52, 1.0) if mode == "grave" else Color(1.0, 0.48, 0.18))
-	var label := "极寒冰球" if mode == "ice" else ("冥界落石" if mode == "grave" else "烈焰陨星")
 	if parent != null:
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -78.0), label, col, 16)
 		FeedbackFX.shake_node(parent as Node2D, 5.2, 0.20)
 	Sfx.play("boss_boulder", 0.05, -2.0)
 	if grid == null:

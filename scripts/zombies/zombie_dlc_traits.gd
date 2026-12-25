@@ -153,7 +153,6 @@ static func on_armor_broken(zb: ZombieBase) -> void:
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.shake_node(zb.get_parent(), 3.0, 0.16)
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -12), Color(0.78, 0.60, 0.42, 0.86), 66.0, 0.30)
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -58), "锚碎暴走!", Color(1.0, 0.72, 0.34), 16)
 	ZombieAcrobatTraits.on_armor_broken(zb)
 	ZombiePansidongTraits.on_armor_broken(zb)
 

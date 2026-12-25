@@ -9,19 +9,6 @@ const SEL_BORDER: = Color(0.96, 0.72, 0.14, 1.0)
 const UNSEL_BG: = Color(0.15, 0.11, 0.06, 0.94)
 const UNSEL_BORDER: = Color(0.48, 0.34, 0.18, 0.78)
 
-static var _italic_font: Font = null
-
-
-static func _get_italic_font() -> Font:
-	if _italic_font == null:
-		var base: = PvzSeedPacketHelper.get_clean_font()
-		if base != null:
-			var fv: = FontVariation.new()
-			fv.base_font = base
-			fv.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(-0.14, 1.0), Vector2.ZERO)
-			_italic_font = fv
-	return _italic_font
-
 
 static func _short_name(raw_name: String) -> String:
 	return raw_name.replace("大脑", "").strip_edges()
@@ -139,10 +126,10 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	detail_panel.add_child(emb)
 
 	var hdr_row: = HBoxContainer.new()
-	hdr_row.position = Vector2(94, 14); hdr_row.size = Vector2(pw - 270.0, 34)
+	hdr_row.position = Vector2(94, 28); hdr_row.size = Vector2(pw - 270.0, 34)
 	hdr_row.add_theme_constant_override("separation", 10)
 	hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hdr_row.add_child(PvzSeedPacketHelper.make_ink_lbl(_short_name(str(t["name"])), FontStyles.sz(25, 28), INK_DARK))
+	hdr_row.add_child(PvzSeedPacketHelper.make_ink_lbl(_short_name(str(t["name"])), FontStyles.sz(26, 28), INK_DARK))
 	var tag_pill: = PanelContainer.new(); tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t_sb: = PvzSeedPacketHelper.make_frame_style(Color(0.90, 0.82, 0.64, 0.96), Color(0.58, 0.42, 0.22, 0.92), 1, 7)
 	t_sb.content_margin_left = 9; t_sb.content_margin_right = 9; t_sb.content_margin_top = 2; t_sb.content_margin_bottom = 2
@@ -150,23 +137,22 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	tag_pill.add_child(PvzSeedPacketHelper.make_ink_lbl(str(t["tag"]), FontStyles.sz(13, 15), Color(0.28, 0.16, 0.05)))
 	hdr_row.add_child(tag_pill)
 	detail_panel.add_child(hdr_row)
-
-	var fl: = PvzSeedPacketHelper.make_ink_lbl("“%s”" % str(meta.get("flavor", t.get("summary", ""))), FontStyles.sz(14, 16), INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false)
-	fl.clip_text = true; fl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if not PlatformProfile.is_mobile():
-		var it_f: = _get_italic_font()
-		if it_f != null:
-			fl.add_theme_font_override("font", it_f)
-	fl.position = Vector2(94, 50); fl.size = Vector2(pw - 114.0, 28)
-	detail_panel.add_child(fl)
 	BrainMedalHelper.attach_parchment_seal(detail_panel, brain_id)
 
 	var hline: = ColorRect.new(); hline.position = Vector2(20, 88); hline.size = Vector2(pw - 40.0, 1)
 	hline.color = Color(0.68, 0.56, 0.38, 0.78); hline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_panel.add_child(hline)
 
+	var body_vb: = VBoxContainer.new()
+	body_vb.position = Vector2(20, 100)
+	body_vb.size = Vector2(pw - 40.0, 208.0)
+	body_vb.add_theme_constant_override("separation", 14)
+	body_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	detail_panel.add_child(body_vb)
+
 	var flow: = HFlowContainer.new()
-	flow.position = Vector2(20, 96); flow.size = Vector2(pw - 40.0, 42)
+	flow.name = "PillsFlow"
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flow.add_theme_constant_override("h_separation", 8); flow.add_theme_constant_override("v_separation", 6)
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for pill_v in (meta.get("pills", []) as Array):
@@ -181,13 +167,14 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 		chip.add_theme_stylebox_override("panel", sb)
 		chip.add_child(PvzSeedPacketHelper.make_ink_lbl(("● " if pos else "▼ ") + str(p_d.get("t", "")), FontStyles.sz(14, 16), c_tx))
 		flow.add_child(chip)
-	detail_panel.add_child(flow)
+	body_vb.add_child(flow)
 
 	var mech_scroll: = ScrollContainer.new()
 	mech_scroll.name = "MechanicsScroll"
-	mech_scroll.position = Vector2(20, 144); mech_scroll.size = Vector2(pw - 40.0, 168)
+	mech_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mech_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mech_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	detail_panel.add_child(mech_scroll)
+	body_vb.add_child(mech_scroll)
 
 	var mech_vb: = VBoxContainer.new()
 	mech_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL

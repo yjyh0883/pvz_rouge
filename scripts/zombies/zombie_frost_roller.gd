@@ -47,7 +47,6 @@ static func _tick_frost_spray(z: ZombieBase, delta: float) -> void:
 static func on_roll_warn(z: ZombieBase, reach: float) -> void:
 	if z.get_parent() == null or z.is_hidden_in_fog(): return
 	var parent := z.get_parent()
-	FeedbackFX.spawn_floating_text(parent, z.position + Vector2(0, -78), "重滚碾压!", Color(0.55, 0.90, 1.0), 17)
 	FeedbackFX.spawn_ring_burst(parent, z.position + Vector2(-reach * 0.45, 22), Color(0.45, 0.86, 1.0, 0.82), reach * 0.55, 0.95)
 	var zone := ColorRect.new(); zone.name = "RollerTelegraph"
 	zone.position = z.position + Vector2(-reach, -34.0); zone.size = Vector2(reach + 12.0, 82.0)
@@ -76,7 +75,6 @@ static func on_roll_impact(z: ZombieBase) -> float:
 	if hit_any and z.get_parent() != null and not z.is_hidden_in_fog():
 		FeedbackFX.shake_node(z.get_parent(), 5.2 if stalled else 3.8, 0.22 if stalled else 0.16)
 		if stalled:
-			FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(0, -86), "卡轮顿挫!", Color(1.0, 0.85, 0.32), 17)
 			Sfx.play("hit_plastic", 0.06, -1.0)
 		else:
 			Sfx.play("zomboni_crush", 0.06, -2.0)
@@ -86,7 +84,6 @@ static func on_roll_impact(z: ZombieBase) -> float:
 static func on_armor_broken(z: ZombieBase) -> void:
 	z.trait_state["early_vulnerability_until"] = BattleClock.now_ms() + BREAK_VULN_MS
 	if z.get_parent() == null or z.is_hidden_in_fog(): return
-	FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(0, -82), "破轮易伤!", Color(1.0, 0.72, 0.25), 18)
 	FeedbackFX.spawn_ring_burst(z.get_parent(), z.position + Vector2(-28, 18), Color(0.75, 0.93, 1.0, 0.9), 72.0, 0.38)
 	FeedbackFX.shake_node(z.get_parent(), 4.5, 0.2)
 
@@ -96,7 +93,6 @@ static func on_spike_hit(z: ZombieBase) -> void:
 	if now < int(z.trait_state.get("spike_fx_until", 0)): return
 	z.trait_state["spike_fx_until"] = now + 450
 	FeedbackFX.spawn_hit_spark(z.get_parent(), z.position + Vector2(-34.0, 32.0), Color(1.0, 0.84, 0.38))
-	FeedbackFX.spawn_floating_text(z.get_parent(), z.position + Vector2(-26.0, -48.0), "破轮×3!", Color(1.0, 0.82, 0.30), 15)
 
 static func attach_seal_overlay(cell: Node) -> void:
 	var old := cell.get_node_or_null("EarlyIceTrail")

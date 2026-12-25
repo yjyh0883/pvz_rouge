@@ -125,7 +125,7 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	if current_armor_health > 0.0 and armor_dmg > 0.0:
 		current_armor_health -= armor_dmg
 		if current_armor_health <= 0.0:
-			hp_dmg += - current_armor_health / ElementStatusHelper.armor_mult(self, damage_type);current_armor_health = 0.0;armor_broken = true;_on_armor_broken()
+			hp_dmg += - current_armor_health / ElementStatusHelper.armor_mult(self, damage_type);current_armor_health = 0.0;armor_broken = true;hp_dmg = 0.0 if ZombieNewspaperTraits.blocks_overkill(self, damage_type) else hp_dmg;_on_armor_broken()
 		elif zombie_data != null and zombie_data.armor_health > 0.0:
 			var ratio: = current_armor_health / (zombie_data.armor_health * custom_hp_mult)
 			var next_stage: = 2 if ratio <= 0.33 else (1 if ratio <= 0.66 else 0)
@@ -233,7 +233,7 @@ func set_speed_factor(key: String, mult: float) -> void :
 func _sync_anim_speed() -> void :
 	if anim_sprite == null: return
 	if is_stunned: anim_sprite.speed_scale = 0.0;return
-	var sp: = (1.55 if is_enraged else 1.0) * (1.0 - slow_amount if is_slowed else 1.0)
+	var sp: = ZombieNewspaperTraits.get_anim_speed_mult(self) * (1.0 - slow_amount if is_slowed else 1.0)
 	anim_sprite.speed_scale = maxf(0.35, sp) if is_slowed else sp
 
 func _process_slow(delta: float) -> void :
@@ -286,7 +286,7 @@ func _attack_plant(delta: float) -> void :
 	attack_timer -= delta * IZombiePotionCombat.bite_speed(self);ZombieCanalCombatVisuals.sync_contact_pose(self);ZombieQueenVisuals.sync_melee(self)
 	if attack_timer <= 0:
 		attack_timer = ZombieTraits.get_bite_cooldown(self)
-		Sfx.play(ZombieCanalCombatVisuals.melee_sfx(self), 0.12, -3.0);IZombiePotionCombat.bite_plant(self, current_target, zombie_data.attack_damage * custom_dmg_mult * BrainTraitService.get_zombie_bite_mult());ZombieAttackFX.on_bite(self, current_target)
+		Sfx.play(ZombieCanalCombatVisuals.melee_sfx(self), 0.12, -3.0);IZombiePotionCombat.bite_plant(self, current_target, zombie_data.attack_damage * custom_dmg_mult * BrainTraitService.get_zombie_bite_mult() * ZombieNewspaperTraits.get_bite_damage_mult(self));ZombieAttackFX.on_bite(self, current_target)
 		if not is_instance_valid(current_target) or not current_target.is_active:
 			_stop_eating()
 

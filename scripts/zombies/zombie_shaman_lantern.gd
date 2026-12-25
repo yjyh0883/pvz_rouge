@@ -93,7 +93,6 @@ class LanternWisp extends Node2D:
 		attached = true; rem_time = WISP_ATTACH_DUR; _pulse_t = WISP_PULSE_INTERVAL * 0.5; _pulse_aura()
 		if get_parent() != null and DisplayServer.get_name() != "headless":
 			FeedbackFX.spawn_ring_burst(get_parent(), position + Vector2(0.0, 14.0), Color(0.84, 0.46, 1.0, 0.85), 52.0, 0.30)
-			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0.0, -32.0), "幽灯照阵!", Color(1.0, 0.78, 0.36), 14)
 
 	func _tick_attached(delta: float) -> void:
 		var tgt: Node2D = target_ref.get_ref() as Node2D if target_ref != null else null

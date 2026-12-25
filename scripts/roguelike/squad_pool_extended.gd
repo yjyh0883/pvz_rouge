@@ -4,15 +4,15 @@ class_name SquadPoolExtended
 ## 扩展主题编队（9 套，补齐水路/盘丝/白骨/古园/雨林/魔匣/报社）、跨界标签与统一轻重怪分级（零 Autoload 静态引用）
 
 const OUTWORLD_POOL_TAGS := ["pansidong", "baiguling", "chinese_garden", "rainforest"]
-const EARLY_SCOUT_IDS := ["imp", "newspaper"]
+const EARLY_SCOUT_IDS := ["imp"]
 const ACT1_COL2_ALLOW_IDS := [
 	"basic", "cone", "bucket", "polevault",
-	"imp", "newspaper", "sun_thief", "paint_vandal", "garden_official",
+	"imp", "sun_thief", "paint_vandal", "garden_official",
 ]
 const BOSS_ONLY_IDS := ["frontyard_bucket_breaker","frontyard_tackle_captain","frost_rime_guard","frost_ice_roller","pansidong_queen", "red_eye_tyrant", "dr_zomboss"]
 
 const LIGHT_EXPLICIT := ["basic", "cone", "frost_cone", "imp", "pansidong_spiderling", "rainforest_scout", "pansidong_scout", "baiguling_banner", "night_sprinter", "backup_dancer", "disco_backup_dancer"]
-const HEAVY_EXPLICIT := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
+const HEAVY_EXPLICIT := ["newspaper", "football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
 
 const HARD_MECHANIC_EXT := {
 	"canal_sailor": "aquatic",
@@ -28,7 +28,7 @@ const HARD_MECHANIC_EXT := {
 	"garden_lantern": "metal",
 }
 
-const PREVIEW_SCOUT_ALLOW := ["rainforest_scout", "pansidong_scout", "newspaper", "garden_official", "rainforest_totem", "baiguling_banner", "cone"]
+const PREVIEW_SCOUT_ALLOW := ["rainforest_scout", "pansidong_scout", "garden_official", "rainforest_totem", "baiguling_banner", "cone"]
 
 const MECHANIC_COUNTERS_EXT := {
 	"aquatic": ["cattail", "lily_pad", "threepeater", "tall_nut"],
@@ -51,7 +51,7 @@ const EXTENDED_SQUADS := [
 	{"id": "jade_dynasty", "name": "古园符甲", "mechanic": "metal", "min_act": 1, "min_col": 3, "required_tag": "chinese_garden", "core": ["garden_lantern", "garden_official", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"], "fodder": ["basic", "cone"], "tip": "建议：古园百戏联袂压阵，备高坚果/三叶草断高跷、寒冰断吐火、穿透破变脸、保护伞挡糖葫芦"},
 	{"id": "jungle_tribe", "name": "雨林部族", "mechanic": "rush", "min_act": 1, "min_col": 2, "required_tag": "rainforest", "core": ["rainforest_totem", "rainforest_scout", "polevault", "pogo"], "fodder": ["basic", "cone", "rainforest_scout"], "tip": "建议：羽旗疾冲与图腾推进，早放减速或高坚果阻截"},
 	{"id": "carnival_chaos", "name": "狂欢魔匣", "mechanic": "summon", "min_act": 2, "min_col": 4, "core": ["disco_dancing", "jackinthebox", "imp", "cone"], "fodder": ["basic", "cone", "imp"], "tip": "建议：巨人级迪斯科舞王脉冲增益配魔匣压境，优先集火/冰晕打断领队，击杀触发断电冷场"},
-	{"id": "news_mob", "name": "暴走报社", "mechanic": "rush", "min_act": 1, "min_col": 1, "core": ["newspaper", "cone", "night_sprinter", "imp"], "fodder": ["basic", "cone"], "tip": "建议：破报后极速狂暴，备坚果阻挡或爆发集火速杀"},
+	{"id": "news_mob", "name": "暴走报社", "mechanic": "rush", "min_act": 1, "min_col": 3, "core": ["newspaper", "cone", "night_sprinter", "imp"], "fodder": ["basic", "cone"], "tip": "建议：破报后极速狂暴，备坚果阻挡或爆发集火速杀"},
 	{"id": "trickster_crew", "name": "诡术扰阵", "mechanic": "chaos", "min_act": 1, "min_col": 4, "core": ["sun_thief", "paint_vandal", "leaf_blower", "mirror_magician"], "fodder": ["basic", "cone"], "tip": "建议：食阳/封砖/逆风/折弹扰阵，善用集火、三叶草与穿透/抛投"},
 	{"id": "storm_cult", "name": "雷雾教团", "mechanic": "chaos", "min_act": 2, "min_col": 1, "core": ["fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"], "fodder": ["basic", "cone"], "tip": "建议：移动雾霾配避雷伞与净音驱散，备磁力菇、路灯花与前排坚果"},
 ]
@@ -143,7 +143,7 @@ static func get_extended_level_cap(zid: String, act: int, is_elite: bool, _is_bo
 			return (2 if act <= 1 else (3 if act == 2 else 4)) + (1 if is_elite else 0)
 		"digger", "balloon", "pogo", "ladder", "bobsled":
 			return (3 if act <= 1 else (4 if act == 2 else 5)) + (1 if is_elite else 0)
-		"football":
+		"football", "newspaper":
 			return (2 if act <= 1 else (4 if act == 2 else 5)) + (1 if is_elite else 0)
 		"garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji":
 			return (2 if act <= 1 else (3 if act == 2 else 4)) + (1 if (is_elite or _is_boss) else 0)

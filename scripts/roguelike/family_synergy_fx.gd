@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FamilySynergyFx
 
-## 纯色偏执大脑「同族分队」五层可视化助手（地面族脉连线、脚环、预览、闪脉与胶囊摘要，零 Autoload 静态引用）
+## 种族主义大脑「同族分队」五层可视化助手（地面族脉连线、脚环、预览、闪脉与胶囊摘要，零 Autoload 静态引用）
 
 const FOOT_OFFSET := Vector2(0.0, 22.0)
 const FLASH_DURATION := 0.45
@@ -271,4 +271,4 @@ static func format_capsule_state(gm: Node, rd: Node = null) -> Dictionary:
 	var text := ("族 %d/%d · 全队伤-%d%%" % [n, free_lim, (n - free_lim) * 12]) if over else (("族 %d/%d · 暴击+12%%" % [n, free_lim]) if has_crit else ("族 %d/%d · %s" % [n, free_lim, summary]))
 	var col := Color(1.0, 0.50, 0.36) if over else (Color(1.0, 0.90, 0.34) if has_crit else Color(0.72, 1.0, 0.62))
 	var border := Color(1.0, 0.42, 0.28) if over else (Color(1.0, 0.84, 0.26) if has_crit else Color(0.50, 0.92, 0.48))
-	return {"text": text, "status": text, "color": col, "border": border, "tooltip": "纯色偏执家族分布（%d/%d 免罚）\n%s%s" % [n, free_lim, summary, "\n✦ 纯粹族长：全队暴击 +12%" if has_crit else ""], "over_limit": over, "cluster_crit": has_crit}
+	return {"text": text, "status": text, "color": col, "border": border, "tooltip": "种族主义家族分布（%d/%d 免罚）\n%s%s" % [n, free_lim, summary, "\n✦ 纯粹族长：全队暴击 +12%" if has_crit else ""], "over_limit": over, "cluster_crit": has_crit}

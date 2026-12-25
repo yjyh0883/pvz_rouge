@@ -54,7 +54,7 @@ func set_terrain_type(t: int) -> void :
 	_sun_tile_timer = 14.0
 	if is_inside_tree():
 		_refresh_terrain_visual()
-		IceTrailLayer.notify_from_cell(self, was_ice, t == TerrainRule.TerrainType.ICE)
+		IceTrailLayer.notify_from_cell(self, was_ice, t == TerrainRule.TerrainType.ICE); GraveCombatHelper.sync_cell_reset(self, t)
 
 
 func _ensure_tile_sprite() -> void :

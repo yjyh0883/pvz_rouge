@@ -32,8 +32,6 @@ static func process_state(zb: ZombieBase, delta: float) -> bool:
 			var target := find_target(zb)
 			if target != null:
 				ZombieAttackFX.spawn_harpoon_thrust(zb, target)
-				if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-					FeedbackFX.spawn_floating_text(zb.get_parent(), target.position + Vector2(0, -44), "鱼叉突刺!", Color(0.62, 0.94, 0.96), 15)
 				target.take_damage(DAMAGE * zb.custom_dmg_mult, zb)
 		if next >= WINDUP + RECOVERY:
 			st["harpoon_elapsed"] = -1.0

@@ -126,9 +126,7 @@ func _spawn_explosion_burst(track: String) -> void:
 	Sfx.play("boss_explosion", 0.08, -3.5)
 
 func _show_white_flag_banner() -> void:
-	if DisplayServer.get_name() == "headless" or get_parent() == null: return
-	var pos := _rig.get_track_world_pos("Boss_head2")
-	FeedbackFX.spawn_floating_text(get_parent(), Vector2(clampf(pos.x, 800.0, 1120.0), clampf(pos.y - 75.0, 130.0, 530.0)), "僵王博士举白旗投降!", Color(1.0, 0.96, 0.72), 20)
+	pass
 
 class _ExplosionBurst extends Node2D:
 	var frames: Array[Texture2D] = []

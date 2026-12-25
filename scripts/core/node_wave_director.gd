@@ -23,7 +23,6 @@ var sub_index: int = 0
 var total_waves: int = 1
 var major_waves: Array[int] = []
 var meter_version: int = 0
-var _seen_zids: Dictionary = {}
 
 var _gm: Node = null
 var _theme: ThemeData = null
@@ -41,13 +40,13 @@ func _ready() -> void: set_process(false)
 
 func begin(gm: Node, entries: Array, wave_count: int, theme: ThemeData, wave_mod: Dictionary) -> void:
 	_gm = gm; _theme = theme; _wave_mod = wave_mod.duplicate(true)
-	_seen_zids.clear(); _pacing.reset(); _boss_elapsed = 0.0
+	_pacing.reset(); _boss_elapsed = 0.0
 	total_waves = maxi(1, wave_count); major_waves = get_major_wave_indices(total_waves)
 	batches = split_entries(entries, total_waves); sub_index = 0; _pending = false; _early_called_sub = -1; meter_version += 1; _feed()
 
 ## 非节点战斗（无地图的纯波次模式）走这里，保持单批行为
 func reset() -> void:
-	batches = []; sub_index = 0; total_waves = 1; major_waves.clear(); _seen_zids.clear(); _pacing.reset(); _pending = false; _early_called_sub = -1; meter_version += 1; set_process(false)
+	batches = []; sub_index = 0; total_waves = 1; major_waves.clear(); _pacing.reset(); _pending = false; _early_called_sub = -1; meter_version += 1; set_process(false)
 
 func has_next() -> bool: return sub_index + 1 < batches.size()
 func is_major_wave(idx: int) -> bool: return idx in major_waves
@@ -137,7 +136,6 @@ func on_cleared() -> bool:
 		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "huge")
 	else:
 		Sfx.play("zombie_groan", 0.08, -2.0)
-		_toast(_build_sub_wave_banner(sub_index), Color(1.0, 0.72, 0.30))
 	return true
 
 func _process(delta: float) -> void:
@@ -167,10 +165,9 @@ func _process(delta: float) -> void:
 		Sfx.set_bgm_intensity(2 if sub_index == total_waves - 1 else 1)
 		if _gm != null and _gm.has_method("on_major_wave_banner"): _gm.call("on_major_wave_banner", sub_index == total_waves - 1)
 		var hud: Node = _gm.get("hud") as Node if _gm else null
-		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "final" if sub_index == total_waves - 1 else "huge")
+		if hud != null and hud.has_method("show_wave_banner"): hud.call("show_wave_banner", "huge")
 	else:
 		Sfx.play("zombie_groan", 0.08, -2.0)
-		_toast(_build_sub_wave_banner(sub_index), Color(1.0, 0.72, 0.30))
 		_feed()
 
 
@@ -186,10 +183,6 @@ func _feed() -> void:
 	var spawner: ZombieSpawner = _gm.get("zombie_spawner") as ZombieSpawner
 	if spawner == null:
 		return
-	for e_v in (batches[sub_index] as Array):
-		var zid := str((e_v as Dictionary).get("id", ""))
-		if zid != "" and zid != "flag":
-			_seen_zids[zid] = true
 	# 首波沿用 8s 布阵，后续波由本节点的休整计时接管（0s 立即开喷）
 	var prep := -1.0 if sub_index == 0 else 0.0
 	var sub_hp_boost := minf(HP_ESCALATION_CAP, 1.0 + HP_ESCALATION * float(sub_index))
@@ -200,35 +193,6 @@ func _feed() -> void:
 	else:
 		_pacing.reset()
 		set_process(false)
-
-
-func _build_sub_wave_banner(idx: int) -> String:
-	var msg := "第 %d/%d 波僵尸来袭！" % [idx + 1, total_waves]
-	if idx < 0 or idx >= batches.size():
-		return msg
-	var batch := batches[idx] as Array
-	var ev := ""
-	var fresh_names: Array[String] = []
-	for e_v in batch:
-		var d := e_v as Dictionary
-		if ev == "" and d.has("wave_event"):
-			ev = str(d["wave_event"])
-		var zid := str(d.get("id", ""))
-		if zid == "" or zid == "flag" or _seen_zids.has(zid):
-			continue
-		var zd: ZombieData = DataRegistry.get_zombie(zid)
-		var nm := zd.zombie_name if zd != null else zid
-		if not (nm in fresh_names):
-			fresh_names.append(nm)
-			if fresh_names.size() >= 2:
-				break
-	if ev == "surge":
-		msg = "疾袭！%s" % msg
-	elif ev == "armor":
-		msg = "重甲压阵！%s" % msg
-	if not fresh_names.is_empty():
-		msg += " · 新威胁：%s" % "、".join(fresh_names)
-	return msg
 
 
 func _toast(text: String, col: Color) -> void:

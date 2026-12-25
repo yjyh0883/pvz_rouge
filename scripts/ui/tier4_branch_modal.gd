@@ -80,7 +80,7 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 static func _make_branch_btn(info: Dictionary, active: bool, unlocked: bool, pos: Vector2) -> Button:
 	var b: = Button.new();b.position = pos;b.size = Vector2(342, 76);b.disabled = not unlocked
 	b.text = "%s%s\n%s" % ["✓ " if active else "", str(info.get("title", "")), str(info.get("desc", ""))]
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;b.add_theme_font_size_override("font_size", 12)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;b.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 17))
 	if active and unlocked: VisualAssets.apply_cta_button_style(b)
 	else: VisualAssets.apply_stone_button_style(b)
 	return b

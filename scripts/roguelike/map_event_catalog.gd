@@ -154,7 +154,7 @@ const EVENTS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/icon_upgrade.png", 
 		"choices": [
 			{"label": "改装基因序列", "effect_desc": "花 35G 获得 +150 脑细胞经验", "risk_tag": "付费成长", "effect_type": "add_cells", "gold_cost": 35, "amount": 150}, 
-			{"label": "抽取随机植物样本", "effect_desc": "随机获得 1 张植物卡（以战养战禁用产阳植物）", "risk_tag": "样本收集", "effect_type": "random_card"}, 
+			{"label": "抽取随机植物样本", "effect_desc": "随机获得 1 张植物卡（战斗狂禁用产阳植物）", "risk_tag": "样本收集", "effect_type": "random_card"}, 
 		], 
 	}, 
 ]

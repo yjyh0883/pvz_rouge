@@ -227,7 +227,7 @@ func _check_bankruptcy(delta: float) -> void :
 		_bankruptcy_grace += delta
 		if _bankruptcy_grace >= 0.08:
 			stage_state = StageState.DEFEAT;FactorComposer.clear_time_scale_factor("iz_harvest")
-			IZombieSaveService.clear()
+			IZombieSaveService.clear();RunHistoryService.record_izombie_run(false, IZombieMode.stage_index, current_sun, hand_ids, IZombieMode.run_seed, IZombieMode.brains_eaten_total, IZombieMode.zomboss_coins, IZombieMode.zombies_deployed_total)
 			if hud != null: hud.show_result_modal("defeat", {"brains_total": IZombieMode.brains_eaten_total, "total_coins": IZombieMode.zomboss_coins})
 	else: _bankruptcy_grace = 0.0
 
@@ -239,7 +239,7 @@ func _on_stage_cleared() -> void :
 	eco["stage"] = IZombieMode.stage_index;eco["remaining_sun"] = current_sun
 	if IZombieMode.stage_index >= IZombieMode.MAX_STAGES:
 		stage_state = StageState.RUN_VICTORY;Sfx.jingle("final_victory")
-		IZombieSaveService.clear()
+		IZombieSaveService.clear();RunHistoryService.record_izombie_run(true, IZombieMode.stage_index, current_sun, hand_ids, IZombieMode.run_seed, IZombieMode.brains_eaten_total, IZombieMode.zomboss_coins, IZombieMode.zombies_deployed_total)
 		if hud != null: hud.show_result_modal("run_victory", eco)
 	else:
 		stage_state = StageState.STAGE_CLEAR;Sfx.jingle("level_victory")

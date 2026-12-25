@@ -167,10 +167,8 @@ static func try_magnet_strip(zb: ZombieBase) -> bool:
 	zb.armor_broken = true
 	if tr == "lightning_rod":
 		zb.trait_state["umbrella_stripped"] = true
-		ZombieMechanicActions.popup(zb, "夺伞感电!", Color(0.50, 0.92, 1.0))
 	elif tr == "cleanser_monk":
 		zb.trait_state["censer_stripped"] = true
-		ZombieMechanicActions.popup(zb, "沉默香炉!", Color(1.0, 0.86, 0.42))
 	ZombieDamageVisuals.sync_damage_state(zb)
 	zb._update_health_bar()
 	return true
@@ -185,11 +183,9 @@ static func on_blover_gust(zb: ZombieBase) -> void:
 	match zb.zombie_data.trait_id:
 		"leaf_blower": _detonate_blower(zb)
 		"fog_sprayer":
-			if ZombieMechanicFx.dispel_cloud_for(zb, 8.0):
-				ZombieMechanicActions.popup(zb, "散雾 8s", Color(0.55, 1.0, 0.78))
+			ZombieMechanicFx.dispel_cloud_for(zb, 8.0)
 		"whirlpool_diver":
-			if ZombieMechanicFx.dispel_whirlpool_for(zb, 8.0):
-				ZombieMechanicActions.popup(zb, "散涡 8s", Color(0.55, 0.96, 1.0))
+			ZombieMechanicFx.dispel_whirlpool_for(zb, 8.0)
 
 
 static func on_death(zb: ZombieBase, _grid: GridManager) -> void:
@@ -278,4 +274,3 @@ static func _detonate_blower(zb: ZombieBase) -> void:
 				soil_obj.call("set_cell_puddle_for_test", zb.row, c, 0)
 	if zb.get_parent() != null:
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position, Color(0.65, 1.0, 0.78, 0.85), 96.0, 0.30)
-		ZombieMechanicActions.popup(zb, "气爆反推!", Color(0.65, 1.0, 0.78))

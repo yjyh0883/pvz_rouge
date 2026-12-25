@@ -203,7 +203,6 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 			if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 				FeedbackFX.spawn_hit_spark(zb.get_parent(), zb.position + Vector2(-12.0, -36.0), Color(1.0, 0.86, 0.34))
 				FeedbackFX.shake_node(zb.get_parent(), 2.8, 0.14)
-				ZombieSpecialTraits._spawn_tag_popup(zb, "巨坚果拦气球!" if blk_id == "giant_wallnut" else "高坚果拦气球!", Color(1.0, 0.86, 0.32))
 		return true
 	if tr == "pogo_bounce" and bool(zb.trait_state.get("has_pogo", false)):
 		var pd: = plant.get("plant_data") as PlantData
@@ -211,7 +210,6 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 			zb.trait_state["has_pogo"] = false
 			zb.speed = 26.0 * zb.custom_speed_mult
 			if zb.anim_sprite != null: zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk_alt"))
-			ZombieSpecialTraits._spawn_tag_popup(zb, "碰壁坠棒!", Color(1.0, 0.85, 0.3))
 			return false
 		ZombieGadgetHelper.start_vault(zb, plant.position.x - 54.0, 0.78, 56.0, "jump", "boing", false)
 		return true
@@ -228,7 +226,6 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		zb.speed = 21.0 * zb.custom_speed_mult
 		if dpd != null and dpd.plant_id in ["tall_nut", "giant_wallnut"]:
 			if zb.anim_sprite != null: zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "walk_alt"))
-			ZombieSpecialTraits._spawn_tag_popup(zb, "高坚果拦豚!", Color(1.0, 0.85, 0.3))
 			return false
 		ZombieGadgetHelper.start_vault(zb, plant.position.x - 62.0, 0.56, 44.0, "jump", "dolphin_before_jumping")
 		return true

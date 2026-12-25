@@ -55,7 +55,6 @@ static func intercept_lightning_in_row(tree: SceneTree, strike_pos: Vector2) -> 
 				zb.tint_comp.set_factor("storm_buff", Color(0.65, 1.0, 1.25), zb.anim_sprite)
 				ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(0.52, 0.94, 1.0, 0.92), 68.0, -4.0)
 				ZombieNewMechVisuals.play_skill(zb, "absorb", 0.58)
-				popup(zb, "避雷护盾!", Color(0.55, 0.95, 1.0))
 			return zv
 	return null
 

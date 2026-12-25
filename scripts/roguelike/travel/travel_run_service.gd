@@ -61,6 +61,8 @@ static func enter_from_victory(rd: Node) -> bool:
 	var healed: = TravelBoardSnapshot.heal_snapshot(raw_snap as Array if raw_snap is Array else [], 0.2)
 	RunModifierHelper.set_mod(rd, "travel_continue_ready", false)
 	RunModifierHelper.set_mod(rd, "travel_continue_snapshot", [])
+	RunModifierHelper.set_mod(rd, "_run_history_recorded", "")
+	RunModifierHelper.set_mod(rd, "battle_log", [])
 	var init_scene: = "eternal_night" if str(rd.get("selected_theme_id")) == "mist_night" else ("frost_tundra" if str(rd.get("selected_theme_id")) == "frostbite_cave" else "sun_frontyard")
 	set_state(rd, {
 		"active": true, 

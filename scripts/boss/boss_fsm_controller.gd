@@ -29,7 +29,6 @@ class _EnterState extends BossState:
 			zb.speed_factors.set_factor("boss_enter", 0.35)
 			if zb.get_parent() != null:
 				BossCinematicDirector.on_boss_enter(zb, null)
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -72.0), "BOSS 降临", Color(1.0, 0.86, 0.24), 18)
 	func exit() -> void:
 		if boss is ZombieBase: (boss as ZombieBase).speed_factors.clear_factor("boss_enter")
 	func update(delta: float) -> void:
@@ -217,7 +216,6 @@ func _update_phase() -> void:
 	Sfx.play("boss_hydraulic", 0.04, -1.0)
 	if boss.get_parent() != null:
 		BossCinematicDirector.on_phase_shift(boss, phase, config)
-		FeedbackFX.spawn_floating_text(boss.get_parent(), boss.position + Vector2(0.0, -84.0), "狂暴 P%d" % phase, Color(1.0, 0.42, 0.25), 17)
 	# 转阶段立刻刷新一次攻击节奏：强制下一技能（F21 末两波错峰护栏防召唤与强位移并发）
 	if get_state_id() == "advance" and not ZombieBoneLord.is_lord(boss) and not ZombieRedEyeTyrant.is_tyrant(boss) and not ZombossBattleController.is_zomboss(boss) and not EarlyBossCombat.is_sample(boss):
 		var peek_sid := _forced_skill_id if _forced_skill_id != "" else BossSkillExecutor.pick_next_skill(_skill_cursor, config)

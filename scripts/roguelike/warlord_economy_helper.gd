@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WarlordEconomyHelper
 
-## 以战养战大脑双轨产阳（攻击汲阳 + 击杀爆球）、三道防膨胀安全阀、999+上限扩容与满槽铸金助手
+## 战斗狂大脑双轨产阳（攻击汲阳 + 击杀爆球）、三道防膨胀安全阀、999+上限扩容与满槽铸金助手
 ## 无静态 Autoload 引用，兼容 --script 校验，严守 <=300 行
 
 const NORMAL_MAX_SUN := 9990
@@ -187,6 +187,6 @@ static func format_hud_capsule(gm: Node, run_data: Node = null) -> Dictionary:
 	var bcol := Color(0.98, 0.45, 0.22) if at_cap else (Color(0.96, 0.78, 0.24) if ratio >= 0.80 else Color(0.84, 0.66, 0.26))
 	var bg := Color(0.24, 0.12, 0.08, 0.94) if at_cap else Color(0.18, 0.14, 0.08, 0.92)
 	var forge_line := "\n满槽铸金：%d / %dG（每溢%d☀→1G）" % [_wave_forge_gold, OVERFLOW_GOLD_CAP, OVERFLOW_GOLD_STEP] if has_forge else ""
-	var tip := "以战养战 · 战利阳光上限 %d/%d\n攻击汲阳：+%d☀/次（单僵0.35s冷却 · 全局限%d☀/s）\n本关已汲阳：%d☀ · 击杀额外掉落实体阳光球%s" % [cur, cap, hit_s, rate_c, _wave_siphoned, forge_line]
+	var tip := "战斗狂 · 战利阳光上限 %d/%d\n攻击汲阳：+%d☀/次（单僵0.35s冷却 · 全局限%d☀/s）\n本关已汲阳：%d☀ · 击杀额外掉落实体阳光球%s" % [cur, cap, hit_s, rate_c, _wave_siphoned, forge_line]
 	var summary := "阳光 %d/%d · 汲+%d☀(%d/s)%s" % [cur, cap, hit_s, rate_c, (" · 铸金%dG" % _wave_forge_gold) if has_forge else ""]
 	return {"text": txt, "tooltip": tip, "summary": summary, "color": col, "border": bcol, "bg": bg, "at_cap": at_cap}

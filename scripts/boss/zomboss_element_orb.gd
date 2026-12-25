@@ -55,10 +55,6 @@ func _ready() -> void:
 	_reanim.play_anim("anim_form", false, 1.33)
 	add_child(_reanim)
 	Sfx.play("boss_charge", 0.05, -2.0)
-	if DisplayServer.get_name() != "headless" and get_parent() != null:
-		var col := Color(0.45, 0.88, 1.0) if orb_type == "ice" else Color(1.0, 0.45, 0.16)
-		var hint := "冰球! 辣椒秒化" if orb_type == "ice" else "火球! 寒冰菇秒灭"
-		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0.0, -78.0), hint, col, 16)
 
 
 func _process(delta: float) -> void:

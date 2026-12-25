@@ -114,10 +114,9 @@ static func _collect_weighted_candidates(
 	dr: Node
 ) -> Array[Dictionary]:
 	var weighted: Array[Dictionary] = []
-	for cid: String in raw_cands:
+	var valid_cands: Array[String] = BlindboxMorphFX.get_valid_scene_ids(raw_cands)
+	for cid: String in valid_cands:
 		if cid == orig_id:
-			continue
-		if not ResourceLoader.exists("res://scenes/plants/%s.tscn" % cid):
 			continue
 		var cpd: = dr.call("get_plant", cid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
 		if cpd == null or cpd.occupies_multiple_cells() or CarrierHelper.is_carrier_data(cpd):

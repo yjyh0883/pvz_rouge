@@ -261,7 +261,6 @@ static func on_counter_parry(parent: Node, world_pos: Vector2, cell: Vector2i = 
 		dir._push_screen_fx(world_pos, 0.0, Color.WHITE, 0.12, Color(0.78, 0.96, 1.0), 0.0, 0.0)
 		dir.last_event = {"kind": "parry", "label": label, "cell": cell}
 	Sfx.play("boss_parry_clang", 0.04, -1.0)
-	FeedbackFX.spawn_floating_text(parent, world_pos + Vector2(0.0, -56.0), label, Color(1.0, 0.92, 0.42), 18)
 
 
 static func on_failure_penalty(parent: Node, kind: String, row: int = -1, world_pos: Vector2 = Vector2(640.0, 360.0)) -> void:

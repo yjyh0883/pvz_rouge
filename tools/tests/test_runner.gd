@@ -69,6 +69,7 @@ const EXTRA_SAVE_PATHS := [
 	"user://pvz_active_run.json",
 	"user://pvz_travel_run.json",
 	"user://pvz_travel_records.cfg",
+	RunHistoryService.DEFAULT_PATH,
 	IZombieSaveService.SAVE_FILE,
 	IZombieSaveService.SAVE_FILE + ".tmp",
 ]
@@ -80,6 +81,7 @@ func _ready() -> void:
 		get_tree().quit(0)
 		return
 	RunTelemetryService.enabled = false
+	RunHistoryService.enabled = false
 	ZombieNaturalPool.set_test_override(1)
 	# 让游戏内的 change_scene 不会把测试运行器当作当前场景销毁
 	get_tree().current_scene = null
@@ -148,6 +150,7 @@ func _ready() -> void:
 	await _run_suite("balance_round_three", ["balance"], Callable(BalanceRoundThreeTest, "run").bind(self))
 	await _run_suite("balance_v2_p2", ["balance"], Callable(BalanceV2P2Test, "run").bind(self))
 	await _run_suite("run_telemetry", ["data"], Callable(RunTelemetryTest, "run").bind(self))
+	await _run_suite("run_history", ["data", "ui", "roguelike"], Callable(preload("res://tools/tests/run_history_suite.gd"), "run").bind(self))
 	await _run_suite("phase1_w5", ["combat"], Callable(Phase1W5Suite, "run").bind(self))
 	await _run_suite("phase2_pacing_events", ["roguelike", "map"], Callable(Phase2PacingEventsSuite, "run").bind(self))
 	await _run_suite("phase2_synergy_inscription", ["roguelike"], Callable(Phase2SynergyInscriptionSuite, "run").bind(self))
@@ -1192,6 +1195,32 @@ func _suite_edges() -> void:
 		await get_tree().process_frame
 		_ok(grid.get_plant_at(grave.y, grave.x) == null, "墓碑格无法种植")
 		_ok(int(g.current_sun) == sun_b, "墓碑格种植失败不扣阳光")
+		# PvZ2 墓碑拦截直线子弹 / 投手越过 / 大喷穿透 / 可破坏还原草地
+		var g_cell: Cell = grid.get_cell(grave.y, grave.x) as Cell
+		var g_pos: Vector2 = g_cell.global_position
+		var pea_sc := load("res://scenes/projectile/pea.tscn") as PackedScene
+		var p_test := pea_sc.instantiate() as ProjectileBase
+		g.add_child(p_test)
+		p_test.row = grave.y; p_test.damage = 40.0; p_test.position = g_pos + Vector2(8.0, 0.0)
+		var blocked_pea := GraveCombatHelper.try_intercept(p_test, g_pos + Vector2(-42.0, 0.0), 0.0, true)
+		var hp_after_pea := float(g_cell.get_meta("grave_hp", GraveCombatHelper.GRAVE_MAX_HP))
+		_ok(blocked_pea and p_test.is_queued_for_deletion() and is_equal_approx(hp_after_pea, GraveCombatHelper.GRAVE_MAX_HP - 40.0), "墓碑阻挡直线豌豆并扣除耐久")
+		var lob_test := pea_sc.instantiate() as ProjectileBase
+		g.add_child(lob_test)
+		lob_test.row = grave.y; lob_test.is_lobbed = true; lob_test.damage_type_override = "lob"; lob_test.position = g_pos + Vector2(8.0, 0.0)
+		var blocked_lob := GraveCombatHelper.try_intercept(lob_test, g_pos + Vector2(-42.0, 0.0), 0.0, true)
+		_ok(not blocked_lob and not lob_test.is_queued_for_deletion(), "投手抛物线子弹越过墓碑不被阻挡")
+		lob_test.queue_free()
+		var fume_test := pea_sc.instantiate() as ProjectileBase
+		g.add_child(fume_test)
+		fume_test.row = grave.y; fume_test.damage = 30.0; fume_test.pierce_remaining = 99; fume_test.damage_type_override = "fume"; fume_test.position = g_pos + Vector2(8.0, 0.0)
+		var blocked_fume := GraveCombatHelper.try_intercept(fume_test, g_pos + Vector2(-42.0, 0.0), 0.0, true)
+		var hp_after_fume := float(g_cell.get_meta("grave_hp", GraveCombatHelper.GRAVE_MAX_HP))
+		_ok(not blocked_fume and not fume_test.is_queued_for_deletion() and is_equal_approx(hp_after_fume, hp_after_pea - 30.0), "穿透弹伤害墓碑后继续穿过")
+		fume_test.queue_free()
+		var destroyed := GraveCombatHelper.damage_grave(g_cell, GraveCombatHelper.GRAVE_MAX_HP, "burn")
+		_ok(destroyed and g_cell.terrain_type == TerrainRule.TerrainType.GRASS and not g_cell.has_meta("grave_hp") and g_cell.get_node_or_null("GraveHpBar") == null, "墓碑归零后摧毁并还原草地")
+		g_cell.set_terrain_type(TerrainRule.TerrainType.GRAVE)
 
 	# 铲空格
 	if hud != null:
@@ -3077,7 +3106,7 @@ func _suite_balance_curve_batch1() -> void:
 	_ok(z_bas != null and is_equal_approx(z_bas.max_health, 200.0), "普通僵尸致死血量 = 200")
 	_ok(z_con != null and is_equal_approx(z_con.max_health, 200.0) and is_equal_approx(z_con.armor_health, 370.0), "路障僵尸致死 = 200+370")
 	_ok(z_buc != null and is_equal_approx(z_buc.max_health, 200.0) and is_equal_approx(z_buc.armor_health, 1100.0) and z_buc.threat_cost == 40, "铁桶僵尸致死 = 200+1100, threat=40")
-	_ok(z_new != null and is_equal_approx(z_new.max_health, 200.0) and is_equal_approx(z_new.armor_health, 150.0) and z_new.threat_cost == 20, "读报僵尸致死 = 200+150, threat=20")
+	_ok(z_new != null and is_equal_approx(z_new.max_health, 200.0) and is_equal_approx(z_new.armor_health, 150.0) and z_new.threat_cost == 60 and ZombieSpawnRanks.classify(z_new) == ZombieSpawnRanks.Rank.T3, "读报僵尸致死 = 200+150, threat=60, 归属T3精英")
 	_ok(z_ftb != null and is_equal_approx(z_ftb.max_health, 200.0) and is_equal_approx(z_ftb.armor_health, 1400.0), "橄榄球僵尸致死 = 200+1400")
 	_ok(z_zmb != null and is_equal_approx(z_zmb.max_health, 1350.0) and is_equal_approx(z_zmb.armor_health, 0.0), "冰车僵尸基础 = 1350+0")
 	var z_pv := DataRegistry.get_zombie("polevault")
@@ -7722,6 +7751,26 @@ func _suite_four_feature_upgrades() -> void:
 		and npa_sf.get_frame_texture("lost_head_walk", 0) != np_sf.get_frame_texture("lost_head_walk", 0)
 	)
 	_ok(np_death_ok, "FFU-5: 读报僵尸失报狂暴死亡使用无报纸断头序列")
+	# 5b. 读报僵尸原版式狂暴增强校验（破报不溢出/减伤过渡/狂奔/高啃伤/轻度抗减速）
+	var np_scene := load("res://scenes/zombies/newspaper.tscn") as PackedScene
+	if np_scene != null:
+		var np_z := np_scene.instantiate() as ZombieBase
+		add_child(np_z)
+		np_z.setup(DataRegistry.get_zombie("newspaper"))
+		np_z.take_damage(260.0, "normal")
+		var no_spill: bool = is_equal_approx(np_z.current_armor_health, 0.0) and is_equal_approx(np_z.current_health, 200.0) and np_z.is_enraged
+		var hp_before_dr: float = np_z.current_health
+		np_z.take_damage(100.0, "normal")
+		var rip_dr_ok: bool = (float(np_z.trait_state.get("lost_paper_timer", 0.0)) <= 0.0) or is_equal_approx(hp_before_dr - np_z.current_health, 60.0)
+		if float(np_z.trait_state.get("lost_paper_timer", 0.0)) > 0.0:
+			ZombieTraits.process_special_state(np_z, 0.6)
+		var eff_spd: float = np_z.speed * np_z.speed_factors.get_product()
+		var eff_dps: float = (np_z.zombie_data.attack_damage * ZombieNewspaperTraits.get_bite_damage_mult(np_z)) / maxf(0.01, ZombieTraits.get_bite_cooldown(np_z))
+		var eff_slow: float = ZombieTraits.adjust_slow_amount(np_z, 0.5)
+		_ok(no_spill and rip_dr_ok and eff_spd >= 70.0 and eff_dps >= 500.0 and is_equal_approx(eff_slow, 0.3),
+			"FFU-5b: 读报破报不溢出、狂怒减伤、移速>=70、啃伤DPS>=500、抗减速40%",
+			"spill=%s dr=%s spd=%.1f dps=%.1f slow=%.2f" % [str(no_spill), str(rip_dr_ok), eff_spd, eff_dps, eff_slow])
+		np_z.queue_free()
 	RunSaveService.clear_save()
 	RunData.reset_run()
 

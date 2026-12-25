@@ -66,7 +66,6 @@ static func _rally(zb: ZombieBase) -> void:
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 		Sfx.play("lifeguard_whistle", 0.12, -4.0)
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0, -18), Color(1.0, 0.72, 0.30, 0.88), 88.0, 0.36)
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -62), "集合哨!", Color(1.0, 0.86, 0.42), 16)
 
 
 static func sync_pose(zb: ZombieBase) -> void:

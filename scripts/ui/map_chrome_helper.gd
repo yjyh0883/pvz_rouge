@@ -129,7 +129,7 @@ static func _build_clock_pill(ts: Dictionary) -> Panel:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.text = "%s %s" % [s_name, RunTimeService.format_hour(total_h)]
-	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 	lbl.add_theme_color_override("font_color", s_col.lightened(0.14))
 	pill.add_child(lbl)
 	return pill
@@ -154,7 +154,7 @@ static func _build_brain_badge(opts: Dictionary, boss_name: String) -> Button:
 	var asc_s: = ("·A%d" % asc) if asc > 0 else ""
 	btn.text = "  %s %s%s" % [short_n, diff_name, asc_s]
 	btn.clip_text = true;btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
 	btn.add_theme_color_override("font_color", accent.lightened(0.18))
 	var sb: = _pill_style(Color(0.13, 0.1, 0.06, 0.9), accent * Color(0.82, 0.82, 0.82, 0.72), 14)
 	var sb_h: = _pill_style(Color(0.2, 0.15, 0.08, 0.96), GOLD_SEL, 14)

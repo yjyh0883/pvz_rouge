@@ -46,12 +46,8 @@ static func _tint(zb: Node, key: String, col: Color, clear: bool = false) -> voi
 		(tc as Object).call("set_factor", key, col, sp)
 
 
-static func _popup(zb: Node2D, text: String, col: Color) -> void:
-	if zb == null or zb.get_parent() == null:
-		return
-	if zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog")):
-		return
-	FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -64.0), text, col, 16)
+static func _popup(_zb: Node2D, _text: String, _col: Color) -> void:
+	pass
 
 
 static func on_spawn(zb: Node) -> void:

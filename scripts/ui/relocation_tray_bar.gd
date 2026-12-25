@@ -59,7 +59,7 @@ func _build_ui() -> void :
 	_recycle_sel_btn.text = "回收 +75%☀"
 	_recycle_sel_btn.position = Vector2(574, 6)
 	_recycle_sel_btn.size = Vector2(148, 28)
-	_recycle_sel_btn.add_theme_font_size_override("font_size", 12)
+	_recycle_sel_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 	VisualAssets.apply_stone_button_style(_recycle_sel_btn)
 	_recycle_sel_btn.pressed.connect( func() -> void : recycle_selected(_gm))
 	_panel.add_child(_recycle_sel_btn)
@@ -68,7 +68,7 @@ func _build_ui() -> void :
 	recycle_all_btn.text = "全部回收"
 	recycle_all_btn.position = Vector2(732, 6)
 	recycle_all_btn.size = Vector2(114, 28)
-	recycle_all_btn.add_theme_font_size_override("font_size", 12)
+	recycle_all_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 	VisualAssets.apply_stone_button_style(recycle_all_btn)
 	recycle_all_btn.pressed.connect( func() -> void : recycle_all(_gm))
 	_panel.add_child(recycle_all_btn)
@@ -233,7 +233,7 @@ func _refresh() -> void :
 		lbl.position = Vector2(2, 44);lbl.size = Vector2(92, 20)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 15))
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
 		btn.add_child(lbl)
 		var pick_i: = idx

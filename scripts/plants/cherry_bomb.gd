@@ -4,21 +4,70 @@ class_name CherryBomb
 ## 一次性爆破植物（樱桃炸弹 / 火爆辣椒 / 寒冰菇）
 ## 放置后短暂蓄力并按 bomber_mode 触发范围爆破、整行烈焰（融化冰面）或全屏冰冻
 
+const CHERRY_FUSE_TIME: float = 1.05
+
 var explosion_timer: float = 0.8
 var has_exploded: bool = false
+var _fuse_total: float = 0.8
+var _fuse_elapsed: float = 0.0
+var _fuse_target: Node2D = null
+var _fuse_base_scale: Vector2 = Vector2.ONE
+var _fuse_base_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	super._ready()
-	_start_flash_effect()
+	if _is_cherry_mode():
+		explosion_timer = CHERRY_FUSE_TIME
+	_fuse_total = maxf(0.1, explosion_timer)
+	_fuse_target = (anim_sprite if anim_sprite != null else sprite_rect) as Node2D
+	if _fuse_target != null:
+		_fuse_base_scale = _fuse_target.scale
+		_fuse_base_pos = _fuse_target.position
+	if _is_cherry_mode() and anim_sprite != null and anim_sprite.sprite_frames != null:
+		var anim_name: StringName = anim_sprite.animation
+		if anim_sprite.sprite_frames.has_animation(anim_name):
+			anim_sprite.pause()
+			anim_sprite.frame = 0
+	else:
+		_start_flash_effect()
+
+
+func _is_cherry_mode() -> bool:
+	return (plant_data.bomber_mode if plant_data != null else "area") == "area"
 
 
 func _process(delta: float) -> void:
 	if has_exploded:
 		return
 	explosion_timer -= delta
+	_fuse_elapsed += delta
+	if _is_cherry_mode():
+		_update_cherry_fuse()
 	if explosion_timer <= 0.0:
 		_explode()
+
+
+func _update_cherry_fuse() -> void:
+	if _fuse_target == null or not is_instance_valid(_fuse_target):
+		return
+	var p: float = clampf(_fuse_elapsed / _fuse_total, 0.0, 1.0)
+	if anim_sprite != null and anim_sprite.sprite_frames != null:
+		var anim_name: StringName = anim_sprite.animation
+		if anim_sprite.sprite_frames.has_animation(anim_name):
+			var fc: int = anim_sprite.sprite_frames.get_frame_count(anim_name)
+			if fc > 1:
+				anim_sprite.frame = mini(fc - 1, int(floorf(p * float(fc))))
+	var swell: float = 1.0 + 0.36 * p * p
+	var wobble_x: float = 1.0 + sin(_fuse_elapsed * (12.0 + 24.0 * p)) * 0.04 * p
+	var wobble_y: float = 1.0 - sin(_fuse_elapsed * (12.0 + 24.0 * p)) * 0.04 * p
+	_fuse_target.scale = Vector2(_fuse_base_scale.x * swell * wobble_x, _fuse_base_scale.y * swell * wobble_y)
+	if p > 0.55:
+		var amp: float = (p - 0.55) / 0.45 * 3.5
+		_fuse_target.position = _fuse_base_pos + Vector2(randf_range(-amp, amp), randf_range(-amp * 0.6, amp * 0.6))
+	var pulse: float = 0.5 + 0.5 * sin(_fuse_elapsed * (12.0 + 30.0 * p))
+	var heat: float = lerpf(0.15, 0.75, p) * pulse
+	tint_comp.set_factor("fuse_flash", Color(1.0 + heat * 1.1, 1.0 - heat * 0.25 + heat * p * 0.45, 1.0 - heat * 0.35 + heat * p * 0.45, 1.0), _fuse_target)
 
 
 func _start_flash_effect() -> void:
@@ -65,6 +114,7 @@ func _explode() -> void:
 			var grid_ref := _get_grid_manager()
 			if grid_ref:
 				grid_ref.melt_ice_in_row(grid_pos.y)
+				GraveCombatHelper.damage_graves_in_row(grid_ref, grid_pos.y, explosion_damage * flame_mult)
 			var env_row := get_tree().get_first_node_in_group("environment_controller")
 			if env_row and env_row.has_method("on_row_flame"):
 				env_row.call("on_row_flame", grid_pos.y, star_level, grid_pos.x)
@@ -110,6 +160,7 @@ func _explode() -> void:
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
 			_show_explosion_effect(dmg_range)
+			GraveCombatHelper.damage_graves_in_radius(_get_grid_manager(), position, dmg_range, explosion_damage)
 
 	if refund_sun > 0 and not IZombieMode.is_active():
 		EventBus.sun_collected.emit(refund_sun)
@@ -125,8 +176,13 @@ func _explode() -> void:
 		EndingBattleFX.on_ash_exploded(self, mode, dmg_range)
 		BiomeEnvRuntime.on_ash_exploded(self, mode, dmg_range)
 	if gm:
-		FeedbackFX.shake_node(gm, 6.0, 0.22)
-		FeedbackFX.spawn_ring_burst(gm, position, Color(0.55, 0.90, 1.0, 0.85) if mode == "global_freeze" else Color(1.0, 0.65, 0.25, 0.9), 115.0, 0.34)
+		if mode == "area":
+			FeedbackFX.shake_node(gm, 9.5, 0.34)
+			FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.72, 0.28, 0.92), dmg_range * 0.85, 0.42)
+			FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.42, 0.14, 0.65), dmg_range * 1.18, 0.56)
+		else:
+			FeedbackFX.shake_node(gm, 6.0, 0.22)
+			FeedbackFX.spawn_ring_burst(gm, position, Color(0.55, 0.90, 1.0, 0.85) if mode == "global_freeze" else Color(1.0, 0.65, 0.25, 0.9), 115.0, 0.34)
 
 	var grid := _get_grid_manager()
 	if grid:
@@ -140,17 +196,7 @@ func _calc_pct_bonus(z: Node) -> float:
 
 
 func _show_explosion_effect(explosion_range: float) -> void:
-	var boom := Sprite2D.new()
-	boom.texture = VisualAssets.get_texture("res://assets/effects/boom.png")
-	boom.position = position
-	var base_scale: float = maxf(1.0, explosion_range / 110.0)
-	boom.scale = Vector2(base_scale * 0.4, base_scale * 0.4)
-	get_parent().add_child(boom)
-
-	var tween := boom.create_tween()
-	tween.tween_property(boom, "scale", Vector2(base_scale * 1.25, base_scale * 1.25), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(boom, "modulate:a", 0.0, 0.35)
-	tween.tween_callback(boom.queue_free)
+	CherryBombFX.spawn_explosion(get_parent(), position, explosion_range)
 
 
 func _show_row_flame_effect() -> void:

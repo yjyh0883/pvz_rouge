@@ -29,14 +29,14 @@ const CHALLENGES: = [
 		"id": "ch_elite_hunt", "name": "猎魔远征", "seed_text": "ELITEHUNT", 
 		"brain_id": "masochist", "difficulty_id": "hard", 
 		"starters": ["sun_shroom", "wallnut", "snow_pea"], 
-		"desc": "困难难度下每幕额外 +2 座精英节点且商店取消免费刷新，以战养战狂澜。", 
+		"desc": "困难难度下每幕额外 +2 座精英节点且商店取消免费刷新，战斗狂狂澜。", 
 		"rules_tag": "困难 · 每幕 +2 精英 · 无免刷", 
 	}, 
 	{
 		"id": "ch_chaos_draft", "name": "盲盒狂潮", "seed_text": "CHAOS2026", 
 		"brain_id": "chaos_seed", "difficulty_id": "normal", 
 		"starters": [], 
-		"desc": "混沌盲盒大脑随机草案起手，并直接携带代价圣物【过度施肥】。", 
+		"desc": "赌狗大脑随机草案起手，并直接携带代价圣物【过度施肥】。", 
 		"rules_tag": "随机草案 · 过度施肥", 
 	}, 
 ]

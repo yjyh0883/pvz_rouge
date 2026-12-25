@@ -21,9 +21,6 @@ static func apply_main_menu_mobile(mm: MainMenu) -> void :
 			iz_btn.modulate = Color.WHITE
 			iz_btn.tooltip_text = str(GameModeCatalog.get_mode(GameModeCatalog.MODE_I_ZOMBIE).get("tooltip", ""))
 			MainMenuDecorHelper.attach_lock_icon(iz_btn, false, 28.0)
-	var log_btn: = mm.get_node_or_null("OpenTelemetryButton") as Control
-	if log_btn != null:
-		log_btn.visible = not mob
 	var ver_lbl: = mm.get_node_or_null("VersionLabel") as Label
 	if ver_lbl != null:
 		ver_lbl.position = Vector2(18.0, 686.0)

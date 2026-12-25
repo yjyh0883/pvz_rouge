@@ -91,8 +91,6 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 			zb.trait_state["summon_anim_timer"] = 0.9
 			if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("summon"):
 				zb.anim_sprite.play("summon")
-			if not zb.is_hidden_in_fog() and zb.get_parent() != null:
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -68), "炫彩开台!", Color(0.95, 0.42, 1.0), 16)
 			return true
 	return false
 
@@ -116,7 +114,6 @@ static func trigger_groove_pulse(zb: ZombieBase) -> int:
 		buffed += 1
 	if not zb.is_hidden_in_fog() and zb.get_parent() != null:
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position, Color(0.95, 0.36, 1.0, 0.85), GROOVE_RADIUS * 0.72, 0.36)
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -68), "舞池节拍!", Color(0.95, 0.42, 1.0), 15)
 	return buffed
 
 
@@ -202,8 +199,6 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 			hit_any = true
 			if not d.is_hidden_in_fog() and d.get_parent() != null:
 				FeedbackFX.spawn_hit_spark(d.get_parent(), d.position + Vector2(0, -18), Color(0.45, 0.90, 1.0))
-		if hit_any and not zb.is_hidden_in_fog() and zb.get_parent() != null:
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -68), "断电冷场!", Color(0.45, 0.92, 1.0), 17)
 	elif tr == "disco_backup":
 		trigger_disco_flash(zb, BACKUP_FLASH_RADIUS, BACKUP_FLASH_DELAY, grid)
 

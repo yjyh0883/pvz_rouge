@@ -58,7 +58,6 @@ static func _blitz_charge(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> v
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 5.5 + float(phase), 0.22)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(1.0, 0.34, 0.24, 0.90), 96.0, 0.28)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -82.0), "狂锋冲锋!", Color(1.0, 0.38, 0.26), 17)
 	Sfx.play("zomboni_crush", 0.08, -2.0)
 	var grid := zb._get_grid_manager()
 	if grid == null:
@@ -72,10 +71,8 @@ static func _blitz_charge(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> v
 
 static func _siege_volley(zb: ZombieBase, cfg: BossSkillConfig, phase: int) -> void:
 	var parent := zb.get_parent()
-	var col := cfg.accent_color if cfg != null else Color(1.0, 0.62, 0.18)
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 4.8, 0.20)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "炎篮齐射!", col, 17)
 	Sfx.play("gargantuar_thump", 0.08, -3.0)
 	var grid := zb._get_grid_manager()
 	if grid == null:
@@ -121,7 +118,6 @@ static func _spotlight_encore(zb: ZombieBase, cfg: BossSkillConfig, phase: int) 
 	var dancer_id := "disco_backup_dancer" if (zb.zombie_data != null and zb.zombie_data.zombie_id == "disco_dancing") else "backup_dancer"
 	if parent != null:
 		FeedbackFX.spawn_ring_burst(parent, zb.position, cfg.accent_color if cfg != null else Color(0.95, 0.42, 1.0), 120.0, 0.36)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "聚光安可!", Color(0.98, 0.56, 1.0), 17)
 	Sfx.play("dancer_summon", 0.05, -2.0)
 	BossSignatureLateSkills.rally_nearby_zombies(zb, 280.0, 1.24, 0.08, 3.0)
 	var n := 3 if phase >= 3 else 2
@@ -133,7 +129,6 @@ static func _disco_flash(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) -> v
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 4.2, 0.18)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(0.98, 0.52, 1.0, 0.90), 148.0, 0.34)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -82.0), "炫彩闪耀!", Color(1.0, 0.72, 0.96), 16)
 	var grid := zb._get_grid_manager()
 	if grid == null:
 		return
@@ -151,7 +146,6 @@ static func _glacial_trail(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) ->
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 5.2, 0.22)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(0.42, 0.88, 1.0, 0.92), 118.0, 0.32)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "极寒冰道!", Color(0.55, 0.94, 1.0), 17)
 	Sfx.play("zomboni_engine", 0.04, -2.0)
 	var grid := zb._get_grid_manager()
 	if grid == null:
@@ -173,7 +167,6 @@ static func _silk_bind_matrix(zb: ZombieBase, _cfg: BossSkillConfig, phase: int)
 	var parent := zb.get_parent()
 	if parent != null:
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(0.76, 0.36, 0.96, 0.90), 115.0, 0.34)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "千丝缚阵!", Color(0.88, 0.60, 1.0), 17)
 	var grid := zb._get_grid_manager()
 	if grid == null:
 		return
@@ -211,7 +204,6 @@ static func _music_box_pulse(zb: ZombieBase, _cfg: BossSkillConfig, phase: int) 
 	if parent != null:
 		FeedbackFX.shake_node(parent as Node2D, 6.2 + float(phase) * 0.6, 0.24)
 		FeedbackFX.spawn_ring_burst(parent, zb.position, Color(1.0, 0.36, 0.56, 0.92), 165.0, 0.34)
-		FeedbackFX.spawn_floating_text(parent, zb.position + Vector2(0.0, -84.0), "魔音震爆!", Color(1.0, 0.48, 0.68), 17)
 	zb.speed_factors.set_factor("boss_jester", 1.24)
 	BossSignatureLateSkills.clear_speed_factor_later(zb, "boss_jester", 1.6)
 	var grid := zb._get_grid_manager()

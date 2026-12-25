@@ -102,7 +102,6 @@ static func snap_rappler_rope(zb: ZombieBase) -> void:
 	ZombieMechanicAnimHelper.apply_nudge(zb, 8.0, 0.14)
 	if zb.get_parent() != null and not zb.is_hidden_in_fog():
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0.0, -32.0), Color(0.92, 0.88, 0.78, 0.88), 46.0, 0.26)
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -64.0), "绳断受阻!", Color(0.94, 0.80, 0.56), 15)
 
 
 static func init_spider_dart(zb: ZombieBase) -> void:
@@ -143,7 +142,6 @@ static func check_cocoon_tremor(zb: ZombieBase, spawn_fn: Callable) -> void:
 	ZombieMechanicAnimHelper.apply_nudge(zb, 4.0, -0.08)
 	if zb.get_parent() != null and not zb.is_hidden_in_fog():
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0.0, -24.0), Color(0.96, 0.84, 0.42, 0.86), 54.0, 0.30)
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -60.0), "茧欲破!", Color(1.0, 0.86, 0.48), 15)
 
 
 static func handle_cocoon_break(zb: ZombieBase, spawn_fn: Callable) -> void:
@@ -165,7 +163,6 @@ static func handle_cocoon_break(zb: ZombieBase, spawn_fn: Callable) -> void:
 	if is_fire_type(_last_dmg(zb)):
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0.0, -16.0), Color(1.0, 0.56, 0.18, 0.90), 62.0, 0.34)
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -58.0), "焚卵!", Color(1.0, 0.64, 0.24), 16)
 		return
 	var already_tremored := bool(zb.trait_state.get("cocoon_tremored", false))
 	zb.trait_state["cocoon_tremored"] = true
@@ -174,7 +171,6 @@ static func handle_cocoon_break(zb: ZombieBase, spawn_fn: Callable) -> void:
 		spawn_fn.call(zb, "pansidong_spiderling", 0.50, 1.02, 22.0)
 	if zb.get_parent() != null and not zb.is_hidden_in_fog():
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0.0, -16.0), Color(0.92, 0.82, 0.50, 0.88), 66.0, 0.34)
-		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -58.0), "破茧而出!", Color(1.0, 0.88, 0.56), 16)
 
 
 static func handle_death(zb: ZombieBase, grid: GridManager, spawn_fn: Callable) -> void:
@@ -184,8 +180,6 @@ static func handle_death(zb: ZombieBase, grid: GridManager, spawn_fn: Callable) 
 	var burned := is_fire_type(_last_dmg(zb))
 	if tr == "queen_web" and not zb.is_boss:
 		if burned:
-			if zb.get_parent() != null and not zb.is_hidden_in_fog():
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -64.0), "焚丝绝嗣!", Color(1.0, 0.66, 0.28), 16)
 			return
 		var resist := DlcItemEffects.get_delay_resist_mult()
 		if grid != null:
@@ -201,6 +195,5 @@ static func handle_death(zb: ZombieBase, grid: GridManager, spawn_fn: Callable) 
 		spawn_fn.call(zb, "pansidong_spiderling", 0.50, 1.12, -26.0)
 		if zb.get_parent() != null and not zb.is_hidden_in_fog():
 			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(0.0, -24.0), Color(0.84, 0.52, 1.0, 0.90), 82.0, 0.36)
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -64.0), "群丝哀鸣!", Color(0.92, 0.66, 1.0), 16)
 	elif tr == "cocoon_burst" and zb.current_armor_health > 0.0 and not burned:
 		spawn_fn.call(zb, "pansidong_spiderling", 0.50, 1.05, -24.0)

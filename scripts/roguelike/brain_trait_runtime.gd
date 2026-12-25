@@ -59,6 +59,8 @@ func on_battle_start() -> void :
 	maso_dmg_acc = 0.0;maso_stacks = 0;warlord_frenzy_timer = 0.0
 	WarlordEconomyHelper.reset_battle()
 	chaos_morph_count = 0;chaos_total_placed = 0
+	if brain_id == "chaos_seed":
+		BlindboxMorphFX.start_prewarm(game_manager)
 	bipolar_stance = "blue";bipolar_cd = 0.0;bipolar_blue_dwell = 0.0
 	if brain_id == "warlord" and game_manager != null:
 		game_manager.set("sky_sun_interval", 0.0)

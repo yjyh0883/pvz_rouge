@@ -148,7 +148,7 @@ func _process(delta: float) -> void :
 			position += step_v
 			_post_curve_dist += step_v.length()
 		_traveled += step_v.length()
-		if _curve_row_diff == 0 and _curve_launch_dir.x > 0.0 and is_zero_approx(_curve_launch_dir.y) and MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before):
+		if _curve_row_diff == 0 and _curve_launch_dir.x > 0.0 and is_zero_approx(_curve_launch_dir.y) and (MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before) or GraveCombatHelper.try_intercept(self, segment_start, traveled_before)):
 			return
 		if _trail_pts.is_empty() or _trail_pts[_trail_pts.size() - 1].distance_to(position) >= 7.0:
 			_trail_pts.append(position)
@@ -172,7 +172,7 @@ func _process(delta: float) -> void :
 		var step_d: = custom_dir.normalized() * (speed * eff_delta * wind_m)
 		position += step_d
 		_traveled += step_d.length()
-		if custom_dir.x > 0.0 and is_zero_approx(custom_dir.y) and MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before):
+		if custom_dir.x > 0.0 and is_zero_approx(custom_dir.y) and (MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before) or GraveCombatHelper.try_intercept(self, segment_start, traveled_before)):
 			return
 		for zombie in ZombieSpatialCache.get_all(get_tree()):
 			if is_instance_valid(zombie) and zombie.is_active and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
@@ -185,7 +185,7 @@ func _process(delta: float) -> void :
 		var prev_x: float = position.x; position.x += step
 		if RoofLayoutHelper.is_roof_active(get_tree().get_first_node_in_group("grid_manager")): RoofLayoutHelper.sync_straight_projectile_y(self, get_tree().get_first_node_in_group("grid_manager"), prev_x)
 		_traveled += absf(step)
-		if MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before, true):
+		if MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before, true) or GraveCombatHelper.try_intercept(self, segment_start, traveled_before, true):
 			return
 		BiomeEnvCombatHooks.on_projectile_step(self, segment_start); if ZombiePansidongFx.try_intercept_projectile(self): queue_free(); return
 		for zombie in ZombieSpatialCache.get_in_row(get_tree(), row):

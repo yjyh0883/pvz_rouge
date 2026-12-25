@@ -164,8 +164,8 @@ static func _add_chip(parent: Control, txt: String, col: Color, tip: String) -> 
 	pc.add_theme_stylebox_override("panel", sb)
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_color", col.lightened(0.45))
+	l.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
+	l.add_theme_color_override("font_color", col.lightened(0.55))
 	pc.add_child(l)
 	parent.add_child(pc)
 

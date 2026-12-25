@@ -174,8 +174,38 @@ static func finish_battle(victory: bool, lives_left: int, mowers_used: int) -> D
 	])
 	var loop: SceneTree = Engine.get_main_loop() as SceneTree
 	if loop != null:
-		RunTelemetryService.record(loop.root.get_node_or_null("RunData"), "battle_end", snap)
+		var rd_node: Node = loop.root.get_node_or_null("RunData")
+		RunTelemetryService.record(rd_node, "battle_end", snap)
+		_append_persistent_battle_log(rd_node, snap)
 	return snap
+
+
+static func _append_persistent_battle_log(rd: Node, snap: Dictionary) -> void:
+	if rd == null:
+		return
+	var mods_v: Variant = rd.get("run_modifiers")
+	var mods: Dictionary = mods_v as Dictionary if mods_v is Dictionary else {}
+	if not (mods_v is Dictionary):
+		rd.set("run_modifiers", mods)
+	var log_v: Variant = mods.get("battle_log", [])
+	var b_log: Array = log_v as Array if log_v is Array else []
+	b_log.append({
+		"act": int(snap.get("act", 1)),
+		"floor": int(snap.get("global_floor", 1)),
+		"node_type": str(snap.get("node_type", "")),
+		"victory": bool(snap.get("victory", false)),
+		"dur_sec": float(snap.get("duration_game_sec", 0.0)),
+		"dps": float(snap.get("avg_dps", 0.0)),
+		"dmg": float(snap.get("total_damage", 0.0)),
+		"kills": int(snap.get("zombies_killed", 0)),
+		"boss_id": str(snap.get("boss_id", "")),
+		"lives": int(snap.get("lives_left", 0)),
+		"mowers": int(snap.get("mowers_used", 0)),
+		"wave_mod": str(snap.get("wave_mod_id", "calm")),
+	})
+	while b_log.size() > 48:
+		b_log.remove_at(0)
+	mods["battle_log"] = b_log
 
 
 static func get_last_metrics() -> Dictionary:

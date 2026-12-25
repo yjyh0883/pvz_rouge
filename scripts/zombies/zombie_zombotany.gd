@@ -237,8 +237,6 @@ static func _tick_jalapeno(zb: Node2D, delta: float, blocked: bool) -> bool:
 			fuse_on = true
 			st["zbot_fuse_on"] = true
 			st["zbot_fuse_t"] = JALAPENO_FUSE_SEC
-			if DisplayServer.get_name() != "headless" and zb.get_parent() != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
-				FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -64.0), "引爆!", Color(1.0, 0.36, 0.14), 17)
 			return true
 		return false
 	var t := float(st.get("zbot_fuse_t", JALAPENO_FUSE_SEC)) - delta
@@ -291,6 +289,4 @@ static func _detonate_jalapeno(zb: Node2D) -> void:
 
 static func on_death(zb: Node) -> void:
 	if _trait_id(zb) == "zbot_jalapeno" and bool(_state(zb).get("zbot_fuse_on", false)):
-		var z2d := zb as Node2D
-		if z2d != null and z2d.get_parent() != null and DisplayServer.get_name() != "headless":
-			FeedbackFX.spawn_floating_text(z2d.get_parent(), z2d.position + Vector2(0.0, -56.0), "拆弹!", Color(0.55, 0.96, 1.0), 15)
+		pass

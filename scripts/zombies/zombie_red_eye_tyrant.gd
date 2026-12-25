@@ -105,8 +105,6 @@ static func on_damage(zb: ZombieBase, amount: float) -> void:
 		st["tyrant_rage"] = 0
 		BossCinematicDirector.on_skill_cancel(zb, true)
 		_begin(zb, "stance_break", STAGGER)
-		if zb.get_parent() != null and not zb.is_hidden_in_fog():
-			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -74.0), "破势!", Color(1.0, 0.82, 0.36), 18)
 
 static func begin_armor_break(zb: ZombieBase, suppress_pop: bool) -> bool:
 	if not is_tyrant(zb): return false

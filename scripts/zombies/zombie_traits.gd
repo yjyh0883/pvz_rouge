@@ -23,7 +23,7 @@ static func init_zombie(zb: ZombieBase) -> void :
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
 	amount *= TravelEnemyContracts.modify_damage_mult(zb) * ZombiePansidongTraits.get_damage_mult(zb) * ZombieAcrobatTraits.get_damage_mult(zb, damage_type);amount = BoneMarshalBattle.absorb(zb, amount, damage_type);amount = BiomeEnvCombatHooks.modify_zombie_damage(zb, amount, damage_type)
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
-		return {"armor_dmg": 0.0, "hp_dmg": amount}
+		return {"armor_dmg": 0.0, "hp_dmg": ZombieNewspaperTraits.modify_post_break_damage(zb, amount, damage_type)}
 	var ext_dmg: Variant = ZombieExtendedTraits.modify_incoming_damage(zb, amount, damage_type)
 	if ext_dmg != null: return ext_dmg as Dictionary
 	var mech_dmg: Variant = ZombieMechanicTraits.modify_incoming_damage(zb, amount, damage_type)
@@ -60,17 +60,7 @@ static func on_armor_broken(zb: ZombieBase) -> void :
 		return
 	var trait_id: = zb.zombie_data.trait_id if zb.zombie_data else ""
 	if trait_id == "enrage_on_break":
-		zb.is_enraged = true
-		zb.speed *= 1.70
-		Sfx.play("newspaper_rip", 0.04)
-		Sfx.play("newspaper_rage", 0.05, -2.0)
-		if zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("lost_paper"):
-			zb.trait_state["lost_paper_timer"] = 0.55
-			zb.anim_sprite.play("lost_paper")
-		else:
-			_apply_newspaper_angry(zb)
-		ZombieDamageVisuals.sync_damage_state(zb)
-		_spawn_rage_popup(zb, "怒!")
+		ZombieNewspaperTraits.on_paper_broken(zb)
 		return
 	Sfx.play("armor_break", 0.08)
 	if ZombieExtendedTraits.on_armor_broken(zb):
@@ -98,13 +88,7 @@ static func on_armor_broken(zb: ZombieBase) -> void :
 
 
 static func _apply_newspaper_angry(zb: ZombieBase) -> void :
-	if zb == null or zb.anim_sprite == null:
-		return
-	zb.anim_sprite.sprite_frames = VisualAssets.get_zombie_frames("newspaper_angry")
-	zb.speed_factors.set_factor("enrage", 1.55)
-	zb._sync_anim_speed()
-	zb.tint_comp.set_base(get_base_tint(zb.zombie_data.zombie_id, zb.is_golden, true), zb.anim_sprite)
-	zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, "eat" if zb.is_eating else "walk"))
+	ZombieNewspaperTraits.apply_angry(zb)
 
 
 static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
@@ -194,7 +178,6 @@ static func _process_jack_boom(zb: ZombieBase, delta: float) -> bool:
 			if zb.anim_sprite != null and zb.anim_sprite.sprite_frames != null and zb.anim_sprite.sprite_frames.has_animation("open"):
 				zb.anim_sprite.play("open")
 			Sfx.play("jack_open", 0.05, -2.0)
-			_spawn_rage_popup(zb, "!")
 			return true
 	return false
 
@@ -232,14 +215,14 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	elif tr in ["night_haste", "heavy_charge"]:
 		out *= 0.5
 	var resist: = float(zb.trait_state.get("affix_slow_resist", 0.0)) * ItemRelicBonusHelper.get_slow_resist_mult()
-	return out * maxf(0.0, 1.0 - resist) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb)
+	return out * maxf(0.0, 1.0 - resist) * ZombieNewspaperTraits.get_slow_mult(zb) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb)
 
 
 static func get_bite_cooldown(zb: ZombieBase) -> float:
 	if zb == null or zb.zombie_data == null:
 		return 1.0
 	var base: = zb.zombie_data.attack_cooldown
-	var cd: = base * 0.62 if zb.is_enraged else base
+	var cd: = base * ZombieNewspaperTraits.get_bite_cd_mult(zb)
 	return cd * float(zb.trait_state.get("affix_bite_mult", 1.0)) * TacticalItemEffects.get_bite_cd_mult(zb) * BiomeEnvCombatHooks.get_zombie_bite_cd_mult(zb)
 
 
