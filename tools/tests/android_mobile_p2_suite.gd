@@ -22,6 +22,7 @@ static func run(r: Node) -> void:
 	await _test_am20_pvz2_mobile_layout(r)
 	await _test_am21_touch_release_back_and_hover(r)
 	await _test_am22_mobile_font_and_split_layout(r)
+	await _test_am24_mobile_difficulty_overlay(r)
 	await preload("res://tools/tests/mobile_reading_suite.gd").run(r)
 	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
 	PlatformProfile.reset_override()
@@ -514,3 +515,53 @@ static func _test_am22_mobile_font_and_split_layout(r: Node) -> void:
 	_ok(r, scale_ok and split_ok and ov_ok and shop_det_ok,
 		"AM-22: 移动端字体倍率档位、战前左选右看双栏、适配面板字号按钮与商店大字详情弹窗正常",
 		"sc=%s(%.2f/%d/%d) sp=%s(fsz=%d) ov=%s sd=%s" % [str(scale_ok), auto_sc, auto_sz, xl_sz, str(split_ok), mech_fsz, str(ov_ok), str(shop_det_ok)])
+
+
+static func _test_am24_mobile_difficulty_overlay(r: Node) -> void:
+	PlatformProfile.set_mobile_preview(true)
+	MobileViewportHelper.reset_back_state()
+	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
+	r.get_tree().root.add_child(hs)
+	await r.get_tree().process_frame
+	var entry_btn := hs.difficulty_panel.get_node_or_null("DifficultyEntryButton") as Button
+	var entry_ok := entry_btn != null and entry_btn.visible
+	var no_coach := true
+	for lv_d in hs._detail_panel.find_children("*", "Label", true, false):
+		if "点「快速出战」" in (lv_d as Label).text:
+			no_coach = false
+	var ov := hs.open_difficulty_select()
+	await r.get_tree().process_frame
+	var rows_ok := ov != null
+	var min_fsz := 999
+	var no_preview_spam := true
+	var outline_clean := true
+	if ov != null:
+		for did_k in BrainMedalHelper.DIFF_ORDER:
+			var rb := ov.find_child("TierRow_" + did_k, true, false) as Control
+			if rb == null or not rb.visible or rb.custom_minimum_size.y < 120.0:
+				rows_ok = false
+		for lv in ov._ladder_box.find_children("*", "Label", true, false):
+			var lbl := lv as Label
+			if "点击预览" in lbl.text:
+				no_preview_spam = false
+			if lbl.name == "TierSummaryLabel":
+				min_fsz = mini(min_fsz, lbl.get_theme_font_size("font_size"))
+		var focused_row := ov.find_child("TierRow_" + ov.preview_diff_id, true, false) as Control
+		if focused_row != null:
+			for lv_f in focused_row.find_children("*", "Label", true, false):
+				var lf := lv_f as Label
+				if lf.get_theme_constant("outline_size") != 0:
+					outline_clean = false
+		for lv_l in ov._left_panel.find_children("*", "Label", true, false):
+			if (lv_l as Label).get_theme_constant("outline_size") != 0:
+				outline_clean = false
+		ov.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		hs.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	var back_ok := ov != null and ov.is_queued_for_deletion() and hs.current_step == 1
+	hs.queue_free()
+	await r.get_tree().process_frame
+	MobileViewportHelper.reset_back_state()
+	PlatformProfile.reset_override()
+	_ok(r, entry_ok and no_coach and rows_ok and min_fsz >= 17 and no_preview_spam and outline_clean and back_ok,
+		"AM-24: 移动端 PvZ 羊皮纸难度页大字(>=17px)/无描边糊字/去冗余文案/同帧返回键防穿透",
+		"entry=%s nocoach=%s rows=%s fsz=%d nospam=%s clean=%s back=%s" % [str(entry_ok), str(no_coach), str(rows_ok), min_fsz, str(no_preview_spam), str(outline_clean), str(back_ok)])

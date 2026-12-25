@@ -4,10 +4,10 @@ class_name BrainSelectStep1Helper
 const INK_DARK: = FontStyles.INK_PARCHMENT_PRIMARY
 const INK_MUTED: = FontStyles.INK_PARCHMENT_MUTED
 const CARD_SZ: = Vector2(264.0, 89.0)
-const SEL_BG: = Color(0.96, 0.90, 0.76, 0.99)
+const SEL_BG: = Color(0.97, 0.92, 0.79, 1.0)
 const SEL_BORDER: = Color(0.96, 0.72, 0.14, 1.0)
-const UNSEL_BG: = Color(0.15, 0.11, 0.06, 0.94)
-const UNSEL_BORDER: = Color(0.48, 0.34, 0.18, 0.78)
+const UNSEL_BG: = Color(0.32, 0.20, 0.09, 0.97)
+const UNSEL_BORDER: = Color(0.58, 0.38, 0.18, 0.94)
 
 
 static func _short_name(raw_name: String) -> String:
@@ -96,8 +96,9 @@ static func apply_card_state(entry: Dictionary, is_sel: bool) -> void:
 	if btn == null:
 		return
 	var n_sb: = VisualAssets.make_wood_panel_style(SEL_BG if is_sel else UNSEL_BG, SEL_BORDER if is_sel else UNSEL_BORDER)
-	n_sb.set_border_width_all(3 if is_sel else 1)
-	var h_sb: = VisualAssets.make_wood_panel_style(Color(0.97, 0.92, 0.80, 0.99) if is_sel else Color(0.24, 0.17, 0.09, 0.98), SEL_BORDER)
+	n_sb.set_border_width_all(3 if is_sel else 2)
+	n_sb.border_width_bottom = 5 if is_sel else 4
+	var h_sb: = VisualAssets.make_wood_panel_style(Color(0.99, 0.95, 0.85, 1.0) if is_sel else Color(0.42, 0.27, 0.12, 0.98), SEL_BORDER)
 	h_sb.set_border_width_all(3 if is_sel else 2)
 	btn.add_theme_stylebox_override("normal", n_sb)
 	for st in ["hover", "pressed", "focus"]:
@@ -106,8 +107,10 @@ static func apply_card_state(entry: Dictionary, is_sel: bool) -> void:
 	btn.z_index = 5 if is_sel else 0
 	var title: = btn.get_node_or_null("BrainTitle") as Label
 	if title != null:
-		title.add_theme_font_size_override("font_size", FontStyles.sz(19, 21))
-		title.add_theme_color_override("font_color", INK_DARK if is_sel else Color(1.0, 0.94, 0.58))
+		title.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
+		title.add_theme_color_override("font_color", INK_DARK if is_sel else Color(1.0, 0.97, 0.86))
+		title.add_theme_constant_override("outline_size", 0 if is_sel else 2)
+		title.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02, 0.92))
 	BrainMedalHelper.update_card_empty_groove(btn, is_sel)
 
 
@@ -130,12 +133,6 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	hdr_row.add_theme_constant_override("separation", 10)
 	hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr_row.add_child(PvzSeedPacketHelper.make_ink_lbl(_short_name(str(t["name"])), FontStyles.sz(26, 28), INK_DARK))
-	var tag_pill: = PanelContainer.new(); tag_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t_sb: = PvzSeedPacketHelper.make_frame_style(Color(0.90, 0.82, 0.64, 0.96), Color(0.58, 0.42, 0.22, 0.92), 1, 7)
-	t_sb.content_margin_left = 9; t_sb.content_margin_right = 9; t_sb.content_margin_top = 2; t_sb.content_margin_bottom = 2
-	tag_pill.add_theme_stylebox_override("panel", t_sb)
-	tag_pill.add_child(PvzSeedPacketHelper.make_ink_lbl(str(t["tag"]), FontStyles.sz(13, 15), Color(0.28, 0.16, 0.05)))
-	hdr_row.add_child(tag_pill)
 	detail_panel.add_child(hdr_row)
 	BrainMedalHelper.attach_parchment_seal(detail_panel, brain_id)
 
@@ -165,7 +162,7 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 		var sb: = PvzSeedPacketHelper.make_frame_style(c_bg, c_bd, 1, 8)
 		sb.content_margin_left = 10; sb.content_margin_right = 10; sb.content_margin_top = 3; sb.content_margin_bottom = 3
 		chip.add_theme_stylebox_override("panel", sb)
-		chip.add_child(PvzSeedPacketHelper.make_ink_lbl(("● " if pos else "▼ ") + str(p_d.get("t", "")), FontStyles.sz(14, 16), c_tx))
+		chip.add_child(PvzSeedPacketHelper.make_ink_lbl(("● " if pos else "▼ ") + str(p_d.get("t", "")), FontStyles.sz(15, 17), c_tx))
 		flow.add_child(chip)
 	body_vb.add_child(flow)
 
@@ -183,7 +180,7 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	mech_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mech_scroll.add_child(mech_vb)
 	var clean_f: = PvzSeedPacketHelper.get_clean_font()
-	var mech_fsz: = FontStyles.sz(16, 18)
+	var mech_fsz: = FontStyles.sz(17, 19)
 	for mv in (meta.get("mechanics", []) as Array):
 		var md: = mv as Dictionary
 		var rtl: = RichTextLabel.new()
@@ -229,8 +226,8 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 
 	var budget: = StarterShopService.get_starter_budget(brain_id, diff_id)
 	var note: = PvzSeedPacketHelper.make_ink_lbl(
-		"合计 %d/%dG\n点「快速出战」直携开局\n或点「下一步」自由换卡" % [total_cost, budget],
-		FontStyles.sz(13, 15), INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true
+		"起手军费\n%d / %dG" % [total_cost, budget],
+		FontStyles.sz(18, 20), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true
 	)
-	note.position = Vector2(20, 362); note.size = Vector2(212, 86)
+	note.position = Vector2(20, 368); note.size = Vector2(212, 72)
 	detail_panel.add_child(note)

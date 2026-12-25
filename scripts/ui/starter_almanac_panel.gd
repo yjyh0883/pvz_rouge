@@ -106,7 +106,7 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	r_pill.position = Vector2(155, 136);r_pill.size = Vector2(84, 24)
 	r_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r_pill.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(r_col.lightened(0.58), r_col.darkened(0.18), 1, 9))
-	var r_lbl: = PvzSeedPacketHelper.make_ink_lbl(str(r_meta["label"]), FontStyles.sz(12, 14), r_col.darkened(0.48), HORIZONTAL_ALIGNMENT_CENTER)
+	var r_lbl: = PvzSeedPacketHelper.make_ink_lbl(str(r_meta["label"]), FontStyles.sz(14, 15), r_col.darkened(0.48), HORIZONTAL_ALIGNMENT_CENTER)
 	r_lbl.set_anchors_preset(Control.PRESET_FULL_RECT);r_pill.add_child(r_lbl)
 	panel.add_child(r_pill)
 
@@ -122,7 +122,7 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 		sb.content_margin_left = 8;sb.content_margin_right = 8
 		sb.content_margin_top = 4;sb.content_margin_bottom = 4
 		sp.add_theme_stylebox_override("panel", sb)
-		sp.add_child(PvzSeedPacketHelper.make_ink_lbl(str(entry[0]), FontStyles.sz(13, 15, 17), INK_DARK, HORIZONTAL_ALIGNMENT_CENTER))
+		sp.add_child(PvzSeedPacketHelper.make_ink_lbl(str(entry[0]), FontStyles.sz(15, 16, 18), INK_DARK, HORIZONTAL_ALIGNMENT_CENTER))
 		stats_row.add_child(sp)
 
 
@@ -140,7 +140,7 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	desc_scroll.position = Vector2(10, 8);desc_scroll.size = Vector2(334, 124)
 	desc_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	desc_bg.add_child(desc_scroll)
-	var dl: = PvzSeedPacketHelper.make_ink_lbl(desc_txt, FontStyles.sz(15, 17), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var dl: = PvzSeedPacketHelper.make_ink_lbl(desc_txt, FontStyles.sz(17, 19), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	dl.custom_minimum_size = Vector2.ZERO
 	dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -154,6 +154,6 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 		st_col = Color(0.58, 0.14, 0.10)
 	elif picked_cnt > 0:
 		status_txt = "已选 ×%d" % picked_cnt
-	var status_l: = PvzSeedPacketHelper.make_ink_lbl(status_txt, FontStyles.sz(13, 15), st_col, HORIZONTAL_ALIGNMENT_CENTER, true)
+	var status_l: = PvzSeedPacketHelper.make_ink_lbl(status_txt, FontStyles.sz(15, 16), st_col, HORIZONTAL_ALIGNMENT_CENTER, true)
 	status_l.position = Vector2(16, 356);status_l.size = Vector2(362, 46)
 	panel.add_child(status_l)

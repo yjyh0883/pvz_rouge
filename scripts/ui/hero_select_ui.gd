@@ -226,14 +226,7 @@ func _refresh_selection() -> void :
 	BrainMedalHelper.refresh_progress_bar(get_node_or_null("Step1GridHeader/BrainProgressBar") as Control)
 	var cur_t: = DifficultyConfig.get_tier(selected_difficulty_id)
 	diff_desc_label.text = str(cur_t["desc"])
-	var desc_col: = Color(1.0, 0.89, 0.62)
-	if selected_difficulty_id == "hard": desc_col = Color(1.0, 0.64, 0.3)
-	elif selected_difficulty_id == "nightmare": desc_col = Color(1.0, 0.44, 0.36)
-	diff_desc_label.add_theme_color_override("font_color", desc_col)
-	diff_desc_label.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
-	diff_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	diff_desc_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
-	diff_desc_label.add_theme_constant_override("outline_size", 1)
+	DifficultySelectHelper.sync_entry_bar(self)
 
 	BrainDraftRenderer.render_step1_detail(_detail_panel, selected_brain_id, selected_difficulty_id)
 	HeroSelectWizardHelper.render_step2_bar(_step2_bar, selected_brain_id, selected_difficulty_id, selected_plants, _on_use_recommended, _on_randomize_deck)
@@ -257,8 +250,14 @@ func on_display_adapt_changed() -> void:
 	_refresh_selection()
 
 
-func _notification(what: int) -> void :
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST: _on_back_pressed()
+func open_difficulty_select() -> DifficultySelectOverlay:
+	return DifficultySelectOverlay.open(self, selected_difficulty_id, selected_brain_id, _on_difficulty_confirmed)
+
+func _on_difficulty_confirmed(did: String) -> void:
+	if did != selected_difficulty_id: selected_difficulty_id = did; _sanitize_selected_plants(); _refresh_selection()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not MobileViewportHelper.is_back_consumed_this_frame() and get_node_or_null("DifficultySelectOverlay") == null: _on_back_pressed()
 
 
 func _on_back_pressed() -> void :

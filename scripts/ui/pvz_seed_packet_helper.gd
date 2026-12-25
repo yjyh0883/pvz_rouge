@@ -25,22 +25,37 @@ static func get_clean_font() -> Font:
 	return _clean_font
 
 
-static func make_ink_lbl(txt: String, sz: int, col: Color = INK_DARK, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
+static func make_ink_lbl(txt: String, sz: int, col: Color = INK_DARK, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false, use_title: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt
 	l.horizontal_alignment = align
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var f: = get_clean_font()
+	var f: Font = FontStyles.get_title_font() if use_title else get_clean_font()
 	if f != null:
 		l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", sz)
 	l.add_theme_color_override("font_color", col)
-
 	l.add_theme_constant_override("outline_size", 0)
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 0)
+	return l
+
+
+static func make_dark_lbl(txt: String, sz: int, col: Color = FontStyles.INK_DARK_PRIMARY, align: int = HORIZONTAL_ALIGNMENT_LEFT, use_title: bool = false, wrap: bool = false) -> Label:
+	var l: Label = Label.new()
+	l.text = txt
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if use_title: FontStyles.apply_title(l)
+	else: FontStyles.apply_body(l)
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02, 0.92))
+	l.add_theme_constant_override("outline_size", 2)
 	return l
 
 

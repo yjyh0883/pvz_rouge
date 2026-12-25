@@ -7450,6 +7450,38 @@ func _suite_hero_select_wizard() -> void:
 		and (hs2.diff_buttons["nightmare"] as Button).icon == null
 	_ok(uncleared_ok, "切换至未通关大脑时不覆盖手动选好的难度，且羊皮纸与底栏保持纯净留白")
 
+	var entry_btn := hs2.difficulty_panel.get_node_or_null("DifficultyEntryButton") as Button
+	var entry_ok := entry_btn != null and entry_btn.visible and not hs2.diff_desc_label.visible
+	if entry_btn != null:
+		entry_btn.pressed.emit()
+	await get_tree().process_frame
+	var diff_ov := hs2.get_node_or_null("DifficultySelectOverlay") as DifficultySelectOverlay
+	var rows_ok := diff_ov != null
+	if diff_ov != null:
+		for did_k in BrainMedalHelper.DIFF_ORDER:
+			var r_btn := diff_ov.find_child("TierRow_" + did_k, true, false) as Control
+			if r_btn == null or r_btn.custom_minimum_size.y < 120.0:
+				rows_ok = false
+		hs2.selected_difficulty_id = "normal"
+		diff_ov.preview_tier("nightmare")
+		await get_tree().process_frame
+		var nm_row := diff_ov.find_child("TierRow_nightmare", true, false) as Button
+		var cbtn := diff_ov.find_child("ConfirmTierButton_nightmare", true, false) as Button
+		var left_has_142 := false
+		for lv in diff_ov._left_panel.find_children("*", "Label", true, false):
+			if "142%" in (lv as Label).text:
+				left_has_142 = true
+		var preview_ok := nm_row != null and cbtn != null and diff_ov.preview_diff_id == "nightmare" and left_has_142 and hs2.selected_difficulty_id == "normal"
+		if cbtn != null:
+			cbtn.pressed.emit()
+		await get_tree().process_frame
+		var entry_sum := entry_btn.find_child("EntryDiffSummary", true, false) as Label if entry_btn != null else null
+		var confirm_ok := hs2.selected_difficulty_id == "nightmare" and hs2.get_node_or_null("DifficultySelectOverlay") == null and entry_sum != null and "142%" in entry_sum.text
+		_ok(entry_ok and rows_ok and preview_ok and confirm_ok, "独立难度选择页入口条/4档预览联动左栏仪表盘/确认回填生效",
+			"entry=%s rows=%s prev=%s(142=%s) conf=%s" % [str(entry_ok), str(rows_ok), str(preview_ok), str(left_has_142), str(confirm_ok)])
+	else:
+		_ok(false, "独立难度选择页入口条/4档预览联动左栏仪表盘/确认回填生效", "overlay missing")
+
 	hs2.queue_free(); await get_tree().process_frame
 	if bak_existed:
 		var rf := FileAccess.open(SaveService.SAVE_PATH, FileAccess.WRITE)

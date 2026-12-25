@@ -78,40 +78,44 @@ static func _make_progress_label(lbl_name: String, col: Color) -> Label:
 	lbl.name = lbl_name
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
 	lbl.add_theme_color_override("font_color", col)
-	lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
+	lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02))
 	lbl.add_theme_constant_override("outline_size", 2)
 	return lbl
 
 
-static func build_progress_bar(parent: Control) -> HBoxContainer:
-	var bar: = HBoxContainer.new()
-	bar.name = "BrainProgressBar"
-	bar.position = Vector2(4.0, 4.0)
-	bar.size = Vector2(400.0, 32.0)
-	bar.add_theme_constant_override("separation", 12)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+static func build_progress_bar(parent: Control) -> PanelContainer:
+	var wrap: PanelContainer = PanelContainer.new()
+	wrap.name = "BrainProgressBar"
+	wrap.position = Vector2(0.0, 2.0)
+	wrap.size = Vector2(316.0, 36.0)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = PvzSeedPacketHelper.make_frame_style(Color(0.29, 0.17, 0.07, 0.96), Color(0.60, 0.39, 0.19, 1.0), 2, 8)
+	sb.content_margin_left = 12; sb.content_margin_right = 12; sb.content_margin_top = 4; sb.content_margin_bottom = 4
+	wrap.add_theme_stylebox_override("panel", sb)
 
-	var g1: = HBoxContainer.new()
-	g1.add_theme_constant_override("separation", 6)
-	g1.alignment = BoxContainer.ALIGNMENT_CENTER
-	g1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar: = HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 14)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(bar)
+
+	var g1: = HBoxContainer.new(); g1.add_theme_constant_override("separation", 6)
+	g1.alignment = BoxContainer.ALIGNMENT_CENTER; g1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g1.add_child(VisualAssets.make_icon("res://assets/ui/icon_trophy.png", 20.0))
-	g1.add_child(_make_progress_label("ClearedLabel", Color(1.0, 0.91, 0.65)))
+	g1.add_child(_make_progress_label("ClearedLabel", Color(1.0, 0.96, 0.80)))
 	bar.add_child(g1)
 
-	var g2: = HBoxContainer.new()
-	g2.add_theme_constant_override("separation", 6)
-	g2.alignment = BoxContainer.ALIGNMENT_CENTER
-	g2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g2: = HBoxContainer.new(); g2.add_theme_constant_override("separation", 6)
+	g2.alignment = BoxContainer.ALIGNMENT_CENTER; g2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g2.add_child(VisualAssets.make_icon(get_medal_path("hard"), 22.0))
-	g2.add_child(_make_progress_label("GoldLabel", Color(1.0, 0.82, 0.40)))
+	g2.add_child(_make_progress_label("GoldLabel", Color(1.0, 0.86, 0.34)))
 	bar.add_child(g2)
 
-	refresh_progress_bar(bar)
-	parent.add_child(bar)
-	return bar
+	refresh_progress_bar(wrap)
+	parent.add_child(wrap)
+	return wrap
 
 
 static func refresh_progress_bar(bar: Control) -> void:
@@ -121,11 +125,11 @@ static func refresh_progress_bar(bar: Control) -> void:
 	var c_lbl: = bar.find_child("ClearedLabel", true, false) as Label
 	if c_lbl != null:
 		c_lbl.text = "已通 %d/%d" % [int(summary["cleared"]), int(summary["total"])]
-		c_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
+		c_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
 	var g_lbl: = bar.find_child("GoldLabel", true, false) as Label
 	if g_lbl != null:
 		g_lbl.text = "金葵花+ %d/%d" % [int(summary["gold_plus"]), int(summary["total"])]
-		g_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
+		g_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
 
 
 static func build_card_medal_slot(clear_diff: String) -> Control:

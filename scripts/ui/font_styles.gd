@@ -24,7 +24,7 @@ static func sz(desktop_px: int, mobile_floor: int = 0, max_px: int = 44) -> int:
 	var sc := DisplayAdaptService.get_font_scale()
 	var out := int(round(float(desktop_px) * sc))
 	if PlatformProfile.is_mobile():
-		var floor_px := mobile_floor if mobile_floor > 0 else 13
+		var floor_px := mobile_floor if mobile_floor > 0 else 15
 		out = maxi(out, floor_px)
 	return mini(out, maxi(desktop_px, max_px))
 

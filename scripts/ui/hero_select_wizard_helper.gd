@@ -104,11 +104,11 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	ui.add_child(alm)
 
 	var q_btn: = Button.new(); q_btn.name = "QuickStartButton"
-	q_btn.position = Vector2(716, 616); q_btn.size = Vector2(246, 62)
-	q_btn.text = "快速出战（推荐卡）"; q_btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 19))
-	q_btn.tooltip_text = "沿用当前大脑与推荐卡组直接开局"
+	q_btn.position = Vector2(746, 616); q_btn.size = Vector2(216, 62)
+	q_btn.text = "快速出战"; q_btn.add_theme_font_size_override("font_size", FontStyles.sz(19, 21))
 	q_btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_stone_button_style(q_btn); VisualAssets.add_hover_pop(q_btn, 1.04)
+	q_btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.84))
 	q_btn.pressed.connect(ui._on_quick_start_pressed)
 	ui.add_child(q_btn)
 	ui.back_button.position = Vector2(28, 616)
@@ -126,21 +126,7 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 
 
 static func _layout_diff_panel(ui: HeroSelectUI, pw: float) -> void:
-	var dt := ui.difficulty_panel.get_node_or_null("DiffTitle") as Label
-	if dt != null:
-		dt.text = "难度:"
-		dt.position = Vector2(14, 11); dt.size = Vector2(62, 40)
-		dt.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
-	ui.diff_buttons_box.position = Vector2(78, 11)
-	ui.diff_buttons_box.size = Vector2(360, 40)
-	ui.diff_buttons_box.add_theme_constant_override("separation", 8)
-	ui.diff_desc_label.offset_left = 448.0
-	ui.diff_desc_label.offset_right = maxf(640.0, pw - 12.0)
-	ui.diff_desc_label.offset_top = 6.0
-	ui.diff_desc_label.offset_bottom = 56.0
-	ui.diff_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ui.diff_desc_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ui.diff_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	DifficultySelectHelper.sync_entry_bar(ui, pw)
 
 
 static func apply_responsive_layout(ui: HeroSelectUI) -> void:
@@ -166,13 +152,13 @@ static func apply_responsive_layout(ui: HeroSelectUI) -> void:
 	_layout_diff_panel(ui, right_w)
 	ui.back_button.position = Vector2(28.0 - half_e, 616.0) + off
 	if ui._quick_start_btn != null:
-		ui._quick_start_btn.position = Vector2(716.0 + half_e, 616.0) + off
+		ui._quick_start_btn.position = Vector2(746.0 + half_e, 616.0) + off
 	ui.start_run_button.position = Vector2(974.0 + half_e, 614.0) + off
 	var title_lbl := ui.header_panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl != null:
 		title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 26))
 	if ui._quick_start_btn != null:
-		ui._quick_start_btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 19))
+		ui._quick_start_btn.add_theme_font_size_override("font_size", FontStyles.sz(19, 21))
 	if ui._step1_btn != null:
 		ui._step1_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
 	if ui._step2_btn != null:
@@ -202,29 +188,22 @@ static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, sele
 	coin.texture = VisualAssets.get_texture("res://assets/ui/coin_gold.png")
 	bar.add_child(coin)
 
-	var rem_lbl: = Label.new()
+	var rem_lbl: = PvzSeedPacketHelper.make_dark_lbl("剩余军费：%dG" % rem, FontStyles.sz(22, 24), GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64), HORIZONTAL_ALIGNMENT_LEFT, true)
 	rem_lbl.position = Vector2(58, 10); rem_lbl.size = Vector2(400, 32)
-	rem_lbl.text = "剩余军费：%dG" % rem
-	rem_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rem_lbl.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
-	rem_lbl.add_theme_color_override("font_color", GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64))
-	rem_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
-	rem_lbl.add_theme_constant_override("outline_size", 2)
-	rem_lbl.tooltip_text = "未用军费 100% 带入第 1 关"
 	bar.add_child(rem_lbl)
 
 	var b_name: = str(t.get("name", "")).replace("大脑", "")
-	var sub_l: = PvzSeedPacketHelper.make_ink_lbl(
+	var sub_l: = PvzSeedPacketHelper.make_dark_lbl(
 		"总额 %dG · %s · %s" % [budget, b_name, str(diff_t.get("name", "标准"))],
-		FontStyles.sz(13, 15), FontStyles.INK_DARK_SECONDARY
+		FontStyles.sz(15, 17), FontStyles.INK_DARK_PRIMARY
 	)
-	sub_l.position = Vector2(58, 44); sub_l.size = Vector2(400, 22); bar.add_child(sub_l)
+	sub_l.position = Vector2(58, 44); sub_l.size = Vector2(400, 24); bar.add_child(sub_l)
 
-	var status_l: = PvzSeedPacketHelper.make_ink_lbl(
+	var status_l: = PvzSeedPacketHelper.make_dark_lbl(
 		"已就绪" if bool(readiness["can_start"]) else "待补齐防线",
-		FontStyles.sz(13, 15), Color(0.68, 0.98, 0.58) if bool(readiness["can_start"]) else Color(1.0, 0.68, 0.44)
+		FontStyles.sz(15, 17), Color(0.68, 0.98, 0.58) if bool(readiness["can_start"]) else Color(1.0, 0.72, 0.44)
 	)
-	status_l.position = Vector2(18, 74); status_l.size = Vector2(420, 28); bar.add_child(status_l)
+	status_l.position = Vector2(18, 76); status_l.size = Vector2(420, 28); bar.add_child(status_l)
 
 	var rec_btn: = Button.new()
 	rec_btn.position = Vector2(486, 12); rec_btn.size = Vector2(182, 42); rec_btn.text = "✨ 推荐配卡"
