@@ -49,11 +49,6 @@ const NO_HEAD_DROP := [
 	"baiguling_banner",
 	"baiguling_marshal",
 	"canal_netter",
-	"garden_fire_breather",
-	"garden_face_changer",
-	"garden_stilt_walker",
-	"garden_tanghulu",
-	"garden_taiji",
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
@@ -88,6 +83,7 @@ const SKIP_LOST_HEAD := [
 	"canal_sailor",
 	"canal_lifeguard",
 	"canal_diver",
+	"pansidong_scout",
 	"pansidong_cocoon",
 	"pansidong_queen",
 	"pansidong_spinner",
@@ -111,6 +107,14 @@ const ARMOR_STYLE := {
 	"pansidong_cocoon": {"sfx": "hit_plastic", "chip": Color(0.86, 0.76, 0.52), "prefix": "pansidong_cocoon"},
 	"pansidong_guard": {"sfx": "hit_plastic", "chip": Color(0.42, 0.28, 0.56), "prefix": "pansidong_guard"},
 	"wallnut_zombie": {"sfx": "hit_plastic", "chip": Color(0.68, 0.48, 0.24), "prefix": "wallnut_zombie"},
+}
+
+const EXTRA_ARMOR_PREFIX := {
+	"mirror_magician": "mirror_magician",
+	"lightning_rod": "lightning_rod",
+	"cleanser_monk": "cleanser_monk",
+	"frontyard_bucket_breaker": "frontyard_bucket_breaker",
+	"frost_rime_guard": "frost_rime_guard",
 }
 
 const PART_FILE_MAP := {
@@ -158,10 +162,16 @@ static func get_layout(base_id: String) -> Dictionary:
 			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "rainforest_arm.png", "head_part": "rainforest_head.png"}
 		"garden_official", "garden_lantern":
 			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "garden_arm.png", "head_part": "garden_head.png"}
-		"garden_fire_breather", "garden_face_changer", "garden_tanghulu", "garden_taiji":
-			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
+		"garden_fire_breather":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "garden_fire_breather_arm.png", "head_part": "garden_fire_breather_head.png"}
+		"garden_face_changer":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "garden_face_changer_arm.png", "head_part": "garden_face_changer_head.png"}
+		"garden_tanghulu":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "garden_tanghulu_arm.png", "head_part": "garden_tanghulu_head.png"}
+		"garden_taiji":
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "garden_taiji_arm.png", "head_part": "garden_taiji_head.png"}
 		"garden_stilt_walker":
-			return {"pos": Vector2(0.0, -35.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "", "head_part": ""}
+			return {"pos": Vector2(0.0, -35.8), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "garden_stilt_walker_arm.png", "head_part": "garden_stilt_walker_head.png"}
 		"baiguling_skull":
 			return {"pos": Vector2(-12.0, -22.0), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "baiguling_skull_arm.png", "head_part": "baiguling_skull_head.png"}
 		"baiguling_lord":
@@ -187,7 +197,7 @@ static func get_layout(base_id: String) -> Dictionary:
 		"pansidong_webber":
 			return {"pos": Vector2(-10.6, -21.7), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "pansidong_arm.png", "head_part": "pansidong_head.png"}
 		"pansidong_scout":
-			return {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_arm.png", "head_part": "pansidong_head.png"}
+			return {"pos": Vector2(0.0, -29.6), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "pansidong_scout_arm.png", "head_part": "pansidong_scout_head.png"}
 		"pansidong_cocoon":
 			return {"pos": Vector2(0.0, -32.7), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2(0.0, -48.0), "arm_part": "pansidong_cocoon_arm.png", "head_part": "pansidong_cocoon_head.png"}
 		"pansidong_queen":
@@ -240,6 +250,8 @@ static func is_dlc_armored(zombie_id: String) -> bool:
 
 
 static func get_armor_part_file(zombie_id: String, suffix: String) -> String:
+	if EXTRA_ARMOR_PREFIX.has(zombie_id):
+		return "%s_%s.png" % [str(EXTRA_ARMOR_PREFIX[zombie_id]), suffix]
 	if not ARMOR_STYLE.has(zombie_id):
 		return ""
 	var prefix := str((ARMOR_STYLE[zombie_id] as Dictionary).get("prefix", ""))

@@ -138,6 +138,19 @@ static func handle_masochist_bitten(rt: Node, gm: Node, plant: Node, amount: flo
 	rt.set("maso_dmg_acc", acc);rt.set("maso_stacks", stacks)
 
 
+static func handle_masochist_eco_wind(rt: Node, gm: Node, plant: Node, amount: float) -> void :
+	if rt == null or plant == null or not is_instance_valid(plant) or amount <= 0.0: return
+	var now_ms: = BattleClock.now_ms()
+	if now_ms < int(rt.get_meta("_maso_eco_icd_ms", 0)): return
+	rt.set_meta("_maso_eco_icd_ms", now_ms + 5000)
+	var cap_up: = BrainLevelTraitService.has_special(null, "maso_stack_cap"); var st_cap: = 10 if cap_up else 6
+	var acc: = float(rt.get("maso_dmg_acc")) + amount; var stacks: = int(rt.get("maso_stacks"))
+	if acc >= 300.0:
+		acc -= 300.0;stacks = mini(st_cap, stacks + 1)
+		if cap_up: reduce_all_card_cooldowns(gm, 1.2)
+	rt.set("maso_dmg_acc", acc);rt.set("maso_stacks", stacks)
+
+
 static func handle_masochist_plant_died(rt: Node, plant: Node) -> void :
 	if rt == null or plant == null or not is_instance_valid(plant):
 		return

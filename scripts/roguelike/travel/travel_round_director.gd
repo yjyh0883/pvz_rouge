@@ -53,6 +53,7 @@ static func build_round_node(rd: Node, dr: Node) -> MapNode:
 		act_cfg = BossRosterCatalog.merge_into_act_cfg(act_cfg, bv)
 
 	_fill_entries(node, dr, int(prof["budget"]), int(prof["max_total_zombies"]), act_i, act_cfg, contracts, rng)
+	BiomeEnvCatalog.roll_node_biome_env(node, rng, season_idx, true, r)
 	_build_preview(node, dr, scene, r, cycle, slot, act_cfg)
 	return node
 

@@ -100,7 +100,7 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 	if pid == "kernel_pult" and not force_kernel and _butter_scene != null:
 		var arch_b := float(BuildArchetypeService.get_active_profile(null).get("butter_chance", 0.0))
 		var base_c := 0.45 if star_level >= 4 else (0.35 if star_level >= 3 else 0.25)
-		use_butter = randf() < minf(0.75, base_c + arch_b * 0.5)
+		use_butter = randf() < minf(0.75, base_c + arch_b * 0.5 + BiomeEnvCombatHooks.get_butter_bonus(self))
 
 	var scene_to_use := _butter_scene if use_butter else projectile_scene
 	if scene_to_use == null:

@@ -14,7 +14,7 @@ var _plant_scene_cache: Dictionary = {}
 
 var environment_controller: EnvironmentController = null
 var tactical_controller: TacticalController = null; var battle_camera: BattleCamera = null
-var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null; var zen_tool_controller: ZenToolController = null; var ending_fx: EndingBattleFX = null
+var placement_preview: PlacementPreview = null; var wave_director: NodeWaveDirector = null; var brain_runtime: BrainTraitRuntime = null; var zen_tool_controller: ZenToolController = null; var ending_fx: EndingBattleFX = null; var biome_env: BiomeEnvRuntime = null
 var _last_zombie_death_pos: Vector2 = Vector2(640.0, 360.0)
 
 @onready var background: TextureRect = $Background
@@ -38,6 +38,7 @@ func _ensure_fx_layers() -> void :
 	if brain_runtime == null: brain_runtime = BrainTraitRuntime.new();brain_runtime.game_manager = self;add_child(brain_runtime)
 	if zen_tool_controller == null: zen_tool_controller = ZenToolController.new();zen_tool_controller.game_manager = self;add_child(zen_tool_controller)
 	if ending_fx == null: ending_fx = EndingBattleFX.new();add_child(ending_fx)
+	if biome_env == null: biome_env = BiomeEnvRuntime.new();add_child(biome_env)
 
 func _build_plant_scene_cache() -> void :
 	_plant_scene_cache.clear()
@@ -83,6 +84,7 @@ func _start_wave_battle() -> void :
 	RunModifierHelper.apply_battle_start_modifiers(self, RunData, active_node != null and bool(active_node.get_meta("clock_arrival", false)))
 	EndingRouteService.apply_battle_start(self, RunData)
 	if ending_fx: ending_fx.setup_for_battle(self, RunData)
+	if biome_env: biome_env.setup_for_battle(self, active_node, wave_mod, env_hazard)
 	sky_sun_timer = 4.25
 	if brain_runtime: brain_runtime.on_battle_start()
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
@@ -122,6 +124,7 @@ func _start_wave_battle() -> void :
 
 func on_major_wave_banner(is_final: bool) -> void :
 	if ending_fx: ending_fx.on_major_wave_banner(is_final)
+	if biome_env: biome_env.festival.on_major_wave_banner(self, is_final)
 	TacticalItemEffects.on_major_wave_banner(self, is_final); MapFallbackHelper.on_flag(self)
 func _node_wave_count(active_node: MapNode) -> int:
 	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
@@ -168,6 +171,7 @@ func _on_zombie_died(zombie: Node) -> void :
 	EndingRouteService.on_zombie_killed(self, zombie, RunData)
 	PowerCurseItemEffects.on_zombie_killed(self, zombie, RunData)
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
+	if biome_env and zombie is Node2D: biome_env.festival.on_zombie_died(zombie as Node2D)
 
 func _on_zombie_reached_house(_zombie: Node) -> void :
 	if bool(get_meta("debug_god_mode", false)):

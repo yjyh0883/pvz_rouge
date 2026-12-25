@@ -79,7 +79,7 @@ const VALID_TRANSITIONS: = {
 
 
 static func get_primary_def(primary: String) -> Dictionary:
-	return (PRIMARY_DEFS.get(primary, PRIMARY_DEFS["clear"]) as Dictionary)
+	return (PRIMARY_DEFS[primary] as Dictionary) if PRIMARY_DEFS.has(primary) else (BiomeEnvCatalog.get_weather_def(primary) if BiomeEnvCatalog.is_biome_weather(primary) else (PRIMARY_DEFS["clear"] as Dictionary))
 
 
 static func get_overlay_def(overlay: String) -> Dictionary:
@@ -154,7 +154,7 @@ static func normalize_hazard(hazard: Dictionary, time_of_day: String = "day", is
 	match hid:
 		"clear":
 			primary = "clear"
-		"overcast", "heatwave", "rain", "thunderstorm", "snow", "blizzard", "hail":
+		"overcast", "heatwave", "rain", "thunderstorm", "snow", "blizzard", "hail", "silk_miasma", "bone_gale", "osmanthus_mist":
 			primary = hid
 		"light_fog":
 			primary = "overcast" if time_of_day == "day" else "clear"

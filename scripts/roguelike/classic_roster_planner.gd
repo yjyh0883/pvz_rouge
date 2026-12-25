@@ -13,6 +13,8 @@ const BASE_THREAT_COSTS := {
 	"gargantuar": 100, "disco_dancing": 100,
 	"baiguling_skull": 24, "baiguling_banner": 45, "baiguling_acolyte": 42, "baiguling_lord": 100,
 	"canal_diver": 25, "canal_lifeguard": 30, "canal_harpooner": 35, "canal_sailor": 50,
+	"garden_official": 30, "garden_stilt_walker": 38, "garden_fire_breather": 40,
+	"garden_tanghulu": 42, "garden_lantern": 44, "garden_face_changer": 45, "garden_taiji": 45,
 }
 
 const BASE_WEIGHTS := {
@@ -24,6 +26,8 @@ const BASE_WEIGHTS := {
 	"football": 12.0, "zomboni": 10.0, "gargantuar": 7.0, "disco_dancing": 7.0,
 	"baiguling_skull": 24.0, "baiguling_banner": 16.0, "baiguling_acolyte": 16.0, "baiguling_lord": 8.0,
 	"canal_diver": 26.0, "canal_lifeguard": 22.0, "canal_harpooner": 20.0, "canal_sailor": 14.0,
+	"garden_official": 24.0, "garden_stilt_walker": 18.0, "garden_fire_breather": 18.0,
+	"garden_tanghulu": 18.0, "garden_lantern": 17.0, "garden_face_changer": 16.0, "garden_taiji": 16.0,
 }
 
 const REPEAT_DECAY := [0.96, 0.90, 0.78, 0.55]
@@ -43,6 +47,10 @@ static func get_weight(zd: ZombieData, node: MapNode, count: int) -> float:
 			w *= 1.45
 		elif node.terrain_preset in ["pool", "pool_canal"] and zid in ["dolphin_rider", "canal_diver", "canal_lifeguard", "canal_harpooner", "canal_sailor"]:
 			w *= 1.35
+		elif node.terrain_preset == "chinese_garden" and zid.begins_with("garden_"):
+			w *= 1.65
+		elif node.terrain_preset == "baiguling_ridge" and zid.begins_with("baiguling_"):
+			w *= 1.45
 		if node.act_index == 2 and zid in ["gargantuar", "disco_dancing", "baiguling_lord"]:
 			w *= 0.75
 	var rank := clampi(int(ZombieSpawnRanks.classify(zd)), 0, 3)
@@ -95,6 +103,8 @@ static func get_classic_level_cap(zid: String, act: int, col: int, is_elite: boo
 		"dancing":
 			return (2 if high else 1) if act <= 1 else ((3 if high else 2) if act == 2 else (4 if high else 3))
 		"balloon", "digger", "ladder", "pogo", "bobsled":
+			return (3 if high else 2) if act <= 1 else ((4 if high else 3) if act == 2 else (5 if high else 4))
+		"garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji":
 			return (3 if high else 2) if act <= 1 else ((4 if high else 3) if act == 2 else (5 if high else 4))
 		"backup_dancer", "disco_backup_dancer":
 			return 2
@@ -188,6 +198,22 @@ static func _seed_t3(cands: Array[ZombieData], target: int, node: MapNode, state
 		if not found: break
 
 
+static func _order_t2_for_seed(b2: Array[ZombieData], node: MapNode, rng: RandomNumberGenerator) -> Array[ZombieData]:
+	var shuffled: Array[ZombieData] = b2.duplicate()
+	RunRngService.shuffle_array(shuffled, rng)
+	var pref: Array[ZombieData] = []
+	var rest: Array[ZombieData] = []
+	var p: String = node.terrain_preset if node != null else ""
+	for zd in shuffled:
+		var zid := zd.zombie_id
+		var hit := (p == "chinese_garden" and zid.begins_with("garden_")) \
+			or (p in ["pool", "pool_canal"] and (zid.begins_with("canal_") or zid == "dolphin_rider")) \
+			or (p == "baiguling_ridge" and zid.begins_with("baiguling_"))
+		if hit: pref.append(zd)
+		else: rest.append(zd)
+	return pref + rest
+
+
 static func fill_classic_budget(node: MapNode, pool: Array, total_budget: int, rng: RandomNumberGenerator) -> void:
 	var by_rank: Array = [[], [], [], []]
 	for item in pool:
@@ -216,15 +242,18 @@ static func fill_classic_budget(node: MapNode, pool: Array, total_budget: int, r
 	var is_high := node.node_type != MapNode.NodeType.BATTLE
 	var diff_bonus := 1 if str(node.wave_mod.get("rank_difficulty", "normal")) in ["hard", "nightmare"] else 0
 	if bool(node.wave_mod.get("travel_mode", false)):
-		_seed_unique_list(b0 + b1 + b2, node, state)
+		_seed_unique_list(b0 + b1, node, state)
 		_seed_t3(b3, mini(b3.size(), mini(int(state["max_t3"]), 8)), node, state, rng)
+		_seed_unique_list(_order_t2_for_seed(b2, node, rng), node, state)
 	elif act >= 3:
-		_seed_unique_list(b0 + b1 + b2, node, state)
+		_seed_unique_list(b0 + b1, node, state)
 		_seed_t3(b3, mini(b3.size(), int(state["max_t3"])), node, state, rng)
+		_seed_unique_list(_order_t2_for_seed(b2, node, rng), node, state)
 	elif act == 2:
-		_seed_unique_list(_pick_by_ids(b0, ["basic", "imp"]) + b1 + b2, node, state)
+		_seed_unique_list(_pick_by_ids(b0, ["basic", "imp"]) + b1, node, state)
 		var t3_base := (5 if col <= 4 else 7) if is_high else (3 if col <= 4 else 5)
 		_seed_t3(b3, mini(b3.size(), mini(int(state["max_t3"]), t3_base + diff_bonus)), node, state, rng)
+		_seed_unique_list(_order_t2_for_seed(b2, node, rng), node, state)
 		var cnts: Dictionary = state["counts"]
 		if int(cnts.get("dancing", 0)) > 0: _seed_unique_list(_pick_by_ids(b0, ["backup_dancer"]), node, state)
 		if int(cnts.get("disco_dancing", 0)) > 0: _seed_unique_list(_pick_by_ids(b0, ["disco_backup_dancer"]), node, state)
@@ -235,6 +264,9 @@ static func fill_classic_budget(node: MapNode, pool: Array, total_budget: int, r
 		var t2_allow: Array[String] = ["bucket"]
 		if col >= 3: t2_allow.append("screendoor")
 		if col >= 4: t2_allow.append_array(["pogo", "dolphin_rider"])
+		if node.terrain_preset == "chinese_garden":
+			if col >= 3: t2_allow.append_array(["garden_stilt_walker", "garden_fire_breather", "garden_tanghulu"])
+			if col >= 4: t2_allow.append_array(["garden_lantern", "garden_face_changer", "garden_taiji"])
 		_seed_unique_list(_pick_by_ids(b0, ["basic", "imp"]) + b1 + _pick_by_ids(b2, t2_allow), node, state)
 		var a1_t3 := 0 if col <= 2 else (((2 if col <= 5 else 4) if is_high else (1 if col <= 5 else 2)) + (diff_bonus if col >= 4 else 0))
 		_seed_t3(b3, mini(b3.size(), mini(int(state["max_t3"]), a1_t3)), node, state, rng)

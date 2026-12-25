@@ -65,6 +65,9 @@ static func build_tactical_tip(node: MapNode) -> String:
 	var end_tip := EndingBiomeRules.get_biome_tactical_tip(node.terrain_preset)
 	if end_tip != "":
 		return end_tip
+	var biome_tip := BiomeEnvCatalog.get_tactical_tip(node)
+	if biome_tip != "":
+		return biome_tip
 	if hid in ["fog", "light_fog", "fog_lightning"] or "雾" in fc:
 		return "建议：雾霾削弱视野，推荐路灯花/三叶草/火炬或透视植物"
 	if hid == "rainstorm" or "暴雨" in fc:
@@ -78,6 +81,8 @@ static func build_tactical_tip(node: MapNode) -> String:
 	var sq_tip := str(node.wave_mod.get("squad_tip", ""))
 	if sq_tip != "":
 		return sq_tip
+	if node.terrain_preset == "chinese_garden":
+		return "建议：中式园林异侠出没，备高坚果/保护伞/寒冰控场化解杂技连招"
 	if node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS:
 		return "建议：高压尸潮来袭，善用 [Q]缓时 与 [F]集火 重点点杀"
 	return "建议：善用能量砖增益格布置主力输出"

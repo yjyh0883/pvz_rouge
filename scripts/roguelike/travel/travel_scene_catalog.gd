@@ -134,6 +134,19 @@ const SCENES: = [
 		"gold_mult": 1.15, 
 		"reward_hint": "全战斗金币收益 +15%", 
 	}, 
+	{
+		"id": "chinese_garden", 
+		"name": "中式园林", 
+		"desc": "雕栏竹影古园战场，园林异侠更易现身，金币收益 +18%", 
+		"bg_path": "res://assets/backgrounds/lawn_chinese_garden.jpg", 
+		"tint": Color(1.0, 1.0, 1.0, 1.0), 
+		"terrain_preset": "chinese_garden", 
+		"weather_primary": "clear", 
+		"weather_overlay": "none", 
+		"time_of_day": "day", 
+		"gold_mult": 1.18, 
+		"reward_hint": "全战斗金币收益 +18%", 
+	}, 
 ]
 
 

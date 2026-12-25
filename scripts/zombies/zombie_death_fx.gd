@@ -140,7 +140,7 @@ static func spawn_arm_drop(parent: Node, world_pos: Vector2, tint: Color = Color
 		return
 	var layout := ZombieVisualAssets.get_sprite_layout(zombie_id)
 	var arm_name := str(layout.get("arm_part", ""))
-	if (zombie_id in ZombieVisualAssets.NEW_MECH_IDS) or arm_name == "":
+	if arm_name == "":
 		ZombieCustomDeathFX.spawn_cloth_hit_puff(parent, world_pos, tint, z_scale)
 		return
 	var arm_tex := _load_part(arm_name)

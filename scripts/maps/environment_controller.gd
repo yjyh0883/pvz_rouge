@@ -131,6 +131,7 @@ func has_tailwind_crit() -> bool: return tailwind_timer > 0.0 and tailwind_crit_
 func has_tailwind_speed() -> bool: return tailwind_timer > 0.0 and tailwind_speed_bonus
 func add_chain_arc(pts: Array) -> void : _chain_arcs.append({"pts": pts, "timer": 0.38})
 func get_sky_sun_interval_mult() -> float: return float(WeatherCatalog.get_primary_def(current_primary).get("sky_sun_mult", 1.0))
+func shorten_phase_timer(ratio: float) -> void : _phase_timer *= clampf(ratio, 0.1, 1.0)
 func get_zombie_speed_mult() -> float: return 1.12 if (current_primary == "rain" and _fx.is_gust_active()) else (1.06 if current_primary == "blizzard" else 1.0)
 func get_projectile_wind_mult(is_heavy: bool = false) -> float:
 	if tailwind_timer > 0.0: return 1.25

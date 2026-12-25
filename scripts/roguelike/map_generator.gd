@@ -239,6 +239,8 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 			if cur.terrain_preset == "ice_lanes" and not ("ice" in tags): tags.append("ice")
 			var terrain_tag: = SeasonMapDirector.get_terrain_counter_tag(cur.terrain_preset)
 			if terrain_tag != "" and not (terrain_tag in tags): tags.append(terrain_tag)
+			var biome_tag: = BiomeEnvCatalog.get_node_counter_tag(cur)
+			if biome_tag != "" and not (biome_tag in tags): tags.append(biome_tag)
 			if cur.time_of_day == "night" and not ("night" in tags): tags.append("night")
 			for mt_v in (cur.wave_mod.get("mechanic_tags", []) as Array):
 				var mt: = str(mt_v)

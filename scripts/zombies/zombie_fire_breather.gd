@@ -28,8 +28,11 @@ static func _state(zb: Node) -> Dictionary:
 
 static func _play_anim(zb: Node, anim_name: String) -> void:
 	var sp := zb.get("anim_sprite") as AnimatedSprite2D
-	if sp != null and sp.sprite_frames != null and sp.sprite_frames.has_animation(anim_name):
-		sp.play(anim_name)
+	if sp == null or sp.sprite_frames == null:
+		return
+	var target := anim_name + "_armless" if (bool(zb.get("arm_dropped")) and sp.sprite_frames.has_animation(anim_name + "_armless")) else anim_name
+	if sp.sprite_frames.has_animation(target):
+		sp.play(target)
 
 
 static func _tint(zb: Node, key: String, col: Color, clear: bool = false) -> void:
@@ -91,7 +94,7 @@ static func process_state(zb: Node2D, delta: float) -> Variant:
 	st["fire_windup"] = FIRE_WINDUP_SEC
 	zb.set("is_eating", false)
 	zb.set("current_target", null)
-	_play_anim(zb, "eat")
+	_play_anim(zb, "fire_breath")
 	_tint(zb, "fire_telegraph", Color(1.26, 0.82, 0.50))
 	_popup(zb, "蓄火!", Color(1.0, 0.72, 0.28))
 	return true
@@ -116,6 +119,10 @@ static func _has_plant_in_range(zb: Node2D) -> bool:
 
 
 static func _spray_fire_cone(zb: Node2D) -> void:
+	if BiomeEnvCombatHooks.should_fire_breather_fizzle(zb):
+		var fst := _state(zb); fst["fire_windup"] = 0.0; fst["fire_cd"] = FIRE_BREATH_CD
+		_tint(zb, "fire_telegraph", Color.WHITE, true); _popup(zb, "受潮呛火!", Color(0.76, 0.90, 1.0))
+		zb.call("apply_stun", 1.5, "mist_fizzle"); _play_anim(zb, "eat" if bool(zb.get("is_eating")) else "walk"); return
 	var st := _state(zb)
 	st["fire_windup"] = 0.0
 	st["fire_cd"] = FIRE_BREATH_CD

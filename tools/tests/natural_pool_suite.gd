@@ -6,7 +6,7 @@ static func run(r: Node) -> void:
 	ZombieNaturalPool.set_test_override(0)
 	r.call("_ok", not ZombieNaturalPool.expanded() and ZombieNaturalPool.ORIGINAL_IDS.size() == 24, "POOL-1: classic regular PvZ1 allowlist")
 	var legal := true
-	for data in dr.query_zombies_by_tags(["common", "aquatic", "mist_night", "frostbite_cave", "pansidong", "rainforest"], 999):
+	for data in dr.query_zombies_by_tags(["common", "aquatic", "mist_night", "frostbite_cave", "pansidong", "rainforest", "chinese_garden"], 999):
 		legal = legal and (ZombieNaturalPool.is_original(data.zombie_id) or (data.zombie_id in ZombieNaturalPool.EXTRA_DEFAULT_IDS))
 	r.call("_ok", legal and dr.get_zombie("canal_diver") != null and dr.get_all_zombie_ids().has("pansidong_queen"), "POOL-2: natural query restricted to default pool while registry and console catalog full")
 	var rng := RandomNumberGenerator.new()
@@ -77,7 +77,11 @@ static func run(r: Node) -> void:
 	else:
 		r.call("_ok", false, "POOL-6: battle startup")
 	RunData.reset_run()
-	r.call("_ok", not ZombieNaturalPool.expanded() and not ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("baiguling_skull") and ZombieNaturalPool.allows("baiguling_banner") and ZombieNaturalPool.allows("baiguling_acolyte") and ZombieNaturalPool.allows("baiguling_lord") and ZombieNaturalPool.allows("canal_diver") and ZombieNaturalPool.allows("canal_lifeguard") and ZombieNaturalPool.allows("canal_harpooner") and ZombieNaturalPool.allows("canal_sailor"), "POOL-7: classic pool blocks non-default extended zombies while allowing 4 baiguling + 4 canal zombies")
+	var garden_ids: Array[String] = ["garden_official", "garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"]
+	var garden_ok := true
+	for gid in garden_ids:
+		garden_ok = garden_ok and ZombieNaturalPool.allows(gid)
+	r.call("_ok", not ZombieNaturalPool.expanded() and not ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("baiguling_skull") and ZombieNaturalPool.allows("baiguling_banner") and ZombieNaturalPool.allows("baiguling_acolyte") and ZombieNaturalPool.allows("baiguling_lord") and ZombieNaturalPool.allows("canal_diver") and ZombieNaturalPool.allows("canal_lifeguard") and ZombieNaturalPool.allows("canal_harpooner") and ZombieNaturalPool.allows("canal_sailor") and garden_ok, "POOL-7: classic pool blocks non-default extended zombies while allowing 4 baiguling + 4 canal + 7 garden zombies")
 	ZombieNaturalPool.set_test_override(-1)
 	var manual := CheatPanel.execute_command("pool classic")
 	RunData.reset_run()
@@ -89,13 +93,14 @@ static func run(r: Node) -> void:
 	CheatPanel.execute_command("pool classic")
 	ZombieNaturalPool.set_test_override(0)
 	await _test_classic_variety_and_ui(r, dr)
+	_test_chinese_garden_integration(r, dr)
 	ZombieNaturalPool.set_test_override(1)
 	r.call("_ok", ZombieNaturalPool.allows("pansidong_queen") and ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("gatling_zombie"), "POOL-8: explicit expanded mode restores the whole catalog")
 	# Leave historical full-catalog regression mode enabled, so existing design tests retain their intended scope.
 
 
 static func _test_classic_variety_and_ui(r: Node, dr: Node) -> void:
-	var presets := ["standard", "roof", "ice_lanes", "pool_canal", "graves"]
+	var presets := ["standard", "roof", "ice_lanes", "pool_canal", "graves", "chinese_garden"]
 	var diffs := ["casual", "normal", "hard", "nightmare"]
 	var th: ThemeData = dr.get_theme("day_frontyard") as ThemeData
 	var rng := RandomNumberGenerator.new()
@@ -274,3 +279,63 @@ static func _test_hard_elite_boss_scaling(r: Node, dr: Node, th: ThemeData) -> v
 						int(bs.wave_mod["rank_budget"]), int(r_bs["total"]), float(r_bs["share"]),
 					]
 	r.call("_ok", scale_ok, "POOL-12: hard, elite & boss scale strictly above normal battle while keeping variety floors", detail)
+
+
+static func _test_chinese_garden_integration(r: Node, dr: Node) -> void:
+	var garden_ids: Array[String] = ["garden_official", "garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"]
+	var bg_ok := dr.call("get_battle_map", "chinese_garden") != null
+	for tod in ["day", "dusk", "night"]:
+		var res := SceneBackgroundCatalog.resolve_background("res://assets/backgrounds/lawn_day.jpg", tod, "chinese_garden")
+		bg_ok = bg_ok and str(res.get("path", "")).ends_with("lawn_chinese_garden.jpg")
+	var bag_ok := true
+	for si in range(4):
+		var found := false
+		for ent in SeasonMapDirector.get_map_bag_weights(si):
+			if str(ent.get("preset", "")) == "chinese_garden":
+				found = true
+		bag_ok = bag_ok and found
+	var map_seen := false
+	for act_i in [1, 2, 3]:
+		for sd in range(12):
+			var mp := MapGenerator.generate_run_map("day_frontyard", 7700 + act_i * 100 + sd, "normal", act_i, {"deck": []})
+			for l_v in mp:
+				for n_v in (l_v as Array):
+					if n_v is MapNode and (n_v as MapNode).terrain_preset == "chinese_garden":
+						map_seen = true
+	var th := dr.call("get_theme", "day_frontyard") as ThemeData
+	var seen_a1: Dictionary = {}
+	var seen_a23: Dictionary = {}
+	var seen_tr: Dictionary = {}
+	var rng := RandomNumberGenerator.new()
+	for sd in range(16):
+		rng.seed = 8100 + sd
+		for col in [3, 4, 5, 6]:
+			var n1 := MapNode.new(); n1.col = col; n1.node_type = MapNode.NodeType.BATTLE
+			n1.set_meta(SeasonMapDirector.META_TERRAIN_PRESET, "chinese_garden")
+			MapEncounterBuilder.populate_node_blueprint(n1, th, rng, "normal", 1)
+			for e in n1.spawn_entries:
+				var eid := str(e.get("id", ""))
+				if eid in garden_ids: seen_a1[eid] = true
+		for act_i in [2, 3]:
+			var n2 := MapNode.new(); n2.col = 5; n2.node_type = MapNode.NodeType.BATTLE
+			n2.set_meta(SeasonMapDirector.META_TERRAIN_PRESET, "chinese_garden")
+			MapEncounterBuilder.populate_node_blueprint(n2, th, rng, "normal", act_i)
+			for e in n2.spawn_entries:
+				var eid2 := str(e.get("id", ""))
+				if eid2 in garden_ids: seen_a23[eid2] = true
+		RunData.run_seed = 9200 + sd
+		TravelRunService.set_state(RunData, {"active": true, "round": 6 + sd, "scene_id": "chinese_garden"})
+		var nt := TravelRoundDirector.build_round_node(RunData, dr)
+		for e in nt.spawn_entries:
+			var eidt := str(e.get("id", ""))
+			if eidt in garden_ids: seen_tr[eidt] = true
+	TravelRunService.set_state(RunData, {})
+	var mig_seen := false
+	var mig_rng := RandomNumberGenerator.new(); mig_rng.seed = 20261225
+	for _mi in range(40):
+		for sc in TravelSceneCatalog.roll_migration_choices("sun_frontyard", null, 3, mig_rng):
+			if str(sc.get("id", "")) == "chinese_garden":
+				mig_seen = true
+	var detail := "bg=%s bag=%s map=%s mig=%s a1=%d/7 a23=%d/7 tr=%d/7" % [str(bg_ok), str(bag_ok), str(map_seen), str(mig_seen), seen_a1.size(), seen_a23.size(), seen_tr.size()]
+	r.call("_ok", bg_ok and bag_ok and map_seen and mig_seen and seen_a1.size() == 7 and seen_a23.size() == 7 and seen_tr.size() == 7,
+		"POOL-13: chinese_garden map/bg/season bags/travel migration and all 7 garden zombies spawn naturally", detail)

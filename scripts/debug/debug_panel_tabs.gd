@@ -7,6 +7,7 @@ const WEATHER_OPTIONS := [
 	["clear", "晴朗草坪"], ["rain", "狂风暴雨"], ["thunderstorm", "雷暴强袭"],
 	["snow", "纷飞降雪"], ["blizzard", "极寒暴雪"], ["hail", "冰雹突袭"],
 	["heatwave", "晴热酷暑"], ["overcast", "阴云蔽日"],
+	["silk_miasma", "悬丝毒瘴"], ["bone_gale", "蚀骨阴风"], ["osmanthus_mist", "烟雨桂岚"],
 ]
 
 const TERRAIN_OPTIONS := [
@@ -14,7 +15,7 @@ const TERRAIN_OPTIONS := [
 	["sun_ruins", "失落金砖"], ["lava_rift", "熔岩裂谷"], ["ice_lanes", "寒霜滑道"],
 	["frost_basin", "冰火盆地"], ["graves", "墓碑荒地"], ["cursed_crypt", "诅咒墓阵"],
 	["roof", "屋顶瓦坡"], ["baiguling_ridge", "白骨岭荒冢"], ["pansidong_cavern", "盘丝洞幽谷"],
-	["scorch_roof", "月夜终顶"],
+	["chinese_garden", "中式园林"], ["scorch_roof", "月夜终顶"],
 ]
 
 const AFFIX_OPTIONS := [

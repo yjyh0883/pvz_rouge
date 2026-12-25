@@ -173,6 +173,8 @@ static func get_walk_anim(zb: ZombieBase) -> String:
 				return "swim"
 			return "walk"
 		"bobsled_slide": return "walk" if zb.current_armor_health > 0.0 else "walk_alt"
+		"face_changer": return ZombieAcrobatTraits.get_mask_anim(zb, "walk")
+		"tanghulu_throw": return ZombieGardenTanghulu.get_walk_anim(zb)
 		_: return ZombieSiegeTraits.get_walk_anim(zb, tr)
 
 
@@ -181,6 +183,8 @@ static func get_eat_anim(zb: ZombieBase) -> String:
 		return "eat_alt"
 	if zb.zombie_data != null and zb.zombie_data.trait_id == "digger_tunnel":
 		return ZombieDiggerTraits.get_eat_anim(zb)
+	if zb.zombie_data != null and zb.zombie_data.trait_id == "face_changer":
+		return ZombieAcrobatTraits.get_mask_anim(zb, "eat")
 	if zb.zombie_data != null and zb.zombie_data.trait_id == "tanghulu_throw":
 		return ZombieGardenTanghulu.get_eat_anim(zb)
 	return "eat"

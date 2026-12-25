@@ -174,7 +174,7 @@ func _update_health_bar() -> void :
 
 
 func take_damage(amount: float, attacker: Node = null) -> void :
-	amount *= EcoAuraHelper.get_umbrella_bite_mult(self)
+	amount *= EcoAuraHelper.get_umbrella_bite_mult(self) * BiomeEnvCombatHooks.get_plant_bite_taken_mult(self)
 	var shield_res: = CarrierHelper.absorb_carrier_shield(self, amount)
 	var absorbed: = float(shield_res.get("absorbed", 0.0))
 	amount = EnvAdaptItemEffects.absorb_root_brace_shield(self, float(shield_res.get("remaining", amount)))
@@ -191,6 +191,7 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 		if IZombieMode.is_active(): IZombieCombatHooks.on_plant_damaged(self, amount, attacker)
 		else:
 			BrainTraitService.on_plant_bitten(self, amount, attacker)
+			BiomeEnvCombatHooks.on_defender_bitten(self, amount)
 			if attacker != null and is_instance_valid(attacker): BuildCombatEngine.on_plant_bitten(self, amount, attacker)
 
 
@@ -243,6 +244,15 @@ func take_eco_damage(amount: float, kind: String) -> void :
 		BrainTraitService.on_plant_bitten(self, eff_eco, null)
 
 
+func take_biome_wind_damage(amount: float) -> void :
+	if not is_active or amount <= 0.0 or current_health <= 1.0: return
+	var applied: = minf(amount, current_health - 1.0)
+	current_health -= applied;refresh_damage_visuals(true);_update_health_bar()
+	var gm_r: = get_tree().get_first_node_in_group("game_manager") if is_inside_tree() else null
+	if gm_r != null and gm_r.get("brain_runtime") != null and str((gm_r.get("brain_runtime") as Node).get("brain_id")) == "masochist":
+		BrainTraitRuntimeFx.handle_masochist_eco_wind(gm_r.get("brain_runtime") as Node, gm_r, self, applied)
+
+
 func heal_eco(amount: float) -> void :
 	if not is_active or amount <= 0.0 or current_health >= max_effective_health:
 		return
@@ -280,6 +290,7 @@ func _process(delta: float) -> void :
 		_eco_toast_cd = maxf(0.0, _eco_toast_cd - delta)
 	PlantBadgePresenter.tick(self, delta)
 	PlantNeedBubble.tick_plant(self, delta)
+	if BiomeEnvCombatHooks.is_plant_startled(self): return
 	_attack_process(delta * ZombieCanalNetter.get_plant_tick_mult(self) * ZombieGardenTanghulu.get_plant_tick_mult(self))
 
 

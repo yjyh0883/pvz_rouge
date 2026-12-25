@@ -91,3 +91,4 @@ func _produce_sun() -> void:
 			get_parent().add_child(ex_sun)
 			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "+15☀", Color(1.0, 0.90, 0.30), 14)
 		Tier4BranchService.on_sunflower_produced(self, maxi(10, amount))
+		BiomeEnvCombatHooks.on_plant_sun_produced(self)

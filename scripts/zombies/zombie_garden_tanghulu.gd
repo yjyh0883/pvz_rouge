@@ -115,7 +115,9 @@ static func _state(zb: Node) -> Dictionary:
 
 static func _play_anim(zb: Node, anim_name: String) -> void:
 	var sp := zb.get("anim_sprite") as AnimatedSprite2D
-	if sp != null and sp.sprite_frames != null and sp.sprite_frames.has_animation(anim_name): sp.play(anim_name)
+	if sp == null or sp.sprite_frames == null: return
+	var target := anim_name + "_armless" if (bool(zb.get("arm_dropped")) and sp.sprite_frames.has_animation(anim_name + "_armless")) else anim_name
+	if sp.sprite_frames.has_animation(target): sp.play(target)
 
 static func _popup(zb: Node2D, text: String, col: Color) -> void:
 	if zb == null or zb.get_parent() == null: return
@@ -141,7 +143,11 @@ static func is_plant_syruped(plant: Node) -> bool:
 	return false
 
 static func get_plant_tick_mult(plant: Node) -> float:
-	return SYRUP_TICK_MULT if is_plant_syruped(plant) else 1.0
+	return BiomeEnvCombatHooks.get_tanghulu_tick_mult(plant) if is_plant_syruped(plant) else 1.0
+
+static func get_walk_anim(zb: Node) -> String:
+	var st := _state(zb)
+	return "walk_alt" if not bool(st.get("tanghulu_target_intact", true)) else ("walk_empty" if int(st.get("tanghulu_ammo", 0)) <= 0 else "walk")
 
 static func get_eat_anim(zb: Node) -> String:
 	return "eat" if bool(_state(zb).get("tanghulu_target_intact", true)) else "eat_alt"
@@ -217,7 +223,7 @@ static func process_state(zb: Node2D, delta: float) -> Variant:
 			if tgt != null and int(st.get("tanghulu_ammo", 0)) > 0:
 				st["tanghulu_ammo"] = maxi(0, int(st.get("tanghulu_ammo", 0)) - 1)
 				launch_skewer(zb, tgt)
-			_play_anim(zb, get_eat_anim(zb) if bool(zb.get("is_eating")) else "walk")
+			_play_anim(zb, get_eat_anim(zb) if bool(zb.get("is_eating")) else get_walk_anim(zb))
 		return true
 	if bool(zb.get("is_eating")) or not bool(st.get("tanghulu_target_intact", true)) or int(st.get("tanghulu_ammo", 0)) <= 0 or zb.position.x > 900.0:
 		return null
@@ -251,7 +257,7 @@ static func on_damaged(zb: Node, damage_type: String) -> void:
 	st["tanghulu_target_intact"] = false
 	st["tanghulu_ammo"] = 0
 	st["tanghulu_windup"] = 0.0
-	_play_anim(zb, "eat_alt" if bool(zb.get("is_eating")) else "walk")
+	_play_anim(zb, "eat_alt" if bool(zb.get("is_eating")) else "walk_alt")
 	var z2d := zb as Node2D
 	if z2d != null and z2d.get_parent() != null and (not z2d.has_method("is_hidden_in_fog") or not bool(z2d.call("is_hidden_in_fog"))):
 		FeedbackFX.spawn_ring_burst(z2d.get_parent(), z2d.position + Vector2(0.0, -24.0), Color(1.0, 0.48, 0.14, 0.90), 58.0, 0.30)

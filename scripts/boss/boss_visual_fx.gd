@@ -80,8 +80,8 @@ func _process(delta: float) -> void:
 
 
 static func suppress_head_overlay(z: ZombieBase) -> bool:
-	# Independent captain has a baked sports helmet and a separate boss plate.
-	return ZombieTackleCaptain.is_captain(z)
+	# Independent captain and T1 humanoid bosses have baked helmets and separate boss plates.
+	return ZombieTackleCaptain.is_captain(z) or ZombieEarlyBossVisuals.is_early_humanoid(z)
 
 
 func _draw() -> void:

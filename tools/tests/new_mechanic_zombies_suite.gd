@@ -176,8 +176,10 @@ static func run(r: Node) -> void:
 	var cd_base_y := z_cd.anim_sprite.position.y if z_cd.anim_sprite != null else 0.0
 	ZombieMechanicAnimHelper.tick_locomotion(z_loc, 0.14)
 	ZombieMechanicAnimHelper.tick_locomotion(z_cd, 0.14)
-	var moved_anim := z_loc.anim_sprite != null and (absf(z_loc.anim_sprite.position.y - base_y) > 0.5 or absf(z_loc.anim_sprite.rotation) > 0.01) and absf(z_loc.anim_sprite.skew) > 0.001
+	var moved_anim := z_loc.anim_sprite != null and z_loc.anim_sprite.sprite_frames.get_frame_count("walk") == 16 and absf(z_loc.anim_sprite.position.y - base_y) < 0.5 and absf(z_loc.anim_sprite.rotation) < 0.01 and absf(z_loc.anim_sprite.skew) < 0.001
 	var moved_cd := z_cd.anim_sprite != null and z_cd.anim_sprite.sprite_frames.get_frame_count("walk") == 16 and absf(z_cd.anim_sprite.position.y - cd_base_y) < 0.5 and absf(z_cd.anim_sprite.rotation) < 0.01 and absf(z_cd.anim_sprite.skew) < 0.001
+	ZombieMechanicAnimHelper.apply_nudge(z_loc, 4.0, 0.08)
+	ZombieMechanicAnimHelper.tick_locomotion(z_loc, 0.01)
 	var rot_before_hit := z_loc.anim_sprite.rotation if z_loc.anim_sprite != null else 0.0
 	z_loc.take_damage(10.0)
 	var kept_rot := z_loc.anim_sprite != null and absf(z_loc.anim_sprite.rotation - rot_before_hit) < 0.001 and absf(z_loc.anim_sprite.rotation) > 0.005
@@ -248,11 +250,40 @@ static func run(r: Node) -> void:
 		no_basic_leak = false
 	for zid_m in IDS:
 		var lm := ZombieVisualAssets.get_sprite_layout(zid_m)
-		if str(lm.get("arm_part", "")) != "" or str(lm.get("head_part", "")) != "":
+		var ap := str(lm.get("arm_part", ""))
+		var hp := str(lm.get("head_part", ""))
+		if ap != ("%s_arm.png" % zid_m) or hp != ("%s_head.png" % zid_m) or not ResourceLoader.exists("res://assets/zombies/parts/" + ap) or not ResourceLoader.exists("res://assets/zombies/parts/" + hp):
 			no_basic_leak = false
 	_ok(r, bite_ok and pot_moved and skill_lunge_ok and no_basic_leak,
 		"P0 攻击/技能特效全链路与小丑/雪人/新机制零普通回退",
 		"bite=%s pot=%s lunge=%s leak_free=%s" % [bite_ok, pot_moved, skill_lunge_ok, no_basic_leak])
+	var mech_4c_ok := true
+	var bad_4c: Array[String] = []
+	var req_skills := {
+		"sun_thief": ["siphon"],
+		"mirror_magician": ["reflect", "walk_dmg1", "walk_dmg2", "walk_alt", "eat_alt"],
+		"leaf_blower": ["detonate", "walk_alt", "eat_alt"],
+		"lightning_rod": ["absorb", "walk_dmg1", "walk_dmg2", "walk_alt", "eat_alt"],
+		"paint_vandal": ["paint"],
+		"cleanser_monk": ["cleanse", "walk_dmg1", "walk_dmg2", "walk_alt", "eat_alt"],
+		"pot_mover": ["lift", "toss"],
+		"whirlpool_diver": ["dive_enter", "dive_loop", "dive_exit"],
+	}
+	for zid_4c in IDS:
+		var sf4 := ZombieVisualAssets.get_zombie_frames(zid_4c)
+		var tex4 := VisualAssets.get_texture("res://assets/zombies/%s/sheet.png" % zid_4c)
+		if tex4 == null or tex4.get_width() > 4096 or tex4.get_height() > 4096:
+			mech_4c_ok = false; bad_4c.append(zid_4c + ":size")
+		if sf4 == null or sf4.get_frame_count("walk") != 16 or sf4.get_frame_count("eat") != 12 or sf4.get_frame_count("walk_armless") != 16 or sf4.get_frame_count("eat_armless") != 12:
+			mech_4c_ok = false; bad_4c.append(zid_4c + ":base")
+		for req_a: String in (req_skills.get(zid_4c, []) as Array):
+			if sf4 == null or not sf4.has_animation(req_a):
+				mech_4c_ok = false; bad_4c.append("%s:%s" % [zid_4c, req_a])
+	for arm_z in ZombieNewMechVisuals.ARMOR_IDS:
+		for sfx in ["dmg1", "dmg2", "broken"]:
+			if not ResourceLoader.exists("res://assets/zombies/parts/%s_%s.png" % [arm_z, sfx]):
+				mech_4c_ok = false; bad_4c.append("%s:%s" % [arm_z, sfx])
+	_ok(r, mech_4c_ok, "9 种新机制僵尸全部完成 Method 4C 重制（16f/12f/断臂/技能/护甲破损/<=4096）", ",".join(bad_4c))
 	var all_12f_ok := true
 	var bad_12f: Array[String] = []
 	for zid12 in IDS + ZombieMechanicAnimHelper.PROCEDURAL_GAIT_DLC_IDS:

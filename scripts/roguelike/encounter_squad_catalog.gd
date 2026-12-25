@@ -79,7 +79,7 @@ static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, al
 		return false
 	if act == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS):
 		return false
-	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]):
+	if act == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "garden_face_changer", "garden_taiji", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]):
 		return false
 	if act == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]):
 		return false
@@ -132,6 +132,8 @@ static func _pick_eligible_squad(act: int, col: int, used_ids: Array[String], ex
 	var fresh: Array[Dictionary] = []; var all_ok: Array[Dictionary] = []
 	var water_ok: Array[Dictionary] = []; var ending_ok: Array[Dictionary] = []
 	var pref_end := EndingBiomeRules.get_preferred_squads_for_route(EndingBiomeRules.get_route_for_preset(preset))
+	if preset == "chinese_garden" and pref_end.is_empty():
+		pref_end = ["jade_dynasty"]
 	for sq in SquadPoolExtended.get_all_squads(SQUADS):
 		if bool(sq.get("requires_water", false)) and not allow_water:
 			continue

@@ -136,7 +136,7 @@ static func _process_queen_web(zb: ZombieBase, delta: float) -> bool:
 			targets.append(p)
 			if targets.size() >= 2: break
 	if targets.is_empty(): zb.trait_state["queen_web_cd"] = 0.8; return false
-	zb.trait_state["queen_web_cd"] = 6.5
+	zb.trait_state["queen_web_cd"] = 6.5 * BiomeEnvCombatHooks.get_pansidong_spawn_cd_mult(zb)
 	if not bool(zb.trait_state.get("queen_fsm_cast", false)): ZombieQueenVisuals.impact(zb, "silk_bind_matrix")
 	for t in targets:
 		t.set("attack_timer", float(t.get("attack_timer")) + 1.6)

@@ -187,7 +187,7 @@ func _process(delta: float) -> void :
 		_traveled += absf(step)
 		if MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before, true):
 			return
-		if ZombiePansidongFx.try_intercept_projectile(self): queue_free(); return
+		BiomeEnvCombatHooks.on_projectile_step(self, segment_start); if ZombiePansidongFx.try_intercept_projectile(self): queue_free(); return
 		for zombie in ZombieSpatialCache.get_in_row(get_tree(), row):
 			if is_instance_valid(zombie) and zombie.is_active and ZombossBattleController.matches_row(zombie, row) and not (zombie.get_instance_id() in _hit_ids) and ZombieExtendedTraits.can_projectile_hit_zombie(self, zombie):
 				if absf(zombie.position.x - position.x) < (56.0 if ZombossBattleController.is_zomboss(zombie) else 28.0):
@@ -250,7 +250,7 @@ func _hit_zombie(zombie: Node) -> void :
 	TacticalItemCombat.prepare_rangefinder_hit(self, zombie)
 	ElementStatusHelper.deal_projectile_hit(self, zombie, final_dmg, dtype, true)
 	if is_gold and not has_meta("gold_bullet_paid"): set_meta("gold_bullet_paid", true);PowerCurseItemEffects.on_gold_bullet_hit(zombie)
-	if is_crit: BrainTraitService.on_crit_hit(self, zombie);UnlockService.add_stat("total_crits", 1, false);PowerCurseItemEffects.on_crit_overdrive(self, zombie, final_dmg, crit_ov)
+	if is_crit: BrainTraitService.on_crit_hit(self, zombie);UnlockService.add_stat("total_crits", 1, false);PowerCurseItemEffects.on_crit_overdrive(self, zombie, final_dmg, crit_ov);BiomeEnvCombatHooks.on_projectile_crit(self)
 	if not _is_pos_hidden_in_fog(zombie.position):
 		_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit, is_crit and crit_ov > 0.0)
 		var spark_col: = Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if (max_travel > 0.0 or dtype == "fume") else Color(0.55, 1.0, 0.45))

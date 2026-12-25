@@ -183,7 +183,7 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 				get_cell(2, c).set_terrain_type(TerrainRule.TerrainType.WATER)
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
-		"roof":
+		"roof", "chinese_garden":
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)

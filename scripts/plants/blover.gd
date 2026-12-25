@@ -30,6 +30,7 @@ func _trigger_wind_gust() -> void:
 	var mult := 1.40 if star_level >= 3 else 1.0
 	var stagger := 0.35 if star_level >= 3 else 0.0
 	ZombiePansidongFx.clear_webs_by_wind(get_tree())
+	BiomeEnvRuntime.on_blover_gust(get_tree())
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z := zv as Node
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")):

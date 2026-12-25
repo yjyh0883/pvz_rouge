@@ -248,7 +248,7 @@ static func try_intercept_projectile(proj: Node) -> bool:
 static func spawn_egg(parent: Node, world_pos: Vector2, row: int, count: int = 1, delay: float = 2.5, hp_m: float = 1.0, spd_m: float = 1.0, dmg_m: float = 1.0) -> Node2D:
 	if parent == null: return null
 	var egg: SpiderEggNode = SpiderEggNode.new()
-	egg.position = world_pos; egg.hatch_row = row; egg.hatch_count = count; egg.rem_time = delay
+	egg.position = world_pos; egg.hatch_row = row; egg.hatch_count = count; egg.rem_time = delay * BiomeEnvCombatHooks.get_pansidong_spawn_cd_mult(null)
 	egg.custom_hp_mult = hp_m; egg.custom_speed_mult = spd_m; egg.custom_dmg_mult = dmg_m
 	parent.add_child(egg)
 	return egg

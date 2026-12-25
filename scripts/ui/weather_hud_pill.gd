@@ -9,6 +9,8 @@ var _title_lbl: Label = null
 var _next_lbl: Label = null
 var _refresh_timer: float = 0.0
 var _last_sig: String = ""
+var _fest_panel: Panel = null
+var _fest_lbl: Label = null
 
 
 func _init() -> void:
@@ -50,6 +52,13 @@ func _ready() -> void:
 	_next_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
 	_next_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_next_lbl)
+	_fest_panel = Panel.new(); _fest_panel.position = Vector2(0.0, 29.0); _fest_panel.size = Vector2(202.0, 24.0)
+	_fest_panel.mouse_filter = Control.MOUSE_FILTER_PASS; _fest_panel.visible = false
+	_fest_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.10, 0.12, 0.90), Color(0.95, 0.62, 0.34, 0.95)))
+	_fest_lbl = Label.new(); _fest_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fest_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _fest_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_fest_lbl.add_theme_font_size_override("font_size", 11); _fest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fest_panel.add_child(_fest_lbl); add_child(_fest_panel)
 
 
 func bind_env(env_ctrl: Node) -> void:
@@ -104,3 +113,10 @@ func _sync() -> void:
 	var ov_txt := (" · 附加：%s" % str(WeatherCatalog.get_overlay_def(overlay).get("name", ""))) if overlay != "none" else ""
 	var nxt_txt := ("\n即将转变为：%s（约 %d 秒）" % [next_t, maxi(1, int(ceilf(sec)))]) if (sec > 0.0 and next_t != "") else ""
 	tooltip_text = "【%s%s】气温 %d°C%s\n%s%s" % [tod_tag, title, temp, ov_txt, str(def.get("desc", "")), nxt_txt]
+	if _fest_panel != null and _fest_lbl != null:
+		var bi := BiomeEnvRuntime.get_banner_info(self)
+		_fest_panel.visible = bool(bi.get("visible", false))
+		if _fest_panel.visible:
+			_fest_lbl.text = str(bi.get("text", ""))
+			_fest_lbl.add_theme_color_override("font_color", bi.get("accent", Color.WHITE) as Color)
+			_fest_panel.tooltip_text = str(bi.get("tooltip", ""))

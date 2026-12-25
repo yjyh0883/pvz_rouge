@@ -32,10 +32,18 @@ static func _state(zb: Node) -> Dictionary:
 	return created
 
 
+static func get_mask_anim(zb: Node, base_action: String) -> String:
+	var mask := str(_state(zb).get("mask_name", "red"))
+	return base_action + "_white" if mask == "white" else (base_action + "_black" if mask == "black" else base_action)
+
+
 static func _play_anim(zb: Node, anim_name: String) -> void:
 	var sp := zb.get("anim_sprite") as AnimatedSprite2D
-	if sp != null and sp.sprite_frames != null and sp.sprite_frames.has_animation(anim_name):
-		sp.play(anim_name)
+	if sp == null or sp.sprite_frames == null:
+		return
+	var target := anim_name + "_armless" if (bool(zb.get("arm_dropped")) and sp.sprite_frames.has_animation(anim_name + "_armless")) else anim_name
+	if sp.sprite_frames.has_animation(target):
+		sp.play(target)
 
 
 static func _set_tint(zb: Node, key: String, col: Color) -> void:
@@ -126,9 +134,9 @@ static func process_state(zb: Node, delta: float) -> Variant:
 			swap_t -= delta
 			st["face_swap_t"] = swap_t
 			if swap_t <= 0.0:
-				_play_anim(zb, "eat" if bool(zb.get("is_eating")) else "walk")
+				_play_anim(zb, get_mask_anim(zb, "eat" if bool(zb.get("is_eating")) else "walk"))
 			return true
-		var mt := float(st.get("mask_t", MASK_CYCLE_SEC)) - delta
+		var mt := float(st.get("mask_t", MASK_CYCLE_SEC)) - delta * BiomeEnvCombatHooks.get_face_swap_rate_mult(zb)
 		st["mask_t"] = mt
 		if mt <= 0.0:
 			_advance_mask(zb as Node2D)
@@ -154,7 +162,7 @@ static func _advance_mask(zb: Node2D) -> void:
 
 static func _apply_mask(zb: Node, mask: String) -> void:
 	zb.call("set_speed_factor", "face_mask", RED_SPEED_MULT if mask == "red" else 1.0)
-	var col := Color(1.12, 0.90, 0.90) if mask == "red" else (Color(1.08, 1.08, 1.18) if mask == "white" else Color(0.76, 0.76, 0.84))
+	var col := Color(1.06, 0.96, 0.96) if mask == "red" else (Color(1.03, 1.04, 1.08) if mask == "white" else Color(0.90, 0.90, 0.96))
 	_set_tint(zb, "face_mask", col)
 
 
@@ -193,6 +201,10 @@ static func on_damaged(zb: Node, _hp_dmg: float, damage_type: String) -> void:
 		if marks > int(st.get("mask_hp_marks", 0)):
 			st["mask_hp_marks"] = marks
 			_advance_mask(zb as Node2D)
+
+
+static func break_stilts_external(zb: Node, msg: String = "断跷!") -> void:
+	if is_on_stilts(zb): _break_stilts(zb as Node2D, msg)
 
 
 static func on_armor_broken(zb: Node) -> void:

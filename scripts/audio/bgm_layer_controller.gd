@@ -25,6 +25,7 @@ const WORLD_BGM_IDS: Array[String] = [
 const SPECIAL_PRESET_BGM := {
 	"pansidong_cavern": "world_pansidong",
 	"baiguling_ridge": "world_baiguling",
+	"chinese_garden": "world_chinese_garden",
 	"ice_lanes": "frostbite_cave",
 	"frost_basin": "frostbite_cave",
 	"pool": "world_great_wall_pool",

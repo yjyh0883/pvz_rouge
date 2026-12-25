@@ -65,7 +65,7 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 		var bypass: bool = bool(proj.get("is_lobbed")) or bool(proj.get("is_focused")) or (str(proj.get("damage_type_override")) in ["fume", "electric", "burn"])
 		if not bypass:
 			return true
-	if ZombieAcrobatTraits.try_deflect_projectile(proj, zb):
+	if ZombieAcrobatTraits.try_deflect_projectile(proj, zb) or BiomeEnvCombatHooks.try_dodge_straight_projectile(proj, zb):
 		return true
 	if zd.trait_id != "mirror_shield" or float(zb.get("current_armor_health")) <= 0.0:
 		return false
@@ -91,6 +91,7 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 			var zb_m := zb as ZombieBase
 			if zb_m != null:
 				ZombieMechanicAnimHelper.play_cast_pulse(zb_m, Color(0.45, 0.96, 1.0, 0.90), 48.0, 6.0)
+				ZombieNewMechVisuals.play_skill(zb_m, "reflect", 0.58)
 			ZombieMechanicFx.spawn_reflect_bolt(proj.get_parent(), z2d.position + Vector2(-18, -8), best_p.position)
 			if best_p.has_method("take_damage"):
 				best_p.call("take_damage", clampf(float(proj.get("damage")) * 0.8, 20.0, 120.0), zb)
@@ -128,6 +129,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 static func process_state(zb: ZombieBase, delta: float) -> Variant:
 	if zb == null or zb.zombie_data == null or not zb.is_active:
 		return null
+	ZombieNewMechVisuals.tick(zb, delta)
 	if float(zb.trait_state.get("cleanse_immune_timer", 0.0)) > 0.0:
 		zb.trait_state["cleanse_immune_timer"] = maxf(0.0, float(zb.trait_state["cleanse_immune_timer"]) - delta)
 	match zb.zombie_data.trait_id:
@@ -237,6 +239,7 @@ static func _tick_sun_thief(zb: ZombieBase, delta: float) -> void:
 			child.set("collected", true)
 			ZombieMechanicFx.spawn_siphon_line(gm, child.position, zb.position)
 			ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.88, 0.28, 0.88), 44.0, -8.0)
+			ZombieNewMechVisuals.play_skill(zb, "siphon", 0.72)
 			child.queue_free()
 			zb.trait_state["stolen_sun"] = mini(SUN_THIEF_STEAL_CAP, stolen + amt)
 			ZombieMechanicActions.popup(zb, "吸+%d☀" % amt, Color(1.0, 0.88, 0.25))
@@ -251,6 +254,7 @@ static func _tick_sun_thief(zb: ZombieBase, delta: float) -> void:
 		zb.trait_state["stolen_sun"] = mini(SUN_THIEF_STEAL_CAP, stolen + 20)
 		ZombieMechanicFx.spawn_siphon_line(gm, Vector2(54.0, 48.0), zb.position)
 		ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.78, 0.24, 0.88), 44.0, -8.0)
+		ZombieNewMechVisuals.play_skill(zb, "siphon", 0.72)
 		ZombieMechanicActions.popup(zb, "-20☀", Color(1.0, 0.72, 0.22))
 
 
@@ -259,6 +263,7 @@ static func _detonate_blower(zb: ZombieBase) -> void:
 		return
 	zb.trait_state["blower_detonated"] = true
 	ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(0.55, 1.0, 0.76, 0.90), 96.0, -10.0)
+	ZombieNewMechVisuals.play_skill(zb, "detonate", 0.58)
 	var tree := zb.get_tree()
 	if tree == null:
 		return

@@ -68,8 +68,8 @@ static func sync_zombie_plate(zb: ZombieBase, show_bar: bool, total_cur: float, 
 	var allow_z := PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
 	var hb := zb.health_bar
 	if zb.is_boss:
-		# The independent captain's tall helmet reaches above the old plate.
-		var offset:=Vector2(0.0,-43.0) if zb.zombie_data!=null and zb.zombie_data.zombie_id=="frontyard_tackle_captain" else Vector2.ZERO
+		# Independent humanoid early bosses have tall baked helmets above the default plate.
+		var offset:=Vector2(0.0,-43.0) if zb.zombie_data!=null and zb.zombie_data.zombie_id=="frontyard_tackle_captain" else (Vector2(0.0,-44.0) if zb.zombie_data!=null and zb.zombie_data.zombie_id in ZombieEarlyBossVisuals.IDS else Vector2.ZERO)
 		if hb != null:
 			hb.position = BOSS_BAR_POS+offset
 			hb.size = BOSS_BAR_SIZE

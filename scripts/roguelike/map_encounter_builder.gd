@@ -30,6 +30,7 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if act_index == 2 and node.node_type == MapNode.NodeType.BOSS and node.terrain_preset in ["ice_lanes", "frost_basin"] and str(node.env_hazard.get("primary", "")) == "blizzard":
 		node.env_hazard = _downgrade_f14_blizzard(node.env_hazard)
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg, used_squad_ids, asc)
+	BiomeEnvCatalog.roll_node_biome_env(node, rng, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)), false, 0)
 
 	var tier_rew: = ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= EndingRouteService.compute_effective_max_acts()) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与饰品 2 选 1（可跳过换 35G）" if node.node_type == MapNode.NodeType.ELITE else "战后金币、脑细胞与免费植物3选1"))
 	var yeti_tag: = EconomyService.format_yeti_preview_suffix(node.zombie_preview, act_index)
@@ -78,6 +79,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var allow_water: = (theme != null and ("aquatic" in theme.zombie_pool_tags)) or (node.terrain_preset in ["pool", "pool_canal"])
 	if allow_water and not ("aquatic" in pool_tags):
 		pool_tags.append("aquatic")
+	if node.terrain_preset == "chinese_garden" and not ("chinese_garden" in pool_tags):
+		pool_tags.append("chinese_garden")
 	pool_tags = SquadPoolExtended.append_act_outworld_tags(pool_tags, act_index, node.col)
 	var raw_pool: Array = dr.call("query_zombies_by_tags", pool_tags, max_threat) if dr else []
 	if raw_pool.is_empty() and dr:

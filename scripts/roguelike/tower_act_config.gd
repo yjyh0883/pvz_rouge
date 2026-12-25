@@ -13,7 +13,7 @@ const ACTS: = {
 		"bg_path": "res://assets/backgrounds/lawn_day.jpg", "ambient_tint": Color(1.0, 1.0, 1.0, 1.0), 
 		"accent_color": Color(0.42, 0.92, 0.36, 1.0), "hp_mult": 1.0, "speed_mult": 1.0, 
 		"budget_mult": 1.0, "dmg_mult": 1.0, "boss_hp_mult": 2.0, "gold_mult": 1.0, "exp_mult": 1.0, 
-		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift"], 
+		"presets": ["standard", "power_tiles", "sun_ruins", "lava_rift", "chinese_garden"], 
 		"boss_id": "pansidong_queen", "boss_name": "盘丝蛛母", "boss_guard": "cone", "boss_escorts": ["pansidong_spiderling", "cone"], 
 	}, 
 	2: {
@@ -22,7 +22,7 @@ const ACTS: = {
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0), 
 		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.48, "speed_mult": 1.08, 
 		"budget_mult": 1.32, "dmg_mult": 1.65, "boss_hp_mult": 14.0, "gold_mult": 1.25, "exp_mult": 1.25, 
-		"presets": ["standard", "lava_rift", "power_tiles", "pool_canal"], 
+		"presets": ["standard", "lava_rift", "power_tiles", "pool_canal", "chinese_garden"], 
 		"boss_id": "baiguling_banner", "boss_name": "白骨元帅", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "cone", "screendoor"], 
 	}, 
 	3: {
@@ -31,7 +31,7 @@ const ACTS: = {
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.9, 1.04, 1.0), 
 		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.95, "speed_mult": 1.15, 
 		"budget_mult": 1.55, "dmg_mult": 2.5, "boss_hp_mult": 3.0, "gold_mult": 1.5, "exp_mult": 1.55, 
-		"presets": ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge"], 
+		"presets": ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge", "chinese_garden"], 
 		"boss_id": "baiguling_lord", "boss_name": "白骨大将", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "baiguling_acolyte", "bucket"], 
 	}, 
 }
@@ -142,7 +142,7 @@ static func pick_node_terrain_preset(act_index: int, _lv: int, ntype: int, time_
 	elif act_index == 2 and ntype == MapNode.NodeType.BOSS:
 		pool = ["power_tiles", "lava_rift", "pool_canal"]
 	elif act_index >= 3 and time_of_day == "night":
-		pool = ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge"]
+		pool = ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge", "chinese_garden"]
 	return str(pool[rng.randi() % pool.size()])
 
 
@@ -158,7 +158,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
 		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
-		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
+		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "garden_face_changer", "garden_taiji", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
 		if act_index == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
 		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
 		if act_index == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]: continue
@@ -247,7 +247,7 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	if early: gold_mod["id"]="elite"
 	var g_set: = EconomyService.settle_wave_gold(cur_w, gold_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")), gold_pw)
 	EconomyService.apply_battle_grade_side_effects(rd, str(g_set.get("grade", "B")))
-	var g_mult: = (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd)
+	var g_mult: = (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd) * BiomeEnvCatalog.get_battle_gold_mult(w_mod)
 	EconomyService.apply_settlement_gold_mult(g_set, g_mult * stand_mult * (1.5 if early and pending.col==8 else 1.0))
 	rd.call("add_gold", int(g_set["total_gold"]))
 	var tax_g: = PowerCurseItemEffects.apply_tax_after_wave(rd)

@@ -26,6 +26,10 @@ static func populate_env_chips(flow: HFlowContainer, node: MapNode) -> void :
 	var mod_title: = str(node.wave_mod.get("title", ""))
 	if mod_title != "":
 		_add_chip(flow, mod_title, Color(0.92, 0.66, 0.26), str(node.wave_mod.get("desc", mod_title)))
+	var fid: = str(node.wave_mod.get("festival_id", ""))
+	if fid != "":
+		var fdef: = BiomeEnvCatalog.get_festival_def(fid)
+		_add_chip(flow, "%s %s" % [str(fdef.get("icon", "")), str(fdef.get("name", fid))], fdef.get("accent", Color(1.0, 0.72, 0.34)) as Color, "第%d旗帜波必定开启 · %s" % [int(node.wave_mod.get("festival_flag_idx", 0)) + 1, str(fdef.get("desc", ""))])
 
 
 static func update_threat_bar(fill: ColorRect, lbl: Label, node: MapNode, masked: bool) -> void :

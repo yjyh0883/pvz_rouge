@@ -112,8 +112,11 @@ static func _select_partner(source: Node2D) -> Node2D:
 
 static func _play(unit: Node2D, key: String) -> void:
 	var sprite := unit.get("anim_sprite") as AnimatedSprite2D
-	if sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation(key):
-		sprite.play(key)
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	var target := key + "_armless" if (bool(unit.get("arm_dropped")) and sprite.sprite_frames.has_animation(key + "_armless")) else key
+	if sprite.sprite_frames.has_animation(target):
+		sprite.play(target)
 
 
 static func _finish(source: Node2D) -> void:
@@ -197,7 +200,7 @@ static func share_damage(source: Node2D, hp_damage: float, damage_type: String) 
 		_finish(source)
 		return 0.0
 	var fx := st["taiji_fx"] as LinkFX
-	var taken := _apply_settled_damage(partner, hp_damage * SHARE, damage_type)
+	var taken := _apply_settled_damage(partner, hp_damage * BiomeEnvCombatHooks.get_taiji_share_ratio(source), damage_type)
 	if taken > 0.0 and is_instance_valid(fx) and not fx.is_queued_for_deletion():
 		fx.pulse = 1.0
 	return taken

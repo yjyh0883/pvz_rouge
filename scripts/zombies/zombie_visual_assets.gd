@@ -5,7 +5,7 @@ class_name ZombieVisualAssets
 ## 优先加载由 .reanim.compiled 烘焙的多状态精灵图 (sheet.png + sheet.json)，与原版断肢/死亡序列无缝衔接
 
 const ZOMBIE_SPRITE_ALIAS := {
-	"frontyard_bucket_breaker":"bucket","frontyard_tackle_captain":"frontyard_tackle_captain","frost_rime_guard":"bucket","frost_ice_roller":"frost_ice_roller",
+	"frontyard_bucket_breaker":"frontyard_bucket_breaker","frontyard_tackle_captain":"frontyard_tackle_captain","frost_rime_guard":"frost_rime_guard","frost_ice_roller":"frost_ice_roller",
 	"frost_cone": "cone",
 	"frost_bucket": "bucket",
 	"night_sprinter": "flag",
@@ -65,6 +65,8 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 			layout = {"pos": Vector2(-12.0, -25.4), "scale": Vector2(0.78, 0.78), "head_offset": Vector2.ZERO, "die_offset": Vector2(28.0, -12.0), "arm_offset": Vector2(-8.0, -14.0), "armor_offset": Vector2(-4.0, -52.0), "arm_part": "zombie_arm.png", "head_part": "football_head.png"}
 		"frontyard_tackle_captain":
 			layout = {"pos": Vector2(-6.0, -27.0), "scale": Vector2(0.64, 0.64), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(18.0, -26.0), "armor_offset": Vector2(-23.0, -73.0), "arm_part": "frontyard_tackle_captain_arm.png", "head_part": ""}
+		"frontyard_bucket_breaker", "frost_rime_guard":
+			layout = {"pos": Vector2(-4.0, -34.0), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(8.0, -24.0), "armor_offset": Vector2(-6.0, -70.0), "arm_part": "%s_arm.png" % base_id, "head_part": "%s_head.png" % base_id}
 		"jackinthebox":
 			layout = {"pos": Vector2(-6.3, -17.9), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "jackbox_arm.png", "head_part": "jackbox_head.png"}
 		"frost_ice_roller":
@@ -104,7 +106,9 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 		"night_sprinter":
 			layout = {"pos": Vector2(-21.8, -36.1), "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-8.0, -16.0), "armor_offset": Vector2.ZERO, "arm_part": "night_arm.png", "head_part": "night_head.png"}
 		"sun_thief", "mirror_magician", "leaf_blower", "fog_sprayer", "lightning_rod", "paint_vandal", "cleanser_monk", "pot_mover", "whirlpool_diver":
-			layout = {"pos": Vector2(-2.0, -18.0), "scale": Vector2(0.82, 0.82), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -12.0), "armor_offset": Vector2(0.0, -40.0), "arm_part": "", "head_part": ""}
+			var m_pos := Vector2(-8.0, -29.6) if base_id == "fog_sprayer" else Vector2(0.0, -29.6)
+			var m_arm := Vector2(-12.0, -34.0) if base_id == "mirror_magician" else (Vector2(0.0, -48.0) if base_id in ["lightning_rod", "cleanser_monk"] else Vector2.ZERO)
+			layout = {"pos": m_pos, "scale": Vector2(0.78, 0.78), "head_offset": Vector2(44.0, 14.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": m_arm, "arm_part": "%s_arm.png" % base_id, "head_part": "%s_head.png" % base_id}
 		"dr_zomboss":
 			layout = {"pos": Vector2(-28.0, -34.0), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2.ZERO, "armor_offset": Vector2.ZERO, "arm_part": "", "head_part": ""}
 		_:
@@ -219,8 +223,8 @@ static func get_death_frames(zombie_id: String) -> SpriteFrames:
 
 	var sf := SpriteFrames.new()
 	if sf.has_animation("default"): sf.remove_animation("default")
-	if d_id in ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "red_eye_tyrant", "frontyard_tackle_captain"]:
-		_load_sheet_frames(sf, d_id, ["die"] if d_id in ["baiguling_acolyte", "baiguling_lord", "red_eye_tyrant", "frontyard_tackle_captain"] else ["die", "die_helmet", "die_dmg1", "die_dmg2"])
+	if d_id in ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "red_eye_tyrant", "frontyard_tackle_captain", "frontyard_bucket_breaker", "frost_rime_guard"]:
+		_load_sheet_frames(sf, d_id, ["die"] if d_id in ["baiguling_acolyte", "baiguling_lord", "red_eye_tyrant", "frontyard_tackle_captain", "frontyard_bucket_breaker", "frost_rime_guard"] else ["die", "die_helmet", "die_dmg1", "die_dmg2"])
 		_death_cache[d_id] = sf
 		return sf
 	_load_sheet_frames(sf, d_id, ["lost_head_walk", "lost_head_eat", "die"])

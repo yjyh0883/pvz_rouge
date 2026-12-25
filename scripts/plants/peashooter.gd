@@ -176,6 +176,7 @@ func _shoot() -> void :
 		pea.position = muzzle
 		pea.damage = dmg * BrainTraitService.get_focus_dmg_mult()
 		pea.row = grid_pos.y
+		pea.set_meta("source_plant_id", get_instance_id()); pea.set_meta("bonus_crit", float(pea.get_meta("bonus_crit", 0.0)) + BiomeEnvCombatHooks.get_plant_crit_bonus(self))
 		pea.slow_effect = slow
 		if slow > 0.0:
 			pea.slow_duration = (18.0 if star_level >= 4 else 15.0) * WeatherAdaptability.get_slow_dur_mult(self)
@@ -197,6 +198,7 @@ func _shoot() -> void :
 		pea.position = muzzle
 		pea.damage = dmg
 		pea.row = target_row
+		pea.set_meta("source_plant_id", get_instance_id()); pea.set_meta("bonus_crit", float(pea.get_meta("bonus_crit", 0.0)) + BiomeEnvCombatHooks.get_plant_crit_bonus(self))
 		pea.slow_effect = slow
 		if slow > 0.0:
 			pea.slow_duration = (18.0 if star_level >= 4 else 15.0) * WeatherAdaptability.get_slow_dur_mult(self)

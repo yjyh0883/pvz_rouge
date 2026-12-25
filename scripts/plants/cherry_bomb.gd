@@ -123,6 +123,7 @@ func _explode() -> void:
 		BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss)
 		BrainTraitService.on_ash_detonate(self)
 		EndingBattleFX.on_ash_exploded(self, mode, dmg_range)
+		BiomeEnvRuntime.on_ash_exploded(self, mode, dmg_range)
 	if gm:
 		FeedbackFX.shake_node(gm, 6.0, 0.22)
 		FeedbackFX.spawn_ring_burst(gm, position, Color(0.55, 0.90, 1.0, 0.85) if mode == "global_freeze" else Color(1.0, 0.65, 0.25, 0.9), 115.0, 0.34)

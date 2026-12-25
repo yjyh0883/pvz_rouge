@@ -111,7 +111,7 @@ static func get_umbrella_bite_mult(plant: Node) -> float:
 		return 1.0
 	var gp: Vector2i = plant.get("grid_pos") as Vector2i
 	var s: int = get_highest_umbrella_star(_get_grid(plant), gp.y, gp.x)
-	return 0.82 if s >= 2 else (0.90 if s == 1 else 1.0)
+	return (0.82 if s >= 2 else (0.90 if s == 1 else 1.0)) * BiomeEnvCombatHooks.get_umbrella_dr_mult(plant)
 
 
 static func get_umbrella_speed_mult(plant: Node) -> float:

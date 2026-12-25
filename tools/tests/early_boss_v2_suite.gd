@@ -74,6 +74,7 @@ static func run(r: Node) -> void:
 		await r.call("_free_game",gm)
 	await tackle_art(r)
 	await roller_art(r)
+	await t1_early_art(r)
 	# Settlement and persistence: early claim never advances acts, no duplicate on reload.
 	_start(1,"hard")
 	var n1:=_node(4);RunData.select_pending_node(n1)
@@ -262,3 +263,38 @@ static func tackle_art(r:Node) -> void:
 	var brushed:=DebugActions.spawn_zombie_at(gm,Vector2(900,gm.grid_manager.grid_to_world(2,7).y),2,"frontyard_tackle_captain",1,"",false)
 	_check(r,brushed.size()==1 and brushed[0].is_boss and EarlyBossCombat.is_sample(brushed[0]) and ZombieTackleCaptain.is_captain(brushed[0]),"debug brush spawns early boss captain as boss with charge skill")
 	await r.call("_free_game",gm)
+
+static func t1_early_art(r: Node) -> void:
+	for cfg in [[1, "frontyard_bucket_breaker", "slam", "bucket", "BucketBreakerDeath"], [2, "frost_rime_guard", "frost", "frost_bucket", "RimeGuardDeath"]]:
+		var act := int(cfg[0]); var zid := str(cfg[1]); var skill := str(cfg[2]); var classic_id := str(cfg[3]); var death_name := str(cfg[4])
+		_start(act, "normal")
+		var n := _node(4); RunData.select_pending_node(n)
+		var gm := await r.call("_spawn_game") as GameManager
+		if gm == null: _check(r, false, zid + " art game setup"); return
+		gm.zombie_spawner.set_process(false); gm.wave_director.set_process(false)
+		var entry: Dictionary = n.spawn_entries.filter(func(e: Dictionary) -> bool: return bool(e.get("boss", false)))[0]
+		gm.zombie_spawner._spawn_from_entry(entry)
+		var z: ZombieBase = null
+		for v in gm.get_tree().get_nodes_in_group("zombies"):
+			if v is ZombieBase and v.zombie_data != null and v.zombie_data.zombie_id == zid: z = v; break
+		if z == null: _check(r, false, zid + " spawn"); await r.call("_free_game", gm); return
+		z.set_process(false)
+		var sf := z.anim_sprite.sprite_frames
+		var full := sf != null and sf.get_frame_count("die") == 12
+		for act_n in ["walk", "eat", skill, "recover"]:
+			for v in ["", "_dmg1", "_dmg2", "_alt", "_armless", "_dmg1_armless", "_dmg2_armless", "_alt_armless"]:
+				full = full and sf.has_animation(act_n + v)
+		var top := z.anim_sprite.position.y - z.anim_sprite.scale.y * 100.0
+		_check(r, ZombieMarshalVisuals.asset_id(z) == zid and full, zid + " independent atlas all variants + 12f die")
+		_check(r, not ZombieVisualAssets.get_zombie_frames(classic_id).has_animation(skill + "_alt_armless"), classic_id + " classic unchanged")
+		_check(r, BossVisualFX.suppress_head_overlay(z) and z.health_bar.position.y + z.health_bar.size.y < top, zid + " plate above head & no crown")
+		z.take_damage(z.current_armor_health + 1.0, "normal")
+		_check(r, z.current_armor_health <= 0.0 and z.anim_sprite.animation == "recover_alt", zid + " break switches to recover_alt")
+		EarlyBossCombat.tick(z, 2.0)
+		z.take_damage(z.current_health * 0.55, "normal")
+		_check(r, z.is_active and z.arm_dropped and z.anim_sprite.animation == "walk_alt_armless", zid + " half HP drops arm cleanly")
+		var parent := z.get_parent()
+		z.take_damage(z.current_health + 1.0, "normal")
+		var corpse := parent.get_node_or_null(death_name) as AnimatedSprite2D
+		_check(r, not z.is_active and corpse != null and corpse.animation == "die", zid + " custom forward die")
+		await r.call("_free_game", gm)

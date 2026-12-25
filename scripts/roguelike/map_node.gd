@@ -110,6 +110,7 @@ func get_terrain_label() -> String:
 		"pool", "pool_canal": return "运河泳池"
 		"pansidong_cavern": return "盘丝溶洞"
 		"baiguling_ridge": return "白骨岭荒冢"
+		"chinese_garden": return "中式园林"
 		"scorch_roof": return "月夜终顶"
 		_: return "标准草坪"
 
@@ -126,6 +127,7 @@ func get_brief_env_key() -> String:
 	elif terrain_preset == "sun_ruins": pts.append("阳光砖产阳返阳")
 	elif terrain_preset == "lava_rift": pts.append("岩浆块灼烧僵尸")
 	elif terrain_preset == "roof": pts.append("屋顶高地开阔防线")
+	elif terrain_preset == "chinese_garden": pts.append("雕栏竹影古园·园林僵尸更常现身")
 	elif terrain_preset in ["sod_3row", "sod_1row", "unsodded"]: pts.append("原版开荒前院")
 	var hid: = str(env_hazard.get("id", "clear"))
 	var fc: = str(env_hazard.get("forecast_short", ""))
@@ -142,6 +144,7 @@ func get_short_env_tag() -> String:
 	if terrain_preset == "pansidong_cavern": return "盘丝"
 	if terrain_preset == "baiguling_ridge": return "骨冢"
 	if terrain_preset == "scorch_roof": return "终顶"
+	if terrain_preset == "chinese_garden": return "园林"
 	var hid: = str(env_hazard.get("id", "clear"))
 	var fc: = str(env_hazard.get("forecast_short", ""))
 	if "暴雪" in fc or hid == "blizzard":

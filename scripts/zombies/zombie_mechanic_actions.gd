@@ -54,6 +54,7 @@ static func intercept_lightning_in_row(tree: SceneTree, strike_pos: Vector2) -> 
 				zb.speed_factors.set_factor("storm_buff", 1.35)
 				zb.tint_comp.set_factor("storm_buff", Color(0.65, 1.0, 1.25), zb.anim_sprite)
 				ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(0.52, 0.94, 1.0, 0.92), 68.0, -4.0)
+				ZombieNewMechVisuals.play_skill(zb, "absorb", 0.58)
 				popup(zb, "避雷护盾!", Color(0.55, 0.95, 1.0))
 			return zv
 	return null
@@ -71,6 +72,7 @@ static func try_block_hail_at(tree: SceneTree, world_pos: Vector2) -> bool:
 			if (zv as Node2D).position.distance_to(world_pos) <= 130.0:
 				st["hail_blocked"] = true
 				ZombieAttackFX.spawn_umbrella_hail_block(zv as ZombieBase, world_pos)
+				ZombieNewMechVisuals.play_skill(zv as ZombieBase, "absorb", 0.58)
 				return true
 	return false
 
@@ -124,6 +126,7 @@ static func tick_cleanser_monk(zb: ZombieBase, delta: float) -> void :
 			hit += 1
 	if zb.get_parent() != null:
 		ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.88, 0.42, 0.85), 118.0 if hit > 0 else 86.0, 0.0)
+		ZombieNewMechVisuals.play_skill(zb, "cleanse", 0.84)
 
 
 static func start_pot_move(zb: ZombieBase, plant: Node) -> Variant:
@@ -178,6 +181,7 @@ static func tick_pot_mover(zb: ZombieBase, delta: float) -> bool:
 			var to_pos: Vector2 = grid.grid_to_world(gp.y, dst_col)
 			ZombieAttackFX.animate_pot_move(zb, target, from_pos, to_pos)
 			ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(1.0, 0.72, 0.28, 0.88), 52.0, 8.0)
+			ZombieNewMechVisuals.play_skill(zb, "toss", 0.58)
 			return true
 	return false
 
@@ -191,10 +195,7 @@ static func tick_whirlpool_diver(zb: ZombieBase, delta: float) -> void :
 		var sub: = not bool(zb.trait_state.get("dive_submerged", false))
 		zb.trait_state["dive_submerged"] = sub
 		zb.trait_state["dive_timer"] = 2.5 if sub else 3.0
-		if sub:
-			zb.tint_comp.set_factor("dive", Color(0.55, 0.8, 1.0, 0.55), zb.anim_sprite)
-		else:
-			zb.tint_comp.clear_factor("dive", zb.anim_sprite)
+		ZombieNewMechVisuals.on_dive_toggle(zb, sub)
 		ZombieMechanicAnimHelper.play_cast_pulse(zb, Color(0.42, 0.86, 1.0, 0.85), 52.0, 0.0)
 	else:
 		zb.trait_state["dive_timer"] = dt

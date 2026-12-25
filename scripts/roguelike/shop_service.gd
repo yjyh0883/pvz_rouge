@@ -192,11 +192,13 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 		"roof": ["flower_pot", "cabbage_pult", "kernel_pult", "melon_pult"], 
 		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern", "gloom_shroom"], 
 	}
+	for bk in BiomeEnvCatalog.COUNTER_PREF: pref[bk] = BiomeEnvCatalog.COUNTER_PREF[bk]
 	var label_map: Dictionary = {
 		"fog": "★ 破雾对策", "rain": "★ 治涝水生", "thunder": "★ 引雷对策", 
 		"hail": "★ 防雹护伞", "heat": "★ 隔热遮阴", "ice": "★ 融冰对策", 
 		"pool": "★ 运河水生", "roof": "★ 屋顶高地", "night": "★ 夜战对策", 
 	}
+	for bl in BiomeEnvCatalog.COUNTER_LABELS: label_map[bl] = BiomeEnvCatalog.COUNTER_LABELS[bl]
 	var mech_tags: Array[String] = []
 	for tg_v in tags:
 		if EncounterSquadCatalog.MECHANIC_COUNTERS.has(str(tg_v)):

@@ -21,7 +21,7 @@ const PART_FILE_MAP := {
 	"yeti_crest": "yeti_head.png",
 }
 
-const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "pop", "place_ladder", "dig", "emerge", "emerge_nopick", "dizzy", "dizzy_nopick", "shoot", "oil_panic", "face_swap", "net_cast", "net_smash", "harpoon_thrust", "whistle", "whistle_alt", "whistle_armless", "whistle_alt_armless"]
+const TRANSIENT_ANIMS := ["jump", "open", "lost_paper", "summon", "smash", "smash_alt", "throw", "throw_armless", "pop", "place_ladder", "dig", "emerge", "emerge_nopick", "dizzy", "dizzy_nopick", "shoot", "fire_breath", "fire_breath_armless", "oil_panic", "oil_panic_armless", "face_swap", "face_swap_armless", "taiji_guard", "taiji_guard_armless", "net_cast", "net_smash", "harpoon_thrust", "whistle", "whistle_alt", "whistle_armless", "whistle_alt_armless"]
 
 static var _tex_cache: Dictionary = {}
 
@@ -125,7 +125,8 @@ static func sync_damage_state(zb: Node) -> void:
 		anim.rotation = 0.0
 	if ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase) or ZombieBoneAcolyte.sync_damage(zb as ZombieBase) or ZombieBoneLord.sync_damage(zb as ZombieBase) or ZombieRedEyeTyrant.sync_damage(zb as ZombieBase): return
 	if ZombieTackleCaptain.is_captain(zb as ZombieBase): ZombieTackleCaptain.sync_damage(zb as ZombieBase); return
-	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)):
+	if ZombieEarlyBossVisuals.is_early_humanoid(zb as ZombieBase): ZombieEarlyBossVisuals.sync_damage(zb as ZombieBase); return
+	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)) or ZombieNewMechVisuals.is_transient(str(anim.animation)):
 		return
 	var base_act := ZombieTraits.get_eat_anim(zb) if bool(zb.get("is_eating")) else ZombieTraits.get_walk_anim(zb)
 	var target_anim := get_anim_name(zb, base_act)
@@ -152,10 +153,12 @@ static func get_anim_name(zb: Node, base_action: String) -> String:
 		return base_action
 	var sf := anim.sprite_frames
 	if ZombieTackleCaptain.is_captain(zb as ZombieBase): return ZombieTackleCaptain.action(zb as ZombieBase, "eat" if base_action.begins_with("eat") else "walk")
+	if ZombieEarlyBossVisuals.is_early_humanoid(zb as ZombieBase): return ZombieEarlyBossVisuals.action(zb as ZombieBase, "eat" if base_action.begins_with("eat") else "walk")
 	if ZombieLongneck.is_longneck(zb as ZombieBase): return ZombieLongneck.anim_name(zb as ZombieBase,base_action)
 	if ZombieBoneAcolyte.is_acolyte(zb as ZombieBase): return ZombieBoneAcolyte.anim_name(zb as ZombieBase,base_action)
 	if ZombieBoneLord.is_lord(zb as ZombieBase): return ZombieBoneLord.anim_name(zb as ZombieBase,base_action)
 	if ZombieRedEyeTyrant.is_tyrant(zb as ZombieBase): return ZombieRedEyeTyrant.anim_name(zb as ZombieBase,base_action)
+	if ZombieNewMechVisuals.is_new_mech(zb as ZombieBase): return ZombieNewMechVisuals.resolve_anim(zb as ZombieBase, base_action)
 	var stage := int(zb.get("armor_damage_stage"))
 	if stage == 3:
 		var zd := zb.get("zombie_data") as ZombieData
@@ -178,6 +181,8 @@ static func get_hit_sfx_id(zb: Node, damage_type: String) -> String:
 			return str((ZombieDlcCatalog.ARMOR_STYLE[zid] as Dictionary)["sfx"])
 		if "bucket" in zid or "screendoor" in zid or zid in ["ladder", "catapult", "bobsled", "lightning_rod", "cleanser_monk", "frontyard_tackle_captain"]:
 			return "hit_metal"
+		if zid == "frost_rime_guard":
+			return "hit_ice"
 		if "newspaper" in zid:
 			return "hit_paper"
 		return "hit_plastic"

@@ -32,14 +32,16 @@ static func begin(z: ZombieBase, pose: String, duration: float, reach: float) ->
 	warn(z,"霜息" if pose=="frost" else ("冲锋" if pose=="charge" else ("碾压" if pose=="roll" else "重击")),reach)
 	if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.sync_damage(z)
 	elif ZombieTackleCaptain.is_captain(z): ZombieTackleCaptain.begin_pose(z,duration)
+	elif ZombieEarlyBossVisuals.is_early_humanoid(z): ZombieEarlyBossVisuals.begin_pose(z,duration)
 	elif z.anim_sprite!=null and z.anim_sprite.sprite_frames!=null and z.anim_sprite.sprite_frames.has_animation("eat"): z.anim_sprite.play("eat")
 static func recover(z: ZombieBase, duration: float) -> void:
 	z.trait_state["early_pose"]="recover"; z.trait_state["early_timer"]=duration
 	z.is_eating=false; z.current_target=null
 	if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.sync_damage(z)
 	elif ZombieTackleCaptain.is_captain(z): ZombieTackleCaptain.begin_pose(z,duration)
+	elif ZombieEarlyBossVisuals.is_early_humanoid(z): ZombieEarlyBossVisuals.begin_pose(z,duration)
 static func finish(z: ZombieBase) -> void:
-	z.trait_state.erase("early_pose"); z.trait_state.erase("early_timer"); z.trait_state.erase("roller_break"); z.trait_state.erase("captain_visual_duration"); z.is_eating=false; z.current_target=null
+	z.trait_state.erase("early_pose"); z.trait_state.erase("early_timer"); z.trait_state.erase("roller_break"); z.trait_state.erase("captain_visual_duration"); z.trait_state.erase("early_visual_duration"); z.is_eating=false; z.current_target=null
 	if z.anim_sprite!=null: z.anim_sprite.play(ZombieTraits.get_walk_anim(z)); z._sync_anim_speed()
 static func on_stun(z: ZombieBase) -> void:
 	if not is_sample(z): return
@@ -53,7 +55,7 @@ static func break_armor(z: ZombieBase) -> void:
 	if not is_sample(z): return
 	if id(z) in ["frontyard_bucket_breaker","frontyard_tackle_captain"]:
 		z.speed_factors.set_factor("early_armor_break",1.20)
-	if id(z)=="frontyard_tackle_captain": z.trait_state["helmet_lost"]=true
+	if id(z) in ["frontyard_tackle_captain","frontyard_bucket_breaker","frost_rime_guard"]: z.trait_state["helmet_lost"]=true
 	if ZombieFrostRoller.is_roller(z):
 		z.speed_factors.set_factor("early_armor_break",0.80); z.trait_state["roller_break"]=true
 		ZombieFrostRoller.on_armor_broken(z)
@@ -122,6 +124,7 @@ static func tick(z: ZombieBase, delta: float) -> bool:
 		st["early_timer"]=rem
 		if ZombieFrostRoller.is_roller(z): ZombieFrostRoller.tick_pose(z,pose,rem)
 		elif ZombieTackleCaptain.is_captain(z): ZombieTackleCaptain.tick_pose(z,rem)
+		elif ZombieEarlyBossVisuals.is_early_humanoid(z): ZombieEarlyBossVisuals.tick_pose(z,rem)
 		if pose=="dash":
 			dash_step(z,delta,rem+delta)
 			return true

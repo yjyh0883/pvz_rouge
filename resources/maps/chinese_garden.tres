@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BattleMapData" load_steps=2 format=3 uid="uid://map_chinese_garden"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/battle_map_data.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+map_id = "chinese_garden"
+map_name = "中式园林"
+rows = 5
+cols = 9
+terrain_grid = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+sky_sun_interval = 10.0
+brain_bonus_mult = 1.0

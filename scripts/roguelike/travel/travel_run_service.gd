@@ -128,7 +128,7 @@ static func on_round_cleared(gm: Node, rd: Node, lives: int, rem_sun: int) -> Di
 	settle["exp_result"] = rd.call("add_brain_cells", int(settle["total_exp"]))
 	var g_set: = EconomyService.settle_wave_gold(eff_wave, w_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")))
 	EconomyService.apply_battle_grade_side_effects(rd, str(g_set.get("grade", "B")))
-	var g_mult: = float(scene.get("gold_mult", 1.0)) * ItemRelicBonusHelper.get_battle_gold_mult(rd)
+	var g_mult: = float(scene.get("gold_mult", 1.0)) * ItemRelicBonusHelper.get_battle_gold_mult(rd) * BiomeEnvCatalog.get_battle_gold_mult(w_mod)
 	EconomyService.apply_settlement_gold_mult(g_set, g_mult)
 	g_set["total_gold"] = mini(260, int(g_set["total_gold"]))
 	rd.call("add_gold", int(g_set["total_gold"]))

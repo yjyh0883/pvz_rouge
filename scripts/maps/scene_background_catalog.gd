@@ -26,6 +26,10 @@ static func resolve_background(base_bg_path: String, time_of_day: String, terrai
 		day_path = _first_existing(["res://assets/backgrounds/lawn_baiguling.jpg", day_path])
 		night_path = day_path
 		night_tint = Color(0.76, 0.88, 1.02, 1.0)
+	elif terrain_preset == "chinese_garden" or ("chinese_garden" in day_path):
+		day_path = _first_existing(["res://assets/backgrounds/lawn_chinese_garden.jpg", day_path])
+		night_path = day_path
+		night_tint = Color(0.76, 0.80, 0.96, 1.0)
 	elif terrain_preset == "sod_3row":
 		day_path = _first_existing(["res://assets/backgrounds/lawn_sod_3row.jpg", day_path])
 	elif terrain_preset == "sod_1row":

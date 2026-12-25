@@ -55,7 +55,7 @@ static func choose_chain(zb: ZombieBase) -> Array[Dictionary]:
 	out.append({"cell":cell,"plant":nearest,"species":species})
 	# Each hop is adjacent to the preceding plant. Different species, shells,
 	# open gaps and duplicate cells of the same giant plant break the chain.
-	while out.size() < DAMAGE.size():
+	while out.size() < DAMAGE.size() + BiomeEnvCombatHooks.get_bone_acolyte_extra_chain(zb):
 		var found := false
 		for offset: Vector2i in NEIGHBORS:
 			var next_cell := cell+offset
@@ -142,7 +142,7 @@ static func _resolve(zb: ZombieBase, path: Array) -> int:
 		var p:=_exposed(grid,c)
 		if p==null or p!=v or p.plant_data.plant_id!=entry["species"] or p in hit: break
 		hit.append(p)
-		if hit.size()>=DAMAGE.size(): break
+		if hit.size() >= DAMAGE.size() + BiomeEnvCombatHooks.get_bone_acolyte_extra_chain(zb): break
 	# Validate entire prefix before applying damage: a lethal first hit may
 	# remove its cell, but does not eliminate an already-connected hop.
 	var cast_offset:=Vector2(-63,-50)
@@ -153,7 +153,7 @@ static func _resolve(zb: ZombieBase, path: Array) -> int:
 		if not is_instance_valid(p) or not p.is_active: break
 		var impact:=p.position+Vector2(0,-15)
 		_flame_link(zb,origin,impact)
-		p.take_damage(float(DAMAGE[i])*zb.custom_dmg_mult,zb)
+		p.take_damage(float(DAMAGE[mini(i, DAMAGE.size() - 1)])*zb.custom_dmg_mult,zb)
 		origin=impact
 	return hit.size()
 

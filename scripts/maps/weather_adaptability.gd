@@ -86,7 +86,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 		if is_frost: dmg_m *= (1.25 if (primary == "blizzard" or tzone == SoilEcologyService.TempZone.EXTREME_COLD) else (1.15 if (primary == "snow" or tzone == SoilEcologyService.TempZone.CHILLY) else 1.0))
 		if is_mush and tod == "night": dmg_m *= 1.15
 		if is_flame and primary == "heatwave": dmg_m *= 1.1
-		return dmg_m * WeatherTrinketHelper.get_plant_dmg_mult(gs, tzone) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary)
+		return dmg_m * WeatherTrinketHelper.get_plant_dmg_mult(gs, tzone) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary) * BiomeEnvCombatHooks.get_plant_stat_mult(plant, stat)
 
 	if stat == "attack_cooldown":
 		var spd: = 1.0
@@ -108,7 +108,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 			else: spd *= (0.8 if primary == "heatwave" else 0.85)
 		if tzone >= SoilEcologyService.TempZone.HOT and not (cid in ["flower_pot", "lily_pad"]) and not is_flame and not ("solar" in gs) and not ("hardy" in gs): spd *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.88, "heat")
 		spd *= WeatherTrinketHelper.get_puddle_speed_mult(gs, env)
-		return clampf((1.0 / maxf(0.45, spd)) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary) * (ElementStatusHelper.COOL_INTERVAL_MULT if ElementStatusHelper.has_cool_aura(plant) else 1.0) * EarlyBossCombat.interval_mult(plant), 0.5, 2.2)
+		return clampf((1.0 / maxf(0.45, spd)) * RowWarmthHelper.get_warmth_stat_mult(plant, stat, env, primary) * (ElementStatusHelper.COOL_INTERVAL_MULT if ElementStatusHelper.has_cool_aura(plant) else 1.0) * EarlyBossCombat.interval_mult(plant) * BiomeEnvCombatHooks.get_plant_stat_mult(plant, stat), 0.5, 2.2)
 
 	if stat == "sun_production":
 		var prod: = EcoAuraHelper.get_plantern_sun_mult(plant)
@@ -119,7 +119,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 		elif pd.plant_id == "sun_shroom":
 			if tod == "night": prod *= 1.15
 			if tzone == SoilEcologyService.TempZone.EXTREME_COLD: prod *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.88, "cold")
-		return prod
+		return prod * BiomeEnvCombatHooks.get_plant_stat_mult(plant, stat)
 	return 1.0
 
 
@@ -155,7 +155,7 @@ static func get_sun_interval_mult(plant: Node) -> float:
 		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.15, "cold")
 	if eff_plv >= 1:
 		m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.25 if eff_plv >= 2 else 1.12, "puddle")
-	return clampf(m, 0.65, 1.8)
+	return clampf(m * BiomeEnvCombatHooks.get_sun_interval_mult(plant), 0.65, 1.8)
 
 
 static func get_grow_speed_mult(plant: Node) -> float:
@@ -177,7 +177,7 @@ static func get_grow_speed_mult(plant: Node) -> float:
 		m *= 0.87
 	if tzone == SoilEcologyService.TempZone.EXTREME_COLD:
 		m *= 0.8
-	return m
+	return m * BiomeEnvCombatHooks.get_grow_speed_mult(plant)
 
 
 static func get_range_mult(plant: Node) -> float:
@@ -198,7 +198,7 @@ static func get_range_mult(plant: Node) -> float:
 static func get_slow_dur_mult(plant: Node) -> float:
 	var primary: = str(get_weather_snapshot(plant).get("primary", "clear")); var tzone: = int(get_cell_eco_for_plant(plant, _get_env(plant)).get("temp_zone", SoilEcologyService.TempZone.COMFORT))
 	var base: = 1.35 if (primary == "blizzard" or tzone == SoilEcologyService.TempZone.EXTREME_COLD) else (1.2 if (primary == "snow" or tzone == SoilEcologyService.TempZone.CHILLY) else 1.0)
-	return base * WeatherTrinketHelper.get_frost_cc_dur_mult(primary)
+	return base * WeatherTrinketHelper.get_frost_cc_dur_mult(primary) * BiomeEnvCombatHooks.get_slow_dur_mult(plant)
 
 
 static func get_torch_fire_mult(plant: Node) -> float:
@@ -206,15 +206,15 @@ static func get_torch_fire_mult(plant: Node) -> float:
 	var primary: = str(ws.get("primary", "clear"))
 	var plv: = int(get_cell_eco_for_plant(plant, _get_env(plant)).get("puddle_level", 0))
 	if plv >= 2 and not WeatherTrinketHelper.is_torch_waterproof(): return 0.6
-	if primary in ["rain", "thunderstorm"]: return 0.88
-	return 1.0
+	if primary in ["rain", "thunderstorm"]: return 0.88 * BiomeEnvCombatHooks.get_torch_fire_mult(plant)
+	return 1.0 * BiomeEnvCombatHooks.get_torch_fire_mult(plant)
 
 
 static func get_card_cooldown_mult(pd: PlantData) -> float:
 	if pd == null: return 1.0
 	var ws: = get_weather_snapshot(null); var p: = str(ws.get("primary", "clear"))
 	var m: = 0.85 if (pd.plant_id == "ice_shroom" and p == "blizzard") else (1.15 if (pd.plant_id == "potato_mine" and p == "blizzard") else 1.0)
-	return m * WeatherTrinketHelper.get_card_cooldown_mult(pd, ws)
+	return m * WeatherTrinketHelper.get_card_cooldown_mult(pd, ws) * BiomeEnvCombatHooks.get_card_cooldown_mult(pd)
 
 
 static func can_plant_detect_zombie(plant: Node, zombie: Node2D, env_ctrl: Node) -> bool:

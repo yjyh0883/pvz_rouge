@@ -168,6 +168,7 @@ func _ready() -> void:
 	await _run_suite("spawn_rank_plan", ["spawn_rank_plan"], Callable(preload("res://tools/tests/spawn_rank_plan_suite.gd"), "run").bind(self))
 	await _run_suite("cheat_loadout", ["cheat_loadout"], Callable(preload("res://tools/tests/cheat_loadout_suite.gd"), "run").bind(self))
 	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
+	await _run_suite("biome_env", ["biome_env"], Callable(preload("res://tools/tests/biome_env_suite.gd"), "run").bind(self))
 	await _run_suite("tactical_items", ["combat", "roguelike", "data"], Callable(preload("res://tools/tests/tactical_items_suite.gd"), "run").bind(self))
 	await _run_suite("env_adapt_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/env_adapt_items_suite.gd"), "run").bind(self))
 	await _run_suite("zen_garden_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/zen_garden_items_suite.gd"), "run").bind(self))
@@ -4110,6 +4111,7 @@ func _suite_p0_p1_p2_assets_and_shaders() -> void:
 	var expect_map_bgm := {
 		"pansidong_cavern": "world_pansidong",
 		"baiguling_ridge": "world_baiguling",
+		"chinese_garden": "world_chinese_garden",
 		"ice_lanes": "frostbite_cave",
 		"frost_basin": "frostbite_cave",
 		"pool_canal": "world_great_wall_pool",
@@ -4964,10 +4966,23 @@ func _suite_new_zombies() -> void:
 	var fb_sf := ZombieVisualAssets.get_zombie_frames("garden_fire_breather")
 	var fc_sf := ZombieVisualAssets.get_zombie_frames("garden_face_changer")
 	var sw_sf := ZombieVisualAssets.get_zombie_frames("garden_stilt_walker")
-	_ok(fb_sf.has_animation("walk") and fb_sf.has_animation("eat") and fb_sf.has_animation("oil_panic")
-		and fc_sf.has_animation("walk") and fc_sf.has_animation("eat") and fc_sf.has_animation("face_swap")
-		and sw_sf.has_animation("walk") and sw_sf.has_animation("eat") and sw_sf.has_animation("walk_alt") and sw_sf.has_animation("eat_alt"),
-		"3 只杂技僵尸具备完整动作序列动画")
+	_ok(fb_sf.get_frame_count("walk") == 16 and fb_sf.get_frame_count("eat") == 12 and fb_sf.get_frame_count("fire_breath") == 12 and fb_sf.get_frame_count("oil_panic") == 8
+		and fb_sf.has_animation("walk_armless") and fb_sf.has_animation("eat_armless") and fb_sf.has_animation("fire_breath_armless") and fb_sf.has_animation("oil_panic_armless")
+		and fc_sf.get_frame_count("walk") == 16 and fc_sf.get_frame_count("eat") == 12 and fc_sf.get_frame_count("walk_white") == 16 and fc_sf.get_frame_count("eat_white") == 12
+		and fc_sf.get_frame_count("walk_black") == 16 and fc_sf.get_frame_count("eat_black") == 12 and fc_sf.get_frame_count("face_swap") == 8
+		and fc_sf.has_animation("walk_armless") and fc_sf.has_animation("eat_armless") and fc_sf.has_animation("walk_white_armless") and fc_sf.has_animation("walk_black_armless") and fc_sf.has_animation("face_swap_armless")
+		and sw_sf.get_frame_count("walk") == 16 and sw_sf.get_frame_count("eat") == 12 and sw_sf.get_frame_count("walk_alt") == 16 and sw_sf.get_frame_count("eat_alt") == 12
+		and sw_sf.has_animation("walk_armless") and sw_sf.has_animation("eat_armless") and sw_sf.has_animation("walk_alt_armless") and sw_sf.has_animation("eat_alt_armless"),
+		"3 只杂技僵尸具备完整 Method 4C 动作序列与断臂变体")
+	var garden_parts_ok := true
+	for gp_id: String in ["garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"]:
+		var glay := ZombieVisualAssets.get_sprite_layout(gp_id)
+		var g_arm := str(glay.get("arm_part", ""))
+		var g_head := str(glay.get("head_part", ""))
+		var g_tex := VisualAssets.get_texture("res://assets/zombies/%s/sheet.png" % gp_id)
+		if g_arm == "" or g_head == "" or not ResourceLoader.exists("res://assets/zombies/parts/" + g_arm) or not ResourceLoader.exists("res://assets/zombies/parts/" + g_head) or g_tex == null or g_tex.get_width() > 4096 or g_tex.get_height() > 4096:
+			garden_parts_ok = false
+	_ok(garden_parts_ok, "5 只重制园林僵尸具备专属掉落件且图集尺寸 <= 4096")
 	# 吐火杂耍：冰系打断蓄火呛烟 + 火系引爆油葫芦伤敌轻灼植
 	var z_fb := (load("res://scenes/zombies/garden_fire_breather.tscn") as PackedScene).instantiate() as ZombieBase
 	z_fb.setup(DataRegistry.get_zombie("garden_fire_breather")); z_fb.row = 1; z_fb.custom_speed_mult = 0.0
@@ -5007,13 +5022,13 @@ func _suite_new_zombies() -> void:
 	var def_again := ZombieAcrobatTraits.try_deflect_projectile(p_fume, z_fchg)
 	if is_instance_valid(p_fume): p_fume.queue_free()
 	if is_instance_valid(p_straight): p_straight.queue_free()
-	_ok(white_ok and not def_fume and def_straight and not def_again and not bool(z_fchg.trait_state.get("white_deflect_ready", true)),
+	_ok(white_ok and ZombieTraits.get_walk_anim(z_fchg) == "walk_white" and not def_fume and def_straight and not def_again and not bool(z_fchg.trait_state.get("white_deflect_ready", true)),
 		"川剧变脸切白脸可扇挡1发直弹且穿透弹可绕过")
 	z_fchg.trait_state["face_swap_t"] = 0.0
 	z_fchg.take_damage(150.0, "normal")
 	var x_blk0 := z_fchg.position.x
 	z_fchg.apply_wind_pushback(45.0)
-	_ok(str(z_fchg.trait_state.get("mask_name", "")) == "black" and ZombieAcrobatTraits.get_damage_mult(z_fchg, "normal") < 0.7 and is_equal_approx(z_fchg.position.x, x_blk0),
+	_ok(str(z_fchg.trait_state.get("mask_name", "")) == "black" and ZombieTraits.get_walk_anim(z_fchg) == "walk_black" and ZombieAcrobatTraits.get_damage_mult(z_fchg, "normal") < 0.7 and is_equal_approx(z_fchg.position.x, x_blk0),
 		"川剧变脸切黑脸获减伤并免疫风吹击退")
 	z_fchg.queue_free()
 	# 踩高跷：无视地刺与普通坚果、被高坚果拦停但保留高跷、三叶草/黄油/破甲断跷
@@ -5048,9 +5063,11 @@ func _suite_new_zombies() -> void:
 	var th_zd := DataRegistry.get_zombie("garden_tanghulu")
 	var th_sf := ZombieVisualAssets.get_zombie_frames("garden_tanghulu")
 	_ok(th_zd != null and ResourceLoader.exists("res://scenes/zombies/garden_tanghulu.tscn") and "chinese_garden" in th_zd.theme_tags \
-		and th_sf.get_frame_count("walk") == 12 and th_sf.get_frame_count("throw") == 6 \
-		and th_sf.get_frame_count("eat") == 5 and th_sf.get_frame_count("eat_alt") == 4,
-		"garden_tanghulu 数据/场景/4套动作图集齐全")
+		and th_sf.get_frame_count("walk") == 16 and th_sf.get_frame_count("walk_empty") == 16 and th_sf.get_frame_count("walk_alt") == 16 \
+		and th_sf.get_frame_count("throw") == 10 and th_sf.get_frame_count("eat") == 12 and th_sf.get_frame_count("eat_alt") == 12 \
+		and th_sf.has_animation("walk_armless") and th_sf.has_animation("walk_empty_armless") and th_sf.has_animation("walk_alt_armless") \
+		and th_sf.has_animation("throw_armless") and th_sf.has_animation("eat_armless") and th_sf.has_animation("eat_alt_armless"),
+		"garden_tanghulu 数据/场景/完整 Method 4C 动作图集齐全")
 	g.try_place_selected_at(Vector2i(2, 1), _deck_index("peashooter"))
 	var th_pea := grid.get_plant_at(1, 2) as PlantBase
 	var z_th := (load("res://scenes/zombies/garden_tanghulu.tscn") as PackedScene).instantiate() as ZombieBase
@@ -5099,8 +5116,8 @@ func _suite_new_zombies() -> void:
 	z_th.trait_state["tanghulu_target_intact"] = true
 	z_th.trait_state["tanghulu_ammo"] = 5
 	z_th.take_damage(10.0, "burn")
-	_ok(not bool(z_th.trait_state.get("tanghulu_target_intact", true)) and ZombieGardenTanghulu.get_eat_anim(z_th) == "eat_alt",
-		"火焰伤害立即烧毁草靶提前缴械并切换徒手啃咬")
+	_ok(not bool(z_th.trait_state.get("tanghulu_target_intact", true)) and ZombieGardenTanghulu.get_eat_anim(z_th) == "eat_alt" and ZombieTraits.get_walk_anim(z_th) == "walk_alt",
+		"火焰伤害立即烧毁草靶提前缴械并切换徒手行走/啃咬")
 	z_th.queue_free()
 	if is_instance_valid(th_umb): grid.remove_plant(2, 3, th_umb); th_umb.queue_free()
 	if is_instance_valid(th_pea2): grid.remove_plant(2, 2, th_pea2); th_pea2.queue_free()
@@ -5109,9 +5126,9 @@ func _suite_new_zombies() -> void:
 	var tj_zd := DataRegistry.get_zombie("garden_taiji")
 	var tj_sf := ZombieVisualAssets.get_zombie_frames("garden_taiji")
 	_ok(tj_zd != null and ResourceLoader.exists("res://scenes/zombies/garden_taiji.tscn") and "chinese_garden" in tj_zd.theme_tags \
-		and tj_sf.get_frame_count("walk") == 12 and tj_sf.get_frame_count("taiji_guard") == 8 \
-		and tj_sf.get_frame_count("eat") == 4,
-		"garden_taiji 数据/场景/3套动作图集齐全")
+		and tj_sf.get_frame_count("walk") == 16 and tj_sf.get_frame_count("taiji_guard") == 12 \
+		and tj_sf.get_frame_count("eat") == 12 and tj_sf.has_animation("walk_armless") and tj_sf.has_animation("taiji_guard_armless") and tj_sf.has_animation("eat_armless"),
+		"garden_taiji 数据/场景/完整 Method 4C 动作图集齐全")
 	_ok(tj_zd != null and tj_zd.trait_id == "taiji_balance", "太极资源注册新版阴阳分劲")
 	var z_tj := _taiji_fixture(g, grid, 1, 6, "garden_taiji")
 	var same_lane := _taiji_fixture(g, grid, 1, 6)
@@ -5375,7 +5392,7 @@ func _suite_new_zombies() -> void:
 		var pdf := ZombieVisualAssets.get_death_frames(pzid)
 		var play := ZombieVisualAssets.get_sprite_layout(pzid)
 		var p_has_lh := pdf.has_animation("lost_head_walk")
-		var lh_expect := (pzid in ["pansidong_webber", "pansidong_scout"])
+		var lh_expect := (pzid == "pansidong_webber")
 		var p_walk_t := psf.get_frame_texture("walk", 0)
 		var p_die_t := pdf.get_frame_texture("die", 7)
 		var die_sz_ok := p_die_t != null and (lh_expect or (p_die_t.get_width() >= p_walk_t.get_width() and p_die_t.get_height() >= p_walk_t.get_height()))
@@ -7657,7 +7674,7 @@ func _suite_four_feature_upgrades() -> void:
 	var dbg_keys: Array[String] = []
 	for opt_v in DebugPanelTabs.TERRAIN_OPTIONS:
 		dbg_keys.append(str(opt_v[0]))
-	var dbg_ok := ("baiguling_ridge" in dbg_keys) and ("pansidong_cavern" in dbg_keys) and ("scorch_roof" in dbg_keys) and ("ice_lanes" in dbg_keys) and ("frost_basin" in dbg_keys)
+	var dbg_ok := ("baiguling_ridge" in dbg_keys) and ("pansidong_cavern" in dbg_keys) and ("chinese_garden" in dbg_keys) and ("scorch_roof" in dbg_keys) and ("ice_lanes" in dbg_keys) and ("frost_basin" in dbg_keys)
 	winter_has_ice = winter_has_ice and dbg_ok
 	var soil_ice := SoilEcologyService.new()
 	soil_ice.season_index = SeasonMapDirector.SEASON_WINTER
