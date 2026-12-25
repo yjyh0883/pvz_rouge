@@ -78,7 +78,7 @@ static func _make_progress_label(lbl_name: String, col: Color) -> Label:
 	lbl.name = lbl_name
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
 	lbl.add_theme_color_override("font_color", col)
 	lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
 	lbl.add_theme_constant_override("outline_size", 2)
@@ -88,9 +88,9 @@ static func _make_progress_label(lbl_name: String, col: Color) -> Label:
 static func build_progress_bar(parent: Control) -> HBoxContainer:
 	var bar: = HBoxContainer.new()
 	bar.name = "BrainProgressBar"
-	bar.position = Vector2(4.0, 2.0)
-	bar.size = Vector2(560.0, 30.0)
-	bar.add_theme_constant_override("separation", 20)
+	bar.position = Vector2(4.0, 4.0)
+	bar.size = Vector2(400.0, 32.0)
+	bar.add_theme_constant_override("separation", 12)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var g1: = HBoxContainer.new()
@@ -120,16 +120,18 @@ static func refresh_progress_bar(bar: Control) -> void:
 	var summary: = get_progress_summary()
 	var c_lbl: = bar.find_child("ClearedLabel", true, false) as Label
 	if c_lbl != null:
-		c_lbl.text = "已通关流派：%d/%d" % [int(summary["cleared"]), int(summary["total"])]
+		c_lbl.text = "已通 %d/%d" % [int(summary["cleared"]), int(summary["total"])]
+		c_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
 	var g_lbl: = bar.find_child("GoldLabel", true, false) as Label
 	if g_lbl != null:
-		g_lbl.text = "金葵花及以上：%d/%d" % [int(summary["gold_plus"]), int(summary["total"])]
+		g_lbl.text = "金葵花+ %d/%d" % [int(summary["gold_plus"]), int(summary["total"])]
+		g_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
 
 
 static func build_card_medal_slot(clear_diff: String) -> Control:
 	var slot: = Control.new()
 	slot.name = "StampSlot"
-	slot.position = Vector2(180.0, 14.0)
+	slot.position = Vector2(208.0, 21.0)
 	slot.size = Vector2(48.0, 46.0)
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if clear_diff != "":
@@ -224,7 +226,7 @@ static func attach_parchment_seal(detail_panel: Panel, brain_id: String) -> void
 
 	var seal: = PanelContainer.new()
 	seal.name = "HonorSeal"
-	seal.position = Vector2(616.0, 14.0)
+	seal.position = Vector2(maxf(20.0, detail_panel.size.x - 172.0), 14.0)
 	seal.custom_minimum_size = Vector2(154.0, 38.0)
 	seal.pivot_offset = Vector2(77.0, 19.0)
 	seal.rotation = deg_to_rad(-6.5)
@@ -242,6 +244,6 @@ static func attach_parchment_seal(detail_panel: Panel, brain_id: String) -> void
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(VisualAssets.make_icon(get_medal_path(clear_diff), 24.0))
-	row.add_child(PvzSeedPacketHelper.make_ink_lbl(str(meta["seal"]), 15, seal_ink))
+	row.add_child(PvzSeedPacketHelper.make_ink_lbl(str(meta["seal"]), FontStyles.sz(15, 16), seal_ink))
 	seal.add_child(row)
 	detail_panel.add_child(seal)

@@ -93,7 +93,7 @@ static func _sync_plant_reroll_button(owner_ov: Control, row: HBoxContainer, is_
 		btn.name = "PlantLootRerollBtn"
 		btn.position = Vector2(736, 5)
 		btn.size = Vector2(236, 26)
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
 		VisualAssets.apply_stone_button_style(btn)
 		btn.pressed.connect(func() -> void: try_reroll_plant_loot(owner_ov, row, is_elite))
 		box.add_child(btn)
@@ -152,10 +152,10 @@ static func build_plant_loot_card(owner_ov: Control, item: Dictionary) -> Button
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE;ico.texture = VisualAssets.get_plant_portrait(pid);btn.add_child(ico)
 	var is_owned: = bool(item.get("is_owned", false))
 	var top_txt: = ("★ %s" % PlantGrowthService.format_upgrade_preview(pid, int(item.get("owned_tier", 1)), int(item.get("owned_exp", 0)), int(item.get("exp_gain", 1)))) if is_owned else ("【免费植物 · ☀%d】" % int(item.get("sun_cost", 100)))
-	var tag: = _lbl(top_txt, 12, Color(1.0, 0.9, 0.28) if is_owned else ac);tag.position = Vector2(82, 12);tag.size = Vector2(210, 20);btn.add_child(tag)
+	var tag: = _lbl(top_txt, 12, Color(1.0, 0.9, 0.28) if is_owned else ac);tag.position = Vector2(82, 12);tag.size = Vector2(210, 20);tag.clip_text = true; tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;btn.add_child(tag)
 	var name_l: = _lbl("%s (%s)" % [str(item["name"]), StatPipeline.get_star_text(star)], 19, StatPipeline.get_star_color(star) if star >= 2 else Color(0.98, 0.96, 0.86))
-	name_l.position = Vector2(82, 34);name_l.size = Vector2(210, 26);btn.add_child(name_l)
-	var desc_l: = _lbl(str(item.get("desc", "")), 12, Color(0.92, 0.94, 0.86), true);desc_l.position = Vector2(82, 64);desc_l.size = Vector2(210, 74);btn.add_child(desc_l)
+	name_l.position = Vector2(82, 34);name_l.size = Vector2(210, 26);name_l.clip_text = true;name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;btn.add_child(name_l)
+	var desc_l: = _lbl(str(item.get("desc", "")), 12, Color(0.92, 0.94, 0.86), true);desc_l.position = Vector2(82, 64);desc_l.size = Vector2(210, 74);FontStyles.reading_scroll(btn, desc_l, Vector2(82, 64), Vector2(210, 74))
 	btn.pressed.connect( func() -> void : pick_plant_loot(owner_ov, item, btn))
 	var loot_btns: = owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null: loot_btns.append(btn)
@@ -237,7 +237,7 @@ static func build_elite_item_card(owner_ov: Control, item: Dictionary) -> Button
 	name_l.position = Vector2(92, 34);name_l.size = Vector2(334, 28);btn.add_child(name_l)
 
 	var desc_l: = _lbl(str(item.get("desc", "")), 13, Color(0.92, 0.94, 0.88), true)
-	desc_l.position = Vector2(92, 66);desc_l.size = Vector2(334, 72);btn.add_child(desc_l)
+	desc_l.position = Vector2(92, 66);desc_l.size = Vector2(334, 72);FontStyles.reading_scroll(btn, desc_l, Vector2(92, 66), Vector2(334, 72))
 
 	btn.pressed.connect( func() -> void : pick_elite_item(owner_ov, item, btn))
 	var loot_btns: = owner_ov.get("_loot_buttons") as Array
@@ -273,7 +273,7 @@ static func pick_elite_item(owner_ov: Control, item: Dictionary, picked_btn: But
 static func _lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2), maxi(18, sz + 3)))
 	l.add_theme_color_override("font_color", col)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

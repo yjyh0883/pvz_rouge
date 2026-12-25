@@ -25,19 +25,19 @@ static func setup(ui: HeroSelectUI) -> void :
 
 	var pop: = Panel.new()
 	pop.name = "SeedPopover"
-	pop.position = Vector2(968.0, 58.0);pop.size = Vector2(282.0, 92.0)
+	pop.position = Vector2(968.0, 58.0);pop.size = Vector2(282.0, 108.0)
 	pop.visible = false;pop.z_index = 40
 	pop.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_oak_panel_style())
 	ui.add_child(pop)
 
-	var pl: = PvzSeedPacketHelper.make_ink_lbl("本局种子码", 12, Color(1.0, 0.94, 0.72))
-	pl.position = Vector2(14, 8);pl.size = Vector2(254, 18);pop.add_child(pl)
+	var pl: = PvzSeedPacketHelper.make_ink_lbl("本局种子码", FontStyles.sz(13, 15), Color(1.0, 0.94, 0.72))
+	pl.position = Vector2(14, 8);pl.size = Vector2(254, 22);pop.add_child(pl)
 
 	var si: = LineEdit.new()
 	si.name = "SeedInput"
-	si.position = Vector2(14, 30);si.size = Vector2(254, 32)
+	si.position = Vector2(14, 32);si.size = Vector2(254, 36)
 	si.placeholder_text = "留空随机";si.max_length = 16;si.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	si.add_theme_font_size_override("font_size", 14)
+	si.add_theme_font_size_override("font_size", FontStyles.sz(14, 16))
 	si.add_theme_color_override("font_color", Color(0.23, 0.14, 0.07))
 	si.add_theme_color_override("font_placeholder_color", Color(0.48, 0.38, 0.28, 0.85))
 	si.add_theme_stylebox_override("normal", PvzSeedPacketHelper.make_frame_style(PvzSeedPacketHelper.PARCHMENT_BG, Color(0.56, 0.42, 0.24), 1, 5))
@@ -50,14 +50,14 @@ static func setup(ui: HeroSelectUI) -> void :
 	ui._seed_input = si
 
 	var clr_btn: = Button.new()
-	clr_btn.position = Vector2(14, 64);clr_btn.size = Vector2(118, 22);clr_btn.text = "清空"
-	clr_btn.add_theme_font_size_override("font_size", 11);VisualAssets.apply_stone_button_style(clr_btn)
+	clr_btn.position = Vector2(14, 72);clr_btn.size = Vector2(118, 28);clr_btn.text = "清空"
+	clr_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14));VisualAssets.apply_stone_button_style(clr_btn)
 	clr_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);si.text = "")
 	pop.add_child(clr_btn)
 
 	var ok_btn: = Button.new()
-	ok_btn.position = Vector2(150, 64);ok_btn.size = Vector2(118, 22);ok_btn.text = "完成"
-	ok_btn.add_theme_font_size_override("font_size", 11);VisualAssets.apply_small_button_style(ok_btn)
+	ok_btn.position = Vector2(150, 72);ok_btn.size = Vector2(118, 28);ok_btn.text = "完成"
+	ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14));VisualAssets.apply_small_button_style(ok_btn)
 	ok_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);pop.visible = false)
 	pop.add_child(ok_btn)
 
@@ -67,8 +67,6 @@ static func setup(ui: HeroSelectUI) -> void :
 	)
 
 	ui.selected_ascension = 0
-	ui.diff_desc_label.offset_left = 574.0
-	ui.diff_desc_label.offset_right = 1200.0
 	ui.diff_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 

@@ -151,9 +151,9 @@ func spawn_random_card(forced_pid: String = "") -> Dictionary:
 	rsb.border_color = Color(1.0, 0.91, 0.22, 1.0);rsb.set_border_width_all(3);rsb.set_corner_radius_all(4)
 	sel_ring.add_theme_stylebox_override("panel", rsb);btn.add_child(sel_ring)
 	if star >= 2:
-		var sl: = Label.new();sl.position = Vector2(2, 42);sl.size = Vector2(47, 13)
+		var sl: = Label.new();sl.position = Vector2(2, 39);sl.size = Vector2(50, 20)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.text = "%d阶" % star;sl.add_theme_font_size_override("font_size", 9)
+		sl.text = "%d阶" % star;sl.add_theme_font_size_override("font_size", FontStyles.sz(10, 14, 16))
 		sl.add_theme_constant_override("outline_size", 3);sl.add_theme_constant_override("shadow_offset_x", 0);sl.add_theme_constant_override("shadow_offset_y", 0)
 		sl.add_theme_color_override("font_color", StatPipeline.get_star_color(star));btn.add_child(sl)
 	var entry: = {"plant_id": pid, "star": star, "exp": 0, "x": 526.0, "y": start_y, "btn": btn}

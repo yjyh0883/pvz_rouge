@@ -26,14 +26,14 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 	var hdr: = Label.new()
 	hdr.position = Vector2(10, 6);hdr.size = Vector2(580, 32)
 	hdr.text = title_txt
-	hdr.add_theme_font_size_override("font_size", 18)
+	hdr.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 21))
 	hdr.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
 	host.add_child(hdr)
 
 	var back: = Button.new()
 	back.position = Vector2(616, 4);back.size = Vector2(114, 34)
 	back.text = "← 返回"
-	back.add_theme_font_size_override("font_size", 14)
+	back.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 17))
 	VisualAssets.apply_stone_button_style(back)
 	back.pressed.connect( func() -> void : RunTelemetryService.choose(RunData, "event_plant", "cancel");on_cancel.call())
 	host.add_child(back)
@@ -80,7 +80,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		var nl: = Label.new()
 		nl.position = Vector2(66, 8);nl.size = Vector2(160, 22);nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nl.text = "%s %s" % [pname, StatPipeline.get_star_text(tier)]
-		nl.add_theme_font_size_override("font_size", 14)
+		nl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 17))
 		nl.add_theme_color_override("font_color", StatPipeline.get_star_color(tier))
 		btn.add_child(nl)
 
@@ -99,7 +99,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		sl.position = Vector2(66, 34);sl.size = Vector2(160, 44);sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sl.text = sub_txt
-		sl.add_theme_font_size_override("font_size", 12)
+		sl.add_theme_font_size_override("font_size", FontStyles.sz(12, 13, 16))
 		sl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.84))
 		btn.add_child(sl)
 
@@ -114,12 +114,12 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 		c.queue_free()
 	var hdr: = Label.new()
 	hdr.position = Vector2(10, 8);hdr.size = Vector2(580, 32);hdr.text = title_txt
-	hdr.add_theme_font_size_override("font_size", 18);hdr.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
+	hdr.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 21));hdr.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
 	host.add_child(hdr)
 
 	var back: = Button.new()
 	back.position = Vector2(616, 6);back.size = Vector2(114, 34);back.text = "← 返回"
-	back.add_theme_font_size_override("font_size", 14);VisualAssets.apply_stone_button_style(back)
+	back.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 17));VisualAssets.apply_stone_button_style(back)
 	back.pressed.connect(on_cancel);host.add_child(back)
 
 	var row: = HBoxContainer.new()

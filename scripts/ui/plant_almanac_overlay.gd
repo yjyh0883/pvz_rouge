@@ -95,7 +95,7 @@ func _build_ui() -> void :
 		if fid == "locked":
 			UiLockIconHelper.apply_button_lock_icon(btn, 18, "筛选未解锁")
 		else:
-			btn.text = str(f["label"]);btn.add_theme_font_size_override("font_size", 13)
+			btn.text = str(f["label"]);btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
 		VisualAssets.apply_stone_button_style(btn)
 		if fid == "locked":
 			UiLockIconHelper.tighten_button_margins(btn, 6, 4)
@@ -117,23 +117,23 @@ func _build_ui() -> void :
 	_detail_portrait = TextureRect.new();_detail_portrait.position = Vector2(18, 16);_detail_portrait.size = Vector2(88, 88)
 	_detail_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;_detail_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	right_bg.add_child(_detail_portrait)
-	_detail_card = TextureRect.new();_detail_card.position = Vector2(368, 14);_detail_card.size = Vector2(86, 120)
+	_detail_card = TextureRect.new();_detail_card.position = Vector2(368, 10);_detail_card.size = Vector2(68, 96)
 	_detail_card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;_detail_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	right_bg.add_child(_detail_card)
 	_detail_name = Label.new();_detail_name.position = Vector2(118, 16);_detail_name.size = Vector2(244, 34)
-	_detail_name.add_theme_font_size_override("font_size", 22);_detail_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
+	_detail_name.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 27));_detail_name.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
 	FontStyles.apply_title(_detail_name)
 	right_bg.add_child(_detail_name)
-	_detail_tags = Label.new();_detail_tags.position = Vector2(118, 50);_detail_tags.size = Vector2(244, 24)
-	_detail_tags.add_theme_font_size_override("font_size", 13);_detail_tags.add_theme_color_override("font_color", Color(0.65, 0.94, 0.72))
+	_detail_tags = Label.new();_detail_tags.position = Vector2(118, 50);_detail_tags.size = Vector2(244, 44);_detail_tags.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_tags.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16));_detail_tags.add_theme_color_override("font_color", Color(0.65, 0.94, 0.72))
 	FontStyles.apply_body(_detail_tags)
 	right_bg.add_child(_detail_tags)
-	_detail_stats = Label.new();_detail_stats.position = Vector2(118, 78);_detail_stats.size = Vector2(244, 56)
-	_detail_stats.add_theme_font_size_override("font_size", 13);_detail_stats.add_theme_color_override("font_color", Color(0.92, 0.92, 0.86))
+	_detail_stats = Label.new();_detail_stats.position = Vector2(18, 108);_detail_stats.size = Vector2(436, 60);_detail_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_stats.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16));_detail_stats.add_theme_color_override("font_color", Color(0.92, 0.92, 0.86))
 	FontStyles.apply_body(_detail_stats)
 	right_bg.add_child(_detail_stats)
-	_detail_eco = RichTextLabel.new();_detail_eco.position = Vector2(18, 146);_detail_eco.size = Vector2(436, 386)
-	_detail_eco.bbcode_enabled = true;FontStyles.apply_richtext(_detail_eco, 14, 15)
+	_detail_eco = RichTextLabel.new();_detail_eco.position = Vector2(18, 174);_detail_eco.size = Vector2(436, 358)
+	_detail_eco.bbcode_enabled = true;FontStyles.apply_richtext(_detail_eco, 16, 17)
 	_detail_eco.add_theme_color_override("default_color", Color(0.95, 0.93, 0.86));right_bg.add_child(_detail_eco)
 
 
@@ -178,7 +178,7 @@ func _refresh_grid() -> void :
 		AlmanacNavBar.apply_state_badge(btn, tex, st)
 		var lbl: = Label.new();lbl.position = Vector2(2, 92);lbl.size = Vector2(94, 22)
 		lbl.text = "???" if st == "locked" else ("%s %d☀" % [pd.plant_name, pd.sun_cost]);lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 11);lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE;btn.add_child(lbl)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16));lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE;btn.add_child(lbl)
 		_grid.add_child(btn);_card_btns[pid] = btn
 
 

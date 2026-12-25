@@ -69,9 +69,9 @@ func _setup_carved_version_label() -> void :
 	ver_lbl.rotation_degrees = 0.0
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ver_lbl.add_theme_font_override("font", load(MainMenuDecorHelper.PVZ_FONT_PATH) as Font)
-	ver_lbl.add_theme_font_size_override("font_size", 13)
-	ver_lbl.add_theme_color_override("font_color", Color(0.9, 0.9, 0.86, 0.65))
-	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.06, 0.06, 0.04, 0.55))
+	ver_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15))
+	ver_lbl.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86, 0.86))
+	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.02, 0.88))
 	ver_lbl.add_theme_constant_override("shadow_offset_x", 1)
 	ver_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	ver_lbl.add_theme_constant_override("outline_size", 0)

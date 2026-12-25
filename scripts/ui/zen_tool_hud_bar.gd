@@ -51,7 +51,7 @@ func set_mobile_mode(enabled: bool, px: float = 56.0) -> void :
 		lbl.visible = not enabled
 		lbl.position = Vector2(1.0, sz.y - 20.0) if enabled else Vector2(2.0, 36.0)
 		lbl.size = Vector2(sz.x - 2.0, 18.0) if enabled else Vector2(54.0, 18.0)
-		lbl.add_theme_font_size_override("font_size", 11 if enabled else 10)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11 if enabled else 10, 12, 14))
 		(s["cd_mask"] as ColorRect).size = sz
 	reset_size()
 
@@ -117,7 +117,7 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	var title_l: = Label.new()
 	title_l.position = Vector2(2, 36);title_l.size = Vector2(54, 18)
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", 10)
+	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", FontStyles.sz(10, 13, 16))
 	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
 	btn.add_child(title_l)
 
@@ -130,7 +130,7 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	cd_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE;cd_lbl.visible = false
-	cd_lbl.add_theme_font_size_override("font_size", 14);cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65))
+	cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 17));cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65))
 	btn.add_child(cd_lbl)
 
 	add_child(btn)

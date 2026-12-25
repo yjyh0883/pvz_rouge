@@ -89,7 +89,7 @@ func _build_ui() -> void :
 
 	_spin_btn = Button.new()
 	_spin_btn.custom_minimum_size = Vector2(280, 46)
-	_spin_btn.add_theme_font_size_override("font_size", 17)
+	_spin_btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 18, 20))
 	VisualAssets.apply_cta_button_style(_spin_btn)
 	_spin_btn.pressed.connect( func() -> void : spin_once(false))
 	row.add_child(_spin_btn)
@@ -97,7 +97,7 @@ func _build_ui() -> void :
 	_leave_btn = Button.new()
 	_leave_btn.custom_minimum_size = Vector2(210, 46)
 	_leave_btn.text = "离开"
-	_leave_btn.add_theme_font_size_override("font_size", 16)
+	_leave_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 17, 19))
 	VisualAssets.apply_stone_button_style(_leave_btn)
 	_leave_btn.pressed.connect(finish_now)
 	row.add_child(_leave_btn)

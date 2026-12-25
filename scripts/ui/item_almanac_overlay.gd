@@ -147,7 +147,7 @@ func _build_ui() -> void :
 		if fid == "locked":
 			UiLockIconHelper.apply_button_lock_icon(btn, 18, "筛选未解锁")
 		else:
-			btn.text = str(f["label"]);btn.add_theme_font_size_override("font_size", 12)
+			btn.text = str(f["label"]);btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 		VisualAssets.apply_stone_button_style(btn)
 		UiLockIconHelper.tighten_button_margins(btn, 6, 4)
 		btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);set_filter(fid))
@@ -169,10 +169,11 @@ func _build_ui() -> void :
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	right_bg.add_child(_detail_icon)
 	_detail_name = _make_lbl(right_bg, Vector2(120, 18), Vector2(332, 34), 22, Color(1.0, 0.92, 0.42), true)
-	_detail_tags = _make_lbl(right_bg, Vector2(120, 54), Vector2(332, 24), 13, Color(0.58, 0.9, 1.0), false)
-	_detail_stats = _make_lbl(right_bg, Vector2(120, 82), Vector2(332, 50), 13, Color(0.92, 0.92, 0.86), false)
-	_detail_body = RichTextLabel.new();_detail_body.position = Vector2(20, 146);_detail_body.size = Vector2(432, 380)
-	_detail_body.bbcode_enabled = true;FontStyles.apply_richtext(_detail_body, 14, 15)
+	_detail_tags = _make_lbl(right_bg, Vector2(120, 54), Vector2(332, 44), 13, Color(0.58, 0.9, 1.0), false)
+	_detail_stats = _make_lbl(right_bg, Vector2(20, 110), Vector2(432, 50), 13, Color(0.92, 0.92, 0.86), false)
+	_detail_tags.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _detail_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_body = RichTextLabel.new();_detail_body.position = Vector2(20, 170);_detail_body.size = Vector2(432, 356)
+	_detail_body.bbcode_enabled = true;FontStyles.apply_richtext(_detail_body, 16, 17)
 	_detail_body.add_theme_color_override("default_color", Color(0.95, 0.93, 0.86));right_bg.add_child(_detail_body)
 
 
@@ -197,7 +198,7 @@ func _refresh_grid() -> void :
 		var lbl: = Label.new();lbl.position = Vector2(3, 78);lbl.size = Vector2(92, 26)
 		lbl.text = "???" if st == "locked" else it.item_name
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 11);lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16));lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.add_theme_color_override("font_color", Color(0.68, 0.66, 0.62) if st == "locked" else (Color(0.84, 0.42, 1.0) if it.is_curse else (RARITY_COLORS.get(it.rarity, Color.WHITE) as Color)))
 		btn.add_child(lbl)
 		_grid.add_child(btn);_card_btns[iid] = btn
@@ -231,7 +232,7 @@ func _render_detail(iid: String) -> void :
 
 func _make_lbl(parent: Node, pos: Vector2, sz: Vector2, fsz: int, col: Color, is_title: bool) -> Label:
 	var l: = Label.new();l.position = pos;l.size = sz
-	l.add_theme_font_size_override("font_size", fsz);l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(fsz, 15, maxi(18, fsz + 3)));l.add_theme_color_override("font_color", col)
 	if is_title: FontStyles.apply_title(l)
 	else: FontStyles.apply_body(l)
 	parent.add_child(l)

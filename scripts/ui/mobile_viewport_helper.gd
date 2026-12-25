@@ -130,6 +130,9 @@ static func refresh_active_layouts(tree: SceneTree) -> void :
 	for ov in tree.get_nodes_in_group("display_adapt_overlay"):
 		if ov != null and is_instance_valid(ov) and ov.has_method("sync_guide_and_info"):
 			ov.call("sync_guide_and_info")
+	for fn in tree.get_nodes_in_group("mvh_font_refresh"):
+		if fn != null and is_instance_valid(fn) and fn.has_method("on_display_adapt_changed"):
+			fn.call("on_display_adapt_changed")
 
 
 static func handle_battle_app_pause(gm: Node) -> void :
@@ -226,28 +229,35 @@ static func handle_main_menu_back(mm: Node, now_ms_override: int = -1) -> bool:
 
 
 static func _show_menu_toast(mm: Node, text: String) -> void :
-	var old: = mm.get_node_or_null("MobileToastLabel") as Label
+	var old: = mm.get_node_or_null("MobileToastLabel")
 	if old != null:
 		old.queue_free()
+	var box: = PanelContainer.new()
+	box.name = "MobileToastLabel"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.z_index = 90
+	var sb: = PvzSeedPacketHelper.make_frame_style(Color(0.08, 0.06, 0.03, 0.88), Color(0.88, 0.72, 0.30, 0.90), 2, 10)
+	sb.content_margin_left = 18; sb.content_margin_right = 18
+	sb.content_margin_top = 8; sb.content_margin_bottom = 8
+	box.add_theme_stylebox_override("panel", sb)
 	var lbl: = Label.new()
-	lbl.name = "MobileToastLabel"
 	lbl.text = text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.z_index = 90
-	lbl.add_theme_font_size_override("font_size", 18)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72))
 	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.02))
-	lbl.add_theme_constant_override("outline_size", 4)
+	lbl.add_theme_constant_override("outline_size", 2)
+	box.add_child(lbl)
 	var vp: = mm.get_viewport()
 	var vsz: = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
 	var sm: = PlatformProfile.get_safe_margins_viewport(vp)
-	lbl.position = Vector2((vsz.x - 320.0) * 0.5, vsz.y - float(sm["bottom"]) - 68.0)
-	lbl.size = Vector2(320.0, 38.0)
-	mm.add_child(lbl)
-	if lbl.is_inside_tree():
-		var tw: = lbl.create_tween()
+	box.custom_minimum_size = Vector2(320.0, 44.0)
+	box.position = Vector2((vsz.x - 320.0) * 0.5, vsz.y - float(sm["bottom"]) - 74.0)
+	mm.add_child(box)
+	if box.is_inside_tree():
+		var tw: = box.create_tween()
 		tw.tween_interval(1.2)
-		tw.tween_property(lbl, "modulate:a", 0.0, 0.6)
-		tw.tween_callback(lbl.queue_free)
+		tw.tween_property(box, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(box.queue_free)

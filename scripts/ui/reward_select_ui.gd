@@ -21,6 +21,7 @@ var selected_index: int = -1
 func _ready() -> void :
 	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.14, 0.06, 0.9), Color(0.75, 0.56, 0.22, 1.0)))
 	VisualAssets.apply_cta_button_style(continue_button)
+	title_label.add_theme_font_size_override("font_size", FontStyles.sz(26, 28, 34)); subtitle_label.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 22)); continue_button.add_theme_font_size_override("font_size", FontStyles.sz(18, 20, 24))
 	VisualAssets.add_hover_pop(continue_button, 1.05)
 
 	reward_system = RewardSystem.new()
@@ -126,7 +127,7 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 	rarity_lbl.text = rarity_info["text"]
 	rarity_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rarity_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rarity_lbl.add_theme_font_size_override("font_size", 13)
+	rarity_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 18))
 	badge.add_child(rarity_lbl)
 
 
@@ -138,8 +139,9 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_lbl.add_theme_font_size_override("font_size", 20)
-	title_lbl.add_theme_color_override("font_color", Color(0.2, 0.1, 0.03, 1.0))
+	title_lbl.clip_text = true
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
+	title_lbl.add_theme_color_override("font_color", FontStyles.INK_PARCHMENT_PRIMARY)
 	title_lbl.add_theme_constant_override("outline_size", 0)
 	title_lbl.add_theme_constant_override("shadow_offset_x", 0)
 	title_lbl.add_theme_constant_override("shadow_offset_y", 0)
@@ -161,12 +163,12 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", 16)
-	desc_lbl.add_theme_color_override("font_color", Color(0.28, 0.17, 0.08, 1.0))
+	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
+	desc_lbl.add_theme_color_override("font_color", FontStyles.INK_PARCHMENT_PRIMARY)
 	desc_lbl.add_theme_constant_override("outline_size", 0)
 	desc_lbl.add_theme_constant_override("shadow_offset_x", 0)
 	desc_lbl.add_theme_constant_override("shadow_offset_y", 0)
-	btn.add_child(desc_lbl)
+	FontStyles.reading_scroll(btn, desc_lbl, Vector2(24, 254), Vector2(220, 118))
 
 
 	var sel_border: = Panel.new()

@@ -90,7 +90,7 @@ static func ensure_sun_pill(hud: HUD, pos: Vector2, w: float, h: float, visible_
 		hud.sun_label.size = Vector2(pw, h - 4.0)
 		hud.sun_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hud.sun_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hud.sun_label.add_theme_font_size_override("font_size", clampi(int(round(h * 0.5)), 16, 22))
+		hud.sun_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.54)), 19, 24), 18, 24))
 		hud.sun_label.add_theme_color_override("font_color", Color(0.12, 0.06, 0.02, 1.0))
 		hud.sun_label.add_theme_constant_override("outline_size", 0)
 	if hud.seed_bank_panel != null:
@@ -149,16 +149,17 @@ static func apply_landscape_card(card: PlantCard, w: float, h: float) -> void :
 	if card.cost_pill != null:
 		card.cost_pill.visible = false
 	if card.star_label != null:
-		card.star_label.offset_left = w * 0.46;card.star_label.offset_top = 4.0
-		card.star_label.offset_right = w - 5.0;card.star_label.offset_bottom = 20.0
+		card.star_label.offset_left = w * 0.44;card.star_label.offset_top = 3.0
+		card.star_label.offset_right = w - 4.0;card.star_label.offset_bottom = 22.0
+		card.star_label.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 15))
 	if card.cost_label != null:
-		card.cost_label.offset_left = w * 0.46;card.cost_label.offset_top = h - 24.0
-		card.cost_label.offset_right = w - 6.0;card.cost_label.offset_bottom = h - 4.0
+		card.cost_label.offset_left = w * 0.44;card.cost_label.offset_top = h - 25.0
+		card.cost_label.offset_right = w - 5.0;card.cost_label.offset_bottom = h - 3.0
 		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		card.cost_label.add_theme_font_size_override("font_size", clampi(int(round(h * 0.29)), 14, 17))
+		card.cost_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.31)), 16, 20), 15, 20))
 		card.cost_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.9))
 		card.cost_label.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.02, 0.98))
-		card.cost_label.add_theme_constant_override("outline_size", 4)
+		card.cost_label.add_theme_constant_override("outline_size", 3)
 
 
 static func refresh_landscape_card_visual(card: PlantCard) -> void :

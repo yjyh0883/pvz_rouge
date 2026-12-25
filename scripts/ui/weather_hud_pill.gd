@@ -16,7 +16,7 @@ var _fest_lbl: Label = null
 func _init() -> void:
 	name = "WeatherHudPill"
 	position = Vector2(1070.0, 76.0)
-	size = Vector2(202.0, 26.0)
+	size = Vector2(216.0, 30.0) if PlatformProfile.is_mobile() else Vector2(202.0, 26.0)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -36,7 +36,7 @@ func _ready() -> void:
 	_title_lbl.position = Vector2(28.0, 2.0)
 	_title_lbl.size = Vector2(104.0, 22.0)
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_lbl.add_theme_font_size_override("font_size", 12)
+	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14))
 	_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_title_lbl)
@@ -48,7 +48,7 @@ func _ready() -> void:
 	_next_lbl.size = Vector2(66.0, 22.0)
 	_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_next_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_next_lbl.add_theme_font_size_override("font_size", 11)
+	_next_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13))
 	_next_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
 	_next_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_next_lbl)
@@ -57,7 +57,7 @@ func _ready() -> void:
 	_fest_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.10, 0.12, 0.90), Color(0.95, 0.62, 0.34, 0.95)))
 	_fest_lbl = Label.new(); _fest_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fest_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _fest_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fest_lbl.add_theme_font_size_override("font_size", 11); _fest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13)); _fest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fest_panel.add_child(_fest_lbl); add_child(_fest_panel)
 
 

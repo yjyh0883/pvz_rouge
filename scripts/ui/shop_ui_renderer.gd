@@ -54,7 +54,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		var rar_tag: = ("[%s] " % str(StarterShopService.get_rarity_meta(str(offer.get("rarity", "common")))["short"])) if is_plant else ""
 		var name_l: = _make_label(rar_tag + str(offer["name"]), 15 if count >= 5 else 16, StatPipeline.get_star_color(star) if (is_plant and star >= 2) else (rar_col if is_plant else Color(0.98, 0.92, 0.65)))
 		FontStyles.apply_title(name_l)
-		name_l.position = Vector2(6, 86);name_l.size = Vector2(card_w - 12, 24);card.add_child(name_l)
+		name_l.position = Vector2(6, 86);name_l.size = Vector2(card_w - 12, 24);name_l.clip_text = true; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;card.add_child(name_l)
 
 
 		if not sold and orig_price > price:
@@ -69,7 +69,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		if not sold:
 			VisualAssets.apply_button_icon(pick_btn, "res://assets/ui/coin_gold.png", 16)
 		pick_btn.disabled = sold or ( not can_afford and not is_replacing_this)
-		pick_btn.add_theme_font_size_override("font_size", 12 if count >= 5 else 14);VisualAssets.apply_cta_button_style(pick_btn)
+		pick_btn.add_theme_font_size_override("font_size", FontStyles.sz(13 if count >= 5 else 14, 15));VisualAssets.apply_cta_button_style(pick_btn)
 		pick_btn.pressed.connect(shop_ui._on_pick_offer.bind(i));card.add_child(pick_btn)
 
 		var lock_btn: = Button.new()
@@ -78,7 +78,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		lock_btn.text = "禁锁" if lock_ban else ("已锁" if bool(offer.get("locked", false)) else "锁定")
 		lock_btn.disabled = sold or lock_ban
 		lock_btn.tooltip_text = "此大脑禁用锁定" if lock_ban else "锁定保留至下波"
-		lock_btn.add_theme_font_size_override("font_size", 12);VisualAssets.apply_stone_button_style(lock_btn)
+		lock_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14));VisualAssets.apply_stone_button_style(lock_btn)
 		lock_btn.pressed.connect(shop_ui._on_toggle_lock_offer.bind(i))
 		ShopThemeHelper.decorate_offer_card(card, lock_btn, offer, price, sold, card_w)
 		MobileUiInspectHelper.attach_offer_inspect(shop_ui, card, offer, card_w)
@@ -100,7 +100,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 		if cfg_btn == null:
 			cfg_btn = Button.new();cfg_btn.name = "LoadoutCfgBtn"
 			cfg_btn.position = Vector2(364, 7);cfg_btn.size = Vector2(138, 28)
-			cfg_btn.add_theme_font_size_override("font_size", 12)
+			cfg_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14))
 			VisualAssets.apply_small_button_style(cfg_btn)
 			cfg_btn.pressed.connect(shop_ui._on_open_loadout_chooser)
 			deck_panel.add_child(cfg_btn)
@@ -145,8 +145,8 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 				img.modulate = Color(0.74, 0.78, 0.94, 1.0)
 			slot_btn.add_child(img)
 
-			var tier_l: = _make_label("%s · %s" % [StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp, pid)], 12, tier_col)
-			tier_l.position = Vector2(4, 90);tier_l.size = Vector2(126, 20);slot_btn.add_child(tier_l)
+			var tier_l: = _make_label("%s · %s" % [StatPipeline.get_star_text(tier), PlantGrowthService.format_exp_text(tier, exp, pid).replace("EXP ", "")], 12, tier_col)
+			tier_l.position = Vector2(4, 90);tier_l.size = Vector2(126, 20);FontStyles.compact_label(tier_l, 12, 14, 16);slot_btn.add_child(tier_l)
 			_add_exp_bar(slot_btn, tier, exp, pid)
 
 			var name_txt: = ("模仿→%s" % (im_pd.plant_name if im_pd else im_target)) if is_im else (pd.plant_name if pd else pid)
@@ -155,7 +155,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 				var cyc: = Button.new()
 				cyc.position = Vector2(4, 120);cyc.size = Vector2(126, 28)
 				cyc.text = "换目标 → %s" % (im_pd.plant_name if im_pd else im_target)
-				cyc.add_theme_font_size_override("font_size", 12)
+				cyc.add_theme_font_size_override("font_size", FontStyles.sz(12, 14))
 				cyc.add_theme_constant_override("outline_size", 2)
 				cyc.tooltip_text = "点击切换模仿目标：轮换卡槽内全部植物"
 				VisualAssets.apply_small_button_style(cyc)
@@ -163,7 +163,7 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 				slot_btn.add_child(cyc)
 			else:
 				var name_l: = _make_label(name_txt, 14, Color(0.84, 0.8, 1.0) if is_im else Color(0.98, 0.96, 0.88))
-				name_l.position = Vector2(4, 124);name_l.size = Vector2(126, 22);slot_btn.add_child(name_l)
+				name_l.position = Vector2(4, 124);name_l.size = Vector2(126, 22);FontStyles.compact_label(name_l, 14, 15, 18);slot_btn.add_child(name_l)
 
 			var base_p: = pd.shop_price if pd != null else 28
 			var g_ref: = EconomyService.get_plant_refund_gold(base_p, tier, exp)
@@ -202,7 +202,7 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
 	var m_btn: = Button.new();m_btn.custom_minimum_size = Vector2(88, 40);m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m_btn.text = "修车 %dG" % EconomyService.get_mower_repair_cost(RunData) if dmg_mowers > 0 else "推车 %d/%d" % [max_mowers, max_mowers]
 	m_btn.disabled = dmg_mowers <= 0 or not RunData.can_afford_gold(EconomyService.get_mower_repair_cost(RunData))
-	m_btn.add_theme_font_size_override("font_size", 11);VisualAssets.apply_stone_button_style(m_btn)
+	m_btn.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 15));VisualAssets.apply_stone_button_style(m_btn)
 	m_btn.pressed.connect(shop_ui._on_repair_mower_pressed);box.add_child(m_btn)
 
 	var max_hp: = RunModifierHelper.get_max_lives(RunData)
@@ -211,7 +211,7 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
 	var h_btn: = Button.new();h_btn.custom_minimum_size = Vector2(88, 40);h_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_btn.text = "已回血" if RunData.shop_heal_used else ("+1生命 %dG" % heal_cost if need_heal else "满 %d/%d" % [RunData.run_lives, max_hp])
 	h_btn.disabled = RunData.shop_heal_used or ( not need_heal) or not RunData.can_afford_gold(heal_cost)
-	h_btn.add_theme_font_size_override("font_size", 11);VisualAssets.apply_stone_button_style(h_btn)
+	h_btn.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 15));VisualAssets.apply_stone_button_style(h_btn)
 	h_btn.pressed.connect(shop_ui._on_heal_life_pressed);box.add_child(h_btn)
 	ShopThemeHelper.decorate_logistics_buttons(m_btn, h_btn)
 
@@ -219,7 +219,7 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
 	var ins_btn: = Button.new();ins_btn.custom_minimum_size = Vector2(84, 40);ins_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ins_btn.text = "已刻铭文" if shop_ui.inscription_used else ("铭文 免费" if ins_cost == 0 else ("铭文 %dG" % ins_cost))
 	ins_btn.disabled = shop_ui.inscription_used or RunData.deck.is_empty() or (ins_cost > 0 and not RunData.can_afford_gold(ins_cost))
-	ins_btn.add_theme_font_size_override("font_size", 11);VisualAssets.apply_small_button_style(ins_btn)
+	ins_btn.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 15));VisualAssets.apply_small_button_style(ins_btn)
 	ins_btn.tooltip_text = "刻录铭文，每店1次"
 	ins_btn.pressed.connect(shop_ui._on_inscribe_pressed);box.add_child(ins_btn)
 	BossCurseShopPanel.append_purify(shop_ui, box, RunData)
@@ -241,7 +241,7 @@ static func _make_strike_label(txt: String, font_sz: int, col: Color) -> RichTex
 	var l: = RichTextLabel.new()
 	l.bbcode_enabled = true;l.fit_content = true;l.scroll_active = false;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.text = "[center][color=#%s][s]%s[/s][/color][/center]" % [col.to_html(false), txt]
-	l.add_theme_font_size_override("normal_font_size", font_sz);l.add_theme_font_size_override("bold_font_size", font_sz)
+	l.add_theme_font_size_override("normal_font_size", FontStyles.sz(font_sz, 14, 18));l.add_theme_font_size_override("bold_font_size", FontStyles.sz(font_sz, 14, 18))
 	return l
 
 static func _get_offer_top_tag(offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, _exp_gain: int, need_replace: bool, replacing_this: bool) -> String:
@@ -292,6 +292,6 @@ static func render_level_up_cards(shop_ui: Node, container: HBoxContainer, on_pi
 
 static func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", font_sz);l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(font_sz, maxi(13, font_sz + 2), maxi(18, font_sz + 3)));l.add_theme_color_override("font_color", col)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

@@ -39,7 +39,7 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		h_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;h_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hud.lives_panel.add_child(h_ico)
 	if hud.lives_label != null:
-		hud.lives_label.add_theme_font_size_override("font_size", 22)
+		hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 20, 24))
 		hud.lives_label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.72))
 		hud.lives_label.add_theme_color_override("font_outline_color", Color(0.18, 0.04, 0.06))
 		hud.lives_label.add_theme_constant_override("outline_size", 4)
@@ -62,7 +62,7 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._gold_panel.add_child(g_ico)
 		hud._gold_label = Label.new();hud._gold_label.position = Vector2(36, 12);hud._gold_label.size = Vector2(64, 38)
 		hud._gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;hud._gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hud._gold_label.add_theme_font_size_override("font_size", 19);hud._gold_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+		hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(19, 20, 24));hud._gold_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
 		hud._gold_panel.add_child(hud._gold_label);hud.add_child(hud._gold_panel)
 		hud._gold_label.text = str(RunData.gold)
 	if hud.top_tools_bar == null:
@@ -98,7 +98,7 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._minimalist_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hud._minimalist_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hud._minimalist_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hud._minimalist_label.add_theme_font_size_override("font_size", 13)
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
 		hud._minimalist_label.add_theme_color_override("font_color", Color(0.75, 1.0, 0.65))
 		hud._minimalist_pill.add_child(hud._minimalist_label)
 		hud.add_child(hud._minimalist_pill)
@@ -122,7 +122,7 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 		var bg: = Color(0.24, 0.1, 0.08, 0.94) if bool(st["over_limit"]) else Color(0.14, 0.16, 0.1, 0.92)
 		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg, bcol))
 		hud._minimalist_label.text = str(st["text"])
-		hud._minimalist_label.add_theme_font_size_override("font_size", 12)
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 		hud._minimalist_label.add_theme_color_override("font_color", st["color"] as Color)
 		return
 	if bid == "warlord":
@@ -134,7 +134,7 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 		hud._minimalist_pill.tooltip_text = str(ws["tooltip"])
 		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(ws["bg"] as Color, ws["border"] as Color))
 		hud._minimalist_label.text = str(ws["text"])
-		hud._minimalist_label.add_theme_font_size_override("font_size", 12)
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 		hud._minimalist_label.add_theme_color_override("font_color", ws["color"] as Color)
 		return
 	var is_mini: = bid == "minimalist"
@@ -155,7 +155,7 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 				count += 1
 	hud._minimalist_label.text = "植物 %d / %d" % [count, cap]
 	var col: = Color(0.72, 1.0, 0.62) if count <= 9 else (Color(1.0, 0.84, 0.34) if count < cap else Color(1.0, 0.4, 0.36))
-	hud._minimalist_label.add_theme_font_size_override("font_size", 13)
+	hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
 	hud._minimalist_label.add_theme_color_override("font_color", col)
 	var bd_col: = Color(0.5, 0.86, 0.44) if count <= 9 else (Color(0.95, 0.72, 0.24) if count < cap else Color(0.96, 0.3, 0.28))
 	hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.16, 0.1, 0.92), bd_col))

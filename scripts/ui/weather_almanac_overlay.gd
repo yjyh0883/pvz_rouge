@@ -131,7 +131,7 @@ func _build_ui() -> void :
 	for f in FILTERS:
 		var fid: = str(f["id"])
 		var btn: = Button.new();btn.custom_minimum_size = Vector2(86, 32)
-		btn.text = str(f["label"]);btn.add_theme_font_size_override("font_size", 13)
+		btn.text = str(f["label"]);btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
 		VisualAssets.apply_stone_button_style(btn)
 		btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);set_filter(fid))
 		fbar.add_child(btn);_filter_btns[fid] = btn
@@ -152,16 +152,17 @@ func _build_ui() -> void :
 	_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	right_bg.add_child(_detail_icon)
 	_detail_name = _make_lbl(right_bg, Vector2(120, 18), Vector2(332, 34), 22, Color(1.0, 0.92, 0.42), true)
-	_detail_tags = _make_lbl(right_bg, Vector2(120, 54), Vector2(332, 24), 13, Color(0.58, 0.9, 1.0), false)
-	_detail_stats = _make_lbl(right_bg, Vector2(120, 82), Vector2(332, 52), 13, Color(0.92, 0.92, 0.86), false)
-	_detail_body = RichTextLabel.new();_detail_body.position = Vector2(20, 148);_detail_body.size = Vector2(432, 380)
-	_detail_body.bbcode_enabled = true;FontStyles.apply_richtext(_detail_body, 14, 15)
+	_detail_tags = _make_lbl(right_bg, Vector2(120, 54), Vector2(332, 44), 13, Color(0.58, 0.9, 1.0), false)
+	_detail_stats = _make_lbl(right_bg, Vector2(20, 110), Vector2(432, 52), 13, Color(0.92, 0.92, 0.86), false)
+	_detail_tags.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _detail_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_body = RichTextLabel.new();_detail_body.position = Vector2(20, 170);_detail_body.size = Vector2(432, 358)
+	_detail_body.bbcode_enabled = true;FontStyles.apply_richtext(_detail_body, 16, 17)
 	_detail_body.add_theme_color_override("default_color", Color(0.95, 0.93, 0.86));right_bg.add_child(_detail_body)
 
 
 func _add_top_btn(win: Panel, pos: Vector2, sz: Vector2, text: String, fsize: int, action: Callable, active: bool = false) -> void :
 	var btn: = Button.new();btn.position = pos;btn.size = sz
-	btn.text = text;btn.add_theme_font_size_override("font_size", fsize)
+	btn.text = text;btn.add_theme_font_size_override("font_size", FontStyles.sz(fsize, 15, maxi(18, fsize + 3)))
 	VisualAssets.apply_stone_button_style(btn)
 	if active: btn.modulate = Color(1.0, 0.94, 0.56)
 	btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);action.call())
@@ -170,7 +171,7 @@ func _add_top_btn(win: Panel, pos: Vector2, sz: Vector2, text: String, fsize: in
 
 func _make_lbl(parent: Control, pos: Vector2, sz: Vector2, fsize: int, col: Color, is_title: bool) -> Label:
 	var lbl: = Label.new();lbl.position = pos;lbl.size = sz
-	lbl.add_theme_font_size_override("font_size", fsize);lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(fsize, 15, maxi(18, fsize + 3)));lbl.add_theme_color_override("font_color", col)
 	if is_title: FontStyles.apply_title(lbl)
 	else: FontStyles.apply_body(lbl)
 	parent.add_child(lbl);return lbl
@@ -213,14 +214,14 @@ func _refresh_grid() -> void :
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE;btn.add_child(tex)
 		var lbl: = Label.new();lbl.position = Vector2(4, 84);lbl.size = Vector2(116, 20)
 		lbl.text = str(def.get("name", wid));lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 13);lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16));lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84) if unlocked else Color(0.7, 0.72, 0.74))
 		btn.add_child(lbl)
 		if unlocked:
 			var st_lbl: = Label.new();st_lbl.position = Vector2(4, 104);st_lbl.size = Vector2(116, 16)
 			st_lbl.text = "已收录"
 			st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			st_lbl.add_theme_font_size_override("font_size", 10);st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			st_lbl.add_theme_font_size_override("font_size", FontStyles.sz(10, 14, 16));lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			st_lbl.add_theme_color_override("font_color", Color(0.52, 0.94, 0.56))
 			btn.add_child(st_lbl)
 		else:

@@ -78,7 +78,7 @@ func _ensure_ui() -> void :
 	gold_card.add_child(_gold_total_lbl)
 	_gold_detail_lbl = _make_lbl("", 13, Color(0.95, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
 	_gold_detail_lbl.position = Vector2(14, 78);_gold_detail_lbl.size = Vector2(456, 92)
-	gold_card.add_child(_gold_detail_lbl)
+	FontStyles.reading_scroll(gold_card, _gold_detail_lbl, Vector2(14, 78), Vector2(456, 92))
 
 	var exp_card: = _make_card_box(Vector2(530, 182), Vector2(484, 178), "脑细胞与防线", Color(0.95, 0.56, 0.78))
 	_exp_total_lbl = _make_lbl("+0 脑细胞", 28, Color(1.0, 0.74, 0.88))
@@ -86,7 +86,7 @@ func _ensure_ui() -> void :
 	exp_card.add_child(_exp_total_lbl)
 	_exp_detail_lbl = _make_lbl("", 13, Color(0.92, 0.95, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
 	_exp_detail_lbl.position = Vector2(14, 78);_exp_detail_lbl.size = Vector2(456, 92)
-	exp_card.add_child(_exp_detail_lbl)
+	FontStyles.reading_scroll(exp_card, _exp_detail_lbl, Vector2(14, 78), Vector2(456, 92))
 
 	var bottom_box: = _make_card_box(Vector2(26, 370), Vector2(988, 200), "圣物 / 饰品 / 羁绊", Color(0.45, 0.88, 1.0))
 	_bottom_title_lbl = bottom_box.get_node("Heading") as Label
@@ -99,7 +99,7 @@ func _ensure_ui() -> void :
 	_continue_btn = Button.new()
 	_continue_btn.position = Vector2(360, 584);_continue_btn.size = Vector2(320, 52)
 	_continue_btn.text = "前往整备 →"
-	_continue_btn.add_theme_font_size_override("font_size", 20)
+	_continue_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
 	VisualAssets.apply_cta_button_style(_continue_btn)
 	VisualAssets.add_hover_pop(_continue_btn, 1.04)
 	_continue_btn.pressed.connect(_on_continue_pressed)
@@ -238,7 +238,7 @@ func _build_relic_choice_card(relic: Dictionary, next_act_name: String) -> Butto
 	var tag: = _make_lbl("【传奇圣物】", 12, ac);tag.position = Vector2(82, 14);tag.size = Vector2(208, 20);btn.add_child(tag)
 	var name_l: = _make_lbl(str(relic["name"]), 20, Color(1.0, 0.94, 0.42));name_l.position = Vector2(82, 36);name_l.size = Vector2(208, 28);btn.add_child(name_l)
 	var desc_l: = _make_lbl(str(relic["desc"]), 13, Color(0.94, 0.94, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
-	desc_l.position = Vector2(82, 68);desc_l.size = Vector2(208, 66);btn.add_child(desc_l)
+	desc_l.position = Vector2(82, 68);desc_l.size = Vector2(208, 66);FontStyles.reading_scroll(btn, desc_l, Vector2(82, 68), Vector2(208, 66))
 	btn.pressed.connect( func() -> void : _on_pick_relic(rid, btn, relic, next_act_name))
 	_relic_buttons.append(btn)
 	return btn
@@ -294,6 +294,6 @@ func _make_card_box(pos: Vector2, sz: Vector2, heading: String, ac: Color) -> Pa
 
 func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = align;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)));l.add_theme_color_override("font_color", col)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

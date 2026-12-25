@@ -96,18 +96,35 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 	sb.content_margin_bottom = 7.0
 	capsule.add_theme_stylebox_override("panel", sb)
 
+	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF;lbl.custom_minimum_size = Vector2.ZERO
 	lbl.text = msg
-	lbl.add_theme_font_size_override("font_size", 21 if is_mob else 18)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 21, 28))
 	lbl.add_theme_color_override("font_color", col)
 	capsule.visible = true
+	capsule.custom_minimum_size = Vector2.ZERO
 	capsule.size = Vector2.ZERO
-	capsule.reset_size()
-	var min_w: = maxf(capsule.get_combined_minimum_size().x, capsule.size.x)
 	var vp: = hud.get_viewport()
 	var vsz: = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
 	var sm: = PlatformProfile.get_safe_margins_viewport(vp)
+	var max_w := maxf(160.0, vsz.x - float(sm["left"]) - float(sm["right"]) - 32.0)
+	var natural_w := lbl.get_theme_font("font").get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl.get_theme_font_size("font_size")).x + 36.0
+	var min_w := minf(max_w, maxf(120.0, natural_w))
+	var font := lbl.get_theme_font("font")
+	var font_sz := lbl.get_theme_font_size("font_size")
+	var content_w := maxf(80.0, min_w - 36.0)
+	if natural_w > max_w:
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.max_lines_visible = 3
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	else:
+		lbl.max_lines_visible = -1
+		lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	var content_h := minf(font.get_height(font_sz) * 3.0 + 8.0, font.get_multiline_string_size(msg, HORIZONTAL_ALIGNMENT_CENTER, content_w, font_sz).y + 4.0)
+	lbl.size = Vector2(content_w, content_h)
+	lbl.custom_minimum_size = Vector2(content_w, content_h)
+	capsule.size = Vector2(min_w, content_h + 14.0)
 	var top_y: = (float(sm["top"]) + 60.0) if is_mob else (float(sm["top"]) + 100.0)
-	capsule.position = Vector2(roundf((vsz.x - min_w) * 0.5), top_y)
+	capsule.position = Vector2(roundf(float(sm["left"]) + (vsz.x - float(sm["left"]) - float(sm["right"]) - min_w) * 0.5), top_y)
 	capsule.set_meta("_last_msg", msg)
 	capsule.set_meta("_last_ms", now_ms)
 
@@ -152,7 +169,7 @@ static func spawn_floating_text(parent: Node, pos: Vector2, text: String, col: C
 	_recent_floats.append({"ms": now_ms, "x": pos.x, "y": pos.y, "pid": pid})
 
 	var is_mob: = PlatformProfile.is_touch_ui()
-	var eff_sz: = maxi(font_size, 18 if is_mob else 15)
+	var eff_sz: = FontStyles.sz(maxi(font_size, 15), 18, 28)
 	var lbl: = Label.new()
 	lbl.text = text
 	lbl.z_index = z

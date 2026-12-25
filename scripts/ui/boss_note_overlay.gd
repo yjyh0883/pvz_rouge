@@ -91,14 +91,14 @@ func _build_ui() -> void :
 
 	var letter: = _make_lbl(boss_taunt if boss_taunt != "" else _build_taunt_text(act_idx, boss_name), 17, Color(0.22, 0.12, 0.05), HORIZONTAL_ALIGNMENT_LEFT, true, true, true)
 	letter.position = Vector2(64, 118);letter.size = Vector2(432, 168)
-	note.add_child(letter)
+	FontStyles.reading_scroll(note, letter, Vector2(64, 118), Vector2(432, 168))
 
 	var env_txt: = ""
 	if _node != null:
 		env_txt = "战场情报：%s · %s · %s · 共 %d 波" % [_node.get_time_label(), _node.get_terrain_label(), str(_node.env_hazard.get("name", "晴朗")), _node.sub_waves]
 	var env_lbl: = _make_lbl(env_txt, 14, Color(0.42, 0.2, 0.08), HORIZONTAL_ALIGNMENT_LEFT, true, true, false)
 	env_lbl.position = Vector2(64, 294);env_lbl.size = Vector2(592, 28)
-	note.add_child(env_lbl)
+	FontStyles.reading_scroll(note, env_lbl, Vector2(64, 294), Vector2(592, 34))
 
 	var escorts: = HBoxContainer.new()
 	escorts.position = Vector2(64, 330);escorts.size = Vector2(592, 64)
@@ -117,12 +117,12 @@ func _build_ui() -> void :
 
 	var cancel_btn: = Button.new()
 	cancel_btn.custom_minimum_size = Vector2(180, 52);cancel_btn.text = "返回"
-	cancel_btn.add_theme_font_size_override("font_size", 18);cancel_btn.add_theme_constant_override("outline_size", 2)
+	cancel_btn.add_theme_font_size_override("font_size", FontStyles.sz(18, 20, 24));cancel_btn.add_theme_constant_override("outline_size", 2)
 	VisualAssets.apply_stone_button_style(cancel_btn);cancel_btn.pressed.connect(dismiss_note);btn_row.add_child(cancel_btn)
 
 	var ack_btn: = Button.new()
 	ack_btn.custom_minimum_size = Vector2(300, 54);ack_btn.text = "迎战！"
-	ack_btn.add_theme_font_size_override("font_size", 20);ack_btn.add_theme_constant_override("outline_size", 2)
+	ack_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26));ack_btn.add_theme_constant_override("outline_size", 2)
 	VisualAssets.apply_cta_button_style(ack_btn);ack_btn.pressed.connect(accept_note);btn_row.add_child(ack_btn)
 
 	note.scale = Vector2(0.86, 0.86);note.modulate.a = 0.0;note.pivot_offset = note.size * 0.5

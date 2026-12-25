@@ -47,7 +47,7 @@ func _build_ui() -> void :
 	title_icon.position = Vector2(22, 14);win.add_child(title_icon)
 	var title: = Label.new();title.position = Vector2(58, 14);title.size = Vector2(380, 34)
 	title.text = "核心玩法"
-	title.add_theme_font_size_override("font_size", 22);FontStyles.apply_title(title)
+	title.add_theme_font_size_override("font_size", FontStyles.sz(22, 24));FontStyles.apply_title(title)
 	title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45));win.add_child(title)
 
 	var close_btn: = Button.new();close_btn.position = Vector2(920, 12);close_btn.size = Vector2(96, 36)
@@ -67,14 +67,14 @@ func _build_ui() -> void :
 		ico.position = Vector2(22, 24);card.add_child(ico)
 		var head: = Label.new();head.position = Vector2(90, 20);head.size = Vector2(376, 30)
 		head.text = str(spec["title"])
-		head.add_theme_font_size_override("font_size", 18)
+		head.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
 		head.add_theme_color_override("font_color", Color(1.0, 0.9, 0.42))
 		FontStyles.apply_title(head);card.add_child(head)
 		var body: = Label.new();body.position = Vector2(90, 54);body.size = Vector2(378, 90)
 		body.text = str(spec["body"])
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.add_theme_font_size_override("font_size", 13)
-		body.add_theme_color_override("font_color", Color(0.93, 0.92, 0.86))
+		body.add_theme_font_size_override("font_size", FontStyles.sz(14, 17))
+		body.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
 		FontStyles.apply_body(body);card.add_child(body)
 		grid.add_child(card)
 

@@ -87,7 +87,7 @@ static func _attach_card_sun_bar(host: Control, sun_cost: int, bar_pos: Vector2,
 	strip.add_theme_stylebox_override("panel", make_frame_style(SUN_BAR_BG, SUN_BAR_BORDER, 1, 3))
 	host.add_child(strip)
 
-	var sl: = make_ink_lbl("%d☀" % sun_cost, fsz, Color(0.16, 0.1, 0.04), HORIZONTAL_ALIGNMENT_CENTER, false)
+	var sl: = make_ink_lbl("%d☀" % sun_cost, FontStyles.sz(fsz, 13, 16), Color(0.16, 0.1, 0.04), HORIZONTAL_ALIGNMENT_CENTER, false)
 	sl.position = bar_pos
 	sl.size = bar_sz
 	host.add_child(sl)
@@ -99,7 +99,7 @@ static func _attach_price_tag(host: Control, price: int, pos: Vector2, sz: Vecto
 	tag.size = sz
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_theme_stylebox_override("panel", make_frame_style(PRICE_TAG_BG, PRICE_TAG_BORDER, 1, 4))
-	var pl: = make_ink_lbl("%dG" % price, fsz, Color(0.28, 0.14, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
+	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(fsz, 13, 16), Color(0.28, 0.14, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
 	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tag.add_child(pl)
 	host.add_child(tag)
@@ -165,7 +165,7 @@ static func build_vertical_pool_packet(
 		var m_bd: = Color(0.95, 0.44, 0.38) if banned else Color(0.64, 0.98, 0.56)
 		mark.add_theme_stylebox_override("panel", make_frame_style(m_bg, m_bd, 1, 5))
 		var m_txt: = "禁用" if banned else ("✓" if picked_cnt == 1 else "✓×%d" % picked_cnt)
-		var ml: = make_ink_lbl(m_txt, 11, Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false)
+		var ml: = make_ink_lbl(m_txt, FontStyles.sz(11, 13, 14), Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false)
 		mark.add_child(ml)
 		ml.set_anchors_preset(Control.PRESET_FULL_RECT)
 		btn.add_child(mark)
@@ -224,7 +224,7 @@ static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Cal
 	var t_sb: = make_frame_style(PRICE_TAG_BG, Color(0.32, 0.16, 0.04, 1.0), 1, 4)
 	t_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.35);t_sb.shadow_size = 2;t_sb.shadow_offset = Vector2(0, 1)
 	tag.add_theme_stylebox_override("panel", t_sb)
-	var pl: = make_ink_lbl("%dG" % price, 12, Color(0.26, 0.12, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
+	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(12, 14, 15), Color(0.26, 0.12, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
 	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tag.add_child(pl);card.add_child(tag)
 

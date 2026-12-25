@@ -63,12 +63,12 @@ func _ensure_ui() -> void :
 
 	_desc_lbl = _make_lbl("", 15, Color(0.94, 0.93, 0.85), true)
 	_desc_lbl.position = Vector2(110, 58);_desc_lbl.size = Vector2(660, 68)
-	_panel.add_child(_desc_lbl)
+	FontStyles.reading_scroll(_panel, _desc_lbl, Vector2(110, 62), Vector2(660, 66))
 
 	_choices_box = VBoxContainer.new()
-	_choices_box.position = Vector2(30, 140);_choices_box.size = Vector2(740, 370)
+	var cs := ScrollContainer.new();cs.position = Vector2(30, 140);cs.size = Vector2(740, 374);cs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;_panel.add_child(cs)
 	_choices_box.add_theme_constant_override("separation", 14)
-	_panel.add_child(_choices_box)
+	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL;cs.add_child(_choices_box); _choices_box.visibility_changed.connect(func() -> void: cs.visible = _choices_box.visible)
 
 	_custom_host = Control.new()
 	_custom_host.position = Vector2(30, 126);_custom_host.size = Vector2(740, 404)
@@ -78,7 +78,7 @@ func _ensure_ui() -> void :
 	_result_lbl = _make_lbl("", 18, Color(0.75, 1.0, 0.68), true)
 	_result_lbl.position = Vector2(36, 148);_result_lbl.size = Vector2(728, 92)
 	_result_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_panel.add_child(_result_lbl)
+	var rs := FontStyles.reading_scroll(_panel, _result_lbl, Vector2(36, 148), Vector2(728, 92));_result_lbl.visibility_changed.connect(func() -> void: rs.visible = _result_lbl.visible)
 
 	_lv_title = _make_lbl("", 18, Color(1.0, 0.88, 0.3))
 	_lv_title.position = Vector2(36, 240);_lv_title.size = Vector2(728, 30)
@@ -94,7 +94,7 @@ func _ensure_ui() -> void :
 	_done_btn = Button.new()
 	_done_btn.position = Vector2(270, 482);_done_btn.size = Vector2(260, 48)
 	_done_btn.text = "继续规划路线"
-	_done_btn.add_theme_font_size_override("font_size", 20)
+	_done_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
 	VisualAssets.apply_cta_button_style(_done_btn)
 	VisualAssets.add_hover_pop(_done_btn, 1.04)
 	_done_btn.pressed.connect( func() -> void :
@@ -149,7 +149,7 @@ func open_event(event_data: Dictionary) -> void :
 		var can_pay: = g_cost <= 0 or RunData.can_afford_gold(g_cost)
 		var is_dis: = bool(ch.get("disabled", false))
 		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(740, 82 if compact else 96)
+		btn.custom_minimum_size = Vector2(718, 100 if compact else 110)
 		btn.flat = false
 		btn.disabled = ( not can_pay) or is_dis
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.08, 0.96), Color(0.68, 0.5, 0.22, 0.95)))
@@ -160,12 +160,12 @@ func open_event(event_data: Dictionary) -> void :
 		var tag_t: = "【%s】%s%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", "")), dis_suf] if ch.has("risk_tag") else str(ch.get("label", ""))
 		if not ch.has("risk_tag") and is_dis: btn.tooltip_text = str(ch.get("disabled_reason", ""))
 		var t: = _make_lbl(tag_t, 18, Color(1.0, 0.92, 0.38) if (can_pay and not is_dis) else Color(0.75, 0.45, 0.45))
-		t.position = Vector2(18, 12);t.size = Vector2(704, 28)
+		t.position = Vector2(14, 8);t.size = Vector2(684, 32);t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn.add_child(t)
 
 		var d: = _make_lbl(str(ch.get("effect_desc", "")), 14, Color(0.92, 0.94, 0.86), true)
-		d.position = Vector2(18, 38 if compact else 44);d.size = Vector2(704, 40 if compact else 42)
-		btn.add_child(d)
+		d.position = Vector2(14, 44);d.size = Vector2(684, 48)
+		btn.add_child(d);btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 56.0 + d.get_minimum_size().y)
 
 		btn.pressed.connect(_on_choice_picked.bind(i))
 		_choices_box.add_child(btn)
@@ -290,7 +290,7 @@ func _on_lv_skip() -> void :
 func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)))
 	l.add_theme_color_override("font_color", col)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -5,7 +5,7 @@ class_name BrainDraftRenderer
 
 const GOLD_SEL: = Color(1.0, 0.86, 0.28, 1.0)
 const SUBTLE_BORDER: = Color(0.48, 0.34, 0.18, 0.78)
-const INK_DARK: = Color(0.23, 0.14, 0.07, 1.0)
+const INK_DARK: = FontStyles.INK_PARCHMENT_PRIMARY
 
 
 static func _dr() -> Node:
@@ -45,31 +45,32 @@ static func show_packet_popup(host: Control, pid: String, dr: Node) -> void :
 	Sfx.play("ui_click", 0.04)
 	var pop: = Panel.new()
 	pop.name = "StarterPacketPopover";pop.set_meta("pid", pid)
-	pop.position = Vector2(796, -138);pop.size = Vector2(404, 132);pop.z_index = 50
+	var px: = clampf(host.size.x - 436.0, 16.0, maxf(16.0, host.size.x - 436.0))
+	pop.position = Vector2(px, 134.0);pop.size = Vector2(420, 206);pop.z_index = 50
 	pop.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_parchment_style())
 
 	var close_b: = Button.new()
-	close_b.position = Vector2(372, 6);close_b.size = Vector2(24, 24);close_b.text = "×"
+	close_b.position = Vector2(382, 6);close_b.size = Vector2(32, 32);close_b.text = "×"
+	close_b.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
 	close_b.flat = true;close_b.focus_mode = Control.FOCUS_NONE
 	close_b.add_theme_color_override("font_color", INK_DARK)
 	close_b.pressed.connect( func() -> void : pop.queue_free())
 	pop.add_child(close_b)
 
 	var ico: = TextureRect.new()
-	ico.position = Vector2(14, 22);ico.size = Vector2(72, 72)
+	ico.position = Vector2(14, 28);ico.size = Vector2(78, 78)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE;ico.texture = VisualAssets.get_plant_portrait(pid)
 	pop.add_child(ico)
 
 	var r_meta: = StarterShopService.get_rarity_meta(StarterShopService.get_plant_rarity(pd))
 	var price: = StarterShopService.get_plant_starter_price(pd)
-	var t_lbl: = PvzSeedPacketHelper.make_ink_lbl("%s  [%s]" % [pd.plant_name, str(r_meta["label"])], 16, INK_DARK)
-	t_lbl.position = Vector2(96, 12);t_lbl.size = Vector2(270, 24);pop.add_child(t_lbl)
-	var s_lbl: = PvzSeedPacketHelper.make_ink_lbl("阳光 %d☀  ·  军费 %dG  ·  冷 %.1fs" % [pd.sun_cost, price, pd.cooldown_time], 12, Color(0.45, 0.3, 0.14))
-	s_lbl.position = Vector2(96, 36);s_lbl.size = Vector2(290, 20);pop.add_child(s_lbl)
-	var d_lbl: = PvzSeedPacketHelper.make_ink_lbl(pd.description, 12, INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
-	d_lbl.position = Vector2(96, 58);d_lbl.size = Vector2(294, 62);d_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	pop.add_child(d_lbl)
+	var t_lbl: = PvzSeedPacketHelper.make_ink_lbl("%s  [%s]" % [pd.plant_name, str(r_meta["label"])], FontStyles.sz(17, 19), INK_DARK)
+	t_lbl.position = Vector2(102, 12);t_lbl.size = Vector2(276, 28);t_lbl.clip_text = true; t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;pop.add_child(t_lbl)
+	var s_lbl: = PvzSeedPacketHelper.make_ink_lbl("阳光 %d☀  ·  军费 %dG  ·  冷 %.1fs" % [pd.sun_cost, price, pd.cooldown_time], FontStyles.sz(13, 15), FontStyles.INK_PARCHMENT_MUTED)
+	s_lbl.position = Vector2(102, 42);s_lbl.size = Vector2(304, 42);s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;pop.add_child(s_lbl)
+	var d_lbl: = PvzSeedPacketHelper.make_ink_lbl(pd.description, FontStyles.sz(14, 16), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	FontStyles.reading_scroll(pop, d_lbl, Vector2(16, 112), Vector2(388, 82))
 	host.add_child(pop)
 
 
@@ -100,7 +101,7 @@ static func render_selected_slots(slots_panel: Panel, _brain_id: String, selecte
 		else:
 			slot_btn.disabled = true
 			slot_btn.add_theme_stylebox_override("disabled", PvzSeedPacketHelper.make_frame_style(Color(0.24, 0.13, 0.05, 0.52), Color(0.56, 0.36, 0.18, 0.45), 1, 5))
-			var el: = PvzSeedPacketHelper.make_ink_lbl("+ 选种", 13, Color(0.86, 0.76, 0.58, 0.76), HORIZONTAL_ALIGNMENT_CENTER)
+			var el: = PvzSeedPacketHelper.make_ink_lbl("+ 选种", FontStyles.sz(13, 15), Color(0.88, 0.78, 0.60, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 			el.set_anchors_preset(Control.PRESET_FULL_RECT);slot_btn.add_child(el)
 		slots_panel.add_child(slot_btn)
 
@@ -108,15 +109,15 @@ static func render_selected_slots(slots_panel: Panel, _brain_id: String, selecte
 static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_filter: Callable, draft_mode: bool = false, on_toggle_draft: Callable = Callable(), on_reroll_draft: Callable = Callable()) -> void :
 	_clear_children(bar)
 	if draft_mode:
-		var lbl: = PvzSeedPacketHelper.make_ink_lbl("选种木盘", 14, Color(1.0, 0.94, 0.76))
+		var lbl: = PvzSeedPacketHelper.make_ink_lbl("选种木盘", FontStyles.sz(14, 16), Color(1.0, 0.94, 0.76))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(lbl)
 	else:
 		var tabs: = [["all", "全部", Color(0.92, 0.86, 0.62)], ["common", "绿卡", Color(0.42, 0.92, 0.45)], ["rare", "蓝卡", Color(0.4, 0.82, 1.0)], ["epic", "紫卡", Color(0.8, 0.48, 1.0)], ["legend", "传奇", Color(1.0, 0.8, 0.24)]]
 		for tb in tabs:
 			var fid: = str(tb[0]); var col: Color = tb[2] as Color; var active: = (current_filter == fid)
-			var btn: = Button.new();btn.custom_minimum_size = Vector2(68, 28);btn.text = str(tb[1])
-			btn.add_theme_font_size_override("font_size", 12);btn.focus_mode = Control.FOCUS_NONE
+			var btn: = Button.new();btn.custom_minimum_size = Vector2(72, 32);btn.text = str(tb[1])
+			btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));btn.focus_mode = Control.FOCUS_NONE
 			var sb: = PvzSeedPacketHelper.make_frame_style(col.darkened(0.62) if active else Color(0.22, 0.14, 0.08, 0.92), GOLD_SEL if active else SUBTLE_BORDER, 2 if active else 1, 6)
 			for st in ["normal", "hover", "pressed", "focus"]: btn.add_theme_stylebox_override(st, sb)
 			btn.add_theme_color_override("font_color", col)
@@ -125,13 +126,13 @@ static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_
 
 	if on_toggle_draft.is_valid():
 		if draft_mode and on_reroll_draft.is_valid():
-			var rr: = Button.new();rr.custom_minimum_size = Vector2(96, 28);rr.text = "🎲 重抽"
-			rr.add_theme_font_size_override("font_size", 12);rr.focus_mode = Control.FOCUS_NONE
+			var rr: = Button.new();rr.custom_minimum_size = Vector2(96, 32);rr.text = "🎲 重抽"
+			rr.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));rr.focus_mode = Control.FOCUS_NONE
 			VisualAssets.apply_small_button_style(rr)
 			rr.pressed.connect(on_reroll_draft);bar.add_child(rr)
-		var md: = Button.new();md.custom_minimum_size = Vector2(92, 28);md.text = "全池" if draft_mode else "草案15"
+		var md: = Button.new();md.custom_minimum_size = Vector2(92, 32);md.text = "全池" if draft_mode else "草案15"
 		md.tooltip_text = "切换 15 张推荐草案 / 全部植物池"
-		md.add_theme_font_size_override("font_size", 12);md.focus_mode = Control.FOCUS_NONE
+		md.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));md.focus_mode = Control.FOCUS_NONE
 		VisualAssets.apply_stone_button_style(md)
 		md.pressed.connect(on_toggle_draft);bar.add_child(md)
 

@@ -103,7 +103,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	var tl: = Label.new()
 	tl.text = "初见 " + short_title
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_theme_font_size_override("font_size", 17 if PlatformProfile.is_touch_ui() else 14)
+	tl.add_theme_font_size_override("font_size", FontStyles.sz(14, 17, 22))
 	tl.add_theme_color_override("font_color", accent)
 	col.add_child(tl)
 
@@ -111,7 +111,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 		var sl: = Label.new()
 		sl.text = sub_txt
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.add_theme_font_size_override("font_size", 13 if PlatformProfile.is_touch_ui() else 11)
+		sl.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 18))
 		sl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.8, 0.92))
 		col.add_child(sl)
 

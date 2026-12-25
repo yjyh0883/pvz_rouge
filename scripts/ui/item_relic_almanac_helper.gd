@@ -65,7 +65,7 @@ static func make_relic_card_btn(rid: String, on_select: Callable) -> Button:
 	lbl.text = "???" if st == "locked" else str(r.get("name", rid))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16));lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var name_col: = Color(0.68, 0.66, 0.62) if st == "locked" else (Color(1.0, 0.56, 0.42) if cat == "drawback" else (r.get("accent", Color(1.0, 0.88, 0.4)) as Color))
 	lbl.add_theme_color_override("font_color", name_col)

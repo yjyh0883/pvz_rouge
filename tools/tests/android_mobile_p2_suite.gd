@@ -21,6 +21,8 @@ static func run(r: Node) -> void:
 	await _test_am19_display_adapt_overlay(r)
 	await _test_am20_pvz2_mobile_layout(r)
 	await _test_am21_touch_release_back_and_hover(r)
+	await _test_am22_mobile_font_and_split_layout(r)
+	await preload("res://tools/tests/mobile_reading_suite.gd").run(r)
 	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
 	PlatformProfile.reset_override()
 	MobileTouchHelper.reset_drag()
@@ -432,3 +434,74 @@ static func _test_am21_touch_release_back_and_hover(r: Node) -> void:
 	_ok(r, back_iso_ok and hover_ok and drag_ok,
 		"AM-21: 同帧返回键隔离、选卡触控防预选与 ScreenTouch 拖拽松手落子正常",
 		"back=%s hover=%s drag=%s" % [str(back_iso_ok), str(hover_ok), str(drag_ok)])
+
+
+static func _test_am22_mobile_font_and_split_layout(r: Node) -> void:
+	PlatformProfile.set_mobile_preview(true)
+	DisplayAdaptService.save_and_apply({"font_preset": "auto"}, r.get_tree(), true)
+	var auto_sc := DisplayAdaptService.get_font_scale()
+	var auto_sz := FontStyles.sz(13, 16)
+	DisplayAdaptService.save_and_apply({"font_preset": "standard"}, r.get_tree(), true)
+	var std_sz := FontStyles.sz(16, 16)
+	DisplayAdaptService.save_and_apply({"font_preset": "xlarge"}, r.get_tree(), true)
+	DisplayAdaptService.reload_cache()
+	var xl_persist := DisplayAdaptService.get_font_preset() == "xlarge"
+	var xl_sz := FontStyles.sz(16, 16)
+	var scale_ok := auto_sc >= 1.15 and auto_sz >= 16 and xl_persist and xl_sz > std_sz
+
+	DisplayAdaptService.save_and_apply({"font_preset": "auto"}, r.get_tree(), true)
+	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
+	r.get_tree().root.add_child(hs)
+	await r.get_tree().process_frame
+	var s1_hdr := hs.get_node_or_null("Step1GridHeader")
+	var det := hs._detail_panel
+	var heroes := hs.heroes_container
+	var mech_scroll := det.find_child("MechanicsScroll", true, false) as ScrollContainer if det != null else null
+	var mech_fsz := 0
+	if mech_scroll != null:
+		for ch in mech_scroll.find_children("*", "RichTextLabel", true, false):
+			mech_fsz = maxi(mech_fsz, (ch as RichTextLabel).get_theme_font_size("normal_font_size"))
+	var split_ok := heroes.columns == 2 and s1_hdr != null and s1_hdr.get_node_or_null("BrainProgressBar") != null \
+		and det != null and det.position.x > heroes.position.x + heroes.size.x - 1.0 \
+		and det.size.y >= 440.0 and mech_scroll != null and mech_fsz >= 18
+	hs.queue_free()
+
+	var ov := DisplayAdaptOverlay.open(r.get_tree().root)
+	await r.get_tree().process_frame
+	var b_xl := ov.find_child("FontPresetBtn_xlarge", true, false) as Button if ov != null else null
+	var b_lg := ov.find_child("FontPresetBtn_large", true, false) as Button if ov != null else null
+	var ov_ok := b_lg != null and b_xl != null
+	if b_xl != null:
+		b_xl.pressed.emit()
+	ov_ok = ov_ok and DisplayAdaptService.get_font_preset() == "xlarge"
+	var rbtn := ov.find_child("ResetButton", true, false) as Button if ov != null else null
+	if rbtn != null:
+		rbtn.pressed.emit()
+	ov_ok = ov_ok and DisplayAdaptService.get_font_preset() == "auto"
+	if ov != null:
+		ov.queue_free()
+
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 4122)
+	var shop := (load("res://scenes/ui/shop_ui.tscn") as PackedScene).instantiate() as ShopUI
+	r.get_tree().root.add_child(shop)
+	await r.get_tree().process_frame
+	var det_ov := MobileUiInspectHelper.show_shop_offer_detail(shop, {"kind": "plant", "plant_id": "peashooter", "name": "豌豆射手", "rarity": "common", "price": 25})
+	await r.get_tree().process_frame
+	var shop_det_ok := false
+	if det_ov != null:
+		for ch in det_ov.find_children("*", "Panel", true, false):
+			var p := ch as Panel
+			if p.size.x >= 640.0 and p.size.y >= 340.0:
+				shop_det_ok = true
+		var desc_fsz := 0
+		for lv in det_ov.find_children("*", "Label", true, false):
+			desc_fsz = maxi(desc_fsz, (lv as Label).get_theme_font_size("font_size"))
+		shop_det_ok = shop_det_ok and desc_fsz >= 19
+	shop.queue_free()
+	await r.get_tree().process_frame
+	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
+	PlatformProfile.reset_override()
+	_ok(r, scale_ok and split_ok and ov_ok and shop_det_ok,
+		"AM-22: 移动端字体倍率档位、战前左选右看双栏、适配面板字号按钮与商店大字详情弹窗正常",
+		"sc=%s(%.2f/%d/%d) sp=%s(fsz=%d) ov=%s sd=%s" % [str(scale_ok), auto_sc, auto_sz, xl_sz, str(split_ok), mech_fsz, str(ov_ok), str(shop_det_ok)])

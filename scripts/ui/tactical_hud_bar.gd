@@ -46,7 +46,7 @@ func set_compact(compact: bool) -> void :
 		title_l.visible = true
 		title_l.position = Vector2(1.0, 36.0)
 		title_l.size = Vector2(sz.x - 2.0, 18.0)
-		title_l.add_theme_font_size_override("font_size", 9 if (compact and is_top) else 10)
+		title_l.add_theme_font_size_override("font_size", FontStyles.sz(9 if (compact and is_top) else 10, 12, 14))
 		cd_mask.size = sz
 		active_bar.position = Vector2(3.0, sz.y - 5.0)
 		active_bar.size = Vector2(sz.x - 6.0, 4.0)
@@ -88,7 +88,7 @@ func set_mobile_thumb_size(px: float) -> void :
 		tl.visible = is_stance
 		tl.position = Vector2(1.0, px - 20.0)
 		tl.size = Vector2(px - 2.0, 18.0)
-		tl.add_theme_font_size_override("font_size", 11)
+		tl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
 		(s["cd_mask"] as ColorRect).size = sz
 		(s["active_bar"] as ColorRect).position = Vector2(3.0, px - 5.0)
 		(s["active_bar"] as ColorRect).size = Vector2(px - 6.0, 4.0)
@@ -194,7 +194,7 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_l.text = title_txt
-	title_l.add_theme_font_size_override("font_size", 11)
+	title_l.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
 	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
 	btn.add_child(title_l)
 
@@ -212,7 +212,7 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 	cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cd_lbl.visible = false
-	cd_lbl.add_theme_font_size_override("font_size", 15)
+	cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 16, 18))
 	cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65))
 	btn.add_child(cd_lbl)
 

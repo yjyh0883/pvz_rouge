@@ -48,7 +48,7 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		tag.position = Vector2(10, 12); tag.size = Vector2(204, 22)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.add_theme_font_size_override("font_size", 13)
+		tag.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
 		tag.add_theme_color_override("font_color", ac)
 		btn.add_child(tag)
 
@@ -76,7 +76,7 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		price_l.position = Vector2(10, 208); price_l.size = Vector2(204, 28)
 		price_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		price_l.add_theme_font_size_override("font_size", 18)
+		price_l.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 21))
 		price_l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28))
 		btn.add_child(price_l)
 

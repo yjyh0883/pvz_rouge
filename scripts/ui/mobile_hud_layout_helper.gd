@@ -102,6 +102,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
 			hud.lives_label.offset_left = 34.0;hud.lives_label.offset_top = 4.0
 			hud.lives_label.offset_right = 70.0;hud.lives_label.offset_bottom = 40.0
+			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
 		rx -= 82.0
 	if hud._gold_panel:
 		hud._gold_panel.position = Vector2(rx - 86.0, bar_top)
@@ -111,6 +112,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 				(ch as Control).position = Vector2(6.0, 10.0);(ch as Control).size = Vector2(24.0, 24.0)
 		if hud._gold_label:
 			hud._gold_label.position = Vector2(30.0, 4.0);hud._gold_label.size = Vector2(50.0, 36.0)
+			hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
 		rx -= 92.0
 	if hud.brain_hud_panel:
 		hud.brain_hud_panel.visible = false

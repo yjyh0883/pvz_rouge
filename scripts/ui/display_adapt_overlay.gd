@@ -38,6 +38,7 @@ var _info_lbl: Label = null
 var _mode_btns: Dictionary = {}
 var _sliders: Dictionary = {}
 var _val_lbls: Dictionary = {}
+var _font_btns: Dictionary = {}
 var _syncing: bool = false
 
 
@@ -94,8 +95,8 @@ func _build_ui() -> void :
 
 	var panel: = Panel.new()
 	panel.name = "AdaptPanel"
-	panel.position = Vector2(350.0, 108.0)
-	panel.size = Vector2(580.0, 504.0)
+	panel.position = Vector2(350.0, 84.0)
+	panel.size = Vector2(580.0, 552.0)
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.86, 0.68, 0.26, 1.0)))
 	add_child(panel)
 
@@ -113,7 +114,7 @@ func _build_ui() -> void :
 	_info_lbl.position = Vector2(20.0, 50.0)
 	_info_lbl.size = Vector2(540.0, 24.0)
 	_info_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info_lbl.add_theme_font_size_override("font_size", 13)
+	_info_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15))
 	_info_lbl.add_theme_color_override("font_color", Color(0.8, 0.95, 0.78))
 	panel.add_child(_info_lbl)
 
@@ -135,9 +136,9 @@ func _build_ui() -> void :
 		_mode_btns[m_id] = btn
 
 	var vbox: = VBoxContainer.new()
-	vbox.position = Vector2(24.0, 140.0)
-	vbox.size = Vector2(532.0, 274.0)
-	vbox.add_theme_constant_override("separation", 14)
+	vbox.position = Vector2(24.0, 134.0)
+	vbox.size = Vector2(532.0, 326.0)
+	vbox.add_theme_constant_override("separation", 10)
 	panel.add_child(vbox)
 
 	_add_slider_row(vbox, "stretch_x", "StretchXSlider", "横向拉伸", 0.75, 1.25, 0.01, true)
@@ -145,9 +146,10 @@ func _build_ui() -> void :
 	_add_slider_row(vbox, "safe_margin_x", "SafeXSlider", "左右边距", 0.0, 120.0, 4.0, false)
 	_add_slider_row(vbox, "safe_margin_y", "SafeYSlider", "上下边距", 0.0, 60.0, 4.0, false)
 	_add_slider_row(vbox, "hud_scale", "HudScaleSlider", "战斗UI缩放", 0.85, 1.15, 0.05, true)
+	_font_btns = FontStyles.build_font_preset_row(vbox, _on_font_preset_picked)
 
 	var foot: = HBoxContainer.new()
-	foot.position = Vector2(24.0, 434.0)
+	foot.position = Vector2(24.0, 482.0)
 	foot.size = Vector2(532.0, 50.0)
 	foot.add_theme_constant_override("separation", 18)
 	panel.add_child(foot)
@@ -234,12 +236,12 @@ func _add_slider_row(vbox: VBoxContainer, key: String, s_name: String, label_txt
 	_val_lbls[key] = {"lbl": val_l, "pct": is_pct}
 
 
-func _on_mode_picked(mode_id: String) -> void :
-	if _syncing:
-		return
-	Sfx.play("ui_click", 0.03)
-	DisplayAdaptService.save_and_apply({"fit_mode": mode_id}, get_tree(), true)
-	sync_from_service()
+func _on_mode_picked(mode_id: String) -> void:
+	if _syncing: return
+	Sfx.play("ui_click", 0.03); DisplayAdaptService.save_and_apply({"fit_mode": mode_id}, get_tree(), true); sync_from_service()
+func _on_font_preset_picked(pid: String) -> void:
+	if _syncing: return
+	Sfx.play("ui_click", 0.03); DisplayAdaptService.save_and_apply({"font_preset": pid}, get_tree(), true); sync_from_service()
 
 
 func _on_slider_changed(key: String, val: float, is_pct: bool) -> void :
@@ -265,6 +267,7 @@ func sync_from_service() -> void :
 		var meta: Dictionary = _val_lbls[k]
 		_update_val_label(str(k), v, bool(meta["pct"]))
 	_refresh_mode_styles(mode)
+	FontStyles.refresh_font_preset_buttons(_font_btns, DisplayAdaptService.get_font_preset())
 	_syncing = false
 	sync_guide_and_info()
 

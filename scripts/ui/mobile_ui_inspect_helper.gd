@@ -61,10 +61,10 @@ static func attach_hero_confirm_button(ui: HeroSelectUI, pid: String) -> void :
 	var price: = StarterShopService.get_plant_starter_price(pd)
 	var btn: = Button.new()
 	btn.name = "MobileAddConfirmBtn"
-	btn.position = Vector2(36.0, 356.0)
-	btn.size = Vector2(322.0, 46.0)
+	btn.position = Vector2(36.0, 354.0)
+	btn.size = Vector2(322.0, 48.0)
 	btn.text = "+ 加入 %dG" % price
-	btn.add_theme_font_size_override("font_size", 16)
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 19))
 	btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_cta_button_style(btn)
 	btn.pressed.connect( func() -> void :
@@ -95,11 +95,11 @@ static func attach_offer_inspect(shop_ui: ShopUI, card: Panel, offer: Dictionary
 	var hint: = Label.new()
 	hint.name = "MobileInspectBadge"
 	hint.text = "ⓘ 详情"
-	hint.position = Vector2(6.0, 160.0)
-	hint.size = Vector2(card_w - 12.0, 20.0)
+	hint.position = Vector2(6.0, 158.0)
+	hint.size = Vector2(card_w - 12.0, 22.0)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_font_size_override("font_size", FontStyles.sz(13, 14))
 	hint.add_theme_color_override("font_color", Color(0.84, 0.92, 1.0, 0.92))
 	card.add_child(hint)
 
@@ -132,9 +132,9 @@ static func show_shop_offer_detail(shop_ui: ShopUI, offer: Dictionary) -> Contro
 	var vp: = shop_ui.get_viewport()
 	var vsz: = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
 	var card: = Panel.new()
-	card.size = Vector2(560.0, 268.0)
-	card.position = Vector2(roundf((vsz.x - 560.0) * 0.5), roundf((vsz.y - 268.0) * 0.5))
-	card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.07, 0.98), Color(0.92, 0.72, 0.24, 1.0)))
+	card.size = Vector2(680.0, 360.0)
+	card.position = Vector2(roundf((vsz.x - 680.0) * 0.5), roundf((vsz.y - 360.0) * 0.5))
+	card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.98), Color(0.92, 0.72, 0.24, 1.0)))
 	root.add_child(card)
 
 	var is_plant: = str(offer.get("kind", "")) == "plant"
@@ -164,7 +164,7 @@ static func show_shop_offer_detail(shop_ui: ShopUI, offer: Dictionary) -> Contro
 			tags_txt = "协同标签：" + " / ".join(it.synergy_tags)
 
 	var ico: = TextureRect.new()
-	ico.position = Vector2(22.0, 22.0);ico.size = Vector2(72.0, 72.0)
+	ico.position = Vector2(24.0, 22.0);ico.size = Vector2(82.0, 82.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -172,32 +172,37 @@ static func show_shop_offer_detail(shop_ui: ShopUI, offer: Dictionary) -> Contro
 	card.add_child(ico)
 
 	var t_lbl: = Label.new()
-	t_lbl.position = Vector2(108.0, 22.0);t_lbl.size = Vector2(430.0, 32.0)
+	t_lbl.position = Vector2(120.0, 24.0);t_lbl.size = Vector2(536.0, 60.0); t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t_lbl.text = title_txt
-	t_lbl.add_theme_font_size_override("font_size", 21)
+	t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 24))
 	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
 	FontStyles.apply_title(t_lbl)
 	card.add_child(t_lbl)
 
 	var tg_lbl: = Label.new()
-	tg_lbl.position = Vector2(108.0, 58.0);tg_lbl.size = Vector2(430.0, 24.0)
+	tg_lbl.position = Vector2(120.0, 84.0);tg_lbl.size = Vector2(536.0, 40.0);tg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tg_lbl.text = tags_txt
-	tg_lbl.add_theme_font_size_override("font_size", 14)
+	tg_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
 	tg_lbl.add_theme_color_override("font_color", Color(0.68, 0.95, 0.72))
 	card.add_child(tg_lbl)
 
+	var d_scroll: = ScrollContainer.new()
+	d_scroll.position = Vector2(24.0, 130.0);d_scroll.size = Vector2(632.0, 146.0)
+	d_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(d_scroll)
 	var d_lbl: = Label.new()
-	d_lbl.position = Vector2(24.0, 106.0);d_lbl.size = Vector2(512.0, 96.0)
+	d_lbl.custom_minimum_size = Vector2.ZERO
+	d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	d_lbl.text = desc_txt
 	d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d_lbl.add_theme_font_size_override("font_size", 16)
-	d_lbl.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
-	card.add_child(d_lbl)
+	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(17, 19))
+	d_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
+	d_scroll.add_child(d_lbl)
 
 	var ok_btn: = Button.new()
-	ok_btn.position = Vector2(190.0, 210.0);ok_btn.size = Vector2(180.0, 44.0)
+	ok_btn.position = Vector2(230.0, 294.0);ok_btn.size = Vector2(220.0, 48.0)
 	ok_btn.text = "知道了"
-	ok_btn.add_theme_font_size_override("font_size", 16)
+	ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 19))
 	VisualAssets.apply_stone_button_style(ok_btn)
 	ok_btn.pressed.connect( func() -> void : root.queue_free())
 	card.add_child(ok_btn)

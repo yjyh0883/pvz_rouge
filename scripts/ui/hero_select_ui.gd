@@ -54,7 +54,9 @@ func _ready() -> void :
 	_build_brain_cards()
 	_rebuild_draft(true)
 	set_step(1)
+	add_to_group("mvh_font_refresh")
 	MobileViewportHelper.attach_centered_layout(self)
+	HeroSelectWizardHelper.apply_responsive_layout(self)
 	Sfx.bgm("menu")
 
 
@@ -84,8 +86,8 @@ func _build_difficulty_buttons() -> void :
 	for tier in DifficultyConfig.get_all_tiers():
 		var did: = str(tier["id"])
 		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(102, 36);btn.flat = false
-		btn.text = str(tier["name"]);btn.add_theme_font_size_override("font_size", 15)
+		btn.custom_minimum_size = Vector2(84, 40);btn.flat = false
+		btn.text = str(tier["name"]);btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
 		btn.pressed.connect( func() -> void :
 			selected_difficulty_id = did
 			Sfx.play("ui_click", 0.04)
@@ -228,7 +230,8 @@ func _refresh_selection() -> void :
 	if selected_difficulty_id == "hard": desc_col = Color(1.0, 0.64, 0.3)
 	elif selected_difficulty_id == "nightmare": desc_col = Color(1.0, 0.44, 0.36)
 	diff_desc_label.add_theme_color_override("font_color", desc_col)
-	diff_desc_label.add_theme_font_size_override("font_size", 15)
+	diff_desc_label.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
+	diff_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	diff_desc_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02))
 	diff_desc_label.add_theme_constant_override("outline_size", 1)
 
@@ -245,6 +248,13 @@ func _refresh_selection() -> void :
 	summary_label.text = "%s  %s  %dG" % [str(BrainTraitCatalog.get_trait(selected_brain_id).get("name", "")), str(cur_t["name"]), int(readiness["remaining_gold"])]
 	HeroSelectMetaHelper.refresh(self)
 	HeroSelectWizardHelper.apply_step_visibility(self, current_step, bool(readiness["can_start"]))
+
+
+func on_display_adapt_changed() -> void:
+	HeroSelectWizardHelper.apply_responsive_layout(self)
+	for did in diff_buttons:
+		(diff_buttons[did] as Button).add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
+	_refresh_selection()
 
 
 func _notification(what: int) -> void :

@@ -47,7 +47,7 @@ func _build_ui() -> void :
 
 	_done_btn = Button.new()
 	_done_btn.position = Vector2(235, 344);_done_btn.size = Vector2(270, 46)
-	_done_btn.add_theme_font_size_override("font_size", 17)
+	_done_btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 18, 20))
 	VisualAssets.apply_cta_button_style(_done_btn)
 	_done_btn.pressed.connect(finish_now)
 	add_child(_done_btn)

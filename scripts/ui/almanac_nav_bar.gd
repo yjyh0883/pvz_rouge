@@ -25,7 +25,7 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 	title_lbl.position = Vector2(52 if icon_path != "" else 22, 14)
 	title_lbl.size = Vector2(304, 34)
 	title_lbl.text = title_text
-	title_lbl.add_theme_font_size_override("font_size", 20)
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
 	FontStyles.apply_title(title_lbl)
 	win.add_child(title_lbl)
@@ -34,7 +34,7 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 	for t in TABS:
 		var tid: = str(t["id"])
 		var tw: = 112.0 if tid == "item" else 104.0
-		var btn: = _make_top_btn(win, Vector2(x, 12), Vector2(tw, 36), str(t["label"]), 13, tid == active_tab)
+		var btn: = _make_top_btn(win, Vector2(x, 12), Vector2(tw, 36), str(t["label"]), FontStyles.sz(13, 15), tid == active_tab)
 		btn.pressed.connect( func() -> void :
 			if tid == active_tab: return
 			Sfx.play("paper_flip", 0.04)
@@ -44,17 +44,17 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 		)
 		x += tw + 9.0
 
-	var ach_btn: = _make_top_btn(win, Vector2(832, 12), Vector2(74, 36), "成就", 13, false)
+	var ach_btn: = _make_top_btn(win, Vector2(832, 12), Vector2(74, 36), "成就", FontStyles.sz(13, 15), false)
 	ach_btn.pressed.connect( func() -> void :
 		Sfx.play("ui_click", 0.04)
 		if host != null: AchievementsOverlay.open(host)
 	)
-	var guide_btn: = _make_top_btn(win, Vector2(914, 12), Vector2(74, 36), "玩法", 13, false)
+	var guide_btn: = _make_top_btn(win, Vector2(914, 12), Vector2(74, 36), "玩法", FontStyles.sz(13, 15), false)
 	guide_btn.pressed.connect( func() -> void :
 		Sfx.play("ui_click", 0.04)
 		if host != null: CoreGuideOverlay.open(host, maxi(ly + 2, 122))
 	)
-	var close_btn: = _make_top_btn(win, Vector2(996, 12), Vector2(72, 36), "ESC", 13, false)
+	var close_btn: = _make_top_btn(win, Vector2(996, 12), Vector2(72, 36), "ESC", FontStyles.sz(13, 15), false)
 	close_btn.pressed.connect( func() -> void :
 		Sfx.play("ui_click", 0.04)
 		owner.queue_free()
@@ -65,7 +65,7 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 	foot.position = Vector2(22, 603)
 	foot.size = Vector2(1044, 18)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	foot.add_theme_font_size_override("font_size", 11)
+	foot.add_theme_font_size_override("font_size", FontStyles.sz(12, 14))
 	foot.add_theme_color_override("font_color", Color(0.84, 0.82, 0.72))
 	FontStyles.apply_body(foot)
 	var dr: = owner.get_tree().root.get_node_or_null("DataRegistry") if owner.get_tree() != null else null
