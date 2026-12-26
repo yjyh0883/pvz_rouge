@@ -78,7 +78,10 @@ static func bite_speed(zombie: Node) -> float:
 static func bite_plant(zombie: Node, plant: Node, damage: float) -> void :
 	if zombie.has_meta(SUN_MARK):
 		zombie.set_meta(BITING, true)
+	var hp_before: float = float(plant.get("current_health")) if (plant != null and is_instance_valid(plant)) else 0.0
 	plant.call("take_damage", damage, zombie)
+	var actual_loss: float = maxf(0.0, hp_before - (maxf(0.0, float(plant.get("current_health"))) if is_instance_valid(plant) else 0.0))
+	SecretSeedVampire.on_bite_dealt(zombie, plant, actual_loss)
 	if is_instance_valid(zombie) and zombie.has_meta(BITING):
 		zombie.remove_meta(BITING)
 

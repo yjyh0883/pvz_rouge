@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_cast_iron_counterweight"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "cast_iron_counterweight"
+item_name = "铸铁抛投配重"
+description = "投手弹重+45% · 伤害+28%，射程-28%且下坠加速+20%；西瓜类溅射范围+20%，玉米类获45px范围40%溅射"
+price = 34
+rarity = "rare"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter", "heavy_ordnance"])
+icon_path = "res://assets/items/generated/cast_iron_counterweight.png"

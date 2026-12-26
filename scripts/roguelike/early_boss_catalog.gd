@@ -84,17 +84,20 @@ static func queue(entries: Array, diff: Dictionary, sub: int, prepare: float, rd
 	return {"queue":out,"flag_ratios":[0.94],"wave_delay_timer":prep,"spawn_interval":2.0,"is_boss_wave":out.any(func(e: Dictionary)->bool: return bool(e.get("boss",false)))}
 
 static func finalize_act_panel(node: MapNode, dr: Node) -> void:
-	if node.act_index not in [1,2] or node.col!=12 or node.node_id!="boss" or dr==null: return
-	var data := dr.call("get_zombie",str(node.wave_mod.get("boss_id",""))) as ZombieData
-	if data==null: return
+	if node.act_index not in [1, 2, 3] or node.col != 12 or node.node_id != "boss" or dr == null: return
+	var bid := str(node.wave_mod.get("boss_id", ""))
+	var data := dr.call("get_zombie", bid) as ZombieData
+	if data == null: return
 	var affix := ""
 	for e in node.spawn_entries:
-		if bool(e.get("boss",false)): affix=str(e.get("affix","")); break
-	var base := data.max_health+data.armor_health
-	if affix=="giant": base*=1.35
-	elif affix=="armored_plus": base+=0.45*(data.armor_health if data.armor_health>0.0 else data.max_health)
-	node.wave_mod["absolute_base_stats"]=true
-	node.wave_mod["boss_tier"]="act_boss"
-	node.wave_mod["boss_entry_sec"]=40.0
-	node.wave_mod["boss_hp_mult"]=(3000.0 if node.act_index==1 else 7400.0)/maxf(1.0,base)
+		if bool(e.get("boss", false)): affix = str(e.get("affix", "")); break
+	var base := data.max_health + data.armor_health
+	if affix == "giant": base *= 1.35
+	elif affix == "armored_plus": base += 0.45 * (data.armor_health if data.armor_health > 0.0 else data.max_health)
+	var target_ehp := 4000.0 if node.act_index == 1 else (15000.0 if node.act_index == 2 else (62000.0 if bid == "red_eye_tyrant" else (56000.0 if bid == "baiguling_lord" else 59000.0)))
+	node.wave_mod["absolute_base_stats"] = true
+	node.wave_mod["boss_tier"] = "act_boss"
+	if node.act_index in [1, 2]:
+		node.wave_mod["boss_entry_sec"] = 40.0
+	node.wave_mod["boss_hp_mult"] = target_ehp / maxf(1.0, base)
 

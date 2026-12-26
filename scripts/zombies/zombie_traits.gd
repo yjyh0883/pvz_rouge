@@ -19,8 +19,11 @@ static func init_zombie(zb: ZombieBase) -> void :
 		zb.trait_state["dancer_refs"] = []
 		zb.trait_state["moonwalk_timer"] = 1.8
 		zb.speed *= 4.5
-	ZombieDiscoTraits.init_zombie(zb);ZombieSpecialTraits.on_zombie_spawned(zb);ZombieExtendedTraits.on_spawn(zb);ZombieMechanicTraits.on_spawn(zb);PowerCurseItemEffects.apply_iron_carapace(zb);TacticalItemCombat.record_initial_armor(zb)
+	ZombieDiscoTraits.init_zombie(zb);ZombieSpecialTraits.on_zombie_spawned(zb);ZombieExtendedTraits.on_spawn(zb);ZombieMechanicTraits.on_spawn(zb);PowerCurseItemEffects.apply_iron_carapace(zb);TacticalItemCombat.record_initial_armor(zb);SecretSeedPainful.on_zombie_spawned(zb);SecretSeedVampire.on_zombie_spawned(zb);SecretSeedParty.on_zombie_spawned(zb)
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
+	if damage_type == "true":
+		return {"armor_dmg": 0.0, "hp_dmg": amount}
+	amount = SecretSeedPainful.modify_incoming_damage(zb, amount, damage_type);amount = SecretSeedVampire.modify_incoming_damage(zb, amount, damage_type)
 	amount *= TravelEnemyContracts.modify_damage_mult(zb) * ZombiePansidongTraits.get_damage_mult(zb) * ZombieAcrobatTraits.get_damage_mult(zb, damage_type);amount = BoneMarshalBattle.absorb(zb, amount, damage_type);amount = BiomeEnvCombatHooks.modify_zombie_damage(zb, amount, damage_type)
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": ZombieNewspaperTraits.modify_post_break_damage(zb, amount, damage_type)}
@@ -55,7 +58,7 @@ static func get_eat_anim(zb: ZombieBase) -> String:
 	return ZombieExtendedTraits.get_eat_anim(zb)
 
 static func on_armor_broken(zb: ZombieBase) -> void :
-	TravelEnemyContracts.on_armor_broken(zb);TacticalItemCombat.on_armor_broken(zb)
+	TravelEnemyContracts.on_armor_broken(zb);TacticalItemCombat.on_armor_broken(zb);SecretSeedPainful.on_armor_broken(zb)
 	if zb == null or zb.anim_sprite == null:
 		return
 	var trait_id: = zb.zombie_data.trait_id if zb.zombie_data else ""
@@ -94,6 +97,8 @@ static func _apply_newspaper_angry(zb: ZombieBase) -> void :
 static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 	if zb == null or zb.zombie_data == null or plant == null:
 		return false
+	if HeavyOrdnanceService.is_gravity_suppressed(zb) and zb.zombie_data.trait_id in ["pole_vault", "pogo_bounce", "dolphin_leap"]:
+		return false
 	var special: Variant = ZombieSpecialTraits.on_before_bite(zb, plant)
 	if special != null: return bool(special)
 	if BiomeEnvCombatHooks.on_before_bite(zb, plant): return true
@@ -117,6 +122,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 
 static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 	if EarlyBossCombat.tick(zb,delta): return true
+	SecretSeedVampire.tick_zombie_state(zb, delta)
 	if zb == null or zb.zombie_data == null or not zb.is_active:
 		return false
 	if float(zb.trait_state.get("lost_paper_timer", 0.0)) > 0.0:
@@ -223,7 +229,7 @@ static func get_bite_cooldown(zb: ZombieBase) -> float:
 		return 1.0
 	var base: = zb.zombie_data.attack_cooldown
 	var cd: = base * ZombieNewspaperTraits.get_bite_cd_mult(zb)
-	return cd * float(zb.trait_state.get("affix_bite_mult", 1.0)) * TacticalItemEffects.get_bite_cd_mult(zb) * BiomeEnvCombatHooks.get_zombie_bite_cd_mult(zb)
+	return cd * float(zb.trait_state.get("affix_bite_mult", 1.0)) * TacticalItemEffects.get_bite_cd_mult(zb) * BiomeEnvCombatHooks.get_zombie_bite_cd_mult(zb) * SecretSeedPainful.get_bite_cooldown_mult(zb)
 
 
 static func on_death(zb: ZombieBase, grid: GridManager) -> void :

@@ -40,6 +40,43 @@ static func _test_am10_main_menu_izombie_closed(r: Node) -> void:
 	await r.get_tree().process_frame
 	var iz_btn := mm._izombie_slab_btn
 	var log_btn := mm.get_node_or_null("OpenTelemetryButton") as Control
+	# Each baked-in flower vase is the real tap target, with no second button row.
+	var vases_ok := mm.get_node_or_null("MobileMenuActions") == null
+	var background := mm.get_node("StageBackground") as Control
+	for vase: Button in [mm.keybind_button, mm.help_button, mm.quit_button]:
+		var hover := vase.get_node_or_null("VaseHoverOverlay") as TextureRect
+		vases_ok = vases_ok and vase.get_parent() == mm and vase.text.is_empty() and vase.pressed.get_connections().size() == 1 and hover != null
+		vases_ok = vases_ok and background.get_global_rect().encloses(vase.get_global_rect()) and vase.size.x >= 88.0 and vase.size.y >= 88.0
+		if hover != null:
+			vase.button_down.emit()
+			vases_ok = vases_ok and hover.visible
+			vase.button_up.emit()
+			vases_ok = vases_ok and not hover.visible
+	mm.keybind_button.pressed.emit()
+	await r.get_tree().process_frame
+	vases_ok = vases_ok and mm._settings_menu != null and mm._settings_menu.visible
+	if mm._settings_menu != null:
+		mm._settings_menu.hide_menu()
+	mm.help_button.pressed.emit()
+	await r.get_tree().process_frame
+	var guide_count := 0
+	for child in mm.get_children():
+		if child is CoreGuideOverlay:
+			guide_count += 1
+			child.queue_free()
+	vases_ok = vases_ok and guide_count == 1
+	mm._refresh_save_state()
+	mm._refresh_save_state()
+	await r.get_tree().process_frame
+	var lock := iz_btn.get_node_or_null("LockIcon") as TextureRect
+	var carved := iz_btn.get_node_or_null("CarvedLabel") as Label
+	var locks_ok := iz_btn.disabled and iz_btn.tooltip_text.is_empty() and lock != null and carved != null
+	if locks_ok:
+		var delta := lock.position + lock.size * 0.5 - carved.position - carved.size * 0.5
+		var cross := absf(delta.rotated(-carved.rotation).y)
+		locks_ok = lock.size.x >= 44.0 and cross < 3.0 and iz_btn.find_children("LockIcon", "TextureRect", false, false).size() == 1 and iz_btn.find_children("CarvedLabel", "Label", false, false).size() == 1
+	_ok(r, vases_ok, "Mobile menu uses the three original flower vase tap targets and opens single overlays")
+	_ok(r, locks_ok, "Mobile locked mode shows one large aligned lock and no unavailable tooltip")
 	var ov_mob := RunHistoryOverlay.open(mm)
 	await r.get_tree().process_frame
 	var dir_mob := ov_mob.find_child("OpenDirButton", true, false) as Control
@@ -378,6 +415,13 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var tools_ok := (hud.zen_bar != null and not hud.zen_bar.vertical and hud.zen_bar.position.y >= vp_h - 80.0) \
 			and (hud.tactical_bar != null and not hud.tactical_bar.vertical) \
 			and (hud.conveyor_bar != null and hud.conveyor_bar.size.x < 120.0 and hud.conveyor_bar.size.y > 300.0)
+		var card0 := hud.plant_cards[0] as PlantCard if not hud.plant_cards.is_empty() else null
+		var heart := hud.lives_panel.get_node_or_null("HeartIcon") as Control
+		var read_ok := hud.sun_label.get_theme_font_size("font_size") >= 24 and hud._gold_label != null and hud._gold_label.get_theme_font_size("font_size") >= 25
+		read_ok = read_ok and hud.lives_label.get_theme_font_size("font_size") >= 25 and hud.menu_button.get_theme_font_size("font_size") >= 23
+		read_ok = read_ok and card0 != null and card0.size.x >= 106.0 and card0.cost_label.get_theme_font_size("font_size") >= 22 and heart != null and heart.size.x >= 36.0
+		read_ok = read_ok and hud.weather_pill != null and hud.weather_pill._title_lbl.get_theme_font_size("font_size") >= 20
+		_ok(r, read_ok, "Mobile battle card, resources, tool and weather text/icon readability floors")
 		PlatformProfile.set_mobile_preview(false)
 		HudLayoutHelper.apply_top_bar_layout(hud)
 		var desk_restored := hud.seed_bank_panel.visible and (sun_pill == null or not sun_pill.visible) and hud.wave_meter.position.y >= 640.0 and hud.shovel_button.flat \

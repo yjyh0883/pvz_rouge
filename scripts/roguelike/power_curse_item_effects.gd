@@ -9,7 +9,9 @@ const GOLD_BULLET_CAP: = 30
 const GOLD_BULLET_THRESHOLD: = 150
 const SUPERNOVA_SUN_GATE: = 300
 const SUPERNOVA_POOL_STEP: = 50
-const SUPERNOVA_TRUE_DMG: = 220.0
+const SUPERNOVA_TRUE_DMG: = 180.0
+const SUPERNOVA_DMG_SCALE: = 0.60
+const SUPERNOVA_ICD_MS: = 800
 const OVERDRIVE_SPLASH_PX: = 120.0
 const OVERDRIVE_SPLASH_RATIO: = 0.4
 const REAPER_WINDOW_MS: = 1500
@@ -19,6 +21,7 @@ const REAPER_ICD_MS: = 6000
 static var _recent_kills_ms: Array[int] = []
 static var _frenzy_until_ms: int = -1
 static var _frenzy_cd_until_ms: int = -1
+static var _supernova_cd_until_ms: int = -1
 static var _gold_bullet_count: int = 0
 static var _gold_bullet_earned: int = 0
 
@@ -39,7 +42,7 @@ static func is_pool_excluded(it: ItemData) -> bool: return it == null or it.endi
 static func is_unique_power_or_curse(iid: String) -> bool: return is_power_item_id(iid) or is_curse_id(iid)
 
 static func reset_wave_counters(rd: Node = null) -> void :
-	_recent_kills_ms.clear();_frenzy_until_ms = -1;_frenzy_cd_until_ms = -1
+	_recent_kills_ms.clear();_frenzy_until_ms = -1;_frenzy_cd_until_ms = -1;_supernova_cd_until_ms = -1
 	_gold_bullet_count = 0;_gold_bullet_earned = 0
 	var r: = _rd(rd)
 	if r != null:
@@ -217,50 +220,38 @@ static func is_reaper_frenzy_active() -> bool:
 
 static func on_sun_collected(gm: Node, amount: int, rd: Node = null) -> int:
 	var r: = _rd(rd)
-	if r == null or gm == null or amount <= 0 or not _has("sun_supernova", r):
-		return 0
+	if r == null or gm == null or amount <= 0 or not _has("sun_supernova", r): return 0
 	var cur_sun_v: Variant = gm.get("current_sun")
-	if cur_sun_v == null or int(cur_sun_v) < SUPERNOVA_SUN_GATE:
-		return 0
+	if cur_sun_v == null or int(cur_sun_v) < SUPERNOVA_SUN_GATE: return 0
 	var pool: = int(RunModifierHelper.get_mods(r).get("supernova_pool", 0)) + amount
-	var fired: = 0
-	while pool >= SUPERNOVA_POOL_STEP:
-		pool -= SUPERNOVA_POOL_STEP
-		RunModifierHelper.set_mod(r, "supernova_pool", pool)
-		if not _drop_solar_flare(gm):
-			RunModifierHelper.set_mod(r, "supernova_pool", pool + SUPERNOVA_POOL_STEP)
-			return fired
-		pool = int(RunModifierHelper.get_mods(r).get("supernova_pool", 0))
-		fired += 1
 	RunModifierHelper.set_mod(r, "supernova_pool", pool)
-	return fired
+	if pool < SUPERNOVA_POOL_STEP or BattleClock.now_ms() < _supernova_cd_until_ms: return 0
+	if not _drop_solar_flare(gm): return 0
+	RunModifierHelper.set_mod(r, "supernova_pool", maxi(0, pool - SUPERNOVA_POOL_STEP))
+	_supernova_cd_until_ms = BattleClock.now_ms() + SUPERNOVA_ICD_MS
+	return 1
 
 
 static func _drop_solar_flare(gm: Node) -> bool:
 	var tree: = _tree()
-	if tree == null:
-		return false
+	if tree == null: return false
 	var target: Node2D = null
 	var best_hp: = -1.0
 	for zv in tree.get_nodes_in_group("zombies"):
 		var z: = zv as Node2D
-		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
-			continue
+		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")): continue
 		var total_hp: = float(z.get("current_health")) + float(z.get("current_armor_health"))
-		if total_hp > best_hp:
-			best_hp = total_hp
-			target = z
-	if target == null:
-		return false
+		if total_hp > best_hp: best_hp = total_hp; target = z
+	if target == null: return false
 	var tpos: = target.position
-	for zv: Node in tree.get_nodes_in_group("zombies"):
+	var flare_dmg: = maxf(20.0, SUPERNOVA_TRUE_DMG * (1.0 + float(StatPipeline.get_total_stats().get("damage_pct", 0.0)) * SUPERNOVA_DMG_SCALE))
+	for zv: Node in tree.get_nodes_in_group("zombies").duplicate():
 		var victim: = zv as Node2D
 		if not is_instance_valid(victim) or not bool(victim.get("is_active")) or victim.position.distance_to(tpos) > 96.0: continue
-		victim.set("current_health", float(victim.get("current_health")) - SUPERNOVA_TRUE_DMG)
-		if float(victim.get("current_health")) <= 0.0 and victim.has_method("die"):
-			victim.call("die")
-			continue
-		if victim.has_method("_update_health_bar"): victim.call("_update_health_bar")
+		victim.set_meta("early_boss_damage_cap", 0.38)
+		victim.call("take_damage", flare_dmg, "true")
+		if is_instance_valid(victim) and victim.has_meta("early_boss_damage_cap"): victim.remove_meta("early_boss_damage_cap")
+		if not is_instance_valid(victim) or not bool(victim.get("is_active")): continue
 		var burn: = victim.create_tween()
 		for _i in range(3):
 			burn.tween_interval(1.0)
@@ -268,11 +259,9 @@ static func _drop_solar_flare(gm: Node) -> bool:
 				if is_instance_valid(victim) and bool(victim.get("is_active")): victim.call("take_damage", 15.0, "burn"))
 	FeedbackFX.spawn_solar_bolt(gm, tpos)
 	FeedbackFX.spawn_ring_burst(gm, tpos, Color(1.0, 0.72, 0.18, 0.95), 96.0, 0.3)
-	FeedbackFX.spawn_floating_text(gm, tpos + Vector2(0, -48), "耀斑 %d" % int(SUPERNOVA_TRUE_DMG), Color(1.0, 0.86, 0.24), 18)
-	if gm is Node2D:
-		FeedbackFX.shake_node(gm as Node2D, 4.5, 0.22)
+	FeedbackFX.spawn_floating_text(gm, tpos + Vector2(0, -48), "耀斑 %d" % int(round(flare_dmg)), Color(1.0, 0.86, 0.24), 18)
+	if gm is Node2D: FeedbackFX.shake_node(gm as Node2D, 4.5, 0.22)
 	return true
-
 
 static func apply_iron_carapace(zb: Node, rd: Node = null) -> void : CurseItemEffects.apply_iron_carapace(zb, rd)
 static func get_armor_hit_mult(damage_type: String, rd: Node = null) -> float: return CurseItemEffects.get_armor_hit_mult(damage_type, rd)

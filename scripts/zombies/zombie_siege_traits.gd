@@ -72,7 +72,7 @@ static func on_before_bite(zb: ZombieBase, plant: Node, tr: String) -> Variant:
 		if pd != null and pd.plant_id == "spikeweed":
 			_puncture_catapult(zb, plant)
 			return true
-		plant.call("take_damage", 9999.0, zb)
+		plant.call("take_damage", HeavyOrdnanceService.cap_defender_crush_damage(plant, 9999.0), zb)
 		Sfx.play("zomboni_crush", 0.08, -2.0)
 		return true
 	return null
@@ -130,7 +130,7 @@ static func _execute_smash(zb: ZombieBase) -> void :
 		var is_titan: = pd != null and pd.plant_id == "giant_wallnut"
 		var max_hp: = float(target_obj.get("max_effective_health"))
 		var dmg: = maxf(900.0, max_hp * 0.65) if is_titan else maxf(9999.0, (max_hp + 1000.0) * 3.0)
-		target_obj.call("take_damage", dmg, zb)
+		target_obj.call("take_damage", HeavyOrdnanceService.cap_defender_crush_damage(target_obj, dmg), zb)
 
 
 static func _spawn_thrown_imp(zb: ZombieBase) -> void :

@@ -159,7 +159,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
 		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "garden_face_changer", "garden_taiji", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
-		if act_index == 1 and col <= 6 and (zd.zombie_id in ["football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
+		if act_index == 1 and col <= 6 and (zd.zombie_id in ["newspaper", "football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
 		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
 		if act_index == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]: continue
 		if act_index == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing", "baiguling_lord"]: continue

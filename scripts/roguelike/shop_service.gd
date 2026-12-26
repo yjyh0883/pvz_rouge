@@ -67,9 +67,11 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 
 	var r: = rng if rng != null else RunRngService.next_for_run(rd, "shop", wave)
 	var pity: = LootRarityHelper.get_plant_pity(rd)
+	var near_syn_tags: Array[String] = ShopWeightHelper.collect_near_synergy_tags(rd.get("deck") as Array, owned_items) if (rd != null and rd.get("deck") is Array) else []
 	var offers: Array[Dictionary] = []
 	var offered_plants: Dictionary = {}
 	var sim_owned: Array = owned_items.duplicate()
+	var has_item_slot0: bool = false
 	var counter_pick: = _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items, r)
 	if rd != null and bool(RunModifierHelper.get_mods(rd).get("coronation_rare_guaranteed", false)):
 		var pow_it: = BossCurseService.roll_unowned_power_item(rd, r)
@@ -84,11 +86,14 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		if i == 0 and not counter_pick.is_empty():
 			offers.append(counter_pick)
 			if str(counter_pick.get("kind", "")) == "plant": offered_plants[str(counter_pick.get("plant_id", ""))] = true
-			elif str(counter_pick.get("kind", "")) == "item": sim_owned.append(str(counter_pick.get("item_id", "")))
+			elif str(counter_pick.get("kind", "")) == "item":
+				sim_owned.append(str(counter_pick.get("item_id", "")))
+				has_item_slot0 = true
 			continue
-		var pick_plant: = (i < 2) or items.is_empty() or (r.randf() < 0.55)
+		var force_item: bool = (count >= 3 and i == 2 and not items.is_empty() and not has_item_slot0)
+		var pick_plant: bool = false if force_item else ((i < 2) or items.is_empty() or (r.randf() < 0.55))
 		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants, r, pity, up_tags) if (pick_plant and plants.size() > 0) else null
-		var it: ItemData = _pick_weighted_item(items, core_items, sim_owned, wave, r) if (pd == null and items.size() > 0) else null
+		var it: ItemData = _pick_weighted_item(items, core_items, sim_owned, wave, r, up_tags, near_syn_tags) if (pd == null and items.size() > 0) else null
 		if pd == null and it == null and not pick_plant and plants.size() > 0:
 			pd = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants, r, pity, up_tags)
 		if pd != null:
@@ -113,7 +118,7 @@ static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictiona
 	return LootRarityHelper.pick_weighted_plant(cands, owned_tiers, core_plants, wave, false, pity, use_r, null, false, upcoming_tags)
 
 
-static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array, wave: int = 1, rng: RandomNumberGenerator = null) -> ItemData:
+static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array, wave: int = 1, rng: RandomNumberGenerator = null, upcoming_tags: Array = [], near_synergy_tags: Array = []) -> ItemData:
 	var cands: Array[ItemData] = []
 	for it_v in items:
 		var it: = it_v as ItemData
@@ -122,7 +127,7 @@ static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Ar
 	if cands.is_empty(): return null
 	var use_r: = rng
 	if use_r == null: use_r = RandomNumberGenerator.new();use_r.randomize()
-	return LootRarityHelper.pick_weighted_item(cands, owned_items, core_items, wave, false, use_r, 0.35)
+	return LootRarityHelper.pick_weighted_item(cands, owned_items, core_items, wave, false, use_r, 0.35, upcoming_tags, near_synergy_tags)
 
 
 static func _pick_archetype_starter_offer(plants: Array, items: Array, core_plants: Array, core_items: Array, owned_tiers: Dictionary, owned_items: Array, wave: int, discount_mult: float) -> Dictionary:
@@ -189,7 +194,7 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 		"heat": ["umbrella_leaf", "flower_pot", "sunflower"], 
 		"ice": ["jalapeno", "flower_pot", "torchwood", "snow_pea", "winter_melon"], 
 		"pool": ["lily_pad", "cattail", "sea_shroom", "threepeater"], 
-		"roof": ["flower_pot", "cabbage_pult", "kernel_pult", "melon_pult"], 
+		"roof": ["flower_pot", "kernel_pult", "melon_pult", "winter_melon"], 
 		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern", "gloom_shroom"], 
 	}
 	for bk in BiomeEnvCatalog.COUNTER_PREF: pref[bk] = BiomeEnvCatalog.COUNTER_PREF[bk]

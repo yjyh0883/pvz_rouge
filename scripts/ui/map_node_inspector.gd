@@ -112,6 +112,8 @@ func _ensure_ui() -> void :
 		if _inspected_node != null and _inspected_node.is_available: launch_requested.emit(_inspected_node)
 	)
 	add_child(_launch_btn)
+	if PlatformProfile.is_mobile():
+		MapInspectorChipsHelper.apply_mobile_layout(self, rew_hdr, t_bg)
 
 
 func is_detail_unlocked() -> bool:
@@ -165,13 +167,13 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 		_section2_hdr.text = ("出没僵尸 (%d种)" % node.zombie_preview.size()) if not node.zombie_preview.is_empty() else "出没僵尸"
 		_zombie_scroll.visible = true;_zombie_grid.visible = true;_non_combat_desc.visible = false
 		_zombie_scroll.scroll_vertical = 0
-		_render_zombie_roster(node.zombie_preview)
+		MapInspectorChipsHelper.populate_zombie_grid(_zombie_grid, node.zombie_preview, node)
 	else:
 		_section2_hdr.text = "区域概况"
 		_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true
 		_non_combat_desc.text = "%s\n\n%s" % [node.wave_summary, node.reward_preview]
 
-	var adv: = DeckAdvisor.analyze_node_warnings(RunData.deck, node)
+	var adv: = DeckAdvisor.analyze_node_warnings(RunData.deck, node, RunData.owned_items)
 	var has_warn: = bool(adv.get("has_warning", false))
 	if has_warn and (adv.get("warnings", []) as Array).size() > 0:
 		_tip_label.text = "⚠ " + str((adv["warnings"] as Array)[0])
@@ -190,6 +192,7 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	UiLockIconHelper.clear_button_lock_icon(_launch_btn)
 	_launch_btn.tooltip_text = ""
 	_launch_btn.text = ("进入【%s】" % node.get_type_name()) if node.is_available else ("当前位置" if is_current else "已通过")
+	MapInspectorChipsHelper.sync_mobile_reading_scrolls(self)
 
 
 func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
@@ -200,13 +203,17 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 	_title_label.text = ("前方【首领】%s" % b_name) if is_boss_preview else (("前方【%s】" if is_reachable else "已偏离【%s】") % t_name)
 	_update_arrival_forecast(node, false, is_reachable)
 	_env_flow.visible = false;_env_masked_lbl.visible = true
-	_env_masked_lbl.text = ("首领：%s" % b_name) if is_boss_preview else ("" if is_reachable else "分支已偏离")
+	var horizon := {"env_text": "", "tip_text": ""}
+	if is_reachable and not is_boss_preview:
+		var steps_ahead: int = MapHorizonPreviewHelper.compute_steps_ahead(RunData.get_current_map_node(), node, 3)
+		horizon = MapHorizonPreviewHelper.build_masked_horizon(node, steps_ahead, RunData.deck, RunData.owned_items)
+	_env_masked_lbl.text = ("首领：%s" % b_name) if is_boss_preview else (str(horizon.get("env_text", "")) if is_reachable else "分支已偏离")
 	_section2_hdr.text = "待侦察"
 	MapInspectorChipsHelper.update_threat_bar(_threat_fill, _threat_lbl, node, true)
 	MapInspectorChipsHelper.populate_reward_chips(_reward_flow, node, true, is_reachable)
 	_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true
 	_non_combat_desc.text = ("%s\n%s" % [b_name, str(b_info.get("boss_tip", _generic_type_summary(node)))]) if is_boss_preview else _generic_type_summary(node)
-	_tip_label.text = str(b_info.get("boss_tip", "提前筹备防线")) if is_boss_preview else ""
+	_tip_label.text = str(b_info.get("boss_tip", "提前筹备防线")) if is_boss_preview else str(horizon.get("tip_text", ""))
 	_tip_strip.visible = (_tip_label.text != "")
 	_tip_label.add_theme_color_override("font_color", Color(0.76, 0.88, 0.92) if is_reachable else Color(0.72, 0.68, 0.62))
 	_tip_strip.add_theme_stylebox_override("panel", MapInspectorChipsHelper._chip_style(Color(0.11, 0.09, 0.06, 0.65), Color(0.42, 0.3, 0.16, 0.4), 6))
@@ -217,6 +224,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 		UiLockIconHelper.clear_button_lock_icon(_launch_btn)
 		_launch_btn.tooltip_text = ""
 		_launch_btn.text = "不可前往"
+	MapInspectorChipsHelper.sync_mobile_reading_scrolls(self)
 
 
 static func _generic_type_summary(node: MapNode) -> String:
@@ -265,7 +273,7 @@ func _render_zombie_roster(roster: Array) -> void :
 
 
 func _add_divider(y: float) -> void :
-	var line: = ColorRect.new();line.position = Vector2(14, y);line.size = Vector2(356, 1)
+	var line: = ColorRect.new();line.name = "InspectorDivider%d" % int(y);line.position = Vector2(14, y);line.size = Vector2(356, 1)
 	line.color = Color(0.56, 0.42, 0.22, 0.45);line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(line)
 
@@ -273,6 +281,12 @@ func _add_divider(y: float) -> void :
 func _make_lbl(txt: String, font_sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = align;l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if PlatformProfile.is_mobile():
+		font_sz = FontStyles.sz(font_sz, 23 if font_sz >= 20 else 18, 25 if font_sz >= 20 else 20)
+		var bf := FontStyles.get_body_font()
+		if bf != null: l.add_theme_font_override("font", bf)
+		l.add_theme_color_override("font_outline_color", Color(0.04, 0.035, 0.02, 0.92))
+		l.add_theme_constant_override("outline_size", 2)
 	l.add_theme_font_size_override("font_size", font_sz);l.add_theme_color_override("font_color", col)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

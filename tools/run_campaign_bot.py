@@ -1,9 +1,10 @@
-"""Run Godot campaign samples in separate projects. Requires a headless import first."""
+"""Run Godot campaign samples in reusable shadow workspaces. Requires a headless import first."""
 import argparse
 import concurrent.futures
 import json
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import subprocess
@@ -12,32 +13,35 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_GODOT = r"D:\dev_sofeware\tools\godot4.7\Godot_v4.7.2-stable_win64_console.exe"
 BUILDS = ["barrage", "control", "ash", "fortress", "solar", "swarm", "gold"]
-# Override only the copied resources, never the user's campaign or live registry.
 VARIANTS = {
     "baseline": (2.9, 36, 100), "kernel": (2.65, 36, 100),
     "jar": (2.9, 30, 100), "both": (2.65, 30, 100),
     "cheap": (2.9, 36, 75), "cheap_jar": (2.9, 30, 75),
 }
-
-
-def link_asset(source, target):
-    # Same-volume hard links avoid duplicating the art and import cache.
-    if not os.path.exists(target):
-        os.link(source, target)
-    elif not os.path.samefile(source, target):
-        raise RuntimeError(f"Stale simulation cache at {target}. Use a fresh workspace.")
-
-
 OPENING_VARIANTS = {
     "opening_baseline": (325, 125),
     "opening_access": (300, 100),
 }
 
 
-def prepare(index, variant, workspace_offset=10):
+def link_asset(source, target):
+    if os.path.exists(target):
+        if os.path.samefile(source, target):
+            return
+        os.unlink(target)
+    os.link(source, target)
+
+
+def prepare(slot_id, variant, workspace_offset=10):
     if not (ROOT / "tmp/.gdignore").is_file():
         raise RuntimeError("Missing tmp/.gdignore")
-    project = ROOT / "tmp" / f"campaign_bot_{workspace_offset + index}"
+    ws_num = workspace_offset + slot_id
+    project = ROOT / "tmp" / f"campaign_bot_{ws_num}"
+    if project.exists():
+        for folder in ("resources", "scripts", "scenes", "data", "tools"):
+            p_sub = project / folder
+            if p_sub.exists():
+                shutil.rmtree(p_sub)
     project.mkdir(exist_ok=True)
     for folder in ("assets", ".godot/imported"):
         shutil.copytree(ROOT / folder, project / folder, copy_function=link_asset, dirs_exist_ok=True)
@@ -51,7 +55,7 @@ def prepare(index, variant, workspace_offset=10):
     for name in ("campaign_bot.gd", "campaign_bot.tscn"):
         shutil.copy2(ROOT / "tools" / name, project / "tools" / name)
     settings = (ROOT / "project.godot").read_text(encoding="utf8")
-    settings = settings.replace('config/name="PVZ_Roguelike"', f'config/name="PVZ_Campaign_Bot_{workspace_offset + index}"')
+    settings = settings.replace('config/name="PVZ_Roguelike"', f'config/name="PVZ_Campaign_Bot_{ws_num}"')
     (project / "project.godot").write_text(settings, encoding="utf8")
     if variant in VARIANTS:
         cooldown, price, sun = VARIANTS[variant]
@@ -81,48 +85,71 @@ def read_runs(log):
     runs = []
     for line in log.read_text(encoding="utf8").splitlines():
         if line.startswith("FLOOR "):
-            seed, floor, kind, won, lives, seconds, mowers, plants, kills, gold, _ = json.loads(line[6:])
-            battles.setdefault(seed, []).append(dict(floor=floor, kind=kind, won=won, lives=lives,
-                seconds=seconds, mowers=mowers, plants=plants, kills=kills, gold=gold))
+            obj = json.loads(line[6:])
+            if isinstance(obj, dict):
+                seed = obj["seed"]
+                battles.setdefault(seed, []).append(obj)
+            else:
+                seed, floor, kind, won, lives, seconds, mowers, plants, kills, gold, _ = obj
+                battles.setdefault(seed, []).append(dict(
+                    floor=floor, kind=kind, won=won, lives=lives,
+                    seconds=seconds, mowers=mowers, plants=plants, kills=kills, gold=gold,
+                ))
         elif line.startswith("RESULT "):
-            build, seed, status, floor, lives, kills, buys, plants = json.loads(line[7:])
-            runs.append(dict(build=build, seed=seed, status=status, floor=floor, lives=lives,
-                             kills=kills, purchases=buys, plants=plants, battles=battles.pop(seed, [])))
+            obj = json.loads(line[7:])
+            if isinstance(obj, dict):
+                obj["battles"] = battles.pop(obj["seed"], [])
+                runs.append(obj)
+            else:
+                build, seed, status, floor, lives, kills, buys, plants = obj
+                runs.append(dict(
+                    build=build, seed=seed, status=status, floor=floor, lives=lives,
+                    kills=kills, purchases=buys, plants=plants, battles=battles.pop(seed, []),
+                ))
     return runs
 
 
-def run(index, args):
-    project = prepare(index, args.variant, args.workspace_offset)
-    log = ROOT / "tmp" / f"bot_{args.label}_{index}.log"
-    command = [os.getenv("GODOT_BIN") or DEFAULT_GODOT, "--headless", "--path", str(project),
-               "--fixed-fps", "12", "--max-fps", "0", "res://tools/campaign_bot.tscn", "--",
-               str(index), str(args.seed), str(args.count)]
-    # Each build/variant starts without unlocks or saves from an earlier sample batch.
-    with tempfile.TemporaryDirectory(prefix="pvz-campaign-profile-") as profile:
-        env = dict(os.environ, APPDATA=profile, XDG_DATA_HOME=profile)
-        with log.open("w", encoding="utf8") as output:
-            subprocess.run(command, cwd=project, env=env, stdout=output,
-                           stderr=subprocess.STDOUT, check=True,
-                           timeout=max(1800, args.count * 1200))
-    traces = read_runs(log)
-    if ("SCRIPT ERROR:" in log.read_text(encoding="utf8") or len(traces) != args.count
-            or any(t["status"] not in ("win", "loss") for t in traces)):
-        raise RuntimeError(f"Incomplete simulation. Check {log}")
-    wins = sum(t["status"] == "win" for t in traces)
-    print(f"{BUILDS[index]} {wins}/{len(traces)} floors {[t['floor'] for t in traces]}", flush=True)
-    if [r["seed"] for r in traces] != list(range(args.seed, args.seed + args.count)):
-        raise RuntimeError("Unexpected seed sequence")
-    for trace in traces:
-        battles = trace["battles"]
-        if not battles or trace["build"] != BUILDS[index]:
-            raise RuntimeError("Missing battles or incorrect build")
-        end = battles[-1]
-        if trace["status"] == "win":
-            if not (end["won"] and end["kind"] == 4 and end["floor"] == 36):
-                raise RuntimeError("Incomplete final boss")
-        elif end["won"] or trace["lives"] != 0:
-            raise RuntimeError("Unexpected loss")
-    return traces
+def run_task(task, args, slot_pool, prepared_slots):
+    index, seed_start, chunk_cnt = task
+    slot_id = slot_pool.get()
+    try:
+        if slot_id not in prepared_slots:
+            prepared_slots[slot_id] = prepare(slot_id, args.variant, args.workspace_offset)
+        project = prepared_slots[slot_id]
+        log = ROOT / "tmp" / f"bot_{args.label}_b{index}_s{seed_start}.log"
+        command = [
+            os.getenv("GODOT_BIN") or DEFAULT_GODOT, "--headless", "--path", str(project),
+            "--fixed-fps", "12", "--max-fps", "0", "res://tools/campaign_bot.tscn", "--",
+            str(index), str(seed_start), str(chunk_cnt), args.shop_mode, args.brain,
+        ]
+        with tempfile.TemporaryDirectory(prefix="pvz-campaign-profile-") as profile:
+            env = dict(os.environ, APPDATA=profile, XDG_DATA_HOME=profile)
+            with log.open("w", encoding="utf8") as output:
+                subprocess.run(command, cwd=project, env=env, stdout=output,
+                               stderr=subprocess.STDOUT, check=True,
+                               timeout=max(1800, chunk_cnt * 1200))
+        text = log.read_text(encoding="utf8")
+        traces = read_runs(log)
+        if ("SCRIPT ERROR:" in text or len(traces) != chunk_cnt
+                or any(t["status"] not in ("win", "loss") for t in traces)):
+            raise RuntimeError(f"Incomplete simulation. Check {log}")
+        if [r["seed"] for r in traces] != list(range(seed_start, seed_start + chunk_cnt)):
+            raise RuntimeError(f"Unexpected seed sequence in {log}")
+        for trace in traces:
+            battles = trace["battles"]
+            if not battles or trace["build"] != BUILDS[index]:
+                raise RuntimeError(f"Missing battles or incorrect build in {log}")
+            end = battles[-1]
+            if trace["status"] == "win":
+                if not (end["won"] and end["kind"] == 4 and end["floor"] == 36):
+                    raise RuntimeError(f"Incomplete final boss in {log}")
+            elif end["won"] or trace["lives"] != 0:
+                raise RuntimeError(f"Unexpected loss in {log}")
+        wins = sum(t["status"] == "win" for t in traces)
+        print(f"{BUILDS[index]} s{seed_start}+{chunk_cnt} [{args.shop_mode}/{args.brain}] {wins}/{chunk_cnt} floors {[t['battles'][-1]['floor'] for t in traces]}", flush=True)
+        return traces
+    finally:
+        slot_pool.put(slot_id)
 
 
 def main():
@@ -132,17 +159,48 @@ def main():
     parser.add_argument("count", type=int)
     parser.add_argument("builds", nargs="+", type=int, choices=range(7))
     parser.add_argument("--variant", choices=["current", *VARIANTS, *OPENING_VARIANTS], default="current")
+    parser.add_argument("--shop-mode", choices=["fixed", "random"], default="fixed")
+    parser.add_argument("--brain", default="neutral")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--chunk-size", type=int, default=2)
     parser.add_argument("--workspace-offset", type=int, default=10, help="Separate shadow workspace range for concurrent batches")
     args = parser.parse_args()
-    if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.label) or args.jobs < 1 or args.workspace_offset < 10:
-        parser.error("Invalid label or job count")
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.label) or args.jobs < 1 or args.chunk_size < 1 or args.workspace_offset < 10:
+        parser.error("Invalid label, job count, or chunk size")
     if args.count < 1 or args.seed < 1 or len(set(args.builds)) != len(args.builds):
         parser.error("Use positive seed/count and distinct build IDs")
-    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        results = list(pool.map(lambda i: run(i, args), args.builds))
-    (ROOT / "tmp" / f"bot_{args.label}.json").write_text(
-        json.dumps(dict(config=vars(args), runs=sum(results, [])), indent=2), encoding="utf8")
+
+    # Schedule slowest builds (swarm=5, solar=4, gold=6) first so long shards start at t=0.
+    order_rank = {5: 0, 4: 1, 6: 2, 1: 3, 2: 4, 0: 5, 3: 6}
+    ordered_builds = sorted(args.builds, key=lambda b: order_rank.get(b, 9))
+    tasks = []
+    for b in ordered_builds:
+        s = args.seed
+        rem = args.count
+        while rem > 0:
+            c = min(args.chunk_size, rem)
+            tasks.append((b, s, c))
+            s += c
+            rem -= c
+
+    n_workers = min(args.jobs, len(tasks))
+    slot_pool = queue.Queue()
+    for slot_id in range(n_workers):
+        slot_pool.put(slot_id)
+    prepared_slots = {}
+    with concurrent.futures.ThreadPoolExecutor(n_workers) as pool:
+        chunk_results = list(pool.map(lambda t: run_task(t, args, slot_pool, prepared_slots), tasks))
+
+    build_idx = {name: i for i, name in enumerate(BUILDS)}
+    runs = sum(chunk_results, [])
+    runs.sort(key=lambda r: (build_idx[r["build"]], r["seed"]))
+    expected = {(BUILDS[b], s) for b in args.builds for s in range(args.seed, args.seed + args.count)}
+    got = {(r["build"], r["seed"]) for r in runs}
+    if len(runs) != len(expected) or got != expected:
+        raise RuntimeError(f"Merged run count mismatch: got {len(runs)}, expected {len(expected)}")
+    out_path = ROOT / "tmp" / f"bot_{args.label}.json"
+    out_path.write_text(json.dumps(dict(config=vars(args), runs=runs), indent=2), encoding="utf8")
+    print(f"SAVED {out_path} ({len(runs)} runs)", flush=True)
 
 
 if __name__ == "__main__":

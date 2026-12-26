@@ -43,6 +43,7 @@ func divert_zombie(attacker: Node) -> bool:
 	)
 	Sfx.play("garlic_yuck", 0.06, -1.0)
 	DuoSynergyService.on_garlic_divert(zb, get_parent())
+	SecretSeedVampire.on_garlic_bitten(self, zb)
 	return true
 
 

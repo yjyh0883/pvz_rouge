@@ -72,21 +72,23 @@ func _ensure_ui() -> void :
 	_spire_host.position = Vector2(26, 102);_spire_host.size = Vector2(988, 70)
 	_panel.add_child(_spire_host)
 
-	var gold_card: = _make_card_box(Vector2(26, 182), Vector2(484, 178), "金币结算", Color(1.0, 0.84, 0.24))
-	_gold_total_lbl = _make_lbl("+0 G", 30, Color(1.0, 0.92, 0.34))
-	_gold_total_lbl.position = Vector2(14, 34);_gold_total_lbl.size = Vector2(456, 40)
+	var gold_card: = _make_card_box(Vector2(26, 182), Vector2(484, 178), "💰 金币结算", Color(0.92, 0.72, 0.16))
+	_gold_total_lbl = _make_lbl("+0 G", 32, Color(0.68, 0.42, 0.04))
+	_gold_total_lbl.position = Vector2(14, 34);_gold_total_lbl.size = Vector2(456, 42)
 	gold_card.add_child(_gold_total_lbl)
-	_gold_detail_lbl = _make_lbl("", 13, Color(0.95, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_gold_detail_lbl = _make_lbl("", 14, FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_gold_detail_lbl.position = Vector2(14, 78);_gold_detail_lbl.size = Vector2(456, 92)
 	FontStyles.reading_scroll(gold_card, _gold_detail_lbl, Vector2(14, 78), Vector2(456, 92))
+	SettlementStyleHelper.style_summary_box(gold_card, gold_card.get_node("Heading") as Label, _gold_total_lbl, _gold_detail_lbl, Color(0.86, 0.62, 0.12))
 
-	var exp_card: = _make_card_box(Vector2(530, 182), Vector2(484, 178), "脑细胞与防线", Color(0.95, 0.56, 0.78))
-	_exp_total_lbl = _make_lbl("+0 脑细胞", 28, Color(1.0, 0.74, 0.88))
-	_exp_total_lbl.position = Vector2(14, 34);_exp_total_lbl.size = Vector2(456, 40)
+	var exp_card: = _make_card_box(Vector2(530, 182), Vector2(484, 178), "🧠 脑细胞与防线", Color(0.82, 0.42, 0.66))
+	_exp_total_lbl = _make_lbl("+0 脑细胞", 30, Color(0.62, 0.20, 0.44))
+	_exp_total_lbl.position = Vector2(14, 34);_exp_total_lbl.size = Vector2(456, 42)
 	exp_card.add_child(_exp_total_lbl)
-	_exp_detail_lbl = _make_lbl("", 13, Color(0.92, 0.95, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_exp_detail_lbl = _make_lbl("", 14, FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true)
 	_exp_detail_lbl.position = Vector2(14, 78);_exp_detail_lbl.size = Vector2(456, 92)
 	FontStyles.reading_scroll(exp_card, _exp_detail_lbl, Vector2(14, 78), Vector2(456, 92))
+	SettlementStyleHelper.style_summary_box(exp_card, exp_card.get_node("Heading") as Label, _exp_total_lbl, _exp_detail_lbl, Color(0.76, 0.34, 0.58))
 
 	var bottom_box: = _make_card_box(Vector2(26, 370), Vector2(988, 200), "圣物 / 饰品 / 羁绊", Color(0.45, 0.88, 1.0))
 	_bottom_title_lbl = bottom_box.get_node("Heading") as Label
@@ -142,25 +144,13 @@ func open_settlement(st: Dictionary) -> void :
 	})
 
 	var total_g: = int(gs.get("total_gold", 0))
-	var yeti_g: = int(gs.get("yeti_gold", 0))
 	var cor: Dictionary = st.get("coronation", {}) as Dictionary
-	var extra_g: = ""
-	if bool(cor.get("active", false)): extra_g += "  |  加冕 +%dG" % int(cor.get("gold", 0))
-	var tax_g: = int(st.get("curse_tax_gold", 0))
-	if tax_g > 0: extra_g += "  |  扣税 -%dG" % tax_g
-	_gold_detail_lbl.text = "基础 +%dG  |  评级 +%dG\n气候 +%dG  |  利息 +%dG\n余阳 +%dG  |  雪人 +%dG%s\n余额 %dG" % [
-		int(gs.get("base_gold", 0)), int(gs.get("perf_gold", 0)), 
-		int(gs.get("hazard_gold", 0)), int(gs.get("interest_gold", 0)), 
-		int(gs.get("sun_gold", 0)), yeti_g, extra_g, RunData.gold
-	]
+	_gold_detail_lbl.text = SettlementStyleHelper.format_gold_breakdown(gs, cor, int(st.get("curse_tax_gold", 0)), RunData.gold)
 
 	var total_exp: = int(st.get("total_exp", 0))
 	var exp_res: Dictionary = st.get("exp_result", {})
 	var lv_up_txt: = "进化至 Lv.%d  待选%d" % [RunData.player_level, RunData.pending_level_ups] if int(exp_res.get("gained_levels", 0)) > 0 or RunData.pending_level_ups > 0 else "距 Lv.%d 差 %d" % [RunData.player_level + 1, maxi(0, RunData.get_xp_for_next_level() - RunData.brain_cells)]
-	_exp_detail_lbl.text = "基础 +%d  |  气候 +%d\n无伤 +%d  |  收获 +%d\n%s" % [
-		int(st.get("base_exp", 0)), int(st.get("env_bonus", 0)), 
-		int(st.get("perfect_bonus", 0)), int(st.get("harvest_bonus", 0)), lv_up_txt
-	]
+	_exp_detail_lbl.text = SettlementStyleHelper.format_exp_breakdown(st, lv_up_txt)
 
 	_last_st = st
 	_refresh_gold_balance_line()
@@ -172,14 +162,7 @@ func _refresh_gold_balance_line() -> void :
 	if _gold_detail_lbl == null or _last_st.is_empty(): return
 	var gs: Dictionary = _last_st.get("gold_settlement", {})
 	var cor: Dictionary = _last_st.get("coronation", {}) as Dictionary
-	var extra_g: = ("  |  加冕 +%dG" % int(cor.get("gold", 0))) if bool(cor.get("active", false)) else ""
-	var tax_g: = int(_last_st.get("curse_tax_gold", 0))
-	if tax_g > 0: extra_g += "  |  扣税 -%dG" % tax_g
-	_gold_detail_lbl.text = "基础 +%dG  |  评级 +%dG\n气候 +%dG  |  利息 +%dG\n余阳 +%dG  |  雪人 +%dG%s\n余额 %dG" % [
-		int(gs.get("base_gold", 0)), int(gs.get("perf_gold", 0)), 
-		int(gs.get("hazard_gold", 0)), int(gs.get("interest_gold", 0)), 
-		int(gs.get("sun_gold", 0)), int(gs.get("yeti_gold", 0)), extra_g, RunData.gold
-	]
+	_gold_detail_lbl.text = SettlementStyleHelper.format_gold_breakdown(gs, cor, int(_last_st.get("curse_tax_gold", 0)), RunData.gold)
 	if _sub_lbl != null:
 		var act_n: = str(_last_st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"]))
 		var gr: = str(gs.get("grade", "S" if bool(_last_st.get("is_perfect", false)) else "B"))
@@ -207,7 +190,7 @@ func _populate_bottom_section(st: Dictionary) -> void :
 	else:
 		_bottom_title_lbl.text = "已获圣物 / 饰品 / 羁绊"
 		_continue_btn.disabled = false
-		_continue_btn.text = ("领取芯片并整备 →" if RunData.pending_level_ups > 0 else "前往整备 →")
+		SettlementStyleHelper.sync_bottom_action_layout(_panel, _continue_btn, true, false, "领取芯片并整备 →" if RunData.pending_level_ups > 0 else "前往整备 →")
 		var n: = TowerProgressBar.build_relic_and_buff_strip(_bottom_row, RunData, 8)
 		if n == 0:
 			var empty_lbl: = _make_lbl("暂无圣物或饰品", 15, Color(0.8, 0.78, 0.7), HORIZONTAL_ALIGNMENT_CENTER)
@@ -255,7 +238,7 @@ func _on_pick_relic(rid: String, picked_btn: Button, relic: Dictionary, next_act
 	FeedbackFX.spawn_buff_banner(self, "获得传奇圣物：%s" % str(relic["name"]), str(relic["desc"]), relic["accent"] as Color, VisualAssets.get_texture(str(relic["icon_path"])))
 	Sfx.play("relic_gain", 0.03)
 	_continue_btn.disabled = false
-	_continue_btn.text = "踏入【%s】→" % next_act_name
+	SettlementStyleHelper.sync_bottom_action_layout(_panel, _continue_btn, true, false, "踏入【%s】→" % next_act_name)
 
 
 func _play_entrance_rhythm(target_g: int, target_exp: int) -> void :
@@ -294,6 +277,6 @@ func _make_card_box(pos: Vector2, sz: Vector2, heading: String, ac: Color) -> Pa
 
 func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = align;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)));l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)));l.add_theme_color_override("font_color", col);l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

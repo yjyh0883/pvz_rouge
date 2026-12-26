@@ -145,6 +145,7 @@ static func split_entries(entries: Array, n: int) -> Array:
 					break
 
 	SpawnRankWavePlanner.distribute(out, majors)
+	_apply_flag_horde_floor(out, majors, total_non_flag, wave_cnt)
 	for m_idx in majors:
 		(out[m_idx] as Array).append({"id": "flag", "golden": false, "wave_lead": true, "banner": "final" if m_idx == wave_cnt - 1 else "huge"})
 	# 标记 1 个非首尾、非大旗中段小波作为节奏事件波（疾袭/重甲）
@@ -178,12 +179,32 @@ static func _distribute_range(items: Array, out: Array, load: Array[float], lo: 
 		load[best] += _threat(d)
 
 
+static func _apply_flag_horde_floor(out: Array, majors: Array[int], total_non_flag: int, n: int) -> void:
+	if n < 2 or majors.is_empty():
+		return
+	var mid_floor := 10 if total_non_flag <= 24 else (15 if total_non_flag <= 55 else 20)
+	var final_floor := 13 if total_non_flag <= 24 else (20 if total_non_flag <= 55 else 26)
+	var allow_cone := total_non_flag >= 20
+	for m_idx in majors:
+		var arr := out[m_idx] as Array
+		var target := final_floor if m_idx == n - 1 else mid_floor
+		var need := mini(6, maxi(0, target - arr.size()))
+		for k in range(need):
+			var use_cone := allow_cone and (k % 3 == 2)
+			arr.append({
+				"id": "cone" if use_cone else "basic",
+				"golden": false,
+				"spawn_rank": 1 if use_cone else 0,
+				"flag_surge": true,
+			})
+
+
 static func _weight(index: int, n: int, majors: Array[int] = []) -> float:
-	var base := 1.0 + 0.45 * float(index)
+	var base := 0.85 + 0.35 * float(index)
 	if index == n - 1:
-		return base * 2.10
+		return base * 2.75
 	if index in majors:
-		return base * 1.55
+		return base * 2.30
 	return base
 
 

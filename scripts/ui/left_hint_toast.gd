@@ -73,7 +73,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	if short_title == "":
 		short_title = title_txt
 	var card: = PanelContainer.new()
-	card.custom_minimum_size = Vector2(186.0, 0.0)
+	card.custom_minimum_size = Vector2(244.0 if PlatformProfile.is_mobile() else 186.0, 0.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb: = VisualAssets.make_wood_panel_style(Color(0.11, 0.12, 0.15, 0.94), accent)
 	sb.set_border_width_all(2)
@@ -87,7 +87,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	card.add_child(row)
 
 	var ico: = TextureRect.new()
-	ico.custom_minimum_size = Vector2(34.0, 34.0)
+	ico.custom_minimum_size = Vector2(44.0, 44.0) if PlatformProfile.is_mobile() else Vector2(34.0, 34.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -98,21 +98,28 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	var col: = VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 1)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
 
 	var tl: = Label.new()
 	tl.text = "初见 " + short_title
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_theme_font_size_override("font_size", FontStyles.sz(14, 17, 22))
+	FontStyles.apply_title(tl)
+	tl.add_theme_font_size_override("font_size", FontStyles.sz(14, 20, 24))
 	tl.add_theme_color_override("font_color", accent)
+	tl.add_theme_constant_override("outline_size", 2)
+	if PlatformProfile.is_mobile():
+		tl.clip_text = true
+		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(tl)
 
 	if sub_txt != "":
 		var sl: = Label.new()
 		sl.text = sub_txt
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 18))
+		sl.add_theme_font_size_override("font_size", FontStyles.sz(11, 18, 20))
 		sl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.8, 0.92))
+		sl.add_theme_constant_override("outline_size", 1)
 		col.add_child(sl)
 
 	card.modulate.a = 0.0

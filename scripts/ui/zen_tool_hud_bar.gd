@@ -44,14 +44,16 @@ func set_mobile_mode(enabled: bool, px: float = 56.0) -> void :
 		var btn: Button = s["btn"]
 		btn.custom_minimum_size = sz;btn.size = sz
 		var ico: TextureRect = s["icon"]
-		var id: = roundf(px * 0.76) if enabled else 34.0
-		ico.position = Vector2((sz.x - id) * 0.5, (sz.y - id) * 0.5) if enabled else Vector2(12.0, 3.0)
+		var show_caption := str(k) == "planter"
+		var id: = (px - 26.0 if show_caption else roundf(px * 0.84)) if enabled else 34.0
+		ico.position = Vector2((sz.x - id) * 0.5, (3.0 if show_caption else (sz.y - id) * 0.5)) if enabled else Vector2(12.0, 3.0)
 		ico.size = Vector2(id, id)
 		var lbl: Label = s["title"]
-		lbl.visible = not enabled
-		lbl.position = Vector2(1.0, sz.y - 20.0) if enabled else Vector2(2.0, 36.0)
-		lbl.size = Vector2(sz.x - 2.0, 18.0) if enabled else Vector2(54.0, 18.0)
-		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11 if enabled else 10, 12, 14))
+		lbl.visible = not enabled or show_caption
+		lbl.position = Vector2(1.0, sz.y - 25.0) if enabled else Vector2(2.0, 36.0)
+		lbl.size = Vector2(sz.x - 2.0, 23.0) if enabled else Vector2(54.0, 18.0)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20) if enabled else FontStyles.sz(10, 12, 14))
+		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if enabled else FontStyles.sz(14, 15, 17))
 		(s["cd_mask"] as ColorRect).size = sz
 	reset_size()
 
@@ -119,6 +121,8 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", FontStyles.sz(10, 13, 16))
 	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
+	title_l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
+	title_l.add_theme_constant_override("outline_size", 2)
 	btn.add_child(title_l)
 
 	var cd_mask: = ColorRect.new()
@@ -131,6 +135,9 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE;cd_lbl.visible = false
 	cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 17));cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65))
+	FontStyles.apply_title(cd_lbl)
+	cd_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.96))
+	cd_lbl.add_theme_constant_override("outline_size", 3)
 	btn.add_child(cd_lbl)
 
 	add_child(btn)

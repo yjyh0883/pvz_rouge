@@ -39,13 +39,18 @@ static func set_expanded(value: bool) -> bool:
 	return true
 
 
+static func reset_cache() -> void:
+	_loaded = false
+	_expanded = false
+
+
 static func set_test_override(value: int) -> void:
 	if DisplayServer.get_name() == "headless":
 		_test_override = clampi(value, -1, 1)
 
 
 static func allows(id: String) -> bool:
-	return not EarlyBossCatalog.is_sample(id) and (expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS))
+	return not EarlyBossCatalog.is_sample(id) and (expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS) or SecretSeedService.allows_zombie_id(id))
 
 
 static func _registry() -> Node:

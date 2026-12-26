@@ -53,22 +53,9 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 
 	if tc.picked_plant == null or not is_instance_valid(tc.picked_plant):
 		var target: = grid.get_plant_at(grid_pos.y, grid_pos.x) as PlantBase
-		if target == null or not is_instance_valid(target): _toast(tc, "该格没有可移动的植物", Color(0.95, 0.85, 0.55));return
-		if MultiCellHelper.is_multi_cell_plant(target):
-			_toast(tc, "体格过重，无法移位", Color(1.0, 0.45, 0.35));return
-		if ZombieCanalNetter.is_plant_net_bound(target):
-			_toast(tc, "被湿渔网缠住，击杀/打断渔夫可断绳脱困！", Color(1.0, 0.72, 0.32));return
-		if target.plant_data != null and target.plant_data.plant_type == "bomber":
-			if target is PotatoMine:
-				pass
-			elif target is Squash:
-				if (target as Squash).is_jumping:
-					_toast(tc, "窝瓜跃起中，无法移动！", Color(1.0, 0.45, 0.35));return
-			elif target is ExplodeONut:
-				if (target as ExplodeONut).is_rolling or (target as ExplodeONut).has_detonated:
-					_toast(tc, "爆破植物引爆中，无法移动！", Color(1.0, 0.45, 0.35));return
-			else:
-				_toast(tc, "爆破植物引爆中，无法移动！", Color(1.0, 0.45, 0.35));return
+		var p_chk: = GloveSwapHelper.can_pick_plant(target)
+		if not bool(p_chk["ok"]):
+			_toast(tc, str(p_chk["reason"]), Color(1.0, 0.45, 0.35) if target != null else Color(0.95, 0.85, 0.55));return
 		tc.picked_plant = target;tc.picked_origin = grid_pos
 		tc.picked_plant.set_meta("glove_carried", true)
 		tc.picked_plant.modulate.a = 0.24;Sfx.play("glove_pick", 0.05)
@@ -77,15 +64,38 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 
 	if grid_pos == tc.picked_origin:
 		tc.cancel_modes();return
-	if not cell.can_place_plant(tc.picked_plant.plant_data):
-		_toast(tc, "目标格不可放置该植物！", Color(1.0, 0.42, 0.36));return
-	if tc.game_manager.environment_controller != null:
-		var ech: = tc.game_manager.environment_controller.can_place_plant_eco(grid_pos.y, grid_pos.x, tc.picked_plant.plant_data)
-		if not bool(ech.get("ok", true)):
-			_toast(tc, str(ech.get("reason", "积水过深！")), Color(1.0, 0.42, 0.36));return
-
 	var moved: = tc.picked_plant
+	var env_c: Node = tc.game_manager.environment_controller
+	var swap_ok: = cell.is_occupied and bool(GloveSwapHelper.can_swap_cells(grid, tc.picked_origin, grid_pos, env_c)["ok"])
+	if swap_ok:
+		var res: = GloveSwapHelper.execute_swap(tc.game_manager, tc.picked_origin, grid_pos)
+		if not bool(res["ok"]):
+			_toast(tc, str(res.get("reason", "无法交换！")), Color(1.0, 0.42, 0.36));return
+		moved.set_meta("glove_carried", false);moved.modulate.a = 1.0;Sfx.play("glove_drop", 0.05)
+		BrainTraitService.notify_tactical_action("glove_drop", moved);TacticalItemEffects.on_glove_drop(tc.game_manager, moved, grid_pos)
+		FeedbackFX.spawn_ring_burst(tc.game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.45, 0.96, 0.92, 0.9), 52.0, 0.28)
+		tc.picked_plant = null;tc.picked_origin = Vector2i(-1, -1);tc.glove_mode = false
+		tc.glove_cd = BrainTraitService.get_glove_cd();tc.queue_redraw();return
+
+	var is_main: = not CarrierHelper.is_carrier_plant(moved) and not CellSlotHelper.is_shell_plant(moved)
+	if is_main and not cell.is_occupied:
+		var h_chk: = GloveSwapHelper.can_host_moved_main_plant(grid, cell, moved.plant_data, env_c)
+		if not bool(h_chk["ok"]):
+			_toast(tc, str(h_chk["reason"]), Color(1.0, 0.42, 0.36));return
+	else:
+		if not cell.can_place_plant(moved.plant_data):
+			_toast(tc, "目标格不可放置该植物！", Color(1.0, 0.42, 0.36));return
+		if env_c != null:
+			var ech: Dictionary = env_c.can_place_plant_eco(grid_pos.y, grid_pos.x, moved.plant_data) as Dictionary
+			if not bool(ech.get("ok", true)):
+				_toast(tc, str(ech.get("reason", "积水过深！")), Color(1.0, 0.42, 0.36));return
+
+	var prev_t: = moved.cell_terrain
+	moved.set_meta("bypass_upgrade_req", is_main)
 	CarrierHelper.move_plant_with_carrier(grid, moved, tc.picked_origin, grid_pos)
+	moved.remove_meta("bypass_upgrade_req")
+	if is_main and moved.cell_terrain != prev_t:
+		GloveSwapHelper.rescale_hp_after_move(moved, moved.cell_terrain)
 	moved.set_meta("glove_carried", false)
 	if moved is PotatoMine:
 		var pm := moved as PotatoMine

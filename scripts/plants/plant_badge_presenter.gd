@@ -45,6 +45,7 @@ static func is_revealed(plant: PlantBase) -> bool:
 static func tick(plant: PlantBase, delta: float) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
+	TacticianCommandHelper.sync_plant_runtime(plant)
 	var rem := float(plant.get_meta("_tier_reveal_t", 0.0))
 	if rem > 0.0:
 		rem = maxf(0.0, rem - delta)

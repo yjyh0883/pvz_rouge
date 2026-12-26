@@ -6,26 +6,22 @@ class_name TravelSaveService
 const SAVE_FILE := "user://pvz_travel_run.json"
 
 
-static func has_saved_travel() -> bool:
-	if not FileAccess.file_exists(SAVE_FILE):
-		return false
-	var f := FileAccess.open(SAVE_FILE, FileAccess.READ)
-	if f == null:
-		return false
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	if not (parsed is Dictionary):
-		return false
+static func _is_valid_travel_json(txt: String) -> bool:
+	var parsed: Variant = JSON.parse_string(txt)
+	if not (parsed is Dictionary): return false
 	var d := parsed as Dictionary
 	var rm: Variant = d.get("run_modifiers", {})
 	var tr: Variant = (rm as Dictionary).get("travel", {}) if rm is Dictionary else {}
 	return int(d.get("version", 0)) == 1 and tr is Dictionary and bool((tr as Dictionary).get("active", false))
 
 
+static func has_saved_travel() -> bool:
+	return SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_travel_json) != ""
+
+
 static func get_saved_summary() -> Dictionary:
-	var f := FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var raw := SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_travel_json)
+	var parsed: Variant = JSON.parse_string(raw) if raw != "" else null
 	if not (parsed is Dictionary):
 		return {}
 	var d := parsed as Dictionary
@@ -45,8 +41,7 @@ static func get_saved_summary() -> Dictionary:
 
 
 static func clear_save() -> void:
-	if FileAccess.file_exists(SAVE_FILE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+	SaveStorageHelper.remove_with_backup(SAVE_FILE)
 
 
 static func save_travel(rd: Node) -> bool:
@@ -116,19 +111,14 @@ static func save_travel(rd: Node) -> bool:
 		"total_plants_placed": int(rd.get("total_plants_placed")),
 		"total_brain_cells": int(rd.get("total_brain_cells")),
 	}
-	var f := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data))
-	f.close()
-	return true
+	return SaveStorageHelper.write_text_atomic(SAVE_FILE, JSON.stringify(data), true)
 
 
 static func load_into_run_data(rd: Node) -> bool:
-	var f := FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
-	if f == null or rd == null:
+	var raw := SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_travel_json)
+	if raw == "" or rd == null:
 		return false
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var parsed: Variant = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
 		return false
 	var d := parsed as Dictionary

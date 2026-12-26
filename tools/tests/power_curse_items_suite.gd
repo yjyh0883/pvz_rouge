@@ -151,17 +151,24 @@ static func _test_pc4_reaper_and_supernova(r: Node) -> void:
 	var gm_dummy := Node2D.new()
 	gm_dummy.set_script(gm_scr)
 	var z_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
-	var z_hi := z_ps.instantiate() as ZombieBase; z_hi.position = Vector2(820, 300); z_hi.custom_hp_mult = 10.0; z_hi.setup(dr.call("get_zombie", "basic") as ZombieData)
+	var z_hi := z_ps.instantiate() as ZombieBase; z_hi.position = Vector2(820, 300); z_hi.custom_hp_mult = 10.0; z_hi.setup(dr.call("get_zombie", "basic") as ZombieData); z_hi.current_armor_health = 500.0
 	var z_near := z_ps.instantiate() as ZombieBase; z_near.position = Vector2(880, 300); z_near.custom_hp_mult = 8.0; z_near.setup(dr.call("get_zombie", "basic") as ZombieData)
 	var z_far := z_ps.instantiate() as ZombieBase; z_far.position = Vector2(1020, 300); z_far.custom_hp_mult = 8.0; z_far.setup(dr.call("get_zombie", "basic") as ZombieData)
 	tree.root.add_child(gm_dummy); tree.root.add_child(z_hi); tree.root.add_child(z_near); tree.root.add_child(z_far)
 	await tree.process_frame
-	var hp0 := z_hi.current_health
+	var hp0 := z_hi.current_health; var arm0 := z_hi.current_armor_health
 	var near_hp := z_near.current_health; var far_hp := z_far.current_health
-	var fired := PowerCurseItemEffects.on_sun_collected(gm_dummy, 50, rd)
-	var nova_ok := fired == 1 and absf((hp0 - z_hi.current_health) - 220.0) < 0.5 and absf((near_hp - z_near.current_health) - 220.0) < 0.5 and is_equal_approx(z_far.current_health, far_hp)
+	var fired := PowerCurseItemEffects.on_sun_collected(gm_dummy, 100, rd)
+	var exp_dmg := 180.0 * (1.0 + float(StatPipeline.get_total_stats().get("damage_pct", 0.0)) * 0.60)
+	var bypass_ok := is_equal_approx(z_hi.current_armor_health, arm0) and absf((hp0 - z_hi.current_health) - exp_dmg) < 0.5
+	var aoe_ok := absf((near_hp - z_near.current_health) - exp_dmg) < 0.5 and is_equal_approx(z_far.current_health, far_hp)
+	var blocked_icd := PowerCurseItemEffects.on_sun_collected(gm_dummy, 10, rd)
+	var pool_kept := int(RunModifierHelper.get_mods(rd).get("supernova_pool", 0)) == 60
+	BattleClock.advance_ms(850)
+	var fired2 := PowerCurseItemEffects.on_sun_collected(gm_dummy, 10, rd)
+	var nova_ok := fired == 1 and blocked_icd == 0 and pool_kept and bypass_ok and aoe_ok and fired2 == 1
 	gm_dummy.queue_free(); z_hi.queue_free(); z_near.queue_free(); z_far.queue_free()
-	_ok(r, reaper_ok and nova_ok, "PC-4: 狂宴收割镰+90%封顶与6s内置冷却、超新星聚阳核≥300☀降220真伤", "reaper=%s nova=%s" % [str(reaper_ok), str(nova_ok)])
+	_ok(r, reaper_ok and nova_ok, "PC-4: 狂宴收割镰+90%封顶与6s内置冷却、超新星聚阳核≥300☀降180真伤(60%伤加/0.8s冷却/留池)", "reaper=%s nova=%s f1=%d icd=%d pool=%s by=%s aoe=%s f2=%d" % [str(reaper_ok), str(nova_ok), fired, blocked_icd, str(pool_kept), str(bypass_ok), str(aoe_ok), fired2])
 
 
 static func _test_pc6_all_five_curses(r: Node) -> void:

@@ -33,6 +33,7 @@ const TAG_NAMES: = {
 	"homing": "追踪", 
 	"mushroom": "菌菇", 
 	"hardy": "耐候", 
+	"heavy_ordnance": "重装", 
 }
 
 const STAR_MULT: = PlantGrowthService.TIER_MULT
@@ -95,7 +96,7 @@ static func get_tag_counts(deck: Array, owned_items: Array = []) -> Dictionary:
 		if it == null:
 			continue
 		for st in it.synergy_tags:
-			if int(plant_tags.get(st, 0)) >= 1:
+			if st == "heavy_ordnance" or int(plant_tags.get(st, 0)) >= 1:
 				counts[st] = int(counts.get(st, 0)) + 1
 	return counts
 
@@ -233,7 +234,11 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var flat_delta: float = float(rd.call("get_flat_plant_bonus", pd.plant_id, "sun_cost")) if rd else 0.0
 			var disc: = PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s, pd.plant_id)
 			var min_sun: float = 0.0 if pd.sun_cost <= 0 else 25.0
-			return clampf(float(pd.sun_cost - disc) + flat_delta + PowerCurseItemEffects.get_card_sun_cost_delta(rd), min_sun, 999.0)
+			var sc_m: float = SecretSeedService.get_card_sun_cost_mult(pd)
+			var ww_lily: bool = pd.plant_id == "lily_pad" and SecretSeedService.has_rule("waterworld")
+			var base_sc: float = float(pd.sun_cost - disc) * sc_m
+			var eff_min: float = 0.0 if pd.sun_cost <= 0 else (15.0 if (sc_m < 0.99 or ww_lily) else min_sun)
+			return clampf((SecretSeedWaterworld.get_lily_cost() if ww_lily else base_sc) + flat_delta + PowerCurseItemEffects.get_card_sun_cost_delta(rd), eff_min, 999.0)
 		"sun_production":
 			var eff: = (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
@@ -245,7 +250,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var min_cd: = 4.0 if ("bomber" in pd.tags) else 1.5
 			var ext_cd: = ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(rd) * (1.0 - cdr_stat)
 			if LastStandService.is_battle_active(rd): ext_cd *= LastStandService.COOLDOWN_MULT
-			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd, min_cd, 60.0)
+			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd * SecretSeedService.get_card_cd_mult(pd), min_cd * minf(1.0, SecretSeedService.get_card_cd_mult(pd)), 60.0)
 		_:
 			return float(pd.get(stat))
 

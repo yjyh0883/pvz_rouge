@@ -2,20 +2,20 @@ extends RefCounted
 class_name ZombieNewspaperTraits
 
 ## 读报僵尸原版风格狂暴增强（参考 PvZ1/PvZ2）：
-## 1. 破报不溢出：击破报纸的单次伤害不穿透本体（灼烧/处决/吞噬除外）
-## 2. 惊愕转暴怒：0.5s 失报停顿期间减伤 40%，先弹"?"，再爆红环弹"怒!"
-## 3. 狂奔冲锋：移速飙升至 ~3.6x（约 75.8 px/s），轻度抗减速 40%
-## 4. 撕咬狂暴：攻速与单口伤害大幅提升（110 伤 / 0.19s ≈ 579 DPS）
+## 1. 破报不溢出：击破报纸的单次伤害不穿透本体（灼烧/处决/吞噬/窝瓜/巨坚果滚压除外）
+## 2. 惊愕转暴怒：0.65s 失报停顿期间减伤 25%，先弹"?"，再爆红环弹"怒!"
+## 3. 狂奔冲锋：移速飙升至 ~2.64x（约 55.4 px/s），轻度抗减速 20%
+## 4. 撕咬狂暴：攻速与单口伤害大幅提升（87.5 伤 / 0.25s = 350 DPS）
 
 const TRAIT_ID := "enrage_on_break"
-const RIP_PAUSE_SEC := 0.50
-const RIP_DR_MULT := 0.60
-const ENRAGE_BASE_SPEED_MULT := 1.85
-const ENRAGE_FACTOR_MULT := 1.95
+const RIP_PAUSE_SEC := 0.65
+const RIP_DR_MULT := 0.75
+const ENRAGE_BASE_SPEED_MULT := 1.60
+const ENRAGE_FACTOR_MULT := 1.65
 const ENRAGE_ANIM_SPEED := 2.10
-const ENRAGE_BITE_CD_MULT := 0.38
-const ENRAGE_BITE_DMG_MULT := 2.20
-const ENRAGE_SLOW_RESIST := 0.40
+const ENRAGE_BITE_CD_MULT := 0.50
+const ENRAGE_BITE_DMG_MULT := 1.75
+const ENRAGE_SLOW_RESIST := 0.20
 
 
 static func is_newspaper(zb: ZombieBase) -> bool:
@@ -23,7 +23,7 @@ static func is_newspaper(zb: ZombieBase) -> bool:
 
 
 static func blocks_overkill(zb: ZombieBase, damage_type: String) -> bool:
-	return is_newspaper(zb) and not (damage_type in ["burn", "execute", "swallow"])
+	return is_newspaper(zb) and not (damage_type in ["burn", "execute", "swallow", "trap", "crush"])
 
 
 static func modify_post_break_damage(zb: ZombieBase, amount: float, damage_type: String) -> float:

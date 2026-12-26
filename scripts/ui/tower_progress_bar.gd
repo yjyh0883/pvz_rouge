@@ -71,8 +71,10 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 		lbl.position = Vector2(8.0, 2.0 if compact else 4.0)
 		lbl.size = Vector2(seg_w - (26.0 if is_locked else 16.0), 20.0 if compact else 24.0)
 		lbl.text = ("%s  %s" % [title_t, status_tag]).strip_edges() if compact else title_t
+		lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11 if compact else 13, 13 if compact else 15, 17))
 		lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86) if not is_locked else Color(0.76, 0.74, 0.68))
+		lbl.add_theme_constant_override("outline_size", 2)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		seg.add_child(lbl)
 		if is_locked:
@@ -83,8 +85,10 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 			sub.position = Vector2(8.0, 24.0);sub.size = Vector2(seg_w - 16.0, 20.0)
 			var b_disp: = str(opts.get("act_boss_name", "")) if (act_i == current_act and str(opts.get("act_boss_name", "")) != "") else str(act_cfg["boss_name"])
 			sub.text = ("%s %s" % [status_tag, b_disp]) if status_tag != "" else b_disp
+			sub.clip_text = true;sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			sub.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
-			sub.add_theme_color_override("font_color", bd_c)
+			sub.add_theme_color_override("font_color", Color(0.78, 0.76, 0.70, 0.96) if is_locked else bd_c)
+			sub.add_theme_constant_override("outline_size", 1)
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			seg.add_child(sub)
 		hbox.add_child(seg)
@@ -95,7 +99,7 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 			arrow.text = "" if act_i == current_act else "→"
 			arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			arrow.add_theme_font_size_override("font_size", 12 if compact else 14)
+			arrow.add_theme_font_size_override("font_size", FontStyles.sz(12 if compact else 14, 16, 18))
 			arrow.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
 			hbox.add_child(arrow)
 
@@ -176,15 +180,19 @@ static func _add_chip(parent: Control, title: String, tag: String, icon_path: St
 	var t_lbl: = Label.new()
 	t_lbl.position = Vector2(38.0, 6.0);t_lbl.size = Vector2(chip.custom_minimum_size.x - 42.0, 18.0)
 	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(10, 13, 15))
+	t_lbl.clip_text = true;t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	t_lbl.add_theme_color_override("font_color", accent)
+	t_lbl.add_theme_constant_override("outline_size", 1)
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(t_lbl)
 
 	var n_lbl: = Label.new()
 	n_lbl.position = Vector2(38.0, 22.0);n_lbl.size = Vector2(chip.custom_minimum_size.x - 42.0, 28.0)
 	n_lbl.text = title;n_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n_lbl.clip_text = true;n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
 	n_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	n_lbl.add_theme_constant_override("outline_size", 1)
 	n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(n_lbl)
 	parent.add_child(chip)

@@ -84,7 +84,7 @@ static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
 		var mask_ok: = (pd.terrain_mask & bit) != 0 or (has_car and (pd.terrain_mask & 128) != 0)
 		if not mask_ok:
 			return false
-		if on_roof and pd.plant_id != "flower_pot" and car_id != "flower_pot":
+		if on_roof and terrain != TerrainRule.TerrainType.WATER and pd.plant_id != "flower_pot" and car_id != "flower_pot":
 			return false
 		var slot: = resolve_slot(pd)
 		if slot == Slot.CARRIER:

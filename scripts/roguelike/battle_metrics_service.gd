@@ -159,6 +159,9 @@ static func finish_battle(victory: bool, lives_left: int, mowers_used: int) -> D
 	var b_spawn := float(_active.get("boss_spawned_sec", -1.0))
 	var b_brk := float(_active.get("boss_armor_break_sec", -1.0))
 	var b_kill := float(_active.get("boss_killed_sec", -1.0))
+	if victory and b_spawn >= 0.0 and b_kill < 0.0:
+		b_kill = dur_g
+		_active["boss_killed_sec"] = b_kill
 	_active["boss_armor_break_duration"] = (b_brk - b_spawn) if (b_spawn >= 0.0 and b_brk >= b_spawn) else -1.0
 	_active["boss_kill_duration"] = (b_kill - b_spawn) if (b_spawn >= 0.0 and b_kill >= b_spawn) else -1.0
 

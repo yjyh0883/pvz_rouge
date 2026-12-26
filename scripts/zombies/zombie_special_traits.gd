@@ -68,7 +68,10 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 				zb.take_damage(120.0, "normal")
 		else:
 			var max_hp: = float(plant.get("max_effective_health"))
-			plant.call("take_damage", maxf(9999.0, (max_hp + 1000.0) * 3.0), zb)
+			var crush_d: float = HeavyOrdnanceService.cap_defender_crush_damage(plant, maxf(9999.0, (max_hp + 1000.0) * 3.0))
+			plant.call("take_damage", crush_d, zb)
+			if is_instance_valid(plant) and bool(plant.get("is_active")):
+				zb.trait_state["crush_cd"] = 1.0
 		Sfx.play("zomboni_crush", 0.08, -2.0)
 		if zb.get_parent() != null:
 			FeedbackFX.shake_node(zb.get_parent(), 3.2, 0.14)

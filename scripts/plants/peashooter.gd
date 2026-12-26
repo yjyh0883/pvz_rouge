@@ -59,6 +59,10 @@ func _attack_process(delta: float) -> void :
 		burst += BuildCombatEngine.roll_extra_shots()
 		if plant_data != null and plant_data.plant_id == "puff_shroom" and anim_sprite != null and is_inside_tree() and burst == 1:
 			_play_puff_windup_and_shoot()
+		elif HeavyEffortAnimHelper.play_shooter_strain_and_shoot(self, func() -> void:
+			_shoot()
+			for i in range(1, burst): _shoot_delayed_burst(0.14 * float(i))):
+			pass
 		else:
 			_shoot()
 			for i in range(1, burst):
@@ -82,7 +86,8 @@ func _get_effective_range() -> float:
 	var max_range: float = plant_data.attack_range if plant_data != null else 0.0
 	if plant_data != null and plant_data.plant_id == "puff_shroom" and star_level >= 3 and max_range > 0.0:
 		max_range *= 1.45
-	return max_range * WeatherAdaptability.get_range_mult(self) if max_range > 0.0 else 0.0
+	var r: float = max_range * WeatherAdaptability.get_range_mult(self) if max_range > 0.0 else 0.0
+	return HeavyOrdnanceService.adjust_effective_range(self, r)
 
 
 func _is_focus_in_range(tac: TacticalController) -> bool:
@@ -131,6 +136,8 @@ func _play_shoot_mouth_fx(muzzle_pos: Vector2, aim_dir: Vector2, with_recoil: bo
 			_shoot_tween.chain().set_parallel(true)
 			_shoot_tween.tween_property(anim_sprite, "scale", Vector2(base_s, base_s), 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			_shoot_tween.tween_property(anim_sprite, "position", base_pos, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		elif HeavyEffortAnimHelper.play_shooter_heavy_recoil(self, focused):
+			return
 		else:
 			anim_sprite.scale = Vector2(base_s * (1.18 if focused else 1.13), base_s * (0.85 if focused else 0.9))
 			_shoot_tween = create_tween()

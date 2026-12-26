@@ -62,7 +62,9 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 	badge.position = Vector2(24, 24);badge.size = Vector2(672, 28)
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.text = "章节晋升"
-	badge.add_theme_font_size_override("font_size", 15)
+	FontStyles.apply_title(badge)
+	badge.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 22))
+	badge.add_theme_constant_override("outline_size", 2)
 	badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.42))
 	card.add_child(badge)
 
@@ -70,7 +72,8 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 	title.position = Vector2(24, 62);title.size = Vector2(672, 58)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.text = str(cfg["title"])
-	title.add_theme_font_size_override("font_size", 38)
+	FontStyles.apply_title(title)
+	title.add_theme_font_size_override("font_size", FontStyles.sz(38, 38, 44))
 	title.add_theme_color_override("font_color", accent)
 	title.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.06))
 	title.add_theme_constant_override("outline_size", 6)
@@ -80,7 +83,9 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 	sub.position = Vector2(24, 132);sub.size = Vector2(672, 34)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.text = str(cfg["sub"])
-	sub.add_theme_font_size_override("font_size", 17)
+	FontStyles.apply_body(sub)
+	sub.add_theme_font_size_override("font_size", FontStyles.sz(17, 19, 22))
+	sub.add_theme_constant_override("outline_size", 2)
 	sub.add_theme_color_override("font_color", Color(0.92, 0.95, 0.98))
 	card.add_child(sub)
 
@@ -89,7 +94,9 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pill.text = "♥+1  推车已修  圣物已启"
-	pill.add_theme_font_size_override("font_size", 15)
+	FontStyles.apply_body(pill)
+	pill.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 22))
+	pill.add_theme_constant_override("outline_size", 2)
 	pill.add_theme_color_override("font_color", Color(0.62, 1.0, 0.72))
 	card.add_child(pill)
 	CurseUiHelper.attach_boss_curse_strip(card, RunData)

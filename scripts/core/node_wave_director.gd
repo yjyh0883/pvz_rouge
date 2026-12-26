@@ -12,8 +12,9 @@ class_name NodeWaveDirector
 ## 切批按"当前负载 / 权重"最低优先，权重逐波递增，保证后段更重。
 ## =============================================================================
 
-const INTERMISSION := 1.6
-const INTERMISSION_FINAL := 2.6
+const INTERMISSION := 1.1
+const INTERMISSION_FINAL := 2.0
+const BOSS_EARLY_CALL_MIN_SEC := 15.0
 const HP_ESCALATION := 0.05
 const HP_ESCALATION_CAP := 1.25
 const EARLY_CALL_MAX_ALIVE := 4
@@ -51,8 +52,15 @@ func reset() -> void:
 func has_next() -> bool: return sub_index + 1 < batches.size()
 func is_major_wave(idx: int) -> bool: return idx in major_waves
 
+func _get_boss_early_unlock_sec() -> float:
+	var gate := float(_wave_mod.get("boss_entry_sec", 0.0))
+	return minf(gate, BOSS_EARLY_CALL_MIN_SEC) if gate > 0.0 else 0.0
+
+func is_boss_entry_wait() -> bool:
+	return _pending and sub_index == total_waves - 1 and float(_wave_mod.get("boss_entry_sec", 0.0)) > 0.0
+
 func can_early_call(spawner: ZombieSpawner) -> int:
-	if float(_wave_mod.get("boss_entry_sec",0.0)) > _boss_elapsed and sub_index+1==total_waves-1: return 0
+	if _get_boss_early_unlock_sec() > _boss_elapsed and sub_index + 1 == total_waves - 1: return 0
 	if spawner == null or not has_next() or _pending or _early_called_sub == sub_index:
 		return 0
 	if not spawner.wave_active or spawner.is_spawning or spawner.is_waiting_for_wave or not spawner.spawn_queue.is_empty():
@@ -83,7 +91,13 @@ func early_call_next(spawner: ZombieSpawner) -> int:
 
 
 func get_wait_state(spawner: ZombieSpawner = null) -> Dictionary:
-	if _pending and _timer > 0.05: return {"active": true, "kind": "intermission", "remaining": _timer}
+	if _pending and _timer > 0.05:
+		if is_boss_entry_wait():
+			var unlock := _get_boss_early_unlock_sec()
+			if _boss_elapsed < unlock:
+				return {"active": true, "kind": "boss_lock", "remaining": _timer, "unlock_in": unlock - _boss_elapsed}
+			return {"active": true, "kind": "boss_call", "remaining": _timer}
+		return {"active": true, "kind": "intermission", "remaining": _timer}
 	if spawner != null and spawner.wave_active and spawner.is_spawning and spawner.is_waiting_for_wave and spawner.wave_delay_timer > 0.05:
 		return {"active": true, "kind": "prepare", "remaining": spawner.wave_delay_timer}
 	var alive := can_early_call(spawner)
@@ -93,9 +107,12 @@ func get_wait_state(spawner: ZombieSpawner = null) -> Dictionary:
 
 func skip_wait(spawner: ZombieSpawner = null) -> bool:
 	if _pending and _timer > 0.0:
-		if sub_index==total_waves-1 and _boss_elapsed<float(_wave_mod.get("boss_entry_sec",0.0)): return false
+		if is_boss_entry_wait() and _boss_elapsed < _get_boss_early_unlock_sec(): return false
+		var was_boss_call := is_boss_entry_wait()
 		var saved := _timer; _timer = 0.0; _pending = false; _pacing.reset(); set_process(false)
-		BattleMetricsService.record_wait_skipped(saved); _feed(); return true
+		BattleMetricsService.record_wait_skipped(saved)
+		if was_boss_call: _toast("提前迎战首领！", Color(1.0, 0.72, 0.28))
+		_feed(); return true
 	if spawner != null and spawner.wave_active and spawner.is_spawning and spawner.is_waiting_for_wave and spawner.wave_delay_timer > 0.0:
 		BattleMetricsService.record_wait_skipped(spawner.wave_delay_timer); spawner.wave_delay_timer = 0.0; return true
 	return early_call_next(spawner) > 0

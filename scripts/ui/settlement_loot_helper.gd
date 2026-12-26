@@ -16,7 +16,8 @@ static func get_plant_reroll_cost(used_count: int) -> int:
 
 static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button, is_elite: bool = false) -> void :
 	title_lbl.text = "战利品植物：任选 1 张"
-	cont_btn.disabled = false;cont_btn.text = owner_ov.call("_get_map_continue_text", false)
+	cont_btn.disabled = false
+	SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, false, true, owner_ov.call("_get_map_continue_text", false))
 	owner_ov.set_meta("plant_loot_rerolls", 0)
 	var picks: Array[Dictionary] = []
 	var st:=RunData.last_wave_settlement
@@ -91,9 +92,9 @@ static func _sync_plant_reroll_button(owner_ov: Control, row: HBoxContainer, is_
 	if btn == null:
 		btn = Button.new()
 		btn.name = "PlantLootRerollBtn"
-		btn.position = Vector2(736, 5)
-		btn.size = Vector2(236, 26)
-		btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
+		btn.position = Vector2(736, 2 if PlatformProfile.is_mobile() else 5)
+		btn.size = Vector2(236, 32 if PlatformProfile.is_mobile() else 26)
+		btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20))
 		VisualAssets.apply_stone_button_style(btn)
 		btn.pressed.connect(func() -> void: try_reroll_plant_loot(owner_ov, row, is_elite))
 		box.add_child(btn)
@@ -102,8 +103,8 @@ static func _sync_plant_reroll_button(owner_ov: Control, row: HBoxContainer, is_
 	if badge == null:
 		badge = Panel.new()
 		badge.name = "PlantLootGoldBadge"
-		badge.position = Vector2(578, 5)
-		badge.size = Vector2(148, 26)
+		badge.position = Vector2(578, 2 if PlatformProfile.is_mobile() else 5)
+		badge.size = Vector2(148, 32 if PlatformProfile.is_mobile() else 26)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var bs := StyleBoxFlat.new()
 		bs.bg_color = Color(0.18, 0.13, 0.04, 0.96)
@@ -112,14 +113,14 @@ static func _sync_plant_reroll_button(owner_ov: Control, row: HBoxContainer, is_
 		bs.set_corner_radius_all(6)
 		badge.add_theme_stylebox_override("panel", bs)
 		var coin := TextureRect.new()
-		coin.position = Vector2(8, 4); coin.size = Vector2(18, 18)
+		coin.position = Vector2(8, 3 if PlatformProfile.is_mobile() else 4); coin.size = Vector2(26, 26) if PlatformProfile.is_mobile() else Vector2(18, 18)
 		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		coin.texture = VisualAssets.get_texture("res://assets/ui/coin_gold.png")
 		badge.add_child(coin)
 		var gl := _lbl("", 14, Color(1.0, 0.92, 0.30))
-		gl.name = "Val"; gl.position = Vector2(28, 0); gl.size = Vector2(114, 26)
+		gl.name = "Val"; gl.position = Vector2(36 if PlatformProfile.is_mobile() else 28, 0); gl.size = Vector2(106, 32) if PlatformProfile.is_mobile() else Vector2(114, 26)
 		gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		badge.add_child(gl)
@@ -144,18 +145,27 @@ static func build_plant_loot_card(owner_ov: Control, item: Dictionary) -> Button
 	var pid: = str(item["plant_id"]); var star: = int(item.get("star", 1))
 	var ac: Color = StarterShopService.get_rarity_meta(str(item.get("rarity", "common")))["color"] as Color
 	var btn: = Button.new();btn.custom_minimum_size = Vector2(304, 148);btn.flat = false
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.2, 0.1, 0.98), ac))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.28, 0.14, 0.99), Color(1.0, 0.92, 0.34, 1.0)))
+	var card_sb := PvzSeedPacketHelper.make_parchment_style()
+	card_sb.border_color = ac; card_sb.set_border_width_all(3); card_sb.border_width_bottom = 5
+	btn.add_theme_stylebox_override("normal", card_sb)
+	var h_sb := card_sb.duplicate() as StyleBoxFlat; h_sb.border_color = Color(1.0, 0.88, 0.24)
+	btn.add_theme_stylebox_override("hover", h_sb)
 	VisualAssets.add_hover_pop(btn, 1.03)
-	var ico: = TextureRect.new();ico.position = Vector2(14, 40);ico.size = Vector2(58, 58)
+	btn.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(10, 12), Vector2(82, 102)))
+	var ico: = TextureRect.new();ico.position = Vector2(14, 16);ico.size = Vector2(74, 94)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE;ico.texture = VisualAssets.get_plant_portrait(pid);btn.add_child(ico)
+	var sun_bar := Panel.new(); sun_bar.position = Vector2(10, 114); sun_bar.size = Vector2(82, 22); sun_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sun_bar.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(PvzSeedPacketHelper.SUN_BAR_BG, PvzSeedPacketHelper.SUN_BAR_BORDER, 1, 4))
+	var sun_l := PvzSeedPacketHelper.make_ink_lbl("%d☀" % int(item.get("sun_cost", 100)), FontStyles.sz(13, 14), Color(0.22, 0.12, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	sun_l.set_anchors_preset(Control.PRESET_FULL_RECT); sun_bar.add_child(sun_l); btn.add_child(sun_bar)
 	var is_owned: = bool(item.get("is_owned", false))
-	var top_txt: = ("★ %s" % PlantGrowthService.format_upgrade_preview(pid, int(item.get("owned_tier", 1)), int(item.get("owned_exp", 0)), int(item.get("exp_gain", 1)))) if is_owned else ("【免费植物 · ☀%d】" % int(item.get("sun_cost", 100)))
-	var tag: = _lbl(top_txt, 12, Color(1.0, 0.9, 0.28) if is_owned else ac);tag.position = Vector2(82, 12);tag.size = Vector2(210, 20);tag.clip_text = true; tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;btn.add_child(tag)
-	var name_l: = _lbl("%s (%s)" % [str(item["name"]), StatPipeline.get_star_text(star)], 19, StatPipeline.get_star_color(star) if star >= 2 else Color(0.98, 0.96, 0.86))
-	name_l.position = Vector2(82, 34);name_l.size = Vector2(210, 26);name_l.clip_text = true;name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;btn.add_child(name_l)
-	var desc_l: = _lbl(str(item.get("desc", "")), 12, Color(0.92, 0.94, 0.86), true);desc_l.position = Vector2(82, 64);desc_l.size = Vector2(210, 74);FontStyles.reading_scroll(btn, desc_l, Vector2(82, 64), Vector2(210, 74))
+	var top_txt: = ("★ 升阶预览" if is_owned else "免费领取")
+	var tag: = _lbl(top_txt, 12, Color(0.46, 0.24, 0.02) if is_owned else Color(0.12, 0.42, 0.10)); tag.add_theme_constant_override("outline_size", 0); tag.position = Vector2(98, 10);tag.size = Vector2(196, 20);tag.clip_text = true;btn.add_child(tag)
+	var name_l: = PvzSeedPacketHelper.make_ink_lbl("%s (%s)" % [str(item["name"]), StatPipeline.get_star_text(star)], FontStyles.sz(18, 20), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	name_l.position = Vector2(98, 28);name_l.size = Vector2(196, 26);name_l.clip_text = true;name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;btn.add_child(name_l)
+	var desc_l: = PvzSeedPacketHelper.make_ink_lbl(str(item.get("desc", "")), FontStyles.sz(13, 14, 15), FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true, false)
+	FontStyles.reading_scroll(btn, desc_l, Vector2(98, 56), Vector2(196, 82))
 	btn.pressed.connect( func() -> void : pick_plant_loot(owner_ov, item, btn))
 	var loot_btns: = owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null: loot_btns.append(btn)
@@ -178,7 +188,8 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 	FeedbackFX.spawn_buff_banner(owner_ov, "收获战利品：%s" % str(item["name"]), "已加入植物库 / 同名升阶", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
 	Sfx.play("shop_buy", 0.04)
 	var cont_btn: = owner_ov.get("_continue_btn") as Button
-	if cont_btn != null: cont_btn.text = owner_ov.call("_get_map_continue_text", true)
+	if cont_btn != null:
+		SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, true, true, owner_ov.call("_get_map_continue_text", true))
 	var rr_row := picked_btn.get_parent() as HBoxContainer if picked_btn != null else null
 	if rr_row != null and rr_row.get_parent() != null:
 		var rr_btn := rr_row.get_parent().get_node_or_null("PlantLootRerollBtn") as Button
@@ -188,7 +199,7 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button) -> void :
 	title_lbl.text = "精英饰品"
 	cont_btn.disabled = false
-	cont_btn.text = owner_ov.call("_get_map_continue_text", false)
+	SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, false, true, owner_ov.call("_get_map_continue_text", false))
 	var picks: Array[Dictionary] = []
 	if RunData.last_wave_settlement.has("early_items"):
 		picks.assign(RunData.last_wave_settlement["early_items"])
@@ -198,8 +209,7 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	else: picks=PostBattleLootHelper.roll_elite_item_rewards(RunData,2)
 	RunTelemetryService.present(RunData, "elite_loot", picks)
 	if picks.is_empty():
-		var empty_l: = Label.new()
-		empty_l.text = "跳过 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD
+		var empty_l: = _lbl("跳过 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD, 16, Color(1.0, 0.92, 0.48))
 		row.add_child(empty_l)
 		return
 	for item in picks:
@@ -267,14 +277,16 @@ static func pick_elite_item(owner_ov: Control, item: Dictionary, picked_btn: But
 	Sfx.play("relic_gain", 0.04)
 	var cont_btn: = owner_ov.get("_continue_btn") as Button
 	if cont_btn != null:
-		cont_btn.text = owner_ov.call("_get_map_continue_text", true)
+		SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, true, true, owner_ov.call("_get_map_continue_text", true))
 
 
 static func _lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2), maxi(18, sz + 3)))
+	FontStyles.apply_body(l)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 2), maxi(20, sz + 3)))
 	l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 2)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

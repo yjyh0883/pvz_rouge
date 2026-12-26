@@ -131,7 +131,7 @@ static func get_upcoming_carrier_boost_mult(plant_id: String, upcoming_tags: Arr
 		return 1.65
 	if ("roof" in upcoming_tags) and plant_id == "flower_pot":
 		return 2.4
-	if ("roof" in upcoming_tags) and plant_id in ["cabbage_pult", "kernel_pult", "melon_pult", "winter_melon"]:
+	if ("roof" in upcoming_tags) and plant_id in ["kernel_pult", "melon_pult", "winter_melon"]:
 		return 1.55
 	return 1.0
 
@@ -159,7 +159,7 @@ static func assign_layer_maps(map: Array, season_idx: int, rng: RandomNumberGene
 			var node: = combat_nodes[idx]
 			var decay_preset: = _get_uniform_parent_preset(prev_layer_nodes, node)
 			var is_last: = (idx == combat_nodes.size() - 1)
-			var avoid_unassisted: = (combat_nodes.size() == 1 and not bool(opts.get("allow_unassisted_single", false))) or (need_compat_guard and is_last and not has_compat_slot)
+			var avoid_unassisted: = (combat_nodes.size() == 1 and not bool(opts.get("allow_unassisted_single", false))) or (need_compat_guard and is_last and not has_compat_slot) or _parent_needs_safe_exit(prev_layer_nodes, node, deck_src)
 			var require_diff_preset: = (combat_nodes.size() >= 2 and used_presets.size() == 1 and idx >= 1)
 			var pick: = _draw_from_bag(bag, layer_i, deck_src, decay_preset, used_presets, used_map_ids, avoid_unassisted, require_diff_preset, rng)
 			var preset: = str(pick.get("preset", "standard"))
@@ -175,6 +175,26 @@ static func assign_layer_maps(map: Array, season_idx: int, rng: RandomNumberGene
 			if not is_strong_mechanic_terrain(preset) or has_carrier_for_terrain(deck_src, preset):
 				has_compat_slot = true
 		prev_layer_nodes = layer_nodes
+
+
+static func _parent_needs_safe_exit(prev_layer: Array, target: MapNode, deck_src: Variant) -> bool:
+	for pv in prev_layer:
+		var p: = pv as MapNode
+		if p == null or not (target in p.connected_nodes):
+			continue
+		var has_safe_child: = false
+		var has_unassigned_sibling: = false
+		for cv in p.connected_nodes:
+			var c: = cv as MapNode
+			if c == null or c == target or not c.is_combat_node():
+				continue
+			if not c.has_meta(META_TERRAIN_PRESET):
+				has_unassigned_sibling = true
+			elif not is_strong_mechanic_terrain(c.terrain_preset) or has_carrier_for_terrain(deck_src, c.terrain_preset):
+				has_safe_child = true
+		if not has_safe_child and not has_unassigned_sibling:
+			return true
+	return false
 
 
 static func _get_uniform_parent_preset(prev_layer: Array, target: MapNode) -> String:

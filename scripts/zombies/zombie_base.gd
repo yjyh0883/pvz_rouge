@@ -116,10 +116,10 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	if not is_active: return
 	var boss_cap:=float(get_meta("early_boss_damage_cap",0.0));set_meta("early_boss_damage_cap",null)
 	_last_damage_type = damage_type; amount = EarlyBossCombat.adjust_incoming(self,amount)
-	amount *= ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self)
+	amount *= SecretSeedPainful.clamp_total_vuln_mult(self, ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self))
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res: = ZombieTraits.modify_incoming_damage(self, IZombiePotionCombat.absorb(self, amount), damage_type)
-	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0)) * ElementStatusHelper.armor_mult(self, damage_type)
+	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0)) * ElementStatusHelper.armor_mult(self, damage_type) * TacticianCommandHelper.get_focus_armor_mult(self, damage_type)
 	var hp_dmg: = float(dmg_res.get("hp_dmg", 0.0));var limited := EarlyBossCombat.limit_damage(self,armor_dmg,hp_dmg,boss_cap);armor_dmg=limited.x;hp_dmg=limited.y
 	var _ab: = current_armor_health; var _hb: = current_health; var _abrk: = armor_broken
 	if current_armor_health > 0.0 and armor_dmg > 0.0:
@@ -147,7 +147,7 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	_update_health_bar()
 	var _da: = maxf(0.0, _ab - current_armor_health); var _dh: = maxf(0.0, _hb - maxf(0.0, current_health))
 	ZombieBoneLord.on_damage(self, _da + _dh);ZombieRedEyeTyrant.on_damage(self, _da + _dh);BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
-	if current_health <= 0.0: die()
+	TacticianCommandHelper.try_focus_execute(self, damage_type);if current_health <= 0.0: die()
 
 func _on_armor_broken(suppress_pop: bool = false) -> void :
 	ZombieTraits.on_armor_broken(self);EarlyBossCombat.break_armor(self)

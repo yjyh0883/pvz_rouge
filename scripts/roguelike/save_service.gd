@@ -44,6 +44,13 @@ static func _load_cfg() -> ConfigFile:
 	return cfg
 
 
+static func reset_caches() -> void :
+	_keybind_cache.clear()
+	_seen_terrains_loaded = false; _seen_terrains_cache.clear()
+	_seen_hints_loaded = false; _seen_hints_cache.clear()
+	_audio_loaded = false
+
+
 static func _ensure_keybind_cache() -> void :
 	if not _keybind_cache.is_empty():
 		return
@@ -119,6 +126,8 @@ static func get_key_label(keycode: int) -> String:
 
 
 static func record_run(victory: bool) -> void :
+	if SecretSeedService.is_active(RunData):
+		SecretSeedMetaService.record_run_end(victory, RunData); return
 	var cfg: = _load_cfg()
 	var in_map: = not RunData.current_map.is_empty()
 	var total_floors: = maxi(RunData.max_waves, RunData.get_total_floors())

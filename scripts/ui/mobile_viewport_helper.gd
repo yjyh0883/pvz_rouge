@@ -136,6 +136,8 @@ static func refresh_active_layouts(tree: SceneTree) -> void :
 
 
 static func handle_battle_app_pause(gm: Node) -> void :
+	if gm != null and is_instance_valid(gm):
+		SaveLifecycleHelper.on_app_background(gm.get_tree(), "battle")
 	if not PlatformProfile.is_mobile() or gm == null or not is_instance_valid(gm):
 		return
 	if int(gm.get("game_state")) != 1:

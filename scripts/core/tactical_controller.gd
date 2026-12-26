@@ -71,7 +71,7 @@ func _sync_time_scale() -> void:
 	FactorComposer.set_time_scale_factor("bullet_time", BT_SCALE if bt_active else 1.0)
 	FactorComposer.set_time_scale_factor("focus_aim", FOCUS_AIM_SCALE if focus_mode else 1.0)
 func get_real_delta(delta: float) -> float: return delta / maxf(0.05, Engine.time_scale)
-func get_plant_speed_mult() -> float: return BT_PLANT_FOCUS_MULT if bt_active else 1.0
+func get_plant_speed_mult() -> float: return TacticianCommandHelper.get_plant_speed_mult(bt_active, BrainTraitService.get_runtime())
 
 
 func _process(delta: float) -> void:
@@ -120,15 +120,21 @@ func activate_or_toggle_bullet_time() -> void:
 	if bt_cd > 0.05:
 		_toast("缓时冷却中 (%.1fs)" % bt_cd, Color(0.55, 0.85, 1.0)); return
 	bt_active = true; bt_timer = BT_DURATION; _sync_time_scale()
+	BrainTraitService.notify_tactical_action("bt_start", null)
 	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, true)
 	Sfx.play("bullet_time_on", 0.03)
-	_toast("缓时开启 (%.0fs)" % BT_DURATION, Color(0.45, 0.88, 1.0)); queue_redraw()
+	var is_tac := BrainTraitService.get_active_brain_id() == "tactician"
+	var bt_msg := ("时域压制 (%.0fs · 90%%速)" % BT_DURATION) if is_tac else ("缓时开启 (%.0fs)" % BT_DURATION)
+	if not (is_tac and TacticianCommandHelper.is_perfect_bt(BrainTraitService.get_runtime())):
+		_toast(bt_msg, Color(0.45, 0.88, 1.0))
+	queue_redraw()
 
 
 func _end_bullet_time(msg: String, early_cancel: bool = false) -> void:
 	var rem_ratio := clampf(bt_timer / BT_DURATION, 0.0, 1.0) if (early_cancel and BT_DURATION > 0.0) else 0.0
 	bt_cd = BT_COOLDOWN * (1.0 - rem_ratio * BT_REFUND_RATIO)
 	bt_active = false; bt_timer = 0.0; _sync_time_scale()
+	BrainTraitService.notify_tactical_action("bt_end", null)
 	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, false)
 	Sfx.play("bullet_time_off", 0.03)
 	var tip := ("%s (冷却 %.1fs)" % [msg, bt_cd]) if (early_cancel and rem_ratio > 0.05) else msg
@@ -176,7 +182,8 @@ func handle_glove_click(grid_pos: Vector2i) -> void:
 
 func cancel_active_focus(refund_cd: bool = true, reason_prefix: String = "已取消集火") -> void:
 	if not focus_active: return
-	var refund := FocusFireHelper.calc_cd_refund(focus_timer, FOCUS_DURATION, focus_cd, focus_max_cd, FOCUS_REFUND_RATIO) if refund_cd else 0.0
+	var raw_ref := FocusFireHelper.calc_cd_refund(focus_timer, FOCUS_DURATION, focus_cd, focus_max_cd, FOCUS_REFUND_RATIO) if refund_cd else 0.0
+	var refund := TacticianCommandHelper.clamp_focus_refund(BrainTraitService.get_runtime(), self, raw_ref) if BrainTraitService.get_active_brain_id() == "tactician" else raw_ref
 	focus_cd = maxf(0.0, focus_cd - refund); var last_pos := focus_pos
 	focus_active = false; focus_target_node = null; focus_timer = 0.0
 	if refund >= 0.3:
@@ -206,7 +213,8 @@ func place_focus_marker(world_pos: Vector2) -> void:
 func _refresh_focus_target() -> void:
 	if focus_target_node != null and is_instance_valid(focus_target_node) and focus_target_node.is_active:
 		focus_pos = (focus_target_node as Node2D).position; focus_row = get_focus_row(); return
-	var next_t := FocusFireHelper.find_best_focus_zombie(get_tree(), focus_pos, FOCUS_TRANSFER_RADIUS, true, focus_target_node)
+	var xfer_r := TacticianCommandHelper.FOCUS_TRANSFER_RADIUS if BrainTraitService.get_active_brain_id() == "tactician" else FOCUS_TRANSFER_RADIUS
+	var next_t := FocusFireHelper.find_best_focus_zombie(get_tree(), focus_pos, xfer_r, true, focus_target_node)
 	if next_t == null and BrainLevelTraitService.has_special(RunData, "tactician_global_focus") and get_tree() != null:
 		var best_hp := -1.0
 		for zv in get_tree().get_nodes_in_group("zombies"):

@@ -30,6 +30,7 @@ static func mark_cold(z: Node) -> void:
 
 static func tick(z: Node, _delta: float) -> void:
 	var now := BattleClock.now_ms()
+	HeavyOrdnanceService.tick_zombie_gravity(z, _delta)
 	if z.has_meta("element_frost_since"):
 		if not bool(z.get("is_slowed")):
 			z.remove_meta("element_frost_since")

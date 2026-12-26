@@ -5,6 +5,7 @@ class_name TerrainHintPanel
 
 const PANEL_POS := Vector2(72.0, 110.0)
 const PANEL_WIDTH := 148.0
+const MOBILE_PANEL_WIDTH := 208.0
 const FIRST_HINT_AUTO_DISMISS_SEC := 4.5
 const FIRST_HINT_STAGGER_SEC := 0.5
 const DISPLAY_ORDER := [
@@ -20,13 +21,15 @@ var _inspect_card: PanelContainer = null
 var _inspect_holding: bool = false
 var _inspect_release_timer: float = 0.0
 var _inspect_fade_tween: Tween = null
+var _pending_mobile_hints: Array[Dictionary] = []
 
 
 func _init() -> void:
 	name = "TerrainHintPanel"
 	position = PANEL_POS
-	size = Vector2(PANEL_WIDTH, 554.0)
-	custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	var pane_w := MOBILE_PANEL_WIDTH if PlatformProfile.is_mobile() else PANEL_WIDTH
+	size = Vector2(pane_w, 554.0)
+	custom_minimum_size = Vector2(pane_w, 0.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 8)
 
@@ -65,10 +68,28 @@ func show_first_time_hints(grid_manager: GridManager) -> Array[String]:
 		var tid := str(meta.get("id", ""))
 		if tid == "" or SaveService.has_seen_terrain(tid):
 			continue
-		SaveService.mark_terrain_seen(tid)
-		_add_hint_card(t, meta, FIRST_HINT_AUTO_DISMISS_SEC + float(shown_ids.size()) * FIRST_HINT_STAGGER_SEC)
+		if PlatformProfile.is_mobile():
+			_pending_mobile_hints.append({"type": t, "meta": meta, "id": tid})
+		else:
+			SaveService.mark_terrain_seen(tid)
+			_add_hint_card(t, meta, FIRST_HINT_AUTO_DISMISS_SEC + float(shown_ids.size()) * FIRST_HINT_STAGGER_SEC)
 		shown_ids.append(tid)
+	_show_next_mobile_hint()
 	return shown_ids
+
+
+func _show_next_mobile_hint() -> void:
+	if not PlatformProfile.is_mobile() or has_inspect_card():
+		return
+	for child in get_children():
+		if is_instance_valid(child) and not child.is_queued_for_deletion():
+			if child is Control and not bool(child.get_meta("dismissing", false)): child.visible = true
+			return
+	if _pending_mobile_hints.is_empty():
+		return
+	var next: Dictionary = _pending_mobile_hints.pop_front()
+	SaveService.mark_terrain_seen(str(next["id"]))
+	_add_hint_card(int(next["type"]), next["meta"], FIRST_HINT_AUTO_DISMISS_SEC)
 
 
 func show_inspect_card(terrain_type: int) -> bool:
@@ -82,6 +103,9 @@ func show_inspect_card(terrain_type: int) -> bool:
 		remove_child(_inspect_card)
 		_inspect_card.queue_free()
 		_inspect_card = null
+	if PlatformProfile.is_mobile():
+		for child in get_children():
+			if child is Control: child.visible = false
 	_inspect_holding = true
 	_inspect_release_timer = 0.0
 	_inspect_card = _build_card(terrain_type, meta, true)
@@ -121,6 +145,7 @@ func get_active_card_count() -> int:
 
 
 func dismiss_all() -> void:
+	_pending_mobile_hints.clear()
 	_inspect_card = null
 	_inspect_holding = false
 	_inspect_release_timer = 0.0
@@ -147,7 +172,7 @@ func _add_hint_card(terrain_type: int, meta: Dictionary, auto_dismiss_sec: float
 func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> PanelContainer:
 	var accent: Color = meta.get("accent", Color(0.85, 0.72, 0.36)) as Color
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	card.custom_minimum_size = Vector2(MOBILE_PANEL_WIDTH if PlatformProfile.is_mobile() else PANEL_WIDTH, 0.0)
 	card.size_flags_horizontal = Control.SIZE_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE if is_inspect else Control.MOUSE_FILTER_STOP
 	var sb := VisualAssets.make_wood_panel_style(Color(0.13, 0.10, 0.07, 0.95), accent)
@@ -164,7 +189,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var top_tag := Label.new()
 	top_tag.text = "地形速览" if is_inspect else "首次发现地形"
-	top_tag.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16))
+	top_tag.add_theme_font_size_override("font_size", FontStyles.sz(11, 18, 20))
 	top_tag.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0) if is_inspect else Color(1.0, 0.88, 0.44))
 	top_tag.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 	top_tag.add_theme_constant_override("outline_size", 1)
@@ -177,14 +202,14 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 	var brick_tex := TerrainTileVisuals.get_tile_texture(terrain_type)
 	if brick_tex != null:
 		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(26.0, 30.0)
+		icon.custom_minimum_size = Vector2(38.0, 40.0) if PlatformProfile.is_mobile() else Vector2(26.0, 30.0)
 		icon.texture = brick_tex
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		header.add_child(icon)
 	else:
 		var swatch := Panel.new()
-		swatch.custom_minimum_size = Vector2(18.0, 18.0)
+		swatch.custom_minimum_size = Vector2(28.0, 28.0) if PlatformProfile.is_mobile() else Vector2(18.0, 18.0)
 		var sw_sb := StyleBoxFlat.new()
 		sw_sb.bg_color = meta.get("swatch", accent) as Color
 		sw_sb.border_color = accent
@@ -198,7 +223,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var title_lbl := Label.new()
 	title_lbl.text = str(meta.get("name", ""))
-	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 20))
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 20, 24))
 	title_lbl.add_theme_color_override("font_color", accent)
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 	title_lbl.add_theme_constant_override("outline_size", 2)
@@ -206,7 +231,7 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var sub_lbl := Label.new()
 	sub_lbl.text = str(meta.get("tag", ""))
-	sub_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
+	sub_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 17, 20))
 	sub_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_SECONDARY)
 	sub_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 	sub_lbl.add_theme_constant_override("outline_size", 1)
@@ -214,9 +239,9 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 
 	var desc_lbl := Label.new()
 	desc_lbl.text = str(meta.get("brief", meta.get("desc", "")))
-	desc_lbl.custom_minimum_size = Vector2(126.0, 0.0)
+	desc_lbl.custom_minimum_size = Vector2(186.0 if PlatformProfile.is_mobile() else 126.0, 0.0)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18))
+	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 19, 22))
 	desc_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
 	desc_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04))
 	desc_lbl.add_theme_constant_override("outline_size", 1)
@@ -226,8 +251,8 @@ func _build_card(terrain_type: int, meta: Dictionary, is_inspect: bool) -> Panel
 	if not is_inspect:
 		var ok_btn := Button.new()
 		ok_btn.text = "×"
-		ok_btn.custom_minimum_size = Vector2(126.0, 24.0)
-		ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18))
+		ok_btn.custom_minimum_size = Vector2(186.0, 36.0) if PlatformProfile.is_mobile() else Vector2(126.0, 24.0)
+		ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 19, 22))
 		_style_dismiss_button(ok_btn, accent)
 		ok_btn.pressed.connect(func() -> void: _dismiss_card(card))
 		vbox.add_child(ok_btn)
@@ -260,5 +285,7 @@ func _dismiss_card(card: PanelContainer) -> void:
 	tw.tween_property(card, "modulate:a", 0.0, 0.18)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(card):
+			if card.get_parent() == self: remove_child(card)
 			card.queue_free()
+		_show_next_mobile_hint()
 	)

@@ -184,6 +184,7 @@ func _process(delta: float) -> void :
 		var step: = speed * eff_delta * wind_m
 		var prev_x: float = position.x; position.x += step
 		if RoofLayoutHelper.is_roof_active(get_tree().get_first_node_in_group("grid_manager")): RoofLayoutHelper.sync_straight_projectile_y(self, get_tree().get_first_node_in_group("grid_manager"), prev_x)
+		if HeavyBallisticHelper.step_straight(self, eff_delta * wind_m): return
 		_traveled += absf(step)
 		if MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before, true) or GraveCombatHelper.try_intercept(self, segment_start, traveled_before, true):
 			return
@@ -196,7 +197,7 @@ func _process(delta: float) -> void :
 						return
 
 	if (max_travel > 0.0 and _traveled >= max_travel) or position.x > 1400 or position.x < -100 or position.y < -80 or position.y > 800:
-		queue_free()
+		HeavyBallisticHelper.on_range_expired(self); queue_free()
 
 
 func _on_body_entered(body: Node) -> void :
@@ -211,6 +212,7 @@ func _on_area_entered(area: Area2D) -> void :
 
 func _draw() -> void :
 	if is_lobbed and _lob != null: _lob.draw_shadow(self, position, rotation);return
+	if has_meta("_heavy_ballistic"): HeavyBallisticHelper.draw_shadow(self);return
 	if not is_focused: return
 	var col: = Color(1.0, 0.56, 0.18) if damage_type_override == "burn" else (Color(0.45, 0.88, 1.0) if slow_effect > 0.0 else Color(1.0, 0.84, 0.34))
 	for i in range(_trail_pts.size()):
@@ -239,7 +241,7 @@ func _hit_zombie(zombie: Node) -> void :
 	_hit_ids.append(zid)
 	var is_gold: = bool(get_meta("gold_bullet", false))
 	var crit_ov: = StatPipeline.get_crit_overflow(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
-	var is_crit: = is_gold or StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
+	var is_crit: = is_gold or bool(get_meta("heavy_guaranteed_crit", false)) or StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + float(get_meta("bonus_crit", 0.0)))
 	var final_dmg: = damage * ((1.0 if is_gold else BrainTraitService.get_crit_dmg_mult(is_crit)) + (PowerCurseItemEffects.get_overdrive_crit_dmg_bonus(crit_ov) if is_crit else 0.0) + (float(get_meta("bonus_crit_dmg", 0.0)) if is_crit else 0.0)) * WeatherTrinketHelper.get_projectile_wind_dmg_mult(self) * DlcItemEffects.get_amber_lure_dmg_mult(self, zombie) * TacticalItemCombat.get_rangefinder_dmg_mult(self)
 	var sb: = float(get_meta("slowed_bonus_mult", 1.0))
 	if sb > 1.0 and (bool(zombie.get("is_slowed")) or bool(zombie.get("is_stunned"))): final_dmg *= sb

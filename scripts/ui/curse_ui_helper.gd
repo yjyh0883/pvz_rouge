@@ -42,6 +42,7 @@ static func open_purify_modal(host: Node, pay_gold: bool, on_done: Callable) -> 
 	ov.mouse_filter = Control.MOUSE_FILTER_STOP
 	ov.z_index = 90
 	var dim: = ColorRect.new()
+	dim.name = "DimOverlay"
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.02, 0.04, 0.8)
 	ov.add_child(dim)
@@ -52,11 +53,15 @@ static func open_purify_modal(host: Node, pay_gold: bool, on_done: Callable) -> 
 	var title: = Label.new()
 	title.position = Vector2(20, 14);title.size = Vector2(400, 34)
 	title.text = "净化诅咒"
-	title.add_theme_font_size_override("font_size", 22)
+	FontStyles.apply_title(title)
+	title.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 28))
 	title.add_theme_color_override("font_color", Color(0.92, 0.72, 1.0))
+	title.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.10, 0.95))
+	title.add_theme_constant_override("outline_size", 3)
 	panel.add_child(title)
 	var close: = Button.new()
 	close.position = Vector2(444, 12);close.size = Vector2(96, 34);close.text = "取消"
+	close.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
 	VisualAssets.apply_stone_button_style(close)
 	close.pressed.connect( func() -> void : ov.queue_free())
 	panel.add_child(close)
@@ -74,7 +79,7 @@ static func open_purify_modal(host: Node, pay_gold: bool, on_done: Callable) -> 
 		b.tooltip_text = it.description
 		b.icon = VisualAssets.get_texture(it.icon_path)
 		b.expand_icon = true
-		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 22))
 		VisualAssets.apply_stone_button_style(b)
 		b.pressed.connect( func() -> void :
 			if pay_gold and not RunData.spend_gold(BossCurseService.SHOP_PURIFY_COST):
@@ -89,6 +94,7 @@ static func open_purify_modal(host: Node, pay_gold: bool, on_done: Callable) -> 
 		)
 		vb.add_child(b)
 	host.add_child(ov)
+	MobileViewportHelper.attach_centered_layout(ov)
 	return ov
 
 
@@ -116,8 +122,10 @@ static func attach_boss_curse_strip(card: Panel, rd: Node) -> void :
 		bi.texture = VisualAssets.get_texture(bp);row.add_child(bi)
 	var lbl: = Label.new();lbl.position = Vector2(48, 8);lbl.size = Vector2(396, 26)
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 	lbl.add_theme_color_override("font_color", Color(0.94, 0.72, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.10, 0.92))
+	lbl.add_theme_constant_override("outline_size", 2)
 	if is_ov:
 		lbl.text = "临终诅咒 · 敌血+10%"
 		row.tooltip_text = "全部诅咒已持有，转化为下一幕敌人生命 +10%"

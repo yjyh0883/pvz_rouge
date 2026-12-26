@@ -9,28 +9,7 @@ class _SafeGuideRect extends Control:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	func _draw() -> void :
-		var vp: = get_viewport()
-		if vp == null:
-			return
-		var vsz: = vp.get_visible_rect().size
-		var sm: = PlatformProfile.get_safe_margins_viewport(vp)
-		var l: = float(sm["left"])
-		var t: = float(sm["top"])
-		var r: = maxf(l + 40.0, vsz.x - float(sm["right"]))
-		var b: = maxf(t + 40.0, vsz.y - float(sm["bottom"]))
-		var rect: = Rect2(l, t, r - l, b - t)
-		var col: = Color(1.0, 0.86, 0.28, 0.9)
-		draw_rect(rect, Color(1.0, 0.86, 0.28, 0.34), false, 1.5)
-		var arm: = 26.0
-		var w: = 4.0
-		draw_line(Vector2(l, t), Vector2(l + arm, t), col, w)
-		draw_line(Vector2(l, t), Vector2(l, t + arm), col, w)
-		draw_line(Vector2(r, t), Vector2(r - arm, t), col, w)
-		draw_line(Vector2(r, t), Vector2(r, t + arm), col, w)
-		draw_line(Vector2(l, b), Vector2(l + arm, b), col, w)
-		draw_line(Vector2(l, b), Vector2(l, b - arm), col, w)
-		draw_line(Vector2(r, b), Vector2(r - arm, b), col, w)
-		draw_line(Vector2(r, b), Vector2(r, b - arm), col, w)
+		DisplayAdaptStyleHelper.draw_safe_guide(self)
 
 
 var _guide: _SafeGuideRect = null
@@ -39,6 +18,7 @@ var _mode_btns: Dictionary = {}
 var _sliders: Dictionary = {}
 var _val_lbls: Dictionary = {}
 var _font_btns: Dictionary = {}
+var _stretch_rows: Array[Control] = []
 var _syncing: bool = false
 
 
@@ -85,7 +65,7 @@ func _build_ui() -> void :
 	var dim: = ColorRect.new()
 	dim.name = "DimOverlay"
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.04, 0.03, 0.28)
+	dim.color = Color(0.02, 0.04, 0.03, 0.82)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 
@@ -129,7 +109,7 @@ func _build_ui() -> void :
 		btn.text = str(DisplayAdaptService.MODE_LABELS[m_id])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 40.0)
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18))
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_on_mode_picked.bind(m_id))
 		mode_row.add_child(btn)
@@ -158,7 +138,7 @@ func _build_ui() -> void :
 	reset_btn.name = "ResetButton"
 	reset_btn.text = "恢复默认"
 	reset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reset_btn.add_theme_font_size_override("font_size", 17)
+	reset_btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 20))
 	reset_btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_stone_button_style(reset_btn)
 	reset_btn.pressed.connect( func() -> void :
@@ -172,7 +152,7 @@ func _build_ui() -> void :
 	close_btn.name = "CloseButton"
 	close_btn.text = "完成保存"
 	close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	close_btn.add_theme_font_size_override("font_size", 18)
+	close_btn.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
 	close_btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_cta_button_style(close_btn)
 	close_btn.pressed.connect( func() -> void :
@@ -192,15 +172,13 @@ func _add_slider_row(vbox: VBoxContainer, key: String, s_name: String, label_txt
 	lbl.text = label_txt
 	lbl.custom_minimum_size = Vector2(96.0, 0.0)
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18))
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.92, 0.8))
 	row.add_child(lbl)
 
 	var minus: = Button.new()
 	minus.text = "−"
-	minus.custom_minimum_size = Vector2(36.0, 36.0)
-	minus.focus_mode = Control.FOCUS_NONE
-	VisualAssets.apply_small_button_style(minus)
+	DisplayAdaptStyleHelper.style_stepper_button(minus)
 	row.add_child(minus)
 
 	var sl: = HSlider.new()
@@ -215,16 +193,14 @@ func _add_slider_row(vbox: VBoxContainer, key: String, s_name: String, label_txt
 
 	var plus: = Button.new()
 	plus.text = "+"
-	plus.custom_minimum_size = Vector2(36.0, 36.0)
-	plus.focus_mode = Control.FOCUS_NONE
-	VisualAssets.apply_small_button_style(plus)
+	DisplayAdaptStyleHelper.style_stepper_button(plus)
 	row.add_child(plus)
 
 	var val_l: = Label.new()
 	val_l.custom_minimum_size = Vector2(68.0, 0.0)
 	val_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	val_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	val_l.add_theme_font_size_override("font_size", 14)
+	val_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 19))
 	val_l.add_theme_color_override("font_color", Color(1.0, 0.9, 0.36))
 	row.add_child(val_l)
 
@@ -234,6 +210,8 @@ func _add_slider_row(vbox: VBoxContainer, key: String, s_name: String, label_txt
 	sl.value_changed.connect( func(v: float) -> void : _on_slider_changed(key, v, is_pct))
 	_sliders[key] = sl
 	_val_lbls[key] = {"lbl": val_l, "pct": is_pct}
+	if key == "stretch_x" or key == "stretch_y":
+		_stretch_rows.append(row)
 
 
 func _on_mode_picked(mode_id: String) -> void:
@@ -285,6 +263,9 @@ func _refresh_mode_styles(active_mode: String) -> void :
 			VisualAssets.apply_cta_button_style(btn)
 		else:
 			VisualAssets.apply_stone_button_style(btn)
+	for sr: Control in _stretch_rows:
+		if sr != null and is_instance_valid(sr):
+			sr.visible = (active_mode == "custom")
 
 
 func sync_guide_and_info() -> void :
@@ -296,4 +277,4 @@ func sync_guide_and_info() -> void :
 		var win_sz: = DisplayServer.window_get_size() if DisplayServer.get_name() != "headless" else Vector2i(1280, 720)
 		var mode: = DisplayAdaptService.get_fit_mode()
 		var mlabel: = str(DisplayAdaptService.MODE_LABELS.get(mode, mode))
-		_info_lbl.text = "模式:%s  |  逻辑视口:%d×%d  |  窗口:%d×%d" % [mlabel, int(round(vsz.x)), int(round(vsz.y)), win_sz.x, win_sz.y]
+		_info_lbl.text = DisplayAdaptStyleHelper.format_info_text(mode, mlabel, vsz, win_sz)

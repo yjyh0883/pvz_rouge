@@ -52,8 +52,11 @@ func pick_queue_index(queue: Array[Dictionary], mowers: int) -> int:
 	if rules.is_empty() or int(queue[tail].get("spawn_rank", -1)) != 3: return tail
 	var cd := float(rules.get("icd", 0.0)) * (1.25 if relief(mowers) else 1.0)
 	if alive < cap() and elapsed - last_elite >= cd: return tail
+	var tail_batch := int(queue[tail].get("flag_sub_batch", -1))
 	for i in range(tail - 1, -1, -1):
 		var e := queue[i]
+		if int(e.get("flag_sub_batch", -1)) != tail_batch:
+			continue
 		if int(e.get("spawn_rank", -1)) in [0, 1] and not e.has("banner"): return i
 	return -1
 

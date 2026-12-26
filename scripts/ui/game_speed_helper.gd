@@ -102,7 +102,10 @@ static func refresh_button(hud: HUD) -> void :
 	var ico: = hud.speed_button.get_node_or_null("SpeedIcon") as TextureRect
 	if ico != null:
 		ico.texture = VisualAssets.get_texture(ICON_2X_PATH if fast else ICON_1X_PATH)
-		if compact_h:
+		if PlatformProfile.is_mobile():
+			ico.position = Vector2(6.0, 5.0)
+			ico.size = Vector2(40.0, 40.0)
+		elif compact_h:
 			ico.position = Vector2(6.0, 5.0)
 			ico.size = Vector2(26.0, 26.0)
 		else:
@@ -113,7 +116,9 @@ static func refresh_button(hud: HUD) -> void :
 		badge.text = "×2" if fast else "×1"
 		badge.position = Vector2(12.0, 18.0) if compact_h else Vector2(16.0, 24.0)
 		badge.size = Vector2(34.0, 22.0) if compact_h else Vector2(36.0, 24.0)
-		badge.add_theme_font_size_override("font_size", 14 if compact_h else 16)
+		if PlatformProfile.is_mobile():
+			badge.position = Vector2(26.0, 22.0);badge.size = Vector2(36.0, 28.0)
+		badge.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if PlatformProfile.is_mobile() else (14 if compact_h else 16))
 		badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.28) if fast else Color(1.0, 0.99, 0.95))
 	hud.speed_button.self_modulate = Color(1.12, 1.06, 0.86, 1.0) if fast else Color.WHITE
 	var key_lbl: = SaveService.get_key_label(SaveService.get_action_keycode("speed_toggle"))

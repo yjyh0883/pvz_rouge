@@ -76,4 +76,66 @@ static func run(r: Node) -> void:
 		if c.has_meta("map_fallback_shelter"): counter_shelters += 1
 	r.call("_ok", counter_rafts == 0 and counter_shelters == 0, "P3 equipped counters do not get free fallback")
 	counter_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	# R6-P0: roof without flower_pot gets 6 emergency pots (all 5 rows covered, no pot synergy), equipped pot gets 0
+	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower"], "day_frontyard", "normal", 10601)
+	var roof_node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act": 1, "terrain_preset": "roof", "time_of_day": "day"})
+	rd.call("select_pending_node", roof_node)
+	var roof_gm := (load("res://scenes/game.tscn") as PackedScene).instantiate() as GameManager
+	r.add_child(roof_gm)
+	roof_gm.zombie_spawner.debug_pause_spawning = true
+	roof_gm.wave_director.debug_pause_spawning = true
+	await r.get_tree().process_frame
+	var pots: Array = []
+	var pot_rows := {}
+	for p in roof_gm.grid_manager.get_all_plants():
+		if bool(p.get_meta("map_fallback_pot", false)):
+			pots.append(p)
+			pot_rows[(p as PlantBase).grid_pos.y] = true
+	var roof_pots_ok: bool = pots.size() == MapFallbackHelper.POT_LIMIT and pot_rows.size() == 5
+	var roof_place_ok := false
+	var roof_replenish_ok := false
+	if pots.size() >= 1:
+		var fp := pots[0] as PlantBase
+		var fgp := fp.grid_pos
+		var top_r := DebugActions.place_plant_at(roof_gm, fgp, "peashooter", 1, false)
+		roof_place_ok = top_r != null and top_r.carrier_id == "flower_pot" and is_equal_approx(CarrierHelper.get_carried_stat_mult(top_r, "attack_damage"), 1.0) and bool(fp.get_meta("temp_carrier", false))
+		fp.die()
+		roof_gm.wave_director.sub_index = 1
+		MapFallbackHelper.on_flag(roof_gm)
+		var live_pots := 0
+		for p in roof_gm.grid_manager.get_all_plants():
+			if bool(p.get_meta("map_fallback_pot", false)) and p.is_active: live_pots += 1
+		roof_replenish_ok = live_pots == MapFallbackHelper.POT_LIMIT and (top_r == null or not top_r.is_active)
+	r.call("_ok", roof_pots_ok and roof_place_ok and roof_replenish_ok, "R6-P0 roof without pot spawns 6 temp pots covering 5 rows, usable without bonus, replenishes on flag")
+	roof_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	rd.call("start_brain_run", "ocd", ["peashooter", "flower_pot"], "day_frontyard", "normal", 10602)
+	var roof_node2 := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act": 1, "terrain_preset": "roof", "time_of_day": "day"})
+	rd.call("select_pending_node", roof_node2)
+	var roof_gm2 := (load("res://scenes/game.tscn") as PackedScene).instantiate() as GameManager
+	r.add_child(roof_gm2)
+	roof_gm2.zombie_spawner.debug_pause_spawning = true
+	await r.get_tree().process_frame
+	var free_pots := 0
+	for p in roof_gm2.grid_manager.get_all_plants():
+		if bool(p.get_meta("map_fallback_pot", false)): free_pots += 1
+	r.call("_ok", free_pots == 0, "R6-P0 equipped flower_pot does not spawn free fallback pots")
+	roof_gm2.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	# Verify no parent node has all-roof dead-end children when deck has no flower_pot
+	var safe_exit_ok := true
+	for s_i in range(20):
+		var m := MapGenerator.generate_run_map("day_frontyard", 6000 + s_i, "normal", 1, {"deck": [{"plant_id": "peashooter", "star": 1}]})
+		for li in range(1, m.size() - 1):
+			for pv in (m[li] as Array):
+				var pn := pv as MapNode
+				var c_kids: Array[MapNode] = []
+				for cv in pn.connected_nodes:
+					var cn := cv as MapNode
+					if cn != null and cn.is_combat_node(): c_kids.append(cn)
+				if not c_kids.is_empty():
+					var all_roof := true
+					for ck in c_kids:
+						if not (ck.terrain_preset in ["roof", "scorch_roof"]):
+							all_roof = false; break
+					if all_roof: safe_exit_ok = false
+	r.call("_ok", safe_exit_ok, "R6-P0 20 maps without flower_pot have zero all-roof dead-end branches")
 	rd.call("reset_run")

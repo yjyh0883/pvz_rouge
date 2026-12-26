@@ -3,11 +3,11 @@ class_name MobileHudLayoutHelper
 
 
 
-const CARD_W: = 92.0
-const CARD_H: = 56.0
-const DOCK_W: = 98.0
-const TOOL_SZ: = 58.0
-const SUN_H: = 38.0
+const CARD_W: = 106.0
+const CARD_H: = 64.0
+const DOCK_W: = 112.0
+const TOOL_SZ: = 66.0
+const SUN_H: = 46.0
 
 
 static func _apply_camera_framing(hud: HUD) -> void :
@@ -36,6 +36,10 @@ static func apply_mobile_layout(hud: HUD) -> void :
 	var card_w: = roundf(CARD_W * sc)
 	var card_h: = roundf(CARD_H * sc)
 	var dock_w: = roundf(DOCK_W * sc)
+	if hud.plant_cards.size() >= 10 and sc <= 1.0:
+		var count := float(hud.plant_cards.size())
+		var usable_h := vh - st - sb - SUN_H * sc - 26.0 - (count - 1.0) * 5.0
+		card_h = minf(card_h, maxf(58.0, floorf(usable_h / count)))
 	var tool_sz: = roundf(TOOL_SZ * sc)
 	var sun_h: = roundf(SUN_H * sc)
 
@@ -47,7 +51,10 @@ static func apply_mobile_layout(hud: HUD) -> void :
 	if hud.plant_cards_container:
 		hud.plant_cards_container.visible = false
 	if hud.conveyor_bar != null:
-		hud.conveyor_bar.set_mobile_vertical_mode(true, dock_w, maxf(300.0, vh - st - sb - 16.0), card_w, card_h)
+		var rail_h := maxf(300.0, vh - st - sb - 16.0)
+		# Conveyor has no scroll: keep all eight packets inside its rail.
+		var belt_h := minf(card_h, floorf((rail_h - 20.0) / 8.0) - 6.0)
+		hud.conveyor_bar.set_mobile_vertical_mode(true, dock_w, rail_h, dock_w - 12.0, belt_h)
 		hud.conveyor_bar.position = Vector2(sl + 8.0, st + 8.0)
 
 
@@ -77,54 +84,58 @@ static func apply_mobile_layout(hud: HUD) -> void :
 
 	var rx: = vw - sr - 8.0
 	var bar_top: = st + 6.0
-	var bar_bot: = bar_top + 44.0
+	var bar_h := 54.0
+	var bar_bot := bar_top + bar_h
 	if hud.menu_button:
-		hud.menu_button.offset_left = rx - 58.0;hud.menu_button.offset_right = rx
+		hud.menu_button.offset_left = rx - 72.0;hud.menu_button.offset_right = rx
 		hud.menu_button.offset_top = bar_top;hud.menu_button.offset_bottom = bar_bot
-		rx -= 64.0
+		hud.menu_button.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
+		rx -= 78.0
 	if hud.pause_button:
-		hud.pause_button.offset_left = rx - 46.0;hud.pause_button.offset_right = rx
+		hud.pause_button.offset_left = rx - 58.0;hud.pause_button.offset_right = rx
 		hud.pause_button.offset_top = bar_top;hud.pause_button.offset_bottom = bar_bot
-		rx -= 52.0
+		hud.pause_button.add_theme_constant_override("icon_max_width", 38)
+		rx -= 64.0
 	if hud.speed_button:
-		hud.speed_button.offset_left = rx - 50.0;hud.speed_button.offset_right = rx
+		hud.speed_button.offset_left = rx - 66.0;hud.speed_button.offset_right = rx
 		hud.speed_button.offset_top = bar_top;hud.speed_button.offset_bottom = bar_bot
 		GameSpeedHelper.refresh_button(hud)
-		rx -= 56.0
+		rx -= 72.0
 	if hud.lives_panel:
-		hud.lives_panel.offset_left = rx - 76.0;hud.lives_panel.offset_right = rx
+		hud.lives_panel.offset_left = rx - 96.0;hud.lives_panel.offset_right = rx
 		hud.lives_panel.offset_top = bar_top;hud.lives_panel.offset_bottom = bar_bot
 		var h_ico: = hud.lives_panel.get_node_or_null("HeartIcon") as Control
 		if h_ico != null:
-			h_ico.position = Vector2(8.0, 9.0);h_ico.size = Vector2(26.0, 26.0)
+			h_ico.position = Vector2(6.0, 9.0);h_ico.size = Vector2(36.0, 36.0)
 		if hud.lives_label:
 			hud.lives_label.anchor_left = 0.0;hud.lives_label.anchor_top = 0.0
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
-			hud.lives_label.offset_left = 34.0;hud.lives_label.offset_top = 4.0
-			hud.lives_label.offset_right = 70.0;hud.lives_label.offset_bottom = 40.0
-			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
-		rx -= 82.0
+			hud.lives_label.offset_left = 42.0;hud.lives_label.offset_top = 3.0
+			hud.lives_label.offset_right = 92.0;hud.lives_label.offset_bottom = bar_h - 3.0
+			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
+		rx -= 102.0
 	if hud._gold_panel:
-		hud._gold_panel.position = Vector2(rx - 86.0, bar_top)
-		hud._gold_panel.size = Vector2(86.0, 44.0)
+		hud._gold_panel.position = Vector2(rx - 124.0, bar_top)
+		hud._gold_panel.size = Vector2(124.0, bar_h)
 		for ch in hud._gold_panel.get_children():
 			if ch is TextureRect:
-				(ch as Control).position = Vector2(6.0, 10.0);(ch as Control).size = Vector2(24.0, 24.0)
+				(ch as Control).position = Vector2(6.0, 9.0);(ch as Control).size = Vector2(36.0, 36.0)
 		if hud._gold_label:
-			hud._gold_label.position = Vector2(30.0, 4.0);hud._gold_label.size = Vector2(50.0, 36.0)
-			hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
-		rx -= 92.0
+			hud._gold_label.position = Vector2(42.0, 3.0);hud._gold_label.size = Vector2(78.0, bar_h - 6.0)
+			hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
+		rx -= 130.0
 	if hud.brain_hud_panel:
 		hud.brain_hud_panel.visible = false
 	if hud.wave_meter:
 		hud.wave_meter.set_mobile_top_mode(true)
 		var min_mx: = sl + maxf(94.0, dock_w) + 12.0
-		var max_mx: = maxf(min_mx, rx - 346.0)
-		hud.wave_meter.position = Vector2(clampf((vw - 340.0) * 0.5, min_mx, max_mx), st + 8.0)
+		var max_mx: = maxf(min_mx, rx - 380.0)
+		hud.wave_meter.position = Vector2(clampf((vw - 376.0) * 0.5, min_mx, max_mx), st + 8.0)
 	if hud.weather_pill:
-		hud.weather_pill.position = Vector2(vw - sr - hud.weather_pill.size.x - 8.0, st + 54.0)
+		hud.weather_pill.apply_mobile_layout(true)
+		hud.weather_pill.position = Vector2(vw - sr - hud.weather_pill.size.x - 8.0, st + 64.0)
 	if hud._minimalist_pill:
-		hud._minimalist_pill.position = Vector2(vw - sr - hud._minimalist_pill.size.x - 8.0, st + 86.0)
+		HudWidgetHelper.apply_mobile_counter_layout(hud)
 
 
 	var ty: = vh - sb - tool_sz - 6.0
@@ -151,17 +162,20 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.tactical_bar.position = Vector2(tac_x, ty)
 		hud.tactical_bar.refresh_hotkey_labels()
 	var cancel_btn: = _ensure_cancel_btn(hud)
-	var cancel_left: = (hud.top_tools_bar.offset_left if hud.top_tools_bar else (vw - sr - tool_sz - 20.0)) - 96.0
-	cancel_btn.position = Vector2(cancel_left, ty + (tool_sz - 40.0) * 0.5)
-	cancel_btn.size = Vector2(88.0, 40.0)
+	var cancel_left: = (hud.top_tools_bar.offset_left if hud.top_tools_bar else (vw - sr - tool_sz - 20.0)) - 112.0
+	cancel_btn.position = Vector2(cancel_left, ty + (tool_sz - 48.0) * 0.5)
+	cancel_btn.size = Vector2(104.0, 48.0)
 	MobileTouchHelper.sync_mobile_cancel_btn(hud)
 
 
 	if hud.terrain_hint_panel:
-		var th_y: = st + (120.0 if (hud._minimalist_pill != null and hud._minimalist_pill.visible) else 88.0)
-		hud.terrain_hint_panel.position = Vector2(vw - sr - 156.0, th_y)
+		var th_y: = st + (188.0 if (hud._minimalist_pill != null and hud._minimalist_pill.visible) else 146.0)
+		hud.terrain_hint_panel.custom_minimum_size.x = TerrainHintPanel.MOBILE_PANEL_WIDTH
+		hud.terrain_hint_panel.size.x = TerrainHintPanel.MOBILE_PANEL_WIDTH
+		hud.terrain_hint_panel.position = Vector2(vw - sr - TerrainHintPanel.MOBILE_PANEL_WIDTH - 8.0, th_y)
 	if hud.left_hint_toast:
-		hud.left_hint_toast.position = Vector2(vw - sr - 196.0, ty - 88.0)
+		hud.left_hint_toast.size.x = 244.0
+		hud.left_hint_toast.position = Vector2(vw - sr - 252.0, ty - 112.0)
 
 
 static func ensure_desktop_cards_restored(hud: HUD) -> void :
@@ -169,6 +183,14 @@ static func ensure_desktop_cards_restored(hud: HUD) -> void :
 		return
 	MobileHudStyleHelper.restore_desktop_sun(hud)
 	MobileHudStyleHelper.restore_desktop_shovel_style(hud)
+	if hud.menu_button: hud.menu_button.add_theme_font_size_override("font_size", 18)
+	if hud.pause_button: hud.pause_button.add_theme_constant_override("icon_max_width", 28)
+	if hud.lives_label: hud.lives_label.add_theme_font_size_override("font_size", 22)
+	if hud._gold_label: hud._gold_label.add_theme_font_size_override("font_size", 19)
+	if hud.weather_pill:
+		hud.weather_pill.apply_mobile_layout(false)
+		hud.weather_pill.position = Vector2(1070.0, 76.0)
+	HudWidgetHelper.refresh_minimalist_counter(hud)
 	_apply_camera_framing(hud)
 	var dock: = hud.get_node_or_null("MobileSeedDock") as Control
 	if dock != null:
@@ -203,6 +225,8 @@ static func ensure_desktop_cards_restored(hud: HUD) -> void :
 		hud.wave_meter.set_mobile_top_mode(false)
 		hud.wave_meter.position = Vector2(908.0, 662.0)
 	if hud.terrain_hint_panel:
+		hud.terrain_hint_panel.custom_minimum_size.x = TerrainHintPanel.PANEL_WIDTH
+		hud.terrain_hint_panel.size.x = TerrainHintPanel.PANEL_WIDTH
 		hud.terrain_hint_panel.position = TerrainHintPanel.PANEL_POS
 	if hud.left_hint_toast:
 		hud.left_hint_toast.position = Vector2(72.0, 496.0)
@@ -246,7 +270,7 @@ static func _ensure_cancel_btn(hud: HUD) -> Button:
 	btn.name = "MobileCancelBtn"
 	btn.text = "✕ 取消"
 	btn.visible = false
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 21, 24))
 	PauseMenu.apply_pvz_stone_button(btn, Color(1.0, 0.8, 0.62), Color(1.0, 0.92, 0.72), true)
 	btn.pressed.connect( func() -> void :
 		if hud.game_manager:

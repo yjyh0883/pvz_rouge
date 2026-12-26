@@ -71,9 +71,9 @@ static func _test_p2_1_plants(r: Node) -> void:
 	var im_eff := PlantGrowthService.resolve_slot_effective(im_deck, 1)
 	var im_ok := is_equal_approx(float(im_eff["bonus_mult"]), 1.12) and int(im_eff["cost_discount"]) == -25 and is_equal_approx(float(im_eff["cd_mult"]), 0.65 * 1.25)
 
-	# 4) cattail: 2刺基础 + T3每第3轮3刺
+	# 4) cattail: 单发追踪刺 + T3每第3发强化刺
 	var cat_pd := dr.call("get_plant", "cattail") as PlantData
-	var cat_ok := cat_pd.sun_cost == 225 and is_equal_approx(cat_pd.attack_damage, 20.0)
+	var cat_ok := cat_pd.sun_cost == 200 and is_equal_approx(cat_pd.attack_damage, 25.0)
 
 	# 5) magnet_shroom: 高甲普通怪吸55%、Boss吸22%
 	var z_hvy := z_ps.instantiate() as ZombieBase
@@ -102,7 +102,7 @@ static func _test_p2_1_plants(r: Node) -> void:
 	var jib_ok: bool = bool((z_jib.trait_state as Dictionary).get("jack_disarmed", false)) and int(jib_sun_box[0]) == 15
 	var mag_ok := is_equal_approx(arm_after, 0.0) and is_equal_approx(z_boss.current_armor_health, 7800.0)
 
-	# 6) cherry_bomb 保底 + T4 返50☀；chomper 咀嚼35%减伤；sea_shroom 耐旱；peashooter 0.80；spikeweed T3扛冰车；pumpkin T4 3s ICD
+	# 6) cherry_bomb 保底 + T4 返50☀；chomper 咀嚼40%减伤；sea_shroom 耐旱；peashooter 0.80；spikeweed T3扛冰车；pumpkin T4 3s ICD
 	var cb := (load("res://scenes/plants/cherry_bomb.tscn") as PackedScene).instantiate() as CherryBomb
 	cb.setup(dr.call("get_plant", "cherry_bomb") as PlantData, 4, 0, 0)
 	host.add_child(cb)
@@ -118,7 +118,7 @@ static func _test_p2_1_plants(r: Node) -> void:
 	host.add_child(chomp)
 	var ch_hp0 := chomp.current_health
 	chomp.is_chewing = true; chomp.take_damage(100.0, zb_pct)
-	var chomp_ok := is_equal_approx(ch_hp0 - chomp.current_health, 65.0)
+	var chomp_ok := is_equal_approx(ch_hp0 - chomp.current_health, 60.0)
 	var ss := (load("res://scenes/plants/sea_shroom.tscn") as PackedScene).instantiate() as SeaShroom
 	ss.setup(dr.call("get_plant", "sea_shroom") as PlantData, 1, 0, 0)
 	host.add_child(ss)

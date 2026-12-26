@@ -201,5 +201,5 @@ static func _append_curse_reinforcements(node: MapNode, rng: RandomNumberGenerat
 	sub_rng.seed = hash([rng.state, node.wave_num, "rank_horn"])
 	for i in range(flags):
 		if PowerCurseItemEffects.should_spawn_horn_elite(sub_rng, rd):
-			var id := "frost_bucket" if node.act_index == 2 else ("newspaper" if node.act_index >= 3 else "bucket")
+			var id := "frost_bucket" if node.act_index == 2 else (BossRosterCatalog.ACT3_ELITE_CAPTAINS[posmod(node.col + i, BossRosterCatalog.ACT3_ELITE_CAPTAINS.size())] if node.act_index >= 3 else "bucket")
 			node.spawn_entries.append({"id": id, "golden": true, "affix": "armored_plus", "curse_reinforcement": true})

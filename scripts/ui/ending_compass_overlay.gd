@@ -31,6 +31,7 @@ func _ready() -> void :
 
 func _build_ui() -> void :
 	var dim: = ColorRect.new()
+	dim.name = "DimOverlay"
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.03, 0.06, 0.86)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -46,8 +47,9 @@ func _build_ui() -> void :
 	title.position = Vector2(24, 22);title.size = Vector2(872, 42)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.text = "异界罗盘抉择"
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", FontStyles.sz(28, 30, 34))
 	title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+	title.add_theme_constant_override("outline_size", 3)
 	FontStyles.apply_title(title)
 	win.add_child(title)
 
@@ -55,7 +57,9 @@ func _build_ui() -> void :
 	sub.position = Vector2(24, 68);sub.size = Vector2(872, 26)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.text = "选择终局航向"
-	sub.add_theme_font_size_override("font_size", 14)
+	FontStyles.apply_body(sub)
+	sub.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+	sub.add_theme_constant_override("outline_size", 2)
 	sub.add_theme_color_override("font_color", Color(0.88, 0.9, 0.84))
 	win.add_child(sub)
 
@@ -67,6 +71,7 @@ func _build_ui() -> void :
 
 	for opt in _options:
 		row.add_child(_build_option_card(opt))
+	MobileViewportHelper.attach_centered_layout(self)
 
 
 func _build_option_card(opt: Dictionary) -> Button:
@@ -91,29 +96,32 @@ func _build_option_card(opt: Dictionary) -> Button:
 	act_l.position = Vector2(16, 112);act_l.size = Vector2(348, 30)
 	act_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	act_l.text = str(opt.get("act_name", ""))
-	act_l.add_theme_font_size_override("font_size", 20)
+	act_l.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
+	FontStyles.apply_title(act_l)
+	act_l.add_theme_constant_override("outline_size", 2)
 	act_l.add_theme_color_override("font_color", ac)
 	act_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(act_l)
 
 	var end_l: = Label.new()
-	end_l.position = Vector2(16, 146);end_l.size = Vector2(348, 24)
+	end_l.position = Vector2(16, 146);end_l.size = Vector2(348, 26)
 	end_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	end_l.text = "结局：%s" % str(opt.get("ending_title", ""))
-	end_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 19))
+	end_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+	end_l.add_theme_constant_override("outline_size", 2)
 	end_l.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56))
 	end_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(end_l)
 
 	var desc_l: = Label.new()
-	desc_l.position = Vector2(20, 178);desc_l.size = Vector2(340, 70)
 	desc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_l.text = str(opt.get("boss_tip", opt.get("act_subtitle", "")))
-	desc_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 18))
+	FontStyles.apply_body(desc_l)
+	desc_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
+	desc_l.add_theme_constant_override("outline_size", 1)
 	desc_l.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
-	desc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(desc_l)
+	FontStyles.reading_scroll(btn, desc_l, Vector2(20, 178), Vector2(340, 72))
 
 	btn.pressed.connect( func() -> void :
 		Sfx.play("relic_gain", 0.03)

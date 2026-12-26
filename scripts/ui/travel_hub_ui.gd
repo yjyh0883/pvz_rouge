@@ -228,7 +228,9 @@ func _on_launch_battle() -> void :
 
 
 func _notification(what: int) -> void :
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not MobileViewportHelper.close_top_overlay_in(self):
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		SaveLifecycleHelper.on_app_background(get_tree(), "travel")
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and not MobileViewportHelper.close_top_overlay_in(self):
 		TravelSaveService.save_travel(RunData);get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 

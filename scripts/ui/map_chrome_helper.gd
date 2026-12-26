@@ -53,7 +53,7 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 		d_lbl.text="%s  %d/%d" % [" ".join(checkpoints),cur_layer,max_layers]
 		dots_pill.tooltip_text+="\n本幕关底：第4关 / 第8关 / 第12关"
 	else: d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
-	d_lbl.add_theme_font_size_override("font_size", 13)
+	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 18))
 	d_lbl.add_theme_color_override("font_color", act_col)
 	dots_pill.add_child(d_lbl)
 	header.add_child(dots_pill)
@@ -67,6 +67,14 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	var brain_btn: = _build_brain_badge(opts, boss_name)
 	header.add_child(brain_btn)
 	out.append(brain_btn)
+	if SecretSeedService.is_active():
+		var ss_id := SecretSeedService.get_id()
+		var ss_pill := Panel.new(); ss_pill.name = "SecretSeedBadge"
+		ss_pill.position = Vector2(398.0 if act_count < 4 else 410.0, 12.0); ss_pill.size = Vector2(118.0, 32.0)
+		ss_pill.add_theme_stylebox_override("panel", _pill_style(Color(0.18, 0.11, 0.22, 0.94), SecretSeedCatalog.get_color(ss_id), 12))
+		var ss_l := Label.new(); ss_l.set_anchors_preset(Control.PRESET_FULL_RECT); ss_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ss_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		ss_l.text = "★ " + SecretSeedCatalog.get_display_name(ss_id).left(4); ss_l.add_theme_font_size_override("font_size", 12); ss_l.add_theme_color_override("font_color", SecretSeedCatalog.get_color(ss_id))
+		ss_pill.tooltip_text = "彩蛋种子：" + SecretSeedService.get_display_seed(); ss_pill.add_child(ss_l); header.add_child(ss_pill); out.append(ss_pill)
 	return out
 
 
@@ -129,7 +137,7 @@ static func _build_clock_pill(ts: Dictionary) -> Panel:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.text = "%s %s" % [s_name, RunTimeService.format_hour(total_h)]
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 16, 18))
 	lbl.add_theme_color_override("font_color", s_col.lightened(0.14))
 	pill.add_child(lbl)
 	return pill
@@ -154,7 +162,7 @@ static func _build_brain_badge(opts: Dictionary, boss_name: String) -> Button:
 	var asc_s: = ("·A%d" % asc) if asc > 0 else ""
 	btn.text = "  %s %s%s" % [short_n, diff_name, asc_s]
 	btn.clip_text = true;btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 18))
 	btn.add_theme_color_override("font_color", accent.lightened(0.18))
 	var sb: = _pill_style(Color(0.13, 0.1, 0.06, 0.9), accent * Color(0.82, 0.82, 0.82, 0.72), 14)
 	var sb_h: = _pill_style(Color(0.2, 0.15, 0.08, 0.96), GOLD_SEL, 14)

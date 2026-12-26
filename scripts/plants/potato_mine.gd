@@ -8,7 +8,7 @@ var arm_timer: float = 15.0
 
 
 func get_arm_duration() -> float:
-	return 5.0 if star_level >= 4 else (9.0 if star_level >= 3 else 15.0)
+	return 4.0 if star_level >= 4 else (7.0 if star_level >= 3 else 15.0)
 
 
 func _ready() -> void:
@@ -37,7 +37,8 @@ func _attack_process(delta: float) -> void:
 	if bool(get_meta("glove_carried", false)) or eco_status == "submerged":
 		return
 	if not is_armed:
-		arm_timer -= delta
+		var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
+		arm_timer -= delta * (tac.get_plant_speed_mult() if tac != null else 1.0)
 		if arm_timer <= 0.0:
 			_arm()
 		return

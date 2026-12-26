@@ -46,6 +46,14 @@ static func append_bonuses(counts: Dictionary, bonuses: Dictionary, active_label
 	if car_n >= 2:
 		active_labels.append("承载(%d): 叠层血+20%%%s" % [car_n, " 每层速+12% 破壳震晕" if car_n >= 3 else ""])
 
+	var heavy_n := int(counts.get("heavy_ordnance", 0))
+	if heavy_n >= 2:
+		var hdmg := 0.15 if heavy_n >= 3 else 0.08
+		bonuses["damage_pct"] = float(bonuses.get("damage_pct", 0.0)) + hdmg
+		if heavy_n >= 3:
+			bonuses["crit_chance"] = float(bonuses.get("crit_chance", 0.0)) + 0.08
+		active_labels.append("重装(%d): 伤+%d%% 破甲+%d%%%s" % [heavy_n, int(round(hdmg * 100.0)), 25 if heavy_n >= 3 else 15, " 暴+8%" if heavy_n >= 3 else ""])
+
 
 static func get_card_cooldown_mult(pd: PlantData, run_data: Node = null) -> float:
 	if pd == null or not ("mushroom" in pd.tags):
@@ -90,7 +98,7 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 					if npd != null and ("mushroom" in npd.tags):
 						adj += 1
 		if adj > 0:
-			mult *= 1.0 / (1.0 + 0.08 * float(mini(3, adj)))
+			mult *= 1.0 / (1.0 + 0.06 * float(mini(3, adj)))
 
 	var car_n := int(counts.get("carrier", 0))
 	if car_n >= 2:
@@ -106,7 +114,7 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 				mult *= 1.20
 			elif car_n >= 3 and stat == "attack_cooldown":
 				mult *= 1.0 / (1.0 + 0.12 * float(layers))
-	return mult
+	return mult * HeavyOrdnanceService.get_plant_stat_mult(plant, stat)
 
 
 static func on_plant_died(plant: Node, by_combat: bool) -> void:

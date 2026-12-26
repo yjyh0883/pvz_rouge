@@ -66,6 +66,7 @@ static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_cri
 			Sfx.play("focus_fire", 0.14, -7.0)
 	DuoSynergyService.on_projectile_hit(proj, z2d, final_dmg, is_crit)
 	DlcItemEffects.on_projectile_hit(proj, z2d, is_crit)
+	HeavyOrdnanceService.on_projectile_hit(proj, z2d, final_dmg, is_crit)
 	if BrainTraitService.get_active_brain_id() == "bipolar" and zombie.has_method("apply_slow"):
 		var brt: = BrainTraitService.get_runtime()
 		if brt != null and str(brt.get("bipolar_stance")) == "blue":
@@ -116,7 +117,7 @@ static func get_live_attack_speed_mult(run_data: Node = null) -> float:
 	if gm == null or gm.get("grid_manager") == null:
 		return 1.0
 	var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
-	return 1.0 + minf(0.9, get_swarm_count(plants) * per_p)
+	return 1.0 + minf(0.55, get_swarm_count(plants) * per_p)
 
 
 static func get_swarm_count(plants: Array) -> float:

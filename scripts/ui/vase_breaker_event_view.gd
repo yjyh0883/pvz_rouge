@@ -34,7 +34,7 @@ func _ready() -> void :
 func _build_ui() -> void :
 	_status_lbl = _make_lbl("", 15, Color(1.0, 0.92, 0.45))
 	FontStyles.apply_title(_status_lbl)
-	_status_lbl.position = Vector2(20, 4);_status_lbl.size = Vector2(700, 30)
+	_status_lbl.position = Vector2(20, 2);_status_lbl.size = Vector2(700, 34)
 	add_child(_status_lbl)
 
 	_grid = GridContainer.new()
@@ -104,7 +104,8 @@ func _render_vases() -> void :
 
 		var tag_l: = _make_lbl(str(v["label"]), 13, Color(0.98, 0.94, 0.8))
 		FontStyles.apply_flavor(tag_l)
-		tag_l.position = Vector2(6, 102);tag_l.size = Vector2(172, 26)
+		tag_l.position = Vector2(6, 98);tag_l.size = Vector2(172, 30)
+		tag_l.clip_text = true;tag_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.add_child(tag_l)
 		btn.pressed.connect(smash_vase.bind(i))
 		if _grid != null:
@@ -215,6 +216,7 @@ func finish_now() -> void :
 func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 3), maxi(20, sz + 5)));l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

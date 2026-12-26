@@ -77,3 +77,18 @@
 7. `AM-7`：`NOTIFICATION_WM_GO_BACK_REQUEST` 返回键优先取消工具；
 8. `AM-8`：移动端轻量缓时覆层（无 `BackBufferCopy` / `ShaderMaterial`）与设置弹窗隐藏快捷键/全屏行；
 9. `AM-9`：`MapScrollHelper` 支持 `InputEventScreenDrag` 横向滑动。
+
+---
+
+## 五、手机端存档备份与跨端迁移系统
+
+为绕过 Android 11–15 对 `/Android/data/com.pvzrouge.tower/` 的 Scoped Storage 访问限制，同时保障卸载/切后台不丢进度，已实装以下能力：
+
+- **原子写盘与 `.bak` 容灾**：`SaveStorageHelper` 为 `RunSaveService` / `TravelSaveService` 提供 `.tmp` 原子替换与 `.bak` 自动回退恢复。
+- **切后台自动落盘**：`SaveLifecycleHelper` 在 `NOTIFICATION_APPLICATION_PAUSED` / `NOTIFICATION_WM_CLOSE_REQUEST` 时统一落盘 `UnlockService`、地图、商店、旅行营地与战斗外进度。
+- **SAF 文件导出/导入（免权限）**：`SaveManagerOverlay` 调用 Godot 4.7 原生 Android SAF（`DisplayServer.file_dialog_show` + `content://` 直接读写），将全量存档（`pvz_tower_save_*.json`，含 SHA-256 校验）保存到任意用户可见目录或从微信/QQ/浏览器文件直接导入。
+- **跨设备存档码**：`MobileSaveBundleService` 支持 Deflate + Base64 + 校验头（`PVZR1:...`）一键复制粘贴迁移。
+- **本地 3 槽位与导入前备份**：沙盒内提供 3 个手动存档槽位（存入/读档/清空），每次导入/读档前自动保存 `auto_pre_import.json` 支持一键撤销。
+- **卸载保留与系统备份**：`export_presets.cfg` 已启用 `package/retain_data_on_uninstall=true` 与 `user_data_backup/allow=true`（同步更新 `AndroidManifest.xml`）。
+- **双入口**：主菜单移动端木牌「存档管理」（原「对局日志」位）与设置菜单侧栏「存档管理」。
+- **自动化验收**：`tools/tests/mobile_save_suite.gd`（`MS-1 ~ MS-6`）。

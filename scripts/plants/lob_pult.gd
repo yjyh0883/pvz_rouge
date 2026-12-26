@@ -50,7 +50,8 @@ func _begin_lob_attack() -> void:
 		if not anim_sprite.animation_finished.is_connected(_on_attack_anim_done):
 			anim_sprite.animation_finished.connect(_on_attack_anim_done, CONNECT_ONE_SHOT)
 		_lob_pending = true
-		_lob_fallback_t = FALLBACK_WINDUP_SEC
+		var heavy_i: float = HeavyEffortAnimHelper.play_lob_windup_strain(self)
+		_lob_fallback_t = FALLBACK_WINDUP_SEC + 0.18 * heavy_i
 	else:
 		_fire_lob_volley()
 
@@ -69,19 +70,42 @@ func _fire_lob_volley() -> void:
 	if not is_active or projectile_scene == null or not is_inside_tree():
 		return
 	_spawn_single_lob(false)
-	if plant_data != null:
-		if plant_data.plant_id == "kernel_pult" and star_level >= 4:
+	HeavyEffortAnimHelper.play_lob_release_heave(self)
+	if plant_data == null:
+		return
+	var pid := plant_data.plant_id
+	var extra := BuildCombatEngine.roll_extra_shots()
+	if pid == "kernel_pult":
+		var idx := 1
+		if star_level >= 4:
 			var tw := create_tween()
 			tw.tween_interval(0.14)
 			tw.tween_callback(func() -> void:
-				if is_active and is_inside_tree(): _spawn_single_lob(true)
+				if is_instance_valid(self) and is_active and is_inside_tree(): _spawn_single_lob(true)
 			)
-		elif plant_data.plant_id == "melon_pult" and star_level >= 4 and randf() < 0.28:
+		for i in range(extra):
+			var tw_e := create_tween()
+			tw_e.tween_interval(0.16 * float(idx + i))
+			tw_e.tween_callback(func() -> void:
+				if is_instance_valid(self) and is_active and is_inside_tree(): _spawn_single_lob(true)
+			)
+	else:
+		var fired_idx := 1
+		if pid == "melon_pult" and star_level >= 4 and randf() < 0.28:
 			var tw2 := create_tween()
 			tw2.tween_interval(0.18)
 			tw2.tween_callback(func() -> void:
-				if is_active and is_inside_tree(): _spawn_single_lob(false)
+				if is_instance_valid(self) and is_active and is_inside_tree(): _spawn_single_lob(false)
 			)
+			fired_idx += 1
+		for _i in range(extra):
+			if randf() < 0.50:
+				var tw_a := create_tween()
+				tw_a.tween_interval(0.18 * float(fired_idx))
+				tw_a.tween_callback(func() -> void:
+					if is_instance_valid(self) and is_active and is_inside_tree(): _spawn_single_lob(false)
+				)
+				fired_idx += 1
 
 
 func _spawn_single_lob(force_kernel: bool) -> void:
@@ -94,6 +118,8 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 	var target_row := tac.get_focus_row() if use_focus else grid_pos.y
 	var target_z: Node2D = tac.get_focus_target_node() as Node2D if use_focus else _find_nearest_zombie_in_row(target_row, max_range)
 	var target_pos := tac.get_focus_position() if use_focus else (target_z.position if target_z != null else position + Vector2(360.0, 0.0))
+	if max_range > 0.0 and max_range < 900.0:
+		target_pos.x = minf(target_pos.x, position.x + max_range)
 
 	var pid := plant_data.plant_id
 	var use_butter := false
@@ -119,7 +145,7 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 			proj.splash_stun_duration = 1.6
 	elif pid == "melon_pult":
 		proj.splash_radius = 135.0 if star_level >= 3 else 115.0
-		proj.splash_damage_ratio = 0.55 if star_level >= 4 else (0.45 if star_level >= 3 else 0.325)
+		proj.splash_damage_ratio = 0.60 if star_level >= 4 else (0.50 if star_level >= 3 else 0.325)
 		if star_level >= 3:
 			proj.armor_damage_mult = 1.25
 	elif pid == "winter_melon":
@@ -147,5 +173,7 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 func _on_attack_anim_done() -> void:
 	if is_instance_valid(self) and anim_sprite != null:
 		anim_sprite.speed_scale = 1.0
+		if _shoot_tween == null or not _shoot_tween.is_valid():
+			HeavyEffortAnimHelper.reset_strain_visual(self)
 		if anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
 			anim_sprite.play("idle")

@@ -3,6 +3,8 @@ class_name BossRosterCatalog
 
 ## 每幕多 Boss 变体与多精英变体目录（零 Autoload 静态引用）
 
+const ACT3_ELITE_CAPTAINS: Array[String] = ["newspaper", "bucket", "frost_bucket"]
+
 const ACT_BOSSES := {
 	1: [
 		{
@@ -167,7 +169,7 @@ static func populate_boss_entries(node: MapNode, act_index: int, act_cfg: Dictio
 	for esc in (act_cfg.get("boss_escorts", []) as Array):
 		node.spawn_entries.append({"id": str(esc), "golden": act_index >= 2, "boss_escort": true})
 	if ascension >= 4:
-		var cap_id := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
+		var cap_id := "frost_bucket" if act_index == 2 else (ACT3_ELITE_CAPTAINS[posmod(node.col, ACT3_ELITE_CAPTAINS.size())] if act_index >= 3 else "bucket")
 		node.spawn_entries.append({"id": cap_id, "golden": true})
 	node.wave_mod["boss_variant_id"] = str(act_cfg.get("boss_variant_id", ""))
 	node.wave_mod["boss_id"] = b_id
@@ -211,7 +213,7 @@ static func apply_elite_mod_defaults(wave_mod: Dictionary, ev: Dictionary) -> vo
 static func append_elite_entries(node: MapNode, act_index: int, ev: Dictionary = {}) -> void:
 	if node == null:
 		return
-	var cap_id := "frost_bucket" if act_index == 2 else ("newspaper" if act_index >= 3 else "bucket")
+	var cap_id := "frost_bucket" if act_index == 2 else (ACT3_ELITE_CAPTAINS[posmod(node.col, ACT3_ELITE_CAPTAINS.size())] if act_index >= 3 else "bucket")
 	var src := ev if not ev.is_empty() else node.wave_mod
 	var extra := str(src.get("extra", src.get("elite_extra", "")))
 	var disco_ok := extra == "disco_troupe" and (act_index >= 3 or (act_index == 2 and node.col >= 4))

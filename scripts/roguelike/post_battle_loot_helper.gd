@@ -5,11 +5,11 @@ class_name PostBattleLootHelper
 
 
 const ELITE_SKIP_GOLD: = 35
-const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_watering_can", "tree_wisdom_food", "zen_watering_can", "zen_wheelbarrow"]
+const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_watering_can", "tree_wisdom_food", "zen_watering_can", "zen_wheelbarrow", "zen_bug_spray", "zen_fertilizer", "brain_magnet", "living_trowel", "bugle_pocketwatch", "parabolic_rangefinder", "lawn_engine_badge", "emp_armor_core", "amber_lure", "anchor_amulet", "lotus_cradle", "spore_bell", "lucky_dice", "hail_anvil"]
 
 
 static func is_unique_item(item_id: String) -> bool:
-	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id)
+	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id) or HeavyOrdnanceService.is_heavy_item(item_id)
 
 
 static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
@@ -164,13 +164,16 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 			continue
 		cands.append(it)
 	var core_items: Array = BuildArchetypeService.detect_archetype(run_data).get("core_items", [])
+	var up_tags: Array = MapGenerator.get_upcoming_counter_tags(run_data.call("get_current_map_node") as MapNode, 3) if (run_data != null and run_data.has_method("get_current_map_node")) else []
+	var deck: Array = (run_data.get("deck") as Array) if (run_data != null and run_data.get("deck") is Array) else []
+	var near_syn_tags: Array[String] = ShopWeightHelper.collect_near_synergy_tags(deck, owned_items)
 	var picked: Dictionary = {}
 	for _i in range(count):
 		var rem_it: Array[ItemData] = []
 		for it in cands:
 			if not picked.has(it.item_id):
 				rem_it.append(it)
-		var chosen: = LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15)
+		var chosen: = LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15, up_tags, near_syn_tags)
 		if chosen == null:
 			break
 		picked[chosen.item_id] = true

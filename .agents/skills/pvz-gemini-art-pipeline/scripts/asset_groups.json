@@ -266,6 +266,45 @@
           "subject": "spooky atmospheric moonlight fantasy ridge in crisp PvZ1 cartoon style (not grimdark realistic), gnarled crooked wooden crypt porch with eerie purple lantern on the far left, cool slate-indigo and mossy-teal 5x9 checkerboard turf tiles in the center, weathered stone wall with twisted dead pines and glowing full moon cliffs behind, and a misty cobblestone path on the right"
         }
       ]
+    },
+    "items_heavy_ordnance": {
+      "label": "重装弹道 6 件套饰品 (6 件)",
+      "kind": "item_128",
+      "wire_type": "item_tres",
+      "refs": ["03_item_barometer.jpg", "03_item_taco.png"],
+      "output_dir": "assets/items/generated",
+      "items": [
+        {
+          "id": "lead_pea_clip",
+          "label": "铅芯豌豆夹 (Lead-Core Pea Clip)",
+          "subject": "a chunky tilted dark-iron and riveted brass ammo clip magazine loaded with three heavy olive-green metal-jacketed lead peas visible through a side window slot, with one gleaming lead-banded green pea protruding out the top feeder lip"
+        },
+        {
+          "id": "cast_iron_counterweight",
+          "label": "铸铁抛投配重 (Cast-Iron Counterweight)",
+          "subject": "a stout heavy trapezoid cast-iron catapult counterweight kettlebell with weathered dark forged steel bevels, combat scratches, a thick curved antique brass top handle loop bolted with gold rivets, and a recessed embossed golden downward chevron emblem on the front (no text)"
+        },
+        {
+          "id": "heavy_muzzle_brake",
+          "label": "重炮制退器 (Heavy Artillery Muzzle Brake)",
+          "subject": "a stout angled dark gunmetal and riveted antique-brass cannon muzzle brake recoil compensator block with twin carved angled side gas baffle vents, bolted brass mounting collar, and subtle battle scratches"
+        },
+        {
+          "id": "tungsten_rifling",
+          "label": "钨钢重炮膛线 (Tungsten Cannon Rifling)",
+          "subject": "a short heavy dark gunmetal tungsten artillery barrel section angled in 3/4 view showing a thick riveted steel flange with brass bolts and glowing warm amber-gold spiral rifling grooves inside the dark bore"
+        },
+        {
+          "id": "frontline_anchor_sandbag",
+          "label": "前线锚定沙袋 (Frontline Anchor Sandbag)",
+          "subject": "a compact stacked pyramid of three plump stitched tan burlap battlefield sandbags tied with twine, fronted by a heavy riveted dark-iron nautical anchor emblem strapped firmly across the sandbags"
+        },
+        {
+          "id": "newton_gravity_apple",
+          "label": "牛顿的引力苹果 (Newton's Gravity Apple)",
+          "subject": "a plump glossy crimson-and-golden cartoon apple with a woody brown stem and bright green leaf, encircled by a tilted antique-gold metallic orbital gravity ring studded with tiny glowing violet-amber beads (clean solid edges, no soft outer halo bleeding into white)"
+        }
+      ]
     }
   }
 }

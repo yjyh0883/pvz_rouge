@@ -108,7 +108,7 @@ static func _test_core_guide_and_pause_menu(r: Node) -> void:
 	var menu_btns_ok := (not sm.restart_button.visible) and (not sm.export_bug_button.visible) and (not sm.quit_button.visible) and sm.resume_button.text == "确定"
 	var orig_p_hp := PvzOptionsStyleHelper.is_plant_hp_bar_visible()
 	var orig_z_hp := PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
-	var side_left_ok := sm.side_buttons != null and sm.zombie_hp_button != null and sm.plant_hp_button != null and (sm.side_buttons.position.x + sm.side_buttons.size.x < sm.panel.position.x)
+	var side_inside_ok := sm.side_buttons != null and sm.zombie_hp_button != null and sm.plant_hp_button != null and (sm.side_buttons.position.x >= sm.panel.position.x) and (sm.side_buttons.position.x + sm.side_buttons.size.x <= sm.panel.position.x + sm.panel.size.x) and (sm.side_buttons.position.y + sm.side_buttons.size.y <= sm.panel.position.y + sm.panel.size.y)
 	sm.zombie_hp_button.button_pressed = false
 	sm.plant_hp_button.button_pressed = false
 	var off_ok := (not PvzOptionsStyleHelper.is_zombie_hp_bar_visible()) and (not PvzOptionsStyleHelper.is_plant_hp_bar_visible()) and ("关" in sm.zombie_hp_button.text) and ("关" in sm.plant_hp_button.text)
@@ -140,9 +140,9 @@ static func _test_core_guide_and_pause_menu(r: Node) -> void:
 	)
 	_ok(
 		r,
-		side_left_ok and off_ok and on_ok and plant_bar_hidden and zombie_bar_hidden and bars_restored,
-		"W5 设置左侧「僵尸显血/植物显血」石碑开关位置与实时显隐联动正常",
-		"side=%s off=%s on=%s ph=%s zh=%s res=%s" % [side_left_ok, off_ok, on_ok, plant_bar_hidden, zombie_bar_hidden, bars_restored]
+		side_inside_ok and off_ok and on_ok and plant_bar_hidden and zombie_bar_hidden and bars_restored,
+		"W5 设置墓碑内嵌「僵尸显血/植物显血」开关位置与实时显隐联动正常",
+		"side=%s off=%s on=%s ph=%s zh=%s res=%s" % [side_inside_ok, off_ok, on_ok, plant_bar_hidden, zombie_bar_hidden, bars_restored]
 	)
 	sm.queue_free()
 

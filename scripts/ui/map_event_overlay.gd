@@ -42,7 +42,6 @@ func _ensure_ui() -> void :
 
 	_panel = Panel.new()
 	_panel.position = Vector2(240, 84);_panel.size = Vector2(800, 552)
-	_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.07, 0.98), Color(0.84, 0.64, 0.24, 1.0)))
 	add_child(_panel)
 	MobileViewportHelper.attach_centered_layout(self)
 
@@ -51,17 +50,16 @@ func _ensure_ui() -> void :
 	_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_panel.add_child(_icon_rect)
 
-	_title_lbl = _make_lbl("", 26, Color(1.0, 0.92, 0.36))
-	_title_lbl.position = Vector2(110, 20);_title_lbl.size = Vector2(490, 36)
-	_title_lbl.add_theme_constant_override("outline_size", 4)
+	_title_lbl = _make_lbl("", 26, Color(0.32, 0.16, 0.04))
+	_title_lbl.position = Vector2(110, 20);_title_lbl.size = Vector2(430, 36)
 	_panel.add_child(_title_lbl)
 
-	_gold_lbl = _make_lbl("0G", 18, Color(1.0, 0.9, 0.32))
-	_gold_lbl.position = Vector2(610, 22);_gold_lbl.size = Vector2(160, 32)
-	_gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_gold_lbl = _make_lbl("0G", 16, Color(1.0, 0.92, 0.34))
+	_gold_lbl.position = Vector2(576, 20);_gold_lbl.size = Vector2(78, 34)
+	_gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_panel.add_child(_gold_lbl)
 
-	_desc_lbl = _make_lbl("", 15, Color(0.94, 0.93, 0.85), true)
+	_desc_lbl = _make_lbl("", 15, FontStyles.INK_PARCHMENT_MUTED, true)
 	_desc_lbl.position = Vector2(110, 58);_desc_lbl.size = Vector2(660, 68)
 	FontStyles.reading_scroll(_panel, _desc_lbl, Vector2(110, 62), Vector2(660, 66))
 
@@ -102,6 +100,8 @@ func _ensure_ui() -> void :
 		event_resolved.emit()
 	)
 	_panel.add_child(_done_btn)
+	MapEventStyleHelper.apply_event_panel_theme(_panel, _title_lbl, _desc_lbl, _gold_lbl, _result_lbl, _lv_title)
+	MapEventStyleHelper.ensure_dave_and_deck_btn(_panel, self)
 
 
 func open_event(event_data: Dictionary) -> void :
@@ -112,7 +112,7 @@ func open_event(event_data: Dictionary) -> void :
 	visible = true
 	_title_lbl.text = str(event_data.get("title", "神秘奇遇"))
 	_desc_lbl.text = str(event_data.get("desc", ""))
-	if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
+	if _gold_lbl: _gold_lbl.text = "%dG" % RunData.gold
 	_icon_rect.texture = VisualAssets.get_texture(str(event_data.get("icon_path", "res://assets/ui/icon_gift.png")))
 
 	_choices_box.visible = false
@@ -148,26 +148,7 @@ func open_event(event_data: Dictionary) -> void :
 		var g_cost: = EventPlantPickerHelper.get_min_pod_upgrade_cost(RunData.deck) if bool(ch.get("tiered_cost", false)) else int(ch.get("gold_cost", 0))
 		var can_pay: = g_cost <= 0 or RunData.can_afford_gold(g_cost)
 		var is_dis: = bool(ch.get("disabled", false))
-		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(718, 100 if compact else 110)
-		btn.flat = false
-		btn.disabled = ( not can_pay) or is_dis
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.16, 0.08, 0.96), Color(0.68, 0.5, 0.22, 0.95)))
-		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.3, 0.22, 0.1, 0.98), Color(1.0, 0.88, 0.28, 1.0)))
-		VisualAssets.add_hover_pop(btn, 1.02)
-
-		var dis_suf: = (" (%s)" % str(ch.get("disabled_reason", "不可用"))) if is_dis else ("" if can_pay else " (金币不足)")
-		var tag_t: = "【%s】%s%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", "")), dis_suf] if ch.has("risk_tag") else str(ch.get("label", ""))
-		if not ch.has("risk_tag") and is_dis: btn.tooltip_text = str(ch.get("disabled_reason", ""))
-		var t: = _make_lbl(tag_t, 18, Color(1.0, 0.92, 0.38) if (can_pay and not is_dis) else Color(0.75, 0.45, 0.45))
-		t.position = Vector2(14, 8);t.size = Vector2(684, 32);t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.add_child(t)
-
-		var d: = _make_lbl(str(ch.get("effect_desc", "")), 14, Color(0.92, 0.94, 0.86), true)
-		d.position = Vector2(14, 44);d.size = Vector2(684, 48)
-		btn.add_child(d);btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 56.0 + d.get_minimum_size().y)
-
-		btn.pressed.connect(_on_choice_picked.bind(i))
+		var btn := MapEventStyleHelper.build_choice_card(ch, can_pay, is_dis, compact, _on_choice_picked.bind(i))
 		_choices_box.add_child(btn)
 
 
@@ -291,7 +272,7 @@ func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)))
-	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_color", col);l.add_theme_constant_override("outline_size", 2)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

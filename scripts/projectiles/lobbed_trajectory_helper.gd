@@ -10,6 +10,8 @@ var ctrl1: Vector2 = Vector2.ZERO
 var ctrl2: Vector2 = Vector2.ZERO
 var arc_height: float = 150.0
 var speed: float = 340.0
+var descent_speed_mult: float = 1.0
+var shadow_scale: float = 1.0
 var max_track_drift_x: float = 160.0
 var tracked_drift_x: float = 0.0
 var elapsed: float = 0.0
@@ -64,7 +66,10 @@ func step(delta: float) -> Dictionary:
 			target_pos = cur_tpos
 			ctrl2 = Vector2(target_pos.x, minf(target_pos.y - 60.0, lerpf(ctrl1.y, target_pos.y, 0.35)))
 
-	elapsed += maxf(0.0, delta)
+	var d_step: float = maxf(0.0, delta)
+	if elapsed / maxf(0.05, duration) >= 0.5:
+		d_step *= descent_speed_mult
+	elapsed += d_step
 	var raw_t := clampf(elapsed / maxf(0.05, duration), 0.0, 1.0)
 	var et := eased_progress(raw_t)
 	var next_pos := start_pos.bezier_interpolate(ctrl1, ctrl2, target_pos, et)
@@ -99,7 +104,7 @@ func draw_shadow(canvas: Node2D, _cur_pos: Vector2, rot: float) -> void:
 		return
 	var g_local: Vector2 = canvas.to_local(last_ground_pos)
 	var h := clampf(last_height, 0.0, 160.0)
-	var rx := lerpf(11.0, 5.5, h / 160.0)
+	var rx := lerpf(11.0, 5.5, h / 160.0) * shadow_scale
 	var ry := rx * 0.44
 	var pts := PackedVector2Array()
 	for i: int in range(14):

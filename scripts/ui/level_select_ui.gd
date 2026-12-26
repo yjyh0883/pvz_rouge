@@ -38,10 +38,13 @@ func _ready() -> void :
 	PauseMenu.apply_pvz_stone_button(keybind_button, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
 	keybind_button.position = Vector2(1134, 19);keybind_button.size = Vector2(58, 38)
 	keybind_button.text = "设置";keybind_button.icon = null
-	keybind_button.add_theme_font_size_override("font_size", 14)
+	keybind_button.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 	back_button.position = Vector2(1196, 19);back_button.size = Vector2(58, 38)
 	back_button.text = "返回"
-	back_button.add_theme_font_size_override("font_size", 14)
+	back_button.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+	if PlatformProfile.is_mobile():
+		title_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
+		layer_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 17))
 	VisualAssets.add_hover_pop(back_button, 1.06)
 	VisualAssets.add_hover_pop(keybind_button, 1.06)
 	back_button.tooltip_text = "保存进度并返回主菜单"
@@ -249,7 +252,7 @@ func _open_battle_chooser(node: MapNode) -> void :
 
 func _on_event_resolved() -> void : RunData.complete_pending_node();_reload_map_and_ui()
 func _notification(what: int) -> void :
-	if what == NOTIFICATION_WM_CLOSE_REQUEST: RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED: SaveLifecycleHelper.on_app_background(get_tree(), "map")
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if not MobileViewportHelper.close_top_overlay_in(self): _on_back_pressed()
 func _on_back_pressed() -> void :

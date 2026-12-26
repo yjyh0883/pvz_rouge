@@ -36,12 +36,17 @@ const BalanceV2P2Test = preload("res://tools/tests/balance_v2_p2_test.gd")
 const BalanceV2P1Test = preload("res://tools/tests/balance_v2_p1_test.gd")
 const BalanceRoundTwoTest = preload("res://tools/tests/balance_round_two_test.gd")
 const BalanceRoundThreeTest = preload("res://tools/tests/balance_round_three_test.gd")
+const BalanceRoundFourP0Test = preload("res://tools/tests/balance_round_four_p0_test.gd")
+const BalanceRoundFourP1Test = preload("res://tools/tests/balance_round_four_p1_test.gd")
+const BalanceRoundFourP2Test = preload("res://tools/tests/balance_round_four_p2_test.gd")
+const BalanceRoundFiveTest = preload("res://tools/tests/balance_round_five_test.gd")
 const Phase1W5Suite = preload("res://tools/tests/phase1_w5_suite.gd")
 const Phase2SynergyInscriptionSuite = preload("res://tools/tests/phase2_synergy_inscription_suite.gd")
 const Phase2PacingEventsSuite = preload("res://tools/tests/phase2_pacing_events_suite.gd")
 const Phase2TravelCapSuite = preload("res://tools/tests/phase2_travel_cap_suite.gd")
 const Phase2DifficultyAscensionSuite = preload("res://tools/tests/phase2_difficulty_ascension_suite.gd")
 const AndroidMobileSuite = preload("res://tools/tests/android_mobile_suite.gd")
+const MobileSaveSuite = preload("res://tools/tests/mobile_save_suite.gd")
 const AndroidMobileP2Suite = preload("res://tools/tests/android_mobile_p2_suite.gd")
 const BowlingNutsSuite = preload("res://tools/tests/bowling_nuts_suite.gd")
 const IZombieCardsSuite = preload("res://tools/tests/izombie_cards_suite.gd")
@@ -52,6 +57,7 @@ const TimeLastStandSuite = preload("res://tools/tests/time_laststand_suite.gd")
 const MechanicsReworkSuite = preload("res://tools/tests/mechanics_rework_suite.gd")
 const UiCopyLockSuite = preload("res://tools/tests/ui_copy_lock_suite.gd")
 const PowerCurseItemsSuite = preload("res://tools/tests/power_curse_items_suite.gd")
+const TacticianReworkSuite = preload("res://tools/tests/tactician_rework_suite.gd")
 
 var _pass: int = 0
 var _fail: int = 0
@@ -148,6 +154,11 @@ func _ready() -> void:
 	await _run_suite("balance_v2_p1", ["balance"], Callable(BalanceV2P1Test, "run").bind(self))
 	await _run_suite("balance_round_two", ["balance"], Callable(BalanceRoundTwoTest, "run").bind(self))
 	await _run_suite("balance_round_three", ["balance"], Callable(BalanceRoundThreeTest, "run").bind(self))
+	await _run_suite("balance_round_four_p0", ["balance"], Callable(BalanceRoundFourP0Test, "run").bind(self))
+	await _run_suite("balance_round_four_p1", ["balance"], Callable(BalanceRoundFourP1Test, "run").bind(self))
+	await _run_suite("balance_round_four_p2", ["balance"], Callable(BalanceRoundFourP2Test, "run").bind(self))
+	await _run_suite("balance_round_five", ["balance"], Callable(BalanceRoundFiveTest, "run").bind(self))
+	await _run_suite("balance_round_six_p0", ["balance"], Callable(BalanceRoundSixP0Test, "run").bind(self))
 	await _run_suite("balance_v2_p2", ["balance"], Callable(BalanceV2P2Test, "run").bind(self))
 	await _run_suite("run_telemetry", ["data"], Callable(RunTelemetryTest, "run").bind(self))
 	await _run_suite("run_history", ["data", "ui", "roguelike"], Callable(preload("res://tools/tests/run_history_suite.gd"), "run").bind(self))
@@ -161,6 +172,7 @@ func _ready() -> void:
 	await _run_suite("ending_relics", ["data", "ui", "roguelike"], Callable(EndingRelicsSuite, "run").bind(self))
 	await _run_suite("izombie_mvp", ["izombie", "combat", "ui"], Callable(IZombieMvpSuite, "run").bind(self))
 	await _run_suite("android_mobile", ["mobile", "ui", "combat"], Callable(AndroidMobileSuite, "run").bind(self))
+	await _run_suite("mobile_save", ["mobile", "save", "ui"], Callable(MobileSaveSuite, "run").bind(self))
 	await _run_suite("izombie_cards", ["izombie", "data", "ui", "combat"], Callable(IZombieCardsSuite, "run").bind(self))
 	await _run_suite("izombie_tower", ["izombie"], Callable(IZombieTowerSuite, "run").bind(self))
 	await _run_suite("izombie_potions", ["izombie", "potion"], Callable(IZombiePotionsSuite, "run").bind(self))
@@ -199,6 +211,9 @@ func _ready() -> void:
 	await _run_suite("rework", ["data", "combat", "roguelike", "ui"], Callable(MechanicsReworkSuite, "run").bind(self))
 	await _run_suite("ui_copy_lock", ["ui"], Callable(UiCopyLockSuite, "run").bind(self))
 	await _run_suite("power_curse_items", ["data", "combat", "roguelike", "ui"], Callable(PowerCurseItemsSuite, "run").bind(self))
+	await _run_suite("tactician_rework", ["combat", "roguelike", "ui"], Callable(TacticianReworkSuite, "run").bind(self))
+	await _run_suite("heavy_ordnance", ["data", "combat", "roguelike"], Callable(preload("res://tools/tests/heavy_ordnance_suite.gd"), "run").bind(self))
+	await _run_suite("secret_seeds", ["data", "combat", "roguelike", "ui", "map"], Callable(preload("res://tools/tests/secret_seeds_suite.gd"), "run").bind(self))
 	await _run_suite("dlc_items_batch", ["data"], Callable(self, "_suite_dlc_items_batch"))
 	await _run_suite("plants", ["combat"], Callable(self, "_suite_plants"))
 	await _run_suite("save", ["data", "roguelike"], Callable(self, "_suite_save"))
@@ -2982,7 +2997,7 @@ func _suite_community_expansion() -> void:
 	wm_tmp.queue_free()
 	var ct_tmp := (load("res://scenes/plants/cattail.tscn") as PackedScene).instantiate() as Cattail
 	ct_tmp.setup(DataRegistry.get_plant("cattail"), 1, 0, 0); g.add_child(ct_tmp)
-	ct_tmp._begin_cattail_attack(2, false, null, null)
+	ct_tmp._begin_cattail_attack(1, false, null, null)
 	var ct_wait := ct_tmp._attack_pending and ct_tmp.anim_sprite != null and ct_tmp.anim_sprite.animation == "attack"
 	var ct_off := Peashooter.MUZZLE_OFFSETS.get("cattail", Vector2.ZERO) as Vector2
 	ct_tmp.queue_free()
@@ -3182,12 +3197,12 @@ func _suite_balance_curve_batch1() -> void:
 		and p_sun != null and p_sun.sun_cost == 50 and is_equal_approx(p_sun.sun_production_interval, 24.0)
 		and p_wal != null and p_wal.sun_cost == 50 and is_equal_approx(p_wal.max_health, 4000.0) and is_equal_approx(p_wal.cooldown_time, 30.0)
 		and p_tal != null and p_tal.sun_cost == 125 and is_equal_approx(p_tal.max_health, 8000.0) and is_equal_approx(p_tal.cooldown_time, 30.0)
-		and p_chm != null and p_chm.sun_cost == 150 and is_equal_approx(p_chm.attack_damage, 40.0) and is_equal_approx(p_chm.attack_cooldown, 42.0)
+		and p_chm != null and p_chm.sun_cost == 150 and is_equal_approx(p_chm.attack_damage, 40.0) and is_equal_approx(p_chm.attack_cooldown, 24.0)
 		and p_chr != null and p_chr.sun_cost == 150 and is_equal_approx(p_chr.explosion_damage, 1800.0) and is_equal_approx(p_chr.cooldown_time, 50.0)
 		and p_puf != null and p_puf.sun_cost == 0 and is_equal_approx(StatPipeline.get_plant_stat(p_puf, "sun_cost", 1), 0.0)
 		and p_sea != null and p_sea.sun_cost == 0 and is_equal_approx(StatPipeline.get_plant_stat(p_sea, "sun_cost", 1), 0.0)
 		and p_3p != null and p_3p.sun_cost == 325
-		and p_cat != null and p_cat.sun_cost == 225 and is_equal_approx(p_cat.attack_damage, 20.0) and is_equal_approx(p_cat.cooldown_time, 50.0)
+		and p_cat != null and p_cat.sun_cost == 200 and is_equal_approx(p_cat.attack_damage, 25.0) and is_equal_approx(p_cat.cooldown_time, 35.0)
 	)
 	_ok(pvz_plants_ok, "PvZ1.0 对齐: 核心植物与 0 费小喷/海蘑菇数值精准一致")
 
@@ -3242,10 +3257,10 @@ func _suite_balance_curve_batch1() -> void:
 	var a3_l11_d: Dictionary = make_node.call(3, MapGenerator.TOTAL_STEPS - 1, MapNode.NodeType.BATTLE, 202)
 	var hp_curve_ok := (
 		is_equal_approx(float(a1_l1_d["hp_mult"]), 1.0)
-		and is_equal_approx(float(a2_l1["hp_mult"]), 1.48 * (1.0 + 7 * 0.095 + 49 * 0.0085) * 0.90)
+		and is_equal_approx(float(a2_l1["hp_mult"]), 1.48 * (1.0 + 7 * 0.095 + 49 * 0.0072) * 0.90)
 		and float(a3_l11_d["hp_mult"]) >= 10.0
 	)
-	_ok(hp_curve_ok, "中后期平衡: F1=1.00x / F13(A2L1)过渡后约2.77x / F35(A3)>=10.0x",
+	_ok(hp_curve_ok, "中后期平衡: F1=1.00x / F13(A2L1)过渡后约2.69x / F35(A3)>=10.0x",
 		"F1=%.2f F13=%.2f F35=%.2f" % [float(a1_l1_d["hp_mult"]), float(a2_l1["hp_mult"]), float(a3_l11_d["hp_mult"])])
 
 	var z_ten := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
@@ -5715,6 +5730,145 @@ func _suite_bugfix_9items() -> void:
 	_ok(fired_spike != null and fired_spike.position.x < cat2.position.x and fired_spike.position.y < cat2.position.y,
 		"香蒲尖刺从植株左上方尾巴尖端发出")
 	z_t.queue_free()
+	for ch in g2.get_children():
+		if ch is ProjectileBase: ch.queue_free()
+	await get_tree().process_frame
+
+	# 香蒲 PvZ1 专项对齐：单发、气球绝对优先、最左优先、破雾、排除地下/屏外、身后矿工反打、1刺破高倍气球、转火
+	var prev_hero_id: String = RunData.selected_hero_id
+	RunData.selected_hero_id = "sun_tycoon"
+	var pea2_prev_proc := pea2.is_processing()
+	pea2.set_process(false)
+	cat2.star_level = 1
+	cat2._volley_count = 0
+	var z_s1 := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_s1.setup(DataRegistry.get_zombie("basic")); z_s1.row = 3; z_s1.custom_speed_mult = 0.0; z_s1.custom_hp_mult = 20.0
+	z_s1.position = grid2.grid_to_world(3, 7); g2.add_child(z_s1)
+	cat2.attack_timer = 0.01
+	var sp_t1: Array[int] = [0]
+	var sp_seen := {}
+	var t1_t := 0.0
+	while t1_t < 0.45:
+		await get_tree().process_frame
+		t1_t += get_process_delta_time()
+		for ch in g2.get_children():
+			if ch is CattailSpike and not sp_seen.has(ch.get_instance_id()):
+				sp_seen[ch.get_instance_id()] = true
+				sp_t1[0] += 1
+	for ch in g2.get_children():
+		if ch is CattailSpike: ch.queue_free()
+	cat2.star_level = 3
+	cat2._volley_count = 2
+	cat2._attack_pending = false
+	cat2.attack_timer = 0.01
+	var sp_t3: Array[int] = [0]
+	var sp_t3_bonus := false
+	sp_seen.clear()
+	var t3_t := 0.0
+	while t3_t < 0.45:
+		await get_tree().process_frame
+		t3_t += get_process_delta_time()
+		for ch in g2.get_children():
+			if ch is CattailSpike and not sp_seen.has(ch.get_instance_id()):
+				sp_seen[ch.get_instance_id()] = true
+				sp_t3[0] += 1
+				if (ch as ProjectileBase).armor_damage_mult >= 1.35:
+					sp_t3_bonus = true
+	_ok(sp_t1[0] == 1 and sp_t3[0] == 1 and sp_t3_bonus,
+		"香蒲 T1 与 T3 强化发均严格单发且 T3 第3发带破甲强化",
+		"t1=%d t3=%d bonus=%s" % [sp_t1[0], sp_t3[0], str(sp_t3_bonus)])
+	RunData.selected_hero_id = prev_hero_id
+	cat2.star_level = 1
+	for ch in g2.get_children():
+		if ch is CattailSpike: ch.queue_free()
+	z_s1.queue_free(); await get_tree().process_frame
+
+	var z_buc_near := (load("res://scenes/zombies/bucket.tscn") as PackedScene).instantiate() as ZombieBase
+	z_buc_near.setup(DataRegistry.get_zombie("bucket")); z_buc_near.row = 2; z_buc_near.custom_speed_mult = 0.0
+	z_buc_near.position = Vector2(260.0, grid2.grid_to_world(2, 1).y); g2.add_child(z_buc_near)
+	var z_bal_far := (load("res://scenes/zombies/balloon.tscn") as PackedScene).instantiate() as ZombieBase
+	z_bal_far.setup(DataRegistry.get_zombie("balloon")); z_bal_far.row = 4; z_bal_far.custom_speed_mult = 0.0; z_bal_far.custom_hp_mult = 2.5
+	z_bal_far.position = Vector2(1000.0, grid2.grid_to_world(4, 8).y); g2.add_child(z_bal_far)
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+	_ok(cat2._pick_target(null) == z_bal_far, "香蒲索敌绝对优先远端飞行气球僵尸而非近端铁桶")
+	var cat2_prev_proc := cat2.is_processing()
+	cat2.set_process(false)
+	cat2._fire_spike(z_bal_far, false)
+	await _wait_until(func() -> bool: return not is_instance_valid(z_bal_far) or not ZombieExtendedTraits.is_flying(z_bal_far), 2.0, 0.04)
+	_ok(not is_instance_valid(z_bal_far) or not ZombieExtendedTraits.is_flying(z_bal_far), "香蒲单刺1发必破高倍率飞行气球僵尸")
+	if is_instance_valid(z_bal_far): z_bal_far.queue_free()
+	z_buc_near.queue_free()
+	for ch in g2.get_children():
+		if ch is CattailSpike: ch.queue_free()
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+
+	var z_left_plain := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_left_plain.setup(DataRegistry.get_zombie("basic")); z_left_plain.row = 3; z_left_plain.custom_speed_mult = 0.0
+	z_left_plain.position = Vector2(500.0, grid2.grid_to_world(3, 3).y); g2.add_child(z_left_plain)
+	var z_right_arm := (load("res://scenes/zombies/bucket.tscn") as PackedScene).instantiate() as ZombieBase
+	z_right_arm.setup(DataRegistry.get_zombie("bucket")); z_right_arm.row = 3; z_right_arm.custom_speed_mult = 0.0
+	z_right_arm.position = Vector2(540.0, grid2.grid_to_world(3, 4).y); g2.add_child(z_right_arm)
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+	_ok(cat2._pick_target(null) == z_left_plain, "香蒲地面索敌按最左优先且无护甲偏置")
+	z_left_plain.queue_free(); z_right_arm.queue_free()
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+
+	env2.apply_hazard(EnvironmentService.get_hazard_template("fog"), g2)
+	var z_fog := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_fog.setup(DataRegistry.get_zombie("basic")); z_fog.row = 3; z_fog.custom_speed_mult = 0.0
+	z_fog.position = Vector2(1020.0, grid2.grid_to_world(3, 8).y); g2.add_child(z_fog)
+	var z_off := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_off.setup(DataRegistry.get_zombie("basic")); z_off.row = 2; z_off.custom_speed_mult = 0.0
+	z_off.position = Vector2(1240.0, grid2.grid_to_world(2, 8).y); g2.add_child(z_off)
+	var z_dig := (load("res://scenes/zombies/digger.tscn") as PackedScene).instantiate() as ZombieBase
+	z_dig.setup(DataRegistry.get_zombie("digger")); z_dig.row = 1; z_dig.custom_speed_mult = 0.0
+	z_dig.position = Vector2(cat2.position.x - 140.0, grid2.grid_to_world(1, 0).y); g2.add_child(z_dig)
+	z_dig.trait_state["digger_phase"] = "tunnel"
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+	var pick_fog := cat2._pick_target(null)
+	z_dig.trait_state["digger_phase"] = "surface_right"
+	var pick_dig_back := cat2._pick_target(null)
+	_ok(pick_fog == z_fog and pick_dig_back == z_dig,
+		"香蒲无视浓雾全图索敌、排除地下矿工与右屏外僵尸且可回头反打身后出土矿工",
+		"fog=%s dig_back=%s" % [str(pick_fog == z_fog), str(pick_dig_back == z_dig)])
+	z_fog.queue_free(); z_off.queue_free(); z_dig.queue_free()
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+
+	var z_blocker := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_blocker.setup(DataRegistry.get_zombie("basic")); z_blocker.row = 1; z_blocker.custom_speed_mult = 0.0
+	z_blocker.position = cat2.position + Vector2(60.0, 0.0); g2.add_child(z_blocker)
+	var z_tgt_a := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_tgt_a.setup(DataRegistry.get_zombie("basic")); z_tgt_a.row = 4; z_tgt_a.custom_speed_mult = 0.0
+	z_tgt_a.position = Vector2(600.0, grid2.grid_to_world(4, 4).y); g2.add_child(z_tgt_a)
+	var z_tgt_b := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	z_tgt_b.setup(DataRegistry.get_zombie("basic")); z_tgt_b.row = 2; z_tgt_b.custom_speed_mult = 0.0
+	z_tgt_b.position = Vector2(720.0, grid2.grid_to_world(2, 5).y); g2.add_child(z_tgt_b)
+	ZombieSpatialCache.invalidate(); await get_tree().process_frame
+	var zb_hp0 := z_blocker.current_health
+	cat2._fire_spike(z_tgt_a, false)
+	var hom_spike: CattailSpike = null
+	for ch in g2.get_children():
+		if ch is CattailSpike: hom_spike = ch as CattailSpike
+	var not_blocked := hom_spike != null and not hom_spike._can_hit_focus_zombie(z_blocker) and is_equal_approx(z_blocker.current_health, zb_hp0)
+	z_tgt_a.is_active = false; z_tgt_a.remove_from_group("zombies")
+	ZombieSpatialCache.invalidate()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var retarget_blocker := hom_spike != null and is_instance_valid(hom_spike) and hom_spike.focus_target_node == z_blocker
+	z_blocker.is_active = false; z_blocker.remove_from_group("zombies")
+	ZombieSpatialCache.invalidate()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var retarget_b := hom_spike != null and is_instance_valid(hom_spike) and hom_spike.focus_target_node == z_tgt_b
+	_ok(not_blocked and retarget_blocker and retarget_b, "香蒲追踪刺不被无关僵尸挡枪且目标失效后按最左优先平滑转火",
+		"nb=%s rtbl=%s rtb=%s" % [str(not_blocked), str(retarget_blocker), str(retarget_b)])
+	if hom_spike != null and is_instance_valid(hom_spike): hom_spike.queue_free()
+	z_blocker.queue_free(); z_tgt_a.queue_free(); z_tgt_b.queue_free()
+	ZombieSpatialCache.invalidate()
+	env2.apply_hazard(EnvironmentService.get_hazard_template("rainstorm"), g2)
+	cat2.set_process(cat2_prev_proc)
+	pea2.set_process(pea2_prev_proc)
+	await get_tree().process_frame
 
 	# #5 梯子限定防御类植物 + 图层挂植物节点之上 + 植物销毁清除梯子标记
 	var z_l1 := (load("res://scenes/zombies/ladder.tscn") as PackedScene).instantiate() as ZombieBase
@@ -7793,14 +7947,14 @@ func _suite_four_feature_upgrades() -> void:
 		var no_spill: bool = is_equal_approx(np_z.current_armor_health, 0.0) and is_equal_approx(np_z.current_health, 200.0) and np_z.is_enraged
 		var hp_before_dr: float = np_z.current_health
 		np_z.take_damage(100.0, "normal")
-		var rip_dr_ok: bool = (float(np_z.trait_state.get("lost_paper_timer", 0.0)) <= 0.0) or is_equal_approx(hp_before_dr - np_z.current_health, 60.0)
+		var rip_dr_ok: bool = (float(np_z.trait_state.get("lost_paper_timer", 0.0)) <= 0.0) or is_equal_approx(hp_before_dr - np_z.current_health, 75.0)
 		if float(np_z.trait_state.get("lost_paper_timer", 0.0)) > 0.0:
-			ZombieTraits.process_special_state(np_z, 0.6)
+			ZombieTraits.process_special_state(np_z, 0.7)
 		var eff_spd: float = np_z.speed * np_z.speed_factors.get_product()
 		var eff_dps: float = (np_z.zombie_data.attack_damage * ZombieNewspaperTraits.get_bite_damage_mult(np_z)) / maxf(0.01, ZombieTraits.get_bite_cooldown(np_z))
 		var eff_slow: float = ZombieTraits.adjust_slow_amount(np_z, 0.5)
-		_ok(no_spill and rip_dr_ok and eff_spd >= 70.0 and eff_dps >= 500.0 and is_equal_approx(eff_slow, 0.3),
-			"FFU-5b: 读报破报不溢出、狂怒减伤、移速>=70、啃伤DPS>=500、抗减速40%",
+		_ok(no_spill and rip_dr_ok and eff_spd >= 52.0 and eff_spd <= 60.0 and eff_dps >= 340.0 and eff_dps <= 400.0 and is_equal_approx(eff_slow, 0.4),
+			"FFU-5b: 读报破报不溢出、25%狂怒减伤、移速52~60、啃伤DPS 340~400、抗减速20%",
 			"spill=%s dr=%s spd=%.1f dps=%.1f slow=%.2f" % [str(no_spill), str(rip_dr_ok), eff_spd, eff_dps, eff_slow])
 		np_z.queue_free()
 	RunSaveService.clear_save()
@@ -7902,7 +8056,7 @@ func _suite_brain_traits_and_jalapeno() -> void:
 
 	RunData.start_brain_run("tactician", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 3035)
 	BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("tactician", "tactician_t1"))
-	var tac_cd_ok := is_equal_approx(BrainTraitService.get_glove_cd(RunData), 3.5) and is_equal_approx(BrainTraitService.get_focus_cd(RunData), 6.0)
+	var tac_cd_ok := is_equal_approx(BrainTraitService.get_glove_cd(RunData), 4.0) and is_equal_approx(BrainTraitService.get_focus_cd(RunData), 7.0)
 	_ok(ocd_shield_ok and miser_price_ok and gambler_ok and bipolar_ok and tac_cd_ok,
 		"BTJ-3: 强迫症/守财奴/赌徒/双相/战术大师升级机制正确生效",
 		"ocd=%s miser=%s gam=%s bip=%s tac=%s" % [str(ocd_shield_ok), str(miser_price_ok), str(gambler_ok), str(bipolar_ok), str(tac_cd_ok)])

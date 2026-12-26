@@ -34,6 +34,7 @@ static func try_open(host: Control, on_picked: Callable) -> bool:
 	ov.z_index = 68
 
 	var dim := ColorRect.new()
+	dim.name = "DimOverlay"
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.03, 0.05, 0.78)
 	ov.add_child(dim)
@@ -85,6 +86,7 @@ static func try_open(host: Control, on_picked: Callable) -> bool:
 		row.add_child(_build_choice_card(host, ov, sp, on_picked))
 
 	host.add_child(ov)
+	MobileViewportHelper.attach_centered_layout(ov)
 	return true
 
 
@@ -118,10 +120,15 @@ static func _build_choice_card(host: Control, ov: Control, sp: Dictionary, on_pi
 
 	vb.add_child(_lbl(str(sp["title"]), 14, col.lightened(0.24)))
 
+	var desc_sc := ScrollContainer.new()
+	desc_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	desc_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	desc_sc.mouse_filter = Control.MOUSE_FILTER_PASS
 	var desc_lbl := _lbl(str(sp["desc"]), 14, Color(0.95, 0.94, 0.88), true)
-	desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	desc_lbl.custom_minimum_size = Vector2(260, 0)
-	vb.add_child(desc_lbl)
+	desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	desc_sc.add_child(desc_lbl)
+	vb.add_child(desc_sc)
 
 	btn.pressed.connect(func() -> void:
 		RunModifierHelper.set_specialty_id(RunData, sid)
@@ -221,6 +228,7 @@ static func _lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, 18, maxi(20, sz + 3)))
 	l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 2)
 	return l

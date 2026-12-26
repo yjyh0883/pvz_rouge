@@ -65,7 +65,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _impacted:
 		return
-	_elapsed += delta
+	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
+	_elapsed += delta * (tac.get_plant_speed_mult() if tac != null else 1.0)
 	if _phase == 0:
 		var t := clampf(_elapsed / ASCENT_DUR, 0.0, 1.0)
 		var ease_t := t * t
@@ -121,6 +122,7 @@ func _deal_aoe_damage() -> void:
 	if not is_inside_tree():
 		return
 	var tree := get_tree()
+	var src_star: int = int(source_plant.get("star_level")) if (source_plant != null and is_instance_valid(source_plant)) else 1
 	for z_v in tree.get_nodes_in_group("zombies").duplicate():
 		var z := z_v as Node2D
 		if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
@@ -128,9 +130,13 @@ func _deal_aoe_damage() -> void:
 		if z.position.distance_to(target_pos) <= radius:
 			var is_boss := bool(z.get("is_boss"))
 			if z.has_method("take_damage"):
-				z.call("take_damage", damage, "burn")
+				var armor_m := (1.40 if src_star >= 4 else (1.25 if src_star >= 3 else 1.0)) if float(z.get("current_armor_health")) > 0.0 else 1.0
+				EarlyBossCombat.capped_hit(z, damage * armor_m, "burn", 0.45)
 			if is_instance_valid(z) and bool(z.get("is_active")):
 				z.position.x = minf(1220.0, z.position.x + (10.0 if is_boss else 28.0))
+				if src_star >= 4:
+					BuildCombatEngine.apply_stun_to_zombie(z, 1.4, "cob_cannon")
+	GraveCombatHelper.damage_graves_in_radius(tree.get_first_node_in_group("grid_manager") as GridManager, target_pos, radius, damage)
 	if source_plant != null and is_instance_valid(source_plant):
 		var gm := tree.get_first_node_in_group("game_manager")
 		if gm != null and gm.get("brain_runtime") != null and gm.get("brain_runtime").has_method("on_plant_fired"):

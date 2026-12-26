@@ -25,7 +25,7 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
 	node.wave_mod["rank_difficulty"] = difficulty_id
 	var season_preset: = str(node.get_meta(SeasonMapDirector.META_TERRAIN_PRESET, ""))
-	node.terrain_preset = season_preset if season_preset != "" else TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
+	node.terrain_preset = "standard" if (SecretSeedService.has_rule("bowling_nuts") and SecretSeedService.get_id() != "dave_chaos") else (season_preset if season_preset != "" else TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng))
 	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)))
 	if act_index == 2 and node.node_type == MapNode.NodeType.BOSS and node.terrain_preset in ["ice_lanes", "frost_basin"] and str(node.env_hazard.get("primary", "")) == "blizzard":
 		node.env_hazard = _downgrade_f14_blizzard(node.env_hazard)
@@ -56,9 +56,9 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var dr: = _get_data_registry()
 	var d_cfg: = DifficultyConfig.get_tier(difficulty_id)
 	var diff: = float(act_cfg.get("budget_mult", 1.0))
-	var count_mult: = float(node.wave_mod.get("count_mult", 1.0))
+	var count_mult: = float(node.wave_mod.get("count_mult", 1.0)) * SecretSeedService.get_enemy_count_mult(null)
 	var eff_gf: = gf + (0.45 if (act_index == 1 and node.col == 3) else (0.35 if (act_index == 1 and node.col == 4) else 0.0))
-	var base_b: = 220.0 + eff_gf * 82.0
+	var base_b: = 160.0 if (act_index == 1 and node.col <= 1) else (220.0 + eff_gf * 82.0)
 	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"])))
 	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
@@ -76,7 +76,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		for ct in ["common", "mist_night", "frostbite_cave"]:
 			if not (ct in pool_tags):
 				pool_tags.append(ct)
-	var allow_water: = (theme != null and ("aquatic" in theme.zombie_pool_tags)) or (node.terrain_preset in ["pool", "pool_canal"])
+	var allow_water: = (theme != null and ("aquatic" in theme.zombie_pool_tags)) or (node.terrain_preset in ["pool", "pool_canal"]) or SecretSeedService.has_rule("waterworld")
 	if allow_water and not ("aquatic" in pool_tags):
 		pool_tags.append("aquatic")
 	if node.terrain_preset == "chinese_garden" and not ("chinese_garden" in pool_tags):
@@ -99,19 +99,19 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	budget = int(pacing["budget"])
 	node.sub_waves = clampi(int(pacing["sub_waves"]) + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 4, 8)
 	if node.node_type == MapNode.NodeType.BOSS:
-		node.sub_waves = 3 if act_index in [1,2] and node.col==12 else clampi(7 + act_index, 8, 9)
+		node.sub_waves = 3 if (act_index in [1, 2] and node.col == 12) else (7 if act_index == 3 else clampi(7 + act_index, 8, 9))
 
 	node.wave_mod["rank_budget"] = budget
 	node.spawn_entries.clear()
 	var allow_dual: = (act_index >= 3 and node.node_type == MapNode.NodeType.BATTLE) or (act_index == 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < (0.75 if node.col >= 5 else 0.50)) or (asc >= 5 and act_index >= 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < 0.45)
 	if act_index == 1 and node.col <= 1:
-		var cone_cap: = 6 if difficulty_id in ["hard", "nightmare"] else 4
+		var cone_cap: = 4 if difficulty_id in ["hard", "nightmare"] else 2
 		_fill_early_budget(node, budget, cone_cap, rng, dr)
 	elif not ZombieNaturalPool.expanded():
 		ClassicRosterPlanner.fill_classic_budget(node, pool, budget, rng)
 	elif node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_index, node.col, allow_water, used_squad_ids, allow_dual, pool_tags):
 		_fill_three_pool_budget(node, pool, budget, rng)
-	var reg_cap: = (46 if act_index == 1 else (68 if act_index == 2 else 82)) + (6 if node.node_type == MapNode.NodeType.BOSS else 0)
+	var reg_cap: = (56 if act_index == 1 else (84 if act_index == 2 else 104)) + (8 if node.node_type == MapNode.NodeType.BOSS else 0)
 	if node.spawn_entries.size() > reg_cap:
 		node.spawn_entries = SquadPoolExtended.trim_preserving_variety(node.spawn_entries, reg_cap, rng)
 	if ZombieNaturalPool.expanded(): ZombotanyEncounters.mix_bucket_slots(node, rng, dr)
@@ -125,6 +125,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			node.spawn_entries.append({"id": "bobsled", "golden": false, "boss_escort": fixed_ice_sled})
 	if node.node_type == MapNode.NodeType.ELITE:
 		BossRosterCatalog.append_elite_entries(node, act_index)
+	SecretSeedMirror.transform_encounter_entries(node, rng, act_index, dr)
+	SecretSeedParty.inject_disco_guest(node, rng, act_index)
 	if str(node.wave_mod.get("id", "")) == "treasure":
 		node.spawn_entries.append({"id": "bucket" if (act_index >= 2 or node.col >= 3) else "cone", "golden": true})
 	var yeti_n: = EconomyService.should_inject_yeti(node.col, node.node_type, str(node.wave_mod.get("id", "")), rng)

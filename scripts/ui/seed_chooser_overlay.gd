@@ -110,7 +110,7 @@ func _build_ui() -> void :
 	board_bg.add_child(_last_btn)
 
 	_rock_btn = _make_chooser_btn("保存阵容" if _configure_only else "一起摇滚吧！", Vector2(516, 526), Vector2(244, 52), false)
-	_rock_btn.add_theme_font_size_override("font_size", 20)
+	_rock_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26))
 	_rock_btn.pressed.connect(_on_confirm_pressed);board_bg.add_child(_rock_btn)
 
 	var right_p: = Panel.new();right_p.position = Vector2(822, 114);right_p.size = Vector2(434, 594)
@@ -124,9 +124,9 @@ func _build_ui() -> void :
 	re.position = Vector2(16, 50);re.size = Vector2(402, 34);right_p.add_child(re)
 
 	_advisor_lbl = SeedChooserRenderer.make_lbl("", 13, Color(0.64, 0.98, 0.72), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_advisor_lbl.position = Vector2(16, 92);_advisor_lbl.size = Vector2(402, 74);right_p.add_child(_advisor_lbl)
+	FontStyles.reading_scroll(right_p, _advisor_lbl, Vector2(16, 92), Vector2(402, 74))
 	_synergy_lbl = SeedChooserRenderer.make_lbl("", 13, Color(0.98, 0.86, 0.42), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_synergy_lbl.position = Vector2(16, 172);_synergy_lbl.size = Vector2(402, 54);right_p.add_child(_synergy_lbl)
+	FontStyles.reading_scroll(right_p, _synergy_lbl, Vector2(16, 172), Vector2(402, 54))
 	var zh_txt: = ("本关出没僵尸预览 (%d种)" % _node.zombie_preview.size()) if (_node != null and _node.is_combat_node() and not _node.zombie_preview.is_empty()) else "本关出没僵尸预览"
 	var zh: = SeedChooserRenderer.make_lbl(zh_txt, 14, Color(1.0, 0.84, 0.44))
 	zh.position = Vector2(16, 234);zh.size = Vector2(402, 24);right_p.add_child(zh)
@@ -233,7 +233,7 @@ func _deck_map() -> Dictionary:
 
 func _make_chooser_btn(txt: String, pos: Vector2, sz: Vector2, small: bool) -> Button:
 	var btn: = Button.new();btn.position = pos;btn.size = sz;btn.text = txt
-	btn.add_theme_font_size_override("font_size", 15 if small else 19)
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20) if small else FontStyles.sz(19, 21, 24))
 	var base: = "res://assets/ui/seed_chooser/SeedChooser_Button2" if small else "res://assets/ui/seed_chooser/SeedChooser_Button"
 	btn.add_theme_stylebox_override("normal", VisualAssets.make_style_texture(base + ".png", 12, 6, 12, 6))
 	btn.add_theme_stylebox_override("hover", VisualAssets.make_style_texture(base + "_Glow.png", 12, 6, 12, 6))

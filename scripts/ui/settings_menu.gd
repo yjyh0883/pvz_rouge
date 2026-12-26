@@ -47,7 +47,7 @@ func _ready() -> void :
 
 	var base_green: = Color(0.88, 1.0, 0.72)
 	var hover_gold: = Color(1.0, 0.99, 0.74)
-	PvzOptionsStyleHelper.apply_slab_action_button(resume_button, Color(0.24, 0.92, 0.16), Color(0.56, 1.0, 0.36))
+	PvzOptionsStyleHelper.apply_slab_action_button(resume_button, Color(0.98, 0.96, 0.86), Color(1.0, 0.99, 0.72))
 	PauseMenu.apply_pvz_stone_button(restart_button, base_green, hover_gold)
 	PauseMenu.apply_pvz_stone_button(keybind_button, base_green, hover_gold)
 	PauseMenu.apply_pvz_stone_button(export_bug_button, base_green, hover_gold)
@@ -56,6 +56,7 @@ func _ready() -> void :
 	_setup_centered_icon_label(export_bug_button, "res://assets/ui/ui_log.png", "快照" if PlatformProfile.is_mobile() else "快照 [F10]", 19, 14, base_green, hover_gold)
 	_dmg_num_button = PvzOptionsStyleHelper.ensure_damage_num_button(side_buttons, _on_damage_num_toggled)
 	_ensure_display_adapt_button()
+	SaveManagerOverlay.ensure_settings_button(side_buttons, func() -> void: Sfx.play("ui_click", 0.03); SaveManagerOverlay.open(get_tree().root, _sync_from_saved, _in_battle))
 	PvzOptionsStyleHelper.ensure_debug_panel_button(side_buttons, func() -> void:
 		Sfx.play("ui_click", 0.03); hide_menu()
 		var cp := get_tree().root.get_node_or_null("CheatPanel")
@@ -218,6 +219,7 @@ func show_menu(in_battle: bool = true) -> void :
 	status_label.text = ""
 	Sfx.play("ui_pause" if in_battle else "ui_click", 0.02, -2.0)
 	show()
+	PvzOptionsStyleHelper.layout_side_buttons_for_mode(side_buttons, in_battle)
 	if in_battle:
 		FactorComposer.set_pause_factor(get_tree(), "settings_menu", true)
 
@@ -231,8 +233,6 @@ func hide_menu() -> void :
 func _ensure_display_adapt_button() -> void :
 	if side_buttons == null or side_buttons.get_node_or_null("DisplayAdaptButton") != null:
 		return
-	side_buttons.offset_top = 304.0
-	side_buttons.offset_bottom = 514.0
 	var btn: = Button.new()
 	btn.name = "DisplayAdaptButton"
 	btn.text = "画面适配"
@@ -251,7 +251,7 @@ func _notification(what: int) -> void :
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible:
 		if MobileViewportHelper.is_back_consumed_this_frame():
 			return
-		if get_tree() != null and get_tree().root != null and get_tree().root.get_node_or_null("DisplayAdaptOverlay") != null:
+		if get_tree() != null and get_tree().root != null and (get_tree().root.get_node_or_null("DisplayAdaptOverlay") != null or get_tree().root.get_node_or_null("SaveManagerOverlay") != null):
 			return
 		MobileViewportHelper.mark_back_consumed()
 		_on_resume_pressed()

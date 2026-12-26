@@ -8,7 +8,8 @@ var chew_timer: float = 0.0
 
 
 func take_damage(amount: float, attacker: Node = null) -> void:
-	super.take_damage(amount * 0.65 if is_chewing else amount, attacker)
+	var chew_mult := 0.50 if star_level >= 4 else (0.55 if star_level >= 3 else 0.60)
+	super.take_damage(amount * chew_mult if is_chewing else amount, attacker)
 
 
 func _attack_process(delta: float) -> void:

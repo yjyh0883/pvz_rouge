@@ -11,13 +11,16 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 	hdr.text = "黑市二阶 · %dG" % gold_cost
 	hdr.position = Vector2(12, 10)
 	hdr.size = Vector2(560, 34)
-	hdr.add_theme_font_size_override("font_size", 20)
+	hdr.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
+	FontStyles.apply_title(hdr)
+	hdr.add_theme_constant_override("outline_size", 2)
 	hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.32))
 	host.add_child(hdr)
 	var back: = Button.new()
 	back.text = "← 返回"
 	back.position = Vector2(620, 8)
 	back.size = Vector2(108, 36)
+	back.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
 	VisualAssets.apply_stone_button_style(back)
 	back.pressed.connect( func() -> void : RunTelemetryService.choose(RunData, "event_card", "cancel");on_cancel.call())
 	host.add_child(back)
@@ -45,10 +48,11 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 
 		var tag: = Label.new()
 		tag.name = "TagLbl"; tag.text = "【2 阶幼苗】"
-		tag.position = Vector2(10, 12); tag.size = Vector2(204, 22)
+		tag.position = Vector2(10, 10); tag.size = Vector2(204, 26)
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
+		tag.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
+		tag.add_theme_constant_override("outline_size", 2)
 		tag.add_theme_color_override("font_color", ac)
 		btn.add_child(tag)
 
@@ -65,8 +69,10 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		name_l.name = "NameLbl"; name_l.text = pname
 		name_l.position = Vector2(10, 170); name_l.size = Vector2(204, 30)
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.clip_text = true; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		name_l.add_theme_font_size_override("font_size", 20)
+		FontStyles.apply_title(name_l)
+		name_l.add_theme_font_size_override("font_size", FontStyles.sz(20, 21, 24))
 		name_l.add_theme_color_override("font_color", Color(0.99, 0.96, 0.86))
 		name_l.add_theme_constant_override("outline_size", 2)
 		btn.add_child(name_l)
@@ -77,6 +83,7 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		price_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		price_l.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 21))
+		price_l.add_theme_constant_override("outline_size", 2)
 		price_l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28))
 		btn.add_child(price_l)
 

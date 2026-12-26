@@ -32,6 +32,7 @@ static func reset_wave_counters() -> void :
 	PowerCurseItemEffects.reset_wave_counters(_rd())
 	TacticalItemEffects.reset_wave_counters()
 	TacticalItemCombat.reset_wave_counters()
+	HeavyOrdnanceService.reset_wave_counters()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "butter") -> bool:

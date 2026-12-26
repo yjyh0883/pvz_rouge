@@ -84,15 +84,25 @@ func set_mobile_vertical_mode(enabled: bool, rail_w: float = 98.0, rail_h: float
 	for c in cards:
 		var b: = c.get("btn") as Button
 		if b == null: continue
-		b.size = Vector2(_card_w, _card_h)
-		var fr: = b.get_node_or_null("PacketFrame") as Control
-		if fr: fr.size = Vector2(_card_w, _card_h)
-		var ic: = b.get_node_or_null("PlantIcon") as Control
-		if ic:
-			var id: = minf(_card_w, _card_h) - 10.0
-			ic.position = Vector2((_card_w - id) * 0.5, (_card_h - id) * 0.5);ic.size = Vector2(id, id)
-		var sr: = b.get_node_or_null("SelectRing") as Control
-		if sr: sr.size = Vector2(_card_w, _card_h)
+		_apply_packet_geometry(b)
+
+
+func _apply_packet_geometry(btn: Button) -> void:
+	btn.size = Vector2(_card_w, _card_h)
+	var fr := btn.get_node_or_null("PacketFrame") as Control
+	if fr: fr.size = btn.size
+	var ico := btn.get_node_or_null("PlantIcon") as Control
+	if ico:
+		var id := minf(_card_w, _card_h) - (6.0 if _mobile_vertical else 12.0)
+		ico.position = Vector2((_card_w - id) * 0.5, (_card_h - id) * 0.5)
+		ico.size = Vector2(id, id)
+	var ring := btn.get_node_or_null("SelectRing") as Control
+	if ring: ring.size = btn.size
+	var star := btn.get_node_or_null("StarLabel") as Label
+	if star:
+		star.position = Vector2(2.0, _card_h - 26.0) if _mobile_vertical else Vector2(2.0, 39.0)
+		star.size = Vector2(_card_w - 6.0, 25.0) if _mobile_vertical else Vector2(50.0, 20.0)
+		star.add_theme_font_size_override("font_size", FontStyles.sz(15, 20, 23) if _mobile_vertical else FontStyles.sz(12, 16, 18))
 
 
 func activate_for_battle(mode: String = "conveyor") -> void :
@@ -151,11 +161,12 @@ func spawn_random_card(forced_pid: String = "") -> Dictionary:
 	rsb.border_color = Color(1.0, 0.91, 0.22, 1.0);rsb.set_border_width_all(3);rsb.set_corner_radius_all(4)
 	sel_ring.add_theme_stylebox_override("panel", rsb);btn.add_child(sel_ring)
 	if star >= 2:
-		var sl: = Label.new();sl.position = Vector2(2, 39);sl.size = Vector2(50, 20)
+		var sl: = Label.new();sl.name = "StarLabel";sl.position = Vector2(2, 39);sl.size = Vector2(50, 20)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.text = "%d阶" % star;sl.add_theme_font_size_override("font_size", FontStyles.sz(10, 14, 16))
+		sl.text = "%d阶" % star;sl.add_theme_font_size_override("font_size", FontStyles.sz(12, 16, 18));FontStyles.apply_title(sl)
 		sl.add_theme_constant_override("outline_size", 3);sl.add_theme_constant_override("shadow_offset_x", 0);sl.add_theme_constant_override("shadow_offset_y", 0)
 		sl.add_theme_color_override("font_color", StatPipeline.get_star_color(star));btn.add_child(sl)
+	_apply_packet_geometry(btn)
 	var entry: = {"plant_id": pid, "star": star, "exp": 0, "x": 526.0, "y": start_y, "btn": btn}
 	btn.mouse_entered.connect( func() -> void :
 		if cards.find(entry) != selected_index: btn.modulate = Color(1.08, 1.08, 1.03)

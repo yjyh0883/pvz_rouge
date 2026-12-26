@@ -153,10 +153,18 @@ static func build_card_medal_slot(clear_diff: String) -> Control:
 	else:
 		var groove: = Panel.new()
 		groove.name = "EmptyGroove"
-		groove.position = Vector2(6.0, 5.0)
-		groove.size = Vector2(36.0, 36.0)
+		groove.position = Vector2(3.0, 2.0)
+		groove.size = Vector2(42.0, 42.0)
 		groove.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		groove.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.06, 0.04, 0.02, 0.14), Color(0.92, 0.84, 0.64, 0.09), 1, 18))
+		groove.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.20, 0.12, 0.06, 0.78), Color(0.84, 0.74, 0.56, 0.62), 2, 21))
+		var wm: = TextureRect.new()
+		wm.name = "GrooveWatermark"
+		wm.position = Vector2(5.0, 5.0); wm.size = Vector2(32.0, 32.0)
+		wm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; wm.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		wm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wm.texture = VisualAssets.get_texture(get_medal_path("normal"))
+		wm.modulate = Color(0.86, 0.80, 0.70, 0.30)
+		groove.add_child(wm)
 		slot.add_child(groove)
 	return slot
 
@@ -165,9 +173,12 @@ static func update_card_empty_groove(btn: Button, is_sel: bool) -> void:
 	var groove: = btn.get_node_or_null("StampSlot/EmptyGroove") as Panel
 	if groove == null:
 		return
-	var bg: = Color(0.32, 0.22, 0.10, 0.08) if is_sel else Color(0.06, 0.04, 0.02, 0.14)
-	var bd: = Color(0.45, 0.32, 0.16, 0.16) if is_sel else Color(0.92, 0.84, 0.64, 0.09)
-	groove.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(bg, bd, 1, 18))
+	var bg: = Color(0.88, 0.80, 0.64, 0.92) if is_sel else Color(0.20, 0.12, 0.06, 0.78)
+	var bd: = Color(0.56, 0.42, 0.22, 0.78) if is_sel else Color(0.84, 0.74, 0.56, 0.62)
+	groove.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(bg, bd, 2, 21))
+	var wm: = groove.get_node_or_null("GrooveWatermark") as TextureRect
+	if wm != null:
+		wm.modulate = Color(0.52, 0.40, 0.26, 0.36) if is_sel else Color(0.86, 0.80, 0.70, 0.30)
 
 
 static func _ensure_corner_strip(btn: Button) -> Panel:

@@ -33,6 +33,7 @@ static func render_bank_slots(box: HBoxContainer, selected: Array[String], card_
 				btn.add_child(pill)
 				var cl: = make_lbl(str(int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star)))), 12, Color(0.12, 0.08, 0.02), HORIZONTAL_ALIGNMENT_CENTER)
 				cl.name = "CostLabel";cl.position = Vector2(slot_w * 0.09, 55);cl.size = Vector2(slot_w * 0.62, 19)
+				cl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 				clean_lbl_style(cl, false, 0);btn.add_child(cl)
 			btn.tooltip_text = "点击移出：%s" % (pd.plant_name if pd else pid)
 			btn.pressed.connect(on_remove.bind(i))
@@ -79,7 +80,7 @@ static func render_board_plants(grid: GridContainer, selected: Array[String], by
 		card.add_child(tex_r)
 
 		var name_l: = make_lbl(pd.plant_name if pd else pid, 12, Color(0.98, 0.95, 0.86) if is_owned else Color(0.62, 0.6, 0.56), HORIZONTAL_ALIGNMENT_CENTER)
-		name_l.position = Vector2(4, 98);name_l.size = Vector2(100, 22);card.add_child(name_l)
+		name_l.position = Vector2(4, 98);name_l.size = Vector2(100, 22);name_l.clip_text = true;name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;card.add_child(name_l)
 
 		if is_owned or is_picked:
 			var badge_t: = "✓已选" if is_picked else ("%d阶" % star)
@@ -120,15 +121,19 @@ static func populate_zombie_preview(box: GridContainer, node: MapNode) -> void :
 		ico.modulate = Color.WHITE if is_b else ZombieTraits.get_base_tint(str(z["id"]), false, false)
 		chip.add_child(ico)
 		var n_l: = make_lbl(str(z["name"]), 12, Color(0.98, 0.95, 0.86))
-		n_l.position = Vector2(48, 4);n_l.size = Vector2(134, 18);chip.add_child(n_l)
+		n_l.position = Vector2(48, 4);n_l.size = Vector2(134, 18);n_l.clip_text = true;n_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;chip.add_child(n_l)
 		var t_l: = make_lbl(str(z.get("trait_tag", "常规")), 11, Color(1.0, 0.76, 0.42))
-		t_l.position = Vector2(48, 24);t_l.size = Vector2(134, 18);chip.add_child(t_l)
+		t_l.position = Vector2(48, 24);t_l.size = Vector2(134, 18);t_l.clip_text = true;t_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;chip.add_child(t_l)
 		box.add_child(chip)
 
 
 static func make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = align;l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE;l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2), maxi(18, sz + 4)))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
+	l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_frontline_anchor_sandbag"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "frontline_anchor_sandbag"
+item_name = "前线锚定沙袋"
+description = "防御植物生命+30%且抗重击碾压；窝瓜/土豆雷伤害+30%；防御株后方1格的重装火力(弹重≥30%)伤害+12%、攻速+8%"
+price = 34
+rarity = "rare"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender", "heavy_ordnance"])
+icon_path = "res://assets/items/generated/frontline_anchor_sandbag.png"

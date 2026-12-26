@@ -122,10 +122,7 @@ static func get_plant_local_mult(plant: Node, stat: String, gm: Node, brain_id: 
 				var b: = RandomPlantMorphService.get_morph_buff_pct()
 				dmg_m += b;spd_m += b;hp_m += b
 		"tactician":
-			var now: = BattleClock.now_ms()
-			if plant.has_meta("oc_until_ms") and now < int(plant.get_meta("oc_until_ms", -1)):
-				dmg_m += 0.25
-				spd_m += 0.35
+			return TacticianCommandHelper.get_plant_oc_mult(plant, stat) * stack_m
 	if stat == "attack_cooldown":
 		return (1.0 / maxf(0.45, spd_m)) * stack_m
 	if stat == "max_health":

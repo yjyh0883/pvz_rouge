@@ -17,6 +17,7 @@ static func run(r: Node) -> void:
 	RunTelemetryService.enabled = false
 	_test_floor_dmg_and_late_pacing(r)
 	await _test_spawner_and_10s_threat_peak(r)
+	_test_flag_wave_stagger(r)
 	_test_boss_f14_f21_guardrails(r)
 	_test_boss_config_isolation_and_guard_scope(r)
 	_test_event_category_weights(r)
@@ -46,11 +47,11 @@ static func _test_floor_dmg_and_late_pacing(r: Node) -> void:
 	var p18_el := BalanceCurveService.adjust_late_normal_pacing(f_mid, false, 8, 2400, true)
 	var p18_off := BalanceCurveService.adjust_late_normal_pacing(f_mid, true, 8, 2400, false)
 	var pace_ok := int(p16["sub_waves"]) == 7 and not bool(p16["compressed"])
-	pace_ok = pace_ok and int(p18["sub_waves"]) == 7 and int(p18["budget"]) == 2100 and bool(p18["compressed"])
-	pace_ok = pace_ok and int(p20["sub_waves"]) == 7 and int(p20["budget"]) == 2816 and not bool(p20["compressed"])
+	pace_ok = pace_ok and int(p18["sub_waves"]) == 6 and int(p18["budget"]) == 1800 and bool(p18["compressed"])
+	pace_ok = pace_ok and int(p20["sub_waves"]) == 6 and int(p20["budget"]) == 2414 and bool(p20["compressed"])
 	pace_ok = pace_ok and int(p18_el["sub_waves"]) == 8 and not bool(p18_el["compressed"])
 	pace_ok = pace_ok and int(p18_off["sub_waves"]) == 8 and not bool(p18_off["compressed"])
-	_ok(r, pace_ok, "Batch B2: Act3 末段常规战封顶 7 小波（>7 按 7/8 缩放，7 波不砍预算），精英/开关外不变",
+	_ok(r, pace_ok, "Batch B2: Act3 末段常规战封顶 6 小波（按比例缩放预算），精英/开关外不变",
 		"mid=%s end=%s" % [str(p18), str(p20)])
 
 	var dr: Node = r.get_node("/root/DataRegistry")
@@ -66,8 +67,9 @@ static func _test_floor_dmg_and_late_pacing(r: Node) -> void:
 	for e in n18.spawn_entries:
 		if str((e as Dictionary).get("id", "")) == "flag":
 			flag_18 += 1
-	_ok(r, n18.sub_waves == 7 and flag_18 == 3 and n18_e.sub_waves == 8 and n21_b.sub_waves == 9,
-		"Batch B2: 主线 36 层常规 7 波(3旗且不砍预算)、精英 8 波、F21 首领 9 波",
+	var exp_flags_18 := WaveBatchSplitter.get_major_wave_indices(6).size()
+	_ok(r, n18.sub_waves == 6 and flag_18 == exp_flags_18 and n18_e.sub_waves == 8 and n21_b.sub_waves == 7,
+		"Batch B2: 主线 36 层末段常规 6 波(%d旗)、精英 8 波、F36 首领 7 波" % exp_flags_18,
 		"n18=%d(flag=%d) el=%d boss=%d" % [n18.sub_waves, flag_18, n18_e.sub_waves, n21_b.sub_waves])
 	_test_extended_variety_and_waves(r, dr, th)
 
@@ -203,6 +205,99 @@ static func _calc_max_10s_threat(node: MapNode, gf: int, th: ThemeData, sp: Zomb
 		max_win = maxf(max_win, win_sum)
 		win_sum -= float(timeline[left]["th"])
 	return max_win
+
+
+static func _test_flag_wave_stagger(r: Node) -> void:
+	var d_cfg := DifficultyConfig.get_tier("normal")
+	var rd: Node = r.get_node("/root/RunData")
+	var cases := [
+		{"m": 4, "batches": 2, "boss": false, "yeti": false},
+		{"m": 9, "batches": 3, "boss": false, "yeti": false},
+		{"m": 16, "batches": 4, "boss": true, "yeti": true},
+		{"m": 24, "batches": 5, "boss": false, "yeti": true},
+		{"m": 34, "batches": 6, "boss": true, "yeti": true},
+	]
+	var all_ok := true
+	var detail := ""
+	for cs in cases:
+		var m := int(cs["m"])
+		var exp_b := int(cs["batches"])
+		var has_boss := bool(cs["boss"])
+		var has_yeti := bool(cs["yeti"])
+		var entries: Array = [{"id": "flag", "golden": false, "wave_lead": true, "banner": "huge"}]
+		var non_yeti := m - (1 if has_yeti else 0)
+		for i in range(non_yeti):
+			if i < non_yeti / 2:
+				entries.append({"id": "basic", "spawn_rank": 0})
+			elif i < non_yeti - maxi(1, non_yeti / 4):
+				entries.append({"id": "cone", "spawn_rank": 2})
+			else:
+				entries.append({"id": "football", "spawn_rank": 3})
+		if has_yeti:
+			entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
+		if has_boss:
+			entries.append({"id": "gargantuar", "golden": true, "boss": true})
+		var res := ZombieQueueBuilder.build_spawn_queue(entries, 12, 2, {}, d_cfg, 2, 1.5, 0.0, rd)
+		var q: Array = res["queue"] as Array
+		var pop_order: Array[Dictionary] = []
+		for qi in range(q.size() - 1, -1, -1):
+			pop_order.append(q[qi] as Dictionary)
+		var exp_total := 1 + m + (1 if has_boss else 0)
+		var flag_ok := (
+			pop_order.size() == exp_total
+			and str(pop_order[0].get("id", "")) == "flag"
+			and float(pop_order[0].get("delay", 0.0)) >= 0.85
+			and is_equal_approx(float(pop_order[0].get("formation_offset", -1.0)), 0.0)
+		)
+		var prev_b := -1
+		var seen_b: Dictionary = {}
+		var offsets: Dictionary = {}
+		var mono_ok := true
+		var b0_no_t3 := true
+		var gap_ok := true
+		var no_spike := true
+		var boss_last := (not has_boss) or bool(pop_order[pop_order.size() - 1].get("boss", false))
+		for idx in range(1, pop_order.size()):
+			var cur := pop_order[idx]
+			if float(cur.get("delay", 0.0)) <= 0.20:
+				no_spike = false
+			if bool(cur.get("boss", false)):
+				continue
+			var b := int(cur.get("flag_sub_batch", -99))
+			if b < prev_b or b < 0:
+				mono_ok = false
+			if idx > 1 and b > prev_b:
+				if float(pop_order[idx - 1].get("delay", 0.0)) < 1.35:
+					gap_ok = false
+			prev_b = b
+			seen_b[b] = true
+			offsets[float(cur.get("formation_offset", 0.0))] = true
+			if b == 0 and int(cur.get("spawn_rank", -1)) == 3:
+				b0_no_t3 = false
+		var ok_case := flag_ok and mono_ok and b0_no_t3 and gap_ok and no_spike and boss_last and seen_b.size() == exp_b and offsets.size() >= 2
+		if not ok_case:
+			all_ok = false
+			detail = "M=%d flag=%s mono=%s b0=%s gap=%s nsp=%s boss=%s bs=%d/%d off=%d" % [m, str(flag_ok), str(mono_ok), str(b0_no_t3), str(gap_ok), str(no_spike), str(boss_last), seen_b.size(), exp_b, offsets.size()]
+	# 验证 SpawnRankRuntime 跨批不越界抓 fodder
+	var rt := SpawnRankRuntime.new()
+	rt.configure({"alive": 1, "icd": 4.5}, true)
+	rt.elapsed = 10.0; rt.record(3, 1); rt.alive = 1
+	var q_cross: Array[Dictionary] = [
+		{"id": "basic", "spawn_rank": 0, "flag_sub_batch": 1},
+		{"id": "football", "spawn_rank": 3, "flag_sub_batch": 0},
+	]
+	var cross_ok := rt.pick_queue_index(q_cross, 0) == -1
+	q_cross.insert(1, {"id": "basic", "spawn_rank": 0, "flag_sub_batch": 0})
+	cross_ok = cross_ok and rt.pick_queue_index(q_cross, 0) == 1
+	# 验证原版旗帜波反差（旗帜波明显大于普通小波，且小关也有充足前锋尸群保底）
+	var small_entries: Array = []
+	for _si in range(16):
+		small_entries.append({"id": "basic", "spawn_rank": 0})
+	var sm_batches := WaveBatchSplitter.split_entries(small_entries, 4)
+	var sm_flag_cnt := (sm_batches[3] as Array).size() - 1
+	var sm_norm_avg := float((sm_batches[0] as Array).size() + (sm_batches[1] as Array).size() + (sm_batches[2] as Array).size()) / 3.0
+	var contrast_ok := sm_flag_cnt >= 10 and float(sm_flag_cnt) > sm_norm_avg * 1.8
+	_ok(r, all_ok and cross_ok and contrast_ok, "旗帜波分批错峰: 2-6 梯队先轻后重/旗帜领衔/批间停顿/横向错落/不跨批抓炮灰/2.3-2.75x大波反差", detail + (" cross=%s contrast=%s(%d vs %.1f)" % [str(cross_ok), str(contrast_ok), sm_flag_cnt, sm_norm_avg]))
 
 
 static func _test_boss_f14_f21_guardrails(r: Node) -> void:

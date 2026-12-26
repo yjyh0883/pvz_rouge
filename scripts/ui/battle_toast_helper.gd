@@ -98,7 +98,7 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF;lbl.custom_minimum_size = Vector2.ZERO
 	lbl.text = msg
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 21, 28))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 24, 29))
 	lbl.add_theme_color_override("font_color", col)
 	capsule.visible = true
 	capsule.custom_minimum_size = Vector2.ZERO
@@ -106,7 +106,9 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 	var vp: = hud.get_viewport()
 	var vsz: = vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
 	var sm: = PlatformProfile.get_safe_margins_viewport(vp)
-	var max_w := maxf(160.0, vsz.x - float(sm["left"]) - float(sm["right"]) - 32.0)
+	var left_pad := float(sm["left"]) + (142.0 if is_mob else 16.0)
+	var right_pad := float(sm["right"]) + (316.0 if is_mob else 16.0)
+	var max_w := maxf(160.0, vsz.x - left_pad - right_pad)
 	var natural_w := lbl.get_theme_font("font").get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, lbl.get_theme_font_size("font_size")).x + 36.0
 	var min_w := minf(max_w, maxf(120.0, natural_w))
 	var font := lbl.get_theme_font("font")
@@ -123,8 +125,8 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 	lbl.size = Vector2(content_w, content_h)
 	lbl.custom_minimum_size = Vector2(content_w, content_h)
 	capsule.size = Vector2(min_w, content_h + 14.0)
-	var top_y: = (float(sm["top"]) + 60.0) if is_mob else (float(sm["top"]) + 100.0)
-	capsule.position = Vector2(roundf(float(sm["left"]) + (vsz.x - float(sm["left"]) - float(sm["right"]) - min_w) * 0.5), top_y)
+	var top_y: = (float(sm["top"]) + 90.0) if is_mob else (float(sm["top"]) + 100.0)
+	capsule.position = Vector2(roundf(left_pad + (vsz.x - left_pad - right_pad - min_w) * 0.5), top_y)
 	capsule.set_meta("_last_msg", msg)
 	capsule.set_meta("_last_ms", now_ms)
 
@@ -216,7 +218,8 @@ static func spawn_damage_popup(parent: Node, pos: Vector2, dmg_val: int, is_crit
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.z_index = 52 if (is_crit or is_super_crit) else 48
 	lbl.text = ("超级红暴 %d!" % dmg_val) if is_super_crit else ("%d!" % dmg_val if is_crit else str(dmg_val))
-	var fsz: = (26 if is_mob else 24) if is_super_crit else ((22 if is_mob else 20) if is_crit else (16 if is_mob else 14))
+	FontStyles.apply_title(lbl)
+	var fsz: = FontStyles.sz(24, 26, 30) if is_super_crit else (FontStyles.sz(20, 22, 26) if is_crit else FontStyles.sz(14, 18, 20))
 	lbl.add_theme_font_size_override("font_size", fsz)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.24) if is_super_crit else (Color(1.0, 0.94, 0.28) if is_crit else Color(0.99, 0.99, 0.99)))
 	lbl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.02))

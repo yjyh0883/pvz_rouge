@@ -87,7 +87,7 @@ static func hit_plant(z: ZombieBase, reach: float, amount: float) -> bool:
 	return apply_plant_hit(z,nearest(z,reach),amount)
 static func apply_plant_hit(z: ZombieBase, p: PlantBase, amount: float) -> bool:
 	if not is_instance_valid(p) or not p.is_active: return false
-	p.take_damage(amount,z)
+	p.take_damage(HeavyOrdnanceService.cap_defender_crush_damage(p, amount),z)
 	if is_instance_valid(p) and z.get_parent()!=null and not z.is_hidden_in_fog(): FeedbackFX.spawn_ring_burst(z.get_parent(),p.position,Color(1,0.5,0.25,0.7),56.0,0.3)
 	return true
 

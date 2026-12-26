@@ -22,7 +22,7 @@ static func setup_styles(hud: HUD) -> void :
 	PauseMenu.apply_pvz_stone_button(hud.pause_button, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
 	VisualAssets.add_hover_pop(hud.pause_button, 1.05)
 	if hud.menu_button != null:
-		PauseMenu.apply_pvz_stone_button(hud.menu_button, Color(0.24, 0.92, 0.16), Color(0.56, 1.0, 0.36), true)
+		PauseMenu.apply_pvz_stone_button(hud.menu_button, Color(0.98, 0.96, 0.88), Color(1.0, 0.98, 0.72), true)
 		VisualAssets.add_hover_pop(hud.menu_button, 1.05)
 
 
@@ -63,6 +63,7 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._gold_label = Label.new();hud._gold_label.position = Vector2(36, 12);hud._gold_label.size = Vector2(64, 38)
 		hud._gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;hud._gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(19, 20, 24));hud._gold_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
+		hud._gold_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02, 0.95));hud._gold_label.add_theme_constant_override("outline_size", 3)
 		hud._gold_panel.add_child(hud._gold_label);hud.add_child(hud._gold_panel)
 		hud._gold_label.text = str(RunData.gold)
 	if hud.top_tools_bar == null:
@@ -98,8 +99,9 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._minimalist_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hud._minimalist_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hud._minimalist_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", Color(0.75, 1.0, 0.65))
+		hud._minimalist_label.add_theme_constant_override("outline_size", 2)
 		hud._minimalist_pill.add_child(hud._minimalist_label)
 		hud.add_child(hud._minimalist_pill)
 	refresh_minimalist_counter(hud)
@@ -122,8 +124,9 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 		var bg: = Color(0.24, 0.1, 0.08, 0.94) if bool(st["over_limit"]) else Color(0.14, 0.16, 0.1, 0.92)
 		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg, bcol))
 		hud._minimalist_label.text = str(st["text"])
-		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", st["color"] as Color)
+		apply_mobile_counter_layout(hud)
 		return
 	if bid == "warlord":
 		var ws: = WarlordEconomyHelper.format_hud_capsule(hud.game_manager)
@@ -134,8 +137,9 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 		hud._minimalist_pill.tooltip_text = str(ws["tooltip"])
 		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(ws["bg"] as Color, ws["border"] as Color))
 		hud._minimalist_label.text = str(ws["text"])
-		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", ws["color"] as Color)
+		apply_mobile_counter_layout(hud)
 		return
 	var is_mini: = bid == "minimalist"
 	hud._minimalist_pill.visible = is_mini
@@ -155,10 +159,24 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 				count += 1
 	hud._minimalist_label.text = "植物 %d / %d" % [count, cap]
 	var col: = Color(0.72, 1.0, 0.62) if count <= 9 else (Color(1.0, 0.84, 0.34) if count < cap else Color(1.0, 0.4, 0.36))
-	hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
+	hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 19, 22))
 	hud._minimalist_label.add_theme_color_override("font_color", col)
 	var bd_col: = Color(0.5, 0.86, 0.44) if count <= 9 else (Color(0.95, 0.72, 0.24) if count < cap else Color(0.96, 0.3, 0.28))
 	hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.16, 0.1, 0.92), bd_col))
+	apply_mobile_counter_layout(hud)
+
+
+static func apply_mobile_counter_layout(hud: HUD) -> void:
+	if not PlatformProfile.is_mobile() or hud._minimalist_pill == null:
+		return
+	var vp := hud.get_viewport()
+	var safe := PlatformProfile.get_safe_margins_viewport(vp)
+	var w := maxf(1280.0, vp.get_visible_rect().size.x)
+	var ww := 300.0 if BrainTraitService.get_active_brain_id() != "minimalist" else 180.0
+	hud._minimalist_pill.size = Vector2(ww, 36.0)
+	hud._minimalist_pill.position = Vector2(w - float(safe["right"]) - ww - 8.0, float(safe["top"]) + 144.0)
+	hud._minimalist_label.clip_text = true
+	hud._minimalist_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 static func create_plant_cards(hud: HUD, on_card_pressed: Callable) -> void :

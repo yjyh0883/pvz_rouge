@@ -29,12 +29,18 @@ static func apply_pvz_slider(sl: HSlider) -> void:
 		track.texture = slot_tex
 		track.texture_margin_left = 4.0
 		track.texture_margin_right = 4.0
-		track.texture_margin_top = 2.0
-		track.texture_margin_bottom = 2.0
-		track.content_margin_top = 5.0
-		track.content_margin_bottom = 5.0
+		track.texture_margin_top = 3.0
+		track.texture_margin_bottom = 3.0
+		track.content_margin_top = 7.0
+		track.content_margin_bottom = 7.0
 		sl.add_theme_stylebox_override("slider", track)
-	var fill := StyleBoxEmpty.new()
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.32, 0.80, 0.24, 0.96)
+	fill.border_color = Color(0.14, 0.42, 0.10, 0.95)
+	fill.set_border_width_all(1)
+	fill.set_corner_radius_all(4)
+	fill.content_margin_top = 5.0
+	fill.content_margin_bottom = 5.0
 	sl.add_theme_stylebox_override("grabber_area", fill)
 	sl.add_theme_stylebox_override("grabber_area_highlight", fill)
 	sl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -202,21 +208,46 @@ static func refresh_live_hp_bars(tree: SceneTree) -> void:
 			z.call("_update_health_bar")
 
 
+static func layout_side_buttons_for_mode(side_buttons: VBoxContainer, in_battle: bool) -> void:
+	if side_buttons == null:
+		return
+	var mob := PlatformProfile.is_mobile()
+	var dbg := side_buttons.get_node_or_null("DebugPanelButton") as Control
+	if dbg != null:
+		dbg.visible = not mob
+	var compact := not in_battle
+	if compact:
+		side_buttons.offset_left = 490.0
+		side_buttons.offset_right = 790.0
+		side_buttons.offset_top = 316.0
+		side_buttons.offset_bottom = 532.0
+		side_buttons.add_theme_constant_override("separation", 4)
+	else:
+		side_buttons.offset_left = 916.0
+		side_buttons.offset_right = 1098.0
+		side_buttons.offset_top = 256.0
+		side_buttons.offset_bottom = 540.0
+		side_buttons.add_theme_constant_override("separation", 8)
+	for ch in side_buttons.get_children():
+		if ch is Button:
+			var b := ch as Button
+			b.custom_minimum_size = Vector2(280.0, 34.0) if compact else Vector2(182.0, 42.0)
+			b.add_theme_font_size_override("font_size", 15 if compact else 17)
+
+
 static func ensure_debug_panel_button(side_buttons: VBoxContainer, on_pressed: Callable) -> Button:
 	if side_buttons == null:
 		return null
-	var enabled := bool(ProjectSettings.get_setting("application/config/enable_debug_panel", true)) or OS.is_debug_build()
+	var enabled := (bool(ProjectSettings.get_setting("application/config/enable_debug_panel", true)) or OS.is_debug_build()) and not PlatformProfile.is_mobile()
 	if not enabled:
 		return null
 	var existing := side_buttons.get_node_or_null("DebugPanelButton") as Button
 	if existing != null:
 		return existing
-	side_buttons.offset_top = 272.0
-	side_buttons.offset_bottom = 532.0
 	var btn := Button.new()
 	btn.name = "DebugPanelButton"
 	btn.text = "调试面板 [F9]"
-	btn.custom_minimum_size = Vector2(182.0, 44.0)
+	btn.custom_minimum_size = Vector2(182.0, 42.0)
 	btn.add_theme_font_size_override("font_size", 17)
 	btn.focus_mode = Control.FOCUS_NONE
 	PauseMenu.apply_pvz_stone_button(btn, Color(0.58, 0.90, 1.0), Color(1.0, 0.99, 0.74))

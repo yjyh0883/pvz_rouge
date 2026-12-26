@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_tungsten_rifling"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "tungsten_rifling"
+item_name = "钨钢重炮膛线"
+description = "射手与投手弹重+60% · 伤害+40%，射程-32%；直射大幅下坠并在首次命中/落地触发55px破片(30%基础伤，破甲+20%)，投手命中触发0.45s饰品眩晕(2.6s冷却)"
+price = 48
+rarity = "epic"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter", "heavy_ordnance"])
+icon_path = "res://assets/items/generated/tungsten_rifling.png"

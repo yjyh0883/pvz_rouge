@@ -12,8 +12,9 @@ static func build_summary(root: Control, victory: bool, run_data: Node) -> Panel
 	summary.name = "SummaryRoot"
 	summary.position = Vector2(96, 118); summary.size = Vector2(1088, 506)
 	summary.process_mode = Node.PROCESS_MODE_ALWAYS
-	var accent := Color(1.0, 0.84, 0.24, 1.0) if victory else Color(0.92, 0.42, 0.34, 1.0)
-	summary.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.10, 0.06, 0.96), accent))
+	var outer_bg := Color(0.14, 0.10, 0.06, 0.96) if victory else Color(0.20, 0.21, 0.26, 0.97)
+	var accent := Color(1.0, 0.84, 0.24, 1.0) if victory else Color(0.56, 0.58, 0.66, 1.0)
+	summary.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(outer_bg, accent))
 	root.add_child(summary)
 
 	var rating := TowerActConfig.compute_run_rating(run_data, victory)
@@ -55,33 +56,51 @@ static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rati
 
 	var seed_val := int(run_data.get("run_seed"))
 	var seed_str := RunRngService.format_seed(seed_val)
-	var seed_suffix := (" · 种子 %s" % seed_str) if seed_str != "" else ""
-	var sub_l := _make_lbl("【%s · %s难度】 · %s%s" % [h_name, d_name, status_line, seed_suffix], 14, Color(0.95, 0.94, 0.84))
-	sub_l.position = Vector2(22, 16); sub_l.size = Vector2(708, 38); sub_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sub_l.clip_text = true; sub_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	summary.add_child(sub_l)
+	var top_row := HBoxContainer.new()
+	top_row.position = Vector2(20, 8); top_row.size = Vector2(1048, 52)
+	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_row.add_theme_constant_override("separation", 12)
+	summary.add_child(top_row)
+
+	var left_vb := VBoxContainer.new()
+	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	left_vb.add_theme_constant_override("separation", 2)
+	top_row.add_child(left_vb)
+
+	var seed_tag := ("  ·  种子 %s" % seed_str) if seed_str != "" else ""
+	var l1 := _make_lbl("【%s · %s难度】%s" % [h_name, d_name, seed_tag], 14, Color(1.0, 0.90, 0.42))
+	l1.clip_text = true; l1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	FontStyles.apply_title(l1); left_vb.add_child(l1)
+
+	var l2 := _make_lbl(status_line, 13, Color(0.94, 0.94, 0.88))
+	l2.clip_text = true; l2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	left_vb.add_child(l2)
 
 	if seed_str != "":
 		var cbtn := Button.new()
 		cbtn.name = "CopySeedButton"
-		cbtn.position = Vector2(736, 18); cbtn.size = Vector2(110, 34)
-		cbtn.text = "复制种子"; cbtn.process_mode = Node.PROCESS_MODE_ALWAYS
-		cbtn.add_theme_font_size_override("font_size", 13)
+		cbtn.custom_minimum_size = Vector2(114, 38)
+		cbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cbtn.text = "📋 复制种子"; cbtn.process_mode = Node.PROCESS_MODE_ALWAYS
+		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
 		VisualAssets.apply_stone_button_style(cbtn); VisualAssets.add_hover_pop(cbtn, 1.04)
 		cbtn.pressed.connect(func() -> void:
 			DisplayServer.clipboard_set(seed_str)
 			cbtn.text = "已复制!"
 		)
-		summary.add_child(cbtn)
+		top_row.add_child(cbtn)
 
 	var r_col: Color = rating["color"] as Color
 	var badge := Panel.new(); badge.name = "RatingBadge"
-	badge.position = Vector2(856, 10); badge.size = Vector2(214, 48); badge.pivot_offset = Vector2(107, 24)
-	badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.15, 0.06, 0.98), r_col))
-	summary.add_child(badge)
+	badge.custom_minimum_size = Vector2(216, 46)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.pivot_offset = Vector2(108, 23)
+	badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.16, 0.08, 0.98), r_col))
+	top_row.add_child(badge)
 	var bl := _make_lbl("评级 %s · %s" % [str(rating["grade"]), str(rating["label"])], 18, r_col, HORIZONTAL_ALIGNMENT_CENTER)
 	bl.set_anchors_preset(Control.PRESET_FULL_RECT); bl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	badge.add_child(bl)
+	FontStyles.apply_title(bl); badge.add_child(bl)
 
 
 static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictionary]:
@@ -104,17 +123,21 @@ static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictiona
 	var anim_items: Array[Dictionary] = []
 	for kd in kpi_defs:
 		var card := Panel.new(); card.custom_minimum_size = Vector2(158, 62)
-		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.09, 0.07, 0.04, 0.94), Color(0.42, 0.32, 0.16, 0.90)))
-		var t := _make_lbl(str(kd["title"]), 11, Color(0.78, 0.78, 0.72)); t.position = Vector2(10, 6); t.size = Vector2(138, 18); card.add_child(t)
-		var v := _make_lbl("0", 17, kd["col"] as Color); v.position = Vector2(10, 26); v.size = Vector2(138, 28); card.add_child(v)
+		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.14, 0.18, 0.95), Color(0.42, 0.42, 0.48, 0.90)))
+		var t := _make_lbl(str(kd["title"]), 12, Color(0.84, 0.84, 0.78)); t.position = Vector2(10, 4); t.size = Vector2(138, 19); card.add_child(t)
+		var v := _make_lbl("0", 20, kd["col"] as Color); v.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26)); FontStyles.apply_title(v); v.position = Vector2(10, 24); v.size = Vector2(138, 32); card.add_child(v)
 		grid.add_child(card)
 		anim_items.append({"lbl": v, "target": int(kd["val"]), "fmt": str(kd["fmt"])})
 
 	var deck_box := _make_section(summary, Vector2(18, 330), Vector2(520, 162), "终局植物阵容", Color(0.58, 0.96, 0.54))
 	deck_box.name = "DeckSummarySection"
-	var deck_row := HBoxContainer.new(); deck_row.position = Vector2(12, 34); deck_row.size = Vector2(496, 118)
+	var deck_scroll := ScrollContainer.new(); deck_scroll.name = "DeckSummaryScroll"
+	deck_scroll.position = Vector2(12, 30); deck_scroll.size = Vector2(496, 126)
+	deck_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	deck_box.add_child(deck_scroll)
+	var deck_row := HBoxContainer.new(); deck_row.name = "DeckSummaryCards"
 	deck_row.add_theme_constant_override("separation", 8)
-	deck_box.add_child(deck_row)
+	deck_scroll.add_child(deck_row)
 	var loop := Engine.get_main_loop() as SceneTree
 	var dr := loop.root.get_node_or_null("DataRegistry") if loop else null
 	var deck: Array = run_data.get("deck") as Array if run_data.get("deck") is Array else []
@@ -123,15 +146,16 @@ static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictiona
 		var pid := str(eff.get("plant_id", "peashooter")); var tier := int(eff.get("star", 1))
 		var pd: Resource = dr.call("get_plant", pid) as Resource if dr else null
 		var tc := StatPipeline.get_star_color(tier)
-		var slot := Panel.new(); slot.custom_minimum_size = Vector2(76, 112)
-		slot.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.12, 0.16, 0.10, 0.95), tc))
-		var ico := TextureRect.new(); ico.position = Vector2(12, 8); ico.size = Vector2(52, 54)
+		var slot := Panel.new(); slot.custom_minimum_size = Vector2(96, 114)
+		slot.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.95, 0.91, 0.80, 0.99), tc, 2, 7))
+		slot.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(5, 5), Vector2(86, 62)))
+		var ico := TextureRect.new(); ico.position = Vector2(14, 7); ico.size = Vector2(68, 58)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.texture = VisualAssets.get_plant_portrait(pid); slot.add_child(ico)
-		var nl := _make_lbl(str(pd.get("plant_name")) if pd else pid, 11, Color(0.96, 0.96, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
-		nl.position = Vector2(4, 66); nl.size = Vector2(68, 20); slot.add_child(nl)
-		var tl := _make_lbl(StatPipeline.get_star_text(tier), 11, tc, HORIZONTAL_ALIGNMENT_CENTER)
-		tl.position = Vector2(4, 86); tl.size = Vector2(68, 20); slot.add_child(tl)
+		var nl := PvzSeedPacketHelper.make_ink_lbl(str(pd.get("plant_name")) if pd else pid, FontStyles.sz(12, 13, 14), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		nl.position = Vector2(4, 69); nl.size = Vector2(88, 20); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; slot.add_child(nl)
+		var tl := PvzSeedPacketHelper.make_ink_lbl("★" + StatPipeline.get_star_text(tier), FontStyles.sz(12, 13, 14), tc.darkened(0.32) if tier >= 2 else Color(0.34, 0.22, 0.08), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		tl.position = Vector2(4, 89); tl.size = Vector2(88, 20); slot.add_child(tl)
 		deck_row.add_child(slot)
 	return anim_items
 
@@ -152,7 +176,7 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		dps_suffix,
 	]
 	var sl := _make_lbl(stat_txt, 12, Color(0.92, 0.96, 0.82))
-	sl.position = Vector2(12, 30); sl.size = Vector2(496, 22); buff_box.add_child(sl)
+	FontStyles.reading_scroll(buff_box, sl, Vector2(12, 30), Vector2(496, 26))
 
 	var strip := HBoxContainer.new(); strip.position = Vector2(12, 58); strip.size = Vector2(496, 62)
 	strip.add_theme_constant_override("separation", 6); buff_box.add_child(strip)
@@ -161,16 +185,23 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		strip.add_child(_make_lbl("本局尚未收集首领圣物或饰品", 13, Color(0.75, 0.72, 0.65)))
 
 	if not victory:
-		var rev_box := _make_section(summary, Vector2(550, 284), Vector2(520, 208), "战败复盘与构筑建议", Color(1.0, 0.54, 0.36))
-		rev_box.name = "DefeatReviewSection"
+		var rev_box := Panel.new(); rev_box.name = "DefeatReviewSection"
+		rev_box.position = Vector2(550, 284); rev_box.size = Vector2(520, 208)
+		var p_sb := PvzSeedPacketHelper.make_parchment_style()
+		p_sb.border_color = Color(0.56, 0.36, 0.16, 1.0)
+		p_sb.set_border_width_all(3); p_sb.border_width_bottom = 5
+		rev_box.add_theme_stylebox_override("panel", p_sb)
+		summary.add_child(rev_box)
+		var rh := PvzSeedPacketHelper.make_ink_lbl("📝 战败复盘与构筑建议", FontStyles.sz(16, 18), Color(0.56, 0.16, 0.08), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		rh.position = Vector2(14, 8); rh.size = Vector2(492, 26); rev_box.add_child(rh)
 		var tips := TowerActConfig.build_defeat_tips(run_data)
 		var ctx: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
 		var head := "失守节点：%s · 词条【%s】· 气候【%s】" % [str(ctx.get("node_name", "战斗防线")), str(ctx.get("mod_name", "常规")), str(ctx.get("hazard_name", "晴朗"))]
 		var txt := head + "\n\n"
 		for tp in tips:
 			txt += "• %s\n" % tp
-		var rl := _make_lbl(txt.strip_edges(), 13, Color(0.98, 0.92, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true)
-		rl.position = Vector2(14, 34); rl.size = Vector2(492, 164); rev_box.add_child(rl)
+		var rl := PvzSeedPacketHelper.make_ink_lbl(txt.strip_edges(), FontStyles.sz(16, 18, 20), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true, false)
+		FontStyles.reading_scroll(rev_box, rl, Vector2(14, 38), Vector2(492, 160))
 	else:
 		var log_box := _make_section(summary, Vector2(550, 330), Vector2(520, 162), "远征重要增益轨迹", Color(1.0, 0.88, 0.38))
 		var logs: Array = run_data.get("acquired_buff_log") as Array if run_data.get("acquired_buff_log") is Array else []
@@ -184,7 +215,7 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		if epilogue != "":
 			log_txt = "「%s」\n%s" % [epilogue, log_txt]
 		var ll := _make_lbl(log_txt, 12, Color(0.95, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
-		ll.position = Vector2(14, 34); ll.size = Vector2(492, 120); log_box.add_child(ll)
+		FontStyles.reading_scroll(log_box, ll, Vector2(14, 34), Vector2(492, 120))
 
 
 static func _animate_entry(summary: Panel, kpis: Array[Dictionary], run_data: Node) -> void:
@@ -204,13 +235,14 @@ static func _animate_entry(summary: Panel, kpis: Array[Dictionary], run_data: No
 
 static func _make_section(parent: Control, pos: Vector2, sz: Vector2, heading: String, ac: Color) -> Panel:
 	var p := Panel.new(); p.position = pos; p.size = sz
-	p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.08, 0.05, 0.93), ac.darkened(0.22)))
-	var h := _make_lbl(heading, 14, ac); h.position = Vector2(12, 6); h.size = Vector2(sz.x - 24, 24); p.add_child(h)
+	p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.14, 0.18, 0.94), Color(0.42, 0.42, 0.50, 0.92)))
+	var h := _make_lbl(heading, 15, ac); FontStyles.apply_title(h); h.position = Vector2(12, 6); h.size = Vector2(sz.x - 24, 24); p.add_child(h)
 	parent.add_child(p); return p
 
 
 static func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l := Label.new(); l.text = txt; l.horizontal_alignment = align; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz); l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, 18)); l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

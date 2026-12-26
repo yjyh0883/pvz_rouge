@@ -76,8 +76,8 @@ func _build_ui() -> void :
 
 	var rules: = _make_lbl("三连：+60初阳 | +120G | 幼苗(2阶/1幕前1阶+35G) | 饰品 | 脑+160/金+50(-8%血)", 12, Color(0.88, 0.86, 0.74), true)
 	FontStyles.apply_body(rules)
-	rules.position = Vector2(16, 230)
-	rules.size = Vector2(708, 34)
+	rules.position = Vector2(16, 224)
+	rules.size = Vector2(708, 42)
 	add_child(rules)
 
 	var row: = HBoxContainer.new()
@@ -104,9 +104,7 @@ func _build_ui() -> void :
 
 	_log_lbl = _make_lbl("尚未摇奖。", 13, Color(0.76, 0.96, 0.72), true)
 	FontStyles.apply_flavor(_log_lbl)
-	_log_lbl.position = Vector2(20, 328)
-	_log_lbl.size = Vector2(700, 76)
-	add_child(_log_lbl)
+	FontStyles.reading_scroll(self, _log_lbl, Vector2(20, 326), Vector2(700, 74))
 
 
 func spin_once(instant: bool = false, forced_reels: Array = []) -> Dictionary:
@@ -264,6 +262,7 @@ func _get_symbol_texture(sid: String) -> Texture2D:
 func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 2), maxi(20, sz + 4)));l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

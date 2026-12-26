@@ -58,6 +58,11 @@ static func save_last(loadout: Array) -> void:
 	cfg.save(SAVE_PATH)
 
 
+static func reset_cache() -> void:
+	_loaded = false
+	_cache.clear()
+
+
 static func clear_memory() -> void:
 	_loaded = true
 	_cache.clear()

@@ -10,7 +10,7 @@ static func _get_data_registry() -> Node:
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
+static func analyze_node_warnings(deck: Array, node: MapNode, owned_items: Array = []) -> Dictionary:
 	if node == null or not node.is_combat_node():
 		return {"has_warning": false, "warnings": [], "summary": node.tactical_tip if node else ""}
 
@@ -71,7 +71,11 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 		if zid == "balloon": has_balloon = true
 		elif zid == "catapult": has_catapult = true
 		elif zid == "digger": has_digger = true
-	if has_balloon and not (owned_ids.has("blover") or owned_ids.has("cattail") or owned_ids.has("starfruit")):
+	if node.terrain_preset in ["roof", "scorch_roof"] and not owned_ids.has("flower_pot"):
+		warnings.append("屋顶：缺花盆（入战仅6格应急陶盆）")
+	if node.terrain_preset in ["pool", "pool_canal"] and not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom")):
+		warnings.append("泳池：缺睡莲/水生植物")
+	if has_balloon and not (owned_ids.has("blover") or owned_ids.has("cattail") or owned_ids.has("starfruit") or ("newton_gravity_apple" in owned_items)):
 		warnings.append("气球：缺三叶草/猫尾草/杨桃")
 	if has_catapult and not (owned_ids.has("umbrella_leaf") or owned_ids.has("spikeweed")):
 		warnings.append("投石车：缺保护伞/地刺")
@@ -93,13 +97,35 @@ static func analyze_node_warnings(deck: Array, node: MapNode) -> Dictionary:
 	return {"has_warning": true, "warnings": warnings, "summary": "\n".join(shown)}
 
 
-static func format_zombie_hover_detail(z_entry: Dictionary, wave_num: int) -> String:
+static func estimate_zombie_hp_mult(zid: String, is_boss: bool, wave_num: int, node: MapNode = null, difficulty_id: String = "normal") -> float:
+	var eff_diff: String = difficulty_id
+	if node != null and node.wave_mod.has("rank_difficulty"):
+		eff_diff = str(node.wave_mod.get("rank_difficulty", difficulty_id))
+	var d_hp: float = float(DifficultyConfig.get_tier(eff_diff).get("hp_mult", 1.0))
+	if is_boss and (EarlyBossCatalog.is_sample(zid) or (node != null and bool(node.wave_mod.get("absolute_base_stats", false)))):
+		return EarlyBossCatalog.absolute_hp_mult(zid, node.wave_mod if node != null else {}, eff_diff)
+	var g: int = maxi(1, node.wave_num if node != null else wave_num)
+	var act_i: int = node.act_index if node != null else clampi((g - 1) / BalanceCurveService.LAYERS_PER_ACT + 1, 1, 3)
+	var act_cfg: Dictionary = TowerActConfig.get_act(act_i)
+	var wm: Dictionary = node.wave_mod if node != null else {}
+	var is_elite: bool = str(wm.get("id", "")) == "elite"
+	var is_boss_mod: bool = str(wm.get("id", "")) == "boss"
+	var act_hp: float = float(act_cfg.get("hp_mult", 1.0))
+	if not is_elite and not is_boss_mod and not bool(wm.get("travel_mode", false)):
+		act_hp *= BalanceCurveService.get_act_entry_hp_mult(act_i, g)
+	var gf: float = BalanceCurveService.get_progress_floor(g) - 1.0
+	var node_hp_m: float = (1.2 * float(wm.get("elite_hp_mult", 1.0))) if is_elite else 1.0
+	var boss_hp_m: float = float(wm.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
+	return act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0072) * node_hp_m * d_hp * (boss_hp_m if is_boss else 1.0)
+
+
+static func format_zombie_hover_detail(z_entry: Dictionary, wave_num: int, node: MapNode = null, difficulty_id: String = "normal") -> String:
 	var zid := str(z_entry.get("id", "basic"))
 	var zname := str(z_entry.get("name", zid))
 	var is_boss := bool(z_entry.get("is_boss", false))
 	var dr := _get_data_registry()
 	var zd: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
-	var hp_mult := (1.0 + float(maxi(0, wave_num - 1)) * 0.18) * (2.6 if is_boss else 1.0)
+	var hp_mult := estimate_zombie_hp_mult(zid, is_boss, wave_num, node, difficulty_id)
 	var hp := int(round((zd.max_health if zd else 100.0) * hp_mult))
 	var armor := int(round((zd.armor_health if zd else 0.0) * hp_mult)) if (zd and zd.is_armored) else 0
 	var spd := int(round(zd.speed if zd else 36.0))

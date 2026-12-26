@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_heavy_muzzle_brake"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "heavy_muzzle_brake"
+item_name = "重炮制退器"
+description = "射手与投手弹重+35% · 伤害+22%，射程-20%；重弹命中3.5格内近距僵尸附带18%减速(1.5s)与10px击退(1.5s冷却)"
+price = 35
+rarity = "rare"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["heavy_ordnance"])
+icon_path = "res://assets/items/generated/heavy_muzzle_brake.png"

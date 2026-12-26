@@ -25,7 +25,8 @@ func _setup_visuals() -> void:
 func _attack_process(delta: float) -> void:
 	if eco_status == "submerged":
 		return
-	attack_timer -= delta
+	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController
+	attack_timer -= delta * (tac.get_plant_speed_mult() if tac != null else 1.0)
 	if attack_timer > 0.0:
 		return
 

@@ -108,13 +108,16 @@ static func _attach_card_sun_bar(host: Control, sun_cost: int, bar_pos: Vector2,
 	host.add_child(sl)
 
 
-static func _attach_price_tag(host: Control, price: int, pos: Vector2, sz: Vector2, fsz: int = 12) -> void :
+static func _attach_price_tag(host: Control, price: int, pos: Vector2, sz: Vector2, fsz: int = 12, unaffordable: bool = false) -> void :
 	var tag: = Panel.new()
 	tag.position = pos
 	tag.size = sz
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_theme_stylebox_override("panel", make_frame_style(PRICE_TAG_BG, PRICE_TAG_BORDER, 1, 4))
-	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(fsz, 13, 16), Color(0.28, 0.14, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
+	var bg: = Color(0.76, 0.16, 0.14, 0.98) if unaffordable else PRICE_TAG_BG
+	var bd: = Color(1.0, 0.62, 0.52, 0.98) if unaffordable else PRICE_TAG_BORDER
+	var fg: = Color(1.0, 0.98, 0.94) if unaffordable else Color(0.28, 0.14, 0.02)
+	tag.add_theme_stylebox_override("panel", make_frame_style(bg, bd, 1, 4))
+	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(fsz, 13, 16), fg, HORIZONTAL_ALIGNMENT_CENTER, false, unaffordable)
 	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tag.add_child(pl)
 	host.add_child(tag)
@@ -132,55 +135,58 @@ static func build_vertical_pool_packet(
 	on_hover: Callable = Callable()
 ) -> Button:
 	var btn: = Button.new()
-	btn.custom_minimum_size = Vector2(90, 114)
-	btn.size = Vector2(90, 114)
+	btn.custom_minimum_size = Vector2(128, 114)
+	btn.size = Vector2(128, 114)
 	btn.disabled = not can_buy
 	btn.tooltip_text = tip
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.pivot_offset = Vector2(45, 57)
+	btn.pivot_offset = Vector2(64, 57)
 
-	var empty_sb: = make_frame_style(Color(0, 0, 0, 0), Color(0.26, 0.16, 0.06, 0.72), 2, 6)
+	var empty_sb: = make_frame_style(Color(0, 0, 0, 0), Color(0.26, 0.16, 0.06, 0.78), 2, 7)
 	btn.add_theme_stylebox_override("normal", empty_sb)
 	btn.add_theme_stylebox_override("disabled", empty_sb)
-	btn.add_theme_stylebox_override("hover", make_frame_style(Color(1.0, 0.94, 0.62, 0.14), GOLD_RIM, 3, 6))
-	btn.add_theme_stylebox_override("pressed", make_frame_style(Color(0.0, 0.0, 0.0, 0.16), GOLD_RIM, 2, 6))
+	btn.add_theme_stylebox_override("hover", make_frame_style(Color(1.0, 0.94, 0.62, 0.14), GOLD_RIM, 3, 7))
+	btn.add_theme_stylebox_override("pressed", make_frame_style(Color(0.0, 0.0, 0.0, 0.16), GOLD_RIM, 2, 7))
 	if can_buy:
 		VisualAssets.add_hover_pop(btn, 1.05)
 
+	btn.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(4, 4), Vector2(120, 82)))
+
 	var card_tex: = TextureRect.new()
-	card_tex.position = Vector2(2, 2);card_tex.size = Vector2(86, 110)
+	card_tex.position = Vector2(16, 8);card_tex.size = Vector2(96, 74)
 	card_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	card_tex.stretch_mode = TextureRect.STRETCH_SCALE
+	card_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	card_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_tex.texture = VisualAssets.get_plant_card_texture(pd.plant_id)
-	if banned: card_tex.modulate = Color(0.45, 0.42, 0.4, 0.62)
-	elif picked_cnt > 0: card_tex.modulate = Color(0.66, 0.72, 0.64, 0.88)
-	elif not can_buy: card_tex.modulate = Color(0.7, 0.66, 0.62, 0.88)
+	card_tex.texture = VisualAssets.get_plant_portrait(pd.plant_id)
+	var cant_afford: = (not can_buy) and (not banned) and (picked_cnt <= 0)
+	if banned: card_tex.modulate = Color(0.42, 0.36, 0.34, 0.62)
+	elif picked_cnt > 0: card_tex.modulate = Color(0.32, 0.28, 0.22, 0.50)
+	elif cant_afford: card_tex.modulate = Color(0.84, 0.80, 0.76, 0.90)
 	btn.add_child(card_tex)
 
 	var r_bar: = ColorRect.new()
-	r_bar.position = Vector2(4, 2);r_bar.size = Vector2(82, 3)
+	r_bar.position = Vector2(4, 2);r_bar.size = Vector2(120, 4)
 	r_bar.color = r_col;r_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(r_bar)
 
-	_attach_card_sun_bar(btn, pd.sun_cost, Vector2(5, 89), Vector2(80, 21), 13)
-	_attach_price_tag(btn, price, Vector2(42, 5), Vector2(44, 19), 12)
+	_attach_card_sun_bar(btn, pd.sun_cost, Vector2(5, 88), Vector2(118, 22), 14)
+	_attach_price_tag(btn, price, Vector2(76, 6), Vector2(48, 21), 13, cant_afford)
 
 	if banned or picked_cnt > 0:
 		var veil: = ColorRect.new()
-		veil.position = Vector2(2, 2);veil.size = Vector2(86, 110)
-		veil.color = Color(0.18, 0.08, 0.08, 0.34) if banned else Color(0.1, 0.22, 0.08, 0.24)
+		veil.position = Vector2(3, 3);veil.size = Vector2(122, 108)
+		veil.color = Color(0.20, 0.06, 0.06, 0.44) if banned else Color(0.14, 0.09, 0.04, 0.56)
 		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(veil)
 
 		var mark: = Panel.new()
-		mark.position = Vector2(4, 5);mark.size = Vector2(36, 19)
+		mark.position = Vector2(20, 38);mark.size = Vector2(88, 30)
 		mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var m_bg: = Color(0.6, 0.16, 0.16, 0.96) if banned else Color(0.16, 0.56, 0.18, 0.96)
-		var m_bd: = Color(0.95, 0.44, 0.38) if banned else Color(0.64, 0.98, 0.56)
-		mark.add_theme_stylebox_override("panel", make_frame_style(m_bg, m_bd, 1, 5))
-		var m_txt: = "禁用" if banned else ("✓" if picked_cnt == 1 else "✓×%d" % picked_cnt)
-		var ml: = make_ink_lbl(m_txt, FontStyles.sz(11, 13, 14), Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false)
+		var m_bg: = Color(0.66, 0.16, 0.14, 0.96) if banned else Color(0.16, 0.58, 0.18, 0.96)
+		var m_bd: = Color(1.0, 0.54, 0.46) if banned else Color(0.68, 1.0, 0.58)
+		mark.add_theme_stylebox_override("panel", make_frame_style(m_bg, m_bd, 2, 7))
+		var m_txt: = "禁用" if banned else ("✓ 已选" if picked_cnt == 1 else "✓ ×%d" % picked_cnt)
+		var ml: = make_ink_lbl(m_txt, FontStyles.sz(14, 15, 16), Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		mark.add_child(ml)
 		ml.set_anchors_preset(Control.PRESET_FULL_RECT)
 		btn.add_child(mark)
@@ -224,17 +230,19 @@ static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Cal
 	var p_name: = pd.plant_name if pd != null else pid
 	card.tooltip_text = "%s\n阳光 %d☀ · 军费 %dG\n%s" % [p_name, pd.sun_cost if pd else 0, price, pd.description if pd else ""]
 
+	card.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(4, 4), Vector2(82, 92)))
+
 	var tr: = TextureRect.new()
-	tr.position = Vector2(2, 2);tr.size = Vector2(86, 122)
+	tr.position = Vector2(8, 10);tr.size = Vector2(74, 80)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.texture = VisualAssets.get_plant_card_texture(pid)
+	tr.texture = VisualAssets.get_plant_portrait(pid)
 	card.add_child(tr)
 
-	_attach_card_sun_bar(card, pd.sun_cost if pd else 0, Vector2(5, 100), Vector2(80, 21), 13)
+	_attach_card_sun_bar(card, pd.sun_cost if pd else 0, Vector2(5, 99), Vector2(80, 22), 14)
 	var tag: = Panel.new()
-	tag.position = Vector2(50, -4);tag.size = Vector2(44, 20)
+	tag.position = Vector2(45, -4);tag.size = Vector2(48, 22)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE;tag.z_index = 4
 	var t_sb: = make_frame_style(PRICE_TAG_BG, Color(0.32, 0.16, 0.04, 1.0), 1, 4)
 	t_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.35);t_sb.shadow_size = 2;t_sb.shadow_offset = Vector2(0, 1)

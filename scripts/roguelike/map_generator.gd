@@ -136,7 +136,9 @@ static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void :
 				if roll < 0.78: n.node_type = MapNode.NodeType.EVENT
 				elif roll < 0.88 and not avoid_t: n.node_type = MapNode.NodeType.TREASURE
 				else: n.node_type = MapNode.NodeType.EVENT if avoid_r else MapNode.NodeType.REST
-			elif roll < 0.44:
+			elif roll < 0.44 and not SecretSeedService.has_rule("party_time"):
+				n.node_type = MapNode.NodeType.BATTLE
+			elif roll < 0.28 and SecretSeedService.has_rule("party_time"):
 				n.node_type = MapNode.NodeType.BATTLE
 			elif roll < elite_thr and not avoid_e and not avoid_cb:
 				n.node_type = MapNode.NodeType.ELITE;elite_count += 1

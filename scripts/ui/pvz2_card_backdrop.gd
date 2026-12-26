@@ -75,6 +75,9 @@ func _draw() -> void :
 		Vector2(inner.end.x, inner.end.y), 
 	])
 	draw_colored_polygon(bf, bush_front)
+	var price_rect: = Rect2(w * 0.47, h * 0.49, w * 0.53 - 4.0, h * 0.51 - 4.0)
+	_draw_rrect(price_rect, Color(0.28, 0.19, 0.08, 0.92), 4.0)
+	_draw_rrect(price_rect.grow(-1.0), Color(0.97, 0.94, 0.82, 0.98), 3.0)
 	if star_level >= 2 and not gray:
 		var sc: = StatPipeline.get_star_color(star_level)
 		draw_line(Vector2(inner.position.x + 2.0, inner.position.y + 1.0), Vector2(inner.end.x - 2.0, inner.position.y + 1.0), sc, 2.0)

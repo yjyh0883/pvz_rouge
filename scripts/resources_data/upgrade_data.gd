@@ -80,13 +80,29 @@ static func get_all_possible_upgrades(unlocked_plants: Array) -> Array:
 	]
 
 	for plant_id in unlocked_plants:
+		var pd: PlantData = DataRegistry.get_plant(str(plant_id))
+		var ptype: String = pd.plant_type if pd != null else "attacker"
+		var has_atk: bool = pd == null or pd.attack_damage > 0.0 or pd.explosion_damage > 0.0
+		var is_producer: bool = (ptype == "producer") or (pd != null and pd.sun_production > 0.0)
+		var is_passive: bool = ptype in ["defender", "carrier"] and not has_atk and not is_producer
+		var has_cd: bool = pd == null or pd.attack_cooldown > 0.0
 		for s in common_stats:
+			var st: String = str(s["stat"])
+			if st == "attack_damage" and (is_passive or is_producer or not has_atk):
+				continue
+			if st == "attack_cooldown" and (is_passive or not has_cd):
+				continue
+			var up_name: String = str(s["name"])
+			var up_desc: String = str(s["desc"])
+			if st == "attack_cooldown" and is_producer:
+				up_name = "产速"
+				up_desc = "产阳速度 +20%"
 			var up := UpgradeData.new()
-			up.upgrade_id = "%s_%s_%d" % [plant_id, s["stat"], randi()]
-			up.upgrade_name = "%s - %s" % [plant_id.capitalize(), s["name"]]
-			up.description = s["desc"]
+			up.upgrade_id = "%s_%s_%d" % [plant_id, st, randi()]
+			up.upgrade_name = "%s - %s" % [plant_id.capitalize(), up_name]
+			up.description = up_desc
 			up.target_plant = plant_id
-			up.stat = s["stat"]
+			up.stat = st
 			up.value = s["value"]
 			up.is_permanent = false
 			up.rarity = "common"

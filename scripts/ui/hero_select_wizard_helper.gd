@@ -88,13 +88,13 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	pool.add_child(r_bar)
 
 	var scroll: = ScrollContainer.new()
-	scroll.position = Vector2(24, 48); scroll.size = Vector2(776, 360)
+	scroll.position = Vector2(20, 46); scroll.size = Vector2(782, 366)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pool.add_child(scroll)
 
 	var p_grid: = GridContainer.new()
 	p_grid.columns = 5
-	p_grid.add_theme_constant_override("h_separation", 64)
+	p_grid.add_theme_constant_override("h_separation", 28)
 	p_grid.add_theme_constant_override("v_separation", 8)
 	scroll.add_child(p_grid)
 
@@ -188,8 +188,8 @@ static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, sele
 	coin.texture = VisualAssets.get_texture("res://assets/ui/coin_gold.png")
 	bar.add_child(coin)
 
-	var rem_lbl: = PvzSeedPacketHelper.make_dark_lbl("剩余军费：%dG" % rem, FontStyles.sz(22, 24), GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64), HORIZONTAL_ALIGNMENT_LEFT, true)
-	rem_lbl.position = Vector2(58, 10); rem_lbl.size = Vector2(400, 32)
+	var rem_lbl: = PvzSeedPacketHelper.make_dark_lbl("剩余军费：%dG" % rem, FontStyles.sz(26, 28), GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64), HORIZONTAL_ALIGNMENT_LEFT, true)
+	rem_lbl.position = Vector2(58, 8); rem_lbl.size = Vector2(408, 36)
 	bar.add_child(rem_lbl)
 
 	var b_name: = str(t.get("name", "")).replace("大脑", "")
@@ -197,18 +197,21 @@ static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, sele
 		"总额 %dG · %s · %s" % [budget, b_name, str(diff_t.get("name", "标准"))],
 		FontStyles.sz(15, 17), FontStyles.INK_DARK_PRIMARY
 	)
-	sub_l.position = Vector2(58, 44); sub_l.size = Vector2(400, 24); bar.add_child(sub_l)
+	sub_l.position = Vector2(58, 46); sub_l.size = Vector2(400, 24); bar.add_child(sub_l)
 
 	var status_l: = PvzSeedPacketHelper.make_dark_lbl(
-		"已就绪" if bool(readiness["can_start"]) else "待补齐防线",
-		FontStyles.sz(15, 17), Color(0.68, 0.98, 0.58) if bool(readiness["can_start"]) else Color(1.0, 0.72, 0.44)
+		"✓ 已就绪" if bool(readiness["can_start"]) else "待补齐防线",
+		FontStyles.sz(17, 19), Color(0.56, 1.0, 0.42) if bool(readiness["can_start"]) else Color(1.0, 0.72, 0.36),
+		HORIZONTAL_ALIGNMENT_LEFT, true
 	)
 	status_l.position = Vector2(18, 76); status_l.size = Vector2(420, 28); bar.add_child(status_l)
 
 	var rec_btn: = Button.new()
 	rec_btn.position = Vector2(486, 12); rec_btn.size = Vector2(182, 42); rec_btn.text = "✨ 推荐配卡"
-	rec_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 16)); rec_btn.focus_mode = Control.FOCUS_NONE
+	rec_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 17)); rec_btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_small_button_style(rec_btn)
+	rec_btn.add_theme_color_override("font_color", Color(0.24, 0.13, 0.04))
+	rec_btn.add_theme_constant_override("outline_size", 0)
 	rec_btn.pressed.connect(on_rec); bar.add_child(rec_btn)
 
 	var rand_btn: = Button.new()

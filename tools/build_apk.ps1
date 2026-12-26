@@ -216,6 +216,59 @@ function Read-NewLogChunk([string]$FilePath, [ref]$Offset, [ref]$Collected) {
     }
 }
 
+function Get-ExportProgressSnapshot([string]$AndroidAssetsDir, [datetime]$SinceTime) {
+    $fileCount = 0
+    $totalBytes = [long]0
+    if (Test-Path -LiteralPath $AndroidAssetsDir) {
+        try {
+            foreach ($p in [System.IO.Directory]::EnumerateFiles($AndroidAssetsDir, "*", [System.IO.SearchOption]::AllDirectories)) {
+                try {
+                    $fi = New-Object System.IO.FileInfo($p)
+                    if ($fi.LastWriteTime -ge $SinceTime) {
+                        $fileCount++
+                        $totalBytes += $fi.Length
+                    }
+                } catch {
+                    # 忽略导出并发替换时的瞬时文件异常
+                }
+            }
+        } catch {
+            # 目录正在被 Godot 清理或重建时跳过本轮采样
+        }
+    }
+    return [PSCustomObject]@{
+        Files = $fileCount
+        SizeMB = [Math]::Round($totalBytes / 1MB, 1)
+    }
+}
+
+function Strip-AnsiCodes([string]$Text) {
+    if ([string]::IsNullOrEmpty($Text)) { return "" }
+    return ($Text -replace '\x1b\[[0-9;]*[A-Za-z]', '')
+}
+
+function Get-JavaProcessCount {
+    $procs = Get-Process -Name "java", "javaw" -ErrorAction SilentlyContinue
+    if ($null -eq $procs) { return 0 }
+    return @($procs).Count
+}
+
+function Get-ActiveGodotCpuText([System.Diagnostics.Process]$WrapperProc) {
+    try {
+        $total = $WrapperProc.TotalProcessorTime.TotalSeconds
+        $children = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($WrapperProc.Id)" -ErrorAction SilentlyContinue
+        foreach ($c in @($children)) {
+            if ($null -ne $c -and $c.Name -match '^Godot') {
+                $cp = Get-Process -Id $c.ProcessId -ErrorAction SilentlyContinue
+                if ($null -ne $cp) { $total += $cp.TotalProcessorTime.TotalSeconds }
+            }
+        }
+        return ("{0:N1}s" -f $total)
+    } catch {
+        return "?"
+    }
+}
+
 function Stop-GradleDaemonQuietly([string]$AndroidBuildDir) {
     $gradlew = Join-Path $AndroidBuildDir "gradlew.bat"
     if (-not (Test-Path -LiteralPath $gradlew)) { return }
@@ -448,13 +501,46 @@ if ($DryRun) {
     $stableSince = $null
     $forcedUnblock = $false
 
+    $androidAssetsDir = Join-Path $androidBuildDir "src\main\assets"
+    $lastLogActivityAt = $buildStart
+    $lastHeartbeatAt = $buildStart
+    $heartbeatIntervalSec = 10
+    $gradleEntered = $false
+
     while (-not $proc.HasExited) {
         Start-Sleep -Milliseconds 1000
-        [void](Read-NewLogChunk -FilePath $logFile -Offset ([ref]$outOffset) -Collected ([ref]$outText))
-        [void](Read-NewLogChunk -FilePath $errLogFile -Offset ([ref]$errOffset) -Collected ([ref]$errText))
+        $outChunk = Read-NewLogChunk -FilePath $logFile -Offset ([ref]$outOffset) -Collected ([ref]$outText)
+        $errChunk = Read-NewLogChunk -FilePath $errLogFile -Offset ([ref]$errOffset) -Collected ([ref]$errText)
+        $now = Get-Date
+        if (-not [string]::IsNullOrEmpty($outChunk) -or -not [string]::IsNullOrEmpty($errChunk)) {
+            $lastLogActivityAt = $now
+            $lastHeartbeatAt = $now
+        } elseif (($now - $lastLogActivityAt).TotalSeconds -ge 6 -and ($now - $lastHeartbeatAt).TotalSeconds -ge $heartbeatIntervalSec) {
+            $lastHeartbeatAt = $now
+            $elapsed = [int](($now - $buildStart).TotalSeconds)
+            $cpuText = Get-ActiveGodotCpuText -WrapperProc $proc
+            $javaCount = Get-JavaProcessCount
+            if ($javaCount -gt 0 -and -not $gradleEntered) {
+                $gradleEntered = $true
+                Write-Host "  [进度 +${elapsed}s] 已检测到 Gradle/Java 进程 (java=$javaCount)，进入 APK 编译与签名阶段..." -ForegroundColor DarkCyan
+            } elseif ($gradleEntered -or $javaCount -gt 0) {
+                Write-Host "  [进度 +${elapsed}s] Gradle 编译/打包中... (java=$javaCount | Godot CPU=$cpuText)" -ForegroundColor DarkGray
+            } else {
+                $snap = Get-ExportProgressSnapshot -AndroidAssetsDir $androidAssetsDir -SinceTime $buildStart.AddSeconds(-2)
+                if ($snap.Files -gt 0) {
+                    Write-Host "  [进度 +${elapsed}s] Godot 导出资源中: 已更新 $($snap.Files) 个文件 ($($snap.SizeMB) MB) | CPU=$cpuText" -ForegroundColor DarkGray
+                } else {
+                    Write-Host "  [进度 +${elapsed}s] Godot 正在准备导出资源... | CPU=$cpuText" -ForegroundColor DarkGray
+                }
+            }
+        }
 
-        if ($outText -match '\[\s*DONE\s*\]\s*export') {
-            if ($null -eq $doneExportAt) { $doneExportAt = Get-Date }
+        $cleanOutText = Strip-AnsiCodes -Text $outText
+        if ($cleanOutText -match '\[\s*DONE\s*\]\s*export') {
+            if ($null -eq $doneExportAt) {
+                $doneExportAt = Get-Date
+                Write-Host "  [进度 +$([int](($doneExportAt - $buildStart).TotalSeconds))s] 检测到 [ DONE ] export，正在等待 APK 落盘并收尾..." -ForegroundColor DarkCyan
+            }
             if (Test-Path -LiteralPath $outAbsPath) {
                 $curItem = Get-Item -LiteralPath $outAbsPath
                 if ($curItem.LastWriteTime -ge $buildStart.AddSeconds(-2)) {

@@ -9,8 +9,8 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		child.queue_free()
 
 	var count: = offers.size()
-	var card_w: = 162.0 if count >= 5 else 206.0
-	container.add_theme_constant_override("separation", 10 if count >= 5 else 14)
+	var card_w: = 136.0 if count >= 6 else (162.0 if count >= 5 else 206.0)
+	container.add_theme_constant_override("separation", 8 if count >= 6 else (10 if count >= 5 else 14))
 	var is_deck_full: = RunData.deck.size() >= RunData.MAX_ROSTER_SIZE
 
 	for i in range(count):
@@ -35,7 +35,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 
 		var rar_col: = (StarterShopService.get_rarity_meta(str(offer.get("rarity", "common")))["color"] as Color) if is_plant else Color(0.55, 0.38, 0.16, 1.0)
 		var bg_col: = Color(0.28, 0.16, 0.08, 0.98) if is_replacing_this else (Color(0.24, 0.18, 0.08, 0.96) if can_upgrade else Color(0.16, 0.11, 0.06, 0.95))
-		var bd_col: = Color(1.0, 0.62, 0.18, 1.0) if is_replacing_this else (Color(1.0, 0.85, 0.18, 1.0) if can_upgrade else rar_col)
+		var bd_col: = Color(1.0, 0.62, 0.18, 1.0) if is_replacing_this else rar_col
 		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg_col, bd_col))
 
 		var icon: = TextureRect.new()
@@ -67,7 +67,7 @@ static func render_offers(shop_ui: ShopUI, container: HBoxContainer, offers: Arr
 		pick_btn.position = Vector2(10, 214);pick_btn.size = Vector2(btn_w, 40)
 		pick_btn.text = _get_pick_button_text(sold, can_afford, can_upgrade, is_max_owned, need_replace, is_replacing_this, price)
 		if not sold:
-			VisualAssets.apply_button_icon(pick_btn, "res://assets/ui/coin_gold.png", 16)
+			VisualAssets.apply_button_icon(pick_btn, "res://assets/ui/coin_gold.png", 22 if PlatformProfile.is_mobile() else 16)
 		pick_btn.disabled = sold or ( not can_afford and not is_replacing_this)
 		pick_btn.add_theme_font_size_override("font_size", FontStyles.sz(13 if count >= 5 else 14, 15));VisualAssets.apply_cta_button_style(pick_btn)
 		pick_btn.pressed.connect(shop_ui._on_pick_offer.bind(i));card.add_child(pick_btn)
@@ -194,9 +194,9 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 		row.add_child(slot_btn)
 
 
-static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
+static func render_logistics(shop_ui: ShopUI, box: Container) -> void :
 	for c in box.get_children():
-		c.queue_free()
+		box.remove_child(c); c.queue_free()
 	var dmg_mowers: = RunData.damaged_mower_rows.size()
 	var max_mowers: = maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
 	var m_btn: = Button.new();m_btn.custom_minimum_size = Vector2(88, 40);m_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -214,6 +214,7 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
 	h_btn.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 15));VisualAssets.apply_stone_button_style(h_btn)
 	h_btn.pressed.connect(shop_ui._on_heal_life_pressed);box.add_child(h_btn)
 	ShopThemeHelper.decorate_logistics_buttons(m_btn, h_btn)
+	ShopThemeHelper.apply_mobile_logistics_buttons(m_btn, h_btn, need_heal, heal_cost)
 
 	var ins_cost: = CardInscriptionService.get_workshop_cost(RunData)
 	var ins_btn: = Button.new();ins_btn.custom_minimum_size = Vector2(84, 40);ins_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -221,6 +222,7 @@ static func render_logistics(shop_ui: ShopUI, box: HBoxContainer) -> void :
 	ins_btn.disabled = shop_ui.inscription_used or RunData.deck.is_empty() or (ins_cost > 0 and not RunData.can_afford_gold(ins_cost))
 	ins_btn.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 15));VisualAssets.apply_small_button_style(ins_btn)
 	ins_btn.tooltip_text = "刻录铭文，每店1次"
+	ShopThemeHelper.apply_mobile_logistics_button(ins_btn)
 	ins_btn.pressed.connect(shop_ui._on_inscribe_pressed);box.add_child(ins_btn)
 	BossCurseShopPanel.append_purify(shop_ui, box, RunData)
 
@@ -292,6 +294,6 @@ static func render_level_up_cards(shop_ui: Node, container: HBoxContainer, on_pi
 
 static func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(font_sz, maxi(13, font_sz + 2), maxi(18, font_sz + 3)));l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(font_sz, maxi(13, font_sz + 2), maxi(18, font_sz + 3)));l.add_theme_color_override("font_color", col);l.add_theme_constant_override("outline_size", 2);l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

@@ -7,21 +7,18 @@ class_name RunSaveService
 const SAVE_FILE: = "user://pvz_active_run.json"
 
 
+static func _is_valid_run_json(txt: String) -> bool:
+	var p: Variant = JSON.parse_string(txt)
+	return p is Dictionary and int((p as Dictionary).get("version", 0)) == 1
+
+
 static func has_saved_run() -> bool:
-	if not FileAccess.file_exists(SAVE_FILE):
-		return false
-	var f: = FileAccess.open(SAVE_FILE, FileAccess.READ)
-	if f == null:
-		return false
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	return parsed is Dictionary and int((parsed as Dictionary).get("version", 0)) == 1
+	return SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_run_json) != ""
 
 
 static func get_saved_summary() -> Dictionary:
-	var f: = FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var raw: = SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_run_json)
+	var parsed: Variant = JSON.parse_string(raw) if raw != "" else null
 	if not (parsed is Dictionary):
 		return {}
 	var d: = parsed as Dictionary
@@ -44,8 +41,7 @@ static func get_saved_summary() -> Dictionary:
 
 
 static func clear_save() -> void :
-	if FileAccess.file_exists(SAVE_FILE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_FILE))
+	SaveStorageHelper.remove_with_backup(SAVE_FILE)
 
 
 static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = []) -> bool:
@@ -122,12 +118,7 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"shop_offers": serialized_offers, 
 		"map": _serialize_map(cmap, run_data.get("path_history") as Array), 
 	}
-	var f: = FileAccess.open(SAVE_FILE, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(data))
-	f.close()
-	return true
+	return SaveStorageHelper.write_text_atomic(SAVE_FILE, JSON.stringify(data), true)
 
 
 static func _serialize_map(cmap: Dictionary, history: Array) -> Dictionary:
@@ -169,10 +160,10 @@ static func _serialize_node(n: MapNode) -> Dictionary:
 
 
 static func load_into_run_data(run_data: Node) -> String:
-	var f: = FileAccess.open(SAVE_FILE, FileAccess.READ) if FileAccess.file_exists(SAVE_FILE) else null
-	if f == null or run_data == null:
+	var raw: = SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_run_json)
+	if raw == "" or run_data == null:
 		return ""
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	var parsed: Variant = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
 		return ""
 	var d: = parsed as Dictionary
@@ -238,6 +229,7 @@ static func load_into_run_data(run_data: Node) -> String:
 			run_data.set(k, (d[k] as Dictionary).duplicate(true))
 	if int(run_data.get("run_seed")) <= 0:
 		RunRngService.reset_run_rng(run_data, 0)
+	SecretSeedService.ensure_state_compat(run_data)
 
 	var offers_typed: Array[Dictionary] = []
 	for o in d.get("shop_offers", []):

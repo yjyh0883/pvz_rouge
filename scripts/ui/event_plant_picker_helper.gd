@@ -65,7 +65,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		var cant_afford: = tier_cost > 0 and not RunData.can_afford_gold(tier_cost)
 
 		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(232, 86);btn.flat = false
+		btn.custom_minimum_size = Vector2(232, 104 if PlatformProfile.is_mobile() else 86);btn.flat = false
 		btn.disabled = (need_non_max and (is_max or is_capped)) or cant_afford
 		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.2, 0.16, 0.08, 0.96), Color(0.55, 0.88, 0.45) if not btn.disabled else Color(0.45, 0.38, 0.3, 0.6)))
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.24, 0.12, 0.98), Color(1.0, 0.9, 0.28)))
@@ -78,10 +78,12 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		btn.add_child(ico)
 
 		var nl: = Label.new()
-		nl.position = Vector2(66, 8);nl.size = Vector2(160, 22);nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nl.position = Vector2(66, 8);nl.size = Vector2(160, 26);nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nl.text = "%s %s" % [pname, StatPipeline.get_star_text(tier)]
-		nl.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 17))
+		nl.clip_text = true;nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
 		nl.add_theme_color_override("font_color", StatPipeline.get_star_color(tier))
+		nl.add_theme_constant_override("outline_size", 2)
 		btn.add_child(nl)
 
 		var sub_txt: = ""
@@ -96,11 +98,12 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 			var ins: = str(slot.get("inscription", ""))
 			sub_txt = ("当前铭文：【%s】" % ins) if ins != "" else "可刻录 1 条铭文"
 		var sl: = Label.new()
-		sl.position = Vector2(66, 34);sl.size = Vector2(160, 44);sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sl.position = Vector2(66, 36);sl.size = Vector2(160, 64 if PlatformProfile.is_mobile() else 44);sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sl.text = sub_txt
-		sl.add_theme_font_size_override("font_size", FontStyles.sz(12, 13, 16))
+		sl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
 		sl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.84))
+		sl.add_theme_constant_override("outline_size", 1)
 		btn.add_child(sl)
 
 		telemetry_options.append({"plant_id": pid, "star": tier, "price": tier_cost, "disabled": btn.disabled})
@@ -139,12 +142,23 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.2, 0.14, 0.99), Color(1.0, 0.9, 0.3)))
 		var vb: = VBoxContainer.new();vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 14;vb.offset_top = 18;vb.offset_right = -14;vb.offset_bottom = -16
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE;vb.add_theme_constant_override("separation", 14);btn.add_child(vb)
-		for pair in [[13, col, "【单卡铭文】"], [22, Color(1.0, 0.94, 0.42), str(def["name"])], [14, Color(0.95, 0.94, 0.88), str(def["desc"])]]:
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE;vb.add_theme_constant_override("separation", 10);btn.add_child(vb)
+		for pair in [[13, col, "【单卡铭文】"], [22, Color(1.0, 0.94, 0.42), str(def["name"])]]:
 			var l: = Label.new();l.text = str(pair[2]);l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			l.add_theme_font_size_override("font_size", int(pair[0]));l.add_theme_color_override("font_color", pair[1] as Color)
+			l.add_theme_font_size_override("font_size", FontStyles.sz(int(pair[0]), 18, maxi(22, int(pair[0]) + 4)))
+			l.add_theme_color_override("font_color", pair[1] as Color)
+			l.add_theme_constant_override("outline_size", 2)
 			vb.add_child(l)
+		var dsc: = ScrollContainer.new();dsc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;dsc.mouse_filter = Control.MOUSE_FILTER_PASS
+		var dl: = Label.new();dl.text = str(def["desc"]);dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+		dl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.88))
+		dl.add_theme_constant_override("outline_size", 2)
+		dsc.add_child(dl);vb.add_child(dsc)
 		btn.pressed.connect( func() -> void :
 			show_plant_picker(host, "选择要刻录【%s】的植物：" % str(def["name"]), "inscribe_plant_pick", 0, func(slot_idx: int) -> void :
 				RunTelemetryService.choose(RunData, "inscription", "pick", {"id": ins_id})
@@ -167,7 +181,7 @@ static func open_shop_inscription_modal(shop_ui: ShopUI) -> void :
 	var ov: = Control.new()
 	ov.name = "ShopInscriptionModal";ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ov.mouse_filter = Control.MOUSE_FILTER_STOP;ov.z_index = 70
-	var dim: = ColorRect.new();dim.set_anchors_preset(Control.PRESET_FULL_RECT);dim.color = Color(0.02, 0.03, 0.04, 0.82);ov.add_child(dim)
+	var dim: = ColorRect.new();dim.name = "DimOverlay";dim.set_anchors_preset(Control.PRESET_FULL_RECT);dim.color = Color(0.02, 0.03, 0.04, 0.82);ov.add_child(dim)
 	var panel: = Panel.new();panel.position = Vector2(240, 120);panel.size = Vector2(800, 470)
 	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.07, 0.98), Color(0.86, 0.64, 0.24)))
 	ov.add_child(panel)
@@ -179,3 +193,4 @@ static func open_shop_inscription_modal(shop_ui: ShopUI) -> void :
 		Sfx.play("shop_buy", 0.04);ov.queue_free();shop_ui._refresh_all()
 	, func() -> void : ov.queue_free(), is_free)
 	shop_ui.add_child(ov)
+	MobileViewportHelper.attach_centered_layout(ov)

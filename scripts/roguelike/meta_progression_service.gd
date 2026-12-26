@@ -144,6 +144,8 @@ static func record_run_end(victory: bool, rd: Node) -> Array[String]:
 	var diff_id := str(rd.get("difficulty_id")) if str(rd.get("difficulty_id")) != "" else "normal"
 	var asc := RunMetaHelper.get_ascension(rd)
 	var mode_id := RunMetaHelper.get_mode_id(rd)
+	if mode_id == "secret_seed" or SecretSeedService.is_active(rd):
+		SecretSeedMetaService.record_run_end(victory, rd); return []
 	var challenge_id := RunMetaHelper.get_challenge_id(rd)
 	var in_map := not (rd.get("current_map") as Dictionary).is_empty()
 	var g_floor := int(rd.call("get_global_floor")) if (in_map and rd.has_method("get_global_floor")) else int(rd.get("current_wave"))

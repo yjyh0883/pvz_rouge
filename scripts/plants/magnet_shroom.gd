@@ -21,12 +21,14 @@ func setup_for_izombie() -> void :
 
 
 func _attack_process(delta: float) -> void :
+	var tac: = get_tree().get_first_node_in_group("tactical_controller") as TacticalController
+	var eff_d: = delta * (tac.get_plant_speed_mult() if tac != null else 1.0)
 	if _revert_timer > 0.0:
-		_revert_timer -= delta
+		_revert_timer -= eff_d
 		if _revert_timer <= 0.0:
 			_sync_anim()
 	if digest_timer > 0.0:
-		digest_timer -= delta
+		digest_timer -= eff_d
 		if digest_timer <= 0.0:
 			digest_timer = 0.0
 			held_count = 0
@@ -62,7 +64,7 @@ func _find_metal_zombie() -> Node2D:
 			continue
 		var zd: = z.get("zombie_data") as ZombieData
 		var st: Dictionary = z.get("trait_state") as Dictionary if z.get("trait_state") is Dictionary else {}
-		var has_armor_metal: = float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "duck_bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"] or z.has_meta("iz_vault_shield") or EarlyBossCombat.is_metal(z as ZombieBase))
+		var has_armor_metal: = float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "duck_bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"] or z.has_meta("iz_vault_shield") or EarlyBossCombat.is_metal(z as ZombieBase) or SecretSeedPainful.is_magnet_metal_pot(z))
 		var has_jack_box: = zd != null and zd.trait_id == "jack_boom" and not bool(st.get("jack_disarmed", false)) and not bool(st.get("opening", false))
 		var has_tool_metal: = bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false)) or has_jack_box or ZombieMechanicTraits.can_magnet_strip(z)
 		if not has_armor_metal and not has_tool_metal:
@@ -99,7 +101,7 @@ func _strip_target(target: Node2D, cap: int) -> void :
 		EventBus.sun_collected.emit(15)
 		if get_parent() != null:
 			FeedbackFX.spawn_floating_text(get_parent(), target.position + Vector2(0, -68), "+15☀", Color(1.0, 0.92, 0.35), 14)
-	TacticalItemCombat.on_magnet_strip(self, target, stripped_tool or disarmed_jib)
+	TacticalItemCombat.on_magnet_strip(self, target, stripped_tool or disarmed_jib);SecretSeedPainful.on_magnet_stripped(self, target)
 	_spawn_pulled_metal_fx(part_file, start_world, held_count, cap)
 	held_count += 1
 	if get_parent() != null:
@@ -112,7 +114,7 @@ func _strip_target(target: Node2D, cap: int) -> void :
 		_revert_timer = 0.42
 	if held_count >= cap:
 		var tod: = str(WeatherAdaptability.get_weather_snapshot(self).get("time_of_day", "day"))
-		digest_timer = BASE_DIGEST * (0.75 if tod == "night" else 1.0) * TacticalItemCombat.consume_magnet_cd_mult(self)
+		digest_timer = BASE_DIGEST * (0.75 if tod == "night" else 1.0) * TacticalItemCombat.consume_magnet_cd_mult(self) * SecretSeedPainful.get_magnet_digest_mult()
 
 
 func _resolve_pulled_metal_part(target: Node2D, zd: ZombieData, st: Dictionary) -> String:

@@ -9,7 +9,7 @@ static func render_detail(parent: Control, rec: Dictionary, callbacks: Dictionar
 		parent.remove_child(c); c.queue_free()
 	if rec.is_empty():
 		var empty_l: Label = _lbl("请选择左侧一条对局记录查看详细战报", 15, Color(0.76, 0.72, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
-		empty_l.custom_minimum_size = Vector2(660, 260); empty_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_l.custom_minimum_size = Vector2(620 if PlatformProfile.is_mobile() else 660, 260); empty_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		parent.add_child(empty_l); return
 	var won: bool = bool(rec.get("victory", false))
 	var mode: String = str(rec.get("mode", "main"))
@@ -37,7 +37,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 	var card: PanelContainer = make_box(Color(0.15, 0.11, 0.06, 0.97), accent)
 	var vb: VBoxContainer = VBoxContainer.new(); vb.add_theme_constant_override("separation", 8); card.add_child(vb)
 	var top: HBoxContainer = HBoxContainer.new(); top.add_theme_constant_override("separation", 12); vb.add_child(top)
-	var ico: TextureRect = TextureRect.new(); ico.custom_minimum_size = Vector2(54, 54)
+	var ico: TextureRect = TextureRect.new(); ico.custom_minimum_size = Vector2(68, 68) if PlatformProfile.is_mobile() else Vector2(54, 54)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.texture = get_brain_icon(str(rec.get("brain_id", "")), mode); top.add_child(ico)
 	var info: VBoxContainer = VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -49,17 +49,23 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 	var dur: float = float(rec.get("total_duration_sec", 0.0))
 	info.add_child(_lbl("%s%s" % [str(rec.get("date_str", "")), (" · 耗时 %s" % RunHistoryService.format_duration(dur)) if dur > 0.0 else ""], 12, Color(0.76, 0.72, 0.62)))
 
-	var badge: PanelContainer = make_box(Color(0.22, 0.15, 0.07, 0.98), accent); badge.custom_minimum_size = Vector2(96, 52)
+	var badge: PanelContainer = make_box(Color(0.22, 0.15, 0.07, 0.98), accent); badge.custom_minimum_size = Vector2(116, 72) if PlatformProfile.is_mobile() else Vector2(96, 52)
 	var bvb: VBoxContainer = VBoxContainer.new(); bvb.alignment = BoxContainer.ALIGNMENT_CENTER; bvb.add_theme_constant_override("separation", 0)
 	bvb.add_child(_lbl(str(rec.get("grade", "")), 20, accent, HORIZONTAL_ALIGNMENT_CENTER))
 	bvb.add_child(_lbl(str(rec.get("grade_label", "")), 10, Color(0.92, 0.88, 0.76), HORIZONTAL_ALIGNMENT_CENTER))
 	badge.add_child(bvb); top.add_child(badge)
 
-	var actions: HBoxContainer = HBoxContainer.new(); actions.add_theme_constant_override("separation", 8); vb.add_child(actions)
+	var actions: Container = HFlowContainer.new() if PlatformProfile.is_mobile() else HBoxContainer.new()
+	if PlatformProfile.is_mobile():
+		actions.add_theme_constant_override("h_separation", 8); actions.add_theme_constant_override("v_separation", 6)
+	else: actions.add_theme_constant_override("separation", 8)
+	vb.add_child(actions)
 	var seed_str: String = str(rec.get("seed_str", ""))
 	if seed_str != "":
 		var s_lbl: Label = _lbl("种子：%s" % seed_str, 12, Color(0.86, 0.82, 0.66))
-		s_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; actions.add_child(s_lbl)
+		s_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if PlatformProfile.is_mobile(): s_lbl.custom_minimum_size.x = 268; s_lbl.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		actions.add_child(s_lbl)
 		var copy_btn: Button = _small_btn("CopySeedButton", "复制种子", false)
 		copy_btn.pressed.connect(func() -> void:
 			DisplayServer.clipboard_set(seed_str); copy_btn.text = "已复制!"
@@ -74,7 +80,8 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 				if cb is Callable and (cb as Callable).is_valid(): (cb as Callable).call(rec)
 			)
 			actions.add_child(replay_btn)
-	var spacer: Control = Control.new(); spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; actions.add_child(spacer)
+	if not PlatformProfile.is_mobile():
+		var spacer: Control = Control.new(); spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; actions.add_child(spacer)
 	var del_btn: Button = _small_btn("DeleteRecordButton", "删除此条", false)
 	del_btn.pressed.connect(func() -> void:
 		if not bool(del_btn.get_meta("armed", false)):
@@ -88,7 +95,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 
 static func _build_kpi_section(rec: Dictionary, mode: String) -> Control:
 	var sec: VBoxContainer = _make_section("关键战局数据", Color(1.0, 0.88, 0.34))
-	var grid: GridContainer = GridContainer.new(); grid.columns = 4 if mode != "izombie" else 3
+	var grid: GridContainer = GridContainer.new(); grid.columns = 3 if PlatformProfile.is_mobile() or mode == "izombie" else 4
 	grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8); sec.add_child(grid)
 	var items: Array[Dictionary] = []
 	if mode == "izombie":
@@ -115,6 +122,7 @@ static func _build_kpi_section(rec: Dictionary, mode: String) -> Control:
 	for kd: Dictionary in items:
 		var box: PanelContainer = make_box(Color(0.10, 0.08, 0.05, 0.94), Color(0.42, 0.32, 0.16, 0.88))
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if PlatformProfile.is_mobile(): box.custom_minimum_size.x = 196
 		var vb: VBoxContainer = VBoxContainer.new(); vb.add_theme_constant_override("separation", 1)
 		vb.add_child(_lbl(str(kd["t"]), 10, Color(0.76, 0.74, 0.66))); vb.add_child(_lbl(str(kd["v"]), 14, kd["c"] as Color))
 		box.add_child(vb); grid.add_child(box)
@@ -197,26 +205,33 @@ static func get_brain_icon(brain_id: String, mode: String) -> Texture2D:
 
 
 static func _make_unit_card(tex: Texture2D, title: String, sub: String, rim: Color) -> Panel:
-	var slot: Panel = Panel.new(); slot.custom_minimum_size = Vector2(74, 92)
+	var mobile: bool = PlatformProfile.is_mobile()
+	var slot: Panel = Panel.new(); slot.custom_minimum_size = Vector2(106, 134) if mobile else Vector2(74, 92)
+	if mobile: slot.mouse_filter = Control.MOUSE_FILTER_PASS; slot.tooltip_text = title + " " + sub
 	slot.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.12, 0.15, 0.10, 0.95), rim))
-	var ico: TextureRect = TextureRect.new(); ico.position = Vector2(13, 6); ico.size = Vector2(48, 46)
+	var ico: TextureRect = TextureRect.new(); ico.position = Vector2(22, 6) if mobile else Vector2(13, 6); ico.size = Vector2(62, 58) if mobile else Vector2(48, 46)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = tex; slot.add_child(ico)
-	var nl: Label = _lbl(title, 10, Color(0.96, 0.96, 0.88), HORIZONTAL_ALIGNMENT_CENTER); nl.position = Vector2(3, 54); nl.size = Vector2(68, 16)
+	var nl: Label = _lbl(title, 10, Color(0.96, 0.96, 0.88), HORIZONTAL_ALIGNMENT_CENTER); nl.position = Vector2(3, 64) if mobile else Vector2(3, 54); nl.size = Vector2(100, 42) if mobile else Vector2(68, 16)
 	nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; slot.add_child(nl)
-	var tl: Label = _lbl(sub, 10, rim, HORIZONTAL_ALIGNMENT_CENTER); tl.position = Vector2(3, 70); tl.size = Vector2(68, 16); slot.add_child(tl)
+	if mobile: nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.max_lines_visible = 2
+	var tl: Label = _lbl(sub, 10, rim.lightened(0.24) if mobile else rim, HORIZONTAL_ALIGNMENT_CENTER); tl.position = Vector2(3, 107) if mobile else Vector2(3, 70); tl.size = Vector2(100, 24) if mobile else Vector2(68, 16); slot.add_child(tl)
+	if mobile: tl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return slot
 
 
 static func _make_chip(title: String, tag: String, icon_path: String, rim: Color, tip: String) -> Panel:
-	var p: Panel = Panel.new(); p.custom_minimum_size = Vector2(118, 48); p.tooltip_text = "%s [%s]\n%s" % [title, tag, tip]
+	var mobile: bool = PlatformProfile.is_mobile()
+	var p: Panel = Panel.new(); p.custom_minimum_size = Vector2(196, 78) if mobile else Vector2(118, 48); p.tooltip_text = "%s [%s]\n%s" % [title, tag, tip]
 	p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.11, 0.08, 0.94), rim))
-	var ico: TextureRect = TextureRect.new(); ico.position = Vector2(6, 10); ico.size = Vector2(28, 28)
+	var ico: TextureRect = TextureRect.new(); ico.position = Vector2(8, 18) if mobile else Vector2(6, 10); ico.size = Vector2(42, 42) if mobile else Vector2(28, 28)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_texture(icon_path); p.add_child(ico)
-	var tl: Label = _lbl(tag, 9, rim); tl.position = Vector2(38, 5); tl.size = Vector2(74, 14); p.add_child(tl)
-	var nl: Label = _lbl(title, 10, Color(0.96, 0.94, 0.86)); nl.position = Vector2(38, 19); nl.size = Vector2(74, 24)
+	var tl: Label = _lbl(tag, 9, rim.lightened(0.24) if mobile else rim); tl.position = Vector2(58, 4) if mobile else Vector2(38, 5); tl.size = Vector2(132, 23) if mobile else Vector2(74, 14); p.add_child(tl)
+	if mobile: p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var nl: Label = _lbl(title, 10, Color(0.96, 0.94, 0.86)); nl.position = Vector2(58, 28) if mobile else Vector2(38, 19); nl.size = Vector2(132, 46) if mobile else Vector2(74, 24)
 	nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; p.add_child(nl)
+	if mobile: nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.max_lines_visible = 2
 	return p
 
 
@@ -231,15 +246,20 @@ static func make_box(bg: Color, rim: Color) -> PanelContainer:
 
 
 static func _small_btn(btn_name: String, txt: String, cta: bool) -> Button:
-	var b: Button = Button.new(); b.name = btn_name; b.text = txt; b.custom_minimum_size = Vector2(96, 28)
-	b.add_theme_font_size_override("font_size", 12)
+	var b: Button = Button.new(); b.name = btn_name; b.text = txt; b.custom_minimum_size = Vector2(118, 42) if PlatformProfile.is_mobile() else Vector2(96, 28)
 	if cta: VisualAssets.apply_cta_button_style(b)
 	else: VisualAssets.apply_stone_button_style(b)
+	b.add_theme_font_size_override("font_size", FontStyles.sz(12, 18, 20) if PlatformProfile.is_mobile() else 12)
 	return b
 
 
 static func _lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l: Label = Label.new(); l.text = txt; l.horizontal_alignment = align; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if PlatformProfile.is_mobile():
+		sz = FontStyles.sz(sz, 24 if sz >= 18 else (21 if sz >= 14 else 18), 26 if sz >= 18 else 22)
+		var bf := FontStyles.get_body_font()
+		if bf != null: l.add_theme_font_override("font", bf)
+		wrap = true
 	l.add_theme_font_size_override("font_size", sz); l.add_theme_color_override("font_color", col)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

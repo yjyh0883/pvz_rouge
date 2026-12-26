@@ -42,9 +42,15 @@ func _layout_header_and_buttons() -> void :
 	banner_icon.position = Vector2(236, 16);banner_icon.size = Vector2(88, 88)
 	title_label.position = Vector2(336, 22);title_label.size = Vector2(720, 76)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title_label.add_theme_font_size_override("font_size", 42)
-	restart_button.position = Vector2(390, 640);restart_button.size = Vector2(230, 58)
-	main_menu_button.position = Vector2(660, 640);main_menu_button.size = Vector2(230, 58)
+	FontStyles.apply_title(title_label)
+	title_label.add_theme_font_size_override("font_size", FontStyles.sz(42, 42, 48))
+	title_label.add_theme_constant_override("outline_size", 4)
+	restart_button.position = Vector2(372, 638);restart_button.size = Vector2(248, 62)
+	restart_button.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
+	restart_button.add_theme_constant_override("outline_size", 3)
+	main_menu_button.position = Vector2(660, 638);main_menu_button.size = Vector2(248, 62)
+	main_menu_button.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26))
+	main_menu_button.add_theme_constant_override("outline_size", 3)
 
 
 func _display_results() -> void :
@@ -64,7 +70,7 @@ func _display_results() -> void :
 		dim_overlay.color = Color(0.06, 0.02, 0.02, 0.72)
 		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/grave.png")
 		title_label.text = "旅行终结 R%d/%d" % [r, best_r]
-		title_label.add_theme_font_size_override("font_size", 28)
+		title_label.add_theme_font_size_override("font_size", FontStyles.sz(28, 30, 34))
 		title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title_label.add_theme_color_override("font_color", Color(0.62, 0.98, 0.36))
@@ -96,7 +102,8 @@ func _maybe_add_continue_travel_button() -> void :
 	var tb: = Button.new();tb.name = "ContinueTravelButton"
 	tb.position = Vector2(525, 640);tb.size = Vector2(230, 58)
 	tb.text = "继续旅行";tb.process_mode = Node.PROCESS_MODE_ALWAYS
-	tb.add_theme_font_size_override("font_size", 20)
+	tb.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26))
+	tb.add_theme_constant_override("outline_size", 2)
 	VisualAssets.apply_cta_button_style(tb);VisualAssets.add_hover_pop(tb, 1.05)
 	tb.pressed.connect(_on_continue_travel_pressed)
 	add_child(tb)

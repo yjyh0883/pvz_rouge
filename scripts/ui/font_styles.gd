@@ -24,7 +24,7 @@ static func sz(desktop_px: int, mobile_floor: int = 0, max_px: int = 44) -> int:
 	var sc := DisplayAdaptService.get_font_scale()
 	var out := int(round(float(desktop_px) * sc))
 	if PlatformProfile.is_mobile():
-		var floor_px := mobile_floor if mobile_floor > 0 else 15
+		var floor_px := maxi(18, mobile_floor)
 		out = maxi(out, floor_px)
 	return mini(out, maxi(desktop_px, max_px))
 
@@ -162,7 +162,7 @@ static func apply_hud_fonts(hud: Node) -> void:
 
 static func build_font_preset_row(vbox: VBoxContainer, on_pick: Callable) -> Dictionary:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(0.0, 40.0)
+	row.custom_minimum_size = Vector2(0.0, 42.0 if PlatformProfile.is_mobile() else 40.0)
 	row.add_theme_constant_override("separation", 8)
 	vbox.add_child(row)
 
@@ -180,7 +180,7 @@ static func build_font_preset_row(vbox: VBoxContainer, on_pick: Callable) -> Dic
 		btn.name = "FontPresetBtn_" + pid
 		btn.text = str(DisplayAdaptService.FONT_PRESET_LABELS[pid])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0.0, 38.0)
+		btn.custom_minimum_size = Vector2(0.0, 42.0 if PlatformProfile.is_mobile() else 38.0)
 		btn.add_theme_font_size_override("font_size", sz(14, 15))
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(on_pick.bind(pid))

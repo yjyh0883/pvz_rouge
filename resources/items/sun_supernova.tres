@@ -6,7 +6,7 @@
 script = ExtResource("1")
 item_id = "sun_supernova"
 item_name = "超新星聚阳核"
-description = "≥300☀时每收50☀(满阳也计)，于最高血僵头顶降220真伤耀斑+3s灼烧"
+description = "≥300☀时每收50☀(满阳也计，0.8s冷却)，于最高血僵头顶降180真伤耀斑(享60%伤加)+3s灼烧"
 price = 58
 rarity = "epic"
 synergy_tags = ["producer", "bomber"]

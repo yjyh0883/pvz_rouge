@@ -87,22 +87,8 @@ static func trigger_bipolar_melt(tree: SceneTree, enhanced: bool) -> int:
 	return hit
 
 
-static func handle_tactical_overclock(tree: SceneTree, plant: Node) -> void :
-	if plant == null or not is_instance_valid(plant):
-		return
-	var now: = BattleClock.now_ms()
-	var dur_ms: = 7000 if BrainLevelTraitService.has_special(null, "tactician_glove_heal") else 5000
-	plant.set_meta("oc_until_ms", now + dur_ms)
-	if dur_ms > 5000 and plant.has_method("heal_eco"):
-		plant.call("heal_eco", float(plant.get("max_effective_health")) * 0.35)
-	var p2d: = plant as Node2D
-	if p2d != null and tree != null:
-		for z_v in tree.get_nodes_in_group("zombies"):
-			var z: = z_v as Node2D
-			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(p2d.position) <= 95.0:
-				z.position.x = minf(1220.0, z.position.x + 40.0)
-		if p2d.get_parent() != null:
-			FeedbackFX.spawn_floating_text(p2d.get_parent(), p2d.position + Vector2(0, -40), "超频 %.0fs" % (float(dur_ms) / 1000.0), Color(0.32, 0.96, 0.9), 15)
+static func handle_tactical_overclock(_tree: SceneTree, plant: Node) -> void :
+	TacticianCommandHelper.apply_cross_overclock(BrainTraitService.get_runtime(), null, plant)
 
 
 static func handle_masochist_bitten(rt: Node, gm: Node, plant: Node, amount: float, attacker: Node) -> void :
@@ -168,9 +154,8 @@ static func handle_masochist_plant_died(rt: Node, plant: Node) -> void :
 		FeedbackFX.spawn_floating_text(p2d.get_parent(), p2d.position + Vector2(0, -40), "铁头震击 +1", Color(1.0, 0.56, 0.34), 14)
 
 
-static func handle_tactician_action(tree: SceneTree, _gm: Node, action: String, plant: Node) -> void :
-	if action == "glove_drop":
-		handle_tactical_overclock(tree, plant)
+static func handle_tactician_action(_tree: SceneTree, gm: Node, action: String, plant: Node) -> void :
+	TacticianCommandHelper.handle_action(BrainTraitService.get_runtime(), gm, action, plant)
 
 
 static func grant_gambler_power_tile(grid: Node) -> void :
@@ -214,6 +199,8 @@ static func draw_overlay(canvas: CanvasItem, rt: Node, pulse: float) -> void :
 		var st: = str(rt.get("bipolar_stance"))
 		var col: = Color(0.32, 0.72, 1.0, 0.35) if st == "blue" else Color(1.0, 0.28, 0.22, 0.4 + 0.12 * sin(pulse))
 		canvas.draw_rect(Rect2(4, 4, 1272, 712), col, false, 6.0)
+	elif brain_id == "tactician":
+		TacticianCommandHelper.draw_overclock_halos(canvas, rt, pulse)
 
 
 static func build_hud_summary(rt: Node) -> Dictionary:
@@ -268,6 +255,8 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 		"chaos_seed":
 			var pct: = int(round(RandomPlantMorphService.get_morph_buff_pct(rd) * 100.0))
 			status = "盲盒 %d 株 · 强化+%d%%" % [int(rt.get("chaos_morph_count")), pct]
+		"tactician":
+			status = TacticianCommandHelper.build_hud_status(rt)
 	var cd: = float(rt.get("bipolar_cd"))
 	var st_now: = str(rt.get("bipolar_stance"))
 	return {

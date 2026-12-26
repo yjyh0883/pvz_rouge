@@ -23,9 +23,7 @@ var _glove_drag_origin_px: Vector2 = Vector2.ZERO
 var _active_plant: PlantData = null
 var _active_star: int = 1
 var _hover_under_lift: bool = false
-var _is_shovel: bool = false
-var _is_glove: bool = false
-var _is_focus: bool = false
+var _is_shovel: bool = false; var _is_glove: bool = false; var _is_focus: bool = false; var _hover_swap: bool = false
 var _focus_cancel_guard_ms: int = 0
 var _lp: Dictionary = {"active": false, "triggered": false, "timer": 0.0, "terrain": 0, "world": Vector2.ZERO, "press_px": Vector2.ZERO}
 
@@ -107,6 +105,7 @@ func _unhandled_input(event: InputEvent) -> void :
 		elif game_manager.is_shovel_mode:
 			PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.shovel_plant_at(gpos);get_viewport().set_input_as_handled()
 		elif game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection")): PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.get_node("RelocationTray").call("try_place_selected", game_manager, gpos);get_viewport().set_input_as_handled()
+		elif hud != null and hud.has_node("SecretSeedBattleTray") and bool(hud.get_node("SecretSeedBattleTray").call("has_selection")): PreviewDrawHelper.cancel_long_press(_lp, game_manager);hud.get_node("SecretSeedBattleTray").call("try_handle_cell_click", game_manager, gpos);get_viewport().set_input_as_handled()
 		elif is_conv and conv_sel >= 0:
 			PreviewDrawHelper.cancel_long_press(_lp, game_manager);hud.conveyor_bar.try_place_selected(game_manager, gpos);get_viewport().set_input_as_handled()
 		elif slot_idx >= 0:
@@ -232,20 +231,18 @@ func _update_preview_state() -> void :
 
 
 func _update_glove_preview(tac: TacticalController) -> void :
-	_hover_valid = false
+	_hover_valid = false; _hover_swap = false
 	if _hover_in_grid and game_manager.grid_manager:
 		_hover_grid = game_manager.grid_manager.world_to_grid(_mouse_pos)
 		_hover_world = game_manager.grid_manager.grid_to_world(_hover_grid.y, _hover_grid.x)
 		if tac.picked_plant != null and is_instance_valid(tac.picked_plant) and tac.picked_plant.plant_data:
 			var cell: = game_manager.grid_manager.get_cell(_hover_grid.y, _hover_grid.x)
-			var g_eco: = true if game_manager.environment_controller == null else bool(game_manager.environment_controller.can_place_plant_eco(_hover_grid.y, _hover_grid.x, tac.picked_plant.plant_data).get("ok", true))
-			_hover_valid = (_hover_grid == tac.picked_origin) or (g_eco and cell != null and cell.can_place_plant(tac.picked_plant.plant_data))
+			var is_main: = not CarrierHelper.is_carrier_plant(tac.picked_plant) and not CellSlotHelper.is_shell_plant(tac.picked_plant)
+			var sw_ok: = cell != null and cell.is_occupied and bool(GloveSwapHelper.can_swap_cells(game_manager.grid_manager, tac.picked_origin, _hover_grid, game_manager.environment_controller)["ok"])
+			var emp_ok: = cell != null and (bool(GloveSwapHelper.can_host_moved_main_plant(game_manager.grid_manager, cell, tac.picked_plant.plant_data, game_manager.environment_controller)["ok"]) if (is_main and not cell.is_occupied) else (cell.can_place_plant(tac.picked_plant.plant_data) and (game_manager.environment_controller == null or bool(game_manager.environment_controller.can_place_plant_eco(_hover_grid.y, _hover_grid.x, tac.picked_plant.plant_data).get("ok", true)))))
+			_hover_swap = sw_ok; _hover_valid = (_hover_grid == tac.picked_origin) or sw_ok or emp_ok
 		else:
-			var tp: = game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x) as PlantBase
-			var can_pick: = tp != null and is_instance_valid(tp) and tp.plant_data != null and not MultiCellHelper.is_multi_cell_plant(tp)
-			if can_pick and tp.plant_data.plant_type == "bomber":
-				can_pick = true if tp is PotatoMine else ( not (tp as Squash).is_jumping if tp is Squash else (( not (tp as ExplodeONut).is_rolling and not (tp as ExplodeONut).has_detonated) if tp is ExplodeONut else false))
-			_hover_valid = can_pick
+			_hover_valid = bool(GloveSwapHelper.can_pick_plant(game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x) as PlantBase)["ok"])
 	GloveVisuals.update_glove_sprites(_glove_sprite, _carried_sprite, _ghost_sprite, tac, _mouse_pos, _hover_in_grid, _hover_world, _hover_valid, _carry_sway, _pulse_time)
 
 func _update_shovel_preview() -> void :
@@ -291,7 +288,7 @@ func _draw() -> void :
 		"hover_in_grid": _hover_in_grid, "hover_world": _hover_world, 
 		"hover_grid": _hover_grid, "hover_valid": _hover_valid, 
 		"mouse_pos": _mouse_pos, "active_plant": _active_plant, "active_star": _active_star, "hover_under_lift": _hover_under_lift, 
-		"has_picked_plant": has_picked, "picked_origin_world": orig_w, "gm": game_manager, 
+		"has_picked_plant": has_picked, "picked_origin_world": orig_w, "picked_origin_grid": (tac.picked_origin if has_picked else Vector2i(-1, -1)), "is_swap_hover": _hover_swap, "gm": game_manager, 
 		"picked_pd": (tac.picked_plant.plant_data if (has_picked and is_instance_valid(tac.picked_plant)) else null), 
 		"tree": get_tree(), "pulse_time": _pulse_time * 4.5, 
 	})

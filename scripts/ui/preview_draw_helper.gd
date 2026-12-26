@@ -93,6 +93,8 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 			canvas.draw_rect(cell_rect, Color(0.35, 1.0, 0.96, 0.95) if hover_valid else Color(1.0, 0.38, 0.32, 0.85), false, 2.5)
 		var picked_pd: = state.get("picked_pd", null) as PlantData
 		if hover_valid and picked_pd != null and gm_ref != null:
+			if bool(state.get("has_picked_plant", false)) and BrainTraitService.get_active_brain_id() == "tactician":
+				GloveSwapHelper.draw_tactician_glove_preview(canvas, gm_ref, hover_grid, hover_world, state.get("picked_origin_grid", Vector2i(-1, -1)) as Vector2i, state.get("picked_origin_world", Vector2.ZERO) as Vector2, bool(state.get("is_swap_hover", false)), float(state.get("pulse_time", 0.0)))
 			var g_info: = FamilySynergyFx.draw_placement_preview(canvas, gm_ref, picked_pd, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
 			_draw_family_pill(canvas, hover_world, hover_grid.y, g_info)
 		return

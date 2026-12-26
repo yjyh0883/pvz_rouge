@@ -10,6 +10,7 @@ var _on_confirm: Callable = Callable()
 
 var _left_panel: Panel = null
 var _left_box: VBoxContainer = null
+var _left_scroll: ScrollContainer = null
 var _ladder_box: VBoxContainer = null
 
 
@@ -93,8 +94,9 @@ func _build_ui() -> void:
 	brain_pill.add_theme_stylebox_override("panel", bp_sb)
 	var b_row: HBoxContainer = HBoxContainer.new(); b_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	b_row.add_theme_constant_override("separation", 8); b_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var b_emb: Control = BrainSelectStep1Helper.build_emblem(_brain_id, str(BrainTraitCatalog.get_trait(_brain_id).get("icon_plant_id", "peashooter")), 30.0)
-	b_emb.custom_minimum_size = Vector2(30.0, 30.0); b_row.add_child(b_emb)
+	var emblem_px: float = 36.0 if PlatformProfile.is_mobile() else 30.0
+	var b_emb: Control = BrainSelectStep1Helper.build_emblem(_brain_id, str(BrainTraitCatalog.get_trait(_brain_id).get("icon_plant_id", "peashooter")), emblem_px)
+	b_emb.custom_minimum_size = Vector2(emblem_px, emblem_px); b_row.add_child(b_emb)
 	var b_short: String = str(BrainTraitCatalog.get_trait(_brain_id).get("name", "")).replace("大脑", "")
 	b_row.add_child(PvzSeedPacketHelper.make_dark_lbl(b_short, FontStyles.sz(16, 18), Color(1.0, 0.96, 0.80), HORIZONTAL_ALIGNMENT_LEFT, true))
 	brain_pill.add_child(b_row); top.add_child(brain_pill)
@@ -102,17 +104,17 @@ func _build_ui() -> void:
 	_left_panel = Panel.new(); _left_panel.name = "LeftDashboardPanel"
 	_left_panel.position = Vector2(28.0, 84.0); _left_panel.size = Vector2(424.0, 610.0)
 	stage.add_child(_left_panel)
-	_left_box = VBoxContainer.new(); _left_box.position = Vector2(18.0, 16.0); _left_box.size = Vector2(388.0, 578.0)
-	_left_box.add_theme_constant_override("separation", 12); _left_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left_box = VBoxContainer.new(); _left_box.position = Vector2(18.0, 14.0); _left_box.size = Vector2(388.0, 582.0)
+	_left_box.add_theme_constant_override("separation", 8); _left_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left_panel.add_child(_left_box)
 
 	var right_host: Control = Control.new(); right_host.name = "RightLadderHost"
 	right_host.position = Vector2(468.0, 84.0); right_host.size = Vector2(784.0, 610.0)
 	stage.add_child(right_host)
-	var scr: ScrollContainer = ScrollContainer.new(); scr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; right_host.add_child(scr)
-	_ladder_box = VBoxContainer.new(); _ladder_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ladder_box.add_theme_constant_override("separation", 14); scr.add_child(_ladder_box)
+	_ladder_box = VBoxContainer.new()
+	_ladder_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ladder_box.add_theme_constant_override("separation", 12)
+	right_host.add_child(_ladder_box)
 
 
 func _refresh_view() -> void:
@@ -124,6 +126,7 @@ func _refresh_view() -> void:
 		l_sb.set_border_width_all(3); l_sb.border_width_bottom = 6
 		_left_panel.add_theme_stylebox_override("panel", l_sb)
 	DifficultySelectHelper.render_left_dashboard(_left_box, preview_diff_id, _brain_id)
+	if _left_scroll != null: _left_scroll.scroll_vertical = 0
 	_render_ladder()
 
 
@@ -142,16 +145,18 @@ func _build_tier_row(did: String) -> Control:
 	var is_cur_saved: bool = (did == _original_diff_id)
 	var eff_m: String = BrainMedalHelper.get_effective_diff_medal(_brain_id, did)
 
+	var mobile: bool = PlatformProfile.is_mobile()
+	var row_h: float = 140.0
 	var row_btn: Button = Button.new(); row_btn.name = "TierRow_" + did
-	row_btn.custom_minimum_size = Vector2(768.0, 138.0)
+	row_btn.custom_minimum_size = Vector2(784.0, row_h)
 	row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row_btn.focus_mode = Control.FOCUS_NONE
 	row_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	var sb: StyleBoxFlat = PvzSeedPacketHelper.make_frame_style(
-		Color(0.97, 0.92, 0.80, 1.0) if focused else Color(0.35, 0.22, 0.10, 0.98),
-		badge_bg if focused else Color(0.60, 0.39, 0.19, 1.0),
-		3 if focused else 2, 10
+		Color(0.98, 0.93, 0.80, 1.0) if focused else Color(0.45, 0.29, 0.14, 0.98),
+		badge_bg if focused else Color(0.68, 0.45, 0.22, 1.0),
+		4 if focused else 2, 10
 	)
 	sb.border_width_bottom = 6 if focused else 5
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.40); sb.shadow_size = 5; sb.shadow_offset = Vector2(0, 3)
@@ -166,26 +171,26 @@ func _build_tier_row(did: String) -> Control:
 	)
 
 	if focused:
-		var bar: ColorRect = ColorRect.new(); bar.position = Vector2(3.0, 3.0); bar.size = Vector2(10.0, 129.0)
+		var bar: ColorRect = ColorRect.new(); bar.position = Vector2(3.0, 3.0); bar.size = Vector2(10.0, row_h - 9.0)
 		bar.color = badge_bg; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; row_btn.add_child(bar)
 		var ptr: Label = PvzSeedPacketHelper.make_ink_lbl("▸", 32, p_ink, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		ptr.position = Vector2(16.0, 44.0); ptr.size = Vector2(26.0, 46.0); row_btn.add_child(ptr)
 
 	var ico_wrap: Panel = Panel.new()
-	ico_wrap.position = Vector2(46.0 if focused else 30.0, 39.0); ico_wrap.size = Vector2(58.0, 58.0)
+	ico_wrap.position = Vector2(44.0 if focused else 24.0, 36.0); ico_wrap.size = Vector2(68.0, 68.0)
 	ico_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ico_wrap.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(
-		Color(0.92, 0.86, 0.72, 0.96) if focused else Color(0.24, 0.14, 0.06, 0.86),
-		badge_bg if (focused or eff_m != "") else Color(0.56, 0.38, 0.20, 0.72), 2, 29
+		Color(0.95, 0.88, 0.72, 1.0) if focused else Color(0.30, 0.18, 0.08, 0.94),
+		badge_bg if (focused or eff_m != "") else Color(0.74, 0.56, 0.34, 0.92), 2, 34
 	))
-	var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(eff_m if eff_m != "" else did), 46.0)
+	var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(eff_m if eff_m != "" else did), 56.0)
 	m_ico.position = Vector2(6.0, 6.0)
-	if eff_m == "": m_ico.modulate = Color(0.65, 0.56, 0.44, 0.46)
+	if eff_m == "": m_ico.modulate = Color(0.86, 0.82, 0.74, 0.88)
 	ico_wrap.add_child(m_ico); row_btn.add_child(ico_wrap)
 
-	var tx: float = 122.0 if focused else 108.0
-	var tw: float = 478.0 if focused else 630.0
-	var title_row: HBoxContainer = HBoxContainer.new(); title_row.position = Vector2(tx, 18.0); title_row.size = Vector2(tw, 38.0)
+	var tx: float = 124.0 if focused else 108.0
+	var tw: float = 478.0 if focused else 646.0
+	var title_row: HBoxContainer = HBoxContainer.new(); title_row.position = Vector2(tx, 16.0); title_row.size = Vector2(tw, 38.0)
 	title_row.add_theme_constant_override("separation", 10); title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if focused:
 		title_row.add_child(PvzSeedPacketHelper.make_ink_lbl(str(v["name"]), FontStyles.sz(26, 28), p_ink, HORIZONTAL_ALIGNMENT_LEFT, false, true))
@@ -194,20 +199,23 @@ func _build_tier_row(did: String) -> Control:
 	row_btn.add_child(title_row)
 
 	var sum_l: Label = (
-		PvzSeedPacketHelper.make_ink_lbl(str(v["short_summary"]), FontStyles.sz(18, 20), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true, false)
+		PvzSeedPacketHelper.make_ink_lbl(str(v["short_summary"]), FontStyles.sz(18, 19), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true, false)
 		if focused else
 		PvzSeedPacketHelper.make_dark_lbl(str(v["short_summary"]), FontStyles.sz(17, 19), Color(1.0, 0.96, 0.86), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	)
 	sum_l.name = "TierSummaryLabel"
-	sum_l.position = Vector2(tx, 60.0); sum_l.size = Vector2(tw, 34.0); row_btn.add_child(sum_l)
+	sum_l.position = Vector2(tx, 58.0); sum_l.size = Vector2(tw, 36.0); row_btn.add_child(sum_l)
+	if mobile:
+		sum_l.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 20))
+		sum_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	if focused:
-		var sub_l: Label = PvzSeedPacketHelper.make_ink_lbl(str(v["focus_sub"]), FontStyles.sz(15, 17), FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true, false)
-		sub_l.position = Vector2(tx, 96.0); sub_l.size = Vector2(tw, 28.0); row_btn.add_child(sub_l)
+		var sub_l: Label = PvzSeedPacketHelper.make_ink_lbl(str(v["focus_sub"]), FontStyles.sz(15, 16), FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true, false)
+		sub_l.position = Vector2(tx, 98.0); sub_l.size = Vector2(tw, 28.0); row_btn.add_child(sub_l)
 
 		var cbtn: Button = Button.new(); cbtn.name = "ConfirmTierButton_" + did
-		cbtn.position = Vector2(614.0, 26.0); cbtn.size = Vector2(134.0, 84.0)
-		cbtn.text = "✓ 已选" if is_cur_saved else "✓ 确定"
+		cbtn.position = Vector2(616.0, 28.0); cbtn.size = Vector2(146.0, 84.0)
+		cbtn.text = "✓ 当前难度" if is_cur_saved else "✓ 确定"
 		cbtn.focus_mode = Control.FOCUS_NONE
 		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
 		VisualAssets.apply_cta_button_style(cbtn)

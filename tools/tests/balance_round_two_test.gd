@@ -22,7 +22,7 @@ static func _test_entry(r: Node) -> void:
 		for layer: int in [1, 2, 3]:
 			var wave: int = (act - 1) * 12 + layer
 			var x: float = BalanceCurveService.get_progress_floor(wave) - 1.0
-			var base: float = float(TowerActConfig.get_act(act)["hp_mult"]) * (1.0 + 0.095 * x + 0.0085 * x * x)
+			var base: float = float(TowerActConfig.get_act(act)["hp_mult"]) * (1.0 + 0.095 * x + 0.0072 * x * x)
 			var factor: float = 1.0 if act == 1 else (0.90 if layer == 1 else (0.95 if layer == 2 else 1.0))
 			sp.start_node_wave(wave, theme, {"id": "calm"}, [{"id": "basic"}], 0.0, 1.1, 2)
 			r.call("_ok", is_equal_approx(sp.hp_mult, base * factor * 1.1), "跨幕第%d层普通战血甲与小波倍率" % wave)
@@ -31,7 +31,7 @@ static func _test_entry(r: Node) -> void:
 			sp.start_node_wave(wave, theme, {"id": "elite"}, [{"id": "basic"}])
 			r.call("_ok", is_equal_approx(sp.hp_mult, base * 1.2), "第%d幕精英保留血甲" % act)
 			sp.start_node_wave(wave, theme, {"id": "boss"}, [{"id": "basic"}])
-			r.call("_ok", is_equal_approx(sp.hp_mult, base * 1.18), "第%d幕首领战保留血甲" % act)
+			r.call("_ok", is_equal_approx(sp.hp_mult, base * 1.0), "第%d幕首领战随从不再叠1.18血甲" % act)
 	sp.start_node_wave(25, theme, {"travel_mode": true, "travel_hp_mult": 6.8}, [{"id": "basic"}])
 	r.call("_ok", is_equal_approx(sp.hp_mult, 6.8) and BalanceCurveService.get_act_entry_hp_mult(4, 37) == 1.0,
 		"旅行与第四幕不套用过渡")

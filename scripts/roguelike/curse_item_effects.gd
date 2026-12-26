@@ -37,7 +37,7 @@ static func apply_iron_carapace(zb: Node, rd: Node = null) -> void :
 static func get_armor_hit_mult(damage_type: String, rd: Node = null) -> float:
 	if not _has("curse_iron_carapace", rd):
 		return 1.0
-	if damage_type in ["fume", "burn", "lob", "trap", "execute", "pierce"]:
+	if damage_type in ["fume", "burn", "lob", "trap", "execute", "pierce", "crush"]:
 		return 1.0
 	return 0.85
 

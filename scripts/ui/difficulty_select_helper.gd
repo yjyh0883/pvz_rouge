@@ -6,7 +6,7 @@ class_name DifficultySelectHelper
 const ROMANS: Dictionary = {"casual": "Ⅰ", "normal": "Ⅱ", "hard": "Ⅲ", "nightmare": "Ⅳ"}
 const TIER_STYLE: Dictionary = {
 	"casual": {"badge_bg": Color(0.16, 0.56, 0.22), "parchment_ink": Color(0.09, 0.38, 0.12), "rim": Color(0.28, 0.68, 0.30)},
-	"normal": {"badge_bg": Color(0.14, 0.45, 0.76), "parchment_ink": Color(0.10, 0.32, 0.56), "rim": Color(0.30, 0.62, 0.88)},
+	"normal": {"badge_bg": Color(0.24, 0.60, 0.16), "parchment_ink": Color(0.14, 0.42, 0.10), "rim": Color(0.42, 0.78, 0.24)},
 	"hard": {"badge_bg": Color(0.78, 0.40, 0.06), "parchment_ink": Color(0.60, 0.28, 0.02), "rim": Color(0.88, 0.54, 0.14)},
 	"nightmare": {"badge_bg": Color(0.74, 0.14, 0.16), "parchment_ink": Color(0.62, 0.09, 0.10), "rim": Color(0.84, 0.22, 0.24)},
 }
@@ -115,17 +115,26 @@ static func sync_entry_bar(ui: HeroSelectUI, panel_w: float = -1.0) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE; btn.add_child(row)
 
-	var sum_l: Label = PvzSeedPacketHelper.make_ink_lbl(str(v["entry_summary"]), FontStyles.sz(16, 18), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(ui.selected_difficulty_id), 34.0)
+	row.add_child(m_ico)
+
+	var d_name: String = DifficultyConfig.get_tier_name(ui.selected_difficulty_id)
+	var sum_l: Label = PvzSeedPacketHelper.make_ink_lbl("当前难度：%s · %s" % [d_name, str(v["entry_summary"])], FontStyles.sz(16, 18), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	sum_l.name = "EntryDiffSummary"
+	sum_l.custom_minimum_size = Vector2(0.0, 34.0)
 	sum_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sum_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sum_l.clip_text = true; sum_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if PlatformProfile.is_mobile():
+		sum_l.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	row.add_child(sum_l)
 
 	var cta_p: PanelContainer = PanelContainer.new(); cta_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var c_sb: StyleBoxFlat = PvzSeedPacketHelper.make_frame_style(Color(0.88, 0.79, 0.60, 1.0), Color(0.50, 0.31, 0.12), 2, 7)
+	var c_sb: StyleBoxFlat = PvzSeedPacketHelper.make_frame_style(Color(0.84, 0.72, 0.48, 1.0), Color(0.42, 0.24, 0.08), 2, 7)
 	c_sb.content_margin_left = 12; c_sb.content_margin_right = 12; c_sb.content_margin_top = 4; c_sb.content_margin_bottom = 4
 	cta_p.add_theme_stylebox_override("panel", c_sb)
-	cta_p.add_child(PvzSeedPacketHelper.make_ink_lbl("换难度 ▸", FontStyles.sz(15, 17), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true))
+	cta_p.add_child(PvzSeedPacketHelper.make_ink_lbl("换难度 ▸", FontStyles.sz(15, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(15, 17), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true))
 	row.add_child(cta_p)
 
 
@@ -140,8 +149,8 @@ static func render_left_dashboard(host: Control, diff_id: String, brain_id: Stri
 	var hdr_row: HBoxContainer = HBoxContainer.new(); hdr_row.add_theme_constant_override("separation", 12)
 	hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER; hdr_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(hdr_row)
-	var big_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(eff_m if eff_m != "" else diff_id), 54.0)
-	if eff_m == "": big_ico.modulate = Color(0.68, 0.60, 0.48, 0.65)
+	var big_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(eff_m if eff_m != "" else diff_id), 64.0)
+	if eff_m == "": big_ico.modulate = Color(0.78, 0.76, 0.72, 0.90)
 	hdr_row.add_child(big_ico)
 	var h_vb: VBoxContainer = VBoxContainer.new(); h_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h_vb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -152,35 +161,42 @@ static func render_left_dashboard(host: Control, diff_id: String, brain_id: Stri
 	var div: ColorRect = ColorRect.new(); div.custom_minimum_size = Vector2(0.0, 2.0)
 	div.color = Color(0.68, 0.56, 0.38, 0.72); div.mouse_filter = Control.MOUSE_FILTER_IGNORE; host.add_child(div)
 
-	host.add_child(_make_info_block("● 敌军强度", p_ink, [str(v["enemy_hp_line"]), str(v["enemy_pace_line"])]))
-	host.add_child(_make_info_block("● 开局与防线", Color(0.14, 0.36, 0.62), [str(v["defense_line"]), str(v["start_res_line"])]))
-	host.add_child(_make_info_block("● 战局收益", Color(0.10, 0.42, 0.14), [str(v["reward_line"])]))
+	host.add_child(_make_info_block("⚔ 敌军强度", p_ink, [str(v["enemy_hp_line"]), str(v["enemy_pace_line"])]))
+	host.add_child(_make_info_block("🛡 开局与防线", Color(0.46, 0.28, 0.08), [str(v["defense_line"]), str(v["start_res_line"])]))
+	host.add_child(_make_info_block("💰 战局收益", Color(0.10, 0.42, 0.14), [str(v["reward_line"])]))
 
 	var spacer: Control = Control.new(); spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL; host.add_child(spacer)
-	var medal_card: PanelContainer = _make_card(Color(0.99, 0.96, 0.89, 0.98), Color(0.70, 0.58, 0.40, 0.92), 12, 10)
+	var medal_card: PanelContainer = _make_card(Color(0.99, 0.96, 0.89, 0.98), Color(0.70, 0.58, 0.40, 0.92), 10, 8)
 	var mvb: VBoxContainer = VBoxContainer.new(); mvb.alignment = BoxContainer.ALIGNMENT_CENTER
-	mvb.add_theme_constant_override("separation", 8); mvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mvb.add_theme_constant_override("separation", 6); mvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	medal_card.add_child(mvb)
 	var b_short: String = str(BrainTraitCatalog.get_trait(brain_id).get("name", "")).replace("大脑", "")
-	mvb.add_child(PvzSeedPacketHelper.make_ink_lbl("%s · 勋章" % b_short, FontStyles.sz(16, 18), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true))
+	mvb.add_child(PvzSeedPacketHelper.make_ink_lbl("%s · 勋章" % b_short, FontStyles.sz(16, 17), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true))
 	var m_row: HBoxContainer = HBoxContainer.new(); m_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	m_row.add_theme_constant_override("separation", 12); m_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m_row.add_theme_constant_override("separation", 10); m_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for did: String in BrainMedalHelper.DIFF_ORDER:
 		var cleared_m: String = BrainMedalHelper.get_effective_diff_medal(brain_id, did)
 		var slot: VBoxContainer = VBoxContainer.new(); slot.alignment = BoxContainer.ALIGNMENT_CENTER
 		slot.add_theme_constant_override("separation", 3); slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var disc: Panel = Panel.new(); disc.custom_minimum_size = Vector2(52.0, 52.0); disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		disc.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.90, 0.84, 0.70, 0.90) if cleared_m == "" else Color(0.98, 0.93, 0.78, 0.98), Color(0.70, 0.58, 0.40, 0.72), 1, 26))
-		var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(cleared_m if cleared_m != "" else did), 42.0)
+		var disc: Panel = Panel.new(); disc.custom_minimum_size = Vector2(58.0, 58.0); disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		disc.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.84, 0.77, 0.64, 0.96) if cleared_m == "" else Color(0.98, 0.92, 0.74, 1.0), Color(0.56, 0.44, 0.28, 0.88) if cleared_m == "" else Color(0.84, 0.62, 0.16, 1.0), 2, 29))
+		var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(cleared_m if cleared_m != "" else did), 48.0)
 		m_ico.position = Vector2(5.0, 5.0)
-		if cleared_m == "": m_ico.modulate = Color(0.55, 0.48, 0.40, 0.36)
-		disc.add_child(m_ico); slot.add_child(disc)
-		slot.add_child(PvzSeedPacketHelper.make_ink_lbl(DifficultyConfig.get_tier_name(did), FontStyles.sz(13, 15), FontStyles.INK_PARCHMENT_PRIMARY if cleared_m != "" else FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, cleared_m != ""))
+		if cleared_m == "": m_ico.modulate = Color(0.68, 0.66, 0.62, 0.82)
+		disc.add_child(m_ico)
+		if cleared_m == "":
+			var lock_l: Label = PvzSeedPacketHelper.make_ink_lbl("未", FontStyles.sz(10, 11), Color(1.0, 0.98, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+			var lock_p: Panel = Panel.new()
+			lock_p.position = Vector2(38.0, 38.0); lock_p.size = Vector2(20.0, 18.0); lock_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lock_p.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.36, 0.28, 0.20, 0.96), Color(0.76, 0.66, 0.48, 0.90), 1, 5))
+			lock_l.set_anchors_preset(Control.PRESET_FULL_RECT); lock_p.add_child(lock_l); disc.add_child(lock_p)
+		slot.add_child(disc)
+		slot.add_child(PvzSeedPacketHelper.make_ink_lbl(DifficultyConfig.get_tier_name(did), FontStyles.sz(13, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(13, 15), FontStyles.INK_PARCHMENT_PRIMARY if cleared_m != "" else FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, cleared_m != ""))
 		m_row.add_child(slot)
 	mvb.add_child(m_row)
 	var highest: String = BrainTraitUiCatalog.get_highest_cleared_diff(brain_id)
 	var h_txt: String = ("最高：%s · %s" % [DifficultyConfig.get_tier_name(highest), str(BrainMedalHelper.get_medal_meta(highest).get("title", ""))]) if highest != "" else "尚未通关"
-	mvb.add_child(PvzSeedPacketHelper.make_ink_lbl(h_txt, FontStyles.sz(14, 16), FontStyles.INK_PARCHMENT_MUTED if highest == "" else Color(0.14, 0.40, 0.14), HORIZONTAL_ALIGNMENT_CENTER, false, false))
+	mvb.add_child(PvzSeedPacketHelper.make_ink_lbl(h_txt, FontStyles.sz(14, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(14, 16), FontStyles.INK_PARCHMENT_MUTED if highest == "" else Color(0.14, 0.40, 0.14), HORIZONTAL_ALIGNMENT_CENTER, false, false))
 	host.add_child(medal_card)
 
 

@@ -185,6 +185,10 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var pdr: = _get_data_registry()
 			var pit: = pdr.call("get_item", pcid) as ItemData if (pdr != null and pcid != "") else null
 			summary = ("已净化诅咒【%s】" % (pit.item_name if pit != null else pcid)) if pcid != "" else "当前无可净化诅咒。"
+		"waterworld_repair_all":
+			var rep_n := int(run_data.call("repair_all_mowers"))
+			var heal_n := int(run_data.call("heal_run_lives", 1))
+			summary = "漂流商船整修完毕！修复清洁船 %d 艘，恢复生命 +%d。" % [rep_n, heal_n]
 		_:
 			if TimeEventHelper.handles(etype):
 				var t_res: = TimeEventHelper.apply_choice(run_data, ch)

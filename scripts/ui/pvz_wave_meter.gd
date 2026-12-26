@@ -45,9 +45,10 @@ func _build_ui() -> void :
 	_wave_label = Label.new()
 	_wave_label.position = Vector2(0.0, 4.0)
 	_wave_label.size = Vector2(162.0, 30.0)
-	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _wave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_wave_label.mouse_filter = Control.MOUSE_FILTER_IGNORE; FontStyles.apply_title(_wave_label)
+	var wsb: = VisualAssets.make_wood_panel_style(Color(0.14, 0.09, 0.05, 0.90), Color(0.62, 0.44, 0.18, 0.92)); wsb.content_margin_left = 8; wsb.content_margin_right = 8
+	_wave_label.add_theme_stylebox_override("normal", wsb)
 	_wave_label.add_theme_font_size_override("font_size", 17)
 	_wave_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56))
 	_wave_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.03, 0.98))
@@ -142,13 +143,18 @@ func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void :
 
 func set_mobile_top_mode(enabled: bool) -> void :
 	_mobile_top_mode = enabled
+	if _wave_label != null:
+		_wave_label.size = Vector2(184.0, 34.0) if enabled else Vector2(162.0, 30.0)
+		_wave_label.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if enabled else 17)
 	if _meter_title_rect != null:
 		_meter_title_rect.visible = not enabled
 	if _skip_wait_btn != null:
-		_skip_wait_btn.position = Vector2(174.0, 34.0) if enabled else Vector2(180.0, -34.0)
-		_skip_wait_btn.size = Vector2(166.0, 26.0) if enabled else Vector2(174.0, 28.0)
+		_skip_wait_btn.position = Vector2(188.0, 39.0) if enabled else Vector2(180.0, -34.0)
+		_skip_wait_btn.size = Vector2(184.0, 36.0) if enabled else Vector2(174.0, 28.0)
+		_skip_wait_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24) if enabled else 13)
 	if _bar_holder != null:
-		_bar_holder.scale = Vector2(1.06, 1.06) if enabled else Vector2(1.16, 1.16)
+		_bar_holder.position = Vector2(192.0, 12.0) if enabled else Vector2(170.0, 8.0)
+		_bar_holder.scale = Vector2(1.12, 1.12) if enabled else Vector2(1.16, 1.16)
 
 
 func get_progress_ratio() -> float:
@@ -191,18 +197,17 @@ func _get_wait_state() -> Dictionary:
 
 
 func _sync_skip_button() -> void :
-	if _skip_wait_btn == null:
-		return
+	if _skip_wait_btn == null: return
 	var st: = _get_wait_state()
 	var active: = bool(st.get("active", false))
 	_skip_wait_btn.visible = active
-	if active:
-		var kind: = str(st.get("kind", "prepare"))
-		var rem: = ceilf(float(st.get("remaining", 0.0)))
-		if kind == "early_call":
-			_skip_wait_btn.text = "呼波 +%d☀" % int(st.get("reward_sun", 15))
-		else:
-			_skip_wait_btn.text = ("立即开战 (%.0fs)" if kind == "prepare" else "跳过休整 (%.0fs)") % rem
+	if not active: return
+	var kind: = str(st.get("kind", "prepare"))
+	var rem: = ceilf(float(st.get("remaining", 0.0)))
+	_skip_wait_btn.disabled = (kind == "boss_lock")
+	if kind == "early_call": _skip_wait_btn.text = "呼波 +%d☀" % int(st.get("reward_sun", 15))
+	elif kind == "boss_call" or kind == "boss_lock": _skip_wait_btn.text = ("迎战首领 (%.0fs)" if kind == "boss_call" else "首领将至 (%.0fs)") % rem
+	else: _skip_wait_btn.text = ("立即开战 (%.0fs)" if kind == "prepare" else "跳过休整 (%.0fs)") % rem
 
 
 func _on_skip_wait_pressed() -> void :

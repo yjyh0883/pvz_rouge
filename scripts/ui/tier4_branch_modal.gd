@@ -15,7 +15,7 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 	ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ov.mouse_filter = Control.MOUSE_FILTER_STOP
 	ov.z_index = 86
-	var dim: = ColorRect.new();dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim: = ColorRect.new();dim.name = "DimOverlay";dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.03, 0.04, 0.8);ov.add_child(dim)
 
 	var panel: = Panel.new();panel.position = Vector2(180, 108);panel.size = Vector2(920, 504)
@@ -26,11 +26,14 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 	hdr.position = Vector2(20, 14);hdr.size = Vector2(760, 36);hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	panel.add_child(hdr)
 	var close: = Button.new();close.position = Vector2(792, 12);close.size = Vector2(110, 36);close.text = "关闭"
+	close.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
 	VisualAssets.apply_stone_button_style(close);close.pressed.connect( func() -> void : ov.queue_free())
 	panel.add_child(close)
 
-	var vb: = VBoxContainer.new();vb.position = Vector2(20, 62);vb.size = Vector2(880, 424)
-	vb.add_theme_constant_override("separation", 10);panel.add_child(vb)
+	var sc: = ScrollContainer.new();sc.position = Vector2(20, 62);sc.size = Vector2(880, 424)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;panel.add_child(sc)
+	var vb: = VBoxContainer.new();vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10);sc.add_child(vb)
 
 	var deck: Array = rd.get("deck") as Array if rd.get("deck") is Array else []
 	var owned_t4: Dictionary = {}
@@ -47,14 +50,14 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 		var a_info: = Tier4BranchService.get_branch_info(pid, "a")
 		var b_info: = Tier4BranchService.get_branch_info(pid, "b")
 
-		var row_p: = Panel.new();row_p.custom_minimum_size = Vector2(880, 96)
+		var row_p: = Panel.new();row_p.custom_minimum_size = Vector2(868, 104)
 		row_p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.2, 0.14, 0.09, 0.95), Color(0.75, 0.6, 0.25) if unlocked else Color(0.35, 0.28, 0.2, 0.7)))
 		var title: = _lbl(pname, 16, Color(1.0, 0.9, 0.36) if unlocked else Color(0.65, 0.62, 0.56))
-		title.position = Vector2(14, 8);title.size = Vector2(140, 80);title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title.position = Vector2(14, 10);title.size = Vector2(140, 84);title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row_p.add_child(title)
 		if not unlocked:
 			row_p.tooltip_text = "需 4 阶解锁"
-			UiLockIconHelper.set_node_lock_icon(row_p, true, Vector2(130, 39), 18.0)
+			UiLockIconHelper.set_node_lock_icon(row_p, true, Vector2(130, 43), 18.0)
 
 		var btn_a: = _make_branch_btn(a_info, cur_b == "a", unlocked, Vector2(166, 10))
 		btn_a.pressed.connect( func() -> void :
@@ -64,7 +67,7 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 		)
 		row_p.add_child(btn_a)
 
-		var btn_b: = _make_branch_btn(b_info, cur_b == "b", unlocked, Vector2(522, 10))
+		var btn_b: = _make_branch_btn(b_info, cur_b == "b", unlocked, Vector2(516, 10))
 		btn_b.pressed.connect( func() -> void :
 			Tier4BranchService.set_branch(rd, pid, "b");Sfx.play("ui_click", 0.04)
 			ov.queue_free();open(parent, rd, on_changed)
@@ -74,13 +77,15 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 		vb.add_child(row_p)
 
 	parent.add_child(ov)
+	MobileViewportHelper.attach_centered_layout(ov)
 	return ov
 
 
 static func _make_branch_btn(info: Dictionary, active: bool, unlocked: bool, pos: Vector2) -> Button:
-	var b: = Button.new();b.position = pos;b.size = Vector2(342, 76);b.disabled = not unlocked
+	var b: = Button.new();b.position = pos;b.size = Vector2(342, 84);b.disabled = not unlocked
 	b.text = "%s%s\n%s" % ["✓ " if active else "", str(info.get("title", "")), str(info.get("desc", ""))]
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;b.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 17))
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;b.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 18))
+	b.add_theme_constant_override("outline_size", 2)
 	if active and unlocked: VisualAssets.apply_cta_button_style(b)
 	else: VisualAssets.apply_stone_button_style(b)
 	return b
@@ -89,5 +94,9 @@ static func _make_branch_btn(info: Dictionary, active: bool, unlocked: bool, pos
 static func _lbl(txt: String, sz: int, col: Color) -> Label:
 	var l: = Label.new();l.text = txt;l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	FontStyles.apply_body(l)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, 18, maxi(22, sz + 4)))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
+	l.add_theme_constant_override("outline_size", 2)
 	return l

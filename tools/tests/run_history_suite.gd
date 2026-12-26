@@ -158,6 +158,19 @@ static func _test_rh4_overlay_and_replay_flow(r: Node, rd: Node) -> void:
 	mm.queue_free()
 	await r.get_tree().process_frame
 
+	PlatformProfile.set_mobile_preview(true)
+	var mobile_ov := RunHistoryOverlay.open(r.get_tree().root)
+	await r.get_tree().process_frame
+	await r.get_tree().process_frame
+	var kpis_ok := mobile_ov._career_box.get_child_count() == 5
+	for card_v in mobile_ov._career_box.get_children():
+		var labels := card_v.find_children("*", "Label", true, false)
+		kpis_ok = kpis_ok and labels.size() == 2 and (labels[1] as Label).size.y >= 24.0 and not (labels[1] as Label).text.is_empty()
+	_ok(r,kpis_ok,"RH-5: all mobile career KPI values have visible height")
+	mobile_ov.queue_free()
+	await r.get_tree().process_frame
+	PlatformProfile.set_mobile_preview(false)
+
 	RunHistoryService.queue_replay("91234", "minimalist", "hard")
 	var hs: HeroSelectUI = (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
 	r.get_tree().root.add_child(hs)

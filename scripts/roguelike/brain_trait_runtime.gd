@@ -30,6 +30,7 @@ var chaos_total_placed: int = 0
 var bipolar_stance: String = "blue"
 var bipolar_cd: float = 0.0
 var bipolar_blue_dwell: float = 0.0
+var tactician_state: Dictionary = {}
 var _pulse: float = 0.0
 var _family_fx: FamilySynergyFx = FamilySynergyFx.new()
 
@@ -57,7 +58,7 @@ func on_battle_start() -> void :
 	miser_ache_timer = 0.0
 	hyper_stacks = 0;hyper_decay_timer = 0.0;hyper_idle_timer = 0.0;hyper_actions = 0
 	maso_dmg_acc = 0.0;maso_stacks = 0;warlord_frenzy_timer = 0.0
-	WarlordEconomyHelper.reset_battle()
+	WarlordEconomyHelper.reset_battle();TacticianCommandHelper.reset_battle(self)
 	chaos_morph_count = 0;chaos_total_placed = 0
 	if brain_id == "chaos_seed":
 		BlindboxMorphFX.start_prewarm(game_manager)
@@ -94,6 +95,8 @@ func _process(delta: float) -> void :
 			queue_redraw()
 		"monochrome":
 			_family_fx.tick(self, real_dt)
+		"tactician":
+			queue_redraw()
 
 
 func _is_pair_matched(grid: Node, row: int, col: int) -> bool:
@@ -150,6 +153,8 @@ func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void :
 
 
 func on_zombie_killed(zombie: Node) -> void :
+	if brain_id == "tactician":
+		TacticianCommandHelper.on_zombie_died_under_focus(self, game_manager, zombie);return
 	if brain_id != "warlord" or zombie == null or zombie.get("zombie_data") == null:
 		return
 	var rd_w: = get_tree().root.get_node_or_null("RunData") if get_tree() else null
@@ -190,7 +195,7 @@ func on_tactical_action(action: String, plant: Node = null) -> void :
 	if brain_id == "hyperactive":
 		hyper_idle_timer = 0.0
 	if brain_id == "tactician":
-		BrainTraitRuntimeFx.handle_tactician_action(get_tree(), game_manager, action, plant)
+		TacticianCommandHelper.handle_action(self, game_manager, action, plant)
 	if brain_id == "monochrome" and action == "glove_drop":
 		var gpos: Vector2i = plant.get("grid_pos") as Vector2i if (plant != null and plant.get("grid_pos") is Vector2i) else Vector2i(-1, -1)
 		_family_fx.rebuild(self, true, plant, gpos)

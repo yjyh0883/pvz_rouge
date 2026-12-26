@@ -171,14 +171,14 @@ static func get_zombie_cc_dur_mult(_run_data: Node = null) -> float:
 static func get_glove_cd(run_data: Node = null) -> float:
 	var base: = 5.0 if get_active_brain_id(run_data) == "tactician" else 10.0
 	if BrainLevelTraitService.has_special(run_data, "tactician_glove_cd"):
-		base = 3.5 if get_active_brain_id(run_data) == "tactician" else maxf(3.5, base - 1.5)
+		base = 4.0 if get_active_brain_id(run_data) == "tactician" else maxf(4.0, base - 1.5)
 	return base * (0.7 if ItemRelicBonusHelper.has_item("zen_wheelbarrow", run_data) else 1.0)
 
 
 static func get_focus_cd(run_data: Node = null) -> float:
 	var base: = 8.0 if get_active_brain_id(run_data) == "tactician" else 12.0
 	if get_active_brain_id(run_data) == "tactician" and BrainLevelTraitService.has_special(run_data, "tactician_glove_cd"):
-		return 6.0
+		return 7.0
 	return base
 
 

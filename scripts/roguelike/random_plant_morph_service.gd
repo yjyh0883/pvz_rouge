@@ -145,7 +145,7 @@ static func _collect_weighted_candidates(
 
 static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary, rng: RandomNumberGenerator = null, _force_trigger: bool = false) -> Dictionary:
 	var orig_star: = int(eff.get("star", 1))
-	var noop: = {"morphed": false, "plant_id": orig_id, "star": orig_star, "sun_refund": 0, "force_grown": false, "bonus_sun": 0, "bypass_upgrade": false}
+	var noop: = {"morphed": false, "plant_id": orig_id, "star": orig_star, "sun_refund": 0, "force_grown": false, "bonus_sun": 0, "bypass_upgrade": false, "is_miracle": false}
 	var rd: = _rd()
 	if BrainTraitService.get_active_brain_id(rd) != "chaos_seed":
 		return noop
@@ -168,9 +168,10 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 
 	var anchor_cost: = _get_effective_morph_cost(orig_pd, dr)
 	var miracle_roll: = rng.randf() if rng != null else randf()
+	var is_miracle_roll: = miracle_roll < get_miracle_chance(rd)
 	var miracle_up: = 150 if has_jump else 100
 	var min_cost: = anchor_cost if targeted else maxi(MIN_BLINDBOX_COST, anchor_cost - 25)
-	var max_cost: = anchor_cost + (miracle_up if miracle_roll < get_miracle_chance(rd) else 50)
+	var max_cost: = anchor_cost + (miracle_up if is_miracle_roll else 50)
 	var env_ctrl: = gm.get("environment_controller") as Node if gm != null else null
 	var orig_bucket: = classify_bucket(orig_id)
 
@@ -210,4 +211,5 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 		"force_grown": picked_id == "sun_shroom", 
 		"bonus_sun": 0, 
 		"bypass_upgrade": bool(chosen["bypass"]), 
+		"is_miracle": is_miracle_roll or (new_star > orig_star),
 	}

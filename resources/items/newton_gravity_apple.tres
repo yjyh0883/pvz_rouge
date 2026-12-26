@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_newton_gravity_apple"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "newton_gravity_apple"
+item_name = "牛顿的引力苹果"
+description = "射手与投手弹重+50%、射程-15%(下限2.5格)；每+10%弹重使重击独立增伤+4%(上限+60%)，每5发必暴；命中/落地留2s微重力区(半径76px减速20%并禁跳/击落气球)"
+price = 65
+rarity = "legend"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["heavy_ordnance"])
+icon_path = "res://assets/items/generated/newton_gravity_apple.png"

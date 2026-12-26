@@ -188,7 +188,7 @@ static func _test_chomper(r: Node, rd: Node) -> void:
 	zombie.current_health = 1000
 	host.add_child(zombie)
 	plant.call("_chomp", zombie)
-	r.call("_ok", is_equal_approx(plant.chew_timer, 42.0), "P2：大嘴花实际吞噬咀嚼42秒")
+	r.call("_ok", is_equal_approx(plant.chew_timer, 24.0), "P2：大嘴花实际吞噬咀嚼24秒")
 	zombie.is_boss = true
 	zombie.current_health = 10000
 	plant.call("_chomp", zombie)

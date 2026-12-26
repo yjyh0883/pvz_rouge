@@ -50,9 +50,9 @@ const TRAITS_BY_BRAIN: = {
 		{"id": "bipolar_t3", "title": "极寒炽阳", "desc": "寒冰态不降伤，烈焰态不降产阳", "min_level": 5, "stat_mods": {"attack_speed_pct": 0.1, "plant_hp_pct": 0.1}, "special": "bipolar_mastery"}, 
 	], 
 	"tactician": [
-		{"id": "tactician_t1", "title": "快手调度", "desc": "手套冷却降至3.5s，集火冷却降至6.0s", "min_level": 2, "stat_mods": {"attack_speed_pct": 0.06}, "special": "tactician_glove_cd"}, 
-		{"id": "tactician_t2", "title": "战地整备", "desc": "手套移位回血35%且超频延至7s", "min_level": 3, "stat_mods": {"damage_pct": 0.12}, "special": "tactician_glove_heal"}, 
-		{"id": "tactician_t3", "title": "全域指令", "desc": "集火无视距离转跳最高血僵尸，全队暴击+12%", "min_level": 5, "stat_mods": {"crit_chance": 0.12, "plant_hp_pct": 0.1}, "special": "tactician_global_focus"}, 
+		{"id": "tactician_t1", "title": "快手调度", "desc": "手套冷却降至4.0s，集火冷却降至7.0s", "min_level": 2, "stat_mods": {"attack_speed_pct": 0.04}, "special": "tactician_glove_cd"}, 
+		{"id": "tactician_t2", "title": "战地整备", "desc": "十字中心回血25%且超频延至6s", "min_level": 3, "stat_mods": {"damage_pct": 0.06}, "special": "tactician_glove_heal"}, 
+		{"id": "tactician_t3", "title": "全域指令", "desc": "全图集火转移、爆破上限+1、解除生命惩罚", "min_level": 5, "stat_mods": {"crit_chance": 0.08, "plant_hp_pct": 0.12}, "special": "tactician_global_focus"}, 
 	], 
 }
 

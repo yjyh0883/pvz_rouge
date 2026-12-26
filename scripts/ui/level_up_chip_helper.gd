@@ -74,17 +74,17 @@ static func ensure_action_bar(parent: Control, pos: Vector2, width: float, on_re
 	if not visible_now:
 		return bar
 	var cost: = get_reroll_cost(RunData)
-	var rr: = Button.new();rr.custom_minimum_size = Vector2(210, 38)
+	var rr: = Button.new();rr.custom_minimum_size = Vector2(210, 42)
 	rr.text = "免费重随芯片" if cost == 0 else ("重随芯片 (%dG)" % cost)
 	rr.disabled = not RunData.can_afford_gold(cost)
-	rr.add_theme_font_size_override("font_size", 15)
+	rr.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 21))
 	VisualAssets.apply_stone_button_style(rr)
 	rr.pressed.connect(on_reroll)
 	bar.add_child(rr)
 
-	var sk: = Button.new();sk.custom_minimum_size = Vector2(190, 38)
+	var sk: = Button.new();sk.custom_minimum_size = Vector2(190, 42)
 	sk.text = "跳过 +%dG" % SKIP_GOLD
-	sk.add_theme_font_size_override("font_size", 15)
+	sk.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 21))
 	VisualAssets.apply_small_button_style(sk)
 	sk.pressed.connect(on_skip)
 	bar.add_child(sk)
@@ -98,7 +98,7 @@ static func render_compact_chips(container: Container, on_picked: Callable) -> v
 	RunTelemetryService.present(RunData, "chip", telemetry_choices)
 	for ch in telemetry_choices:
 		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(174, 178);btn.flat = false
+		btn.custom_minimum_size = Vector2(174, 186);btn.flat = false
 		var kind: = str(ch.get("kind", ""))
 		var is_mut: = kind == "mutator"; var is_duo: = kind == "duo"; var is_brain: = kind == "brain_trait"
 		var r: = str(ch.get("rarity", "common"))
@@ -109,11 +109,14 @@ static func render_compact_chips(container: Container, on_picked: Callable) -> v
 		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.22, 0.12, 0.98), Color(1.0, 0.9, 0.25, 1.0)))
 		var vb: = VBoxContainer.new();vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 10;vb.offset_top = 12;vb.offset_right = -10;vb.offset_bottom = -10
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE;vb.add_theme_constant_override("separation", 8);btn.add_child(vb)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE;vb.add_theme_constant_override("separation", 6);btn.add_child(vb)
 		var tag_txt: = ("【大脑特性·%s】" % str(ch.get("arch_name", ""))) if is_brain else ("【双核共振】" if is_duo else ("【流派·%s】" % str(ch.get("arch_name", "")) if is_mut else ("【★ 史诗】" if is_epic else ("【稀有】" if is_rare else "【芯片】"))))
-		vb.add_child(_lbl(tag_txt, 13, bd_c))
-		vb.add_child(_lbl(str(ch["title"]), 17, Color(1.0, 0.92, 0.38)))
-		vb.add_child(_lbl(str(ch["stat_label"]), 13, Color(0.98, 0.96, 0.88)))
+		var tag_l: = _lbl(tag_txt, 13, bd_c);tag_l.clip_text = true;tag_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;vb.add_child(tag_l)
+		var ttl_l: = _lbl(str(ch["title"]), 17, Color(1.0, 0.92, 0.38));ttl_l.clip_text = true;ttl_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;vb.add_child(ttl_l)
+		var sc: = ScrollContainer.new();sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;sc.mouse_filter = Control.MOUSE_FILTER_PASS
+		var st_l: = _lbl(str(ch["stat_label"]), 13, Color(0.98, 0.96, 0.88));st_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(st_l);vb.add_child(sc)
 		btn.pressed.connect(on_picked.bind(ch, bd_c))
 		container.add_child(btn)
 
@@ -123,5 +126,6 @@ static func _lbl(txt: String, sz: int, col: Color) -> Label:
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, 18, maxi(20, sz + 3)));l.add_theme_color_override("font_color", col)
+	l.add_theme_constant_override("outline_size", 2)
 	return l

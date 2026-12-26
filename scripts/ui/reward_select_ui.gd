@@ -19,9 +19,7 @@ var selected_index: int = -1
 
 
 func _ready() -> void :
-	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.22, 0.14, 0.06, 0.9), Color(0.75, 0.56, 0.22, 1.0)))
-	VisualAssets.apply_cta_button_style(continue_button)
-	title_label.add_theme_font_size_override("font_size", FontStyles.sz(26, 28, 34)); subtitle_label.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 22)); continue_button.add_theme_font_size_override("font_size", FontStyles.sz(18, 20, 24))
+	RewardCardStyleHelper.style_header_banner(header_panel, title_label, subtitle_label)
 	VisualAssets.add_hover_pop(continue_button, 1.05)
 
 	reward_system = RewardSystem.new()
@@ -29,7 +27,7 @@ func _ready() -> void :
 	_generate_rewards()
 	_render_rewards()
 	continue_button.pressed.connect(_on_continue_pressed)
-	continue_button.disabled = true
+	RewardCardStyleHelper.style_continue_button(continue_button, false)
 	MobileViewportHelper.attach_centered_layout(self)
 
 
@@ -82,16 +80,11 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 		btn.add_theme_stylebox_override(st, empty_sb)
 
 
-	var win_bg: = ColorRect.new()
-	win_bg.position = Vector2(48, 16)
-	win_bg.size = Vector2(168, 124)
-	win_bg.color = Color(0.32, 0.58, 0.24, 1.0)
-	win_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(win_bg)
+	btn.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(48, 16), Vector2(172, 126)))
 
 	var icon: = TextureRect.new()
-	icon.position = Vector2(72, 24)
-	icon.size = Vector2(120, 108)
+	icon.position = Vector2(68, 20)
+	icon.size = Vector2(132, 114)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -110,65 +103,53 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 
 	var rarity_info: = _get_rarity_info(reward)
 	var badge: = Panel.new()
-	badge.position = Vector2(74, 145)
-	badge.size = Vector2(120, 24)
+	badge.position = Vector2(62, 140)
+	badge.size = Vector2(144, 28)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var badge_sb: = StyleBoxFlat.new()
-	badge_sb.bg_color = rarity_info["color"]
-	badge_sb.border_color = Color(1, 0.95, 0.8, 0.9)
-	badge_sb.set_border_width_all(1)
-	badge_sb.set_corner_radius_all(6)
-	badge.add_theme_stylebox_override("panel", badge_sb)
-	btn.add_child(badge)
-
 	var rarity_lbl: = Label.new()
 	rarity_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rarity_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rarity_lbl.text = rarity_info["text"]
-	rarity_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rarity_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	rarity_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 18))
+	RewardCardStyleHelper.style_rarity_badge(badge, rarity_lbl, rarity_info["color"], rarity_info["text"])
 	badge.add_child(rarity_lbl)
+	btn.add_child(badge)
 
 
 	var title_lbl: = Label.new()
 	title_lbl.position = Vector2(18, 184)
-	title_lbl.size = Vector2(232, 56)
+	title_lbl.size = Vector2(232, 62)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_lbl.text = _format_reward_title(reward)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_lbl.clip_text = true
-	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
 	title_lbl.add_theme_color_override("font_color", FontStyles.INK_PARCHMENT_PRIMARY)
 	title_lbl.add_theme_constant_override("outline_size", 0)
-	title_lbl.add_theme_constant_override("shadow_offset_x", 0)
-	title_lbl.add_theme_constant_override("shadow_offset_y", 0)
+	FontStyles.apply_title(title_lbl)
 	btn.add_child(title_lbl)
 
 	var divider: = ColorRect.new()
-	divider.position = Vector2(46, 244)
-	divider.size = Vector2(172, 2)
+	divider.position = Vector2(46, 250)
+	divider.size = Vector2(176, 2)
 	divider.color = Color(0.55, 0.38, 0.2, 0.45)
 	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(divider)
 
 
 	var desc_lbl: = Label.new()
-	desc_lbl.position = Vector2(24, 254)
-	desc_lbl.size = Vector2(216, 118)
+	desc_lbl.position = Vector2(22, 260)
+	desc_lbl.size = Vector2(224, 112)
 	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_lbl.text = str(reward.get("description", ""))
 	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
-	desc_lbl.add_theme_color_override("font_color", FontStyles.INK_PARCHMENT_PRIMARY)
+	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
+	desc_lbl.add_theme_color_override("font_color", RewardCardStyleHelper.get_effect_accent_color(reward))
 	desc_lbl.add_theme_constant_override("outline_size", 0)
-	desc_lbl.add_theme_constant_override("shadow_offset_x", 0)
-	desc_lbl.add_theme_constant_override("shadow_offset_y", 0)
-	FontStyles.reading_scroll(btn, desc_lbl, Vector2(24, 254), Vector2(220, 118))
+	FontStyles.apply_title(desc_lbl)
+	FontStyles.reading_scroll(btn, desc_lbl, Vector2(22, 260), Vector2(224, 112))
 
 
 	var sel_border: = Panel.new()
@@ -252,7 +233,7 @@ func _on_reward_selected(reward: Dictionary, idx: int) -> void :
 		if sb:
 			sb.visible = (i == idx)
 		btn.modulate = Color.WHITE if i == idx else Color(0.62, 0.62, 0.62, 0.85)
-	continue_button.disabled = false
+	RewardCardStyleHelper.style_continue_button(continue_button, true)
 	title_label.text = "已选择 %s" % _format_reward_title(reward).replace("\n", " ")
 
 

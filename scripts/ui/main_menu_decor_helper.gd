@@ -90,6 +90,7 @@ static func apply_carved_slab_button(
 	if btn == null:
 		return
 	for ch in btn.get_children():
+		btn.remove_child(ch)
 		ch.queue_free()
 	_prepare_image_button(btn, 0.0)
 
@@ -193,30 +194,6 @@ static func apply_mini_stone_button(btn: Button, label_text: String = "僵尸\n�
 	VisualAssets.add_hover_pop(btn, 1.07)
 
 
-static func build_mobile_actions(menu: Control, buttons: Array[Button]) -> void:
-	var bar := HBoxContainer.new()
-	bar.name = "MobileMenuActions"
-	bar.z_index = 12
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_constant_override("separation", 8)
-	menu.add_child(bar)
-	bar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	for i in range(buttons.size()):
-		var btn := buttons[i]
-		btn.reparent(bar, false)
-		btn.custom_minimum_size = Vector2(84, 44)
-		btn.text = ["选项", "帮助", "退出"][i]
-		VisualAssets.apply_stone_button_style(btn)
-	var fit := func() -> void:
-		var safe := PlatformProfile.get_safe_margins_viewport(menu.get_viewport())
-		bar.offset_right = -float(safe["right"]) - 18.0
-		bar.offset_left = bar.offset_right - 268.0
-		bar.offset_bottom = -float(safe["bottom"]) - 16.0
-		bar.offset_top = bar.offset_bottom - 44.0
-	menu.resized.connect(fit)
-	fit.call()
-
-
 static func apply_vase_hotspot_button(btn: Button, _tip_text: String, hl_tex_path: String = "") -> void :
 	if btn == null: return
 	_prepare_image_button(btn, 0.0); btn.tooltip_text = ""
@@ -230,7 +207,11 @@ static func apply_vase_hotspot_button(btn: Button, _tip_text: String, hl_tex_pat
 	btn.mouse_entered.connect( func() -> void : if is_instance_valid(ov): ov.visible = true; ov.modulate = Color.WHITE)
 	btn.mouse_exited.connect( func() -> void : if is_instance_valid(ov): ov.visible = false; ov.position = Vector2.ZERO; ov.modulate = Color.WHITE)
 	btn.button_down.connect( func() -> void : if is_instance_valid(ov): ov.visible = true; ov.position = Vector2(0.0, 2.0); ov.modulate = Color(0.88, 0.92, 0.88))
-	btn.button_up.connect( func() -> void : if is_instance_valid(ov): ov.position = Vector2.ZERO; ov.modulate = Color.WHITE)
+	btn.button_up.connect( func() -> void :
+		if not is_instance_valid(ov): return
+		ov.position = Vector2.ZERO; ov.modulate = Color.WHITE
+		ov.visible = not PlatformProfile.is_touch_ui() and btn.is_hovered()
+	)
 
 
 static func build_trophy_pedestal_button(parent: Control, pos: Vector2, sz: Vector2, on_pressed: Callable) -> Button:
@@ -267,7 +248,16 @@ static func _prepare_image_button(btn: Button, tilt_deg: float) -> void :
 static func attach_lock_icon(btn: Button, locked: bool, icon_sz: float = 28.0) -> void :
 	if btn == null:
 		return
-	UiLockIconHelper.set_node_lock_icon(btn, locked, Vector2(btn.size.x - icon_sz - 34.0, (btn.size.y - icon_sz) * 0.5 - 2.0), icon_sz)
+	var size_px := maxf(icon_sz, 48.0) if PlatformProfile.is_mobile() else icon_sz
+	var center := Vector2(btn.size.x - size_px * 0.5 - 34.0, btn.size.y * 0.5)
+	var label := btn.get_node_or_null("CarvedLabel") as Label
+	if label != null:
+		var font := label.get_theme_font("font")
+		var text_width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		var along := Vector2(text_width * 0.5 + size_px * 0.5 + 12.0, 0.0).rotated(label.rotation)
+		center = label.position + label.size * 0.5 + along
+		center.x = minf(center.x, btn.size.x - size_px * 0.5 - 18.0)
+	UiLockIconHelper.set_node_lock_icon(btn, locked, center - Vector2.ONE * size_px * 0.5, size_px)
 
 
 static func _add_full_tex(btn: Button, tex_path: String, stretch: int = TextureRect.STRETCH_KEEP_ASPECT_CENTERED) -> TextureRect:

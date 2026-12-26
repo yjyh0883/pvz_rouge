@@ -1,4 +1,4 @@
-﻿# PVZ Roguelike 素材来源清单
+# PVZ Roguelike 素材来源清单
 
 ## 1. UI 贴图、背景与弹药 (ruslan831/PlantsVsZombies-decompilation)
 - `assets/backgrounds/map_bg.jpg` <- https://raw.githubusercontent.com/ruslan831/PlantsVsZombies-decompilation/master/SexyAppFramework/DebugVS2005/images/Challenge_Background.jpg
@@ -429,3 +429,8 @@
 
 - Uses pre-existing local standalone captain art (original generation method not independently established). Binding uses the local sheet/action atlas and separated arm/helmet textures, not the classic football sprite.
 - Derived state atlases and front-fall death strip: `assets/zombies/frontyard_tackle_captain/`; reproducible generation: `tools/art_source/frontyard_tackle_captain/bind_variants.py`. 302 active frames / 42 actions; all active cells have transparent margins.
+- `assets/items/generated/lead_pea_clip.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（铅芯豌豆夹 (Lead-Core Pea Clip), group=`items_heavy_ordnance`）
+- `assets/items/generated/cast_iron_counterweight.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（铸铁抛投配重 (Cast-Iron Counterweight), group=`items_heavy_ordnance`）
+- `assets/items/generated/tungsten_rifling.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（钨钢重炮膛线 (Tungsten Cannon Rifling), group=`items_heavy_ordnance`）
+- `assets/items/generated/frontline_anchor_sandbag.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（前线锚定沙袋 (Frontline Anchor Sandbag), group=`items_heavy_ordnance`）
+- `assets/items/generated/newton_gravity_apple.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（牛顿的引力苹果 (Newton's Gravity Apple), group=`items_heavy_ordnance`）

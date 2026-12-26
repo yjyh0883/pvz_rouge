@@ -21,6 +21,8 @@ static func get_all_events() -> Array:
 
 
 static func get_event(event_id: String) -> Dictionary:
+	if event_id == SecretSeedWaterworld.DRIFT_EVENT_ID:
+		return SecretSeedWaterworld.get_drift_merchant_event()
 	for ev_v in get_all_events():
 		var ev: = ev_v as Dictionary
 		if str(ev.get("id", "")) == event_id:
@@ -57,6 +59,8 @@ static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1,
 
 	if not chain_pool.is_empty():
 		return chain_pool[(rng.randi() % chain_pool.size()) if rng != null else 0]
+	if SecretSeedService.has_rule("waterworld") and rng != null and rng.randf() < 0.28 and not (SecretSeedWaterworld.DRIFT_EVENT_ID in seen_ids):
+		return SecretSeedWaterworld.DRIFT_EVENT_ID
 	var pool: Array[String] = fresh_pool if not fresh_pool.is_empty() else fallback_pool
 	if pool.is_empty():
 		return str((MapEventCatalog.EVENTS[0] as Dictionary).get("id", "dave_pod"))
@@ -207,8 +211,6 @@ static func apply_seed_bloom(run_data: Node, slot_idx: int, rng: RandomNumberGen
 	RunMetaHelper.mark_chain_completed(run_data, "mystery_seed")
 	var sum: = "传奇古种彻底盛放！%s；+50G；%s" % [it_txt, str(up_res.get("summary", ""))]
 	return {"summary": sum, "gained_levels": 0}
-
-
 static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var etype: = str(ch.get("effect_type", ""))
 	var gained: = 0

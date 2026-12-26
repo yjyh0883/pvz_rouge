@@ -48,6 +48,10 @@ func _ready() -> void :
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	reset_run()
 
+func _notification(what: int) -> void :
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		UnlockService.flush()
+
 func _input(event: InputEvent) -> void :
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F10:
 		BugReportExporter.export_and_notify(get_tree())
@@ -202,6 +206,7 @@ func advance_to_next_act() -> bool:
 	heal_run_lives(1);repair_all_mowers()
 	current_map.clear();visited_nodes.clear();path_history.clear()
 	BossCurseService.apply_post_boss_transition(self, RunMetaHelper.get_act_boss_id(self))
+	SecretSeedService.on_act_advance(self, current_act)
 	ensure_map_initialized()
 	return true
 

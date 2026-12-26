@@ -85,6 +85,7 @@ func _start_wave_battle() -> void :
 	EndingRouteService.apply_battle_start(self, RunData)
 	if ending_fx: ending_fx.setup_for_battle(self, RunData)
 	if biome_env: biome_env.setup_for_battle(self, active_node, wave_mod, env_hazard)
+	SecretSeedBattleHooks.on_battle_start(self, RunData, active_node)
 	sky_sun_timer = 4.25
 	if brain_runtime: brain_runtime.on_battle_start()
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
@@ -93,7 +94,7 @@ func _start_wave_battle() -> void :
 
 	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if not mg_ctx.is_empty() else RunData.consume_carryover_sun()
 	var diff_sun: = int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = 0 if not mg_ctx.is_empty() else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
+	current_sun = 0 if not mg_ctx.is_empty() else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + SecretSeedBattleHooks.get_opening_sun_bonus(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
 	if mg_ctx.is_empty() and PowerCurseItemEffects.get_start_sun_penalty(RunData) > 0: current_sun = maxi(50, current_sun)
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
@@ -145,7 +146,7 @@ func _process(delta: float) -> void :
 	var env_mult: = environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
 	if env_mult <= 0.0: return
 	sky_sun_timer -= delta
-	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval * env_mult;_spawn_sky_sun()
+	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval * env_mult * SecretSeedBattleHooks.get_sky_sun_interval_mult(RunData);_spawn_sky_sun()
 
 func _spawn_sky_sun() -> void : BattlePlacementHelper.spawn_sky_sun(self)
 
@@ -172,6 +173,7 @@ func _on_zombie_died(zombie: Node) -> void :
 	PowerCurseItemEffects.on_zombie_killed(self, zombie, RunData)
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
 	if biome_env and zombie is Node2D: biome_env.festival.on_zombie_died(zombie as Node2D)
+	SecretSeedBattleHooks.on_zombie_died(self, zombie)
 
 func _on_zombie_reached_house(_zombie: Node) -> void :
 	if bool(get_meta("debug_god_mode", false)):
@@ -213,7 +215,7 @@ func _finish_wave_and_transition() -> void :
 	for child in get_children():
 		if (child is Sun or child is GoldCoin) and is_instance_valid(child): child.collect()
 
-	RunData.record_battle_outcome(lives, current_sun);BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used);PlantUsageTracker.finish_battle(grid_manager, RunData);UnlockHooks.on_battle_victory(self, RunData, lives)
+	RunData.record_battle_outcome(lives, current_sun);BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used);PlantUsageTracker.finish_battle(grid_manager, RunData);UnlockHooks.on_battle_victory(self, RunData, lives);SecretSeedBattleHooks.on_battle_victory(self, RunData)
 	RunData.shop_discount_mult = 1.0;RunData.shop_offer_count = 4;RunData.shop_heal_used = false
 	RunData.free_rerolls = (RunData.free_rerolls + 1) if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else (0 if RunData.current_map.is_empty() else RunData.free_rerolls)
 	await VictoryPrizeFX.play_and_await(self, _last_zombie_death_pos, is_boss_battle, will_final)

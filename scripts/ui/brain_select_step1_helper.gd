@@ -6,8 +6,8 @@ const INK_MUTED: = FontStyles.INK_PARCHMENT_MUTED
 const CARD_SZ: = Vector2(264.0, 89.0)
 const SEL_BG: = Color(0.97, 0.92, 0.79, 1.0)
 const SEL_BORDER: = Color(0.96, 0.72, 0.14, 1.0)
-const UNSEL_BG: = Color(0.32, 0.20, 0.09, 0.97)
-const UNSEL_BORDER: = Color(0.58, 0.38, 0.18, 0.94)
+const UNSEL_BG: = Color(0.38, 0.24, 0.11, 0.98)
+const UNSEL_BORDER: = Color(0.64, 0.42, 0.20, 0.96)
 
 
 static func _short_name(raw_name: String) -> String:
@@ -75,13 +75,13 @@ static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictiona
 	btn.pivot_offset = CARD_SZ * 0.5
 	btn.tooltip_text = "%s\n%s" % [str(trait_d["name"]), str(meta.get("flavor", trait_d.get("summary", "")))]
 
-	var emb: = build_emblem(bid, str(trait_d["icon_plant_id"]), 58.0)
-	emb.position = Vector2(12, 15)
+	var emb: = build_emblem(bid, str(trait_d["icon_plant_id"]), 62.0)
+	emb.position = Vector2(10, 13)
 	btn.add_child(emb)
 
 	var title: = PvzSeedPacketHelper.make_ink_lbl(_short_name(str(trait_d["name"])), FontStyles.sz(19, 21), Color(1.0, 0.94, 0.58))
 	title.name = "BrainTitle"
-	title.position = Vector2(80, 24); title.size = Vector2(124, 40)
+	title.position = Vector2(78, 24); title.size = Vector2(126, 40)
 	btn.add_child(title)
 
 	var clear_diff: = BrainTraitUiCatalog.get_highest_cleared_diff(bid)
@@ -96,8 +96,8 @@ static func apply_card_state(entry: Dictionary, is_sel: bool) -> void:
 	if btn == null:
 		return
 	var n_sb: = VisualAssets.make_wood_panel_style(SEL_BG if is_sel else UNSEL_BG, SEL_BORDER if is_sel else UNSEL_BORDER)
-	n_sb.set_border_width_all(3 if is_sel else 2)
-	n_sb.border_width_bottom = 5 if is_sel else 4
+	n_sb.set_border_width_all(4 if is_sel else 2)
+	n_sb.border_width_bottom = 6 if is_sel else 4
 	var h_sb: = VisualAssets.make_wood_panel_style(Color(0.99, 0.95, 0.85, 1.0) if is_sel else Color(0.42, 0.27, 0.12, 0.98), SEL_BORDER)
 	h_sb.set_border_width_all(3 if is_sel else 2)
 	btn.add_theme_stylebox_override("normal", n_sb)
@@ -212,9 +212,9 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	var total_cost: = 0
 	var gap: = 12 if show_n <= 3 else 8
 	var rec_row: = HBoxContainer.new()
-	rec_row.position = Vector2(238, 328)
-	rec_row.size = Vector2(pw - 258.0, 124.0)
-	rec_row.alignment = BoxContainer.ALIGNMENT_END
+	rec_row.position = Vector2(188, 328)
+	rec_row.size = Vector2(pw - 208.0, 124.0)
+	rec_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	rec_row.add_theme_constant_override("separation", gap)
 	detail_panel.add_child(rec_row)
 	for i in range(show_n):

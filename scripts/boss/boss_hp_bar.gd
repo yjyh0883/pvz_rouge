@@ -57,17 +57,17 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var accent := _harmonize_accent(config.accent_color if config != null else Color(0.88, 0.32, 0.36, 1.0))
+	var mob := PlatformProfile.is_mobile()
+	var panel_h := 80.0 if mob else 66.0; var top_h := 28.0 if mob else 22.0; var pill_w := 108.0 if mob else 82.0
+	var track_y := 44.0 if mob else 35.0; var track_h := 28.0 if mob else 22.0; var fill_h := track_h - 4.0
 	_panel = Panel.new()
 	_panel.name = "BossBarPanel"
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_panel.offset_left = -296.0
-	_panel.offset_right = 296.0
-	_panel.offset_top = -78.0
-	_panel.offset_bottom = -12.0
+	_panel.offset_left = -296.0; _panel.offset_right = 296.0; _panel.offset_top = -(panel_h + 12.0); _panel.offset_bottom = -12.0
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.custom_minimum_size = Vector2(592.0, 66.0)
-	_panel.size = Vector2(592.0, 66.0)
+	_panel.custom_minimum_size = Vector2(592.0, panel_h)
+	_panel.size = Vector2(592.0, panel_h)
 	_panel.pivot_offset = _panel.size * 0.5
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var p_sb := StyleBoxFlat.new()
@@ -90,7 +90,7 @@ func _build_ui() -> void:
 	_panel.add_child(top_trim)
 
 	_portrait_bg = Panel.new()
-	_portrait_bg.position = Vector2(8.0, 8.0)
+	_portrait_bg.position = Vector2(8.0, (panel_h - 50.0) * 0.5)
 	_portrait_bg.size = Vector2(50.0, 50.0)
 	_portrait_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pb_sb := StyleBoxFlat.new()
@@ -110,9 +110,9 @@ func _build_ui() -> void:
 	_portrait_bg.add_child(_portrait)
 
 	_name_lbl = Label.new()
-	_name_lbl.position = Vector2(70.0, 7.0)
-	_name_lbl.size = Vector2(360.0, 22.0)
+	_name_lbl.position = Vector2(70.0, 7.0); _name_lbl.size = Vector2(592.0 - 70.0 - pill_w - 22.0, top_h)
 	_name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_name_lbl.clip_text = true; _name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	FontStyles.apply_title(_name_lbl, 16)
 	_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
@@ -121,8 +121,7 @@ func _build_ui() -> void:
 	_panel.add_child(_name_lbl)
 
 	_phase_pill = Panel.new()
-	_phase_pill.position = Vector2(492.0, 7.0)
-	_phase_pill.size = Vector2(82.0, 21.0)
+	_phase_pill.position = Vector2(592.0 - pill_w - 14.0, 7.0); _phase_pill.size = Vector2(pill_w, top_h)
 	_phase_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_phase_pill)
 
@@ -137,7 +136,7 @@ func _build_ui() -> void:
 	_phase_pill.add_child(_phase_lbl)
 
 	_shield_fill = ColorRect.new()
-	_shield_fill.position = Vector2(70.0, 31.0)
+	_shield_fill.position = Vector2(70.0, track_y - 4.0)
 	_shield_fill.size = Vector2(0.0, 3.0)
 	_shield_fill.color = Color(0.56, 0.90, 1.0, 0.95)
 	_shield_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -145,8 +144,7 @@ func _build_ui() -> void:
 
 	_track = Panel.new()
 	_track.name = "HpTrack"
-	_track.position = Vector2(70.0, 35.0)
-	_track.size = Vector2(_bar_w + 4.0, 22.0)
+	_track.position = Vector2(70.0, track_y); _track.size = Vector2(_bar_w + 4.0, track_h)
 	_track.clip_contents = true
 	_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tr_sb := StyleBoxFlat.new()
@@ -158,15 +156,13 @@ func _build_ui() -> void:
 	_panel.add_child(_track)
 
 	_trail_fill = ColorRect.new()
-	_trail_fill.position = Vector2(2.0, 2.0)
-	_trail_fill.size = Vector2(_bar_w, 18.0)
+	_trail_fill.position = Vector2(2.0, 2.0); _trail_fill.size = Vector2(_bar_w, fill_h)
 	_trail_fill.color = Color(1.0, 0.88, 0.56, 0.78)
 	_trail_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_track.add_child(_trail_fill)
 
 	_hp_fill = Panel.new()
-	_hp_fill.position = Vector2(2.0, 2.0)
-	_hp_fill.size = Vector2(_bar_w, 18.0)
+	_hp_fill.position = Vector2(2.0, 2.0); _hp_fill.size = Vector2(_bar_w, fill_h)
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hf_sb := StyleBoxFlat.new()
 	hf_sb.bg_color = accent

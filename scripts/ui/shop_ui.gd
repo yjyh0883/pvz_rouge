@@ -7,7 +7,7 @@ class_name ShopUI
 var current_offers: Array[Dictionary] = []
 var _exp_bar: ProgressBar = null
 var _gold_pill_lbl: Label = null
-var _logistics_box: HBoxContainer = null
+var _logistics_box: Container = null
 var _buff_strip: HBoxContainer = null
 var _settlement_overlay: BattleSettlementOverlay = null
 var _pending_replace_offer_idx: int = -1
@@ -47,7 +47,7 @@ func _ready() -> void :
 	RunData.shop_reroll_count = 0; var fresh_entry: = RunData.saved_shop_offers.is_empty()
 	EconomyService.begin_shop_visit(RunData)
 	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true);RunData.saved_shop_offers.clear()
-	else: _init_shop_offers()
+	else: RunData.free_rerolls += SecretSeedService.get_shop_free_reroll_bonus(RunData);_init_shop_offers()
 	if fresh_entry: ShopThemeHelper.apply_enter_shop_relics(self)
 	RunTelemetryService.present(RunData, "shop", current_offers, {"resumed": not fresh_entry})
 	_refresh_all(); var st: = RunData.last_wave_settlement
@@ -56,7 +56,7 @@ func _ready() -> void :
 
 
 func _init_shop_offers() -> void :
-	var target_n: = clampi(RunData.shop_offer_count, 4, 5)
+	var target_n: = SecretSeedService.get_shop_offer_count(RunData, clampi(RunData.shop_offer_count, 4, 5))
 	var locked_keep: Array[Dictionary] = []
 	for lo in RunData.locked_shop_offers:
 		if not bool(lo.get("sold", false)):
@@ -95,11 +95,9 @@ func _ensure_dynamic_widgets() -> void :
 		var coin_ico: = VisualAssets.make_icon("res://assets/ui/coin_gold.png", 22.0)
 		coin_ico.position = Vector2(10, 9);pill.add_child(coin_ico)
 		shop_panel.add_child(pill)
-	if _logistics_box == null:
-		_logistics_box = HBoxContainer.new();_logistics_box.position = Vector2(20, 342);_logistics_box.size = Vector2(276, 46)
-		_logistics_box.add_theme_constant_override("separation", 8);stats_panel.add_child(_logistics_box)
+	if _logistics_box == null: _logistics_box = ShopThemeHelper.build_logistics_box(stats_panel)
 	if _buff_strip == null:
-		stats_list_label.offset_bottom = 266.0;_buff_strip = HBoxContainer.new();_buff_strip.position = Vector2(18, 272);_buff_strip.size = Vector2(280, 62)
+		stats_list_label.offset_bottom = 212.0 if PlatformProfile.is_mobile() else 266.0;_buff_strip = HBoxContainer.new();_buff_strip.position = Vector2(18, 222 if PlatformProfile.is_mobile() else 272);_buff_strip.size = Vector2(280, 62)
 		_buff_strip.add_theme_constant_override("separation", 6);stats_panel.add_child(_buff_strip)
 	if _settlement_overlay == null:
 		_settlement_overlay = BattleSettlementOverlay.new();_settlement_overlay.settlement_closed.connect( func() -> void : Sfx.bgm("shop");Sfx.play("shop_open", 0.02, -3.0);_refresh_all();_check_level_up_popup())
@@ -180,9 +178,10 @@ func _on_toggle_lock_offer(idx: int) -> void :
 func _on_pick_offer(idx: int) -> void :
 	if idx < 0 or idx >= current_offers.size(): return
 	var offer: Dictionary = current_offers[idx]
-	var price: = int(offer.get("price", 25))
+	var price: = 0 if SecretSeedParty.is_dave_treat_ready(RunData) else int(offer.get("price", 25))
 	if bool(offer.get("sold", false)) or not RunData.can_afford_gold(price):
 		Sfx.play("ui_error", 0.03);return
+	if price == 0: SecretSeedParty.consume_dave_treat(RunData)
 	_pending_decompose_slot = -1
 	if str(offer["kind"]) == "plant":
 		var pid: = str(offer["plant_id"]); var star: = int(offer["star"])

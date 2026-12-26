@@ -159,9 +159,10 @@ func _crush_zombie(z: Node2D) -> void :
 	var is_boss: = bool(z.get("is_boss"))
 	var dmg: = base_dmg * (1.35 if star_level >= 3 else 1.0) * (0.65 if is_boss else 1.0) * (1.4 if (star_level >= 3 and float(z.get("current_armor_health")) > 0.0) else 1.0)
 	z.position.x = minf(1220.0, z.position.x + (18.0 if is_boss else 42.0))
-	z.call("take_damage", dmg, "normal")
+	z.call("take_damage", dmg, "crush")
 	if is_instance_valid(z) and bool(z.get("is_active")):
 		BuildCombatEngine.apply_stun_to_zombie(z, 1.5 if star_level >= 3 else 0.9, "giant_wallnut")
+	SecretSeedBowling.on_nut_hit(self, z)
 	if get_parent():
 		FeedbackFX.spawn_ring_burst(get_parent(), z.position, Color(0.92, 0.72, 0.3, 0.88), 78.0, 0.24)
 	if _shake_cd <= 0.0 and is_inside_tree():
@@ -174,6 +175,7 @@ func _crush_zombie(z: Node2D) -> void :
 func _finish_roll() -> void :
 	if not is_active:
 		return
+	SecretSeedBowling.on_nut_finish(self)
 	is_active = false
 	queue_free()
 

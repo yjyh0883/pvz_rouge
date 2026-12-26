@@ -30,8 +30,8 @@ static func _test_p1_1_rarity_and_pity(r: Node) -> void:
 		var ir := (it as ItemData).rarity
 		i_cnt[ir] = int(i_cnt.get(ir, 0)) + 1
 	var counts_ok := (
-		int(p_cnt["common"]) == 14 and int(p_cnt["rare"]) == 13 and int(p_cnt["epic"]) == 8 and int(p_cnt["legend"]) == 2
-		and int(i_cnt["common"]) == 22 and int(i_cnt["rare"]) == 22 and int(i_cnt["epic"]) == 16 and int(i_cnt["legend"]) == 12
+		int(p_cnt["common"]) == 14 and int(p_cnt["rare"]) == 13 and int(p_cnt["epic"]) == 8 and int(p_cnt["legend"]) == 3
+		and int(i_cnt["common"]) == 24 and int(i_cnt["rare"]) == 26 and int(i_cnt["epic"]) == 17 and int(i_cnt["legend"]) == 13
 	)
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 20201)
@@ -43,7 +43,9 @@ static func _test_p1_1_rarity_and_pity(r: Node) -> void:
 	var pr := EconomyService.get_item_offer_price(price_it, 1)
 	price_it.rarity = "epic"
 	var pe := EconomyService.get_item_offer_price(price_it, 1)
-	var item_mult_ok := pc == 100 and pr == 115 and pe == 135
+	price_it.rarity = "legend"
+	var pl := EconomyService.get_item_offer_price(price_it, 1)
+	var item_mult_ok := pc == 100 and pr == 115 and pe == 130 and pl == 140
 
 	var draft_ok := true
 	for t in BrainTraitCatalog.get_all_traits():

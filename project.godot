@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="PVZ_Roguelike"
-config/version="0.7.0"
+config/version="0.71"
 run/main_scene="res://scenes/loading_screen.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.png"
@@ -34,6 +34,10 @@ window/stretch/aspect="expand"
 [gui]
 
 theme/custom="res://assets/ui/pvz_theme.tres"
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
 
 [physics]
 

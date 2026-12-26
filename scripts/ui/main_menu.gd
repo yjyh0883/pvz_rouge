@@ -52,6 +52,14 @@ func _ready() -> void :
 	_build_left_decor()
 	_build_extra_mode_slabs()
 	_setup_styles()
+	if PlatformProfile.is_mobile():
+		var margin_bg := get_node_or_null("Background") as TextureRect
+		if margin_bg != null:
+			var gradient := Gradient.new()
+			gradient.colors = PackedColorArray([Color(0.045, 0.14, 0.10), Color(0.20, 0.17, 0.095)])
+			var matte := GradientTexture2D.new(); matte.gradient = gradient
+			matte.fill_to = Vector2(0.0, 1.0)
+			margin_bg.texture = matte; margin_bg.modulate = Color.WHITE
 	_refresh_save_state()
 	MobileViewportHelper.attach_centered_layout(self)
 	_play_intro_animation()
@@ -134,12 +142,10 @@ func _build_extra_mode_slabs() -> void :
 func _setup_styles() -> void :
 	MainMenuDecorHelper.apply_almanac_book_button(almanac_button)
 	MainMenuDecorHelper.apply_mini_stone_button(zombie_almanac_button, "僵尸\n图鉴")
-	if PlatformProfile.is_mobile():
-		MainMenuDecorHelper.build_mobile_actions(self, [keybind_button, help_button, quit_button])
-	else:
-		MainMenuDecorHelper.apply_vase_hotspot_button(keybind_button, "菜单 / 选项设置", "res://assets/ui/selector_vase_options_hl.png")
-		MainMenuDecorHelper.apply_vase_hotspot_button(help_button, "帮助 / 核心玩法", "res://assets/ui/selector_vase_help_hl.png")
-		MainMenuDecorHelper.apply_vase_hotspot_button(quit_button, "退出游戏", "res://assets/ui/selector_vase_quit_hl.png")
+	# The vase artwork already contains its labels; keep the same three tappable hotspots on every platform.
+	MainMenuDecorHelper.apply_vase_hotspot_button(keybind_button, "菜单 / 选项设置", "res://assets/ui/selector_vase_options_hl.png")
+	MainMenuDecorHelper.apply_vase_hotspot_button(help_button, "帮助 / 核心玩法", "res://assets/ui/selector_vase_help_hl.png")
+	MainMenuDecorHelper.apply_vase_hotspot_button(quit_button, "退出游戏", "res://assets/ui/selector_vase_quit_hl.png")
 	continue_button.z_index = 4
 	start_button.z_index = 4
 	travel_button.z_index = 3

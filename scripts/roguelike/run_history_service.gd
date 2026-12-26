@@ -169,14 +169,14 @@ static func record_from_run_data(rd: Node, victory: bool) -> Dictionary:
 	if not enabled or rd == null: return {}
 	var is_travel: bool = TravelRunService.is_active(rd)
 	var raw_mode: String = RunMetaHelper.get_mode_id(rd)
-	var mode: String = "travel" if is_travel else (raw_mode if raw_mode in ["daily", "challenge"] else "main")
+	var mode: String = "travel" if is_travel else (raw_mode if raw_mode in ["daily", "challenge", "secret_seed"] else "main")
 	if str(RunModifierHelper.get_mods(rd).get("_run_history_recorded", "")) == mode: return {}
 	RunModifierHelper.set_mod(rd, "_run_history_recorded", mode)
 
 	var ml: SceneTree = Engine.get_main_loop() as SceneTree
 	var dr: Node = ml.root.get_node_or_null("DataRegistry") if ml != null else null
-	var cid: String = RunMetaHelper.get_challenge_id(rd) if mode in ["daily", "challenge"] else ""
-	var mode_label: String = "无尽旅行" if mode == "travel" else ("每日挑战" if mode == "daily" else ("挑战·" + str(ChallengeCatalog.get_challenge(cid).get("name", cid)) if mode == "challenge" else "植物爬塔"))
+	var cid: String = RunMetaHelper.get_challenge_id(rd) if mode in ["daily", "challenge", "secret_seed"] else ""
+	var mode_label: String = "无尽旅行" if mode == "travel" else ("每日挑战" if mode == "daily" else ("彩蛋·" + SecretSeedCatalog.get_display_name(cid) if mode == "secret_seed" else ("挑战·" + str(ChallengeCatalog.get_challenge(cid).get("name", cid)) if mode == "challenge" else "植物爬塔")))
 
 	var b_log: Array[Dictionary] = _extract_battle_log(rd)
 	var sum_dur: float = 0.0; var sum_dmg: float = 0.0
@@ -243,7 +243,7 @@ static func record_from_run_data(rd: Node, victory: bool) -> Dictionary:
 		"grade": grade, "grade_label": grade_label, "ending_title": ending_title, "ending_route": ending_route, "is_true_ending": is_true_ending, "defeat_node": defeat_node,
 		"brain_id": bid, "hero_id": hid, "brain_name": BrainTraitCatalog.resolve_display_name(bid, hid, dr),
 		"difficulty_id": diff_id, "difficulty_name": DifficultyConfig.get_tier_name(diff_id), "ascension": RunMetaHelper.get_ascension(rd),
-		"theme_id": str(rd.get("selected_theme_id")), "run_seed": seed_val, "seed_str": RunRngService.format_seed(seed_val),
+		"theme_id": str(rd.get("selected_theme_id")), "run_seed": seed_val, "seed_str": (SecretSeedService.get_display_seed(rd) if mode == "secret_seed" else RunRngService.format_seed(seed_val)), "secret_seed_id": (cid if mode == "secret_seed" else ""),
 		"archetype_id": str(arch.get("primary_id", "")), "archetype_name": str(arch.get("primary_name", "")), "archetype_short": str(arch.get("short_name", "")),
 		"act": int(rd.get("current_act")), "global_floor": g_floor, "total_floors": t_floor, "cleared_acts": cleared_acts,
 		"travel_round": tr_round, "travel_cleared_round": tr_cleared, "travel_scene_id": tr_scene,

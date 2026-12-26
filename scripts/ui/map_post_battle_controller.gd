@@ -81,6 +81,7 @@ func _on_act_advance_requested() -> void :
 		if chosen != "":
 			EndingRouteService.set_chosen_route(RunData, slot, chosen)
 	var next_act: = mini(RunData.max_acts, prev_act + 1)
+	await SecretSeedChoiceOverlay.try_open_act_upgrade(_owner_ui, RunData)
 	await ActTransitionOverlay.play_transition(_owner_ui, prev_act, next_act, func() -> void :
 		if RunData.advance_to_next_act():
 			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
@@ -95,7 +96,10 @@ func _check_level_up_popup() -> void :
 	if RunData.pending_level_ups <= 0:
 		level_up_overlay.visible = false
 		if not RunData.act_boss_pending_advance:
-			SpecialtyAwakenHelper.try_open(_owner_ui, func(_sid: String) -> void : _refresh_owner_ui())
+			if SecretSeedVampire.needs_opening_tool_pick(RunData):
+				SecretSeedChoiceOverlay.try_open_vampire_tool_pick(_owner_ui, RunData)
+			else:
+				SpecialtyAwakenHelper.try_open(_owner_ui, func(_sid: String) -> void : _refresh_owner_ui())
 		return
 	level_up_overlay.visible = true
 	_lv_title.text = "大脑进化 Lv.%d ×%d" % [RunData.player_level, RunData.pending_level_ups]

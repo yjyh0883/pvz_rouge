@@ -2,7 +2,7 @@ extends RefCounted
 class_name BossCurseShopPanel
 
 
-static func append_purify(shop: Node, box: HBoxContainer, rd: Node) -> void :
+static func append_purify(shop: Node, box: Container, rd: Node) -> void :
 	var curses: = BossCurseService.get_owned_curses(rd)
 	if curses.is_empty() or not BossCurseService.can_shop_purify(rd): return
 	var b: = Button.new()
@@ -12,6 +12,7 @@ static func append_purify(shop: Node, box: HBoxContainer, rd: Node) -> void :
 	b.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16))
 	b.disabled = not bool(rd.call("can_afford_gold", BossCurseService.SHOP_PURIFY_COST))
 	VisualAssets.apply_stone_button_style(b)
+	ShopThemeHelper.apply_mobile_logistics_button(b)
 	b.pressed.connect( func() -> void : _open(shop, b, rd))
 	box.add_child(b)
 

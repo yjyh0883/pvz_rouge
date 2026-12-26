@@ -208,6 +208,7 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 		Sfx.play("grave_rumble", 0.04, -3.0)
 	elif preset in ["graves", "cursed_crypt", "baiguling_ridge"]:
 		Sfx.play("grave_rumble", 0.04, -4.0)
+	SecretSeedWaterworld.apply_water_terrain(self, preset, wave_mod)
 
 
 func _has_grave_cells() -> bool:

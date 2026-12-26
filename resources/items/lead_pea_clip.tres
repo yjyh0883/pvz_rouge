@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3 uid="uid://item_lead_pea_clip"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "lead_pea_clip"
+item_name = "铅芯豌豆夹"
+description = "直射射手弹重+35% · 伤害+24%，射程-22%且平射下坠落地，对护甲伤害+15%（仍可被火炬点燃）"
+price = 24
+rarity = "common"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter", "heavy_ordnance"])
+icon_path = "res://assets/items/generated/lead_pea_clip.png"

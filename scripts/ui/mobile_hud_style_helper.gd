@@ -72,7 +72,7 @@ static func ensure_sun_pill(hud: HUD, pos: Vector2, w: float, h: float, visible_
 	pill.position = pos
 	pill.size = Vector2(w, h)
 	pill.visible = visible_flag
-	var px: = roundf(h * 0.72)
+	var px: = roundf(h * 0.73)
 	var pw: = maxf(44.0, w - px - 5.0)
 	var plate_n: = pill.get_node_or_null("SunPlate") as Panel
 	if plate_n != null:
@@ -90,7 +90,7 @@ static func ensure_sun_pill(hud: HUD, pos: Vector2, w: float, h: float, visible_
 		hud.sun_label.size = Vector2(pw, h - 4.0)
 		hud.sun_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hud.sun_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hud.sun_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.54)), 19, 24), 18, 24))
+		hud.sun_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.59)), 24, 30), 24, 30))
 		hud.sun_label.add_theme_color_override("font_color", Color(0.12, 0.06, 0.02, 1.0))
 		hud.sun_label.add_theme_constant_override("outline_size", 0)
 	if hud.seed_bank_panel != null:
@@ -141,25 +141,36 @@ static func apply_landscape_card(card: PlantCard, w: float, h: float) -> void :
 		por.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(por)
 		card.move_child(por, 1)
-	por.position = Vector2(2.0, -2.0)
-	por.size = Vector2(maxf(38.0, w * 0.62), h)
+	por.position = Vector2(1.0, 1.0)
+	por.size = Vector2(maxf(40.0, w * 0.52), h - 2.0)
 	por.visible = true
 	refresh_landscape_card_visual(card)
 
 	if card.cost_pill != null:
 		card.cost_pill.visible = false
 	if card.star_label != null:
-		card.star_label.offset_left = w * 0.44;card.star_label.offset_top = 3.0
-		card.star_label.offset_right = w - 4.0;card.star_label.offset_bottom = 22.0
-		card.star_label.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 15))
+		card.star_label.offset_left = w * 0.47;card.star_label.offset_top = 2.0
+		card.star_label.offset_right = w - 3.0;card.star_label.offset_bottom = h * 0.48
+		card.star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		card.star_label.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
+		card.star_label.add_theme_color_override("font_outline_color", Color(0.07, 0.04, 0.02))
+		card.star_label.add_theme_constant_override("outline_size", 3)
 	if card.cost_label != null:
-		card.cost_label.offset_left = w * 0.44;card.cost_label.offset_top = h - 25.0
-		card.cost_label.offset_right = w - 5.0;card.cost_label.offset_bottom = h - 3.0
-		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		card.cost_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.31)), 16, 20), 15, 20))
-		card.cost_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.9))
-		card.cost_label.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.02, 0.98))
-		card.cost_label.add_theme_constant_override("outline_size", 3)
+		card.cost_label.offset_left = w * 0.47;card.cost_label.offset_top = h * 0.49
+		card.cost_label.offset_right = w - 4.0;card.cost_label.offset_bottom = h - 4.0
+		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		card.cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		card.cost_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.36)), 22, 27), 22, 27))
+		card.cost_label.add_theme_constant_override("outline_size", 0)
+		card.cost_label.add_theme_constant_override("shadow_offset_x", 0)
+		card.cost_label.add_theme_constant_override("shadow_offset_y", 0)
+		sync_landscape_affordability(card)
+
+
+static func sync_landscape_affordability(card: PlantCard) -> void:
+	if card == null or card.cost_label == null or card.size.x <= card.size.y:
+		return
+	card.cost_label.add_theme_color_override("font_color", Color(0.10, 0.06, 0.02, 1.0) if card.is_affordable else Color(0.76, 0.08, 0.06, 1.0))
 
 
 static func refresh_landscape_card_visual(card: PlantCard) -> void :
@@ -193,6 +204,11 @@ static func restore_portrait_card(card: PlantCard) -> void :
 		por.visible = false
 	if card.cost_pill != null:
 		card.cost_pill.visible = true
+	if card.star_label != null:
+		card.star_label.offset_left = 2.0;card.star_label.offset_top = 1.0
+		card.star_label.offset_bottom = 17.0
+		card.star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		card.star_label.add_theme_font_size_override("font_size", 11)
 	if card.cost_label != null:
 		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.cost_label.add_theme_font_size_override("font_size", 13)
@@ -209,7 +225,7 @@ static func apply_mobile_shovel_style(hud: HUD, tool_sz: float) -> void :
 	if bg != null: bg.visible = false
 	var ico: = hud.shovel_button.get_node_or_null("ShovelIcon") as Control
 	if ico != null:
-		var pad: = roundf(tool_sz * 0.12)
+		var pad: = roundf(tool_sz * 0.10)
 		ico.offset_left = pad;ico.offset_top = pad;ico.offset_right = - pad;ico.offset_bottom = - pad
 	var slbl: = hud.shovel_button.get_node_or_null("MobileShovelLabel") as Control
 	if slbl != null: slbl.visible = false

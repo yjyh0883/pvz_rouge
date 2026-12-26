@@ -15,6 +15,9 @@ const CLICK_HALF_SIZE := Vector2(92.0, 52.0)
 static var active_aimer: CobCannon = null
 
 var cannon_state: int = CannonState.READY
+var auto_aim: bool = false
+var _auto_scan_cd: float = 0.0
+var _auto_btn: Button = null
 var _state_timer: float = 0.0
 var _reload_timer: float = 0.0
 var _reload_total: float = 24.0
@@ -63,18 +66,31 @@ func _ensure_reload_bar() -> void:
 	_reload_bar.size = Vector2(116.0, 7.0)
 	_reload_bar.max_value = 100.0
 	_reload_bar.value = 100.0
-	_reload_bar.show_percentage = false
-	_reload_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.08, 0.10, 0.78)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.98, 0.80, 0.18, 0.95)
-	fill.set_corner_radius_all(3)
-	_reload_bar.add_theme_stylebox_override("background", bg)
-	_reload_bar.add_theme_stylebox_override("fill", fill)
-	_reload_bar.visible = false
-	add_child(_reload_bar)
+	_reload_bar.show_percentage = false; _reload_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new(); bg.bg_color = Color(0.08, 0.08, 0.10, 0.78); bg.set_corner_radius_all(3)
+	var fill := StyleBoxFlat.new(); fill.bg_color = Color(0.98, 0.80, 0.18, 0.95); fill.set_corner_radius_all(3)
+	_reload_bar.add_theme_stylebox_override("background", bg); _reload_bar.add_theme_stylebox_override("fill", fill)
+	_reload_bar.visible = false; add_child(_reload_bar)
+	_auto_btn = Button.new(); _auto_btn.name = "AutoAimBtn"; _auto_btn.position = Vector2(18.0, 40.0); _auto_btn.size = Vector2(44.0, 18.0)
+	_auto_btn.focus_mode = Control.FOCUS_NONE; _auto_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	_auto_btn.add_theme_font_size_override("font_size", FontStyles.sz(10, 11))
+	_auto_btn.tooltip_text = "切换自动索敌（也可右键炮身）"
+	_auto_btn.pressed.connect(toggle_auto_aim); add_child(_auto_btn); _sync_auto_btn()
+
+func set_auto_aim(enabled: bool) -> void:
+	auto_aim = enabled; _auto_scan_cd = 0.0
+	if auto_aim and cannon_state == CannonState.AIMING: cancel_aiming()
+	_sync_auto_btn()
+
+func toggle_auto_aim() -> void:
+	set_auto_aim(not auto_aim); Sfx.play("ui_click", 0.05, -2.0)
+	if get_parent(): FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -48), "自动索敌: 开" if auto_aim else "自动索敌: 关", Color(1.0, 0.9, 0.35) if auto_aim else Color(0.82, 0.80, 0.76), 13)
+
+func _sync_auto_btn() -> void:
+	if _auto_btn == null: return
+	_auto_btn.text = "自动" if auto_aim else "手动"
+	var bg := Color(0.72, 0.52, 0.12, 0.95) if auto_aim else Color(0.24, 0.20, 0.16, 0.90)
+	_auto_btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg, Color(1.0, 0.88, 0.35) if auto_aim else Color(0.55, 0.48, 0.40)))
 
 
 func _get_reload_duration() -> float:
@@ -124,14 +140,21 @@ func fire_at(target_world_pos: Vector2) -> bool:
 
 
 func _attack_process(delta: float) -> void:
+	var tac := get_tree().get_first_node_in_group("tactical_controller") as TacticalController; delta *= (tac.get_plant_speed_mult() if tac != null else 1.0)
 	_pulse_t += delta
 	match cannon_state:
 		CannonState.READY:
-			if _reload_bar != null:
-				_reload_bar.visible = false
+			if _reload_bar != null: _reload_bar.visible = false
 			if anim_sprite != null:
 				var glow := 1.0 + 0.08 * (0.5 + 0.5 * sin(_pulse_t * 3.8))
 				tint_comp.set_factor("cob_ready", Color(glow, glow, 0.96 + 0.04 * glow), anim_sprite)
+			if auto_aim:
+				_auto_scan_cd -= delta
+				if _auto_scan_cd <= 0.0:
+					_auto_scan_cd = 0.45
+					var rad := (plant_data.explosion_range if (plant_data != null and plant_data.explosion_range > 0.0) else BLAST_RADIUS) * (1.25 if star_level >= 4 else (1.15 if star_level >= 3 else 1.0))
+					var best := CobAutoAimHelper.find_best_target(get_tree(), rad)
+					if bool(best.get("found", false)): fire_at(best["pos"] as Vector2)
 		CannonState.AIMING:
 			_sync_aim_cursor()
 			if _aim_reticle != null:
@@ -175,7 +198,7 @@ func _spawn_missile() -> void:
 	var dmg := get_effective_stat("explosion_damage")
 	if dmg <= 0.0:
 		dmg = 1800.0
-	var rad := plant_data.explosion_range if (plant_data != null and plant_data.explosion_range > 0.0) else BLAST_RADIUS
+	var rad := (plant_data.explosion_range if (plant_data != null and plant_data.explosion_range > 0.0) else BLAST_RADIUS) * (1.25 if star_level >= 4 else (1.15 if star_level >= 3 else 1.0))
 	var missile := CobMissile.new()
 	missile.setup(position + Vector2(-18.0, -76.0), _pending_target, dmg, rad, self)
 	get_parent().add_child(missile)
@@ -210,9 +233,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var gm := get_tree().get_first_node_in_group("game_manager") as GameManager
 	if gm == null or gm.game_state != GameManager.GameState.PLAYING:
 		return
-	if mb.button_index == MOUSE_BUTTON_RIGHT and cannon_state == CannonState.AIMING:
-		cancel_aiming()
-		get_viewport().set_input_as_handled()
+	if mb.button_index == MOUSE_BUTTON_RIGHT:
+		if cannon_state == CannonState.AIMING: cancel_aiming(); get_viewport().set_input_as_handled()
+		elif Rect2(global_position - CLICK_HALF_SIZE, CLICK_HALF_SIZE * 2.0).has_point(get_global_mouse_position()):
+			toggle_auto_aim(); get_viewport().set_input_as_handled()
 		return
 	if mb.button_index != MOUSE_BUTTON_LEFT:
 		return

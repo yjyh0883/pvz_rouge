@@ -18,7 +18,7 @@ static func build_structured_brain_chips(pros_txt: String, cons_txt: String) -> 
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_theme_constant_override("separation", 10)
 
-	var pro_hdr: = PvzSeedPacketHelper.make_ink_lbl("● 核心增益", 14, Color(0.16, 0.44, 0.12))
+	var pro_hdr: = PvzSeedPacketHelper.make_ink_lbl("● 核心增益", FontStyles.sz(14, 18, 20), Color(0.16, 0.44, 0.12))
 	vb.add_child(pro_hdr)
 
 	var flow: = HFlowContainer.new()
@@ -33,11 +33,11 @@ static func build_structured_brain_chips(pros_txt: String, cons_txt: String) -> 
 		sb.content_margin_left = 10;sb.content_margin_right = 10
 		sb.content_margin_top = 4;sb.content_margin_bottom = 4
 		chip.add_theme_stylebox_override("panel", sb)
-		chip.add_child(PvzSeedPacketHelper.make_ink_lbl(p, 13, Color(0.12, 0.3, 0.08), HORIZONTAL_ALIGNMENT_LEFT, false))
+		chip.add_child(PvzSeedPacketHelper.make_ink_lbl(p, FontStyles.sz(13, 18, 20), Color(0.12, 0.3, 0.08), HORIZONTAL_ALIGNMENT_LEFT, false))
 		flow.add_child(chip)
 	vb.add_child(flow)
 
-	var con_hdr: = PvzSeedPacketHelper.make_ink_lbl("● 核心限制", 14, Color(0.56, 0.18, 0.12))
+	var con_hdr: = PvzSeedPacketHelper.make_ink_lbl("● 核心限制", FontStyles.sz(14, 18, 20), Color(0.56, 0.18, 0.12))
 	vb.add_child(con_hdr)
 
 	var con_box: = PanelContainer.new()
@@ -46,7 +46,7 @@ static func build_structured_brain_chips(pros_txt: String, cons_txt: String) -> 
 	c_sb.content_margin_left = 12;c_sb.content_margin_right = 12
 	c_sb.content_margin_top = 6;c_sb.content_margin_bottom = 6
 	con_box.add_theme_stylebox_override("panel", c_sb)
-	con_box.add_child(PvzSeedPacketHelper.make_ink_lbl(cons_txt, 14, Color(0.43, 0.12, 0.08), HORIZONTAL_ALIGNMENT_LEFT, true))
+	con_box.add_child(PvzSeedPacketHelper.make_ink_lbl(cons_txt, FontStyles.sz(14, 18, 20), Color(0.43, 0.12, 0.08), HORIZONTAL_ALIGNMENT_LEFT, true))
 	vb.add_child(con_box)
 	return vb
 
@@ -71,7 +71,7 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 
 	var pd: PlantData = dr.call("get_plant", pid) as PlantData if (dr != null and dr.has_method("get_plant") and pid != "") else null
 	if pd == null:
-		var empty_l: = PvzSeedPacketHelper.make_ink_lbl("选择植物查看详情", 15, INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, true)
+		var empty_l: = PvzSeedPacketHelper.make_ink_lbl("选择植物查看详情", FontStyles.sz(15, 19, 22), INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER, true)
 		empty_l.set_anchors_preset(Control.PRESET_FULL_RECT)
 		panel.add_child(empty_l)
 		return
@@ -83,14 +83,11 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	var picked_cnt: = selected.count(pid)
 
 
-	var p_frame: = Panel.new()
-	p_frame.position = Vector2(138, 12);p_frame.size = Vector2(118, 88)
-	p_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p_frame.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.68, 0.86, 0.52, 0.96), Color(0.42, 0.56, 0.24), 2, 10))
+	var p_frame: = RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(126, 10), Vector2(142, 92))
 	panel.add_child(p_frame)
 
 	var ico: = TextureRect.new()
-	ico.position = Vector2(17, 4);ico.size = Vector2(84, 80)
+	ico.position = Vector2(21, 4);ico.size = Vector2(100, 84)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,17 +99,30 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	name_l.position = Vector2(16, 104);name_l.size = Vector2(362, 30)
 	panel.add_child(name_l)
 
-	var r_pill: = Panel.new()
-	r_pill.position = Vector2(155, 136);r_pill.size = Vector2(84, 24)
-	r_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r_pill.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(r_col.lightened(0.58), r_col.darkened(0.18), 1, 9))
-	var r_lbl: = PvzSeedPacketHelper.make_ink_lbl(str(r_meta["label"]), FontStyles.sz(14, 15), r_col.darkened(0.48), HORIZONTAL_ALIGNMENT_CENTER)
-	r_lbl.set_anchors_preset(Control.PRESET_FULL_RECT);r_pill.add_child(r_lbl)
-	panel.add_child(r_pill)
+	var tag_row: = HBoxContainer.new()
+	tag_row.position = Vector2(16, 134);tag_row.size = Vector2(362, 26)
+	tag_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	tag_row.add_theme_constant_override("separation", 6)
+	panel.add_child(tag_row)
+
+	var r_pill: = PanelContainer.new();r_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r_sb: = PvzSeedPacketHelper.make_frame_style(r_col.lightened(0.58), r_col.darkened(0.18), 1, 7)
+	r_sb.content_margin_left = 10;r_sb.content_margin_right = 10;r_sb.content_margin_top = 2;r_sb.content_margin_bottom = 2
+	r_pill.add_theme_stylebox_override("panel", r_sb)
+	r_pill.add_child(PvzSeedPacketHelper.make_ink_lbl(str(r_meta["label"]), FontStyles.sz(13, 14), r_col.darkened(0.48), HORIZONTAL_ALIGNMENT_CENTER))
+	tag_row.add_child(r_pill)
+	for t_i in range(mini(2, pd.tags.size())):
+		var t_cn: = str(StatPipeline.TAG_NAMES.get(str(pd.tags[t_i]), str(pd.tags[t_i])))
+		var tp: = PanelContainer.new();tp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var t_sb: = PvzSeedPacketHelper.make_frame_style(Color(0.84, 0.92, 0.78), Color(0.42, 0.62, 0.30), 1, 7)
+		t_sb.content_margin_left = 8;t_sb.content_margin_right = 8;t_sb.content_margin_top = 2;t_sb.content_margin_bottom = 2
+		tp.add_theme_stylebox_override("panel", t_sb)
+		tp.add_child(PvzSeedPacketHelper.make_ink_lbl(t_cn, FontStyles.sz(13, 14), Color(0.14, 0.34, 0.10), HORIZONTAL_ALIGNMENT_CENTER))
+		tag_row.add_child(tp)
 
 
 	var stats_row: = HBoxContainer.new()
-	stats_row.position = Vector2(16, 166);stats_row.size = Vector2(362, 36)
+	stats_row.position = Vector2(16, 166);stats_row.size = Vector2(362, 34)
 	stats_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats_row.add_theme_constant_override("separation", 6)
 	panel.add_child(stats_row)
@@ -120,24 +130,36 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 		var sp: = PanelContainer.new();sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb: = PvzSeedPacketHelper.make_frame_style(entry[1] as Color, Color(0.56, 0.46, 0.30, 0.85), 1, 7)
 		sb.content_margin_left = 8;sb.content_margin_right = 8
-		sb.content_margin_top = 4;sb.content_margin_bottom = 4
+		sb.content_margin_top = 3;sb.content_margin_bottom = 3
 		sp.add_theme_stylebox_override("panel", sb)
 		sp.add_child(PvzSeedPacketHelper.make_ink_lbl(str(entry[0]), FontStyles.sz(15, 16, 18), INK_DARK, HORIZONTAL_ALIGNMENT_CENTER))
 		stats_row.add_child(sp)
 
+	var combat_parts: Array[String] = []
+	if pd.attack_damage > 0.0: combat_parts.append("伤害 %d" % int(round(pd.attack_damage)))
+	elif pd.explosion_damage > 0.0: combat_parts.append("爆伤 %d" % int(round(pd.explosion_damage)))
+	if pd.attack_cooldown > 0.0: combat_parts.append("间隔 %.1fs" % pd.attack_cooldown)
+	if pd.sun_production > 0.0: combat_parts.append("产阳 %d" % int(round(pd.sun_production)))
+	combat_parts.append("生命 %d" % int(round(pd.max_health)))
+	var combat_l: = PvzSeedPacketHelper.make_ink_lbl("  ·  ".join(combat_parts), FontStyles.sz(14, 15), Color(0.28, 0.18, 0.08), HORIZONTAL_ALIGNMENT_CENTER)
+	combat_l.position = Vector2(16, 202);combat_l.size = Vector2(362, 24)
+	panel.add_child(combat_l)
+
 
 	var desc_bg: = Panel.new()
-	desc_bg.position = Vector2(20, 208);desc_bg.size = Vector2(354, 140)
+	desc_bg.position = Vector2(20, 228);desc_bg.size = Vector2(354, 120)
 	desc_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_bg.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.99, 0.96, 0.89, 0.95), Color(0.70, 0.60, 0.42, 0.88), 1, 8))
 	panel.add_child(desc_bg)
 
 	var desc_txt: = pd.description
+	var s_clue: = SecretSeedCatalog.get_almanac_clue(pid)
+	if s_clue != "": desc_txt += "\n" + s_clue
 	if pd.upgrade_from != "":
 		var base_pd: PlantData = dr.call("get_plant", pd.upgrade_from) as PlantData if (dr != null and dr.has_method("get_plant")) else null
 		desc_txt += "\n↑ 升级前置：需先购 %s" % (base_pd.plant_name if base_pd != null else pd.upgrade_from)
 	var desc_scroll: = ScrollContainer.new()
-	desc_scroll.position = Vector2(10, 8);desc_scroll.size = Vector2(334, 124)
+	desc_scroll.position = Vector2(10, 8);desc_scroll.size = Vector2(334, 104)
 	desc_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	desc_bg.add_child(desc_scroll)
 	var dl: = PvzSeedPacketHelper.make_ink_lbl(desc_txt, FontStyles.sz(17, 19), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)

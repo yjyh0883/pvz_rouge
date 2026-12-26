@@ -34,8 +34,8 @@ static func can_plant_support_focus(plant: Node, focus_pos: Vector2, target_row:
 	var gp_v: Variant = plant.get("grid_pos")
 	var gp := gp_v as Vector2i if gp_v is Vector2i else Vector2i(0, clampi(int((p2d.position.y - GridManager.GRID_START_Y) / GridManager.CELL_SIZE.y), 0, GridManager.ROWS - 1))
 	var eff_range: float = float(plant.call("_get_effective_range")) if plant.has_method("_get_effective_range") else pd.attack_range
-	if pd.plant_id == "starfruit" or ("homing" in pd.tags) or ("lobbed" in pd.tags):
-		return p2d.position.distance_to(focus_pos) <= 1100.0
+	if pd.plant_id == "starfruit" or ("homing" in pd.tags) or ("lobbed" in pd.tags) or pd.lobbed_projectile:
+		return p2d.position.distance_to(focus_pos) <= (minf(1100.0, eff_range) if (eff_range > 0.0 and eff_range < 900.0) else 1100.0)
 	if pd.plant_id == "fume_shroom":
 		return gp.y == target_row and focus_pos.x >= p2d.position.x - 10.0 and (focus_pos.x - p2d.position.x) <= eff_range
 	if eff_range > 0.0 and eff_range < 900.0:

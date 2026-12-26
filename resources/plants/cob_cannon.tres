@@ -6,12 +6,12 @@
 script = ExtResource("1_plant_data")
 plant_id = "cob_cannon"
 plant_name = "玉米加农炮"
-description = "需种在两株相邻玉米投手上：点击炮身手动瞄准任意位置，发射巨型玉米导弹造成 3×3 毁灭爆炸"
-max_health = 300.0
+description = "需种在两株相邻玉米投手上：点击炮身手动瞄准发射 3×3 玉米导弹；右键或点按钮可切换自动索敌"
+max_health = 500.0
 attack_damage = 1800.0
 attack_cooldown = 24.0
 attack_range = 1200.0
-sun_cost = 500
+sun_cost = 425
 cooldown_time = 50.0
 plant_type = "attacker"
 color = Color(0.98, 0.84, 0.22, 1)

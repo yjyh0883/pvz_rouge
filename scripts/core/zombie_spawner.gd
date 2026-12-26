@@ -2,7 +2,7 @@ extends Node
 class_name ZombieSpawner
 
 
-const DEFAULT_MAX_ALIVE_ZOMBIES: = 36
+const DEFAULT_MAX_ALIVE_ZOMBIES: = 50
 const MAX_ZOMBIE_SPEED_MULT: = 1.6
 
 var current_wave: int = 1
@@ -84,9 +84,9 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		dmg_mult = BalanceCurveService.get_floor_dmg_mult(RunData.current_act, g, float(act_cfg.get("dmg_mult", 1.0)))
 		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
 	var gf: = (BalanceCurveService.get_progress_floor(g) - 1.0) if not RunData.current_map.is_empty() else float(g - 1)
-	var node_hp_m: = (1.2 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else (1.18 if is_boss_mod else 1.0)
+	var node_hp_m: = (1.2 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else 1.0
 	speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("speed_mult", 1.0)) * act_spd * (1.00 + gf * 0.012) * float(d_cfg["speed_mult"]))
-	hp_mult = diff * act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0085) * node_hp_m * float(d_cfg["hp_mult"]) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData) * BossCurseService.get_overflow_enemy_hp_mult(RunData)
+	hp_mult = diff * act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0072) * node_hp_m * float(d_cfg["hp_mult"]) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData) * BossCurseService.get_overflow_enemy_hp_mult(RunData) * SecretSeedService.get_enemy_hp_mult(RunData)
 	spawn_interval = maxf(0.48, (2.55 - gf * 0.105) * float(d_cfg["interval_mult"]))
 	if bool(wave_mod.get("travel_mode", false)):
 		hp_mult = float(wave_mod.get("travel_hp_mult", hp_mult)) * _hp_boost
@@ -158,7 +158,7 @@ func _process(delta: float) -> void :
 	_check_wave_cleared()
 
 func _spawn_from_entry(entry: Dictionary) -> void :
-	entry = ZombieDuckTube.prepare_spawn_entry(get_parent().get("grid_manager") as Node,entry)
+	entry = ZombieDuckTube.prepare_spawn_entry(get_parent().get("grid_manager") as Node, SecretSeedWaterworld.sanitize_spawn_entry(get_parent().get("grid_manager") as Node, entry))
 	if entry.is_empty(): return
 	var type_id: = str(entry.get("id", "basic"))
 	var scene: PackedScene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))

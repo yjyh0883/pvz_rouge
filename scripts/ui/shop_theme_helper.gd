@@ -58,11 +58,11 @@ static func decorate_shop(shop_ui: ShopUI) -> void :
 		shop_ui.shop_title.offset_left = 176.0
 		shop_ui.shop_title.offset_right = 496.0
 		shop_ui.shop_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		shop_ui.shop_title.add_theme_font_size_override("font_size", 16)
+		_style_dark(shop_ui.shop_title, 18, 20, Color(1.0, 0.94, 0.62), true, 3)
+	apply_readability(shop_ui)
 
 	if shop_ui._gold_pill_lbl != null:
-		shop_ui._gold_pill_lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.02))
-		shop_ui._gold_pill_lbl.add_theme_constant_override("outline_size", 4)
+		_style_dark(shop_ui._gold_pill_lbl, 18, 20, Color(1.0, 0.92, 0.34), true, 3)
 
 	if shop_ui.top_bar != null and shop_ui.next_wave_banner != null:
 		var bubble: = shop_ui.top_bar.get_node_or_null("DaveBubbleIcon") as TextureRect
@@ -118,14 +118,75 @@ static func apply_enter_shop_relics(shop_ui: ShopUI) -> void :
 	FeedbackFX.spawn_buff_banner(shop_ui, "戴夫的墨西哥卷饼", msg, Color(1.0, 0.85, 0.35), VisualAssets.get_texture("res://assets/items/pvz/taco.png"))
 
 
+static func _style_dark(lbl: Label, desk_px: int, mob_px: int, col: Color, is_title: bool, out_sz: int) -> void:
+	if is_title:
+		FontStyles.apply_title(lbl)
+	else:
+		FontStyles.apply_body(lbl)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(desk_px, mob_px))
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
+	lbl.add_theme_constant_override("outline_size", out_sz)
+
+
+static func _style_btn(btn: Button, desk_px: int, mob_px: int, out_sz: int) -> void:
+	if desk_px >= 18:
+		FontStyles.apply_title(btn)
+	else:
+		FontStyles.apply_body(btn)
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(desk_px, mob_px))
+	btn.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.02, 0.95))
+	btn.add_theme_constant_override("outline_size", out_sz)
+
+
+static func _style_logistics_btn(btn: Button) -> void:
+	if btn == null:
+		return
+	btn.add_theme_color_override("font_disabled_color", Color(0.90, 0.88, 0.82, 0.96))
+	btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
+	btn.add_theme_constant_override("outline_size", 2)
+
+
+static func apply_readability(shop_ui: ShopUI) -> void :
+	if shop_ui == null:
+		return
+	if shop_ui.wave_status_label != null:
+		_style_dark(shop_ui.wave_status_label, 18, 19, Color(1.0, 0.93, 0.42), true, 2)
+	if shop_ui.brain_label != null:
+		_style_dark(shop_ui.brain_label, 17, 18, Color(1.0, 0.90, 0.94), true, 2)
+	if shop_ui.next_wave_banner != null:
+		_style_dark(shop_ui.next_wave_banner, 15, 16, Color(0.80, 0.98, 0.72), false, 2)
+	if shop_ui.stats_list_label != null:
+		_style_dark(shop_ui.stats_list_label, 17, 18, FontStyles.INK_DARK_PRIMARY, false, 1)
+	if shop_ui.items_count_label != null:
+		_style_dark(shop_ui.items_count_label, 14, 15, FontStyles.INK_DARK_SECONDARY, false, 1)
+	if shop_ui.level_up_title != null:
+		_style_dark(shop_ui.level_up_title, 26, 26, Color(1.0, 0.92, 0.36), true, 3)
+	if shop_ui.reroll_button != null:
+		_style_btn(shop_ui.reroll_button, 17, 18, 2)
+	if shop_ui.save_exit_button != null:
+		_style_btn(shop_ui.save_exit_button, 16, 17, 2)
+	if shop_ui.next_wave_button != null:
+		_style_btn(shop_ui.next_wave_button, 24, 24, 3)
+	if shop_ui._exp_bar != null:
+		var bs: = VisualAssets.make_health_bar_styles(Color(0.95, 0.48, 0.78))
+		var bg_sb: = bs["background"] as StyleBoxFlat
+		if bg_sb != null:
+			bg_sb.bg_color = Color(0.22, 0.14, 0.24, 0.96)
+			bg_sb.border_color = Color(0.76, 0.56, 0.72, 0.92)
+			bg_sb.set_border_width_all(2)
+		shop_ui._exp_bar.add_theme_stylebox_override("background", bs["background"])
+		shop_ui._exp_bar.add_theme_stylebox_override("fill", bs["fill"])
+
+
 static func decorate_offer_card(card: Panel, lock_btn: Button, offer: Dictionary, price: int, sold: bool, card_w: float) -> void :
 	if card != null and not sold:
 		var tag_tex: = VisualAssets.get_texture(PRICE_TAG_TEX)
 		if tag_tex != null:
 			var pt: = TextureRect.new()
 			pt.name = "PriceTagBg"
-			pt.position = Vector2(card_w - 54.0, 22.0)
-			pt.size = Vector2(48, 18)
+			pt.position = Vector2(card_w - 60.0, 22.0)
+			pt.size = Vector2(56, 22)
 			pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			pt.stretch_mode = TextureRect.STRETCH_SCALE
@@ -135,9 +196,11 @@ static func decorate_offer_card(card: Panel, lock_btn: Button, offer: Dictionary
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			lbl.text = "%dG" % price
-			FontStyles.apply_clean_ink(lbl, Color(0.24, 0.12, 0.02), 11, false)
+			FontStyles.apply_clean_ink(lbl, FontStyles.INK_PARCHMENT_PRIMARY, -1, true)
+			lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
 			pt.add_child(lbl)
 			card.add_child(pt)
+		ShopOfferPreviewHelper.attach_card_preview(card, offer, card_w)
 	if lock_btn != null and not BrainTraitService.is_shop_lock_disabled(RunData):
 		var is_locked: = bool(offer.get("locked", false))
 		var ltex: = VisualAssets.get_texture(LOCK_TEX if is_locked else LOCK_OPEN_TEX)
@@ -148,10 +211,47 @@ static func decorate_offer_card(card: Panel, lock_btn: Button, offer: Dictionary
 			lock_btn.text = ""
 
 
+	if lock_btn != null and PlatformProfile.is_mobile():
+		UiLockIconHelper.tighten_button_margins(lock_btn, 5, 4)
+		lock_btn.add_theme_constant_override("icon_max_width", 28)
+
+
 static func decorate_logistics_buttons(m_btn: Button, h_btn: Button) -> void :
 	if m_btn != null:
 		m_btn.icon = VisualAssets.get_texture(MOWER_TEX)
 		m_btn.expand_icon = true
+		_style_logistics_btn(m_btn)
 	if h_btn != null:
 		h_btn.icon = VisualAssets.get_texture(WALLNUT_AID_TEX)
 		h_btn.expand_icon = true
+		_style_logistics_btn(h_btn)
+
+
+
+static func build_logistics_box(stats_panel: Control) -> Container:
+	var box: Container
+	if PlatformProfile.is_mobile():
+		var grid := GridContainer.new(); grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 6)
+		box = grid; box.position = Vector2(20, 290); box.size = Vector2(276, 94)
+	else:
+		box = HBoxContainer.new(); box.position = Vector2(20, 342); box.size = Vector2(276, 46)
+		box.add_theme_constant_override("separation", 8)
+	stats_panel.add_child(box)
+	return box
+
+
+static func apply_mobile_logistics_button(btn: Button) -> void:
+	_style_logistics_btn(btn)
+	if not PlatformProfile.is_mobile(): return
+	btn.custom_minimum_size = Vector2(130, 42)
+	btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+	UiLockIconHelper.tighten_button_margins(btn, 5, 4)
+
+
+static func apply_mobile_logistics_buttons(m_btn: Button, h_btn: Button, need_heal: bool, heal_cost: int) -> void:
+	if not PlatformProfile.is_mobile(): return
+	for btn in [m_btn, h_btn]:
+		apply_mobile_logistics_button(btn)
+		btn.add_theme_constant_override("icon_max_width", 24)
+	if need_heal and not RunData.shop_heal_used: h_btn.text = "+1命 %dG" % heal_cost

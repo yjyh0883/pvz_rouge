@@ -56,7 +56,7 @@ func _ensure_hotkey_badge() -> void :
 	_hotkey_label.position = Vector2(3, 1)
 	_hotkey_label.size = Vector2(16, 16)
 	_hotkey_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hotkey_label.add_theme_font_size_override("font_size", 10)
+	_hotkey_label.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 15))
 	_hotkey_label.add_theme_color_override("font_color", Color(0.95, 0.96, 0.85))
 	_hotkey_label.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.02))
 	_hotkey_label.add_theme_constant_override("outline_size", 3)
@@ -197,7 +197,10 @@ func _sync_plantable_visual() -> void :
 		card_texture.texture = ImitaterVisuals.get_card_texture() if is_plantable() else ImitaterVisuals.get_disabled_card_texture()
 		modulate = COLOR_PLANTABLE
 		return
-	modulate = COLOR_PLANTABLE if is_plantable() else COLOR_UNAVAILABLE
+	var is_land: = size.x > size.y
+	if is_land:
+		MobileHudStyleHelper.sync_landscape_affordability(self)
+	modulate = COLOR_PLANTABLE if is_plantable() else (Color(0.72, 0.72, 0.76, 0.92) if is_land else COLOR_UNAVAILABLE)
 
 
 func set_affordable(affordable: bool) -> void :

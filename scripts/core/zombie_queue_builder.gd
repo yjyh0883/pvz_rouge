@@ -95,12 +95,10 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 
 	var gf: = float(maxi(1, wave) - 1)
 	var queue: Array[Dictionary] = []
-	var main_pool: Array[Dictionary] = []
 	var surge_m: = 0.78 if has_surge_event else 1.0
-	var burst_delay: = clampf(eff_interval * 0.42, 0.35, 0.75) * surge_m
-	var flag_burst_delay: = clampf(eff_interval * 0.28, 0.20, 0.45) * surge_m
+	var chrono: Array[Dictionary] = []
 	if sub_wave_idx == 0:
-		var opener_target: = 4 if (wave <= 3 or is_boss_wave) else 3
+		var opener_target: = 2 if wave == 1 else (4 if (wave <= 3 or is_boss_wave) else 3)
 		var openers: Array[Dictionary] = []
 		for idx in range(light.size() - 1, -1, -1):
 			if openers.size() >= opener_target:
@@ -111,52 +109,36 @@ static func build_spawn_queue(preset_entries: Array, wave: int, sub_wave_idx: in
 		while openers.size() < opener_target and light.size() > 0:
 			openers.append(light.pop_back())
 		var opener_delay: = clampf(1.2 * float(d_cfg["interval_mult"]), 0.8, 1.8) * spawn_pace
+		if wave == 1: opener_delay = maxf(opener_delay, 3.2 * float(d_cfg["interval_mult"]))
 		for op in openers:
 			op["delay"] = opener_delay
-		main_pool.append_array(light)
-		main_pool.append_array(heavy)
-		main_pool.shuffle()
-		for mi in range(main_pool.size()):
-			main_pool[mi]["delay"] = 0.1 if (wave >= 8 and not is_boss_wave and main_pool.size() >= 12 and mi % 4 == 3) else burst_delay
-		var y_idx: = mini(main_pool.size(), maxi(1, main_pool.size() / 2))
-		for yt in yeti_list:
-			yt["delay"] = burst_delay
-			main_pool.insert(y_idx, yt)
-		for i in range(boss_list.size() - 1, -1, -1):
-			boss_list[i]["delay"] = 1.6
-			queue.append(boss_list[i])
-		if not flag_lead.is_empty():
-			flag_lead["delay"] = 0.8
+			chrono.append(op)
+		if flag_lead.is_empty():
+			chrono.append_array(FlagWaveStaggerHelper.build_normal_wave_chronological(light, heavy, yeti_list, boss_list, eff_interval, surge_m))
+		else:
 			if not flag_lead.has("banner"):
 				flag_lead["banner"] = "final"
+			var horn_elite: Dictionary = {}
 			if not is_boss_wave and not wave_mod.has("spawn_rank_rules") and PowerCurseItemEffects.should_spawn_horn_elite(RunRngService.next_for_run(rd, "horn_elite", wave), rd):
-				queue.append({"id": "frost_bucket" if act_idx == 2 else ("newspaper" if act_idx >= 3 else "bucket"), "golden": true, "affix": "armored_plus", "delay": burst_delay})
-			queue.append(flag_lead)
-		for i in range(main_pool.size() - 1, -1, -1):
-			queue.append(main_pool[i])
-		for i in range(openers.size() - 1, -1, -1):
-			queue.append(openers[i])
+				horn_elite = {"id": "frost_bucket" if act_idx == 2 else ("newspaper" if act_idx >= 3 else "bucket"), "golden": true, "affix": "armored_plus"}
+			var pre_count: = light.size() / 2
+			var pre_light: Array[Dictionary] = []
+			for _pi in range(pre_count):
+				pre_light.append(light.pop_front())
+			if not pre_light.is_empty():
+				var empty_h: Array[Dictionary] = []
+				var empty_y: Array[Dictionary] = []
+				var empty_b: Array[Dictionary] = []
+				chrono.append_array(FlagWaveStaggerHelper.build_normal_wave_chronological(pre_light, empty_h, empty_y, empty_b, eff_interval, surge_m))
+			chrono.append_array(FlagWaveStaggerHelper.build_flag_wave_chronological(flag_lead, light, heavy, yeti_list, boss_list, eff_interval, surge_m, horn_elite))
+	elif not flag_lead.is_empty():
+		if str(flag_lead.get("banner", "")) != "final":
+			flag_lead.erase("banner")
+		chrono = FlagWaveStaggerHelper.build_flag_wave_chronological(flag_lead, light, heavy, yeti_list, boss_list, eff_interval, surge_m)
 	else:
-		main_pool.append_array(light)
-		main_pool.append_array(heavy)
-		main_pool.shuffle()
-		var item_delay: = flag_burst_delay if not flag_lead.is_empty() else burst_delay
-		for mi in range(main_pool.size()):
-			main_pool[mi]["delay"] = 0.1 if (wave >= 8 and not is_boss_wave and main_pool.size() >= 12 and mi % 4 == 3) else item_delay
-		var y_idx: = mini(main_pool.size(), maxi(1, main_pool.size() / 2))
-		for yt in yeti_list:
-			yt["delay"] = item_delay
-			main_pool.insert(y_idx, yt)
-		for i in range(boss_list.size() - 1, -1, -1):
-			boss_list[i]["delay"] = 1.6
-			queue.append(boss_list[i])
-		for i in range(main_pool.size() - 1, -1, -1):
-			queue.append(main_pool[i])
-		if not flag_lead.is_empty():
-			flag_lead["delay"] = 0.8
-			if str(flag_lead.get("banner", "")) != "final":
-				flag_lead.erase("banner")
-			queue.append(flag_lead)
+		chrono = FlagWaveStaggerHelper.build_normal_wave_chronological(light, heavy, yeti_list, boss_list, eff_interval, surge_m)
+	for i in range(chrono.size() - 1, -1, -1):
+		queue.append(chrono[i])
 
 	if queue.is_empty():
 		queue.append({"id": "basic", "golden": false, "delay": 1.2})

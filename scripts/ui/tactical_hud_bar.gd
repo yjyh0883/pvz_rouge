@@ -47,6 +47,7 @@ func set_compact(compact: bool) -> void :
 		title_l.position = Vector2(1.0, 36.0)
 		title_l.size = Vector2(sz.x - 2.0, 18.0)
 		title_l.add_theme_font_size_override("font_size", FontStyles.sz(9 if (compact and is_top) else 10, 12, 14))
+		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(15, 16, 18))
 		cd_mask.size = sz
 		active_bar.position = Vector2(3.0, sz.y - 5.0)
 		active_bar.size = Vector2(sz.x - 6.0, 4.0)
@@ -86,15 +87,16 @@ func set_mobile_thumb_size(px: float) -> void :
 		var is_stance: = (str(key) == "stance")
 		var tl: Label = s["title"]
 		tl.visible = is_stance
-		tl.position = Vector2(1.0, px - 20.0)
-		tl.size = Vector2(px - 2.0, 18.0)
-		tl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
+		tl.position = Vector2(1.0, px - 25.0)
+		tl.size = Vector2(px - 2.0, 23.0)
+		tl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
+		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
 		(s["cd_mask"] as ColorRect).size = sz
 		(s["active_bar"] as ColorRect).position = Vector2(3.0, px - 5.0)
 		(s["active_bar"] as ColorRect).size = Vector2(px - 6.0, 4.0)
 		var ico: = s.get("icon") as TextureRect
 		if ico != null:
-			var id: = (px - 24.0) if is_stance else roundf(px * 0.76)
+			var id: = (px - 28.0) if is_stance else roundf(px * 0.84)
 			ico.position = Vector2((px - id) * 0.5, 4.0 if is_stance else (px - id) * 0.5)
 			ico.size = Vector2(id, id)
 	reset_size()
@@ -128,7 +130,7 @@ func refresh_hotkey_labels() -> void :
 		(_slots["glove"]["btn"] as Button).tooltip_text = "手套 [%s] · 移位冷却 %.0fs" % [gk, BrainTraitService.get_glove_cd()]
 	if _slots.has("focus"):
 		var fk: = SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
-		(_slots["focus"]["btn"] as Button).tooltip_text = "集火 [%s] · 伤害+28%% 持续 6s · 冷却 %.1fs" % [fk, BrainTraitService.get_focus_cd()]
+		(_slots["focus"]["btn"] as Button).tooltip_text = "集火 [%s] · +30%%伤 / 破甲+35%% / 斩杀爆破 · 冷却 %.1fs" % [fk, BrainTraitService.get_focus_cd()]
 
 
 func _build_buttons() -> void :
@@ -156,7 +158,7 @@ func _build_buttons() -> void :
 				tactical.activate_or_toggle_bullet_time()
 	)
 	_add_skill_btn(self, "focus", "集火[%s]" % fc_key, FOCUS_ICON_PATH, Color(1.0, 0.4, 0.3), 
-		"集火 [%s] · 伤害+28%% 持续 6s · 冷却 %.1fs" % [fc_key, BrainTraitService.get_focus_cd()], 
+		"集火 [%s] · +30%%伤 / 破甲+35%% / 斩杀爆破 · 冷却 %.1fs" % [fc_key, BrainTraitService.get_focus_cd()], 
 		func() -> void :
 			if tactical:
 				tactical.toggle_focus_mode()
@@ -195,7 +197,7 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_l.text = title_txt
 	title_l.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
-	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
+	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85));title_l.add_theme_constant_override("outline_size", 2);title_l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 	btn.add_child(title_l)
 
 	var cd_mask: = ColorRect.new()
@@ -212,8 +214,8 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 	cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cd_lbl.visible = false
-	cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 16, 18))
-	cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65))
+	cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 16, 18));FontStyles.apply_title(cd_lbl)
+	cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.65));cd_lbl.add_theme_constant_override("outline_size", 3);cd_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.96))
 	btn.add_child(cd_lbl)
 
 	var active_bar: = ColorRect.new()
@@ -234,7 +236,8 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 func _process(_delta: float) -> void :
 	_sync_visibility()
 	if tactical != null and is_instance_valid(tactical):
-		var st: = tactical.get_hud_state()
+		var st: = tactical.get_hud_state(); var is_tac: = BrainTraitService.get_active_brain_id() == "tactician"; var rt_t: = BrainTraitService.get_runtime()
+		if _slots.has("bt") and is_tac: _slots["bt"]["accent"] = Color(1.0, 0.88, 0.24) if TacticianCommandHelper.is_perfect_ready(rt_t) else Color(0.28, 0.72, 1.0); (_slots["bt"]["title"] as Label).text = ("完美!" if TacticianCommandHelper.is_perfect_ready(rt_t) else ("缓时%d/5" % TacticianCommandHelper.get_combo(rt_t)))
 		_sync_slot("bt", bool(st["bt_active"]), float(st["bt_timer"]), float(st["bt_duration"]), float(st["bt_cd"]), float(st["bt_max_cd"]))
 		_sync_slot("glove", bool(st["glove_mode"]), 1.0 if bool(st["glove_mode"]) else 0.0, 1.0, float(st["glove_cd"]), float(st["glove_max_cd"]))
 		_sync_slot("focus", bool(st["focus_mode"]) or bool(st["focus_active"]), float(st["focus_timer"]), TacticalController.FOCUS_DURATION, float(st["focus_cd"]), float(st["focus_max_cd"]))
