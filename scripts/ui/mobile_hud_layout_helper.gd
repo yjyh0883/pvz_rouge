@@ -174,8 +174,8 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.terrain_hint_panel.size.x = TerrainHintPanel.MOBILE_PANEL_WIDTH
 		hud.terrain_hint_panel.position = Vector2(vw - sr - TerrainHintPanel.MOBILE_PANEL_WIDTH - 8.0, th_y)
 	if hud.left_hint_toast:
-		hud.left_hint_toast.size.x = 244.0
-		hud.left_hint_toast.position = Vector2(vw - sr - 252.0, ty - 112.0)
+		hud.left_hint_toast.size.x = 246.0
+		hud.left_hint_toast.position = Vector2(vw - sr - 256.0, st + 114.0)
 
 
 static func ensure_desktop_cards_restored(hud: HUD) -> void :
@@ -229,7 +229,7 @@ static func ensure_desktop_cards_restored(hud: HUD) -> void :
 		hud.terrain_hint_panel.size.x = TerrainHintPanel.PANEL_WIDTH
 		hud.terrain_hint_panel.position = TerrainHintPanel.PANEL_POS
 	if hud.left_hint_toast:
-		hud.left_hint_toast.position = Vector2(72.0, 496.0)
+		hud.left_hint_toast.position = Vector2(1018.0, 110.0)
 	if hud.conveyor_bar != null:
 		hud.conveyor_bar.set_mobile_vertical_mode(false)
 		hud.conveyor_bar.position = Vector2(10.0, 6.0)

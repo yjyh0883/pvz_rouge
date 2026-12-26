@@ -241,6 +241,10 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	exp_m *= stand_mult * night_mult * (1.0 + float(coronation.get("exp_mult_bonus", 0.0)))
 	if not is_equal_approx(exp_m, 1.0): settle["total_exp"] = int(round(float(settle["total_exp"]) * exp_m))
 	if bool(coronation.get("active", false)): settle["coronation"] = coronation
+	ChallengePactService.on_battle_won(rd, pending, settle)
+	var f12_cores: Array = BuildArchetypeService.detect_archetype(rd).get("core_items", [])
+	if is_boss_n and act_idx == 1 and not f12_cores.is_empty() and f12_cores.all(func(cid: Variant) -> bool: return not (str(cid) in (rd.get("owned_items") as Array))):
+		RunModifierHelper.set_mod(rd, "f12_core_item_guaranteed", true); settle["f12_core_guaranteed"] = true
 	settle["exp_result"] = rd.call("add_brain_cells", int(settle["total_exp"]))
 	var gold_pw: = pending_col if (has_map and pending_col > 0) else cur_w
 	var gold_mod:=w_mod.duplicate(true)

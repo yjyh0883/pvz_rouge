@@ -192,6 +192,7 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	UiLockIconHelper.clear_button_lock_icon(_launch_btn)
 	_launch_btn.tooltip_text = ""
 	_launch_btn.text = ("进入【%s】" % node.get_type_name()) if node.is_available else ("当前位置" if is_current else "已通过")
+	ChallengePactUiHelper.sync_inspector_button(self, node, _launch_btn)
 	MapInspectorChipsHelper.sync_mobile_reading_scrolls(self)
 
 
@@ -224,6 +225,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 		UiLockIconHelper.clear_button_lock_icon(_launch_btn)
 		_launch_btn.tooltip_text = ""
 		_launch_btn.text = "不可前往"
+	ChallengePactUiHelper.sync_inspector_button(self, null, _launch_btn)
 	MapInspectorChipsHelper.sync_mobile_reading_scrolls(self)
 
 

@@ -159,11 +159,12 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 				summary = "【过度施肥】生效：无法在休整营回血或修车。"
 			else:
 				var healed: = int(run_data.call("heal_run_lives", int(ch.get("amount", 2))))
-				var repaired: = int(run_data.call("repair_all_mowers"))
+				var repaired: = CampRestService.repair_camp_mowers(run_data) if is_camp else int(run_data.call("repair_all_mowers"))
 				var max_hp: = RunModifierHelper.get_max_lives(run_data)
 				var max_mowers: = maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(run_data).size())
+				var intact_now: = maxi(0, max_mowers - (run_data.get("damaged_mower_rows") as Array).size())
 				if healed > 0 or repaired > 0:
-					summary = "防线修复完毕！大脑生命 +%d（当前 ♥ %d/%d），修复小推车 %d 辆（现 %d/%d 辆）。" % [healed, int(run_data.get("run_lives")), max_hp, repaired, max_mowers, max_mowers]
+					summary = "防线修复完毕！大脑生命 +%d（当前 ♥ %d/%d），修复小推车 %d 辆（现 %d/%d 辆）。" % [healed, int(run_data.get("run_lives")), max_hp, repaired, intact_now, max_mowers]
 				else:
 					run_data.call("add_gold", 25)
 					summary = "生命与推车均完好！改为获得 +25G。"
@@ -185,6 +186,9 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var pdr: = _get_data_registry()
 			var pit: = pdr.call("get_item", pcid) as ItemData if (pdr != null and pcid != "") else null
 			summary = ("已净化诅咒【%s】" % (pit.item_name if pit != null else pcid)) if pcid != "" else "当前无可净化诅咒。"
+		"debt_reward":
+			var dr_res: = BattleDebtService.apply_event_choice(run_data, ch, ev_rng)
+			summary = str(dr_res.get("summary", ""));gained_levels = int(dr_res.get("gained_levels", 0))
 		"waterworld_repair_all":
 			var rep_n := int(run_data.call("repair_all_mowers"))
 			var heal_n := int(run_data.call("heal_run_lives", 1))

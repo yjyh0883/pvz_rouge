@@ -53,8 +53,17 @@ static func cell_center(row: int, col: int) -> Vector2:
 	return Vector2(cx, cy)
 
 
+static func cell_center_for(grid: Node, row: int, col: int) -> Vector2:
+	if WaterUnitVisualHelper.is_waterpark_roof(grid):
+		var cx: float = ROOF_START_X + (float(col) + 0.5) * ROOF_CELL_W
+		return Vector2(cx, WaterUnitVisualHelper.get_cell_y(row, col))
+	return cell_center(row, col)
+
+
 static func get_entity_ground_y(grid: Node, row: int, world_x: float) -> float:
 	var r: int = clampi(row, 0, GridManager.ROWS - 1)
+	if WaterUnitVisualHelper.is_waterpark_roof(grid):
+		return WaterUnitVisualHelper.get_ground_y(r, world_x)
 	if is_roof_active(grid):
 		return ROOF_START_Y + (float(r) + 0.5) * ROOF_CELL_H + get_slope_y(world_x)
 	return GridManager.GRID_START_Y + (float(r) + 0.5) * GridManager.CELL_SIZE.y
@@ -71,6 +80,13 @@ static func world_to_grid(world_pos: Vector2) -> Vector2i:
 	var adj_y: float = world_pos.y - get_slope_y(world_pos.x)
 	var row: int = clampi(int((adj_y - ROOF_START_Y) / ROOF_CELL_H), 0, GridManager.ROWS - 1)
 	return Vector2i(col, row)
+
+
+static func world_to_grid_for(grid: Node, world_pos: Vector2) -> Vector2i:
+	if WaterUnitVisualHelper.is_waterpark_roof(grid):
+		var col: int = clampi(int((world_pos.x - ROOF_START_X) / ROOF_CELL_W), 0, GridManager.COLS - 1)
+		return Vector2i(col, WaterUnitVisualHelper.pick_closest_row(col, world_pos.y))
+	return world_to_grid(world_pos)
 
 
 static func is_in_lawn(world_pos: Vector2) -> bool:
@@ -117,6 +133,8 @@ static func get_lane_poly(row: int, inset_y: float = 4.0) -> PackedVector2Array:
 
 
 static func get_mower_rest_pos(grid: Node, row: int) -> Vector2:
+	if WaterUnitVisualHelper.is_waterpark_roof(grid):
+		return WaterUnitVisualHelper.get_mower_pos(row)
 	if is_roof_active(grid):
 		var cy: float = ROOF_START_Y + (float(row) + 0.5) * ROOF_CELL_H + get_slope_y(MOWER_REST_X) + 4.0
 		return Vector2(MOWER_REST_X, minf(MOWER_MAX_Y, cy))

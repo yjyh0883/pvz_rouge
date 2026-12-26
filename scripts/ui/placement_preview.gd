@@ -217,7 +217,7 @@ func _update_preview_state() -> void :
 		_hover_under_lift = false if is_conv else CarrierHelper.is_under_lift_hover(game_manager.grid_manager, _hover_grid, _active_plant)
 		var base_cost: = 0 if is_conv else int(round(StatPipeline.get_plant_stat(_active_plant, "sun_cost", star, terrain, exp)))
 		var disc_b: = BrainTraitService.get_placement_sun_discount(game_manager)
-		var cost: = 0 if is_conv else maxi(0 if (disc_b > 0 or _active_plant.sun_cost <= 0) else 25, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
+		var cost: = 0 if is_conv else maxi(0 if (disc_b > 0 or _active_plant.sun_cost <= 0) else mini(25, base_cost), base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 		_hover_valid = can_place and game_manager.can_afford_plant(cost)
 		_ghost_sprite.position = _hover_world + (Vector2(0, 18) if _active_plant.plant_type == "trap" else (Vector2(0, 10) if _hover_under_lift else Vector2.ZERO))
 		var h_hint: = (stack_hint if stack_hint != "" else CellSlotHelper.get_hover_hint(game_manager.grid_manager, _hover_grid, _active_plant)) if (_hover_valid and not is_bowl) else ""

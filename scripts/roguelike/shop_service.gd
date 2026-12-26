@@ -78,6 +78,13 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		if pow_it != null:
 			RunModifierHelper.set_mod(rd, "coronation_rare_guaranteed", false)
 			counter_pick = _build_item_offer(pow_it, wave, discount_mult, "加冕稀世")
+	if str(counter_pick.get("counter_tag", "")) != "加冕稀世" and rd != null and bool(RunModifierHelper.get_mods(rd).get("f12_core_item_guaranteed", false)):
+		for cid_v in core_items:
+			var core_it: ItemData = DataRegistry.get_item(str(cid_v))
+			if core_it != null and PostBattleLootHelper.can_offer_item(core_it, owned_items) and UnlockService.is_item_unlocked(core_it.item_id):
+				RunModifierHelper.set_mod(rd, "f12_core_item_guaranteed", false)
+				counter_pick = _build_item_offer(core_it, wave, discount_mult * 0.65, "流派保底")
+				break
 	if counter_pick.is_empty():
 		counter_pick = _pick_archetype_starter_offer(plants, items, core_plants, core_items, owned_tiers, owned_items, wave, discount_mult)
 	if counter_pick.is_empty() and wave <= 2:

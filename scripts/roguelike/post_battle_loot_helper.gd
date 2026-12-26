@@ -141,7 +141,7 @@ static func apply_on_sale_tag(offers: Array[Dictionary], rng: RandomNumberGenera
 	picked["price"] = maxi(10, EconomyService.round_to_5(float(cur_price) * 0.65))
 
 
-static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomNumberGenerator = null, rarities: Array = []) -> Array[Dictionary]:
+static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomNumberGenerator = null, rarities: Array = [], guarantee_core: bool = false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var dr: = _get_data_registry()
 	if dr == null:
@@ -164,6 +164,11 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 			continue
 		cands.append(it)
 	var core_items: Array = BuildArchetypeService.detect_archetype(run_data).get("core_items", [])
+	var owned_core_count: int = 0
+	for cid_v in core_items:
+		if str(cid_v) in owned_items:
+			owned_core_count += 1
+	var do_guarantee: bool = guarantee_core or (wave >= 7 and owned_core_count == 0 and count >= 2)
 	var up_tags: Array = MapGenerator.get_upcoming_counter_tags(run_data.call("get_current_map_node") as MapNode, 3) if (run_data != null and run_data.has_method("get_current_map_node")) else []
 	var deck: Array = (run_data.get("deck") as Array) if (run_data != null and run_data.get("deck") is Array) else []
 	var near_syn_tags: Array[String] = ShopWeightHelper.collect_near_synergy_tags(deck, owned_items)
@@ -173,7 +178,21 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 		for it in cands:
 			if not picked.has(it.item_id):
 				rem_it.append(it)
-		var chosen: = LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15, up_tags, near_syn_tags)
+		var chosen: ItemData = null
+		if _i == 0 and do_guarantee and not core_items.is_empty():
+			var core_cands: Array[ItemData] = []
+			for it in rem_it:
+				if it.item_id in core_items:
+					core_cands.append(it)
+			if core_cands.is_empty():
+				for iv_fb in all_items:
+					var it_fb: ItemData = iv_fb as ItemData
+					if it_fb != null and (it_fb.item_id in core_items) and can_offer_item(it_fb, owned_items) and UnlockService.is_item_unlocked(it_fb.item_id) and not picked.has(it_fb.item_id):
+						core_cands.append(it_fb)
+			if not core_cands.is_empty():
+				chosen = core_cands[r.randi() % core_cands.size()]
+		if chosen == null:
+			chosen = LootRarityHelper.pick_weighted_item(rem_it, owned_items, core_items, wave, true, r, 0.15, up_tags, near_syn_tags)
 		if chosen == null:
 			break
 		picked[chosen.item_id] = true

@@ -80,6 +80,7 @@ func _start_wave_battle() -> void :
 			background.modulate = theme.ambient_tint
 		grid_manager.apply_battle_map(map_data, wave_mod)
 		sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 10.0)
+	if mg_ctx.is_empty(): BattleDebtService.apply_pending_battle_effects(self, RunData, active_node, wave_mod, env_hazard)
 	environment_controller.apply_hazard(env_hazard, self)
 	RunModifierHelper.apply_battle_start_modifiers(self, RunData, active_node != null and bool(active_node.get_meta("clock_arrival", false)))
 	EndingRouteService.apply_battle_start(self, RunData)

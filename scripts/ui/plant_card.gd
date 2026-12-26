@@ -132,7 +132,7 @@ func get_effective_sun_cost() -> int:
 	if plant_data == null:
 		return 0
 	var base: = int(round(StatPipeline.get_plant_stat(plant_data, "sun_cost", star_level, 0, exp_level)))
-	var min_cost: = 0 if plant_data.sun_cost <= 0 else 25
+	var min_cost: = 0 if plant_data.sun_cost <= 0 else mini(25, base)
 	return maxi(min_cost, base - cost_discount)
 
 

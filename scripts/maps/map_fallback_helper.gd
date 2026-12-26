@@ -38,6 +38,7 @@ static func _rd(gm: Node) -> Node:
 	return gm.get_tree().root.get_node_or_null("RunData") if gm != null and gm.is_inside_tree() else null
 
 static func _has_counter(gm: Node, kind: String) -> bool:
+	if kind == "water" and SecretSeedService.has_rule("waterworld"): return true
 	var rd := _rd(gm)
 	if rd == null: return true
 	for slot in rd.call("get_battle_deck"):

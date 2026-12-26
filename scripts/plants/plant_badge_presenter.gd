@@ -46,6 +46,7 @@ static func tick(plant: PlantBase, delta: float) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
 	TacticianCommandHelper.sync_plant_runtime(plant)
+	WaterUnitVisualHelper.tick_plant_visuals(plant, delta)
 	var rem := float(plant.get_meta("_tier_reveal_t", 0.0))
 	if rem > 0.0:
 		rem = maxf(0.0, rem - delta)
@@ -67,11 +68,22 @@ static func apply_eco_tint(plant: PlantBase, status: String) -> void:
 static func sync_all(plant: PlantBase) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
+	WaterUnitVisualHelper.sync_unit_night_tint(plant)
 	var revealed := is_revealed(plant)
-	var injured_marker := plant.current_health < plant.max_effective_health and PlantDamageVisuals.uses_marker_damage_visuals(plant)
-	var heavy_hurt := int(plant.damage_stage) >= 2 and plant.current_health < plant.max_effective_health
-	var show_bar := injured_marker or heavy_hurt or revealed
-	var show_crest := show_bar or plant.star_level >= 2
+	var pd := plant.plant_data
+	var is_carrier := (pd != null and pd.plant_id in ["flower_pot", "lily_pad"]) or bool(plant.get_meta("temp_carrier", false))
+	var full_hp := plant.current_health >= plant.max_effective_health - 0.1
+	var hovered := is_hovered(plant)
+	var injured_marker := (not full_hp) and PlantDamageVisuals.uses_marker_damage_visuals(plant)
+	var heavy_hurt := int(plant.damage_stage) >= 2 and (not full_hp)
+	var show_bar := false
+	var show_crest := false
+	if is_carrier:
+		show_bar = (not full_hp) or hovered
+		show_crest = hovered or ((not full_hp) and plant.star_level >= 2)
+	else:
+		show_bar = injured_marker or heavy_hurt or hovered or (revealed and not full_hp)
+		show_crest = hovered or (plant.star_level >= 2) or (not full_hp)
 	UnitLevelPlate.sync_plant_plate(plant, show_bar, show_crest)
 
 	if plant.star_label != null:

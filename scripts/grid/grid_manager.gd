@@ -1,12 +1,6 @@
 extends Node2D
 class_name GridManager
 
-
-
-
-
-
-
 const ROWS: int = 5
 const COLS: int = 9
 const CELL_SIZE: Vector2 = Vector2(100, 114)
@@ -15,6 +9,7 @@ const GRID_START_Y: float = 104.0
 
 
 var cells: Array = []
+var water_lane_layer: WaterLaneLayer = null
 var ice_trail_layer: IceTrailLayer = null
 var is_roof_layout: bool = false
 
@@ -22,6 +17,10 @@ var is_roof_layout: bool = false
 
 func _ready() -> void :
 	add_to_group("grid_manager")
+	water_lane_layer = WaterLaneLayer.new()
+	water_lane_layer.name = "WaterLaneLayer"
+	add_child(water_lane_layer)
+	water_lane_layer.setup(self)
 	ice_trail_layer = IceTrailLayer.new()
 	ice_trail_layer.name = "IceTrailLayer"
 	add_child(ice_trail_layer)
@@ -31,6 +30,9 @@ func _ready() -> void :
 
 func notify_ice_changed() -> void :
 	if ice_trail_layer != null: ice_trail_layer.mark_dirty()
+
+func notify_water_changed() -> void :
+	if water_lane_layer != null: water_lane_layer.mark_dirty()
 
 
 
@@ -56,11 +58,11 @@ func _create_grid() -> void :
 
 
 func grid_to_world(row: int, col: int) -> Vector2:
-	if is_roof_layout: return RoofLayoutHelper.cell_center(row, col)
+	if is_roof_layout: return RoofLayoutHelper.cell_center_for(self, row, col)
 	return Vector2(GRID_START_X + col * CELL_SIZE.x + CELL_SIZE.x * 0.5, GRID_START_Y + row * CELL_SIZE.y + CELL_SIZE.y * 0.5)
 
 func world_to_grid(world_pos: Vector2) -> Vector2i:
-	if is_roof_layout: return RoofLayoutHelper.world_to_grid(world_pos)
+	if is_roof_layout: return RoofLayoutHelper.world_to_grid_for(self, world_pos)
 	return Vector2i(clampi(int((world_pos.x - GRID_START_X) / CELL_SIZE.x), 0, COLS - 1), clampi(int((world_pos.y - GRID_START_Y) / CELL_SIZE.y), 0, ROWS - 1))
 
 

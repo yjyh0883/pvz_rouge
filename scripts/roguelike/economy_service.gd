@@ -77,6 +77,7 @@ static func apply_battle_grade_side_effects(run_data: Node, grade: String) -> vo
 
 
 static func begin_shop_visit(run_data: Node) -> void :
+	ShopSpecialServices.reset_shop_visit(run_data)
 	var mods: = RunModifierHelper.get_mods(run_data)
 	var voucher: Dictionary = mods.get(RECOVERY_VOUCHER_MOD, {})
 	if str(voucher.get("state", "")) == "pending":
@@ -106,13 +107,20 @@ static func _discounted_recovery_cost(base_cost: int, run_data: Node = null) -> 
 
 
 static func get_mower_repair_cost(run_data: Node = null) -> int:
-	return _discounted_recovery_cost(MOWER_REPAIR_COST, run_data)
+	var rd: = _resolve_run(run_data)
+	var act: = clampi(int(rd.get("current_act")) if rd != null else 1, 1, 3)
+	var diff: = str(rd.get("difficulty_id")) if rd != null else "normal"
+	var base: int = ([25, 35, 45] if diff == "nightmare" else ([20, 30, 40] if diff == "hard" else [20, 25, 35]))[act - 1]
+	return _discounted_recovery_cost(base, rd)
 
 
 static func get_heal_life_cost(run_data: Node = null) -> int:
-	var mult: = AscensionConfig.get_heal_cost_mult(run_data) * EndingRouteService.get_heal_cost_mult(run_data)
-	var base: = HEAL_LIFE_COST if mult <= 1.0 else round_to_5(float(HEAL_LIFE_COST) * mult)
-	return _discounted_recovery_cost(base, run_data)
+	var rd: = _resolve_run(run_data)
+	var act: = clampi(int(rd.get("current_act")) if rd != null else 1, 1, 3)
+	var act_base: int = [45, 55, 65][act - 1]
+	var mult: = AscensionConfig.get_heal_cost_mult(rd) * EndingRouteService.get_heal_cost_mult(rd)
+	var base: = act_base if mult <= 1.0 else round_to_5(float(act_base) * mult)
+	return _discounted_recovery_cost(base, rd)
 
 
 static func get_plant_refund_gold(base_shop_price: int, tier: int, exp: int = 0) -> int:
@@ -201,7 +209,7 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 
 	var sg: = BrainTraitService.get_sun_gold_params()
 	var sun_gold: = mini(int(sg["cap"]), int(floor(float(maxi(0, rem_sun)) / float(sg["step"]))) * int(sg["rate"]))
-	var interest_gold: = 0 if wave <= 1 else mini(ItemRelicBonusHelper.get_interest_cap(), int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
+	var interest_gold: = 0 if wave <= 1 else mini(ItemRelicBonusHelper.get_interest_cap(null, difficulty_id), int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
 	var total_gold: = base_gold + perf_gold + hazard_gold + sun_gold + interest_gold
 
 	return {

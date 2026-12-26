@@ -188,7 +188,7 @@ func _process(delta: float) -> void:
 			fsm.advance(0.0)
 		set_process(false)
 		return
-	_update_phase()
+	BossPhaseShieldHelper.tick(boss, delta); _update_phase()
 	if _hp_bar != null and is_instance_valid(_hp_bar):
 		_hp_bar.sync_state(phase, _max_total_hp)
 	fsm.advance(delta)
@@ -262,6 +262,7 @@ func force_next_skill(skill_id: String) -> void:
 
 
 func _on_zombie_died(dead_z: Node) -> void:
+	BossPhaseShieldHelper.on_zombie_died(dead_z, boss)
 	if dead_z == boss and fsm.is_running:
 		fsm.request_state("defeated")
 		fsm.advance(0.0)

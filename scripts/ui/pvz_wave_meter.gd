@@ -206,6 +206,7 @@ func _sync_skip_button() -> void :
 	var rem: = ceilf(float(st.get("remaining", 0.0)))
 	_skip_wait_btn.disabled = (kind == "boss_lock")
 	if kind == "early_call": _skip_wait_btn.text = "呼波 +%d☀" % int(st.get("reward_sun", 15))
+	elif kind == "surge_call": _skip_wait_btn.text = "乘胜追击 +%dG/+%d☀" % [int(st.get("reward_gold", 20)), int(st.get("reward_sun", 30))]
 	elif kind == "boss_call" or kind == "boss_lock": _skip_wait_btn.text = ("迎战首领 (%.0fs)" if kind == "boss_call" else "首领将至 (%.0fs)") % rem
 	else: _skip_wait_btn.text = ("立即开战 (%.0fs)" if kind == "prepare" else "跳过休整 (%.0fs)") % rem
 
@@ -218,7 +219,7 @@ func _on_skip_wait_pressed() -> void :
 		return
 	var skipped: = false
 	if _director != null and is_instance_valid(_director):
-		skipped = _director.skip_wait(_spawner)
+		skipped = _director.skip_wait(_spawner, str(_get_wait_state().get("kind", "")) == "surge_call")
 	elif _spawner.wave_active and _spawner.is_spawning and _spawner.is_waiting_for_wave and _spawner.wave_delay_timer > 0.0:
 		BattleMetricsService.record_wait_skipped(_spawner.wave_delay_timer)
 		_spawner.wave_delay_timer = 0.0

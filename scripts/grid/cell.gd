@@ -49,12 +49,13 @@ func set_grid_position(pos: Vector2i) -> void :
 
 func set_terrain_type(t: int) -> void :
 	var was_ice: = terrain_type == TerrainRule.TerrainType.ICE
+	var was_water: = terrain_type == TerrainRule.TerrainType.WATER
 	terrain_type = t
 	is_available = (t != TerrainRule.TerrainType.GRAVE)
 	_sun_tile_timer = 14.0
 	if is_inside_tree():
 		_refresh_terrain_visual()
-		IceTrailLayer.notify_from_cell(self, was_ice, t == TerrainRule.TerrainType.ICE); GraveCombatHelper.sync_cell_reset(self, t)
+		WaterLaneLayer.notify_from_cell(self, was_water, t == TerrainRule.TerrainType.WATER); IceTrailLayer.notify_from_cell(self, was_ice, t == TerrainRule.TerrainType.ICE); GraveCombatHelper.sync_cell_reset(self, t)
 
 
 func _ensure_tile_sprite() -> void :
@@ -86,7 +87,7 @@ func _refresh_terrain_visual() -> void :
 			terrain_icon.visible = false
 	_ensure_tile_sprite()
 	var brick_tex: = TerrainTileVisuals.get_tile_texture(terrain_type)
-	var hide_tile: = (terrain_type == TerrainRule.TerrainType.WATER and _is_pool_backdrop()) or terrain_type == TerrainRule.TerrainType.ICE
+	var hide_tile: = terrain_type == TerrainRule.TerrainType.WATER or terrain_type == TerrainRule.TerrainType.ICE
 	if brick_tex != null and not hide_tile:
 		_tile_sprite.texture = brick_tex
 		_tile_sprite.modulate = Color.WHITE
@@ -94,15 +95,8 @@ func _refresh_terrain_visual() -> void :
 		_tile_sprite.visible = true
 	else:
 		_tile_sprite.visible = false
-	set_process(terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.WATER] and not hide_tile)
+	set_process(terrain_type in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE] and not hide_tile)
 	RoofLayoutHelper.sync_cell_visual(self, RoofLayoutHelper.is_roof_active(get_parent()))
-
-func _is_pool_backdrop() -> bool:
-	var gm: Node = get_tree().get_first_node_in_group("game_manager") if get_tree() != null else null
-	if gm == null: return false
-	if str(gm.get_meta("active_terrain_preset", "")) in ["pool", "pool_canal"]: return true
-	var bg: TextureRect = gm.get("background") as TextureRect
-	return bg != null and bg.texture != null and ("pool" in bg.texture.resource_path)
 
 
 func _apply_tile_blend_profile(t: int) -> void :
@@ -287,7 +281,7 @@ func _on_mouse_entered() -> void :
 		highlight.color = Color(1.0, 0.35, 0.25, 0.32)
 		highlight.visible = true
 	elif can_place_plant():
-		highlight.color = Color(0.55, 1.0, 0.35, 0.2)
+		highlight.color = Color(0.62, 1.0, 0.50, 0.32) if terrain_type == TerrainRule.TerrainType.WATER else Color(0.55, 1.0, 0.35, 0.2)
 		highlight.visible = true
 
 

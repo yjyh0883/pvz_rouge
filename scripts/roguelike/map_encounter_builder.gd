@@ -40,6 +40,8 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 
 
 static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	if int(act_cfg.get("act", 1)) == 1 and lv <= 1 and ntype == MapNode.NodeType.BATTLE:
+		return ShopService.WAVE_MODS[0].duplicate()
 	if ntype == MapNode.NodeType.BOSS:
 		var is_final: = int(act_cfg["act"]) >= EndingRouteService.compute_effective_max_acts()
 		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.48 if is_final else 1.42, "exp_mult": 1.85, "speed_mult": 1.12 if is_final else 1.09}
@@ -58,7 +60,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var diff: = float(act_cfg.get("budget_mult", 1.0))
 	var count_mult: = float(node.wave_mod.get("count_mult", 1.0)) * SecretSeedService.get_enemy_count_mult(null)
 	var eff_gf: = gf + (0.45 if (act_index == 1 and node.col == 3) else (0.35 if (act_index == 1 and node.col == 4) else 0.0))
-	var base_b: = 160.0 if (act_index == 1 and node.col <= 1) else (220.0 + eff_gf * 82.0)
+	var base_b: = 135.0 if (act_index == 1 and node.col <= 1) else (220.0 + eff_gf * 82.0)
 	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"])))
 	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
@@ -105,7 +107,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	node.spawn_entries.clear()
 	var allow_dual: = (act_index >= 3 and node.node_type == MapNode.NodeType.BATTLE) or (act_index == 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < (0.75 if node.col >= 5 else 0.50)) or (asc >= 5 and act_index >= 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < 0.45)
 	if act_index == 1 and node.col <= 1:
-		var cone_cap: = 4 if difficulty_id in ["hard", "nightmare"] else 2
+		var cone_cap: = 3 if difficulty_id in ["hard", "nightmare"] else 1
 		_fill_early_budget(node, budget, cone_cap, rng, dr)
 	elif not ZombieNaturalPool.expanded():
 		ClassicRosterPlanner.fill_classic_budget(node, pool, budget, rng)

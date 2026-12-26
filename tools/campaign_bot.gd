@@ -31,12 +31,15 @@ var route_seed: int = 1
 var shop_mode: String = "fixed"
 var brain_mode: String = "neutral"
 var diff_mode: String = "normal"
+var bot_strategy: String = "strategic"
 var zero_plant_anomalies: int = 0
 var purchases: Array[String] = []
 var placements: Dictionary = {}
 var elapsed: float = 0.0
 var first_mower_floor: int = -1
 var total_game_sec: float = 0.0
+var _stall_x: Array[float] = [2000.0, 2000.0, 2000.0, 2000.0, 2000.0]
+var _stall_t: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var game_scene: PackedScene = preload("res://scenes/game.tscn")
 
 
@@ -56,6 +59,7 @@ func _run() -> void:
 	shop_mode = str(args[3]) if args.size() > 3 else "fixed"
 	brain_mode = str(args[4]) if args.size() > 4 else "neutral"
 	diff_mode = str(args[5]) if args.size() > 5 else "normal"
+	bot_strategy = str(args[6]) if args.size() > 6 else "strategic"
 	for s: int in range(start_seed, start_seed + count):
 		route_seed = s
 		var status: String = await campaign()
@@ -89,6 +93,7 @@ func _run() -> void:
 			"shop_mode": shop_mode,
 			"brain_mode": brain_mode,
 			"difficulty": diff_mode,
+			"bot_strategy": bot_strategy,
 			"zero_plant_anomalies": zero_plant_anomalies,
 		}
 		print("RESULT ", JSON.stringify(res))
@@ -128,21 +133,38 @@ func campaign() -> String:
 		if not next.is_combat_node():
 			if next.node_type == MapNode.NodeType.REST:
 				var max_l: int = RunModifierHelper.get_max_lives(RunData)
-				if RunData.run_lives < max_l:
-					RunData.heal_run_lives(BalanceCurveService.get_rest_heal(RunData.current_act, max_l))
+				if RunData.run_lives < max_l or not RunData.damaged_mower_rows.is_empty():
+					if RunData.run_lives < max_l:
+						RunData.heal_run_lives(BalanceCurveService.get_rest_heal(RunData.current_act, max_l, AscensionConfig.get_level(RunData)))
+					CampRestService.repair_camp_mowers(RunData)
 				else:
 					RunData.add_brain_cells(BalanceCurveService.get_rest_cells(RunData.current_act))
 			elif next.node_type == MapNode.NodeType.TREASURE:
 				var tr: Dictionary = BalanceCurveService.get_treasure_rewards(RunData.current_act)
 				RunData.add_gold(int(tr.get("gold", 85)))
 				RunData.add_brain_cells(int(tr.get("cells", 140)))
+			elif next.node_type == MapNode.NodeType.EVENT and bot_strategy == "strategic":
+				var eid: String = next.event_id if next.event_id != "" else MapEventService.pick_random_event_id(RunRngService.derive_rng(route_seed, "bot_ev", step), next.act_index)
+				var ev: Dictionary = MapEventService.get_event_for_run(eid, RunData)
+				var chs: Array = ev.get("choices", []) as Array
+				if not chs.is_empty():
+					var pick_i: int = 0
+					if eid == "dave_secret_vault" and RunData.run_lives >= 3 and chs.size() >= 2:
+						pick_i = 1
+					elif eid == "gene_anvil":
+						pick_i = 0
+					MapEventService.apply_choice(RunData, ev, pick_i)
 			RunData.complete_pending_node()
 			if next.node_type == MapNode.NodeType.SHOP:
 				shop()
 			continue
 
 		_sync_loadout(next)
+		if bot_strategy == "strategic" and diff_mode == "normal" and RunData.current_act == 2 and next.node_type == MapNode.NodeType.ELITE and RunData.run_lives >= 4 and ChallengePactService.can_sign_pact(RunData, next):
+			ChallengePactService.sign_pact(RunData, next, "elite_duel")
 		var plants_before: int = RunData.total_plants_placed
+		_stall_x = [2000.0, 2000.0, 2000.0, 2000.0, 2000.0]
+		_stall_t = [0.0, 0.0, 0.0, 0.0, 0.0]
 		var gm: GameManager = game_scene.instantiate() as GameManager
 		gm.set_script(BotBattle)
 		get_tree().root.add_child(gm)
@@ -154,6 +176,49 @@ func campaign() -> String:
 			await get_tree().process_frame
 			elapsed += get_process_delta_time()
 		var won: bool = gm.game_state == GameManager.GameState.WAVE_CLEAR
+		if not won and RunData.run_lives > 0:
+			var alive_info: Array = []
+			var active_rows: Dictionary = {}
+			for zv in get_tree().get_nodes_in_group("zombies"):
+				if zv is ZombieBase and (zv as ZombieBase).is_active:
+					var zb: ZombieBase = zv as ZombieBase
+					active_rows[zb.row] = true
+					alive_info.append({
+						"id": zb.zombie_data.zombie_id if zb.zombie_data != null else "?",
+						"row": zb.row,
+						"x": int(zb.position.x),
+						"eat": zb.is_eating,
+						"hp": int(zb.current_health),
+						"armor": int(zb.current_armor_health),
+					})
+			var row_plants: Array = []
+			if gm.grid_manager != null:
+				for p_v in gm.grid_manager.get_all_plants():
+					if p_v is PlantBase and (p_v as PlantBase).is_active and active_rows.has((p_v as PlantBase).grid_pos.y):
+						var pb: PlantBase = p_v as PlantBase
+						row_plants.append({
+							"id": pb.plant_data.plant_id if pb.plant_data != null else "?",
+							"gp": [pb.grid_pos.x, pb.grid_pos.y],
+						})
+			var diag: Dictionary = {
+				"floor": step + 1,
+				"sun": gm.current_sun,
+				"spawner": {
+					"is_spawning": gm.zombie_spawner.is_spawning if gm.zombie_spawner != null else false,
+					"is_waiting": gm.zombie_spawner.is_waiting_for_wave if gm.zombie_spawner != null else false,
+					"queue": gm.zombie_spawner.spawn_queue.size() if gm.zombie_spawner != null else -1,
+					"clear_emitted": gm.zombie_spawner.clear_emitted if gm.zombie_spawner != null else false,
+				},
+				"wave_director": {
+					"sub_index": gm.wave_director.sub_index if gm.wave_director != null else -1,
+					"total_waves": gm.wave_director.total_waves if gm.wave_director != null else -1,
+					"pending": gm.wave_director._pending if gm.wave_director != null else false,
+					"timer": snappedf(gm.wave_director._timer, 0.01) if gm.wave_director != null else -1.0,
+				},
+				"alive": alive_info,
+				"plants_on_rows": row_plants,
+			}
+			print("TIMEOUT_DIAG ", JSON.stringify(diag))
 		var m_used: int = RunData.wave_mowers_used
 		if m_used > 0 and first_mower_floor < 0:
 			first_mower_floor = step + 1
@@ -217,6 +282,8 @@ func campaign() -> String:
 
 func priority(n: MapNode) -> int:
 	var base: int = [4, 5, 2, 0, 0, 0, 3, 1][n.node_type]
+	if bot_strategy == "basic":
+		return base
 	if n.is_combat_node():
 		if n.terrain_preset in ["roof", "scorch_roof"] and RunData.find_plant_slot("flower_pot") < 0:
 			base += 10
@@ -382,6 +449,7 @@ func _process_level_ups() -> void:
 
 
 func shop() -> void:
+	EconomyService.begin_shop_visit(RunData)
 	_process_level_ups()
 	if not RunData.damaged_mower_rows.is_empty() and RunData.spend_gold(EconomyService.get_mower_repair_cost(RunData)):
 		RunData.repair_all_mowers()
@@ -391,8 +459,64 @@ func shop() -> void:
 		_shop_random()
 	else:
 		_shop_fixed()
+	if bot_strategy == "strategic":
+		_spend_strategic_sinks()
 	_process_level_ups()
+	EconomyService.end_shop_visit(RunData)
 	_sync_loadout()
+
+
+func _spend_strategic_sinks() -> void:
+	var core_list: Array = ITEMS[build] as Array
+	if RunData.gold >= 180 and not RunData.deck.is_empty():
+		var main_idx: int = RunData.find_plant_slot(MAIN[build])
+		if main_idx >= 0:
+			var cur_ins: String = str((RunData.deck[main_idx] as Dictionary).get("inscription", ""))
+			var want_ins: String = "vanguard" if build in [3, 5] else "sniper"
+			var ins_cost: int = CardInscriptionService.get_workshop_cost(RunData)
+			if cur_ins == "" and RunData.gold >= ins_cost + 80:
+				CardInscriptionService.apply_to_slot(RunData, main_idx, want_ins, ins_cost, ItemRelicBonusHelper.get_free_inscriptions(RunData) > 0)
+			elif cur_ins != "" and cur_ins != want_ins and RunData.gold >= ShopSpecialServices.get_reforge_cost(RunData) + 120:
+				ShopSpecialServices.reforge_inscription(RunData, main_idx, want_ins)
+		if RunData.current_act >= 2:
+			var extra_candidates: Array[String] = [SPECIAL[build]]
+			for lpid_v in RunData.battle_loadout:
+				var lpid: String = str(lpid_v)
+				if lpid != MAIN[build] and lpid != SPECIAL[build] and not (lpid in ["flower_pot", "lily_pad", "sunflower", "sun_shroom"]):
+					if extra_candidates.size() < 3:
+						extra_candidates.append(lpid)
+			for epid in extra_candidates:
+				var eidx: int = RunData.find_plant_slot(epid)
+				if eidx < 0:
+					continue
+				var ecur: String = str((RunData.deck[eidx] as Dictionary).get("inscription", ""))
+				if ecur != "":
+					continue
+				var eins_cost: int = CardInscriptionService.get_workshop_cost(RunData)
+				if RunData.gold < eins_cost + 90:
+					break
+				var ewant: String = "vanguard" if (epid in ["wallnut", "tall_nut", "explode_o_nut", "giant_wallnut", "pumpkin", "puff_shroom", "fume_shroom", "gloom_shroom", "garlic"]) else "sniper"
+				CardInscriptionService.apply_to_slot(RunData, eidx, ewant, eins_cost, ItemRelicBonusHelper.get_free_inscriptions(RunData) > 0)
+	if RunData.gold >= 220 and ShopSpecialServices.can_swap_item(RunData):
+		var worst_id: String = ""
+		var worst_sc: float = 42.0
+		for sid in ShopSpecialServices.get_swappable_item_ids(RunData):
+			var it_s: ItemData = DataRegistry.get_item(sid)
+			var sc_s: float = _score_item(it_s, core_list)
+			if sc_s < worst_sc:
+				worst_sc = sc_s
+				worst_id = sid
+		if worst_id != "":
+			var cands: Array[ItemData] = ShopSpecialServices.roll_swap_candidates(RunData, worst_id, 3)
+			var best_cand: ItemData = null
+			var best_csc: float = worst_sc + 10.0
+			for c_it in cands:
+				var csc: float = _score_item(c_it, core_list)
+				if csc > best_csc:
+					best_csc = csc
+					best_cand = c_it
+			if best_cand != null:
+				ShopSpecialServices.execute_item_swap(RunData, worst_id, best_cand.item_id)
 
 
 func _shop_fixed() -> void:
@@ -426,9 +550,12 @@ func _shop_random() -> void:
 	var reserve: int = 150 if build == 6 else 60
 	var offers: Array[Dictionary] = ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, 4, RunData.shop_discount_mult)
 	PostBattleLootHelper.apply_on_sale_tag(offers)
+	var max_buys: int = 2 if bot_strategy == "basic" else 4
+	var max_rerolls: int = 1 if bot_strategy == "basic" else 3
+	var targeted_done: int = 0
 	var rerolls: int = 0
 	var bought: int = 0
-	while bought < 4:
+	while bought < max_buys:
 		var best_idx: int = -1
 		var best_sc: float = 20.0
 		for i in range(offers.size()):
@@ -436,17 +563,23 @@ func _shop_random() -> void:
 			if bool(o.get("sold", false)):
 				continue
 			var price: int = int(o.get("price", 999))
-			if build == 6 and bought >= 1 and RunData.gold < reserve + price:
+			var sc: float = _score_offer(o, core_list, [] if bot_strategy == "basic" else up_tags)
+			if build == 6 and bought >= 1 and RunData.gold < reserve + price and not (bot_strategy == "strategic" and sc >= 70.0):
 				continue
 			if RunData.gold < price:
 				continue
-			var sc: float = _score_offer(o, core_list, up_tags)
 			if sc > best_sc:
 				best_sc = sc
 				best_idx = i
 		if best_idx < 0:
+			if bot_strategy == "strategic" and targeted_done < 2 and RunData.gold >= ShopSpecialServices.get_targeted_reroll_cost(RunData) + reserve + 140:
+				var tr_res: Dictionary = ShopSpecialServices.roll_targeted_offers(RunData, 4)
+				if bool(tr_res.get("ok", false)):
+					targeted_done += 1
+					offers.assign(tr_res["offers"] as Array)
+					continue
 			var r_cost: int = EconomyService.get_reroll_cost(rerolls)
-			if rerolls < 3 and RunData.gold >= r_cost + reserve + 50:
+			if rerolls < max_rerolls and RunData.gold >= r_cost + reserve + 50:
 				if RunData.spend_gold(r_cost):
 					rerolls += 1
 					offers = ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, 4, RunData.shop_discount_mult)
@@ -514,8 +647,11 @@ func act(gm: GameManager) -> void:
 	if gm.wave_director != null and gm.zombie_spawner != null:
 		var ws: Dictionary = gm.wave_director.get_wait_state(gm.zombie_spawner)
 		var wk: String = str(ws.get("kind", ""))
-		if wk == "intermission" or wk == "boss_call":
-			gm.wave_director.skip_wait(gm.zombie_spawner)
+		if wk == "surge_call":
+			var take_surge: bool = (bot_strategy == "strategic") and gm.lives >= 3 and RunData.wave_mowers_used == 0 and elapsed < 220.0
+			gm.wave_director.skip_wait(gm.zombie_spawner, take_surge)
+		elif wk == "intermission" or wk == "boss_call":
+			gm.wave_director.skip_wait(gm.zombie_spawner, false)
 
 	var grid: GridManager = gm.grid_manager
 	var threat: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
@@ -537,6 +673,15 @@ func act(gm: GameManager) -> void:
 	var lily_count: int = 0
 	var row_pots: Array[int] = [0, 0, 0, 0, 0]
 	var on_roof: bool = RoofLayoutHelper.is_roof_active(grid)
+	var non_attackers: Array[String] = [
+		"wallnut", "tall_nut", "explode_o_nut", "giant_wallnut", "pumpkin",
+		"lily_pad", "flower_pot", "garlic", "torchwood", "potato_mine",
+		"grave_buster", "coffee_bean", "plantern", "marigold", "blover",
+		"magnet_shroom", "ice_shroom", "cherry_bomb", "jalapeno", "squash",
+	]
+	var row_garlic: Array[bool] = [false, false, false, false, false]
+	var row_torch: Array[bool] = [false, false, false, false, false]
+	var row_walls: Array[int] = [0, 0, 0, 0, 0]
 	for p: Node in grid.get_all_plants():
 		if p is CobCannon and not (p as CobCannon).auto_aim:
 			(p as CobCannon).set_auto_aim(true)
@@ -549,6 +694,12 @@ func act(gm: GameManager) -> void:
 				row_pots[p.grid_pos.y] += 1
 		elif pid == "lily_pad":
 			lily_count += 1
+		elif pid == "garlic" and p.grid_pos.y >= 0 and p.grid_pos.y < 5:
+			row_garlic[p.grid_pos.y] = true
+		elif pid == "torchwood" and p.grid_pos.y >= 0 and p.grid_pos.y < 5:
+			row_torch[p.grid_pos.y] = true
+		elif pid in ["wallnut", "tall_nut", "explode_o_nut", "giant_wallnut"] and p.grid_pos.y >= 0 and p.grid_pos.y < 5:
+			row_walls[p.grid_pos.y] += 1
 		if pid in ["sunflower", "sun_shroom"]:
 			producers += 1
 		elif pid == "magnet_shroom":
@@ -562,10 +713,42 @@ func act(gm: GameManager) -> void:
 			var a_rng: float = HeavyOrdnanceService.adjust_effective_range(p, p.plant_data.attack_range if p.plant_data.attack_range > 0.0 else 900.0)
 			if pid == "cattail" or front[p.grid_pos.y] >= 1900.0 or (front[p.grid_pos.y] - p.position.x) <= a_rng + 40.0:
 				power[p.grid_pos.y] += 2.0
-		elif not (pid in ["wallnut", "tall_nut", "pumpkin", "lily_pad", "flower_pot"]):
+		elif not (pid in non_attackers):
 			var b_rng: float = HeavyOrdnanceService.adjust_effective_range(p, p.plant_data.attack_range if p.plant_data.attack_range > 0.0 else 900.0)
 			if front[p.grid_pos.y] >= 1900.0 or (front[p.grid_pos.y] - p.position.x) <= b_rng + 40.0:
 				power[p.grid_pos.y] += 1.0
+
+	# Unstick lanes where a blocking non-attacker permanently halts a zombie (e.g. baiguling_skull NECK-F) in a 0-DPS lane.
+	for sr: int in range(5):
+		if front[sr] < 1900.0 and absf(front[sr] - _stall_x[sr]) <= 10.0:
+			_stall_t[sr] += 0.5
+		else:
+			_stall_x[sr] = front[sr]
+			_stall_t[sr] = 0.0
+		if _stall_t[sr] >= 12.0 and power[sr] == 0.0:
+			var blocker: PlantBase = null
+			var best_bx: float = -1.0
+			for bp_v in grid.get_plants_in_row(sr):
+				if not (bp_v is PlantBase):
+					continue
+				var bp: PlantBase = bp_v as PlantBase
+				if not bp.is_active or bp.plant_data == null:
+					continue
+				var bpid: String = bp.plant_data.plant_id
+				if not (bpid in non_attackers) and not (bpid in ["sunflower", "sun_shroom"]):
+					continue
+				if bp.position.x <= front[sr] + 24.0 and bp.position.x >= front[sr] - 130.0 and bp.position.x > best_bx:
+					best_bx = bp.position.x
+					blocker = bp
+			if blocker != null:
+				gm.shovel_plant_at(blocker.grid_pos)
+			_stall_t[sr] = 0.0
+
+	var undefended_threat: bool = false
+	for ur: int in range(5):
+		if threat[ur] > 0.0 and power[ur] == 0.0:
+			undefended_threat = true
+			break
 
 	var best: float = -1.0
 	var target: Vector2i = Vector2i.ZERO
@@ -588,11 +771,40 @@ func act(gm: GameManager) -> void:
 					score = (15.0 if producers < 2 else 7.0) - threat[row]
 					cols = [0, 1]
 				"wallnut", "tall_nut", "spikeweed":
-					if threat[row] == 0.0 or (power[row] == 0.0 and front[row] > 460.0):
+					if bot_strategy == "basic":
+						if threat[row] == 0.0:
+							continue
+						score = 9.0 + threat[row] * 3.0 - power[row]
+						cols = [5, 6, 4]
+					else:
+						if id != "spikeweed" and row_walls[row] >= 1:
+							continue
+						if threat[row] == 0.0 or (power[row] == 0.0 and front[row] > 380.0):
+							continue
+						if id != "spikeweed" and undefended_threat and gm.current_sun < 150 and front[row] > 380.0:
+							continue
+						score = (7.0 if (build != 3 or power[row] > 0.0) else 3.0) + threat[row] * 3.0 - power[row]
+						var has_short: bool = (build == 5) or ItemRelicBonusHelper.has_item("lead_pea_clip") or ItemRelicBonusHelper.has_item("heavy_muzzle_brake") or ItemRelicBonusHelper.has_item("tungsten_rifling")
+						cols = [4, 5, 3] if (has_short or build == 3) else [5, 6, 4]
+				"explode_o_nut":
+					if threat[row] == 0.0:
 						continue
-					score = 7.0 + threat[row] * 3.0 - power[row]
-					var has_short: bool = (build == 5) or ItemRelicBonusHelper.has_item("lead_pea_clip") or ItemRelicBonusHelper.has_item("heavy_muzzle_brake") or ItemRelicBonusHelper.has_item("tungsten_rifling")
-					cols = [4, 5, 3] if has_short else [5, 6, 4]
+					if bot_strategy == "strategic" and (row_walls[row] >= 1 or (undefended_threat and gm.current_sun < 150 and front[row] > 380.0)):
+						continue
+					score = 8.0 + threat[row] * 3.0 - power[row]
+					cols = [5, 6, 4]
+				"garlic":
+					if threat[row] < 1.5 or power[row] > 0.0 or row_garlic[row]:
+						continue
+					score = 4.0 + threat[row]
+					cols = [6, 5, 4]
+				"torchwood":
+					if power[row] <= 0.0 or row_torch[row]:
+						continue
+					score = 7.0 + threat[row] * 1.5
+					cols = [4, 5, 3]
+				"grave_buster", "coffee_bean", "plantern", "marigold":
+					continue
 				"pumpkin":
 					if threat[row] == 0.0:
 						continue
@@ -608,11 +820,21 @@ func act(gm: GameManager) -> void:
 						continue
 					score = 32.0
 					cols = [0, 1, 2]
-				"jalapeno", "cherry_bomb":
+				"jalapeno":
 					if front[row] > 420.0 and threat[row] < 7.0:
 						continue
 					score = 50.0 + threat[row]
 					cols = [7, 6, 5, 4, 3]
+				"cherry_bomb":
+					if front[row] > 420.0 and threat[row] < 7.0:
+						continue
+					score = 50.0 + threat[row]
+					var fc: int = clampi(RoofLayoutHelper.world_col(grid, front[row]), 0, 7)
+					var dyn_cols: Array = []
+					for cc in [fc, maxi(0, fc - 1), mini(7, fc + 1), 6, 5, 4, 3, 2, 1, 0]:
+						if not (cc in dyn_cols):
+							dyn_cols.append(cc)
+					cols = dyn_cols
 				"puff_shroom", "fume_shroom", "gloom_shroom":
 					cols = [5, 4, 6, 3, 2, 1]
 				"flower_pot":

@@ -88,6 +88,9 @@ static func apply_blood_moon_tint(gm: Node) -> void:
 	rect.color = Color(0.55, 0.05, 0.08, 0.14)
 	layer.add_child(rect)
 	gm.add_child(layer)
+	var grid := gm.get("grid_manager") as Node
+	if grid != null and grid.has_method("notify_water_changed"):
+		grid.call("notify_water_changed")
 
 
 static func is_vampire(z: Node) -> bool:

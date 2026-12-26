@@ -224,7 +224,7 @@ static func render_logistics(shop_ui: ShopUI, box: Container) -> void :
 	ins_btn.tooltip_text = "刻录铭文，每店1次"
 	ShopThemeHelper.apply_mobile_logistics_button(ins_btn)
 	ins_btn.pressed.connect(shop_ui._on_inscribe_pressed);box.add_child(ins_btn)
-	BossCurseShopPanel.append_purify(shop_ui, box, RunData)
+	BossCurseShopPanel.append_purify(shop_ui, box, RunData);ShopServicesPanelHelper.append_services(shop_ui, box, RunData)
 
 
 static func _add_exp_bar(parent: Control, tier: int, exp: int, plant_id: String = "") -> void :

@@ -117,7 +117,12 @@ func _sync() -> void:
 	_last_sig = sig
 
 	var tod_tag := "夜·" if tod == "night" else ("暮·" if tod == "dusk" else "")
-	_title_lbl.text = "%s%s" % [tod_tag, title]
+	var disp_title := "%s%s" % [tod_tag, title]
+	var scene_override := _get_waterworld_scene_label(primary, tod)
+	if scene_override != "":
+		disp_title = scene_override
+		tod_tag = ""
+	_title_lbl.text = disp_title
 	_next_lbl.visible = show_next
 	if show_next:
 		_next_lbl.text = "→%s%ds" % [next_t.left(2), maxi(1, int(ceilf(sec)))]
@@ -138,7 +143,7 @@ func _sync() -> void:
 	var temp := int(round(float(st.get("ambient_temp", 22.0))))
 	var ov_txt := (" · 附加：%s" % str(WeatherCatalog.get_overlay_def(overlay).get("name", ""))) if overlay != "none" else ""
 	var nxt_txt := ("\n即将转变为：%s（约 %d 秒）" % [next_t, maxi(1, int(ceilf(sec)))]) if (sec > 0.0 and next_t != "") else ""
-	tooltip_text = "【%s%s】气温 %d°C%s\n%s%s" % [tod_tag, title, temp, ov_txt, str(def.get("desc", "")), nxt_txt]
+	tooltip_text = "【%s%s】气温 %d°C%s\n%s%s" % [tod_tag, title if scene_override == "" else scene_override, temp, ov_txt, str(def.get("desc", "")), nxt_txt]
 	if _fest_panel != null and _fest_lbl != null:
 		var bi := BiomeEnvRuntime.get_banner_info(self)
 		_fest_panel.visible = bool(bi.get("visible", false))
@@ -146,3 +151,17 @@ func _sync() -> void:
 			_fest_lbl.text = str(bi.get("text", ""))
 			_fest_lbl.add_theme_color_override("font_color", bi.get("accent", Color.WHITE) as Color)
 			_fest_panel.tooltip_text = str(bi.get("tooltip", ""))
+
+
+func _get_waterworld_scene_label(primary: String, tod: String) -> String:
+	if primary != "clear" or not SecretSeedService.has_rule("waterworld") or not is_inside_tree():
+		return ""
+	var grid := get_tree().get_first_node_in_group("grid_manager") as GridManager
+	if grid == null:
+		return ""
+	var is_n := (tod == "night") or WaterUnitVisualHelper.is_night_scene(self)
+	if WaterUnitVisualHelper.is_waterpark_roof(grid):
+		return "月夜水上乐园" if is_n else "屋顶水上乐园"
+	if bool(grid.get_meta("waterworld_full_pool", false)):
+		return "月光水庭" if is_n else "洪水后院"
+	return ""

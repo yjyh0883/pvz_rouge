@@ -8,6 +8,7 @@ const BOWL_SPEED_Y: = 230.0
 const BOWL_HIT_X: = 44.0
 const BOWL_EXIT_X: = 1120.0
 const BOWL_DMG: = 500.0
+const BASE_THORN_ICD_MS: int = 450
 
 var damage_stage_1: bool = false
 var damage_stage_2: bool = false
@@ -17,6 +18,7 @@ var _roll_row: int = 0
 var _roll_dir_y: int = 0
 var _roll_target_y: float = 0.0
 var _hit_ids: Dictionary = {}
+var _thorn_icd_ms: Dictionary = {}
 var _grid_detached: bool = false
 
 
@@ -133,13 +135,17 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 		return
 	super.take_damage(amount, attacker)
 	_update_damage_appearance()
-	if star_level >= 3 and is_active and attacker != null and is_instance_valid(attacker) and attacker.is_active:
-		var dmg_pct: = float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
-		var thorn_base: = 32.0 if Tier4BranchService.is_wallnut_burst(self) else (48.0 if star_level >= 4 else 28.0)
-		var thorn_dmg: = thorn_base * (1.0 + dmg_pct) * (imitater_bonus_mult if is_imitater_copy else 1.0)
-		attacker.take_damage(thorn_dmg)
-		if is_instance_valid(attacker) and attacker.is_active and attacker.has_method("apply_slow"):
-			attacker.apply_slow(0.3, 1.2)
+	if is_active and attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")) and attacker.has_method("take_damage"):
+		var aid: int = attacker.get_instance_id()
+		var now_ms: int = BattleClock.now_ms()
+		if now_ms - int(_thorn_icd_ms.get(aid, -99999)) >= BASE_THORN_ICD_MS:
+			_thorn_icd_ms[aid] = now_ms
+			var dmg_pct: = float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
+			var thorn_base: float = 10.0 if star_level <= 1 else (14.0 if star_level == 2 else (32.0 if Tier4BranchService.is_wallnut_burst(self) else (48.0 if star_level >= 4 else 28.0)))
+			var thorn_dmg: float = clampf(thorn_base * (1.0 + dmg_pct) * (imitater_bonus_mult if is_imitater_copy else 1.0), 0.0, 120.0)
+			attacker.take_damage(thorn_dmg, "normal")
+			if star_level >= 3 and is_instance_valid(attacker) and bool(attacker.get("is_active")) and attacker.has_method("apply_slow"):
+				attacker.apply_slow(0.3, 1.2)
 
 
 func _update_damage_appearance() -> void :

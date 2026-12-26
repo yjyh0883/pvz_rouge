@@ -33,6 +33,7 @@ var _boss_elapsed: float = 0.0
 var _pending: bool = false
 var _early_called_sub: int = -1
 var _pacing: PvzWavePacingHelper = PvzWavePacingHelper.new()
+var _surge: WaveSurgeHelper = WaveSurgeHelper.new()
 var debug_pause_spawning: bool = false
 var debug_pause_progress: bool = false
 
@@ -41,13 +42,13 @@ func _ready() -> void: set_process(false)
 
 func begin(gm: Node, entries: Array, wave_count: int, theme: ThemeData, wave_mod: Dictionary) -> void:
 	_gm = gm; _theme = theme; _wave_mod = wave_mod.duplicate(true)
-	_pacing.reset(); _boss_elapsed = 0.0
+	_pacing.reset(); _surge.reset(); _boss_elapsed = 0.0
 	total_waves = maxi(1, wave_count); major_waves = get_major_wave_indices(total_waves)
 	batches = split_entries(entries, total_waves); sub_index = 0; _pending = false; _early_called_sub = -1; meter_version += 1; _feed()
 
 ## 非节点战斗（无地图的纯波次模式）走这里，保持单批行为
 func reset() -> void:
-	batches = []; sub_index = 0; total_waves = 1; major_waves.clear(); _pacing.reset(); _pending = false; _early_called_sub = -1; meter_version += 1; set_process(false)
+	batches = []; sub_index = 0; total_waves = 1; major_waves.clear(); _pacing.reset(); _surge.reset(); _pending = false; _early_called_sub = -1; meter_version += 1; set_process(false)
 
 func has_next() -> bool: return sub_index + 1 < batches.size()
 func is_major_wave(idx: int) -> bool: return idx in major_waves
@@ -97,6 +98,8 @@ func get_wait_state(spawner: ZombieSpawner = null) -> Dictionary:
 			if _boss_elapsed < unlock:
 				return {"active": true, "kind": "boss_lock", "remaining": _timer, "unlock_in": unlock - _boss_elapsed}
 			return {"active": true, "kind": "boss_call", "remaining": _timer}
+		if _surge.can_offer_surge(sub_index, total_waves, false):
+			return {"active": true, "kind": "surge_call", "remaining": _timer, "reward_gold": WaveSurgeHelper.REWARD_GOLD, "reward_sun": WaveSurgeHelper.REWARD_SUN, "reward_cells": WaveSurgeHelper.REWARD_CELLS}
 		return {"active": true, "kind": "intermission", "remaining": _timer}
 	if spawner != null and spawner.wave_active and spawner.is_spawning and spawner.is_waiting_for_wave and spawner.wave_delay_timer > 0.05:
 		return {"active": true, "kind": "prepare", "remaining": spawner.wave_delay_timer}
@@ -105,10 +108,13 @@ func get_wait_state(spawner: ZombieSpawner = null) -> Dictionary:
 		return {"active": true, "kind": "early_call", "remaining": float(alive), "reward_sun": mini(25, 10 + alive * 5)}
 	return {"active": false, "kind": "", "remaining": 0.0}
 
-func skip_wait(spawner: ZombieSpawner = null) -> bool:
+func skip_wait(spawner: ZombieSpawner = null, accept_surge: bool = false) -> bool:
 	if _pending and _timer > 0.0:
 		if is_boss_entry_wait() and _boss_elapsed < _get_boss_early_unlock_sec(): return false
 		var was_boss_call := is_boss_entry_wait()
+		if accept_surge and _surge.can_offer_surge(sub_index, total_waves, was_boss_call):
+			_surge.apply_surge_reward_and_inject(RunData, batches, sub_index)
+			_toast("乘胜追击！追加精英 · +%dG/+%d☀/+%d脑" % [WaveSurgeHelper.REWARD_GOLD, WaveSurgeHelper.REWARD_SUN, WaveSurgeHelper.REWARD_CELLS], Color(1.0, 0.78, 0.25))
 		var saved := _timer; _timer = 0.0; _pending = false; _pacing.reset(); set_process(false)
 		BattleMetricsService.record_wait_skipped(saved)
 		if was_boss_call: _toast("提前迎战首领！", Color(1.0, 0.72, 0.28))
@@ -135,6 +141,7 @@ func get_level_progress(spawner: ZombieSpawner) -> float:
 func on_cleared() -> bool:
 	if _pending or debug_pause_progress: return true
 	if not has_next(): return false
+	_surge.record_sub_clear(_pacing.elapsed, RunData.wave_mowers_used)
 	_pacing.reset()
 	sub_index += 1
 	var is_major := is_major_wave(sub_index)
@@ -203,6 +210,7 @@ func _feed() -> void:
 	# 首波沿用 8s 布阵，后续波由本节点的休整计时接管（0s 立即开喷）
 	var prep := -1.0 if sub_index == 0 else 0.0
 	var sub_hp_boost := minf(HP_ESCALATION_CAP, 1.0 + HP_ESCALATION * float(sub_index))
+	_surge.on_sub_start(RunData.wave_mowers_used)
 	spawner.start_node_wave(RunData.current_wave, _theme, _wave_mod, batches[sub_index], prep, sub_hp_boost, sub_index)
 	if has_next():
 		_pacing.start_wave(is_major_wave(sub_index + 1))

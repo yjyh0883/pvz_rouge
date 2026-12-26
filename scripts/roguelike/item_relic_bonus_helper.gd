@@ -141,8 +141,11 @@ static func get_carryover_sun_bonus(rd: Node = null) -> int:
 	return 50 if has_relic("relic_sun_crown", rd) else 0
 
 
-static func get_interest_cap(rd: Node = null) -> int:
-	return 30 if has_relic("relic_greed_chalice", rd) else 20
+static func get_interest_cap(rd: Node = null, difficulty_override: String = "") -> int:
+	var r: = _rd(rd)
+	var diff: = difficulty_override if difficulty_override != "" else (str(r.get("difficulty_id")) if r != null else "normal")
+	var base_cap: = 15 if diff == "nightmare" else 20
+	return base_cap + (10 if has_relic("relic_greed_chalice", r) else 0)
 
 
 static func get_battle_gold_mult(rd: Node = null) -> float:

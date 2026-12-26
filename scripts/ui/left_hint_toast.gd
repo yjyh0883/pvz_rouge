@@ -52,8 +52,9 @@ const SKIP_AUTO_ZOMBIES: Array[String] = ["basic", "flag", "backup_dancer", "dis
 
 func _init() -> void :
 	name = "LeftHintToast"
-	position = Vector2(72.0, 496.0)
-	size = Vector2(228.0, 200.0)
+	# 移至右上角天气条下方非战斗区域，避免遮挡左侧主战场植物与清洁船
+	position = Vector2(1018.0, 110.0)
+	size = Vector2(246.0, 140.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
 
@@ -126,9 +127,9 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	add_child(card)
 	var tw: = card.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.tween_property(card, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(3.0)
-	tw.tween_property(card, "modulate:a", 0.0, 0.3)
+	tw.tween_property(card, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(2.5)
+	tw.tween_property(card, "modulate:a", 0.0, 0.28)
 	tw.tween_callback(card.queue_free)
 	return true
 
@@ -138,10 +139,13 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 		return false
 	var title_txt: = ""
 	var body_txt: = ""
+	var sub_txt: = ""
 	if ZOMBIE_TIPS.has(zombie_id):
 		var info: Dictionary = ZOMBIE_TIPS[zombie_id] as Dictionary
 		title_txt = str(info["title"])
 		body_txt = str(info["body"])
+		var parts: = body_txt.split("！")
+		sub_txt = (parts[parts.size() - 1] if parts.size() >= 2 else body_txt).strip_edges().left(16)
 	else:
 		var zd: = DataRegistry.get_zombie(zombie_id)
 		if zd == null:
@@ -149,7 +153,7 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 		title_txt = "初次遭遇 · " + zd.zombie_name
 		body_txt = ""
 	var tex: Texture2D = ZombieVisualAssets.get_zombie_portrait(zombie_id) if DisplayServer.get_name() != "headless" else null
-	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex)
+	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), sub_txt, tex)
 
 
 func notify_weather_seen(weather_id: String) -> bool:

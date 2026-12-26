@@ -98,7 +98,7 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	var terrain: = cell.terrain_type
 	var base_cost: = int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star, terrain, exp)))
 	var disc_b: = BrainTraitService.get_placement_sun_discount(gm)
-	var min_cost: = 0 if (disc_b > 0 or pd.sun_cost <= 0) else 25
+	var min_cost: = 0 if (disc_b > 0 or pd.sun_cost <= 0) else mini(25, base_cost)
 	var eff_cost: = maxi(min_cost, base_cost - int(eff.get("cost_discount", 0)) - disc_b)
 	if pd.sun_cost > 0 and RandomPlantMorphService.is_blindbox_eligible(selected_id):
 		eff_cost = maxi(RandomPlantMorphService.get_min_blindbox_cost(RunData), eff_cost)

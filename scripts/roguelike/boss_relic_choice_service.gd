@@ -63,11 +63,11 @@ static func pick_mechanism(pool: Array[Dictionary], primary: String, rng: Random
 		(groups[route] as Array).append(relic)
 	var total: float = 0.0
 	for route: String in groups:
-		total += 1.5 if route == primary else 1.0
+		total += 2.5 if route == primary else 1.0
 	var ticket: float = rng.randf() * total
 	var picked_route: String = str(groups.keys().back())
 	for route: String in groups:
-		ticket -= 1.5 if route == primary else 1.0
+		ticket -= 2.5 if route == primary else 1.0
 		if ticket < 0.0:
 			picked_route = route
 			break

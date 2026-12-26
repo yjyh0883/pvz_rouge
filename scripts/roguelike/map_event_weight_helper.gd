@@ -34,6 +34,7 @@ const EVENT_CATEGORIES: = {
 	"blood_furnace": "risk", 
 	"midnight_pact": "risk", 
 	"black_market_pact": "risk", 
+	"dave_secret_vault": "risk", 
 }
 
 const ACT_WEIGHTS: = {

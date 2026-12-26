@@ -28,6 +28,7 @@ static func on_battle_start(gm: GameManager, rd: Node, active_node: MapNode) -> 
 		if gm.hud != null and gm.hud.has_method("show_toast") and pair.size() == 2:
 			gm.hud.show_toast("混沌双规：%s + %s" % [SecretSeedCatalog.get_display_name(pair[0]), SecretSeedCatalog.get_display_name(pair[1])], Color(0.88, 0.50, 1.0))
 	if SecretSeedService.has_rule("waterworld", rd):
+		SecretSeedWaterworld.sync_waterworld_background(gm)
 		SecretSeedWaterworld.spawn_opening_lilies(gm)
 		SecretSeedWaterworld.tint_pool_cleaners(gm)
 	if SecretSeedService.has_rule("blood_moon", rd):

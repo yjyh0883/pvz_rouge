@@ -106,6 +106,7 @@ static func sync_water(zb: Node2D, water: bool) -> bool:
 	var sp := zb.get("anim_sprite") as AnimatedSprite2D
 	if sp == null: return true
 	zb.set_meta("_water_submerged", water)
+	WaterUnitVisualHelper.sync_zombie_visuals(zb, water, 0.016)
 	zb.set_meta("_water_sink_offset", WATER_RENDER_Y if water else 0.0)
 	zb.set_meta("_duck_render_y", WATER_RENDER_Y if water else 0.0)
 	var shadow := zb.get("shadow_sprite") as CanvasItem

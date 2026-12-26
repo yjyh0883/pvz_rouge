@@ -13,7 +13,8 @@ const EVENTS: Array[Dictionary] = [
 		"choices": [
 			{"label": "付费超频催熟", "effect_desc": "按当前阶数付费（1→2:35G / 2→3:60G / 3→4:95G）指定 1 张未满阶植物 +1 阶（全满 40G 转伤+18%）", "risk_tag": "金币进阶", "effect_type": "upgrade_plant_tier_pick", "gold_cost": 0, "tiered_cost": true}, 
 			{"label": "提取培养液", "effect_desc": "获得 +45 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 45}, 
-			{"label": "拆解储能罐", "effect_desc": "永久开局阳光 +40", "risk_tag": "零风险", "effect_type": "add_sun_bonus", "amount": 40}, 
+			{"label": "拆解储能罐", "effect_desc": "永久开局阳光 +40", "risk_tag": "零风险", "effect_type": "add_sun_bonus", "amount": 40},
+			{"label": "超载免费催熟", "effect_desc": "免费指定 1 张植物 +1 阶，战局债：下战重甲增援×2", "risk_tag": "战局债", "effect_type": "debt_reward", "upgrade_tier": true, "debt": {"kind": "heavy_ambush", "count": 2, "label": "重甲增援×2"}},
 		], 
 	}, 
 	{
@@ -69,7 +70,8 @@ const EVENTS: Array[Dictionary] = [
 		"choices": [
 			{"label": "带走幼苗与笔记本", "effect_desc": "随机 1 张植物卡 + 65 脑细胞", "risk_tag": "卡牌成长", "effect_type": "card_plus_cells"}, 
 			{"label": "拆装手推车卡槽", "effect_desc": "卡槽上限 +1（上限12；满则合并为 +55G）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "full_slot_gold": 55}, 
-			{"label": "拿走钱箱", "effect_desc": "获得 +55 金币", "risk_tag": "财富补给", "effect_type": "add_gold", "amount": 55}, 
+			{"label": "拿走钱箱", "effect_desc": "获得 +55 金币", "risk_tag": "财富补给", "effect_type": "add_gold", "amount": 55},
+			{"label": "抢运走私箱", "effect_desc": "随机 1 件饰品 +30G，战局债：下战暴雨天气", "risk_tag": "战局债", "effect_type": "debt_reward", "random_item": true, "gold": 30, "debt": {"kind": "storm_debt", "count": 1, "label": "债约暴雨"}},
 		], 
 	}, 
 	{
@@ -146,6 +148,19 @@ const EVENTS: Array[Dictionary] = [
 			{"label": "拆解稀有矿砧", "effect_desc": "放弃刻录，改为获得 +65 金币", "risk_tag": "稳健变现", "effect_type": "add_gold", "amount": 65}, 
 		], 
 	}, 
+	{
+		"id": "dave_secret_vault",
+		"title": "疯狂戴夫的秘密仓库",
+		"teaser": "安全零钱、武器箱战局债或洗劫核心库",
+		"desc": "仓库大门虚掩着，你可以稳妥拿钱，或背负战局债夺取重宝。",
+		"icon_path": "res://assets/ui/icon_gift.png",
+		"choices": [
+			{"label": "拿走零钱", "effect_desc": "无代价，获得 +25 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 25},
+			{"label": "搬走武器箱", "effect_desc": "获得 1 件稀有+饰品，战局债：下战重甲增援×2", "risk_tag": "战局债", "effect_type": "debt_reward", "min_rarity": "rare", "debt": {"kind": "heavy_ambush", "count": 2, "label": "重甲增援×2"}},
+			{"label": "洗劫核心库", "effect_desc": "获得 1 件史诗+饰品与 +40G，战局债：下战精英追击队", "risk_tag": "高危战局债", "effect_type": "debt_reward", "min_rarity": "epic", "gold": 40, "debt": {"kind": "elite_pursuit", "count": 1, "label": "精英追击队"}},
+			{"label": "悄悄离开", "effect_desc": "整备离开，下战初阳 +25☀", "risk_tag": "稳健", "effect_type": "debt_reward", "next_sun": 25},
+		],
+	},
 	{
 		"id": "gene_mutation", 
 		"title": "转基因实验室", 

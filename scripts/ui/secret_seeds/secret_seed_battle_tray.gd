@@ -19,8 +19,8 @@ var _refill_lbl: Label = null
 
 func _init() -> void:
 	name = "SecretSeedBattleTray"
-	position = Vector2(18.0, 96.0)
-	size = Vector2(360.0, 62.0)
+	position = Vector2(14.0, 96.0)
+	size = Vector2(360.0, 78.0)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -189,14 +189,16 @@ func _rebuild_ui() -> void:
 	for c in _box.get_children():
 		c.queue_free()
 	if SecretSeedService.has_rule("waterworld"):
-		var b := _make_slot_btn("睡莲\n%d☀" % SecretSeedWaterworld.get_lily_cost(), "lily_pad", active_kind == "lily", _lily_cd_left > 0.0)
-		b.tooltip_text = "水世界专属睡莲槽（不占出战卡槽）"
+		var cost := SecretSeedWaterworld.get_lily_cost()
+		var can_buy := _gm == null or _gm.can_afford_plant(cost)
+		var b := _make_seed_packet_btn("lily_pad", str(cost), active_kind == "lily", _lily_cd_left > 0.0, can_buy, true)
+		b.tooltip_text = "水世界专属睡莲槽（不占出战卡槽 · %d☀）" % cost
 		b.pressed.connect(func() -> void: _select("lily", 0))
 		_box.add_child(b)
 	for i in range(temp_cards.size()):
 		var c := temp_cards[i]
 		var pid := str(c.get("plant_id", "peashooter"))
-		var b := _make_slot_btn("0☀\n★%d" % int(c.get("star", 1)), pid, active_kind == "temp" and active_index == i, false)
+		var b := _make_seed_packet_btn(pid, "★%d" % int(c.get("star", 1)), active_kind == "temp" and active_index == i, false, true, false)
 		b.tooltip_text = "临时种子包（仅本战有效）"
 		var idx := i
 		b.pressed.connect(func() -> void: _select("temp", idx))
@@ -204,30 +206,74 @@ func _rebuild_ui() -> void:
 	for i in range(bowl_balls.size()):
 		var bpid := bowl_balls[i]
 		var tag := "爆" if bpid == "explode_o_nut" else ("巨" if bpid == "giant_wallnut" else "滚")
-		var b := _make_slot_btn(tag + "\n球", bpid, active_kind == "bowl" and active_index == i, false)
+		var b := _make_seed_packet_btn(bpid, tag, active_kind == "bowl" and active_index == i, false, true, false)
 		b.tooltip_text = "保龄球储备（点左3列红线左侧发射）"
 		var idx := i
 		b.pressed.connect(func() -> void: _select("bowl", idx))
 		_box.add_child(b)
 
 
-func _make_slot_btn(txt: String, pid: String, selected: bool, on_cd: bool) -> Button:
+func _make_seed_packet_btn(pid: String, footer_txt: String, selected: bool, on_cd: bool, affordable: bool, is_water_card: bool) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(54.0, 56.0)
-	b.focus_mode = Control.FOCUS_NONE
-	b.text = txt
-	b.disabled = on_cd
-	b.add_theme_font_size_override("font_size", 10)
-	var bg := Color(0.28, 0.56, 0.24, 0.96) if selected else Color(0.20, 0.14, 0.08, 0.92)
-	var bd := Color(1.0, 0.90, 0.36) if selected else Color(0.68, 0.52, 0.28)
-	b.add_theme_stylebox_override("normal", AlmanacBookHelper.make_tile_style(bg, bd, 2, 6))
-	b.add_theme_stylebox_override("hover", AlmanacBookHelper.make_tile_style(bg.lightened(0.1), bd, 2, 6))
+	b.custom_minimum_size = Vector2(58.0, 72.0); b.size = Vector2(58.0, 72.0)
+	b.clip_contents = true; b.focus_mode = Control.FOCUS_NONE; b.text = ""; b.disabled = on_cd
+	var bg_col := Color(0.54, 0.84, 0.90, 0.96) if is_water_card else Color(0.76, 0.88, 0.62, 0.96)
+	var bd_col := Color(1.0, 0.88, 0.24) if selected else (Color(0.20, 0.56, 0.72) if is_water_card else Color(0.52, 0.36, 0.18))
+	var bw := 3 if selected else 2
+	b.add_theme_stylebox_override("normal", AlmanacBookHelper.make_tile_style(bg_col, bd_col, bw, 6))
+	b.add_theme_stylebox_override("hover", AlmanacBookHelper.make_tile_style(bg_col.lightened(0.08), bd_col, bw, 6))
+	b.add_theme_stylebox_override("disabled", AlmanacBookHelper.make_tile_style(bg_col.darkened(0.35), Color(0.32, 0.38, 0.42), 2, 6))
+	# 严格缩放居中（避免 lily_pad 80x80 原帧溢出裁剪）
+	var art_clip := Control.new()
+	art_clip.position = Vector2(4.0, 4.0); art_clip.size = Vector2(50.0, 44.0)
+	art_clip.clip_contents = true; art_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(art_clip)
 	var ico := TextureRect.new()
-	ico.texture = VisualAssets.get_plant_portrait(pid)
-	ico.position = Vector2(10.0, 2.0)
-	ico.size = Vector2(34.0, 34.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(ico)
+	ico.texture = VisualAssets.get_plant_portrait(pid)
+	ico.modulate = Color(0.60, 0.64, 0.68, 0.85) if (on_cd or not affordable) else Color.WHITE
+	art_clip.add_child(ico)
+	ico.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ico.offset_left = 2.0; ico.offset_top = 0.0; ico.offset_right = -2.0; ico.offset_bottom = -1.0
+	# 底部米白实心费用条（清除全局阴影/描边防止数字重影）
+	var strip := ColorRect.new()
+	strip.position = Vector2(3.0, 50.0); strip.size = Vector2(52.0, 19.0)
+	strip.color = Color(0.97, 0.94, 0.84, 0.98); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(strip)
+	var lbl := Label.new()
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT); lbl.text = footer_txt
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05) if affordable else Color(0.82, 0.16, 0.14))
+	lbl.add_theme_constant_override("outline_size", 0); lbl.add_theme_constant_override("shadow_outline_size", 0)
+	lbl.add_theme_constant_override("shadow_offset_x", 0); lbl.add_theme_constant_override("shadow_offset_y", 0)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_child(lbl)
+	if is_water_card:
+		var badge := Panel.new()
+		badge.position = Vector2(38.0, 3.0); badge.size = Vector2(16.0, 16.0)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(0.12, 0.48, 0.68, 0.92), Color(0.80, 0.96, 1.0), 1, 8))
+		b.add_child(badge)
+		var drop := Label.new()
+		drop.set_anchors_preset(Control.PRESET_FULL_RECT); drop.text = "水"
+		drop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; drop.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		drop.add_theme_font_size_override("font_size", 9)
+		drop.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
+		drop.add_theme_constant_override("outline_size", 0); drop.add_theme_constant_override("shadow_offset_x", 0); drop.add_theme_constant_override("shadow_offset_y", 0)
+		drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(drop)
+	if on_cd:
+		var veil := ColorRect.new()
+		veil.position = Vector2(2.0, 2.0); veil.size = Vector2(54.0, 68.0)
+		veil.color = Color(0.05, 0.10, 0.16, 0.56); veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(veil)
+		var cd_l := Label.new()
+		cd_l.set_anchors_preset(Control.PRESET_FULL_RECT); cd_l.text = "%.1fs" % _lily_cd_left
+		cd_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cd_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cd_l.add_theme_font_size_override("font_size", 12); cd_l.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+		cd_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		veil.add_child(cd_l)
 	return b

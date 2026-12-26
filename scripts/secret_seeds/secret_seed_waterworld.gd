@@ -14,6 +14,10 @@ const BOTTLE_CHANCE_UPG := 0.20
 const BOTTLE_CAP_BASE := 10
 const BOTTLE_CAP_UPG := 15
 const DRIFT_EVENT_ID := "waterworld_drift_merchant"
+const BG_FLOODED_DAY := "res://assets/backgrounds/lawn_flooded_yard_day.jpg"
+const BG_FLOODED_NIGHT := "res://assets/backgrounds/lawn_flooded_yard_night.jpg"
+const BG_ROOF_WATERPARK_DAY := "res://assets/backgrounds/lawn_roof_waterpark_day.jpg"
+const BG_ROOF_WATERPARK_NIGHT := "res://assets/backgrounds/lawn_roof_waterpark_night.jpg"
 
 static var _wave_bottles: int = 0
 
@@ -54,6 +58,33 @@ static func apply_water_terrain(grid: GridManager, preset: String, _wave_mod: Di
 				var cell := grid.get_cell(r, c)
 				if cell != null and cell.terrain_type == TerrainRule.TerrainType.GRAVE and c < 5:
 					cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
+
+
+static func sync_waterworld_background(gm: Node) -> void:
+	if gm == null or not SecretSeedService.has_rule("waterworld"):
+		return
+	var grid := gm.get("grid_manager") as GridManager
+	if grid == null:
+		return
+	var bg := gm.get("background") as TextureRect
+	if bg == null:
+		return
+	var cur_path := bg.texture.resource_path if bg.texture != null else ""
+	var is_night := ("night" in cur_path)
+	var target_path := ""
+	if RoofLayoutHelper.is_roof_active(grid):
+		grid.set_meta(WaterUnitVisualHelper.WATERPARK_META, true)
+		target_path = BG_ROOF_WATERPARK_NIGHT if is_night else BG_ROOF_WATERPARK_DAY
+	elif bool(grid.get_meta("waterworld_full_pool", false)):
+		grid.set_meta(WaterUnitVisualHelper.WATERPARK_META, false)
+		target_path = BG_FLOODED_NIGHT if is_night else BG_FLOODED_DAY
+	else:
+		grid.set_meta(WaterUnitVisualHelper.WATERPARK_META, false)
+	if target_path != "" and ResourceLoader.exists(target_path):
+		bg.texture = VisualAssets.get_texture(target_path)
+	if WaterUnitVisualHelper.is_waterpark_roof(grid):
+		RoofLayoutHelper.sync_grid_cells(grid)
+	grid.notify_water_changed()
 
 
 static func spawn_opening_lilies(gm: Node) -> int:
@@ -108,11 +139,18 @@ static func tint_pool_cleaners(gm: Node) -> void:
 	var grid := gm.get("grid_manager") as GridManager
 	if grid == null:
 		return
+	var is_wp := WaterUnitVisualHelper.is_waterpark_roof(grid)
 	for ch in gm.get_children():
 		if ch is LawnMower:
 			var r := int(ch.get("row"))
+			if is_wp:
+				(ch as Node2D).position = WaterUnitVisualHelper.get_mower_pos(r)
 			if grid.get_terrain_at(r, 0) == TerrainRule.TerrainType.WATER:
 				SecretSeedVisuals.apply_pool_cleaner(ch)
+				if is_wp:
+					var sp := ch.get_node_or_null("AnimSprite") as Node2D
+					if sp != null:
+						sp.scale = Vector2(0.82, 0.82)
 
 
 static func sanitize_spawn_entry(grid: Node, entry: Dictionary) -> Dictionary:

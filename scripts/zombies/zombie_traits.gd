@@ -24,7 +24,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 	if damage_type == "true":
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
 	amount = SecretSeedPainful.modify_incoming_damage(zb, amount, damage_type);amount = SecretSeedVampire.modify_incoming_damage(zb, amount, damage_type)
-	amount *= TravelEnemyContracts.modify_damage_mult(zb) * ZombiePansidongTraits.get_damage_mult(zb) * ZombieAcrobatTraits.get_damage_mult(zb, damage_type);amount = BoneMarshalBattle.absorb(zb, amount, damage_type);amount = BiomeEnvCombatHooks.modify_zombie_damage(zb, amount, damage_type)
+	amount *= TravelEnemyContracts.modify_damage_mult(zb) * ZombiePansidongTraits.get_damage_mult(zb) * ZombieAcrobatTraits.get_damage_mult(zb, damage_type);amount = BoneMarshalBattle.absorb(zb, amount, damage_type);amount = BossPhaseShieldHelper.modify_damage(zb, amount, damage_type);amount = BiomeEnvCombatHooks.modify_zombie_damage(zb, amount, damage_type)
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": ZombieNewspaperTraits.modify_post_break_damage(zb, amount, damage_type)}
 	var ext_dmg: Variant = ZombieExtendedTraits.modify_incoming_damage(zb, amount, damage_type)

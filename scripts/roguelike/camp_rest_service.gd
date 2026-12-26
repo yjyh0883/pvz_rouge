@@ -17,7 +17,9 @@ static func build_event(rd: Node) -> Dictionary:
 	var cells: int = BalanceCurveService.get_rest_cells(act)
 	if last_stand:
 		cells = roundi(float(cells) * 1.3)
-	var repair_desc: String = "恢复最多 %d♥，修复全部可用推车。" % heal
+	var camp_cap: int = get_camp_mower_repair_cap(rd)
+	var mower_txt: String = "修复全部可用推车。" if camp_cap >= 5 else ("修复至多 %d 辆推车。" % camp_cap)
+	var repair_desc: String = "恢复最多 %d♥，%s" % [heal, mower_txt]
 	if hp >= max_hp and damaged.is_empty():
 		repair_desc = "防线完好，获得 25G。"
 	elif last_stand and max_hp > 1:
@@ -66,6 +68,33 @@ static func consume_sun(rd: Node) -> int:
 	if bonus > 0:
 		RunModifierHelper.set_mod(rd, SUN_KEY, 0)
 	return bonus
+
+
+static func get_camp_mower_repair_cap(rd: Node) -> int:
+	if AscensionConfig.get_level(rd) >= 5:
+		return 1
+	var diff: String = str(rd.get("difficulty_id")) if rd != null else "normal"
+	if diff == "nightmare":
+		return 2
+	if diff == "hard":
+		return 3
+	return 5
+
+
+static func repair_camp_mowers(rd: Node) -> int:
+	if rd == null:
+		return 0
+	var cap: int = get_camp_mower_repair_cap(rd)
+	var damaged: Array = rd.get("damaged_mower_rows") as Array
+	var removed: Array = RunModifierHelper.get_removed_mower_rows(rd)
+	var count: int = 0
+	for row: int in range(5):
+		if count >= cap:
+			break
+		if row in damaged and not (row in removed):
+			damaged.erase(row)
+			count += 1
+	return count
 
 
 static func _repair_damaged_mowers(rd: Node) -> int:

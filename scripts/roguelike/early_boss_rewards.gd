@@ -22,7 +22,7 @@ static func grant(rd: Node, node: MapNode, settle: Dictionary, lives: int, start
 			if item!=null:rd.call("acquire_item",item);settle["early_item_granted"]=items[0]
 		else:rd.call("add_gold",20);settle["early_item_gold"]=20
 		return
-	settle["early_items"]=PostBattleLootHelper.roll_elite_item_rewards(rd,2,rng,["rare"])
+	settle["early_items"]=PostBattleLootHelper.roll_elite_item_rewards(rd,2,rng,["rare"],true)
 	var clean:=mowers==0 and lives>=start_lives
 	settle["early_curse_exempt"]=clean and BossCurseService.should_apply_boss_curse(rd)
 	var curse:=str(node.wave_mod.get("boss_curse",""))

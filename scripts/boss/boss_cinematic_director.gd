@@ -205,6 +205,7 @@ static func on_skill_cancel(zb: Node2D, is_parry_break: bool = false) -> void:
 	var sp: AnimatedSprite2D = zb.get("anim_sprite") as AnimatedSprite2D
 	if sp != null and zb.has_meta("_base_sprite_scale"): sp.scale = zb.get_meta("_base_sprite_scale") as Vector2
 	if is_parry_break:
+		if zb is ZombieBase: BossPhaseShieldHelper.on_boss_interrupted(zb as ZombieBase)
 		var dir := ensure(zb.get_parent())
 		if dir != null: dir._vig_target = dir._vig_base; dir._trigger_time_fx(48, 0.18, 0, 1.0)
 		BossFxChoreographer.on_parry_shatter(zb); on_counter_parry(zb.get_parent(), zb.position, Vector2i(-1, -1), "破势反制!")

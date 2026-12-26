@@ -259,25 +259,52 @@ static func _ss7_waterworld(r: Node) -> void:
 	var g := sb["grid"] as GridManager
 	SecretSeedWaterworld.apply_water_terrain(g, "standard", {})
 	var lanes2_ok := g.get_terrain_at(1, 4) == TerrainRule.TerrainType.WATER and g.get_terrain_at(3, 4) == TerrainRule.TerrainType.WATER and g.get_terrain_at(0, 4) != TerrainRule.TerrainType.WATER
+	var b2 := g.water_lane_layer.get_water_blocks() if g.water_lane_layer != null else []
 	SecretSeedWaterworld.apply_water_terrain(g, "pool_canal", {})
 	var full5_ok := true
 	for r_i in range(5):
 		if g.get_terrain_at(r_i, 4) != TerrainRule.TerrainType.WATER: full5_ok = false
+	var b5 := g.water_lane_layer.get_water_blocks() if g.water_lane_layer != null else []
 	var san_e := SecretSeedWaterworld.sanitize_spawn_entry(g, {"id": "basic"})
 	var san_ok := str(san_e["id"]) in SecretSeedWaterworld.AQUATIC_ZOMBIES_LIGHT
 	var boss_e := SecretSeedWaterworld.sanitize_spawn_entry(g, {"id": "dr_zomboss", "boss": true})
 	var boss_ok := bool(boss_e.get("waterworld_boss_float", false))
 	var lily_pd := r.get_node("/root/DataRegistry").call("get_plant", "lily_pad") as PlantData
 	var lily_cost_ok := is_equal_approx(StatPipeline.get_plant_stat(lily_pd, "sun_cost", 1, 0, 0), 15.0)
+	var card_sc := load("res://scenes/ui/plant_card.tscn") as PackedScene
+	var card_ww := card_sc.instantiate() as PlantCard
+	(sb["holder"] as Node).add_child(card_ww)
+	card_ww.set_plant_data(lily_pd, 1, 0, 0)
+	var card_cost_ok := card_ww.get_effective_sun_cost() == 15 and card_ww.cost_label.text == "15"
+	var wcell := g.get_cell(1, 3)
+	var ws_sp := wcell.get_node_or_null("TileBrickSprite") as CanvasItem if wcell != null else null
+	var ctx_full := WaterLaneStyleHelper.resolve_render_context(g.water_lane_layer, g, b5)
+	var style_full_ok := int(ctx_full["style"]) == WaterLaneStyleHelper.RenderStyle.FLOODED_YARD
+	SecretSeedWaterworld.apply_water_terrain(g, "standard", {})
+	var ctx_canal := WaterLaneStyleHelper.resolve_render_context(g.water_lane_layer, g, b2)
+	var style_canal_ok := int(ctx_canal["style"]) == WaterLaneStyleHelper.RenderStyle.GRASS_CANAL
+	var layer_ok := g.water_lane_layer != null and b2.size() == 2 and b5.size() == 1 and int(b5[0]["r0"]) == 0 and int(b5[0]["r1"]) == 4 and (ws_sp == null or not ws_sp.visible) and style_full_ok and style_canal_ok
 	g.is_roof_layout = true
-	var roof_water_ok := CellSlotHelper.can_place_in_cell(g.get_cell(1, 0), lily_pd)
+	g.set_meta(WaterUnitVisualHelper.WATERPARK_META, true)
+	var wp_ok := WaterUnitVisualHelper.is_waterpark_roof(g) and is_equal_approx(WaterUnitVisualHelper.get_cell_y(1, 0), 334.0)
+	var no_raft_ok := bool(MapFallbackHelper._has_counter(sb["holder"] as Node, "water"))
+	var ctx_roof := WaterLaneStyleHelper.resolve_render_context(g.water_lane_layer, g, b2)
+	var roof_water_ok := CellSlotHelper.can_place_in_cell(g.get_cell(1, 0), lily_pd) and int(ctx_roof["style"]) == WaterLaneStyleHelper.RenderStyle.ROOF_CASCADE and wp_ok and no_raft_ok
+	g.set_meta(WaterUnitVisualHelper.WATERPARK_META, false)
 	g.is_roof_layout = false
 	var ev := SecretSeedWaterworld.get_drift_merchant_event()
 	var ev_ok := str(ev["id"]) == "waterworld_drift_merchant" and (ev["choices"] as Array).size() == 4
-	_ok(r, lanes2_ok and full5_ok and san_ok and boss_ok and lily_cost_ok and roof_water_ok and ev_ok,
-		"SS-7: 疯狂水世界(非泳池2泳道/泳池5全水/屋顶水格睡莲/全水出怪置换&Boss浮台/睡莲15☀/漂流商船)",
-		"l2=%s f5=%s rw=%s san=%s b=%s lc=%s ev=%s" % [str(lanes2_ok), str(full5_ok), str(roof_water_ok), str(san_ok), str(boss_ok), str(lily_cost_ok), str(ev_ok)])
+	_ok(r, lanes2_ok and full5_ok and san_ok and boss_ok and lily_cost_ok and card_cost_ok and layer_ok and roof_water_ok and ev_ok,
+		"SS-7: 疯狂水世界(非泳池2泳道/泳池5全水/WaterLaneLayer合并/隐藏旧方格/睡莲卡15☀/屋顶睡莲/漂流商船)",
+		"l2=%s f5=%s ly=%s cc=%s rw=%s san=%s b=%s lc=%s ev=%s" % [str(lanes2_ok), str(full5_ok), str(layer_ok), str(card_cost_ok), str(roof_water_ok), str(san_ok), str(boss_ok), str(lily_cost_ok), str(ev_ok)])
 	await _clean_sb(r, sb)
+	var card_n := card_sc.instantiate() as PlantCard
+	r.add_child(card_n)
+	card_n.set_plant_data(lily_pd, 1, 0, 0)
+	var reset_cost_ok := card_n.get_effective_sun_cost() == 25
+	card_n.queue_free()
+	await r.get_tree().process_frame
+	_ok(r, reset_cost_ok, "SS-7b: 退出水世界后睡莲卡费率恢复 25☀", "cost_reset=%s" % str(reset_cost_ok))
 
 
 static func _ss8_bowling(r: Node) -> void:
@@ -377,6 +404,12 @@ static func _ss13_p0_visuals(r: Node) -> void:
 		SecretSeedVisuals.TEX_CERAMIC_POT_CRK, SecretSeedVisuals.TEX_PAINFUL_SWEAT,
 		SecretSeedVisuals.TEX_POOL_CLEANER, SecretSeedVisuals.TEX_DRIFT_BOTTLE,
 		SecretSeedVisuals.TEX_PARTY_HAT, SecretSeedVisuals.TEX_PARTY_BOW,
+		WaterLaneLayer.TEX_SINGLE, WaterLaneLayer.TEX_SURFACE,
+		WaterLaneLayer.TEX_RIM_TOP, WaterLaneLayer.TEX_RIM_BOT,
+		WaterLaneLayer.TEX_CAP_LEFT, WaterLaneLayer.TEX_CAP_RIGHT,
+		WaterLaneLayer.SHADER_PATH,
+		SecretSeedWaterworld.BG_FLOODED_DAY, SecretSeedWaterworld.BG_FLOODED_NIGHT,
+		SecretSeedWaterworld.BG_ROOF_WATERPARK_DAY, SecretSeedWaterworld.BG_ROOF_WATERPARK_NIGHT,
 	]
 	var tex_ok := true
 	for p: String in paths:

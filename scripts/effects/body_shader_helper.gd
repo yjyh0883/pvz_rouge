@@ -156,6 +156,7 @@ static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) ->
 		return
 	var was_sub := bool(zb.get_meta("_water_submerged", false))
 	if not in_water:
+		WaterUnitVisualHelper.sync_zombie_visuals(zb, false, delta)
 		if was_sub:
 			zb.set_meta("_water_submerged", false)
 			zb.set_meta("_water_sink_offset", 0.0)
@@ -184,6 +185,7 @@ static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) ->
 		has_swim = (anim as AnimatedSprite2D).sprite_frames.has_animation("swim")
 	var riding_dolphin := (zid == "dolphin_rider") and bool(st.get("has_dolphin", false)) and (not is_vault) and (not is_eating) and has_swim
 	zb.set_meta("_water_submerged", true)
+	WaterUnitVisualHelper.sync_zombie_visuals(zb, true, delta)
 	if shadow != null and is_instance_valid(shadow):
 		shadow.visible = false
 	if riding_dolphin:

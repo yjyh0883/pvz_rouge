@@ -109,18 +109,48 @@ def read_runs(log):
     return runs
 
 
+def validate_shard(log, index, seed_start, chunk_cnt):
+    text = log.read_text(encoding="utf8")
+    traces = read_runs(log)
+    if ("SCRIPT ERROR:" in text or len(traces) != chunk_cnt
+            or any(t["status"] not in ("win", "loss") for t in traces)):
+        raise RuntimeError(f"Incomplete simulation. Check {log}")
+    if [r["seed"] for r in traces] != list(range(seed_start, seed_start + chunk_cnt)):
+        raise RuntimeError(f"Unexpected seed sequence in {log}")
+    for trace in traces:
+        battles = trace["battles"]
+        if not battles or trace["build"] != BUILDS[index]:
+            raise RuntimeError(f"Missing battles or incorrect build in {log}")
+        end = battles[-1]
+        if trace["status"] == "win":
+            if not (end["won"] and end["kind"] == 4 and end["floor"] == 36):
+                raise RuntimeError(f"Incomplete final boss in {log}")
+        elif end["won"] or trace["lives"] != 0:
+            raise RuntimeError(f"Unexpected loss in {log}")
+    return traces
+
+
 def run_task(task, args, slot_pool, prepared_slots):
     index, seed_start, chunk_cnt = task
+    log = ROOT / "tmp" / f"bot_{args.label}_b{index}_s{seed_start}.log"
+    if args.resume and log.is_file():
+        try:
+            traces = validate_shard(log, index, seed_start, chunk_cnt)
+            wins = sum(t["status"] == "win" for t in traces)
+            print(f"[RESUMED] {BUILDS[index]} s{seed_start}+{chunk_cnt} [{args.shop_mode}/{args.difficulty}/{args.bot_strategy}] {wins}/{chunk_cnt} floors {[t['battles'][-1]['floor'] for t in traces]}", flush=True)
+            return traces
+        except Exception:
+            pass
     slot_id = slot_pool.get()
     try:
         if slot_id not in prepared_slots:
             prepared_slots[slot_id] = prepare(slot_id, args.variant, args.workspace_offset)
         project = prepared_slots[slot_id]
-        log = ROOT / "tmp" / f"bot_{args.label}_b{index}_s{seed_start}.log"
         command = [
             os.getenv("GODOT_BIN") or DEFAULT_GODOT, "--headless", "--path", str(project),
             "--fixed-fps", "12", "--max-fps", "0", "res://tools/campaign_bot.tscn", "--",
             str(index), str(seed_start), str(chunk_cnt), args.shop_mode, args.brain,
+            args.difficulty, args.bot_strategy,
         ]
         with tempfile.TemporaryDirectory(prefix="pvz-campaign-profile-") as profile:
             env = dict(os.environ, APPDATA=profile, XDG_DATA_HOME=profile)
@@ -128,25 +158,9 @@ def run_task(task, args, slot_pool, prepared_slots):
                 subprocess.run(command, cwd=project, env=env, stdout=output,
                                stderr=subprocess.STDOUT, check=True,
                                timeout=max(1800, chunk_cnt * 1200))
-        text = log.read_text(encoding="utf8")
-        traces = read_runs(log)
-        if ("SCRIPT ERROR:" in text or len(traces) != chunk_cnt
-                or any(t["status"] not in ("win", "loss") for t in traces)):
-            raise RuntimeError(f"Incomplete simulation. Check {log}")
-        if [r["seed"] for r in traces] != list(range(seed_start, seed_start + chunk_cnt)):
-            raise RuntimeError(f"Unexpected seed sequence in {log}")
-        for trace in traces:
-            battles = trace["battles"]
-            if not battles or trace["build"] != BUILDS[index]:
-                raise RuntimeError(f"Missing battles or incorrect build in {log}")
-            end = battles[-1]
-            if trace["status"] == "win":
-                if not (end["won"] and end["kind"] == 4 and end["floor"] == 36):
-                    raise RuntimeError(f"Incomplete final boss in {log}")
-            elif end["won"] or trace["lives"] != 0:
-                raise RuntimeError(f"Unexpected loss in {log}")
+        traces = validate_shard(log, index, seed_start, chunk_cnt)
         wins = sum(t["status"] == "win" for t in traces)
-        print(f"{BUILDS[index]} s{seed_start}+{chunk_cnt} [{args.shop_mode}/{args.brain}] {wins}/{chunk_cnt} floors {[t['battles'][-1]['floor'] for t in traces]}", flush=True)
+        print(f"{BUILDS[index]} s{seed_start}+{chunk_cnt} [{args.shop_mode}/{args.difficulty}/{args.bot_strategy}] {wins}/{chunk_cnt} floors {[t['battles'][-1]['floor'] for t in traces]}", flush=True)
         return traces
     finally:
         slot_pool.put(slot_id)
@@ -161,9 +175,12 @@ def main():
     parser.add_argument("--variant", choices=["current", *VARIANTS, *OPENING_VARIANTS], default="current")
     parser.add_argument("--shop-mode", choices=["fixed", "random"], default="fixed")
     parser.add_argument("--brain", default="neutral")
+    parser.add_argument("--difficulty", choices=["casual", "normal", "hard", "nightmare"], default="normal")
+    parser.add_argument("--bot-strategy", choices=["basic", "strategic"], default="strategic")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--chunk-size", type=int, default=2)
     parser.add_argument("--workspace-offset", type=int, default=10, help="Separate shadow workspace range for concurrent batches")
+    parser.add_argument("--resume", action="store_true", help="Reuse already-valid shard logs under tmp/")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9_-]+", args.label) or args.jobs < 1 or args.chunk_size < 1 or args.workspace_offset < 10:
         parser.error("Invalid label, job count, or chunk size")
