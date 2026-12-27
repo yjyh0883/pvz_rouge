@@ -122,4 +122,4 @@ static func refresh_button(hud: HUD) -> void :
 		badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.28) if fast else Color(1.0, 0.99, 0.95))
 	hud.speed_button.self_modulate = Color(1.12, 1.06, 0.86, 1.0) if fast else Color.WHITE
 	var key_lbl: = SaveService.get_key_label(SaveService.get_action_keycode("speed_toggle"))
-	hud.speed_button.tooltip_text = "切换倍速 [%s] · 当前 ×%d" % [key_lbl, 2 if fast else 1]
+	hud.speed_button.tooltip_text = ""

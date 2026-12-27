@@ -8,7 +8,7 @@ const PLANT_POOL_ORDER: = [
 	"peashooter", "plantern", "garlic", "spikeweed", "fume_shroom", "ice_shroom", "umbrella_leaf", "blover", 
 	"tall_nut", "explode_o_nut", "giant_wallnut", "kernel_pult", "squash", "snow_pea", "chomper", "magnet_shroom", "starfruit", 
 	"repeater", "torchwood", "cherry_bomb", "jalapeno", "imitater", "marigold", "pumpkin", "melon_pult", "cattail", "threepeater", 
-	"gloom_shroom", "winter_melon", 
+	"gloom_shroom", "winter_melon", "doom_shroom", "cabbage_pult", "cactus", "gatling_pea", "twin_sunflower", "spikerock", "scaredy_shroom", "split_pea", "tangle_kelp", "hypno_shroom", "grave_buster", "gold_magnet", "coffee_bean",
 ]
 
 const TRAITS: Array[Dictionary] = [
@@ -60,11 +60,11 @@ const TRAITS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/brains/brain_hyperactive.png",
 		"accent": Color(0.84, 0.56, 1.0, 1.0), 
 		"recommended": ["puff_shroom", "sun_shroom", "imitater"], 
-		"pros": "冷却-25%，铲返70%☀；种/铲叠攻速伤并放追踪孢子", 
+		"pros": "冷却-25%，开局阳光铲(铲返50%☀)；种/铲叠攻速伤并放追踪孢子", 
 		"cons": "6s未操作走神(伤-18%/速-12%)；产阳-15%", 
 		"summary": "快冷高返 · 操作连击放孢子", 
 		"stat_mods": {"sun_efficiency": -0.15}, "xp_mult": 1.0, "starting_sun_bonus": 0, "starting_gold_bonus": 0, 
-		"cd_mult": 0.75, "shovel_refund": 0.7, 
+		"cd_mult": 0.75, "shovel_refund": 0.5, 
 	}, 
 	{
 		"id": "warlord", "name": "战斗狂大脑", "tag": "杀敌爆阳", "icon_plant_id": "spikeweed",
@@ -94,7 +94,7 @@ const TRAITS: Array[Dictionary] = [
 		"accent": Color(0.98, 0.58, 0.92, 1.0), 
 		"recommended": ["peashooter", "wallnut", "sunflower"], 
 		"pros": "按原卡阳光开盒出更强植物(最低25☀，范围-25至+50☀，8%奇迹+100☀)，产物伤/速/血+15%", 
-		"cons": "盲盒产物铲除不退阳；商店禁用锁定", 
+		"cons": "赌定离手（盲盒铲除不退阳，可改铸筹码/改命铲）；商店禁用锁定", 
 		"summary": "按阳光随机出强力植物 · 产物全属性+15%", 
 		"stat_mods": {}, "xp_mult": 1.0, "starting_sun_bonus": 0, "starting_gold_bonus": 0, 
 		"disable_shop_lock": true, 

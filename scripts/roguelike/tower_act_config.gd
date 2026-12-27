@@ -20,7 +20,7 @@ const ACTS: = {
 		"act": 2, "id": "act_2_frost_rift", "short": "第II幕", "name": "第 II 幕 · 泳池前院", 
 		"subtitle": "水陆交锋来袭，善用睡莲与火力压制", 
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.95, 0.98, 1.0, 1.0), 
-		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.48, "speed_mult": 1.08, 
+		"accent_color": Color(0.45, 0.86, 1.0, 1.0), "hp_mult": 1.32, "speed_mult": 1.08, 
 		"budget_mult": 1.32, "dmg_mult": 1.65, "boss_hp_mult": 14.0, "gold_mult": 1.25, "exp_mult": 1.25, 
 		"presets": ["standard", "lava_rift", "power_tiles", "pool_canal", "chinese_garden"], 
 		"boss_id": "baiguling_banner", "boss_name": "白骨元帅", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "cone", "screendoor"], 
@@ -29,7 +29,7 @@ const ACTS: = {
 		"act": 3, "id": "act_3_eternal_night", "short": "第III幕", "name": "第 III 幕 · 永夜荒墓", 
 		"subtitle": "永夜与墓阵交错，迎战终幕霸主", 
 		"bg_path": "res://assets/backgrounds/lawn_night.jpg", "ambient_tint": Color(0.88, 0.9, 1.04, 1.0), 
-		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.95, "speed_mult": 1.15, 
+		"accent_color": Color(0.84, 0.56, 1.0, 1.0), "hp_mult": 1.62, "speed_mult": 1.15, 
 		"budget_mult": 1.55, "dmg_mult": 2.5, "boss_hp_mult": 3.0, "gold_mult": 1.5, "exp_mult": 1.55, 
 		"presets": ["graves", "cursed_crypt", "lava_rift", "roof", "baiguling_ridge", "chinese_garden"], 
 		"boss_id": "baiguling_lord", "boss_name": "白骨大将", "boss_guard": "baiguling_skull", "boss_escorts": ["baiguling_skull", "baiguling_acolyte", "bucket"], 
@@ -69,14 +69,14 @@ static func get_boss_relic(relic_id: String) -> Dictionary:
 	for r in BOSS_RELICS:
 		if str((r as Dictionary).get("id", "")) == relic_id:
 			return (r as Dictionary).duplicate(true)
-	return {}
+	return BossRelicChoiceService.find_extra(relic_id)
 
 
 static func roll_boss_relic_choices(owned_relics: Array, count: int = 3, rng: RandomNumberGenerator = null) -> Array[Dictionary]:
 	var loop: SceneTree = Engine.get_main_loop() as SceneTree
 	var rd: Node = loop.root.get_node_or_null("RunData") if loop != null else null
 	var relic_rng: RandomNumberGenerator = rng if rng != null else RunRngService.next_for_run(rd, "boss_relic")
-	return BossRelicChoiceService.roll(BOSS_RELICS, owned_relics, count, relic_rng, rd)
+	return BossRelicChoiceService.roll(BossRelicChoiceService.all_relics(BOSS_RELICS), owned_relics, count, relic_rng, rd)
 
 
 static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
@@ -103,6 +103,7 @@ static func apply_boss_relic(run_data: Node, relic_id: String) -> Dictionary:
 	if slot_b > 0 and run_data.has_method("add_card_slots"):
 		slot_gained = int(run_data.call("add_card_slots", slot_b))
 	ItemRelicBonusHelper.apply_extra_boss_relic_effects(run_data, relic, slot_gained)
+	BossRelicChoiceService.apply_extra_flags(run_data, relic)
 	if relic.has("remove_mower_rows"):
 		RunModifierHelper.add_removed_mower_rows(run_data, relic["remove_mower_rows"] as Array)
 	if bool(relic.get("rest_heal_disabled", false)):
@@ -155,6 +156,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 	for item in raw_pool:
 		var zd: = item as ZombieData
 		if zd == null or not ZombieNaturalPool.allows(zd.zombie_id) or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS: continue
+		if CombatPoolHelper.is_demoted_elite(zd.zombie_id) and not CombatPoolHelper.is_demoted_elite_legal(zd.zombie_id, act_index, col): continue
 		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
 		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
@@ -234,7 +236,8 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	var is_boss_n: = pending != null and pending.is_act_boss();var early: = pending != null and pending.is_early_boss()
 	var is_elite_n: = pending != null and (pending.node_type == MapNode.NodeType.ELITE or early)
 	var settle: = BrainExpService.settle_wave(cur_w, w_mod, e_haz, lives, start_l, harvest, mow_u, is_boss_n, is_elite_n)
-	var exp_m: = float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0) * EndingRouteService.get_battle_exp_mult(rd)
+	var hp_rew: = CombatPoolHelper.get_hard_pool_reward_mult(w_mod)
+	var exp_m: = float(DifficultyConfig.get_tier(str(rd.get("difficulty_id")))["exp_mult"]) * (float(act_cfg["exp_mult"]) if has_map else 1.0) * EndingRouteService.get_battle_exp_mult(rd) * hp_rew
 	var stand_mult: float = LastStandService.REWARD_MULT if last_stand else 1.0
 	var coronation: = BossCurseService.settle_coronation_on_boss_win(rd) if is_boss_n else {}
 	var night_mult: float = 1.15 if pending != null and pending.is_combat_node() and RunTimeService.uses_mainline_clock(rd) and RunTimeEncounter.time_of_arrival(rd) == "night" else 1.0
@@ -251,8 +254,10 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	if early: gold_mod["id"]="elite"
 	var g_set: = EconomyService.settle_wave_gold(cur_w, gold_mod, e_haz, lives, start_l, mow_u, rem_sun, int(rd.get("gold")), str(rd.get("difficulty_id")), int(rd.get("wave_yeti_gold")), gold_pw)
 	EconomyService.apply_battle_grade_side_effects(rd, str(g_set.get("grade", "B")))
-	var g_mult: = (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd) * BiomeEnvCatalog.get_battle_gold_mult(w_mod)
-	EconomyService.apply_settlement_gold_mult(g_set, g_mult * stand_mult * (1.5 if early and pending.col==8 else 1.0))
+	VitalityItemEffects.on_battle_victory(rd, str(g_set.get("grade", "B")))
+	lives = int(rd.get("run_lives"))
+	var g_mult: = (float(act_cfg["gold_mult"]) if has_map else 1.0) * ItemRelicBonusHelper.get_battle_gold_mult(rd, is_elite_n) * BiomeEnvCatalog.get_battle_gold_mult(w_mod) * hp_rew
+	EconomyService.apply_settlement_gold_mult(g_set, g_mult * stand_mult * (1.5 if early and (pending.col == EarlyBossCatalog.MID_COL or pending.col == 8) else 1.0))
 	rd.call("add_gold", int(g_set["total_gold"]))
 	var tax_g: = PowerCurseItemEffects.apply_tax_after_wave(rd)
 	if tax_g > 0: settle["curse_tax_gold"] = tax_g

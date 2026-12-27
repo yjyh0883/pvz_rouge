@@ -103,7 +103,7 @@ static func get_max_lives(rd: Node) -> int:
 	var mods: = get_mods(rd)
 	var bonus: = maxi(0, int(mods.get("max_lives_bonus", 0)))
 	var pen: = maxi(0, int(mods.get("max_lives_penalty", 0)))
-	return maxi(1, MAX_BASE_LIVES + bonus - pen)
+	return clampi(MAX_BASE_LIVES + bonus - pen, 1, VitalityItemEffects.MAX_LIVES_HARD_CAP)
 
 
 static func add_max_lives_penalty(rd: Node, delta: int) -> void :
@@ -142,7 +142,9 @@ static func get_card_cd_mult(rd: Node) -> float:
 		return 1.0
 	var br: Variant = rd.get("boss_relics")
 	var base: = CARD_CD_ETERNAL_NIGHT_MULT if (br is Array and ("relic_eternal_night" in (br as Array))) else 1.0
-	return base * PowerCurseItemEffects.get_card_cd_mult(rd)
+	if br is Array and ("relic_fixed_roster" in (br as Array)):
+		base *= 0.75
+	return base * PowerCurseItemEffects.get_card_cd_mult(rd) * VitalityItemEffects.get_cd_mult(rd)
 
 
 static func get_duos(rd: Node) -> Array[String]:

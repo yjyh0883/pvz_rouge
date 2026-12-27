@@ -165,20 +165,7 @@ func refresh_hotkey() -> void :
 	if _hotkey_label:
 		_hotkey_label.text = kl
 		_hotkey_label.visible = PlatformProfile.should_show_hotkeys()
-	if plant_data:
-		var eff_cost: = get_effective_sun_cost()
-		var tier_txt: = StatPipeline.get_star_text(star_level)
-		var extra: = ""
-		if is_imitater:
-			extra = "\n[模仿者 %d阶] 复制目标：%s (%s)" % [imitater_tier, plant_data.plant_name, tier_txt]
-		else:
-			var tr: = UtilityGrowthHelper.get_preview_trait(plant_data.plant_id, star_level)
-			if not tr.is_empty():
-				extra = "\n%s" % str(tr["desc"])
-		if BrainTraitService.get_active_brain_id() == "monochrome":
-			var fid: = PlantFamilyService.get_family_id(plant_data)
-			extra += "\n[家族] %s%s" % [PlantFamilyService.get_family_name(fid), "" if PlantFamilyService.is_penalty_countable(plant_data) else "（免计杂族）"]
-		tooltip_text = "[%s] %s %s %s ☀%d\n%s%s" % [kl, plant_data.plant_name, tier_txt, PlantGrowthService.format_exp_text(star_level, exp_level, plant_data.plant_id), eff_cost, plant_data.description, extra]
+	tooltip_text = ""
 
 
 func is_plantable() -> bool:

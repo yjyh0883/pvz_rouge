@@ -209,7 +209,28 @@ static func reduce_other_cards_cooldown(tree: SceneTree, seconds: float = 2.0) -
 	return reduced
 
 
+static func _get_twin_sunflower_speed_mult(plant: Node) -> float:
+	if plant == null or not is_instance_valid(plant) or not plant.is_inside_tree():
+		return 1.0
+	var grid: Node = _get_grid(plant)
+	if grid == null or not grid.has_method("get_cell"):
+		return 1.0
+	var gp: Vector2i = plant.get("grid_pos") as Vector2i
+	for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var c: Node = grid.call("get_cell", gp.y + off.y, gp.x + off.x) as Node
+		if c != null and bool(c.get("is_occupied")) and is_instance_valid(c.get("current_plant")):
+			var opd: PlantData = (c.get("current_plant") as Node).get("plant_data") as PlantData
+			if opd != null and opd.plant_id == "twin_sunflower":
+				return 1.0 / 1.08
+	return 1.0
+
+
 static func get_plant_aura_stat_mult(plant: Node, stat: String) -> float:
+	var cb: Dictionary = CoffeeBean.get_buff(plant)
+	var gb: Dictionary = GraveBuster.get_statue_aura(plant)
 	if stat == "attack_cooldown":
-		return get_plantern_speed_mult(plant) * get_umbrella_speed_mult(plant)
+		var spd_add: float = float(cb["spd"]) + float(gb["spd"])
+		return get_plantern_speed_mult(plant) * get_umbrella_speed_mult(plant) * _get_twin_sunflower_speed_mult(plant) / (1.0 + spd_add)
+	if stat == "attack_damage":
+		return 1.0 + float(cb["dmg"]) + float(gb["dmg"])
 	return 1.0

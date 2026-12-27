@@ -21,6 +21,7 @@ static func clear_stage_entities(mgr: Node, grid_manager: GridManager, brain_nod
 		if is_instance_valid(b):
 			b.queue_free()
 	brain_nodes.clear()
+	IZombieBossDirector.reset()
 	ZombieSpatialCache.invalidate()
 
 
@@ -41,10 +42,17 @@ static func populate_board(mgr: Node, grid_manager: GridManager, board: Dictiona
 		for p_entry in (plants_v as Array):
 			if p_entry is Dictionary:
 				var d: = p_entry as Dictionary
-				spawn_board_plant(mgr, grid_manager, plant_scene_cache, str(d.get("id", "")), r, int(d.get("col", 0)))
+				var col: int = int(d.get("col", 0))
+				var car: String = str(d.get("carrier", ""))
+				if car != "":
+					spawn_board_plant(mgr, grid_manager, plant_scene_cache, car, r, col, "carrier")
+				spawn_board_plant(mgr, grid_manager, plant_scene_cache, str(d.get("id", "")), r, col, "main")
+				var sh: String = str(d.get("shell", ""))
+				if sh != "":
+					spawn_board_plant(mgr, grid_manager, plant_scene_cache, sh, r, col, "shell")
 
 
-static func spawn_board_plant(mgr: Node, grid_manager: GridManager, cache: Dictionary, plant_id: String, row: int, col: int) -> Node:
+static func spawn_board_plant(mgr: Node, grid_manager: GridManager, cache: Dictionary, plant_id: String, row: int, col: int, slot_kind: String = "main") -> Node:
 	var pd: = DataRegistry.get_plant(plant_id)
 	var cell: = grid_manager.get_cell(row, col)
 	if pd == null or cell == null:
@@ -63,7 +71,12 @@ static func spawn_board_plant(mgr: Node, grid_manager: GridManager, cache: Dicti
 	plant.position = grid_manager.grid_to_world(row, col)
 	mgr.add_child(plant)
 
-	cell.place_plant(plant)
+	if slot_kind == "carrier":
+		cell.place_carrier(plant)
+	elif slot_kind == "shell":
+		cell.place_shell(plant)
+	else:
+		cell.place_plant(plant)
 	IZombieCombatHooks.setup_plant_for_izombie(plant)
 	return plant
 
@@ -94,7 +107,7 @@ static func is_row_locked(grid_manager: GridManager, brains_eaten: Array[bool], 
 
 
 static func is_global_safe_harvest(mgr: Node, grid_manager: GridManager, brains_eaten: Array[bool]) -> bool:
-	if mgr == null or grid_manager == null:
+	if mgr == null or grid_manager == null or IZombieBossDirector.has_pending_drops():
 		return false
 	for p_v in grid_manager.get_all_plants():
 		var pd: = (p_v as Node).get("plant_data") as PlantData if is_instance_valid(p_v) else null
@@ -147,15 +160,21 @@ static func create_zombie(ps: PackedScene, zd: ZombieData, row: int, wpos: Vecto
 	return zb
 
 
-static func spawn_iz_zombie(mgr: Node, ps: PackedScene, zd: ZombieData, zombie_id: String, row: int, wpos: Vector2, is_clone: bool) -> ZombieBase:
+static func spawn_iz_zombie(mgr: Node, ps: PackedScene, zd: ZombieData, zombie_id: String, row: int, wpos: Vector2, is_clone: bool, paid_cost: int = 0) -> ZombieBase:
 	var zb: ZombieBase = create_zombie(ps, zd, row, wpos)
-	if zombie_id == IZombieLabRuntime.FUSION_ID: zb.set_meta("iz_vault_shield", true)
+	zb.set_meta("iz_deploy_id", zombie_id)
+	if paid_cost > 0 and not is_clone: zb.set_meta("iz_paid_cost", paid_cost)
+	if zombie_id == IZombieLabCatalog.FUSE_VAULT_SHIELD: zb.set_meta("iz_vault_shield", true)
+	elif zombie_id == IZombieLabCatalog.FUSE_BUCKET_CATAPULT: zb.set_meta("iz_bucket_catapult", true); zb.current_armor_health += 180.0
+	elif zombie_id == IZombieLabCatalog.FUSE_DIGGER_JACK: zb.set_meta("iz_digger_jack", true)
 	mgr.add_child(zb)
 	if zombie_id == "imp":
 		zb.current_health = 70.0
 		zb.speed = 52.0
 		zb.set_meta("affix_max_hp", 70.0)
-		zb._update_health_bar()
 	IZombieRogueRuntime.apply_deploy_buffs(zb, zombie_id, row, is_clone)
+	IZombieLabRuntime.apply_stage_experiment_buffs(zb)
+	IZombieUpgradeService.apply_upgrade_buffs(zb, zombie_id)
+	zb._update_health_bar()
 	EventBus.zombie_spawned.emit(zb)
 	return zb

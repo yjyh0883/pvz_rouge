@@ -102,7 +102,7 @@ static func _test_v2_p1_2_boss_relics(r: Node) -> void:
 	TowerActConfig.apply_boss_relic(rd, "relic_greed_chalice")
 	var chalice_ok := (
 		int(rd.get("gold")) == 80
-		and ItemRelicBonusHelper.get_interest_cap(rd) == 30
+		and ItemRelicBonusHelper.get_interest_cap(rd) == 10
 		and is_equal_approx(ItemRelicBonusHelper.get_battle_gold_mult(rd), 1.15)
 		and is_equal_approx(float((rd.get("stats") as Dictionary).get("harvesting", 0.0)), 25.0)
 	)
@@ -196,6 +196,7 @@ static func _test_v2_p1_4_interest_decoupling(r: Node) -> void:
 	var helper_ok := int(helper_d["total_gold"]) == 170
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 51401)
+	rd.call("add_item", "filler_piggy_bank")
 	rd.set("current_act", 3)
 	var layers := rd.call("ensure_map_initialized") as Array
 	var n4 := (layers[4] as Array)[0] as MapNode
@@ -210,6 +211,7 @@ static func _test_v2_p1_4_interest_decoupling(r: Node) -> void:
 	var f18_int := int(gs1.get("interest_gold", 0))
 
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 51402)
+	rd.call("add_item", "filler_piggy_bank")
 	rd.set("current_act", 3)
 	var layers2 := rd.call("ensure_map_initialized") as Array
 	var n4_b := (layers2[4] as Array)[0] as MapNode
@@ -224,8 +226,8 @@ static func _test_v2_p1_4_interest_decoupling(r: Node) -> void:
 	var chalice_tot := int(gs2.get("total_gold", 0))
 	var chalice_int := int(gs2.get("interest_gold", 0))
 
-	_ok(r, helper_ok and f18_int == 20 and f18_tot == 107 and (f18_tot + 55) == 162 and chalice_int == 30 and chalice_tot == 104,
-		"V2-P1-4: 利息剥离幕/圣物倍率且 F18/金杯结算数值精确",
+	_ok(r, helper_ok and f18_int == 15 and f18_tot == 102 and (f18_tot + 55) == 157 and chalice_int == 25 and chalice_tot == 99,
+		"V2-P1-4: 利息剥离幕/圣物倍率且存钱罐/金杯结算数值精确",
 		"helper=%s f18=%d(int=%d) ch=%d(int=%d)" % [str(helper_ok), f18_tot, f18_int, chalice_tot, chalice_int])
 	await r.get_tree().process_frame
 
@@ -251,7 +253,7 @@ static func _test_v2_p1_5_miser_solar_cap(r: Node) -> void:
 		hud_cap = str(sum_hi.get("status", "")).contains("1.9×")
 
 		gm.current_sun = 400
-		mid_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.6992)
+		mid_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.62)
 		var sum_mid := BrainTraitRuntimeFx.build_hud_summary(gm.brain_runtime)
 		hud_uncap = not str(sum_mid.get("status", "")).contains("1.9×")
 
@@ -259,7 +261,7 @@ static func _test_v2_p1_5_miser_solar_cap(r: Node) -> void:
 		gm.brain_runtime.brain_id = "ocd"
 		gm.brain_runtime.ocd_stacks = 8
 		gm.current_sun = 800
-		ocd_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.984)
+		ocd_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.84)
 		await r.call("_free_game", gm)
 
 	_ok(r, cap_ok and mid_ok and ocd_ok and hud_cap and hud_uncap,

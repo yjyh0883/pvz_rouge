@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_gatling_pea"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "gatling_pea"
+plant_name = "机枪射手"
+description = "紫卡进化（需双发射手）：每次齐射 4 颗豌豆"
+max_health = 350.0
+attack_damage = 20.0
+attack_cooldown = 1.45
+attack_range = 1050.0
+sun_cost = 250
+cooldown_time = 50.0
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/pea.tscn"
+color = Color(0.24, 0.72, 0.24, 1)
+tags = Array[String](["attacker"])
+theme_tags = Array[String](["common"])
+shop_price = 62
+rarity = "legend"
+upgrade_from = "repeater"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 4
+multi_lane = false
+grow_time = 0.0
+grown_sun_production = 0

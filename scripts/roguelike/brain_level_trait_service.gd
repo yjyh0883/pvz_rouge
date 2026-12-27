@@ -25,7 +25,7 @@ const TRAITS_BY_BRAIN: = {
 		{"id": "miser_t3", "title": "守财霸主", "desc": "移除商店+10%加价，波末返5%利息(上限15G)", "min_level": 5, "stat_mods": {"damage_pct": 0.16, "crit_chance": 0.05}, "special": "miser_interest_plus"}, 
 	], 
 	"hyperactive": [
-		{"id": "hyper_t1", "title": "铲除专家", "desc": "铲除返还阳光 +10% (至80%)", "min_level": 2, "stat_mods": {"attack_speed_pct": 0.1}, "special": "hyper_refund"}, 
+		{"id": "hyper_t1", "title": "铲除专家", "desc": "铲除返还阳光 +10% (封顶75%)", "min_level": 2, "stat_mods": {"attack_speed_pct": 0.1}, "special": "hyper_refund"}, 
 		{"id": "hyper_t2", "title": "双联孢子", "desc": "连击孢子双发并附带 15% 减速", "min_level": 3, "stat_mods": {"damage_pct": 0.06}, "special": "hyper_double_spore"}, 
 		{"id": "hyper_t3", "title": "多动风暴", "desc": "走神惩罚减半且连击上限升至12层", "min_level": 5, "stat_mods": {"damage_pct": 0.12, "attack_speed_pct": 0.08}, "special": "hyper_stack_cap"}, 
 	], 

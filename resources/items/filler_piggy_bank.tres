@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "filler_piggy_bank"
+item_name = "园艺存钱罐"
+description = "商店专属 · 解锁利息：每持有 50G 战后 +5G（上限 15G）"
+price = 32
+rarity = "common"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String]([])
+icon_path = "res://assets/ui/ui_economy.png"

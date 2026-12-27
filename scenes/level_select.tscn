@@ -60,7 +60,7 @@ vertical_alignment = 1
 layout_mode = 0
 offset_left = 536.0
 offset_top = 8.0
-offset_right = 914.0
+offset_right = 890.0
 offset_bottom = 48.0
 theme_override_colors/font_color = Color(0.92, 0.95, 0.84, 1)
 theme_override_font_sizes/font_size = 13
@@ -100,7 +100,7 @@ anchors_preset = 0
 offset_left = 8.0
 offset_top = 8.0
 offset_right = 836.0
-offset_bottom = 576.0
+offset_bottom = 556.0
 
 [node name="PathLinesLayer" type="Control" parent="MapFrame/MapContainer" unique_id=869021206]
 layout_mode = 1
@@ -120,14 +120,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="LegendBar" type="HBoxContainer" parent="MapFrame" unique_id=401341662]
+[node name="RunDock" type="Panel" parent="MapFrame" unique_id=401341662]
 layout_mode = 0
-offset_left = 80.0
-offset_top = 582.0
-offset_right = 764.0
-offset_bottom = 620.0
-theme_override_constants/separation = 6
-alignment = 1
+offset_left = 8.0
+offset_top = 562.0
+offset_right = 836.0
+offset_bottom = 622.0
 
 [node name="InspectorPanel" type="Panel" parent="." unique_id=1385071002]
 layout_mode = 0

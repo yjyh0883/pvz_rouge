@@ -36,11 +36,11 @@ static func sync_inspector_button(inspector: Panel, node: MapNode, launch_btn: B
 	if show_signed:
 		btn.text = "已签契约"
 		btn.disabled = true
-		btn.tooltip_text = "本节点挑战契约已激活"
+		btn.tooltip_text = ""
 	else:
 		btn.text = "挑战契约"
 		btn.disabled = false
-		btn.tooltip_text = "主动承接挑战换取额外赏金/逆境加冕"
+		btn.tooltip_text = ""
 
 
 static func _on_pressed(inspector: Panel, btn: Button) -> void:

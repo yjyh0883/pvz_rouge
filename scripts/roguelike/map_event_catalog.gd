@@ -57,7 +57,7 @@ const EVENTS: Array[Dictionary] = [
 		"desc": "选择冒险破译禁术或稳妥拓印碑文。", 
 		"icon_path": "res://assets/ui/grave.png", 
 		"choices": [
-			{"label": "强行破译禁术", "effect_desc": "生命 -1，获得 +75G +85 脑细胞（至少保留 1 命）", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 85, "gold": 75, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}}, 
+			{"label": "强行破译禁术", "effect_desc": "生命 -1，获得 +75G +85 脑细胞", "risk_tag": "生命献祭", "effect_type": "grave_gamble", "life_cost": 1, "cells": 85, "gold": 75, "requires": {"min_lives": 2}}, 
 			{"label": "稳妥拓印碑文", "effect_desc": "无代价，+30 金币 + 45 脑细胞", "risk_tag": "稳妥", "effect_type": "cells_and_gold", "cells": 45, "gold": 30}, 
 		], 
 	}, 
@@ -82,7 +82,7 @@ const EVENTS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/icon_shop.png", 
 		"choices": [
 			{"label": "选购 2 阶幼苗", "effect_desc": "花 45G 展示 3 张候选，任选 1 张 2 阶植物（同卡+2经验）", "risk_tag": "黑市三选一", "effect_type": "buy_tier2_card_pick", "gold_cost": 45}, 
-			{"label": "签下赏金契约", "effect_desc": "消耗 1 点生命（至少留 1 命），获得 +95 金币", "risk_tag": "生命换金", "effect_type": "life_for_gold", "life_cost": 1, "gold": 95, "cells": 0, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}}, 
+			{"label": "签下赏金契约", "effect_desc": "消耗 1 点生命，获得 +95 金币", "risk_tag": "生命换金", "effect_type": "life_for_gold", "life_cost": 1, "gold": 95, "cells": 0, "requires": {"min_lives": 2}}, 
 			{"label": "领取试吃金币袋", "effect_desc": "免费获得 +35 金币", "risk_tag": "稳赚", "effect_type": "add_gold", "amount": 35}, 
 		], 
 	}, 
@@ -94,7 +94,7 @@ const EVENTS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/seed_bank.png", 
 		"choices": [
 			{"label": "扩建 1 格卡槽", "effect_desc": "花 50G 卡槽 +1（上限12；满则全队伤+15%）", "risk_tag": "卡槽扩容", "effect_type": "add_card_slots", "amount": 1, "gold_cost": 50}, 
-			{"label": "改装血契卡槽", "effect_desc": "消耗 1 点生命（至少留 1 命），卡槽 +1 并获 +20G（满则 +60G）", "risk_tag": "血契扩容", "effect_type": "add_card_slots_risk", "amount": 1, "life_cost": 1, "gold_bonus": 20, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}}, 
+			{"label": "改装血契卡槽", "effect_desc": "消耗 1 点生命，卡槽 +1 并获 +20G（满则 +60G）", "risk_tag": "血契扩容", "effect_type": "add_card_slots_risk", "amount": 1, "life_cost": 1, "gold_bonus": 20, "requires": {"min_lives": 2}}, 
 			{"label": "拿走工具箱", "effect_desc": "获得 +40 金币", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 40}, 
 		], 
 	}, 

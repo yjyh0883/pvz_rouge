@@ -53,7 +53,7 @@ static func build(host: Control, manager: Node, refresh: Callable) -> void :
 	var hand: Array[String] = manager.get("hand_ids")
 	var is_fork: bool = IZombieRoutePlanner.is_fork(stage)
 	var boards: Array[Dictionary] = IZombieRoutePlanner.fork_boards(stage, hand) if is_fork else [IZombieRoutePlanner.default_board(stage, hand)]
-	var status: = _label(host, Vector2(28, 434), Vector2(940, 26), "")
+	var status: = _label(host, Vector2(28, 396), Vector2(940, 22), "")
 	if is_fork and not boards.is_empty() and IZombieRoutePlanner.target_stage != stage:
 		if not IZombieRoutePlanner.choose(stage, 0, hand):
 			status.text = "预览尚未保存；出发前会重试。"
@@ -64,34 +64,55 @@ static func build(host: Control, manager: Node, refresh: Callable) -> void :
 		var selected: int = IZombieRoutePlanner.picked if IZombieRoutePlanner.target_stage == stage else 0
 		var caption: = "路线 %s" % ("A" if i == 0 else "B") if is_fork else "下关阵型"
 		var detail: = "%s  ·  掠夺 %d☀ / 破阵约 %d☀" % [caption, board.get("total_sun_yield", 0), board.get("total_clear_cost", 0)]
-		_label(host, Vector2(x, 94), Vector2(456, 25), detail, 17)
-		_label(host, Vector2(x, 126), Vector2(456, 253), _board_text(board, hand), 14)
+		_label(host, Vector2(x, 90), Vector2(456, 24), detail, 16)
+		_label(host, Vector2(x, 118), Vector2(456, 232), _board_text(board, hand), 13)
 		if is_fork:
-			var b: = _button(host, "IZRoute%d" % i, Vector2(x, 385), Vector2(190, 36), "当前路线" if i == selected else "选择 " + caption, func() -> void :
+			var b: = _button(host, "IZRoute%d" % i, Vector2(x, 354), Vector2(190, 34), "当前路线" if i == selected else "选择 " + caption, func() -> void :
 				if IZombieRoutePlanner.choose(stage, i, hand): refresh.call()
 				else: status.text = "路线无法保存，选择未更改")
 			b.disabled = i == selected and IZombieRoutePlanner.target_stage == stage
 	if boards.is_empty():
 		_label(host, Vector2(28, 100), Vector2(920, 45), "没有通过预算检查的备选阵型，将沿用普通路线。")
 	if IZombieLabRuntime.injection_open():
-		var bought: bool = IZombieLabRuntime.injection_stage == stage
-		var b: = _button(host, "IZInjection", Vector2(28, 470), Vector2(450, 47), "已确认：先手注射" if bought else "先手注射 · %d币" % IZombieLabRuntime.INJECTION_COST, func() -> void :
-			_confirm(host, "先手注射", "支出 125 僵王币。下关 +35 开局阳光，首只付费僵尸加速 4 秒；最多用 1 瓶药剂。", func() -> void :
-				if IZombieLabRuntime.buy_injection(): refresh.call()
-				else: status.text = "实验未能保存，未扣费"))
-		b.disabled = bought or IZombieMode.zomboss_coins < IZombieLabRuntime.INJECTION_COST
-		b.tooltip_text = "下关开局 +35☀；首只付费僵尸加速 4 秒；下关最多用 1 瓶药剂。"
+		var ex_names: Array = [["IZInjection", IZombieLabCatalog.EXP_INJECTION], ["IZCulture", IZombieLabCatalog.EXP_CULTURE], ["IZAdvanceLine", IZombieLabCatalog.EXP_ADVANCE_LINE], ["IZBerserkSerum", IZombieLabCatalog.EXP_BERSERK]]
+		var ex_x: float = 28.0
+		for pair: Array in ex_names:
+			var eid: String = str(pair[1]); var def: Dictionary = IZombieLabCatalog.get_experiment(eid)
+			var picked_e: bool = IZombieLabRuntime.experiment_id == eid and IZombieLabRuntime.experiment_stage == stage
+			var pot_pick: String = _first_storable_potion() if eid == IZombieLabCatalog.EXP_CULTURE else ""
+			var btn_e: Button = _button(host, str(pair[0]), Vector2(ex_x, 424), Vector2(228, 42), ("已选:%s" if picked_e else "%s·%d币") % ([str(def["name"])] if picked_e else [str(def["name"]), int(def["cost"])]), func() -> void:
+				var body: String = "支出 %d 僵王币。\n增益：%s\n代价：%s" % [int(def["cost"]), str(def["gain"]), str(def["drawback"])]
+				_confirm(host, str(def["name"]), body, func() -> void:
+					if IZombieLabRuntime.buy_experiment(eid, pot_pick): refresh.call()
+					else: status.text = "实验未能保存或条件不足，未扣费"))
+			btn_e.tooltip_text = ""
+			btn_e.disabled = picked_e or not IZombieLabRuntime.can_buy_experiment(eid, pot_pick)
+			ex_x += 238.0
 	if IZombieMode.stage_index >= 4:
-		var b: = _button(host, "IZFusion", Vector2(502, 470), Vector2(450, 47), "已融合：跃垒铁门" if IZombieLabRuntime.fused else "撑杆 + 铁门 → 跃垒铁门 · %d币" % IZombieLabRuntime.FUSION_COST, func() -> void :
-			_confirm(host, "跃垒铁门", "支出 180 僵王币，本局封存撑杆与铁门。跃垒铁门投放 135☀，成功翻越后获得可被磁力菇吸走的 180 护甲。", func() -> void :
-				if IZombieLabRuntime.buy_fusion(hand):
-					manager.call("sync_hand_from_runtime")
-					refresh.call()
-				else: status.text = "融合未能保存，未扣费"))
-		b.tooltip_text = "确认即封存两张材料卡，仅本局有效。投放 135☀，成功跃过植物后获得 180 金属护甲。"
-		b.disabled = not IZombieLabRuntime.can_fuse(hand)
-		if b.disabled and not IZombieLabRuntime.fused:
-			b.tooltip_text += "\n需要足够僵王币、材料、低费卡和可解的后续阵型。"
+		var fu_list: Array = [["IZFusion", IZombieLabCatalog.FUSE_VAULT_SHIELD], ["IZFusionCatapult", IZombieLabCatalog.FUSE_BUCKET_CATAPULT], ["IZFusionDigger", IZombieLabCatalog.FUSE_DIGGER_JACK]]
+		var fx: float = 28.0
+		for fp: Array in fu_list:
+			var fid: String = str(fp[1]); var fdef: Dictionary = IZombieLabCatalog.get_fusion(fid)
+			var is_this: bool = IZombieLabRuntime.fused and IZombieLabRuntime.fused_id == fid
+			var b_f: Button = _button(host, str(fp[0]), Vector2(fx, 476), Vector2(304, 46), ("已融合：%s" % str(fdef["name"])) if is_this else ("%s · %d币" % [str(fdef["name"]), int(fdef["coin_cost"])]), func() -> void:
+				var mats: String = " + ".join(fdef["materials"] as Array)
+				var fbody: String = "支出 %d 僵王币，本局封存[%s]。\n投放 %d☀：%s" % [int(fdef["coin_cost"]), mats, int(fdef["cost"]), str(fdef["desc"])]
+				_confirm(host, str(fdef["name"]), fbody, func() -> void:
+					if IZombieLabRuntime.buy_fusion_recipe(fid, hand):
+						manager.call("sync_hand_from_runtime"); refresh.call()
+					else: status.text = "融合未能保存，未扣费"))
+			b_f.tooltip_text = ""
+			b_f.disabled = not IZombieLabRuntime.can_fuse_recipe(fid, hand)
+			fx += 318.0
+
+static func _first_storable_potion() -> String:
+	for pv: Variant in (IZombieMode.supply_offers.get("potions", []) as Array):
+		if pv is Dictionary:
+			var pid: String = str((pv as Dictionary).get("id", ""))
+			if IZombiePotionRuntime.can_store(pid):
+				return pid
+	return ""
+
 
 static func attach_board_preview(hud: CanvasLayer) -> void :
 	var panel: = Control.new()

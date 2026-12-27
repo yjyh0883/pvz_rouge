@@ -4,42 +4,8 @@ class_name ShopLabModal
 
 
 
-static func ensure_shop_buttons(shop_ui: ShopUI) -> void :
-	if shop_ui == null or shop_ui.stats_panel == null:
-		return
-	if shop_ui.items_count_label != null:
-		shop_ui.items_count_label.offset_top = 388.0
-		shop_ui.items_count_label.offset_bottom = 413.0
-		shop_ui.items_count_label.clip_text = true
-		shop_ui.items_count_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var bar: = shop_ui.stats_panel.get_node_or_null("ShopLabBar") as HBoxContainer
-	if bar == null:
-		bar = HBoxContainer.new()
-		bar.name = "ShopLabBar"
-		bar.position = Vector2(22, 415)
-		bar.size = Vector2(272, 35)
-		bar.add_theme_constant_override("separation", 8)
-		shop_ui.stats_panel.add_child(bar)
-	for c in bar.get_children():
-		c.queue_free()
-	var lab_btn: = Button.new()
-	lab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lab_btn.text = "双核实验室"
-	lab_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 16, 17))
-	VisualAssets.apply_small_button_style(lab_btn)
-	UiLockIconHelper.tighten_button_margins(lab_btn, 4, 2)
-	lab_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);open(shop_ui))
-	bar.add_child(lab_btn)
-
-	var t4_btn: = Button.new()
-	t4_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t4_btn.text = "4阶改造"
-	t4_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 16, 17))
-	VisualAssets.apply_small_button_style(t4_btn)
-	UiLockIconHelper.tighten_button_margins(t4_btn, 4, 2)
-	t4_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);Tier4BranchModal.open(shop_ui, RunData, func() -> void : shop_ui.call("_refresh_all")))
-	bar.add_child(t4_btn)
-	CurseUiHelper.attach_shop_purify_button(shop_ui, bar)
+static func ensure_shop_buttons(_shop_ui: ShopUI) -> void :
+	pass
 
 
 static func open(shop_ui: ShopUI) -> Control:

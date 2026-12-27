@@ -207,7 +207,7 @@ static func _process_catapult(zb: ZombieBase, delta: float) -> bool:
 	var cd: = float(zb.trait_state.get("shoot_cd", 2.0)) - delta
 	zb.trait_state["shoot_cd"] = cd
 	if cd <= 0.0:
-		zb.trait_state["shoot_cd"] = 3.4
+		zb.trait_state["shoot_cd"] = 4.25 if zb.has_meta("iz_bucket_catapult") else 3.4
 		zb.trait_state["ammo"] = ammo - 1
 		zb.trait_state["shooting"] = true
 		zb.trait_state["shoot_fired"] = false

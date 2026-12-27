@@ -30,7 +30,7 @@ static func _test_real_zombie_hp_preview(r: Node) -> void:
 	var ok_f1: bool = is_equal_approx(f1_mult, 1.0)
 	var ok_boss: bool = true
 	var dbg: Array[String] = []
-	for pair in [[b12, 4000.0], [b24, 15000.0], [b36, 59000.0]]:
+	for pair in [[b12, 4000.0], [b24, 11000.0], [b36, 28000.0]]:
 		var bn: MapNode = pair[0] as MapNode
 		var bid: String = str(bn.wave_mod.get("boss_id", ""))
 		var zd: ZombieData = dr.call("get_zombie", bid) as ZombieData

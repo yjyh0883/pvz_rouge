@@ -52,9 +52,13 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 		var it: ItemData = it_v
 		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(rd):
 			continue
-		if not PostBattleLootHelper.can_offer_item(it, owned_items) or not UnlockService.is_item_unlocked(it.item_id): continue
+		if not PostBattleLootHelper.can_offer_item(it, owned_items) or not UnlockService.is_item_unlocked(it.item_id) or not ItemPoolPolicy.can_offer_in_shop(it.item_id): continue
 		if it.rarity == "common" or (it.rarity == "rare" and wave >= 3) or (it.rarity == "epic" and wave >= 5) or (it.rarity == "legend" and wave >= 8):
 			filtered_items.append(it)
+	var vitality_fallback: bool = false
+	if filtered_items.is_empty():
+		filtered_items = VitalityItemEffects.collect_fallback_items(DataRegistry.get_all_items())
+		vitality_fallback = not filtered_items.is_empty()
 	items = filtered_items
 
 	var owned_tiers: Dictionary = {}
@@ -70,6 +74,7 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var near_syn_tags: Array[String] = ShopWeightHelper.collect_near_synergy_tags(rd.get("deck") as Array, owned_items) if (rd != null and rd.get("deck") is Array) else []
 	var offers: Array[Dictionary] = []
 	var offered_plants: Dictionary = {}
+	var offered_items: Dictionary = {}
 	var sim_owned: Array = owned_items.duplicate()
 	var has_item_slot0: bool = false
 	var counter_pick: = _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items, r)
@@ -95,12 +100,13 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 			if str(counter_pick.get("kind", "")) == "plant": offered_plants[str(counter_pick.get("plant_id", ""))] = true
 			elif str(counter_pick.get("kind", "")) == "item":
 				sim_owned.append(str(counter_pick.get("item_id", "")))
+				offered_items[str(counter_pick.get("item_id", ""))] = true
 				has_item_slot0 = true
 			continue
 		var force_item: bool = (count >= 3 and i == 2 and not items.is_empty() and not has_item_slot0)
 		var pick_plant: bool = false if force_item else ((i < 2) or items.is_empty() or (r.randf() < 0.55))
 		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants, r, pity, up_tags) if (pick_plant and plants.size() > 0) else null
-		var it: ItemData = _pick_weighted_item(items, core_items, sim_owned, wave, r, up_tags, near_syn_tags) if (pd == null and items.size() > 0) else null
+		var it: ItemData = _pick_weighted_item(items, core_items, sim_owned, wave, r, up_tags, near_syn_tags, vitality_fallback, offered_items) if (pd == null and items.size() > 0) else null
 		if pd == null and it == null and not pick_plant and plants.size() > 0:
 			pd = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants, r, pity, up_tags)
 		if pd != null:
@@ -108,7 +114,7 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 			var star: = 2 if r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, false) else 1
 			offers.append(_build_plant_offer(pd, star, wave, discount_mult, "流派核心" if (pd.plant_id in core_plants) else ""))
 		elif it != null:
-			sim_owned.append(it.item_id);offers.append(_build_item_offer(it, wave, discount_mult, "流派核心" if (it.item_id in core_items) else ""))
+			sim_owned.append(it.item_id); offered_items[it.item_id] = true; offers.append(_build_item_offer(it, wave, discount_mult, "流派核心" if (it.item_id in core_items) else ""))
 	return offers
 
 
@@ -125,11 +131,11 @@ static func _pick_weighted_plant(plants: Array, wave: int, owned_tiers: Dictiona
 	return LootRarityHelper.pick_weighted_plant(cands, owned_tiers, core_plants, wave, false, pity, use_r, null, false, upcoming_tags)
 
 
-static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array, wave: int = 1, rng: RandomNumberGenerator = null, upcoming_tags: Array = [], near_synergy_tags: Array = []) -> ItemData:
+static func _pick_weighted_item(items: Array, core_items: Array, owned_items: Array, wave: int = 1, rng: RandomNumberGenerator = null, upcoming_tags: Array = [], near_synergy_tags: Array = [], allow_repeat: bool = false, offered_ids: Dictionary = {}) -> ItemData:
 	var cands: Array[ItemData] = []
 	for it_v in items:
 		var it: = it_v as ItemData
-		if it != null and PostBattleLootHelper.can_offer_item(it, owned_items):
+		if it != null and not offered_ids.has(it.item_id) and PostBattleLootHelper.can_offer_item(it, owned_items, allow_repeat):
 			cands.append(it)
 	if cands.is_empty(): return null
 	var use_r: = rng

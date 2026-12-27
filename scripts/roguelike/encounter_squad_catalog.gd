@@ -73,6 +73,8 @@ static func get_mechanic_tags_for_entries(entries: Array) -> Array[String]:
 static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, allow_water: bool) -> bool:
 	if zd == null or not ZombieNaturalPool.allows(zd.zombie_id) or zd.zombie_id == "flag" or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS:
 		return false
+	if CombatPoolHelper.is_demoted_elite(zd.zombie_id) and not CombatPoolHelper.is_demoted_elite_legal(zd.zombie_id, act, col):
+		return false
 	if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water":
 		return false
 	if act == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS):
@@ -108,6 +110,8 @@ static func _resolve_ids(ids: Array, dr: Node, act: int, col: int, tod: String, 
 
 
 static func get_zombie_level_cap(zid: String, act: int, is_elite: bool, is_boss: bool = false) -> int:
+	if CombatPoolHelper.is_demoted_elite(zid):
+		return CombatPoolHelper.get_demoted_elite_cap(zid, act, 6, is_elite, is_boss)
 	match zid:
 		"gargantuar", "disco_dancing", "baiguling_lord": return 0 if act <= 1 else ((2 if (is_elite or is_boss) else 1) if act == 2 else (4 if (is_elite or is_boss) else 3))
 		"zomboni", "catapult": return 4 if (is_elite or is_boss) else 3

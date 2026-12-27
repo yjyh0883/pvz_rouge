@@ -171,6 +171,7 @@ func _process(delta: float) -> void :
 	elif custom_dir != Vector2.ZERO:
 		var step_d: = custom_dir.normalized() * (speed * eff_delta * wind_m)
 		position += step_d
+		if custom_dir.x < 0.0 and is_zero_approx(custom_dir.y): RoofLayoutHelper.sync_straight_projectile_y(self, get_tree().get_first_node_in_group("grid_manager"), segment_start.x)
 		_traveled += step_d.length()
 		if custom_dir.x > 0.0 and is_zero_approx(custom_dir.y) and (MarshalBarricadeIntercept.try_hit(self, segment_start, traveled_before) or GraveCombatHelper.try_intercept(self, segment_start, traveled_before)):
 			return

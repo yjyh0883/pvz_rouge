@@ -53,6 +53,8 @@ const IZombieCardsSuite = preload("res://tools/tests/izombie_cards_suite.gd")
 const IZombieTowerSuite = preload("res://tools/tests/izombie_tower_suite.gd")
 const IZombiePotionsSuite = preload("res://tools/tests/izombie_potions_suite.gd")
 const IZombieRoutesSuite = preload("res://tools/tests/izombie_routes_suite.gd")
+const IZombieV2ASuite = preload("res://tools/tests/izombie_v2a_suite.gd")
+const IZombieV2BSuite = preload("res://tools/tests/izombie_v2b_suite.gd")
 const TimeLastStandSuite = preload("res://tools/tests/time_laststand_suite.gd")
 const MechanicsReworkSuite = preload("res://tools/tests/mechanics_rework_suite.gd")
 const UiCopyLockSuite = preload("res://tools/tests/ui_copy_lock_suite.gd")
@@ -180,6 +182,8 @@ func _ready() -> void:
 	await _run_suite("izombie_tower", ["izombie"], Callable(IZombieTowerSuite, "run").bind(self))
 	await _run_suite("izombie_potions", ["izombie", "potion"], Callable(IZombiePotionsSuite, "run").bind(self))
 	await _run_suite("izombie_routes", ["izombie"], Callable(IZombieRoutesSuite, "run").bind(self))
+	await _run_suite("izombie_v2a", ["izombie"], Callable(IZombieV2ASuite, "run").bind(self))
+	await _run_suite("izombie_v2b", ["izombie"], Callable(IZombieV2BSuite, "run").bind(self))
 	await _run_suite("time_laststand", ["time_laststand"], Callable(TimeLastStandSuite, "run").bind(self))
 	await _run_suite("android_mobile_p2", ["mobile", "ui", "combat"], Callable(AndroidMobileP2Suite, "run").bind(self))
 	await _run_suite("bowling_nuts", ["data", "combat", "ui"], Callable(BowlingNutsSuite, "run").bind(self))
@@ -188,6 +192,7 @@ func _ready() -> void:
 	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
 	await _run_suite("biome_env", ["biome_env"], Callable(preload("res://tools/tests/biome_env_suite.gd"), "run").bind(self))
 	await _run_suite("tactical_items", ["combat", "roguelike", "data"], Callable(preload("res://tools/tests/tactical_items_suite.gd"), "run").bind(self))
+	await _run_suite("vitality_items", ["combat", "roguelike", "data", "shop", "ui"], Callable(preload("res://tools/tests/vitality_items_suite.gd"), "run").bind(self))
 	await _run_suite("env_adapt_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/env_adapt_items_suite.gd"), "run").bind(self))
 	await _run_suite("zen_garden_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/zen_garden_items_suite.gd"), "run").bind(self))
 	await _run_suite("map_fallback_inherit", ["combat", "roguelike", "ui"], Callable(preload("res://tools/tests/map_fallback_inherit_suite.gd"), "run").bind(self))
@@ -202,20 +207,29 @@ func _ready() -> void:
 	await _run_suite("early_boss_v2",["early_boss"],Callable(load("res://tools/tests/early_boss_v2_suite.gd"),"run").bind(self))
 	await _run_suite("red_eye_tyrant_runtime", ["red_eye_tyrant_runtime"], Callable(preload("res://tools/tests/red_eye_tyrant_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("zomboss_runtime", ["zomboss_runtime"], Callable(preload("res://tools/tests/zomboss_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("boss_hp_bar_replace", ["boss_hp_bar_replace", "ui", "combat"], Callable(preload("res://tools/tests/boss_hp_bar_replace_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_barricade_projectile", ["marshal_runtime", "marshal_barricade_projectile"], Callable(preload("res://tools/tests/marshal_barricade_projectile_suite.gd"), "run").bind(self))
 	await _run_suite("queen_runtime", ["queen_runtime"], Callable(preload("res://tools/tests/queen_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("duck_tube", ["duck_tube"], Callable(preload("res://tools/tests/duck_tube_suite.gd"), "run").bind(self))
 	await _run_suite("canal_death", ["canal_death"], Callable(preload("res://tools/tests/canal_death_suite.gd"), "run").bind(self))
+	await _run_suite("garden_death", ["garden_death"], Callable(preload("res://tools/tests/garden_death_suite.gd"), "run").bind(self))
+	await _run_suite("shop_ui_layout", ["shop_ui_layout"], Callable(preload("res://tools/tests/shop_ui_layout_suite.gd"), "run").bind(self))
 	await _run_suite("canal_runtime", ["canal_runtime"], Callable(preload("res://tools/tests/canal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("canal_lifeguard", ["canal_lifeguard"], Callable(preload("res://tools/tests/canal_lifeguard_suite.gd"), "run").bind(self))
 	await _run_suite("canal_harpooner", ["canal_harpooner"], Callable(preload("res://tools/tests/canal_harpooner_suite.gd"), "run").bind(self))
 	await _run_suite("zombotany", ["zombotany"], Callable(preload("res://tools/tests/zombotany_suite.gd"), "run").bind(self))
 	await _run_suite("rework", ["data", "combat", "roguelike", "ui"], Callable(MechanicsReworkSuite, "run").bind(self))
+	await _run_suite("chaos_shovel", ["combat", "roguelike", "ui"], Callable(preload("res://tools/tests/chaos_shovel_suite.gd"), "run").bind(self))
+	await _run_suite("doom_shroom_crater", ["data", "combat"], Callable(preload("res://tools/tests/doom_shroom_crater_suite.gd"), "run").bind(self))
+	await _run_suite("pvz12_plants", ["data", "combat"], Callable(preload("res://tools/tests/pvz12_plants_suite.gd"), "run").bind(self))
 	await _run_suite("ui_copy_lock", ["ui"], Callable(UiCopyLockSuite, "run").bind(self))
 	await _run_suite("power_curse_items", ["data", "combat", "roguelike", "ui"], Callable(PowerCurseItemsSuite, "run").bind(self))
 	await _run_suite("tactician_rework", ["combat", "roguelike", "ui"], Callable(TacticianReworkSuite, "run").bind(self))
 	await _run_suite("heavy_ordnance", ["data", "combat", "roguelike"], Callable(preload("res://tools/tests/heavy_ordnance_suite.gd"), "run").bind(self))
+	await _run_suite("sts_overhaul_b1_b2", ["data", "combat", "roguelike", "shop"], Callable(preload("res://tools/tests/sts_overhaul_b1_b2_suite.gd"), "run").bind(self))
+	await _run_suite("sts_overhaul_b3", ["data", "combat", "roguelike", "balance", "ui"], Callable(preload("res://tools/tests/sts_overhaul_b3_suite.gd"), "run").bind(self))
+	await _run_suite("sts_overhaul_b4", ["data", "combat", "roguelike", "balance"], Callable(preload("res://tools/tests/sts_overhaul_b4_suite.gd"), "run").bind(self))
 	await _run_suite("secret_seeds", ["data", "combat", "roguelike", "ui", "map"], Callable(preload("res://tools/tests/secret_seeds_suite.gd"), "run").bind(self))
 	await _run_suite("dlc_items_batch", ["data"], Callable(self, "_suite_dlc_items_batch"))
 	await _run_suite("plants", ["combat"], Callable(self, "_suite_plants"))
@@ -576,14 +590,17 @@ func _suite_roguelike() -> void:
 	var tycoon_g := RunData.gold
 	RunData.start_brotato_run("gardener", "day_frontyard")
 	_ok(tycoon_g == RunData.gold + 20, "阳光大亨初始金币比园丁多 20G", "%d vs %d" % [tycoon_g, RunData.gold])
+	var no_int_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 0, 350, 120, "normal", 30)
+	_ok(int(no_int_set["interest_gold"]) == 0, "默认全局利息已移除（无存钱罐时 0G 利息）")
+	RunData.add_item("filler_piggy_bank")
 	var s_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 0, 350, 120, "normal", 30)
 	var a_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 1, 350, 120, "normal", 0)
 	var b_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 4, 5, 0, 350, 120, "normal", 0)
 	_ok(str(s_set["grade"]) == "S" and str(a_set["grade"]) == "A" and str(b_set["grade"]) == "B", "战后防线评级 S/A/B 判定正确")
 	_ok(int(s_set["perf_gold"]) > int(a_set["perf_gold"]) and int(a_set["perf_gold"]) > int(b_set["perf_gold"]), "战后金币随评级递减")
-	_ok(int(s_set["interest_gold"]) == 10 and int(s_set["sun_gold"]) == 9, "利息与余阳折算精确")
+	_ok(int(s_set["interest_gold"]) == 10 and int(s_set["sun_gold"]) == 9, "持存钱罐时利息与余阳折算精确")
 	var cap_set := EconomyService.settle_wave_gold(3, {"id": "calm"}, {"id": "clear"}, 5, 5, 0, 999, 999, "normal", 0)
-	_ok(int(cap_set["interest_gold"]) == 20 and int(cap_set["sun_gold"]) == 15, "利息(20G)与余阳折算(15G)封顶保护")
+	_ok(int(cap_set["interest_gold"]) == 15 and int(cap_set["sun_gold"]) == 15, "存钱罐利息(15G)与余阳折算(15G)封顶保护")
 
 	# 阶数降费、减冷却与下限
 	var pd1 = DataRegistry.get_plant("peashooter")
@@ -612,7 +629,7 @@ func _suite_roguelike() -> void:
 	_ok(float(syn_im.get("bonuses", {}).get("attack_speed_pct", 0.0)) >= 0.12, "模仿者动态继承目标标签触发羁绊")
 	var all_items_tagged := true
 	for it_check in DataRegistry.get_all_items():
-		if not it_check.is_curse and it_check.synergy_tags.is_empty():
+		if not it_check.is_curse and not ItemPoolPolicy.is_filler(it_check.item_id) and it_check.synergy_tags.is_empty():
 			all_items_tagged = false
 	_ok(all_items_tagged, "全部 %d 件饰品(非诅咒)已配置 synergy_tags" % DataRegistry.get_all_items().size())
 
@@ -797,11 +814,23 @@ func _suite_battle() -> void:
 	await get_tree().process_frame
 	_ok(int(gm.current_sun) == sun1, "已占用格子重复种植不扣阳光")
 
-	# 铲除返还
+	# Lv.1 铁铲默认 0% 返阳；升级 Lv.2 阳光铲后返还 50%
 	gm.shovel_plant_at(Vector2i(2, 3))
 	await get_tree().process_frame
 	_ok(grid.get_plant_at(3, 2) == null, "铲除后格子清空")
-	_ok(int(gm.current_sun) > sun1, "铲除返还阳光", "%d -> %d" % [sun1, int(gm.current_sun)])
+	_ok(int(gm.current_sun) == sun1, "Lv.1 铁铲默认不返还阳光", "%d -> %d" % [sun1, int(gm.current_sun)])
+	ToolUpgradeService.upgrade_tool(RunData, "shovel")
+	gm.current_sun = maxi(gm.current_sun, 200)
+	var sun_b2: int = int(gm.current_sun)
+	if hud != null:
+		hud.selected_slot = 0
+	gm.try_place_selected_at(Vector2i(2, 3), 0)
+	await get_tree().process_frame
+	var sun_b2_after_place: int = int(gm.current_sun)
+	gm.shovel_plant_at(Vector2i(2, 3))
+	await get_tree().process_frame
+	_ok(int(gm.current_sun) > sun_b2_after_place and int(gm.current_sun) <= sun_b2, "Lv.2 阳光铲返还阳光", "%d -> %d" % [sun_b2_after_place, int(gm.current_sun)])
+	ToolUpgradeService.set_level(RunData, "shovel", 1)
 
 	# 射手命中
 	if hud != null:
@@ -2461,7 +2490,8 @@ func _suite_new_features() -> void:
 		var tac_bar = hud.get("tactical_bar") as Control
 		var gold_p = hud.get("_gold_panel") as Control
 		_ok(hud.plant_cards.size() == 12, "战斗 HUD 正确显示 12 张植物卡")
-		_ok(tac_bar != null and tac_bar.position.x < 80.0 and gold_p != null and (hud.shovel_button.offset_right <= gold_p.position.x), "12 卡满槽时战术栏停靠左侧且顶部铲子与金币面板无重叠", "tac_x=%.1f shv_r=%.1f gold_l=%.1f" % [tac_bar.position.x if tac_bar else -1.0, hud.shovel_button.offset_right, gold_p.position.x])
+		var vp_h := maxf(720.0, hud.get_viewport().get_visible_rect().size.y)
+		_ok(tac_bar != null and tac_bar.position.y >= vp_h - 80.0 and hud.shovel_button.offset_top >= vp_h - 80.0 and gold_p != null and (hud.seed_bank_panel.offset_right <= gold_p.position.x), "12 卡满槽时全部工具停靠左下角且顶部卡槽与金币面板无重叠", "tac_y=%.1f shv_y=%.1f sb_r=%.1f gold_l=%.1f" % [tac_bar.position.y if tac_bar else -1.0, hud.shovel_button.offset_top, hud.seed_bank_panel.offset_right, gold_p.position.x])
 		var spd_hud := hud as HUD
 		var spd_btn := spd_hud.speed_button if spd_hud != null else null
 		var spd_badge := spd_btn.get_node_or_null("SpeedBadge") as Label if spd_btn != null else null
@@ -2766,7 +2796,7 @@ func _suite_brain_traits() -> void:
 
 	# 5. 暴躁多动 / 受虐狂 / 双相躁郁 / 战术大师
 	RunData.start_brain_run("hyperactive", ["puff_shroom", "sun_shroom", "imitater"], "day_frontyard")
-	_ok(is_equal_approx(BrainTraitService.get_shovel_refund_ratio(RunData), 0.70), "暴躁多动铲除返还 70% 阳光")
+	_ok(is_equal_approx(BrainTraitService.get_shovel_refund_ratio(RunData), 0.50), "暴躁多动开局阳光铲返还 50% 阳光")
 	var gm_hyp := await _spawn_game()
 	if gm_hyp != null:
 		gm_hyp.lives = 99; gm_hyp.current_sun = 500
@@ -4464,9 +4494,10 @@ func _suite_starter_supply_shop() -> void:
 	_ok(StarterShopService.get_starter_budget("ocd", "casual") == 145 and StarterShopService.get_starter_budget("ocd", "normal") == 125 and StarterShopService.get_starter_budget("ocd", "nightmare") == 110, "四档难度开局军费配置正确")
 	RunData.start_brain_run("miser", ["sun_shroom", "peashooter"], "day_frontyard", "normal")
 	_ok(RunData.gold == 125 - (22 + 22), "守财奴大脑开局购卡免受 +10%% 溢价并全额结转 (%dG)" % RunData.gold)
+	RunData.add_item("filler_piggy_bank")
 	var w1_set := EconomyService.settle_wave_gold(1, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 100, 120, "normal", 0)
 	var w2_set := EconomyService.settle_wave_gold(2, {"id": "calm"}, {"id": "clear"}, 4, 4, 0, 100, 120, "normal", 0)
-	_ok(int(w1_set["interest_gold"]) == 0 and int(w2_set["interest_gold"]) == 10, "防裸奔护栏：第 1 波零利息，第 2 波正常计息")
+	_ok(int(w1_set["interest_gold"]) == 0 and int(w2_set["interest_gold"]) == 10, "防裸奔护栏：持存钱罐第 1 波零利息，第 2 波正常计息")
 
 	# 3. 购买校验、防死局、纯色偏执、紫卡前置与级联退款
 	var wm_pd := DataRegistry.get_plant("winter_melon")
@@ -6512,7 +6543,8 @@ func _suite_p0_baseline_fixes() -> void:
 		var zt := gm.zen_tool_controller
 		var top_bar_ok: bool = gm.hud.top_tools_bar != null \
 			and gm.hud.top_tools_bar.offset_left > gm.hud.shovel_button.offset_right \
-			and gm.hud.top_tools_bar.offset_right <= gm.hud._gold_panel.position.x \
+			and gm.hud.shovel_button.offset_top >= 640.0 \
+			and is_equal_approx(gm.hud.top_tools_bar.offset_top, gm.hud.shovel_button.offset_top) \
 			and (not gm.hud.tactical_bar.visible) \
 			and (not gm.hud.zen_bar.visible)
 		tac.activate_or_toggle_bullet_time()
@@ -7126,7 +7158,7 @@ func _suite_p3_features() -> void:
 	RunModifierHelper.set_mod(RunData, "challenge_id", "ch_night_watch")
 	SaveService.record_run(true)
 	var s_all := MetaProgressionService.get_brain_stamps("ocd")
-	var stamps_ok := ("normal" in s1) and asc1_unl == 1 and ("normal" in s_all) and ("hard" in s_all) and ("nightmare" in s_all) and ("asc1" in s_all) and ("asc5" in s_all) and ("special" in s_all) and MetaProgressionService.get_unlocked_ascension() == 5
+	var stamps_ok := ("normal" in s1) and asc1_unl == 1 and ("normal" in s_all) and ("hard" in s_all) and ("nightmare" in s_all) and ("asc1" in s_all) and ("asc5" in s_all) and ("special" in s_all) and MetaProgressionService.get_unlocked_ascension() == 6
 	_ok(stamps_ok, "P3-1: 6格大脑便利贴印章（标/难/噩/A1/A5/特）准确记录并持久化，进阶解锁递增", "stamps=%s asc=%d" % [str(s_all), MetaProgressionService.get_unlocked_ascension()])
 
 	var zero_stat_ok := true
@@ -7653,14 +7685,53 @@ func _suite_hero_select_wizard() -> void:
 func _suite_map_ui_overhaul() -> void:
 	print("\n---------- 地图界面视觉重构与按需预览测试 ----------")
 	RunData.start_brain_run("ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 20261219)
+	RunData.add_item("sun_prism")
+	var sample_relic_id := str((TowerActConfig.BOSS_RELICS[0] as Dictionary)["id"])
+	RunData.boss_relics.append(sample_relic_id)
 	RunData.ensure_map_initialized()
 	var ls := (load("res://scenes/level_select.tscn") as PackedScene).instantiate() as LevelSelectUI
 	get_tree().root.add_child(ls); await get_tree().process_frame; await get_tree().process_frame
 
 	var no_nested_bars := ls.map_frame.get_node_or_null("TowerProgressBar") == null and ls.map_frame.get_node_or_null("MapBrainBanner") == null
-	var has_chrome := ls.header_panel.get_node_or_null("ActDotsPill") != null and ls.header_panel.get_node_or_null("BrainHoverBadge") != null and ls.legend_bar.get_node_or_null("FilterCapsule") != null
-	_ok(no_nested_bars and has_chrome and ls.map_container.size.y >= 540.0,
-		"移除地图顶层套娃横幅，收拢至顶栏圆点/大脑胶囊并释放画布高度 (>=540px)")
+	var no_old_filter := ls.map_frame.get_node_or_null("LegendBar") == null and ls.find_child("FilterCapsule", true, false) == null
+	var dock := ls.map_frame.get_node_or_null("RunDock") as Panel
+	var brain_slot := dock.find_child("BrainSquadSlot", true, false) as Button if dock != null else null
+	var items_slot := dock.find_child("RelicsItemsSlot", true, false) as Button if dock != null else null
+	var plants_slot := dock.find_child("PlantsSquadSlot", true, false) as Button if dock != null else null
+	var has_chrome := ls.header_panel.get_node_or_null("ActDotsPill") != null and ls.header_panel.get_node_or_null("BrainHoverBadge") == null and ls.header_panel.get_node_or_null("LevelExpPill") != null and dock != null and brain_slot != null and items_slot != null and plants_slot != null
+	var brain_icons_only := brain_slot != null and brain_slot.find_child("BrainIconFrame", true, false) != null and brain_slot.find_child("DifficultyIconFrame", true, false) != null and brain_slot.find_children("*", "Label", true, false).is_empty()
+	var plant_cnt_lbl := plants_slot.find_child("PlantCountLabel", true, false) as Label if plants_slot != null else null
+	var plants_no_cards := plants_slot != null and plant_cnt_lbl != null and plant_cnt_lbl.text == str(RunData.deck.size()) and plants_slot.find_children("*", "TextureRect", true, false).is_empty()
+	RunData.brain_cells = 70
+	ls._refresh_status_and_save()
+	var exp_pill := ls.header_panel.get_node_or_null("LevelExpPill") as Panel
+	var exp_fill := exp_pill.find_child("ExpBarFill", true, false) as Panel if exp_pill != null else null
+	var exp_bar_ok := exp_fill != null and exp_fill.visible and exp_fill.size.x > 0.0
+	_ok(no_nested_bars and no_old_filter and has_chrome and brain_icons_only and plants_no_cards and exp_bar_ok and ls.map_container.size.y >= 540.0,
+		"顶栏去冗余分队并显示经验条，底部栏分队/难度仅图标且植物仅显数量",
+		"chrome=%s bi=%s pnc=%s exp=%s" % [str(has_chrome), str(brain_icons_only), str(plants_no_cards), str(exp_bar_ok)])
+
+	var dock_ov_ok := false
+	dock = ls.map_frame.get_node_or_null("RunDock") as Panel
+	brain_slot = dock.find_child("BrainSquadSlot", true, false) as Button if dock != null else null
+	items_slot = dock.find_child("RelicsItemsSlot", true, false) as Button if dock != null else null
+	plants_slot = dock.find_child("PlantsSquadSlot", true, false) as Button if dock != null else null
+	if items_slot != null and brain_slot != null and plants_slot != null:
+		items_slot.pressed.emit()
+		await get_tree().process_frame
+		var ov := ls.get_node_or_null("MapRunInspectorOverlay") as MapRunInspectorOverlay
+		var items_ok := ov != null and ov.active_tab == "items" and ov.find_child("InspectorBody", true, false) != null
+		if ov != null:
+			brain_slot.pressed.emit()
+			await get_tree().process_frame
+			var brain_ok := ov.active_tab == "brain"
+			plants_slot.pressed.emit()
+			await get_tree().process_frame
+			var plants_ok := ov.active_tab == "plants"
+			var closed_ok := MobileViewportHelper.close_top_overlay_in(ls)
+			await get_tree().process_frame
+			dock_ov_ok = items_ok and brain_ok and plants_ok and closed_ok and ls.get_node_or_null("MapRunInspectorOverlay") == null
+	_ok(dock_ov_ok, "底部栏三段入口可打开对应详情页签（分队/饰品与圣物/已拥有植物）并支持返回关闭")
 
 	var nb := MapNode.new(); nb.node_type = MapNode.NodeType.BATTLE
 	var ne := MapNode.new(); ne.node_type = MapNode.NodeType.ELITE

@@ -53,8 +53,17 @@ static func run(r: Node) -> void:
 		var tac_bar: Control = hud.tactical_bar
 		var zen_bar: Control = hud.zen_bar
 		_ok(r, mini_pill != null and mini_pill.visible and mini_lbl != null and ("0 / 12" in mini_lbl.text), "Fix#4: 极简主义分队开场显示 0/12 植物上限胶囊")
-		_ok(r, tac_bar != null and zen_bar != null and tac_bar.position.x < 80.0 and tac_bar.position.y > (zen_bar.position.y + 120.0),
-			"Fix#9: 战术工具栏停靠于左侧禅境工具栏正下方且不遮挡顶部")
+		var vp_h := maxf(720.0, hud.get_viewport().get_visible_rect().size.y)
+		var dock_bg := hud.get_node_or_null("DesktopToolDockBg") as Control
+		var dock_ok: bool = hud.shovel_button != null and hud.top_tools_bar != null and tac_bar != null and zen_bar != null \
+			and hud.shovel_button.offset_top >= vp_h - 80.0 \
+			and is_equal_approx(hud.top_tools_bar.offset_top, hud.shovel_button.offset_top) \
+			and tac_bar.position.y >= vp_h - 80.0 and zen_bar.position.y >= vp_h - 80.0 \
+			and not (tac_bar as BoxContainer).vertical and not (zen_bar as BoxContainer).vertical \
+			and dock_bg != null and dock_bg.visible \
+			and (hud.wave_meter == null or dock_bg.position.x + dock_bg.size.x <= hud.wave_meter.position.x)
+		_ok(r, dock_ok,
+			"Fix#9: PC 端全部工具横向停靠左下角统一工具坞且与波次进度条零重叠")
 
 		# 放置一株向日葵测试计数 +1 与雷击伤害
 		var sun_pd := DataRegistry.get_plant("sunflower")

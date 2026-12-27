@@ -97,12 +97,27 @@ static func run(runner: Node) -> void:
 			if not is_instance_valid(morph_fx_node): break
 			morph_fx_node._process(0.03)
 	var morph_finished: bool = morphed_p != null and bool(morphed_p.get_meta("blindbox_morph_done", false)) and not bool(morphed_p.get_meta("blindbox_morph_playing", false)) and (morphed_p.get("anim_sprite") == null or bool((morphed_p.get("anim_sprite") as CanvasItem).visible))
+	var hud_n: HUD = gm.hud as HUD
+	hud_n._toast_label.text = ""
 	gm.is_shovel_mode = true
 	BattlePlacementHelper.shovel_plant_at(gm, Vector2i(2, 2))
 	await tree.process_frame
-	var hud_n: HUD = gm.hud as HUD
-	var shovel_toast_ok: bool = hud_n != null and hud_n._toast_label != null and hud_n._toast_label.text == "盲盒植物不退阳"
-	ok.call(not saw_blindbox_open and morph_started and morph_finished and shovel_toast_ok, "盲盒分队种植播放模仿者式变身动画且无“盲盒开启”飘字，铲除改走清晰HUD吐司")
+	var lv1_silent: bool = hud_n != null and hud_n._toast_label != null and not (hud_n._toast_label.text in ["盲盒植物不退阳", "赌定离手"]) and not hud_n._toast_label.text.begins_with("筹码+1")
+	ToolUpgradeService.set_level(RunData, "shovel", 2)
+	var p2 := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+	p2.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
+	p2.set_meta("chaos_morphed", true)
+	p2.set_meta("orig_sun_cost", 100)
+	gm.grid_manager.place_plant(p2, 2, 2)
+	gm.add_child(p2)
+	p2.current_health = maxf(1.0, p2.max_effective_health * 0.4)
+	var sun_before_lv2: int = gm.current_sun
+	gm.is_shovel_mode = true
+	BattlePlacementHelper.shovel_plant_at(gm, Vector2i(2, 2))
+	await tree.process_frame
+	var shovel_toast_ok: bool = lv1_silent and hud_n != null and hud_n._toast_label != null and hud_n._toast_label.text == "赌定离手" and gm.current_sun == sun_before_lv2
+	ToolUpgradeService.set_level(RunData, "shovel", 1)
+	ok.call(not saw_blindbox_open and morph_started and morph_finished and shovel_toast_ok, "盲盒分队种植播放模仿者式变身动画且无“盲盒开启”飘字，Lv.1铲静默/Lv.2铲弹“赌定离手”")
 
 	# 5. HUD 吐司胶囊防 Tween 互杀 + 手机端安全区与大字号
 	PlatformProfile.set_mobile_preview(true)

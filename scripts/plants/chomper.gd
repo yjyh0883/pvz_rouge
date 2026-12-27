@@ -7,6 +7,12 @@ var is_chewing: bool = false
 var chew_timer: float = 0.0
 
 
+func _setup_visuals() -> void:
+	super._setup_visuals()
+	if anim_sprite != null:
+		anim_sprite.position = Vector2(0.0, -16.0)
+
+
 func take_damage(amount: float, attacker: Node = null) -> void:
 	var chew_mult := 0.50 if star_level >= 4 else (0.55 if star_level >= 3 else 0.60)
 	super.take_damage(amount * chew_mult if is_chewing else amount, attacker)

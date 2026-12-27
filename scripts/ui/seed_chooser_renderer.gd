@@ -35,7 +35,7 @@ static func render_bank_slots(box: HBoxContainer, selected: Array[String], card_
 				cl.name = "CostLabel";cl.position = Vector2(slot_w * 0.09, 55);cl.size = Vector2(slot_w * 0.62, 19)
 				cl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
 				clean_lbl_style(cl, false, 0);btn.add_child(cl)
-			btn.tooltip_text = "点击移出：%s" % (pd.plant_name if pd else pid)
+			btn.tooltip_text = ""
 			btn.pressed.connect(on_remove.bind(i))
 			box.add_child(btn)
 		else:
@@ -96,9 +96,9 @@ static func render_board_plants(grid: GridContainer, selected: Array[String], by
 			card.clip_contents = true
 
 		if is_owned and pd:
-			card.tooltip_text = "%s %d阶 ☀%d\n%s" % [pd.plant_name, star, int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star))), pd.description]
+			card.tooltip_text = ""
 		else:
-			card.tooltip_text = "%s · 尚未获得" % (pd.plant_name if pd else pid)
+			card.tooltip_text = ""
 		card.pressed.connect(on_toggle.bind(pid))
 		grid.add_child(card)
 

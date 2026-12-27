@@ -51,7 +51,9 @@ static func on_battle_victory(gm: Node, rd: Node, lives: int, rem_sun: int) -> v
 	await gm.get_tree().create_timer(0.85).timeout
 	if not gm.is_inside_tree():
 		return
+	var v_grade: String = "S" if (lives >= int(rd.get("wave_start_lives")) and int(rd.get("wave_mowers_used")) == 0) else "A"
 	TravelRunService.on_round_cleared(gm, rd, lives, rem_sun)
+	VitalityItemEffects.on_battle_victory(rd, v_grade)
 	gm.get_tree().change_scene_to_file("res://scenes/ui/travel_hub.tscn")
 
 

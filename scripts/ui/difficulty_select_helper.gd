@@ -66,7 +66,7 @@ static func get_tier_view(diff_id: String, brain_id: String) -> Dictionary:
 		"defense_line": "♥ %d 命  ·  战前军费 %dG" % [lives, starter_b],
 		"start_res_line": "开局：%s" % start_res_txt,
 		"reward_line": "%s  ·  %s" % [exp_txt, gm_txt],
-		"entry_summary": "敌血 %d%% · ♥ %d · 军费 %dG" % [hp_pct, lives, starter_b],
+		"entry_summary": "敌血 %d%% · %d命 · %dG" % [hp_pct, lives, starter_b],
 	}
 
 
@@ -115,11 +115,10 @@ static func sync_entry_bar(ui: HeroSelectUI, panel_w: float = -1.0) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE; btn.add_child(row)
 
-	var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(ui.selected_difficulty_id), 34.0)
-	row.add_child(m_ico)
-
+	btn.tooltip_text = ""
 	var d_name: String = DifficultyConfig.get_tier_name(ui.selected_difficulty_id)
-	var sum_l: Label = PvzSeedPacketHelper.make_ink_lbl("当前难度：%s · %s" % [d_name, str(v["entry_summary"])], FontStyles.sz(16, 18), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+	var asc_tag: String = (" · A%d" % ui.selected_ascension) if (ui.selected_ascension > 0 and not DifficultyConfig.is_casual(ui.selected_difficulty_id)) else ""
+	var sum_l: Label = PvzSeedPacketHelper.make_ink_lbl("%s难度%s · %s" % [d_name, asc_tag, str(v["entry_summary"])], FontStyles.sz(16, 18), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true)
 	sum_l.name = "EntryDiffSummary"
 	sum_l.custom_minimum_size = Vector2(0.0, 34.0)
 	sum_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -129,13 +128,6 @@ static func sync_entry_bar(ui: HeroSelectUI, panel_w: float = -1.0) -> void:
 	if PlatformProfile.is_mobile():
 		sum_l.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	row.add_child(sum_l)
-
-	var cta_p: PanelContainer = PanelContainer.new(); cta_p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var c_sb: StyleBoxFlat = PvzSeedPacketHelper.make_frame_style(Color(0.84, 0.72, 0.48, 1.0), Color(0.42, 0.24, 0.08), 2, 7)
-	c_sb.content_margin_left = 12; c_sb.content_margin_right = 12; c_sb.content_margin_top = 4; c_sb.content_margin_bottom = 4
-	cta_p.add_theme_stylebox_override("panel", c_sb)
-	cta_p.add_child(PvzSeedPacketHelper.make_ink_lbl("换难度 ▸", FontStyles.sz(15, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(15, 17), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true))
-	row.add_child(cta_p)
 
 
 static func render_left_dashboard(host: Control, diff_id: String, brain_id: String) -> void:

@@ -143,13 +143,17 @@ static func get_carryover_sun_bonus(rd: Node = null) -> int:
 
 static func get_interest_cap(rd: Node = null, difficulty_override: String = "") -> int:
 	var r: = _rd(rd)
-	var diff: = difficulty_override if difficulty_override != "" else (str(r.get("difficulty_id")) if r != null else "normal")
-	var base_cap: = 15 if diff == "nightmare" else 20
-	return base_cap + (10 if has_relic("relic_greed_chalice", r) else 0)
+	var cap: int = ItemPoolPolicy.get_interest_cap_bonus(r)
+	if has_relic("relic_greed_chalice", r):
+		cap += 10
+	return cap
 
 
-static func get_battle_gold_mult(rd: Node = null) -> float:
-	return 1.15 if has_relic("relic_greed_chalice", rd) else 1.0
+static func get_battle_gold_mult(rd: Node = null, is_elite: bool = false) -> float:
+	var m: float = 1.15 if has_relic("relic_greed_chalice", rd) else 1.0
+	if is_elite and has_relic("relic_black_market_seal", rd):
+		m *= 0.80
+	return m
 
 
 static func get_prep_delay_bonus(rd: Node = null) -> float:

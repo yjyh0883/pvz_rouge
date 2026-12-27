@@ -76,7 +76,7 @@ static func sync_seed_chooser_graft_bar(ov: Node, right_panel: Panel, _selected:
 		btn.position = Vector2(242, 14)
 		btn.size = Vector2(176, 30)
 		btn.add_theme_font_size_override("font_size", 12)
-		btn.tooltip_text = "点击切换四季嫁接针主核卡"
+		btn.tooltip_text = ""
 		VisualAssets.apply_small_button_style(btn)
 		VisualAssets.apply_button_icon(btn, TEX_NEEDLE, 18)
 		btn.pressed.connect(func() -> void:
@@ -101,15 +101,15 @@ static func sync_shop_graft_button(_shop_ui: Control, deck_panel: Panel) -> void
 		if btn != null:
 			btn.visible = false
 		if syn_lbl != null:
-			syn_lbl.offset_left = 508.0
+			syn_lbl.offset_left = 404.0
 		return
 	if btn == null:
 		btn = Button.new()
 		btn.name = "ShopGraftBtn"
-		btn.position = Vector2(508, 7)
-		btn.size = Vector2(148, 28)
+		btn.position = Vector2(404, 7)
+		btn.size = Vector2(142, 30)
 		btn.add_theme_font_size_override("font_size", 11)
-		btn.tooltip_text = "点击切换四季嫁接针主核卡"
+		btn.tooltip_text = ""
 		VisualAssets.apply_small_button_style(btn)
 		VisualAssets.apply_button_icon(btn, TEX_NEEDLE, 16)
 		btn.pressed.connect(func() -> void:
@@ -120,7 +120,7 @@ static func sync_shop_graft_button(_shop_ui: Control, deck_panel: Panel) -> void
 		deck_panel.add_child(btn)
 	btn.visible = true
 	if syn_lbl != null:
-		syn_lbl.offset_left = 664.0
+		syn_lbl.offset_left = 554.0
 	refresh_graft_button_text(btn)
 
 

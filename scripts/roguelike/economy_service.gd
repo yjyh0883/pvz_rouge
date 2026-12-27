@@ -27,7 +27,7 @@ static func get_item_discount_mult(run_data: Node = null) -> float:
 	if rd == null:
 		var loop: = Engine.get_main_loop() as SceneTree
 		rd = loop.root.get_node_or_null("RunData") if loop else null
-	var extra: = RunModifierHelper.get_shop_price_mult(rd) * PowerCurseItemEffects.get_shop_price_mult(rd) * SecretSeedParty.get_shop_discount_mult(rd)
+	var extra: = RunModifierHelper.get_shop_price_mult(rd) * PowerCurseItemEffects.get_shop_price_mult(rd) * SecretSeedParty.get_shop_discount_mult(rd) * AscensionConfig.get_shop_price_mult(rd)
 	var items: Variant = rd.get("owned_items") if rd else null
 	if items is Array and "dave_taco" in items:
 		return 0.88 * extra
@@ -87,6 +87,7 @@ static func begin_shop_visit(run_data: Node) -> void :
 static func end_shop_visit(run_data: Node) -> void :
 	if run_data != null:
 		RunModifierHelper.get_mods(run_data).erase(RECOVERY_VOUCHER_MOD)
+		ShopPromoHelper.clear_active_promo(run_data)
 
 
 static func has_recovery_voucher(run_data: Node = null) -> bool:
@@ -111,6 +112,7 @@ static func get_mower_repair_cost(run_data: Node = null) -> int:
 	var act: = clampi(int(rd.get("current_act")) if rd != null else 1, 1, 3)
 	var diff: = str(rd.get("difficulty_id")) if rd != null else "normal"
 	var base: int = ([25, 35, 45] if diff == "nightmare" else ([20, 30, 40] if diff == "hard" else [20, 25, 35]))[act - 1]
+	base = maxi(5, base - ItemPoolPolicy.get_mower_discount(rd) - ToolUpgradeService.get_mower_repair_discount(rd))
 	return _discounted_recovery_cost(base, rd)
 
 
@@ -210,7 +212,7 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 	var sg: = BrainTraitService.get_sun_gold_params()
 	var sun_gold: = mini(int(sg["cap"]), int(floor(float(maxi(0, rem_sun)) / float(sg["step"]))) * int(sg["rate"]))
 	var interest_gold: = 0 if wave <= 1 else mini(ItemRelicBonusHelper.get_interest_cap(null, difficulty_id), int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
-	var total_gold: = base_gold + perf_gold + hazard_gold + sun_gold + interest_gold
+	var total_gold: = base_gold + perf_gold + hazard_gold + sun_gold + interest_gold + ItemPoolPolicy.get_battle_bonus_gold()
 
 	return {
 		"base_gold": base_gold, "perf_gold": perf_gold, "hazard_gold": hazard_gold, 

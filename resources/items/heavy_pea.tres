@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "heavy_pea"
 item_name = "重型豆弹"
-description = "伤害+24% / 攻速-10% · 对护甲伤害+12%"
+description = "伤害+24% / 攻速-10% · 对甲+12%；单株每第5发（叠2件每第4发）为强化重弹，伤+35%并轻击退20px"
 price = 30
 rarity = "common"
 stat_mods = {"attack_speed_pct": -0.1, "damage_pct": 0.24}

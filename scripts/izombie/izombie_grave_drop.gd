@@ -46,11 +46,11 @@ static func try_cast(mgr: IZombieGameManager, world_pos: Vector2) -> bool:
 	decoy.custom_dmg_mult = 0.0
 	decoy.add_to_group(IZombieBoardHelper.DECOY_GROUP)
 	mgr.current_sun -= SUN_COST
-	IZombieRogueRuntime.grave_drop_cd_remaining = COOLDOWN
+	IZombieRogueRuntime.grave_drop_cd_remaining = IZombieRogueRuntime.get_grave_cooldown()
 	mgr.add_child(decoy)
 	decoy.tint_comp.set_factor("iz_decoy", Color(0.83, 0.7, 1.0, 0.88), decoy.anim_sprite)
 	var lifetime: Tween = decoy.create_tween()
-	lifetime.tween_interval(LIFETIME)
+	lifetime.tween_interval(IZombieRogueRuntime.get_grave_lifetime())
 	lifetime.tween_callback(decoy.queue_free)
 	_show_drop(mgr, center, cell_pos)
 	mgr.select_card("")

@@ -41,6 +41,10 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"canal_lifeguard": return "集合哨加速"
 		"canal_diver": return "水路·铜盔可破/抗减速"
 		"canal_harpooner": return "中距鱼叉突刺"
+		"frontyard_bucket_breaker": return "T3精英·重击破阵"
+		"frontyard_tackle_captain": return "T3精英·蓄力冲锋"
+		"frost_rime_guard": return "T3精英·三行霜息"
+		"frost_ice_roller": return "T3精英·冰辙碾压"
 		"flag": return "疾行先锋"
 		"yeti_treasure": return "宝箱怪"
 		_:
@@ -93,7 +97,10 @@ static func build_node_title(node: MapNode, act_cfg: Dictionary = {}) -> String:
 		var b_name := str(act_cfg.get("boss_name", "终极首领"))
 		return ("%s · 终极决战" if int(node.act_index) >= EndingRouteService.compute_effective_max_acts() else "%s · 首领战") % b_name
 	var prefix := "暗夜" if node.time_of_day == "night" else ("黄昏" if node.time_of_day == "dusk" else "白昼")
-	var suffix := "精英战" if node.node_type == MapNode.NodeType.ELITE else "遭遇战"
+	if node.node_type == MapNode.NodeType.ELITE:
+		var el_name := str(node.wave_mod.get("name", ""))
+		return ("%s · 精英战" % el_name) if el_name != "" and el_name != "精英围城" else ("%s%s·精英战" % [prefix, node.get_short_env_tag()])
+	var suffix := "困难战" if node.is_hard_battle() else "遭遇战"
 	return "%s%s·%s" % [prefix, node.get_short_env_tag(), suffix]
 
 

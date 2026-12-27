@@ -96,7 +96,7 @@ static func render_selected_slots(slots_panel: Panel, _brain_id: String, selecte
 			var pd: = DataRegistry.get_plant(pid)
 			var price: = StarterShopService.get_plant_starter_price(pd)
 			PvzSeedPacketHelper.style_top_bank_slot(slot_btn, pd, pid, on_hover)
-			slot_btn.tooltip_text = "%s · 点击退回并返还 %dG" % [pd.plant_name if pd else pid, price]
+			slot_btn.tooltip_text = ""
 			slot_btn.pressed.connect(on_remove.bind(i))
 		else:
 			slot_btn.disabled = true
@@ -136,7 +136,7 @@ static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_
 			rr.add_theme_constant_override("outline_size", 0)
 			rr.pressed.connect(on_reroll_draft);bar.add_child(rr)
 		var md: = Button.new();md.custom_minimum_size = Vector2(100 if PlatformProfile.is_mobile() else 92, 38 if PlatformProfile.is_mobile() else 32);md.text = "全池" if draft_mode else "草案15"
-		md.tooltip_text = "切换 15 张推荐草案 / 全部植物池"
+		md.tooltip_text = ""
 		md.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));md.focus_mode = Control.FOCUS_NONE
 		md.add_theme_constant_override("outline_size", 2)
 		VisualAssets.apply_stone_button_style(md)

@@ -142,7 +142,7 @@ func _build_ui() -> void:
 	var toggle_btn := Button.new()
 	toggle_btn.position = Vector2(18, 16); toggle_btn.size = Vector2(142, 126)
 	toggle_btn.flat = true; toggle_btn.focus_mode = Control.FOCUS_NONE
-	toggle_btn.tooltip_text = "点击切换待机 / 啃咬姿势"
+	toggle_btn.tooltip_text = ""
 	toggle_btn.pressed.connect(_toggle_stage_pose); _right_bg.add_child(toggle_btn)
 
 	_detail_name = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(174, 24), Vector2(rw - 192.0, 36), "", 24, AlmanacBookHelper.INK_PAPER, true)

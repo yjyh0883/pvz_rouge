@@ -261,16 +261,19 @@ static func record_izombie_run(victory: bool, stage_idx: int, rem_sun: int, hand
 	var deck_snap: Array[Dictionary] = []
 	for hv: Variant in hand_ids: deck_snap.append({"zombie_id": str(hv)})
 	var ts_now: float = Time.get_unix_time_from_system()
+	var is_endless: bool = stage_idx > 10
+	var grade_lbl: String = "十关全破" if (victory and not is_endless) else (("无尽第 %d 关" % stage_idx) if is_endless else ("止步第 %d 关" % stage_idx))
+	var end_title: String = "我是僵尸 · 僵王凯旋" if (victory and not is_endless) else (("我是僵尸 · 无尽止步第 %d 关" % stage_idx) if is_endless else ("我是僵尸 · 止步第 %d 关" % stage_idx))
 	return _append_and_save({
 		"id": _make_id(ts_now), "timestamp": int(ts_now), "date_str": _format_now(ts_now),
 		"mode": "izombie", "mode_label": "我是僵尸", "challenge_id": "", "outcome": "victory" if victory else "defeat", "victory": victory,
-		"grade": "胜" if victory else "败", "grade_label": "十关全破" if victory else ("止步第 %d 关" % stage_idx),
-		"ending_title": "我是僵尸 · 僵王凯旋" if victory else ("我是僵尸 · 止步第 %d 关" % stage_idx), "ending_route": "", "is_true_ending": false, "defeat_node": "",
+		"grade": "胜" if victory else "败", "grade_label": grade_lbl,
+		"ending_title": end_title, "ending_route": "", "is_true_ending": false, "defeat_node": "",
 		"brain_id": "izombie", "hero_id": "izombie", "brain_name": "我是僵尸", "difficulty_id": "izombie", "difficulty_name": "攻防战", "ascension": 0,
 		"theme_id": "izombie", "run_seed": seed_val, "seed_str": str(seed_val) if seed_val > 0 else "",
 		"archetype_id": "izombie", "archetype_name": "僵尸军团", "archetype_short": "尸潮",
 		"act": 1, "global_floor": stage_idx, "total_floors": 10, "cleared_acts": [], "travel_round": 0, "travel_cleared_round": 0, "travel_scene_id": "",
-		"izombie_stage": stage_idx, "izombie_brains": brains_total, "izombie_coins": coins, "izombie_deployed": deployed,
+		"izombie_stage": stage_idx, "izombie_endless": is_endless, "izombie_brains": brains_total, "izombie_coins": coins, "izombie_deployed": deployed,
 		"player_level": stage_idx, "lives_left": 0, "gold": coins, "total_gold_earned": coins,
 		"total_zombies_killed": 0, "total_plants_placed": 0, "total_sun_collected": rem_sun, "total_brain_cells": brains_total,
 		"battles_fought": stage_idx, "total_duration_sec": 0.0, "total_damage": 0.0, "avg_dps": 0.0,

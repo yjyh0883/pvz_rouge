@@ -81,7 +81,7 @@ static func _apply_pending_replay(ui: HeroSelectUI, si: LineEdit, seed_btn: Butt
 		si.text = s_str
 		if seed_btn != null:
 			seed_btn.modulate = Color(1.0, 0.92, 0.45)
-			seed_btn.tooltip_text = "已载入复刻种子：" + s_str
+			seed_btn.tooltip_text = ""
 	var bid: String = str(replay.get("brain_id", ""))
 	if bid != "" and not BrainTraitCatalog.get_trait(bid).is_empty():
 		ui.selected_brain_id = bid
@@ -104,11 +104,16 @@ static func _make_top_icon_btn(n: String, pos: Vector2, icon_path: String, tip: 
 	return btn
 
 
-static func set_ascension(ui: HeroSelectUI, _lv: int, _force: bool = false) -> void :
-	if ui != null:
+static func set_ascension(ui: HeroSelectUI, lv: int, force: bool = false) -> void :
+	if ui == null:
+		return
+	if DifficultyConfig.is_casual(ui.selected_difficulty_id):
 		ui.selected_ascension = 0
+		return
+	var max_unl: int = AscensionConfig.MAX_ASCENSION if (force or UnlockService.bypass_for_test) else MetaProgressionService.get_unlocked_ascension()
+	ui.selected_ascension = clampi(lv, 0, max_unl)
 
 
 static func refresh(ui: HeroSelectUI) -> void :
-	if ui != null:
+	if ui != null and DifficultyConfig.is_casual(ui.selected_difficulty_id):
 		ui.selected_ascension = 0

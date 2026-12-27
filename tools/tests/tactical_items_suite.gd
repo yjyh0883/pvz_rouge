@@ -90,6 +90,7 @@ static func _test_ti2_living_trowel(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	rd.call("start_brain_run", "ocd", ["peashooter", "wallnut"], "day_frontyard", "normal", 9101)
 	rd.call("add_item", "living_trowel")
+	ToolUpgradeService.set_level(rd, "shovel", 2)
 	BuildCombatEngine.reset_wave_counters()
 	var gm: GameManager = await _spawn_gm(r)
 
@@ -130,7 +131,7 @@ static func _test_ti2_living_trowel(r: Node) -> void:
 	var tac_no_kb: bool = absf(z_tac.position.x - tx0) < 0.01 and z_tac.is_stunned
 
 	_ok(r,
-		absf(ratio_full - 0.65) < 0.01 and marked and absf(ratio_dmg - 0.50) < 0.01
+		absf(ratio_full - 0.50) < 0.01 and marked and absf(ratio_dmg - 0.35) < 0.01
 		and hits1 >= 1 and stunned1 and smashed_cancelled and absf(kb1 - 9.0) < 0.5
 		and hits_icd == 0 and hits_tac >= 1 and tac_no_kb,
 		"TI-2: 活土移栽铲返阳/沃土/落根打断巨人/4s全局CD/战术大师不叠击退",

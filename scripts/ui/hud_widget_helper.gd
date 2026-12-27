@@ -65,6 +65,7 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(19, 20, 24));hud._gold_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.3))
 		hud._gold_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.02, 0.95));hud._gold_label.add_theme_constant_override("outline_size", 3)
 		hud._gold_panel.add_child(hud._gold_label);hud.add_child(hud._gold_panel)
+		hud._gold_panel.visible = false
 		hud._gold_label.text = str(RunData.gold)
 	if hud.top_tools_bar == null:
 		hud.top_tools_bar = HBoxContainer.new()

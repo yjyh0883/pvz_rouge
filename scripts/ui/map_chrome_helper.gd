@@ -11,7 +11,7 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	var out: Array[Control] = []
 	if header == null:
 		return out
-	for old_n in ["ActDotsPill", "ClockPill", "BrainHoverBadge", "EndingSealStrip"]:
+	for old_n in ["ActDotsPill", "ClockPill", "BrainHoverBadge", "LevelExpPill", "EndingSealStrip"]:
 		var old: = header.get_node_or_null(old_n)
 		if old != null:
 			header.remove_child(old);old.queue_free()
@@ -47,12 +47,7 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	d_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;d_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if cur_act<=2 and max_layers==12:
-		var checkpoints: Array[String]=[]
-		for gate in [4,8,12]: checkpoints.append("●" if cur_layer>=gate else ("◉" if cur_layer>=gate-4 else "○"))
-		d_lbl.text="%s  %d/%d" % [" ".join(checkpoints),cur_layer,max_layers]
-		dots_pill.tooltip_text+="\n本幕关底：第4关 / 第8关 / 第12关"
-	else: d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
+	d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
 	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 18))
 	d_lbl.add_theme_color_override("font_color", act_col)
 	dots_pill.add_child(d_lbl)
@@ -64,9 +59,14 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 		header.add_child(clock_pill)
 		out.append(clock_pill)
 
-	var brain_btn: = _build_brain_badge(opts, boss_name)
-	header.add_child(brain_btn)
-	out.append(brain_btn)
+	var exp_pill: Panel = build_level_exp_pill(
+		header,
+		int(opts.get("player_level", 1)),
+		int(opts.get("brain_cells", 0)),
+		int(opts.get("xp_needed", 145)),
+		int(opts.get("pending_level_ups", 0))
+	)
+	out.append(exp_pill)
 	if SecretSeedService.is_active():
 		var ss_id := SecretSeedService.get_id()
 		var ss_pill := Panel.new(); ss_pill.name = "SecretSeedBadge"
@@ -89,7 +89,7 @@ static func build_ending_seal_strip(map_frame: Control) -> Control:
 		return null
 	var row: = HBoxContainer.new()
 	row.name = "EndingSealStrip"
-	row.position = Vector2(14.0, 585.0)
+	row.position = Vector2(14.0, 14.0)
 	row.size = Vector2(float(owned.size()) * 34.0, 32.0)
 	row.add_theme_constant_override("separation", 4)
 	var dual_act3: = EndingRouteCatalog.get_owned_routes(null, "act3_replace").size() >= 2
@@ -143,131 +143,86 @@ static func _build_clock_pill(ts: Dictionary) -> Panel:
 	return pill
 
 
-static func _build_brain_badge(opts: Dictionary, boss_name: String) -> Button:
-	var brain_id: = str(opts.get("brain_id", ""))
-	var hero_id: = str(opts.get("hero_id", ""))
-	var diff_name: = str(opts.get("diff_name", "标准"))
-	var asc: = int(opts.get("ascension", 0))
-	var run_seed: = int(opts.get("run_seed", 0))
-	var bs: Dictionary = opts.get("brain_state", {}) as Dictionary
-	var dr: Node = opts.get("data_registry", null) as Node
-	var t: = BrainTraitCatalog.get_trait(brain_id)
-	var accent: Color = t.get("accent", Color(0.84, 0.56, 0.88)) as Color
-	var short_n: = BrainTraitCatalog.resolve_display_name(brain_id, hero_id, dr).replace("大脑", "")
+static func build_level_exp_pill(header: Panel, level: int, cur_xp: int, need_xp: int, pending_ups: int = 0) -> Panel:
+	var old: Node = header.get_node_or_null("LevelExpPill")
+	if old != null:
+		header.remove_child(old); old.queue_free()
+	var safe_lv: int = maxi(1, level)
+	var safe_cur: int = maxi(0, cur_xp)
+	var safe_need: int = maxi(1, need_xp)
+	var ratio: float = clampf(float(safe_cur) / float(safe_need), 0.0, 1.0)
 
-	var btn: = Button.new()
-	btn.name = "BrainHoverBadge"
-	btn.position = Vector2(920.0, 12.0);btn.size = Vector2(186.0, 32.0)
-	btn.flat = false
-	var asc_s: = ("·A%d" % asc) if asc > 0 else ""
-	btn.text = "  %s %s%s" % [short_n, diff_name, asc_s]
-	btn.clip_text = true;btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 18))
-	btn.add_theme_color_override("font_color", accent.lightened(0.18))
-	var sb: = _pill_style(Color(0.13, 0.1, 0.06, 0.9), accent * Color(0.82, 0.82, 0.82, 0.72), 14)
-	var sb_h: = _pill_style(Color(0.2, 0.15, 0.08, 0.96), GOLD_SEL, 14)
-	btn.add_theme_stylebox_override("normal", sb)
-	for st in ["hover", "pressed", "focus"]:
-		btn.add_theme_stylebox_override(st, sb_h)
+	var pill: Panel = Panel.new()
+	pill.name = "LevelExpPill"
+	pill.position = Vector2(900.0, 10.0)
+	pill.size = Vector2(210.0, 36.0)
+	pill.mouse_filter = Control.MOUSE_FILTER_PASS
+	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.11, 0.09, 0.06, 0.90), Color(0.54, 0.42, 0.22, 0.80), 10))
 
-	var ico: = TextureRect.new()
-	ico.position = Vector2(8.0, 7.0);ico.size = Vector2(18.0, 18.0);ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.texture = VisualAssets.get_texture("res://assets/ui/icon_brain.png")
-	btn.add_child(ico)
+	var lv_badge: Panel = Panel.new()
+	lv_badge.position = Vector2(6.0, 4.0)
+	lv_badge.size = Vector2(50.0, 28.0)
+	lv_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lv_badge.add_theme_stylebox_override("panel", _pill_style(Color(0.20, 0.15, 0.07, 0.96), GOLD_SEL, 7))
+	var lv_lbl: Label = Label.new()
+	lv_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lv_lbl.text = "Lv.%d" % safe_lv
+	lv_lbl.add_theme_font_size_override("font_size", 14)
+	lv_lbl.add_theme_color_override("font_color", GOLD_SEL)
+	lv_badge.add_child(lv_lbl)
+	pill.add_child(lv_badge)
 
-	var tips: Array[String] = []
-	if not t.is_empty():
-		tips.append("%s · [%s]" % [str(t["name"]), str(t["tag"])])
-		tips.append("优势: %s" % str(t["pros"]))
-		tips.append("代价: %s" % str(t["cons"]))
-		var stacks: = MapBrainBanner._format_persistent_stacks(brain_id, bs)
-		if stacks != "": tips.append("局内累积：%s" % stacks.strip_edges())
-	else:
-		tips.append(BrainTraitCatalog.resolve_display_name(brain_id, hero_id, dr))
-	if boss_name != "": tips.append("本幕首领：%s" % boss_name)
-	var seed_str: = RunRngService.format_seed(run_seed) if run_seed > 0 else ""
-	if seed_str != "":
-		tips.append("本局种子：%s" % seed_str)
-		btn.pressed.connect( func() -> void :
-			Sfx.play("ui_click", 0.04)
-			DisplayServer.clipboard_set(seed_str)
-			btn.text = "  已复制种子 %s" % seed_str
-		)
-	btn.tooltip_text = "\n".join(tips)
-	return btn
+	var cap_l: Label = Label.new()
+	cap_l.position = Vector2(62.0, 3.0); cap_l.size = Vector2(44.0, 14.0)
+	cap_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_l.text = "经验"
+	cap_l.add_theme_font_size_override("font_size", 10)
+	cap_l.add_theme_color_override("font_color", Color(0.84, 0.78, 0.64))
+	pill.add_child(cap_l)
 
+	var num_l: Label = Label.new()
+	num_l.position = Vector2(106.0, 2.0); num_l.size = Vector2(96.0, 15.0)
+	num_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	num_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	num_l.text = "%d/%d" % [safe_cur, safe_need]
+	num_l.add_theme_font_size_override("font_size", 11)
+	num_l.add_theme_color_override("font_color", Color(0.92, 0.97, 0.86))
+	pill.add_child(num_l)
 
-static func build_filter_capsule(legend_bar: HBoxContainer, map_data: Array, reachable: Dictionary, current_filter: int, on_pick_filter: Callable) -> void :
-	for c in legend_bar.get_children():
-		legend_bar.remove_child(c);c.queue_free()
+	var track: Panel = Panel.new()
+	track.name = "ExpBarTrack"
+	track.position = Vector2(62.0, 20.0); track.size = Vector2(140.0, 9.0)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_theme_stylebox_override("panel", _pill_style(Color(0.18, 0.15, 0.11, 0.95), Color(0.42, 0.34, 0.20, 0.75), 4))
+	pill.add_child(track)
 
-	var counts: Dictionary = {}
-	var rem_total: = 0
-	for layer in range(map_data.size()):
-		for nv in map_data[layer]:
-			var n: = nv as MapNode
-			if n != null and not n.is_visited and reachable.has(n):
-				var t_k: = int(n.node_type)
-				counts[t_k] = int(counts.get(t_k, 0)) + 1
-				rem_total += 1
+	var fill: Panel = Panel.new()
+	fill.name = "ExpBarFill"
+	fill.position = Vector2(1.0, 1.0)
+	fill.size = Vector2(roundf(138.0 * ratio), 7.0)
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f_sb: StyleBoxFlat = StyleBoxFlat.new()
+	f_sb.bg_color = Color(0.44, 0.92, 0.48, 0.96)
+	f_sb.set_corner_radius_all(3)
+	fill.add_theme_stylebox_override("panel", f_sb)
+	fill.visible = ratio > 0.0
+	track.add_child(fill)
 
-	var capsule: = PanelContainer.new()
-	capsule.name = "FilterCapsule"
-	var cap_sb: = _pill_style(Color(0.09, 0.07, 0.05, 0.86), Color(0.46, 0.34, 0.18, 0.68), 18)
-	cap_sb.content_margin_left = 10.0;cap_sb.content_margin_right = 10.0
-	cap_sb.content_margin_top = 4.0;cap_sb.content_margin_bottom = 4.0
-	capsule.add_theme_stylebox_override("panel", cap_sb)
-	legend_bar.add_child(capsule)
-
-	var row: = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	capsule.add_child(row)
-
-	var specs: = [
-		[-1, "全部路线", Color(0.92, 0.86, 0.58)], 
-		[MapNode.NodeType.BATTLE, "普通战", Color(0.28, 0.72, 0.3)], 
-		[MapNode.NodeType.ELITE, "精英战", Color(0.92, 0.48, 0.14)], 
-		[MapNode.NodeType.EVENT, "奇遇", Color(0.62, 0.36, 0.88)], 
-		[MapNode.NodeType.SHOP, "商店", Color(0.9, 0.74, 0.16)], 
-		[MapNode.NodeType.TREASURE, "宝箱", Color(0.68, 0.84, 0.94)], 
-		[MapNode.NodeType.REST, "休整", Color(0.24, 0.64, 0.88)], 
-		[MapNode.NodeType.BOSS, "BOSS", Color(0.86, 0.16, 0.18)], 
+	var b: Dictionary = BrainExpService.get_level_stat_bonuses(safe_lv)
+	var tip: String = "大脑等级 Lv.%d（经验 %d/%d）\n伤害 +%d%% · 生命 +%d%% · 产阳 +%d%%" % [
+		safe_lv, safe_cur, safe_need,
+		int(round(float(b.get("damage_pct", 0.0)) * 100.0)),
+		int(round(float(b.get("plant_hp_pct", 0.0)) * 100.0)),
+		int(round(float(b.get("sun_efficiency", 0.0)) * 100.0)),
 	]
-	for sp in specs:
-		var t_val: = int(sp[0]); var t_name: = str(sp[1]); var col: Color = sp[2] as Color
-		var active: = (current_filter == t_val)
-		var btn: = Button.new()
-		btn.custom_minimum_size = Vector2(36, 28);btn.flat = false
-		if t_val == -1:
-			btn.text = "";btn.add_theme_font_size_override("font_size", 14)
-			btn.add_theme_color_override("font_color", GOLD_SEL if active else Color(0.86, 0.82, 0.68))
-			btn.tooltip_text = "全部 · 剩余 %d" % rem_total
-		else:
-			btn.icon = MapPathRenderer.get_type_icon(t_val)
-			btn.expand_icon = true;btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			btn.tooltip_text = "%s · 剩余 %d" % [t_name, int(counts.get(t_val, 0))]
-		var sb: = _pill_style(col.darkened(0.56) if active else Color(0.14, 0.11, 0.08, 0.75), GOLD_SEL if active else Color(0.36, 0.28, 0.16, 0.4), 12)
-		sb.set_border_width_all(2 if active else 1)
-		for st in ["normal", "pressed", "focus"]:
-			btn.add_theme_stylebox_override(st, sb)
-		btn.add_theme_stylebox_override("hover", _pill_style(col.darkened(0.42), GOLD_SEL, 12))
-		btn.pressed.connect(on_pick_filter.bind(t_val))
-		row.add_child(btn)
-
-	var sep: = ColorRect.new()
-	sep.custom_minimum_size = Vector2(1, 20);sep.color = Color(0.46, 0.34, 0.18, 0.55)
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE;row.add_child(sep)
-
-	var help_btn: = Button.new()
-	help_btn.custom_minimum_size = Vector2(26, 26);help_btn.text = ""
-	help_btn.add_theme_font_size_override("font_size", 12)
-	VisualAssets.apply_button_icon(help_btn, "res://assets/ui/ui_guide.png", 18)
-	help_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help_btn.tooltip_text = "绿线 已走 · 金线 可选 · 点线 前方"
-	help_btn.add_theme_stylebox_override("normal", _pill_style(Color(0.16, 0.12, 0.08, 0.85), SUBTLE_BORDER, 13))
-	help_btn.add_theme_stylebox_override("hover", _pill_style(Color(0.24, 0.18, 0.1, 0.95), GOLD_SEL, 13))
-	row.add_child(help_btn)
+	if pending_ups > 0:
+		tip += "\n★ 有 %d 次待选升级强化" % pending_ups
+	pill.tooltip_text = tip
+	header.add_child(pill)
+	return pill
 
 
 static func _pill_style(bg: Color, border: Color, rad: int) -> StyleBoxFlat:

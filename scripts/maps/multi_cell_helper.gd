@@ -52,7 +52,7 @@ static func compute_world_center(grid: Node, anchor: Vector2i, pd: PlantData) ->
 	return (p0 + p1) * 0.5
 
 
-static func can_place_footprint(grid: Node, row: int, col: int, pd: PlantData, env_ctrl: Node = null) -> Dictionary:
+static func can_place_footprint(grid: Node, row: int, col: int, pd: PlantData, env_ctrl: Node = null, bypass_upgrade: bool = false, ignore_plant: Node = null) -> Dictionary:
 	var anchor: = normalize_anchor(Vector2i(col, row), pd)
 	if grid == null or pd == null or not grid.has_method("get_cell"):
 		return {"ok": false, "anchor": anchor, "reason": "该地形无法种植！"}
@@ -62,7 +62,11 @@ static func can_place_footprint(grid: Node, row: int, col: int, pd: PlantData, e
 		var cell: = grid.call("get_cell", gp.y, gp.x) as Node
 		if cell == null:
 			return {"ok": false, "anchor": anchor, "reason": "超出草坪范围！"}
-		if not bool(cell.call("can_place_plant", pd)):
+		var cell_ok: bool = bool(cell.call("can_place_plant", pd))
+		if not cell_ok and bypass_upgrade:
+			var cp: Node = cell.get("current_plant") as Node
+			cell_ok = bool(cell.get("is_available")) and (not bool(cell.get("is_occupied")) or cp == ignore_plant) and (int(cell.get("terrain_type")) != TerrainRule.TerrainType.WATER or bool(cell.call("has_carrier")) or ("aquatic" in pd.tags)) and (int(cell.get("terrain_type")) != TerrainRule.TerrainType.LAVA_TILE or bool(cell.call("has_carrier")))
+		if not cell_ok:
 			var reason: = CellSlotHelper.get_placement_reject_reason(cell, pd)
 			if multi:
 				reason = "需要连续 %d×%d 空位：%s" % [get_footprint(pd).x, get_footprint(pd).y, reason]
@@ -109,6 +113,11 @@ static func place_plant(grid: Node, plant: Node, row: int, col: int) -> bool:
 			if old_p != null:
 				remove_plant(grid, row, col, old_p)
 				old_p.queue_free()
+		if pd != null and pd.cell_slot == "overlay":
+			plant.set("grid_pos", Vector2i(col, row))
+			if plant is Node2D:
+				(plant as Node2D).position = compute_world_center(grid, Vector2i(col, row), pd) + Vector2(0.0, -14.0)
+			return true
 		if CellSlotHelper.is_shell_plant(plant):
 			cell.call("place_shell", plant)
 		elif CarrierHelper.is_carrier_plant(plant):
@@ -118,7 +127,7 @@ static func place_plant(grid: Node, plant: Node, row: int, col: int) -> bool:
 		_emit_placed(grid, plant, Vector2i(col, row))
 		return true
 
-	var chk: = can_place_footprint(grid, row, col, pd)
+	var chk: = can_place_footprint(grid, row, col, pd, null, bypass_upg)
 	if not bool(chk["ok"]):
 		return false
 	var anchor: = chk["anchor"] as Vector2i

@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "living_trowel"
 item_name = "活土移栽铲"
-description = "产阳+8% / 伤-6% · 满血或存活≥10s铲除多返15%☀(封顶85%)并留8s沃土；在沃土新种或手套落地触发落根震地(0.65s打断眩晕+0.3格击退，全局4s冷却)"
+description = "产阳+8% / 伤-6% · 满血或存活≥10s铲除多返15%☀(封顶75%)并留8s沃土；在沃土新种或手套落地触发落根震地(0.65s打断眩晕+0.3格击退，全局4s冷却)"
 price = 30
 rarity = "common"
 stat_mods = {"sun_efficiency": 0.08, "damage_pct": -0.06}

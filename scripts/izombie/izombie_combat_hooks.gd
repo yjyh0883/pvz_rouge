@@ -24,7 +24,7 @@ const SAFE_NON_LETHAL_PLANTS: Array[String] = [
 ]
 
 const SUN_PRODUCER_IDS: Array[String] = ["sunflower", "sun_shroom"]
-const ANTI_AIR_IDS: Array[String] = ["starfruit", "cattail", "snow_pea", "torchwood", "winter_melon"]
+const ANTI_AIR_IDS: Array[String] = ["starfruit", "cattail", "cactus", "snow_pea", "torchwood", "winter_melon"]
 const CROSS_LANE_IDS: Array[String] = ["starfruit", "threepeater", "gloom_shroom", "cattail"]
 const DEFENSIVE_LADDER_IDS: Array[String] = ["wallnut", "tall_nut", "pumpkin"]
 
@@ -100,8 +100,30 @@ static func on_plant_died(plant: Node) -> void :
 static func on_lethal_bite(plant: Node2D, attacker: Node) -> void :
 	if not is_instance_valid(attacker) or not attacker.has_meta(IZombiePotionCombat.BITING):
 		return
-	if is_sun_producer(plant) and IZombiePotionCombat.consume_mark(attacker, IZombiePotionCombat.SUN_MARK):
-		_credit_manager_sun(25, plant.position)
+	if is_sun_producer(plant):
+		if IZombiePotionCombat.consume_mark(attacker, IZombiePotionCombat.SUN_MARK):
+			_credit_manager_sun(25, plant.position)
+		IZombieUpgradeService.on_sun_plant_killed(plant, attacker)
+
+
+static func on_digger_emerge(zb: ZombieBase) -> void :
+	if zb == null or not is_instance_valid(zb):
+		return
+	if str(zb.get_meta("iz_star2_id", "")) in ["digger", IZombieLabCatalog.FUSE_DIGGER_JACK]:
+		zb.current_armor_health += 80.0
+		zb.trait_state["affix_bite_mult"] = minf(float(zb.trait_state.get("affix_bite_mult", 1.0)), 0.77)
+		zb._update_health_bar()
+	if zb.has_meta("iz_digger_jack") and not bool(zb.get_meta("iz_digger_jack_blasted", false)):
+		zb.set_meta("iz_digger_jack_blasted", true)
+		var grid: GridManager = zb._get_grid_manager()
+		if grid != null:
+			for pv: Variant in grid.get_all_plants():
+				var p: PlantBase = pv as PlantBase
+				if p != null and is_instance_valid(p) and p.is_active and p.position.distance_to(zb.position) <= 135.0:
+					p.take_damage(900.0, zb)
+		if zb.get_parent() != null:
+			FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position, Color(1.0, 0.56, 0.18, 0.92), 135.0, 0.32)
+			FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0.0, -48.0), "地裂爆破 900!", Color(1.0, 0.80, 0.28), 16)
 
 
 static func _credit_manager_sun(amount: int, from_pos: Vector2) -> void :

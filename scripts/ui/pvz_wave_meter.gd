@@ -1,9 +1,6 @@
 extends Control
 class_name PvzWaveMeter
 
-
-
-
 const METER_TEX_PATH: = "res://assets/ui/flag_meter.png"
 const PARTS_TEX_PATH: = "res://assets/ui/flag_meter_parts.png"
 const LABEL_TEX_PATH: = "res://assets/ui/flag_meter_label.png"
@@ -54,6 +51,7 @@ func _build_ui() -> void :
 	_wave_label.add_theme_color_override("font_outline_color", Color(0.14, 0.08, 0.03, 0.98))
 	_wave_label.add_theme_constant_override("outline_size", 4)
 	_wave_label.text = "第 1 / 7 波"
+	_wave_label.visible = false
 	add_child(_wave_label)
 
 	_bar_holder = Control.new()
@@ -280,6 +278,7 @@ func _rebuild_flags(ratios: Array[float]) -> void :
 		_flags.append({"ratio": cr, "pole": pole, "flag": flag, "base_y": base_y, "raised": false})
 	if _zombie_head and is_instance_valid(_zombie_head):
 		_bar_holder.move_child(_zombie_head, _bar_holder.get_child_count() - 1)
+	BossHpBarStyle.decorate_boss_meter_flag(_bar_holder, _flags, _director, _spawner)
 
 
 func _apply_visual_progress(prog: float) -> void :

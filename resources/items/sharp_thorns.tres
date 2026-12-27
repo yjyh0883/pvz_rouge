@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "sharp_thorns"
 item_name = "锐利尖刺"
-description = "伤害+10% / 暴击+10% / 生命-8% · 暴击伤害+15%"
+description = "伤害+10% / 暴击+10% / 生命-8% · 暴伤+15%；非爆破植物战死（4s冷却，铲除不触发）爆发120px荆棘75伤并减速2s"
 price = 34
 rarity = "common"
 stat_mods = {"crit_chance": 0.1, "damage_pct": 0.10, "plant_hp_pct": -0.08}

@@ -149,7 +149,7 @@ func _refresh_all() -> void :
 	if _last_btn != null:
 		var usable: = LoadoutMemory.get_usable_last(CheatLoadoutTools.selection_deck(RunData), _card_slots)
 		_last_btn.disabled = usable.is_empty()
-		_last_btn.tooltip_text = "载入上次选卡 %d张" % usable.size() if not usable.is_empty() else "暂无上次选卡"
+		_last_btn.tooltip_text = ""
 	var by_id: = _deck_map()
 	SeedChooserRenderer.render_bank_slots(_bank_box, _selected, _card_slots, by_id, _on_remove_slot)
 	SeedChooserRenderer.render_board_plants(_board_grid, _selected, by_id, _toggle_plant)

@@ -11,6 +11,7 @@ const COUNTER_KEYS: Array[String] = ["carry_sun", "coins", "brains", "deployed",
 static func save_checkpoint() -> bool:
 	var checkpoint: Dictionary = {
 		"version": VERSION, 
+		"endless": IZombieMode.endless_mode, 
 		"stage": IZombieMode.stage_index, 
 		"seed": str(IZombieMode.run_seed), 
 		"carry_sun": IZombieMode.carry_sun, 
@@ -27,6 +28,7 @@ static func save_checkpoint() -> bool:
 		"supply": _offer_ids(IZombieMode.supply_offers), 
 		"routes": IZombieRoutePlanner.snapshot(), 
 		"lab": IZombieLabRuntime.snapshot(), 
+		"upgrades": IZombieUpgradeService.snapshot(), 
 	}
 	var pending_path: String = SAVE_FILE + ".tmp"
 	var file: FileAccess = FileAccess.open(pending_path, FileAccess.WRITE)
@@ -59,14 +61,15 @@ static func read_checkpoint() -> Dictionary:
 	var data: Dictionary = parser.data
 	if data.get("version") != VERSION:
 		return {}
+	var endless: bool = bool(data.get("endless", false))
 	var stage: Variant = data.get("stage")
-	if not _is_integer(stage) or stage < 1 or stage > IZombieMode.MAX_STAGES:
+	if not _is_integer(stage) or stage < 1 or (not endless and stage > IZombieMode.MAX_STAGES):
 		return {}
 	var seed_text: Variant = data.get("seed")
 	if not seed_text is String or not seed_text.is_valid_int() or int(seed_text) == 0:
 		return {}
 	var supply: Variant = data.get("supply", {})
-	if not supply is Dictionary or (stage == IZombieMode.MAX_STAGES and not supply.is_empty()):
+	if not supply is Dictionary or (not endless and stage == IZombieMode.MAX_STAGES and not supply.is_empty()):
 		return {}
 	for key: String in COUNTER_KEYS:
 		if not _is_integer(data.get(key, 0)):
@@ -78,7 +81,7 @@ static func restore_checkpoint() -> bool:
 	var data: Dictionary = read_checkpoint()
 	if data.is_empty():
 		return false
-	IZombieMode.enter(int(data["stage"]), int(data["seed"]))
+	IZombieMode.enter(int(data["stage"]), int(data["seed"]), bool(data.get("endless", false)))
 	IZombieMode.carry_sun = clampi(int(data.get("carry_sun", 0)), 0, IZombieMode.CARRY_SUN_CAP)
 	IZombieMode.zomboss_coins = maxi(0, int(data.get("coins", 0)))
 	IZombieMode.brains_eaten_total = maxi(0, int(data.get("brains", 0)))
@@ -94,6 +97,7 @@ static func restore_checkpoint() -> bool:
 	IZombiePotionRuntime.restore(data.get("potions", []), data.get("potion_purchases", []))
 	IZombieRoutePlanner.restore(data.get("routes", {}))
 	IZombieLabRuntime.restore(data.get("lab", {}))
+	IZombieUpgradeService.restore(data.get("upgrades", {}))
 	return true
 
 

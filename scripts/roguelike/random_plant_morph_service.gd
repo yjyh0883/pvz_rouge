@@ -11,7 +11,7 @@ const POOL_MELEE_ATK: Array[String] = ["puff_shroom", "fume_shroom", "chomper", 
 const POOL_WATER_ATK: Array[String] = ["cattail", "sea_shroom"]
 const POOL_LEGEND_ATK: Array[String] = ["gloom_shroom", "winter_melon"]
 const POOL_BLAST: Array[String] = ["cherry_bomb", "jalapeno", "squash", "ice_shroom", "potato_mine"]
-const EXCLUDED_IDS: Array[String] = ["lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "cob_cannon", "blover"]
+const EXCLUDED_IDS: Array[String] = ["lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "cob_cannon", "blover", "coffee_bean", "grave_buster"]
 
 const RARITY_WEIGHTS: = {"common": 55.0, "rare": 30.0, "epic": 12.0, "legend": 4.0}
 const BASE_MORPH_CHANCE: = 1.0
@@ -166,12 +166,21 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 	var targeted: = BrainLevelTraitService.has_special(rd, "chaos_targeted")
 	var has_jump: = BrainLevelTraitService.has_special(rd, "chaos_tier_jump")
 
+	var grid_n: Node = gm.get("grid_manager") as Node if gm != null else null
+	var cs: Dictionary = ChaosShovelHelper.consume_for_morph(gp, grid_n, rd)
 	var anchor_cost: = _get_effective_morph_cost(orig_pd, dr)
 	var miracle_roll: = rng.randf() if rng != null else randf()
-	var is_miracle_roll: = miracle_roll < get_miracle_chance(rd)
+	var eff_miracle_chance: float = minf(0.95, get_miracle_chance(rd) + float(cs.get("miracle_bonus", 0.0)))
+	var is_miracle_roll: = miracle_roll < eff_miracle_chance
 	var miracle_up: = 150 if has_jump else 100
 	var min_cost: = anchor_cost if targeted else maxi(MIN_BLINDBOX_COST, anchor_cost - 25)
+	if bool(cs.get("floor_protect", false)):
+		min_cost = maxi(min_cost, anchor_cost)
 	var max_cost: = anchor_cost + (miracle_up if is_miracle_roll else 50)
+	var lucky_tile: bool = bool(cs.get("lucky_tile", false))
+	if lucky_tile:
+		min_cost = maxi(min_cost, mini(MAX_UPGRADE_MORPH_COST, anchor_cost + ChaosShovelHelper.LUCKY_MIN_UP))
+		max_cost = maxi(max_cost, anchor_cost + (miracle_up if is_miracle_roll else ChaosShovelHelper.LUCKY_MAX_UP))
 	var env_ctrl: = gm.get("environment_controller") as Node if gm != null else null
 	var orig_bucket: = classify_bucket(orig_id)
 
@@ -197,7 +206,9 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 
 	var picked_id: = str(chosen["id"])
 	var new_star: = orig_star
-	if has_jump and new_star < PlantGrowthService.MAX_TIER:
+	if bool(cs.get("guaranteed_tier_jump", false)) and new_star < PlantGrowthService.MAX_TIER:
+		new_star += 1
+	elif has_jump and new_star < PlantGrowthService.MAX_TIER:
 		var jr: = rng.randf() if rng != null else randf()
 		if jr < TIER_JUMP_CHANCE:
 			new_star += 1
@@ -208,8 +219,11 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 		"plant_id": picked_id, 
 		"star": new_star, 
 		"sun_refund": 0, 
-		"force_grown": picked_id == "sun_shroom", 
+		"force_grown": false, 
 		"bonus_sun": 0, 
 		"bypass_upgrade": bool(chosen["bypass"]), 
-		"is_miracle": is_miracle_roll or (new_star > orig_star),
+		"is_miracle": is_miracle_roll or (new_star > orig_star) or lucky_tile,
+		"extra_buff_pct": float(cs.get("extra_buff_pct", 0.0)),
+		"chips_used": int(cs.get("chips_used", 0)),
+		"lucky_tile": lucky_tile,
 	}

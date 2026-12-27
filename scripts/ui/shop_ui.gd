@@ -8,7 +8,6 @@ var current_offers: Array[Dictionary] = []
 var _exp_bar: ProgressBar = null
 var _gold_pill_lbl: Label = null
 var _logistics_box: Container = null
-var _buff_strip: HBoxContainer = null
 var _settlement_overlay: BattleSettlementOverlay = null
 var _pending_replace_offer_idx: int = -1
 var _pending_decompose_slot: int = -1; var inscription_used: bool = false
@@ -28,7 +27,7 @@ var _pending_decompose_slot: int = -1; var inscription_used: bool = false
 @onready var stats_panel: Panel = $StatsPanel
 @onready var stats_list_label: Label = $StatsPanel / StatsListLabel
 @onready var items_count_label: Label = $StatsPanel / ItemsCountLabel
-@onready var save_exit_button: Button = $StatsPanel / SaveExitButton
+@onready var save_exit_button: Button = $TopBar / SaveExitButton
 @onready var next_wave_button: Button = $NextWaveButton
 @onready var level_up_overlay: Control = $LevelUpOverlay
 @onready var level_up_panel: Panel = $LevelUpOverlay / LevelUpPanel
@@ -43,6 +42,8 @@ func _ready() -> void :
 	VisualAssets.apply_button_icon(reroll_button, "res://assets/ui/coin_gold.png", 20)
 	VisualAssets.add_hover_pop(reroll_button, 1.04);VisualAssets.add_hover_pop(save_exit_button, 1.04);VisualAssets.add_hover_pop(next_wave_button, 1.04)
 	_ensure_dynamic_widgets();ShopThemeHelper.decorate_shop(self);MobileViewportHelper.attach_centered_layout(self)
+	if stats_list_label: stats_list_label.visible = false
+	if items_count_label: items_count_label.visible = false
 	reroll_button.pressed.connect(_on_reroll_pressed);save_exit_button.pressed.connect(_on_save_exit_pressed);next_wave_button.pressed.connect(_on_next_wave_pressed)
 	RunData.shop_reroll_count = 0; var fresh_entry: = RunData.saved_shop_offers.is_empty()
 	EconomyService.begin_shop_visit(RunData)
@@ -77,28 +78,12 @@ func _init_shop_offers() -> void :
 		if i < locked_keep.size(): current_offers.append(locked_keep[i])
 		elif i < fresh.size(): current_offers.append(fresh[i])
 	if not RunData.current_map.is_empty() or TravelRunService.is_active(RunData): PostBattleLootHelper.apply_on_sale_tag(current_offers)
+	ShopPromoHelper.roll_and_apply(RunData, current_offers)
 
 
 func _ensure_dynamic_widgets() -> void :
-	if _exp_bar == null:
-		_exp_bar = ProgressBar.new();_exp_bar.position = Vector2(476, 42);_exp_bar.size = Vector2(282, 16)
-		_exp_bar.show_percentage = false;_exp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var bs: = VisualAssets.make_health_bar_styles(Color(0.95, 0.48, 0.72))
-		_exp_bar.add_theme_stylebox_override("background", bs["background"]);_exp_bar.add_theme_stylebox_override("fill", bs["fill"]);top_bar.add_child(_exp_bar)
-	if _gold_pill_lbl == null:
-		shop_title.offset_right = 496.0
-		var pill: = Panel.new();pill.position = Vector2(502, 8);pill.size = Vector2(174, 40);pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.06, 0.96), Color(0.96, 0.78, 0.2, 1.0)))
-		_gold_pill_lbl = _make_label("35 金币", 17, Color(1.0, 0.92, 0.34))
-		_gold_pill_lbl.set_anchors_preset(Control.PRESET_FULL_RECT);_gold_pill_lbl.offset_left = 28.0;_gold_pill_lbl.offset_right = -6.0
-		_gold_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER;pill.add_child(_gold_pill_lbl)
-		var coin_ico: = VisualAssets.make_icon("res://assets/ui/coin_gold.png", 22.0)
-		coin_ico.position = Vector2(10, 9);pill.add_child(coin_ico)
-		shop_panel.add_child(pill)
+	ShopThemeHelper.ensure_top_widgets(self)
 	if _logistics_box == null: _logistics_box = ShopThemeHelper.build_logistics_box(stats_panel)
-	if _buff_strip == null:
-		stats_list_label.offset_bottom = 212.0 if PlatformProfile.is_mobile() else 266.0;_buff_strip = HBoxContainer.new();_buff_strip.position = Vector2(18, 222 if PlatformProfile.is_mobile() else 272);_buff_strip.size = Vector2(280, 62)
-		_buff_strip.add_theme_constant_override("separation", 6);stats_panel.add_child(_buff_strip)
 	if _settlement_overlay == null:
 		_settlement_overlay = BattleSettlementOverlay.new();_settlement_overlay.settlement_closed.connect( func() -> void : Sfx.bgm("shop");Sfx.play("shop_open", 0.02, -3.0);_refresh_all();_check_level_up_popup())
 		_settlement_overlay.act_advance_requested.connect(_on_act_advance_requested);add_child(_settlement_overlay)
@@ -110,7 +95,9 @@ func _refresh_all() -> void :
 	if not st.is_empty():
 		wave_status_label.text = EconomyService.build_settlement_banner(st, RunData.carryover_sun, cleared_wave)
 	else:
-		wave_status_label.text = "整备商店  ♥%d/%d" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData)]
+		var max_mowers: int = maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
+		var cur_mowers: int = maxi(0, max_mowers - RunData.damaged_mower_rows.size())
+		wave_status_label.text = "♥ %d/%d    推车 %d/%d" % [RunData.run_lives, RunModifierHelper.get_max_lives(RunData), cur_mowers, max_mowers]
 
 	var need: = RunData.get_xp_for_next_level()
 	brain_label.text = "大脑 Lv.%d  %d/%d" % [RunData.player_level, RunData.brain_cells, need]
@@ -130,13 +117,17 @@ func _refresh_all() -> void :
 
 	var disc_tag: = (" · 8折" if RunData.shop_discount_mult < 0.99 else "") + (" · 卷饼85折" if EconomyService.get_item_discount_mult() < 0.99 else "") + (" · 补偿券5折" if EconomyService.has_recovery_voucher(RunData) else "")
 	shop_title.text = "整备商店%s" % disc_tag
+	save_exit_button.text = "存档退出"
 	if _gold_pill_lbl:
 		_gold_pill_lbl.text = "%d 金币" % RunData.gold
 	var r_cost: = EconomyService.get_reroll_cost(RunData.shop_reroll_count)
-	reroll_button.text = ("免费刷新 (%d)" % RunData.free_rerolls) if RunData.free_rerolls > 0 else ("刷新 (%d)" % r_cost)
-	reroll_button.disabled = (RunData.free_rerolls <= 0 and not RunData.can_afford_gold(r_cost))
-	_render_offers();_render_deck();_render_stats()
-	ShopUIRenderer.render_logistics(self, _logistics_box);ShopThemeHelper.update_shop_visuals(self, current_offers)
+	var reroll_ban: = bool(RunModifierHelper.get_mods(RunData).get("disable_shop_reroll", false))
+	reroll_button.text = "禁刷新" if reroll_ban else (("免费刷新 (%d)" % RunData.free_rerolls) if RunData.free_rerolls > 0 else ("刷新 (%d)" % r_cost))
+	reroll_button.disabled = reroll_ban or (RunData.free_rerolls <= 0 and not RunData.can_afford_gold(r_cost))
+	ShopServicesPanelHelper.sync_targeted_reroll_button(self, RunData)
+	_render_offers();_render_deck()
+	ShopServicesPanelHelper.render_camp_services(self, _logistics_box, RunData)
+	ShopThemeHelper.update_shop_visuals(self, current_offers)
 	if not RunData.current_map.is_empty(): RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 	else: TravelBattleBridge.handle_shop_autosave(RunData, current_offers)
 
@@ -190,7 +181,8 @@ func _on_pick_offer(idx: int) -> void :
 			_render_offers();_render_deck();return
 		if not RunData.spend_gold(price): return
 		RunData.add_plant_card(pid, star, true)
-		FeedbackFX.spawn_buff_banner(self, "购买植物：%s" % str(offer["name"]), "已加入植物库/进阶", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
+		var bogo_s: String = "（买1赠1+幼苗）" if ShopPromoHelper.apply_bogo_if_needed(RunData, offer) else ""
+		FeedbackFX.spawn_buff_banner(self, "购买植物：%s" % str(offer["name"]), "已加入植物库/进阶" + bogo_s, Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
 	else:
 		if not RunData.spend_gold(price): return
 		var it: = DataRegistry.get_item(str(offer["item_id"]))
@@ -238,6 +230,7 @@ func _on_inscribe_pressed() -> void : EventPlantPickerHelper.open_shop_inscripti
 
 
 func _on_reroll_pressed() -> void :
+	if bool(RunModifierHelper.get_mods(RunData).get("disable_shop_reroll", false)): Sfx.play("ui_error", 0.03);return
 	if RunData.free_rerolls > 0:
 		RunData.free_rerolls -= 1
 	else:
@@ -255,17 +248,14 @@ func _on_reroll_pressed() -> void :
 			if i < current_offers.size(): current_offers[i] = fresh[i]
 			else: current_offers.append(fresh[i])
 	if not RunData.current_map.is_empty() or TravelRunService.is_active(RunData): PostBattleLootHelper.apply_on_sale_tag(current_offers)
+	ShopPromoHelper.apply_on_reroll(RunData, current_offers)
 	RunTelemetryService.present(RunData, "shop", current_offers)
 	RunTelemetryService.mark_shop_available(RunData)
 	_refresh_all()
 
 func _render_stats() -> void :
-	var totals: = StatPipeline.get_total_stats(); var lines: Array[String] = []
-	for k in StatPipeline.STAT_KEYS:
-		lines.append("%s:  %s" % [StatPipeline.STAT_NAMES[k], StatPipeline.format_stat_value(k, float(totals[k]))])
-	stats_list_label.text = "\n".join(lines)
-	if _buff_strip: TowerProgressBar.build_relic_and_buff_strip(_buff_strip, RunData, 3)
-	items_count_label.text = "%s  Lv.%d  槽%d/12  饰%d" % [DifficultyConfig.get_tier_name(RunData.difficulty_id), RunData.player_level, RunData.card_slots, RunData.owned_items.size()]
+	if stats_list_label: stats_list_label.visible = false
+	if items_count_label: items_count_label.visible = false
 
 func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -151,7 +151,6 @@ theme_override_constants/separation = 10
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "快捷键配置"
 theme_override_font_sizes/font_size = 15
 text = "快捷键"
 
@@ -159,7 +158,6 @@ text = "快捷键"
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-tooltip_text = "导出排障快照 [F9]"
 theme_override_font_sizes/font_size = 15
 text = "快照 [F9]"
 

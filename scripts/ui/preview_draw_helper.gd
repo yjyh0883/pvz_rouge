@@ -147,9 +147,10 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 		canvas.draw_rect(Rect2(GridManager.GRID_START_X, GridManager.GRID_START_Y, float(GridManager.COLS) * GridManager.CELL_SIZE.x, float(GridManager.ROWS) * GridManager.CELL_SIZE.y), Color(0.45, 1.0, 0.72, 0.09))
 	if active_plant.bomber_mode == "row_flame":
 		canvas.draw_rect(Rect2(GridManager.GRID_START_X, GridManager.GRID_START_Y + float(hover_grid.y) * GridManager.CELL_SIZE.y + 6.0, float(GridManager.COLS) * GridManager.CELL_SIZE.x, GridManager.CELL_SIZE.y - 12.0), Color(1.0, 0.35, 0.18, 0.16))
-	elif active_plant.bomber_mode in ["area", "mine"] and active_plant.explosion_range > 0.0:
-		canvas.draw_circle(hover_world, active_plant.explosion_range, Color(1.0, 0.45, 0.25, 0.13))
-		canvas.draw_arc(hover_world, active_plant.explosion_range, 0.0, TAU, 36, Color(1.0, 0.55, 0.25, 0.55), 2.0)
+	elif active_plant.bomber_mode in ["area", "mine", "doom_blast"] and active_plant.explosion_range > 0.0:
+		var is_doom: = active_plant.bomber_mode == "doom_blast"
+		canvas.draw_circle(hover_world, active_plant.explosion_range, Color(0.68, 0.28, 0.96, 0.14) if is_doom else Color(1.0, 0.45, 0.25, 0.13))
+		canvas.draw_arc(hover_world, active_plant.explosion_range, 0.0, TAU, 40, Color(0.82, 0.44, 1.0, 0.66) if is_doom else Color(1.0, 0.55, 0.25, 0.55), 2.2 if is_doom else 2.0)
 	elif active_plant.multi_lane:
 		for dr: int in [-1, 0, 1]:
 			var r: int = hover_grid.y + dr

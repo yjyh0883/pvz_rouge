@@ -254,7 +254,7 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 			status = str(WarlordEconomyHelper.format_hud_capsule(gm, rd)["summary"])
 		"chaos_seed":
 			var pct: = int(round(RandomPlantMorphService.get_morph_buff_pct(rd) * 100.0))
-			status = "盲盒 %d 株 · 强化+%d%%" % [int(rt.get("chaos_morph_count")), pct]
+			status = "盲盒 %d 株 · 强化+%d%%%s" % [int(rt.get("chaos_morph_count")), pct, ChaosShovelHelper.format_hud_suffix(rd)]
 		"tactician":
 			status = TacticianCommandHelper.build_hud_status(rt)
 	var cd: = float(rt.get("bipolar_cd"))

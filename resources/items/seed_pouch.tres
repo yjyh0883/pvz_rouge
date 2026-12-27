@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "seed_pouch"
 item_name = "扩展种子袋"
-description = "卡槽上限+1（最高12格），产阳+6%"
+description = "卡槽上限+1（最高12格），产阳+6% · 非产阳株相邻产阳株攻速+12%；产阳株相邻任意植物产阳+12%"
 price = 55
 rarity = "rare"
 slot_bonus = 1

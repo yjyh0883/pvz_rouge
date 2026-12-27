@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "lucky_clover"
 item_name = "幸运四叶草"
-description = "暴击+15% / 生命-6%"
+description = "暴击+10% / 生命-6% · 每逢旗帜波获得+40☀/+6G并触发8s全队暴击+15%（最终波全卡缩冷2s）"
 price = 28
 rarity = "common"
-stat_mods = {"crit_chance": 0.15, "plant_hp_pct": -0.06}
+stat_mods = {"crit_chance": 0.10, "plant_hp_pct": -0.06}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["shooter", "bomber"])
 icon_path = "res://assets/items/pvz/moneybag.png"

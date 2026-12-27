@@ -84,7 +84,7 @@ static func detonate_catalyst(mgr: IZombieGameManager, source: Node) -> void :
 		_add_plants(mgr.grid_manager, cell, targets)
 	for plant: Node2D in targets:
 		if is_instance_valid(plant) and bool(plant.get("is_active")):
-			plant.call("take_damage", 150.0)
+			plant.call("take_damage", IZombieRogueRuntime.get_catalyst_damage())
 	FeedbackFX.spawn_ring_burst(mgr, center, Color("ffd773"), 120.0, 0.4)
 
 
@@ -99,7 +99,7 @@ static func _add_plants(grid: GridManager, area_cell: Vector2i, targets: Array[N
 
 
 static func _apply_acid(plant: PlantBase) -> void :
-	var share: float = 0.4 if plant.plant_data.plant_id in ACID_DEFENDERS else 0.25
+	var share: float = (0.4 if plant.plant_data.plant_id in ACID_DEFENDERS else 0.25) + IZombieRogueRuntime.get_acid_bonus_share()
 	var old_hp: float = plant.current_health
 	plant.current_health = maxf(minf(old_hp, 1.0), old_hp - plant.max_effective_health * share)
 	plant.refresh_damage_visuals(true)

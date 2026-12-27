@@ -229,7 +229,7 @@ static func _test_p2_2_items_and_relics(r: Node) -> void:
 	var hp_b := float((rd.get("stats") as Dictionary).get("plant_hp_pct", 0.0))
 	TowerActConfig.apply_boss_relic(rd, "relic_eternal_night")
 	var night_hp_ok := is_equal_approx(float((rd.get("stats") as Dictionary)["plant_hp_pct"]) - hp_b, -0.15)
-	var cap_ok := ItemRelicBonusHelper.get_interest_cap(rd) == 30 and is_equal_approx(ItemRelicBonusHelper.get_battle_gold_mult(rd), 1.15) and BuildArchetypeService.get_carryover_sun_cap(rd) >= 100
+	var cap_ok := ItemRelicBonusHelper.get_interest_cap(rd) == 10 and is_equal_approx(ItemRelicBonusHelper.get_battle_gold_mult(rd), 1.15) and BuildArchetypeService.get_carryover_sun_cap(rd) >= 100
 	var prep_ok := AscensionConfig.adjust_prep_delay(5.0, 0, rd) >= 7.49
 	var rel_ok := storm_ok and burn_ok and night_hp_ok
 

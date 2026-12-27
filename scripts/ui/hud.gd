@@ -37,8 +37,8 @@ func _ready() -> void :
 	HudWidgetHelper.setup_styles(self)
 	pause_button.text = ""
 	pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_button.tooltip_text = "暂停 [%s]" % SaveService.get_key_label(SaveService.get_action_keycode("pause"))
-	menu_button.tooltip_text = "菜单与设置 [Esc]"
+	pause_button.tooltip_text = ""
+	menu_button.tooltip_text = ""
 	VisualAssets.apply_button_icon(pause_button, "res://assets/ui/ui_pause.png", 28)
 	HudWidgetHelper.ensure_feedback_widgets(self);SecretSeedBattleHooks.ensure_tray(self)
 	_create_plant_cards()
@@ -123,6 +123,7 @@ func initialize(gm: GameManager) -> void :
 	if wave_meter and gm and gm.zombie_spawner: wave_meter.bind_spawner(gm.zombie_spawner, gm.wave_director)
 	if weather_pill and gm and gm.environment_controller: weather_pill.bind_env(gm.environment_controller)
 	if zen_bar and gm and gm.zen_tool_controller: zen_bar.bind_zen(gm.zen_tool_controller)
+	HudLayoutHelper.sync_desktop_tool_dock(self)
 	_refresh_brain_hud();HudWidgetHelper.refresh_minimalist_counter(self);show_new_terrain_hints(gm.grid_manager if gm else null)
 	if left_hint_toast and gm and gm.environment_controller:
 		left_hint_toast.notify_weather_seen(gm.environment_controller.current_primary)
@@ -228,7 +229,7 @@ func _on_brain_changed(_cur: int, delta: int) -> void :
 	if delta > 0 and brain_hud_panel.visible: FeedbackFX.pulse_control(brain_hud_panel, 1.08)
 func _on_gold_changed(cur: int, delta: int) -> void :
 	if _gold_label: _gold_label.text = str(cur)
-	if _gold_panel and delta > 0: FeedbackFX.pulse_control(_gold_panel, 1.12)
+	if _gold_panel and _gold_panel.visible and delta > 0: FeedbackFX.pulse_control(_gold_panel, 1.12)
 func _refresh_brain_hud() -> void :
 	var need: = RunData.get_xp_for_next_level()
 	brain_label.text = "大脑 Lv.%d" % RunData.player_level
@@ -278,8 +279,9 @@ func _process(delta: float) -> void :
 
 func _on_keybind_updated() -> void :
 	if pause_button:
-		pause_button.tooltip_text = "暂停 [%s]" % SaveService.get_key_label(SaveService.get_action_keycode("pause"))
+		pause_button.tooltip_text = ""
 	GameSpeedHelper.refresh_button(self)
+	ToolTrayStyleHelper.sync_shovel_label(self, false, PlatformProfile.is_mobile())
 	if tactical_bar: tactical_bar.refresh_hotkey_labels()
 	if zen_bar: zen_bar.refresh_hotkey_labels()
 	for c in plant_cards: c.refresh_hotkey()

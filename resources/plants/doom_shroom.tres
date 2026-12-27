@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_doom_shroom"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "doom_shroom"
+plant_name = "毁灭菇"
+description = "超大范围毁灭爆破并留下弹坑（180s禁种，附带目标当前血甲18%，首领6%上限2500）"
+max_health = 300.0
+attack_damage = 0.0
+attack_cooldown = 1.5
+attack_range = 265.0
+sun_cost = 125
+cooldown_time = 50.0
+plant_type = "bomber"
+projectile_scene = ""
+color = Color(0.32, 0.14, 0.42, 1)
+tags = Array[String](["bomber", "mushroom"])
+theme_tags = Array[String](["common", "mist_night"])
+shop_price = 48
+rarity = "epic"
+rows = 1
+cols = 1
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 1800.0
+explosion_range = 265.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+bomber_mode = "doom_blast"
+grow_time = 0.0
+grown_sun_production = 0

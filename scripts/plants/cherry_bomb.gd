@@ -5,6 +5,7 @@ class_name CherryBomb
 ## 放置后短暂蓄力并按 bomber_mode 触发范围爆破、整行烈焰（融化冰面）或全屏冰冻
 
 const CHERRY_FUSE_TIME: float = 1.05
+const DOOM_FUSE_TIME: float = 0.85
 
 var explosion_timer: float = 0.8
 var has_exploded: bool = false
@@ -19,6 +20,8 @@ func _ready() -> void:
 	super._ready()
 	if _is_cherry_mode():
 		explosion_timer = CHERRY_FUSE_TIME
+	elif _is_doom_mode():
+		explosion_timer = DOOM_FUSE_TIME
 	_fuse_total = maxf(0.1, explosion_timer)
 	_fuse_target = (anim_sprite if anim_sprite != null else sprite_rect) as Node2D
 	if _fuse_target != null:
@@ -29,12 +32,16 @@ func _ready() -> void:
 		if anim_sprite.sprite_frames.has_animation(anim_name):
 			anim_sprite.pause()
 			anim_sprite.frame = 0
-	else:
+	elif not _is_doom_mode():
 		_start_flash_effect()
 
 
 func _is_cherry_mode() -> bool:
 	return (plant_data.bomber_mode if plant_data != null else "area") == "area"
+
+
+func _is_doom_mode() -> bool:
+	return (plant_data.bomber_mode if plant_data != null else "area") == "doom_blast"
 
 
 func _process(delta: float) -> void:
@@ -44,8 +51,24 @@ func _process(delta: float) -> void:
 	_fuse_elapsed += delta
 	if _is_cherry_mode():
 		_update_cherry_fuse()
+	elif _is_doom_mode():
+		_update_doom_fuse()
 	if explosion_timer <= 0.0:
 		_explode()
+
+
+func _update_doom_fuse() -> void:
+	if _fuse_target == null or not is_instance_valid(_fuse_target):
+		return
+	var p: float = clampf(_fuse_elapsed / _fuse_total, 0.0, 1.0)
+	var swell: float = 1.0 + 0.30 * p * p
+	_fuse_target.scale = _fuse_base_scale * swell
+	if p > 0.45:
+		var amp: float = (p - 0.45) / 0.55 * 4.0
+		_fuse_target.position = _fuse_base_pos + Vector2(randf_range(-amp, amp), randf_range(-amp * 0.5, amp * 0.5))
+	var pulse: float = 0.5 + 0.5 * sin(_fuse_elapsed * (14.0 + 28.0 * p))
+	var glow: float = lerpf(0.2, 0.9, p) * pulse
+	tint_comp.set_factor("fuse_flash", Color(1.0 + glow * 0.9, 1.0 - glow * 0.42, 1.0 + glow * 1.15, 1.0), _fuse_target)
 
 
 func _update_cherry_fuse() -> void:
@@ -88,7 +111,6 @@ func _explode() -> void:
 	var zombies := get_tree().get_nodes_in_group("zombies")
 
 	var refund_sun := 0
-	var fog_dur := 3.5
 	var killed_count := 0
 	var hit_boss: bool = false
 	var dmg_range := plant_data.explosion_range if plant_data != null else 150.0
@@ -98,7 +120,6 @@ func _explode() -> void:
 			Sfx.play("jalapeno_flame", 0.04)
 			var flame_mult := 1.50 if star_level >= 4 else (1.25 if star_level >= 3 else 1.0)
 			if star_level >= 3:
-				fog_dur = 7.0
 				refund_sun = 50 if star_level >= 4 else 25
 			for zombie in zombies:
 				if is_instance_valid(zombie) and zombie.is_active and zombie.has_method("get_row"):
@@ -106,7 +127,7 @@ func _explode() -> void:
 						if ZombossBattleController.is_zomboss(zombie) and not ZombossBattleController.is_head_exposed(zombie):
 							continue
 						var boss_before: float = AshBossRefundService.boss_hp(zombie)
-						EarlyBossCombat.capped_hit(zombie,explosion_damage * flame_mult + _calc_pct_bonus(zombie),"burn",0.38)
+						EarlyBossCombat.capped_hit(zombie,explosion_damage * flame_mult + _calc_pct_bonus(zombie),"burn",EarlyBossCombat.ASH_CAP)
 						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
@@ -115,6 +136,7 @@ func _explode() -> void:
 			if grid_ref:
 				grid_ref.melt_ice_in_row(grid_pos.y)
 				GraveCombatHelper.damage_graves_in_row(grid_ref, grid_pos.y, explosion_damage * flame_mult)
+				LawnPotionService.destroy_in_row(grid_ref, grid_pos.y)
 			var env_row := get_tree().get_first_node_in_group("environment_controller")
 			if env_row and env_row.has_method("on_row_flame"):
 				env_row.call("on_row_flame", grid_pos.y, star_level, grid_pos.x)
@@ -142,6 +164,25 @@ func _explode() -> void:
 						killed_count += 1
 			ZombossBattleController.on_global_freeze(get_tree())
 			_show_freeze_flash_effect()
+		"doom_blast":
+			Sfx.play("doom_boom", 0.04)
+			var base_d_range := plant_data.explosion_range if plant_data != null else 265.0
+			dmg_range = base_d_range * (1.28 if star_level >= 4 else (1.15 if star_level >= 3 else 1.0))
+			var doom_mult := 1.35 if star_level >= 4 else (1.18 if star_level >= 3 else 1.0)
+			for zombie in zombies:
+				if is_instance_valid(zombie) and zombie.is_active:
+					var is_zb := ZombossBattleController.is_zomboss(zombie)
+					if is_zb and not ZombossBattleController.is_head_exposed(zombie):
+						continue
+					if position.distance_to(zombie.position) <= dmg_range + (45.0 if is_zb else 0.0):
+						var boss_before: float = AshBossRefundService.boss_hp(zombie)
+						EarlyBossCombat.capped_hit(zombie, explosion_damage * doom_mult + _calc_pct_bonus(zombie), "burn", EarlyBossCombat.ASH_CAP)
+						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
+						if not is_instance_valid(zombie) or not zombie.is_active:
+							killed_count += 1
+			DoomShroomFX.spawn_explosion(get_parent(), position, dmg_range)
+			GraveCombatHelper.damage_graves_in_radius(_get_grid_manager(), position, dmg_range, explosion_damage * doom_mult)
+			LawnPotionService.destroy_by_ash(_get_grid_manager(), position, dmg_range)
 		_:
 			Sfx.play("cherry_boom", 0.05)
 			var base_range := plant_data.explosion_range if plant_data != null else 150.0
@@ -155,20 +196,19 @@ func _explode() -> void:
 						continue
 					if position.distance_to(zombie.position) <= dmg_range + (45.0 if is_zb else 0.0):
 						var boss_before: float = AshBossRefundService.boss_hp(zombie)
-						EarlyBossCombat.capped_hit(zombie,explosion_damage + _calc_pct_bonus(zombie),"burn",0.38)
+						EarlyBossCombat.capped_hit(zombie,explosion_damage + _calc_pct_bonus(zombie),"burn",EarlyBossCombat.ASH_CAP)
 						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
 			_show_explosion_effect(dmg_range)
 			GraveCombatHelper.damage_graves_in_radius(_get_grid_manager(), position, dmg_range, explosion_damage)
+			LawnPotionService.destroy_by_ash(_get_grid_manager(), position, dmg_range)
 
 	if refund_sun > 0 and not IZombieMode.is_active():
 		EventBus.sun_collected.emit(refund_sun)
 		FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -28), "+%d☀" % refund_sun, Color(1.0, 0.92, 0.35), 16)
 
 	var env_ctrl := get_tree().get_first_node_in_group("environment_controller")
-	if env_ctrl and env_ctrl.has_method("dispel_fog"):
-		env_ctrl.call("dispel_fog", fog_dur)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
 	if not IZombieMode.is_active():
 		BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss)
@@ -176,7 +216,11 @@ func _explode() -> void:
 		EndingBattleFX.on_ash_exploded(self, mode, dmg_range)
 		BiomeEnvRuntime.on_ash_exploded(self, mode, dmg_range)
 	if gm:
-		if mode == "area":
+		if mode == "doom_blast":
+			FeedbackFX.shake_node(gm, 14.0, 0.52)
+			FeedbackFX.spawn_ring_burst(gm, position, Color(0.80, 0.42, 1.0, 0.92), dmg_range * 0.92, 0.48)
+			FeedbackFX.spawn_ring_burst(gm, position, Color(0.45, 0.14, 0.65, 0.72), dmg_range * 1.18, 0.66)
+		elif mode == "area":
 			FeedbackFX.shake_node(gm, 9.5, 0.34)
 			FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.72, 0.28, 0.92), dmg_range * 0.85, 0.42)
 			FeedbackFX.spawn_ring_burst(gm, position, Color(1.0, 0.42, 0.14, 0.65), dmg_range * 1.18, 0.56)
@@ -186,7 +230,9 @@ func _explode() -> void:
 
 	var grid := _get_grid_manager()
 	if grid:
-		grid.remove_plant(grid_pos.y, grid_pos.x)
+		grid.remove_plant(grid_pos.y, grid_pos.x, self)
+		if mode == "doom_blast":
+			CraterService.spawn_crater(grid, grid_pos.y, grid_pos.x, env_ctrl, CraterService.DEFAULT_DURATION, true)
 	queue_free()
 
 

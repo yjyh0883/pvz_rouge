@@ -61,8 +61,8 @@ const EVENTS: = [
 			{
 				"label": "强行徒手拆核", "risk_tag": "真代价换遗物", "effect_type": "life_for_item", 
 				"life_cost": 1, 
-				"effect_desc": "承受 1 点大脑生命伤害（至少留 1 命），换取 1 件未拥有饰品", 
-				"requires": {"min_lives": 2, "hint": "至少需 2 点生命"}, 
+				"effect_desc": "承受 1 点大脑生命伤害，换取 1 件未拥有饰品", 
+				"requires": {"min_lives": 2}, 
 			}, 
 			{"label": "捡拾外围废铁", "risk_tag": "保守撤离", "effect_type": "add_gold", "amount": 30, "effect_desc": "不冒风险，拆下外围齿轮变卖 +30G"}, 
 		], 
@@ -116,7 +116,7 @@ const EVENTS: = [
 				"life_cost": 1, "stats": {"damage_pct": 0.12}, 
 				"summary": "嫩枝泛起夺目金光（全队伤害 +12%），将在第 III 幕迎来终极盛放！", 
 				"effect_desc": "消耗 1 点生命与 15G：全队伤害 +12%，并在第 III 幕触发终极盛放事件", 
-				"requires": {"min_lives": 2, "hint": "至少需 2 点生命"}, 
+				"requires": {"min_lives": 2}, 
 			}, 
 			{
 				"label": "提前采摘药用嫩芽", "risk_tag": "提前套现", 
@@ -184,7 +184,7 @@ const EVENTS: = [
 				"label": "强行拔旗", "risk_tag": "结局印记", 
 				"effect_type": "grant_ending_item", "item_id": "ending_bone_banner", 
 				"life_cost": 1, "remove_mower_rows": [4], 
-				"requires": {"min_lives": 2, "hint": "至少需 2 点生命"}, 
+				"requires": {"min_lives": 2}, 
 				"effect_desc": "每战+2墓碑且回血费+25%；爆破/穿透伤+20%、击杀+2G(上限24)，第III幕转向白骨岭", 
 			}, 
 			{
@@ -210,7 +210,7 @@ const EVENTS: = [
 			{
 				"label": "徒手硬取余烬", "risk_tag": "结局印记", 
 				"effect_type": "grant_ending_item", "item_id": "ending_scorch_tile", "life_cost": 1, 
-				"requires": {"min_lives": 2, "hint": "至少需 2 点生命"}, 
+				"requires": {"min_lives": 2}, 
 				"effect_desc": "敌血+12%、首波-1.0s；投掷伤+15%、精英多掉2阶卡，并追加第IV幕【月夜终顶】", 
 			}, 
 			{
@@ -237,7 +237,7 @@ const EVENTS: = [
 		"desc": "赤红炉火在石臼中低鸣，能将一缕生机淬炼成决死锋芒：", 
 		"icon_path": "res://assets/ui/icon_upgrade.png", 
 		"choices": [
-			{"label": "献血铸锋", "risk_tag": "重伤控血", "effect_type": "blood_stat_pact", "life_cost": 1, "stats": {"damage_pct": 0.16, "crit_chance": 0.08}, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}, "effect_desc": "消耗 1♥，可触发重伤；全队伤害 +16%、暴击 +8%。"}, 
+			{"label": "献血铸锋", "risk_tag": "重伤控血", "effect_type": "blood_stat_pact", "life_cost": 1, "stats": {"damage_pct": 0.16, "crit_chance": 0.08}, "requires": {"min_lives": 2}, "effect_desc": "消耗 1♥，可触发重伤；全队伤害 +16%、暴击 +8%。"}, 
 			{"label": "借炉休整", "risk_tag": "稳健补给", "effect_type": "cells_and_gold", "gold": 40, "cells": 60, "effect_desc": "不耗生命，获得 +40G 与 +60 脑细胞经验。"}, 
 		], 
 	}, 
@@ -247,7 +247,7 @@ const EVENTS: = [
 		"desc": "提灯的守夜人立于雾中，开出了一笔极具诱惑的深夜交易：", 
 		"icon_path": "res://assets/ui/icon_brain.png", 
 		"choices": [
-			{"label": "以血换时", "risk_tag": "高危收益", "effect_type": "blood_wait_pact", "life_cost": 1, "hours_delta": 6, "gold": 95, "sun_bonus": 50, "requires": {"min_lives": 2, "hint": "至少需 2 点生命"}, "effect_desc": "消耗 1 点生命并推进 +6h，获得 +95G 与下战初阳 +50☀。"}, 
+			{"label": "以血换时", "risk_tag": "高危收益", "effect_type": "blood_wait_pact", "life_cost": 1, "hours_delta": 6, "gold": 95, "sun_bonus": 50, "requires": {"min_lives": 2}, "effect_desc": "消耗 1 点生命并推进 +6h，获得 +95G 与下战初阳 +50☀。"}, 
 			{"label": "夜行补给", "risk_tag": "保守交易", "effect_type": "cells_and_gold", "gold": 35, "cells": 90, "effect_desc": "稳妥收下 +35G 与 +90 脑细胞经验。"}, 
 		], 
 	}, 

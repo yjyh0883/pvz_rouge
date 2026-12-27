@@ -208,7 +208,7 @@ static func get_almanac_eco_summary(plant_id: String) -> String:
 		"sun_shroom", "puff_shroom", "fume_shroom": return "菌菇家族：黑夜/阴雨浓雾增强且免疫雾遮挡；酷暑降速并易烧根"
 		"potato_mine", "spikeweed": return "地下耐候：免疫冰雹与部分寒风减益，被深水淹没时失效"
 		"wallnut", "tall_nut", "giant_wallnut": return "重装坚果：耐寒抗冷，高温烧根，深水沤根扣血"
-		"explode_o_nut": return "烈焰滚雷：耐候爆破，免疫常规微生态减益，驱散迷雾"
+		"explode_o_nut": return "烈焰滚雷：耐候爆破，免疫常规微生态减益"
 		"pumpkin": return "外壳护盾：不占主格优先承咬与挡冰雹，耐候抗冷"
 		"squash": return "近距压杀：无视护甲与迷雾，耐候免冷降速"
 		"kernel_pult", "melon_pult": return "抛物线重炮：绕过铁门，酷暑无盆易烧根、深水易沤根"

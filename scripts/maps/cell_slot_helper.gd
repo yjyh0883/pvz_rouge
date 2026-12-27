@@ -53,15 +53,21 @@ static func get_upgrade_target(cell: Node, from_id: String) -> Node:
 
 
 static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
-	if EarlyBossCombat.blocks_plant(cell,pd): return false
-	if cell == null or not bool(cell.get("is_available")):
+	if EarlyBossCombat.blocks_plant(cell,pd) or CraterService.has_crater(cell): return false
+	if cell == null:
+		return false
+	var terrain: int = int(cell.get("terrain_type"))
+	if pd != null and pd.plant_id == "grave_buster" and terrain == TerrainRule.TerrainType.GRAVE:
+		return not bool(cell.get("is_occupied"))
+	if not bool(cell.get("is_available")):
 		return false
 	if pd == null:
 		return not bool(cell.get("is_occupied"))
-	var terrain: int = int(cell.get("terrain_type"))
+	if pd.cell_slot == "overlay":
+		return terrain != TerrainRule.TerrainType.GRAVE and bool(cell.get("is_occupied"))
 	if terrain == TerrainRule.TerrainType.GRAVE and not is_upgrade_card(pd):
 		return false
-	if ZombiePansidongFx.is_cell_webbed(cell) and not (pd.plant_id in ["cherry_bomb", "jalapeno", "blover"]):
+	if ZombiePansidongFx.is_cell_webbed(cell) and not (pd.plant_id in ["cherry_bomb", "jalapeno", "doom_shroom", "blover"]):
 		return false
 
 	if is_upgrade_card(pd):
@@ -125,6 +131,7 @@ static func get_shovel_target(cell: Node) -> Node:
 
 
 static func get_placement_reject_reason(cell: Node, pd: PlantData) -> String:
+	if CraterService.has_crater(cell): return "弹坑尚未恢复！"
 	if EarlyBossCombat.blocks_plant(cell,pd): return "冰辙尚未融化"
 	if cell == null or pd == null:
 		return "该地形无法种植！"

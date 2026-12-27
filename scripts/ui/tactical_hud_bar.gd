@@ -6,19 +6,20 @@ class_name TacticalHudBar
 const BT_ICON_PATH: = "res://assets/ui/icon_bullet_time.png"
 const GLOVE_ICON_PATH: = "res://assets/ui/zen_glove.png"
 const FOCUS_ICON_PATH: = "res://assets/ui/cob_target.png"
-const DOCK_POS: = Vector2(8.0, 336.0)
+const DOCK_POS: = Vector2(12.0, 654.0)
 
 var tactical: TacticalController = null
 var _top_bar: HBoxContainer = null
 var _slots: Dictionary = {}
 var _compact: bool = false
+var _last_vis_mask: int = -1
 
 
 func _init() -> void :
 	name = "TacticalHudBar"
-	vertical = true
+	vertical = false
 	position = DOCK_POS
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 5)
 
 
 func attach_top_bar(bar: HBoxContainer) -> void :
@@ -27,42 +28,20 @@ func attach_top_bar(bar: HBoxContainer) -> void :
 
 func set_compact(compact: bool) -> void :
 	_compact = compact
-	vertical = true
-	add_theme_constant_override("separation", 6)
-	var top_sz: = Vector2(46.0 if compact else 52.0, 56.0)
-	var left_sz: = Vector2(56.0, 56.0)
-	custom_minimum_size = left_sz
-	size = left_sz
+	vertical = false
+	add_theme_constant_override("separation", 5)
+	var slot_sz: = Vector2(60.0, 60.0)
+	custom_minimum_size = Vector2(0.0, 60.0)
+	size = slot_sz
 	for key in _slots:
-		var is_top: bool = (str(key) == "bt" or str(key) == "glove") and _top_bar != null
-		var sz: = top_sz if is_top else left_sz
-		var s: Dictionary = _slots[key]
-		var btn: Button = s["btn"]
-		var title_l: Label = s["title"]
-		var cd_mask: ColorRect = s["cd_mask"]
-		var active_bar: ColorRect = s["active_bar"]
-		btn.custom_minimum_size = sz
-		btn.size = sz
-		title_l.visible = true
-		title_l.position = Vector2(1.0, 36.0)
-		title_l.size = Vector2(sz.x - 2.0, 18.0)
-		title_l.add_theme_font_size_override("font_size", FontStyles.sz(9 if (compact and is_top) else 10, 12, 14))
-		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(15, 16, 18))
-		cd_mask.size = sz
-		active_bar.position = Vector2(3.0, sz.y - 5.0)
-		active_bar.size = Vector2(sz.x - 6.0, 4.0)
-		var icon_r: TextureRect = s.get("icon") as TextureRect
-		if icon_r != null:
-			var ico_d: = 30.0 if (compact and is_top) else 32.0
-			icon_r.position = Vector2((sz.x - ico_d) * 0.5, 4.0)
-			icon_r.size = Vector2(ico_d, ico_d)
+		ToolTrayStyleHelper.apply_tactical_slot_layout(_slots[key], slot_sz, false, false)
 	reset_size()
 	if _top_bar != null:
 		_top_bar.reset_size()
 
 
 func _ready() -> void :
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 5)
 	position = DOCK_POS
 	_build_buttons()
 	set_compact(_compact)
@@ -90,7 +69,9 @@ func set_mobile_thumb_size(px: float) -> void :
 		tl.position = Vector2(1.0, px - 25.0)
 		tl.size = Vector2(px - 2.0, 23.0)
 		tl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
-		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
+		var mob_cd_lbl := s["cd_lbl"] as Label
+		mob_cd_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		mob_cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
 		(s["cd_mask"] as ColorRect).size = sz
 		(s["active_bar"] as ColorRect).position = Vector2(3.0, px - 5.0)
 		(s["active_bar"] as ColorRect).size = Vector2(px - 6.0, 4.0)
@@ -106,9 +87,15 @@ func set_mobile_thumb_size(px: float) -> void :
 func _sync_visibility() -> void :
 	var show_focus: = TacticalController.is_focus_unlocked()
 	var show_stance: = BrainTraitService.get_active_brain_id() == "bipolar"
+	var mask: = (1 if show_focus else 0) | (2 if show_stance else 0)
 	visible = show_focus or show_stance
 	if _slots.has("focus"): (_slots["focus"]["btn"] as Button).visible = show_focus
 	if _slots.has("stance"): (_slots["stance"]["btn"] as Button).visible = show_stance
+	if mask != _last_vis_mask:
+		_last_vis_mask = mask
+		reset_size()
+		if not PlatformProfile.is_mobile() and get_parent() is HUD:
+			HudLayoutHelper.sync_desktop_tool_dock(get_parent() as HUD)
 
 
 func refresh_hotkey_labels() -> void :
@@ -123,14 +110,12 @@ func refresh_hotkey_labels() -> void :
 			var kl: = SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
 			(_slots[item["k"]]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if show_hk else str(item["pfx"])
 	if _slots.has("bt"):
-		var bk: = SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
-		(_slots["bt"]["btn"] as Button).tooltip_text = "缓时 [%s] · 持续 %.0fs · 冷却 %.0fs" % [bk, TacticalController.BT_DURATION, TacticalController.BT_COOLDOWN]
+		(_slots["bt"]["btn"] as Button).tooltip_text = ""
 	if _slots.has("glove"):
-		var gk: = SaveService.get_key_label(SaveService.get_action_keycode("glove"))
-		(_slots["glove"]["btn"] as Button).tooltip_text = "手套 [%s] · 移位冷却 %.0fs" % [gk, BrainTraitService.get_glove_cd()]
+		(_slots["glove"]["btn"] as Button).tooltip_text = ""
 	if _slots.has("focus"):
-		var fk: = SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
-		(_slots["focus"]["btn"] as Button).tooltip_text = "集火 [%s] · +30%%伤 / 破甲+35%% / 斩杀爆破 · 冷却 %.1fs" % [fk, BrainTraitService.get_focus_cd()]
+		(_slots["focus"]["btn"] as Button).tooltip_text = ""
+	ToolUpgradeService.apply_hud_slot_visuals(_slots)
 
 
 func _build_buttons() -> void :
@@ -174,10 +159,8 @@ func _build_buttons() -> void :
 func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: String, accent: Color, tip: String, on_click: Callable) -> void :
 	var btn: = Button.new()
 	btn.custom_minimum_size = Vector2(56, 56)
-	btn.tooltip_text = tip
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.08, 0.92), accent * Color(0.75, 0.75, 0.75, 0.9)))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.18, 0.12, 0.96), accent))
-	btn.add_theme_stylebox_override("pressed", VisualAssets.make_wood_panel_style(Color(0.28, 0.22, 0.14, 0.98), Color.WHITE))
+	btn.tooltip_text = ""
+	ToolTrayStyleHelper.apply_slot_style(btn, false, PlatformProfile.is_mobile(), accent)
 	btn.pressed.connect(on_click)
 	VisualAssets.add_hover_pop(btn, 1.05)
 
@@ -203,7 +186,7 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 	var cd_mask: = ColorRect.new()
 	cd_mask.position = Vector2.ZERO
 	cd_mask.size = Vector2(62, 62)
-	cd_mask.color = Color(0.02, 0.04, 0.08, 0.68)
+	cd_mask.color = Color(0.08, 0.04, 0.01, 0.66)
 	cd_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cd_mask.visible = false
 	btn.add_child(cd_mask)
@@ -280,19 +263,13 @@ func _sync_slot(key: String, is_on: bool, dur: float, max_dur: float, cd: float,
 	var is_mob: = PlatformProfile.is_mobile()
 	active_bar.visible = is_on and not is_mob
 	if is_on and max_dur > 0.0 and not is_mob:
-		active_bar.size.x = (btn.size.x - 6.0) * clampf(dur / max_dur, 0.0, 1.0)
-	var bg_col: = Color(0.2, 0.24, 0.34, 0.96) if is_on else Color(0.12, 0.14, 0.12, 0.9)
-	var bd_col: = Color(1.0, 0.92, 0.32, 1.0) if is_on else (accent * Color(0.85, 0.85, 0.85, 0.95))
-	var sb: = MobileHudStyleHelper.make_round_tool_style(bg_col, bd_col, int(round(btn.size.x * 0.5)), 3) if is_mob else VisualAssets.make_wood_panel_style(Color(0.24, 0.24, 0.32, 0.96) if is_on else Color(0.16, 0.12, 0.08, 0.92), Color(1.0, 0.94, 0.35, 1.0) if is_on else (accent * Color(0.75, 0.75, 0.75, 0.9)))
-	btn.add_theme_stylebox_override("normal", sb)
-	if is_mob:
-		btn.add_theme_stylebox_override("hover", sb)
-		btn.add_theme_stylebox_override("pressed", sb)
-		btn.add_theme_stylebox_override("focus", sb)
+		active_bar.size.x = maxf(6.0, btn.size.x - 12.0) * clampf(dur / max_dur, 0.0, 1.0)
+	ToolTrayStyleHelper.apply_slot_style(btn, is_on, is_mob, accent)
 
 	var on_cd: = cd > 0.05 and not is_on
 	cd_mask.visible = on_cd
 	cd_lbl.visible = on_cd
 	if on_cd:
-		cd_mask.size.y = btn.size.y * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
+		var max_h: float = btn.size.y if is_mob else maxf(10.0, btn.size.y - 12.0)
+		cd_mask.size.y = max_h * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
 		cd_lbl.text = "%.0fs" % ceilf(cd)

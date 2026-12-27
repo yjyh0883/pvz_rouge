@@ -9,12 +9,14 @@ const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_w
 
 
 static func is_unique_item(item_id: String) -> bool:
-	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id) or HeavyOrdnanceService.is_heavy_item(item_id)
+	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id) or HeavyOrdnanceService.is_heavy_item(item_id) or ItemPoolPolicy.is_unique_filler(item_id) or VitalityItemEffects.is_vitality_item(item_id)
 
 
-static func can_offer_item(it: ItemData, owned_items: Array) -> bool:
+static func can_offer_item(it: ItemData, owned_items: Array, allow_vitality_repeat: bool = false) -> bool:
 	if PowerCurseItemEffects.is_pool_excluded(it):
 		return false
+	if allow_vitality_repeat and VitalityItemEffects.is_repeatable_fallback_item(it.item_id):
+		return true
 	if it.slot_bonus > 0:
 		return true
 	var cnt: = 0
@@ -85,6 +87,12 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 		excl_map[str(ev)] = true
 	var rolled_rarities: Array[String] = []
 
+	var act_i: int = int(run_data.get("current_act")) if run_data != null else 1
+	var has_offense: bool = false
+	for sp_k: Variant in owned_tiers:
+		if ItemPoolPolicy.is_offensive_plant(dr.call("get_plant", str(sp_k)) as PlantData):
+			has_offense = true; break
+	var need_offense_pity: bool = (act_i == 1 and wave <= 3 and not has_offense)
 	for _i in range(count):
 		var rem_cands: Array[PlantData] = []
 		var fresh_cands: Array[PlantData] = []
@@ -94,7 +102,10 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 				if not excl_map.has(pd.plant_id):
 					fresh_cands.append(pd)
 		var use_pool: Array[PlantData] = fresh_cands if not fresh_cands.is_empty() else rem_cands
-		if not rarities.is_empty():
+		if _i == 0 and need_offense_pity:
+			var off_pool: Array[PlantData] = use_pool.filter(func(p: PlantData) -> bool: return ItemPoolPolicy.is_offensive_plant(p))
+			if not off_pool.is_empty(): use_pool = off_pool
+		elif not rarities.is_empty():
 			var preferred := use_pool.filter(func(p: PlantData)->bool: return StarterShopService.get_plant_rarity(p) in rarities)
 			if not preferred.is_empty(): use_pool.assign(preferred)
 		var chosen: = LootRarityHelper.pick_weighted_plant(use_pool, owned_tiers, core_plants, wave, is_elite, pity, r, run_data, true, up_tags)
@@ -158,11 +169,15 @@ static func roll_elite_item_rewards(run_data: Node, count: int = 2, rng: RandomN
 			continue
 		if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 			continue
-		if not can_offer_item(it, owned_items) or not UnlockService.is_item_unlocked(it.item_id):
+		if not can_offer_item(it, owned_items) or not UnlockService.is_item_unlocked(it.item_id) or not ItemPoolPolicy.can_drop_outside_shop(it.item_id) or ItemPoolPolicy.is_shop_only_item(it):
+			continue
+		if ItemPoolPolicy.is_filler(it.item_id):
 			continue
 		if it.rarity == "epic" and wave < 5:
 			continue
 		cands.append(it)
+	if cands.is_empty():
+		cands = VitalityItemEffects.collect_fallback_items(all_items)
 	var core_items: Array = BuildArchetypeService.detect_archetype(run_data).get("core_items", [])
 	var owned_core_count: int = 0
 	for cid_v in core_items:

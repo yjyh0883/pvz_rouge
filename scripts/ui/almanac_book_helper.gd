@@ -85,7 +85,7 @@ static func make_close_button(parent: Control, pos: Vector2, on_close: Callable,
 	btn.size = Vector2(sz, sz)
 	btn.text = "×"
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.tooltip_text = "关闭"
+	btn.tooltip_text = ""
 	btn.add_theme_font_size_override("font_size", 28 if sz >= 42.0 else 24)
 	apply_danger_button_style(btn)
 	btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92))

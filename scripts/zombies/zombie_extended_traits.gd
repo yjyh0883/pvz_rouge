@@ -63,8 +63,9 @@ static func can_projectile_hit_zombie(proj: Node, zb: Node) -> bool:
 	if is_flying(zb):
 		var focused: = proj != null and bool(proj.get("is_focused"))
 		var dt: = str(proj.get("damage_type_override")) if proj != null else ""
-		var multi_dir: = proj != null and (proj.get("custom_dir") is Vector2) and (proj.get("custom_dir") as Vector2) != Vector2.ZERO
-		return focused or multi_dir or dt in ["burn", "ice", "electric"]
+		var multi_dir: = proj != null and (proj.get("custom_dir") is Vector2) and (proj.get("custom_dir") as Vector2) != Vector2.ZERO and not bool(proj.get_meta("no_anti_air", false))
+		var anti_air: = proj != null and bool(proj.get_meta("anti_air", false))
+		return focused or multi_dir or anti_air or dt in ["burn", "ice", "electric"]
 	if ZombiePansidongRappler.is_high_telegraph(zb):
 		return false
 	if ZombossBattleController.is_zomboss(zb) and not ZombossBattleController.is_head_exposed(zb):

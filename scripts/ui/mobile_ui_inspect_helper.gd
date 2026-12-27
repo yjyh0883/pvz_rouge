@@ -18,7 +18,7 @@ static func apply_main_menu_mobile(mm: MainMenu) -> void :
 		else:
 			iz_btn.disabled = false
 			iz_btn.modulate = Color.WHITE
-			iz_btn.tooltip_text = str(GameModeCatalog.get_mode(GameModeCatalog.MODE_I_ZOMBIE).get("tooltip", ""))
+			iz_btn.tooltip_text = ""
 			MainMenuDecorHelper.attach_lock_icon(iz_btn, false, 28.0)
 	var save_btn: = mm.get_node_or_null("SaveManagerButton") as Button
 	if save_btn == null:
@@ -79,12 +79,13 @@ static func attach_hero_confirm_button(ui: HeroSelectUI, pid: String) -> void :
 
 
 static func attach_offer_inspect(shop_ui: ShopUI, card: Panel, offer: Dictionary, card_w: float) -> void :
-	if not PlatformProfile.is_touch_ui() or shop_ui == null or card == null:
+	if shop_ui == null or card == null:
 		return
+	var touch: bool = PlatformProfile.is_touch_ui()
 	var spot: = Button.new()
-	spot.name = "MobileInspectHotspot"
+	spot.name = "MobileInspectHotspot" if touch else "OfferInspectHotspot"
 	spot.position = Vector2(6.0, 18.0)
-	spot.size = Vector2(card_w - 12.0, 162.0)
+	spot.size = Vector2(card_w - 12.0, 210.0)
 	spot.flat = true
 	spot.focus_mode = Control.FOCUS_NONE
 	var esb: = StyleBoxEmpty.new()
@@ -95,15 +96,16 @@ static func attach_offer_inspect(shop_ui: ShopUI, card: Panel, offer: Dictionary
 		show_shop_offer_detail(shop_ui, offer)
 	)
 	card.add_child(spot)
+	if not touch:
+		return
 
 	var hint: = Label.new()
 	hint.name = "MobileInspectBadge"
-	hint.text = "ⓘ 详情"
-	hint.position = Vector2(card_w * 0.5 - 38.0, 152.0)
-	hint.size = Vector2(76.0, 26.0)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.clip_text = true
+	hint.custom_minimum_size = Vector2.ZERO
 	var hsb: = StyleBoxFlat.new()
 	hsb.bg_color = Color(0.14, 0.10, 0.05, 0.88)
 	hsb.border_color = Color(0.92, 0.78, 0.36, 0.86)
@@ -114,6 +116,9 @@ static func attach_offer_inspect(shop_ui: ShopUI, card: Panel, offer: Dictionary
 	hint.add_theme_color_override("font_color", Color(1.0, 0.96, 0.80, 1.0))
 	hint.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 	hint.add_theme_constant_override("outline_size", 2)
+	hint.position = Vector2(card_w * 0.5 - 38.0, 204.0)
+	hint.size = Vector2(76.0, 24.0)
+	hint.text = "ⓘ 详情"
 	card.add_child(hint)
 
 

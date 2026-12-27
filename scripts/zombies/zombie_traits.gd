@@ -145,6 +145,7 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 			if zb.zombie_data.trait_id == "pole_vault":
 				zb.speed = 21.0 * zb.custom_speed_mult
 				if zb.has_meta("iz_vault_shield"): zb.current_armor_health += 180.0
+				IZombieUpgradeService.on_polevault_landed(zb)
 			if zb.anim_sprite:
 				zb.anim_sprite.position = zb._base_sprite_pos
 				zb.anim_sprite.play(ZombieDamageVisuals.get_anim_name(zb, get_walk_anim(zb)))
@@ -194,10 +195,12 @@ static func _detonate_jack_box(zb: ZombieBase) -> void :
 	zb.is_active = false
 	var dmg: = (IZombieCombatHooks.JACK_DETONATE_DAMAGE if IZombieMode.is_active() else 99999.0) * zb.custom_dmg_mult
 	var grid: = zb._get_grid_manager()
+	var blast_r: float = IZombieUpgradeService.get_jack_radius(zb)
 	if grid != null:
 		for plant in grid.get_all_plants():
-			if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= 155.0:
+			if is_instance_valid(plant) and plant.is_active and plant.position.distance_to(zb.position) <= blast_r:
 				plant.take_damage(dmg, zb)
+	IZombieUpgradeService.on_jack_detonated(zb)
 	if not zb.is_hidden_in_fog() and zb.get_parent():
 		ZombieDeathFX.spawn_jack_explosion(zb.get_parent(), zb.position)
 		FeedbackFX.shake_node(zb.get_parent(), 5.5, 0.22)
@@ -221,7 +224,7 @@ static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
 	elif tr in ["night_haste", "heavy_charge"]:
 		out *= 0.5
 	var resist: = float(zb.trait_state.get("affix_slow_resist", 0.0)) * ItemRelicBonusHelper.get_slow_resist_mult()
-	return out * maxf(0.0, 1.0 - resist) * ZombieNewspaperTraits.get_slow_mult(zb) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb)
+	return out * maxf(0.0, 1.0 - resist) * ZombieNewspaperTraits.get_slow_mult(zb) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb) * IZombieRogueRuntime.get_slow_mult(zb)
 
 
 static func get_bite_cooldown(zb: ZombieBase) -> float:

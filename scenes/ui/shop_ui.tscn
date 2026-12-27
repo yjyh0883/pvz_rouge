@@ -38,29 +38,30 @@ color = Color(0.05, 0.04, 0.02, 0.36)
 [node name="TopBar" type="Panel" parent="." unique_id=548990761]
 layout_mode = 0
 offset_left = 20.0
-offset_top = 12.0
+offset_top = 10.0
 offset_right = 1260.0
-offset_bottom = 84.0
+offset_bottom = 68.0
 mouse_filter = 2
 
 [node name="WaveStatusLabel" type="Label" parent="TopBar" unique_id=1308774133]
 layout_mode = 0
 offset_left = 16.0
 offset_top = 8.0
-offset_right = 424.0
-offset_bottom = 64.0
+offset_right = 412.0
+offset_bottom = 50.0
 theme_override_colors/font_color = Color(1, 0.92, 0.38, 1)
 theme_override_font_sizes/font_size = 18
-text = "第 1 波【普通关】 · 完美无伤"
+text = "♥ 5/5    推车 5/5"
 vertical_alignment = 1
-autowrap_mode = 2
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="BrainIcon" type="TextureRect" parent="TopBar" unique_id=2064947042]
 layout_mode = 0
-offset_left = 434.0
-offset_top = 18.0
-offset_right = 470.0
-offset_bottom = 54.0
+offset_left = 606.0
+offset_top = 12.0
+offset_right = 640.0
+offset_bottom = 46.0
 mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
@@ -68,60 +69,75 @@ stretch_mode = 5
 
 [node name="BrainLabel" type="Label" parent="TopBar" unique_id=1034103261]
 layout_mode = 0
-offset_left = 476.0
+offset_left = 646.0
 offset_top = 4.0
-offset_right = 762.0
-offset_bottom = 38.0
+offset_right = 888.0
+offset_bottom = 30.0
 theme_override_colors/font_color = Color(1, 0.88, 0.92, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "大脑 Lv.1  0/70"
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="NextWaveBanner" type="Label" parent="TopBar" unique_id=1302909478]
 layout_mode = 0
-offset_left = 774.0
-offset_top = 8.0
-offset_right = 1220.0
-offset_bottom = 64.0
+offset_left = 898.0
+offset_top = 10.0
+offset_right = 1104.0
+offset_bottom = 48.0
 theme_override_colors/font_color = Color(0.75, 0.96, 0.65, 1)
 theme_override_font_sizes/font_size = 15
 text = "下一波: 常规进攻"
 horizontal_alignment = 2
 vertical_alignment = 1
-autowrap_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="SaveExitButton" type="Button" parent="TopBar" unique_id=1491905470]
+layout_mode = 0
+offset_left = 1112.0
+offset_top = 10.0
+offset_right = 1226.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 15
+text = "存档退出"
 
 [node name="ShopPanel" type="Panel" parent="." unique_id=1643732356]
 layout_mode = 0
 offset_left = 20.0
-offset_top = 96.0
+offset_top = 76.0
 offset_right = 928.0
 offset_bottom = 434.0
 
 [node name="ShopTitle" type="Label" parent="ShopPanel" unique_id=1141992754]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 10.0
-offset_right = 640.0
-offset_bottom = 44.0
+offset_left = 168.0
+offset_top = 8.0
+offset_right = 460.0
+offset_bottom = 46.0
 theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
 theme_override_font_sizes/font_size = 21
 text = "整备商店"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="RerollButton" type="Button" parent="ShopPanel" unique_id=1312554215]
 layout_mode = 0
-offset_left = 684.0
+offset_left = 728.0
 offset_top = 8.0
-offset_right = 890.0
+offset_right = 894.0
 offset_bottom = 48.0
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 text = "刷新"
 
 [node name="OffersContainer" type="HBoxContainer" parent="ShopPanel" unique_id=1017725135]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 56.0
-offset_right = 890.0
-offset_bottom = 326.0
+offset_left = 16.0
+offset_top = 54.0
+offset_right = 892.0
+offset_bottom = 348.0
 theme_override_constants/separation = 14
 alignment = 1
 
@@ -134,37 +150,43 @@ offset_bottom = 700.0
 
 [node name="DeckHeaderLabel" type="Label" parent="DeckPanel" unique_id=713795845]
 layout_mode = 0
-offset_left = 20.0
-offset_top = 10.0
-offset_right = 470.0
+offset_left = 18.0
+offset_top = 8.0
+offset_right = 248.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(1, 0.94, 0.68, 1)
 theme_override_font_sizes/font_size = 18
 text = "植物库 2/6"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="SynergyLabel" type="Label" parent="DeckPanel" unique_id=685913895]
 layout_mode = 0
-offset_left = 475.0
-offset_top = 10.0
+offset_left = 404.0
+offset_top = 8.0
 offset_right = 890.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(0.55, 0.95, 0.68, 1)
 theme_override_font_sizes/font_size = 15
 text = "未激活套装"
 horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="DeckContainer" type="HBoxContainer" parent="DeckPanel" unique_id=720393997]
 layout_mode = 0
 offset_left = 18.0
 offset_top = 44.0
 offset_right = 890.0
-offset_bottom = 240.0
+offset_bottom = 244.0
 theme_override_constants/separation = 12
 
 [node name="StatsPanel" type="Panel" parent="." unique_id=1887266123]
 layout_mode = 0
 offset_left = 944.0
-offset_top = 96.0
+offset_top = 76.0
 offset_right = 1260.0
 offset_bottom = 602.0
 mouse_filter = 2
@@ -177,10 +199,11 @@ offset_right = 300.0
 offset_bottom = 48.0
 theme_override_colors/font_color = Color(1, 0.92, 0.42, 1)
 theme_override_font_sizes/font_size = 22
-text = "当前属性"
+text = "营地服务"
 horizontal_alignment = 1
 
 [node name="StatsListLabel" type="Label" parent="StatsPanel" unique_id=1496494676]
+visible = false
 layout_mode = 0
 offset_left = 24.0
 offset_top = 56.0
@@ -190,6 +213,7 @@ theme_override_font_sizes/font_size = 18
 text = "伤害: +0%"
 
 [node name="ItemsCountLabel" type="Label" parent="StatsPanel" unique_id=1895781958]
+visible = false
 layout_mode = 0
 offset_left = 24.0
 offset_top = 398.0
@@ -199,15 +223,6 @@ theme_override_colors/font_color = Color(0.86, 0.92, 0.8, 1)
 theme_override_font_sizes/font_size = 14
 text = "饰品: 0"
 autowrap_mode = 2
-
-[node name="SaveExitButton" type="Button" parent="StatsPanel" unique_id=1491905470]
-layout_mode = 0
-offset_left = 22.0
-offset_top = 454.0
-offset_right = 294.0
-offset_bottom = 494.0
-theme_override_font_sizes/font_size = 17
-text = "保存并返回"
 
 [node name="NextWaveButton" type="Button" parent="." unique_id=345523666]
 layout_mode = 0

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_twin_sunflower"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "twin_sunflower"
+plant_name = "双子向日葵"
+description = "紫卡进化（需向日葵）：双倍产阳，且十字邻格攻速+8%"
+max_health = 350.0
+attack_damage = 0.0
+attack_cooldown = 1.0
+attack_range = 0.0
+sun_cost = 100
+cooldown_time = 50.0
+plant_type = "producer"
+projectile_scene = ""
+color = Color(1.0, 0.84, 0.2, 1)
+tags = Array[String](["producer"])
+theme_tags = Array[String](["common"])
+shop_price = 52
+rarity = "epic"
+upgrade_from = "sunflower"
+sun_production = 25
+sun_production_interval = 24.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+grow_time = 0.0
+grown_sun_production = 0

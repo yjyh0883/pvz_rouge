@@ -181,7 +181,7 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 		_tip_label.text = str(node.wave_mod["elite_tip"])
 	else:
 		_tip_label.text = str(adv.get("summary", node.tactical_tip))
-	_tip_label.tooltip_text = _tip_label.text
+	_tip_label.tooltip_text = ""
 	_tip_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.28) if has_warn else Color(0.62, 0.96, 0.68))
 	_tip_strip.add_theme_stylebox_override("panel", MapInspectorChipsHelper._chip_style(
 		Color(0.24, 0.15, 0.05, 0.78) if has_warn else Color(0.1, 0.16, 0.1, 0.68), 
@@ -231,6 +231,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 
 static func _generic_type_summary(node: MapNode) -> String:
 	if node.is_early_boss(): return node.reward_preview
+	if node.is_hard_battle(): return "困难战斗 · 高危敌军编队"
 	match node.node_type:
 		MapNode.NodeType.BATTLE: return "常规遭遇战"
 		MapNode.NodeType.ELITE: return "精英防线"
@@ -256,17 +257,17 @@ func _update_arrival_forecast(node: MapNode, is_current: bool, is_reachable: boo
 	_arrival_label.add_theme_color_override("font_color", col)
 	if is_current:
 		_arrival_label.text = "当前 %s %s" % [hhmm, tod_lbl]
-		_arrival_label.tooltip_text = RunTimeService.format_hour(arr_h)
+		_arrival_label.tooltip_text = ""
 	elif not is_reachable or node.is_visited:
 		_arrival_label.text = ""
 		_arrival_label.tooltip_text = ""
 	elif node.is_available:
 		var dur: = "+1~6h" if node.node_type == MapNode.NodeType.REST else ("+%dh" % cost_h)
 		_arrival_label.text = "抵达 %s %s %s" % [hhmm, tod_lbl, dur]
-		_arrival_label.tooltip_text = "入场 %s %s | 耗时 %s" % [RunTimeService.format_hour(arr_h), tod_lbl, dur]
+		_arrival_label.tooltip_text = ""
 	else:
 		_arrival_label.text = "预计 %s %s +%dh" % [hhmm, tod_lbl, delta_h]
-		_arrival_label.tooltip_text = "最短路径抵达 %s %s | 途中耗时 %dh" % [RunTimeService.format_hour(arr_h), tod_lbl, delta_h]
+		_arrival_label.tooltip_text = ""
 
 
 func _render_zombie_roster(roster: Array) -> void :

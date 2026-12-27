@@ -30,8 +30,21 @@ static func tick(delta: float) -> void :
 	remaining_cd = maxf(0.0, remaining_cd - delta)
 
 
+static func get_belt_size() -> int: return IZombieRogueRuntime.get_belt_capacity()
+static func get_brain_milestone() -> int: return IZombieRogueRuntime.get_brain_milestone()
+static func get_cooldown() -> float: return COOLDOWN * IZombieRogueRuntime.get_potion_cd_mult()
+static func get_stage_limit() -> int: return IZombieLabRuntime.potion_limit()
+
+
 static func can_store(id: String) -> bool:
-	return id in IZombiePotionCatalog.IDS and belt.size() < BELT_SIZE and belt.count(id) < DUPLICATE_CAP
+	return id in IZombiePotionCatalog.IDS and belt.size() < get_belt_size() and belt.count(id) < DUPLICATE_CAP
+
+
+static func grant_experiment_potion(id: String) -> bool:
+	if not can_store(id):
+		return false
+	belt.append(id)
+	return true
 
 
 static func restore(inventory: Variant, purchased: Variant) -> void :
@@ -46,10 +59,11 @@ static func restore(inventory: Variant, purchased: Variant) -> void :
 
 
 static func reward_brain(total: int) -> int:
-	if total <= 0 or total % BRAIN_MILESTONE != 0:
+	var step: int = get_brain_milestone()
+	if total <= 0 or total % step != 0:
 		return 0
 	@warning_ignore("integer_division")
-	var index: int = (total / BRAIN_MILESTONE - 1) % BRAIN_REWARDS.size()
+	var index: int = (total / step - 1) % BRAIN_REWARDS.size()
 	var id: String = BRAIN_REWARDS[index]
 	if not can_store(id):
 		return OVERFLOW_COINS
@@ -67,13 +81,13 @@ static func slot_id(slot: int) -> String:
 
 
 static func can_cast(slot: int) -> bool:
-	return slot_id(slot) != "" and uses < IZombieLabRuntime.potion_limit() and remaining_cd <= 0.0
+	return slot_id(slot) != "" and uses < get_stage_limit() and remaining_cd <= 0.0
 
 
 static func consume(slot: int) -> void :
 	belt.remove_at(slot)
 	uses += 1
-	remaining_cd = COOLDOWN
+	remaining_cd = get_cooldown()
 
 
 static func can_buy(id: String, funds: int, offers: Array) -> bool:

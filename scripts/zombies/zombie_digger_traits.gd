@@ -62,6 +62,7 @@ static func begin_emerge(zb: ZombieBase, early: bool) -> void :
 	zb.trait_state["has_pickaxe"] = false
 	zb.modulate.a = 1.0
 	Sfx.play("dirt_rise", 0.06, -2.0)
+	if IZombieMode.is_active(): IZombieCombatHooks.on_digger_emerge(zb)
 	if zb.anim_sprite != null:
 		zb.anim_sprite.position.y = zb._base_sprite_pos.y
 		_apply_facing(zb, not early)

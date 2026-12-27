@@ -66,7 +66,7 @@ static func analyze_node_warnings(deck: Array, node: MapNode, owned_items: Array
 	var has_balloon := false; var has_catapult := false; var has_digger := false
 	for z in node.zombie_preview:
 		var zid := str(z.get("id", ""))
-		if zid in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder"]:
+		if zid in ["bucket", "frost_bucket", "newspaper", "football", "screendoor", "zomboni", "dancing", "disco_dancing", "gargantuar", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "catapult", "ladder"]:
 			has_heavy = true
 		if zid == "balloon": has_balloon = true
 		elif zid == "catapult": has_catapult = true
@@ -116,7 +116,10 @@ static func estimate_zombie_hp_mult(zid: String, is_boss: bool, wave_num: int, n
 	var gf: float = BalanceCurveService.get_progress_floor(g) - 1.0
 	var node_hp_m: float = (1.2 * float(wm.get("elite_hp_mult", 1.0))) if is_elite else 1.0
 	var boss_hp_m: float = float(wm.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
-	return act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0072) * node_hp_m * d_hp * (boss_hp_m if is_boss else 1.0)
+	var ml := Engine.get_main_loop() as SceneTree
+	var rd: Node = ml.root.get_node_or_null("RunData") if (ml != null and ml.root != null) else null
+	var asc_m: float = AscensionConfig.get_enemy_hp_mult(rd, is_elite, is_boss_mod) if (rd != null and str(rd.get("difficulty_id")) == eff_diff) else 1.0
+	return act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0038) * node_hp_m * d_hp * asc_m * (boss_hp_m if is_boss else 1.0)
 
 
 static func format_zombie_hover_detail(z_entry: Dictionary, wave_num: int, node: MapNode = null, difficulty_id: String = "normal") -> String:
@@ -156,6 +159,10 @@ static func _get_weakness_hint(zid: String) -> String:
 		"disco_backup_dancer": return "高血伴舞·亡语小闪光 · 弱：点杀舞王断电"
 		"imp": return "疾速抗寒 · 弱：高坚果/大嘴花/控场"
 		"gargantuar": return "重砸+半血抛小鬼 · 弱：双爆破/玉米黄油/冰瓜"
+		"frontyard_bucket_breaker": return "T3精英·重击蓄力 · 弱：冰控打断/磁力拆甲"
+		"frontyard_tackle_captain": return "T3精英·蓄力冲锋 · 弱：硬控打断/磁力吸盔"
+		"frost_rime_guard": return "T3精英·三行霜息 · 弱：火焰破甲/高爆发"
+		"frost_ice_roller": return "T3精英·临时冰辙碾压 · 弱：地刺3倍破轮/爆破"
 		"balloon": return "高空免疫平射 · 弱：三叶草秒吹/猫尾草/集火"
 		"ladder": return "搭梯越墙 · 弱：磁力菇吸梯/大喷菇"
 		"pogo": return "连跳越植物 · 弱：高坚果拦停/磁力菇吸棒"

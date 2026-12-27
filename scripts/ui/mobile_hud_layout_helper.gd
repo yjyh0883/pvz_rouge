@@ -115,6 +115,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
 		rx -= 102.0
 	if hud._gold_panel:
+		hud._gold_panel.visible = false
 		hud._gold_panel.position = Vector2(rx - 124.0, bar_top)
 		hud._gold_panel.size = Vector2(124.0, bar_h)
 		for ch in hud._gold_panel.get_children():
@@ -123,7 +124,6 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		if hud._gold_label:
 			hud._gold_label.position = Vector2(42.0, 3.0);hud._gold_label.size = Vector2(78.0, bar_h - 6.0)
 			hud._gold_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
-		rx -= 130.0
 	if hud.brain_hud_panel:
 		hud.brain_hud_panel.visible = false
 	if hud.wave_meter:
@@ -138,6 +138,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		HudWidgetHelper.apply_mobile_counter_layout(hud)
 
 
+	ToolTrayStyleHelper.sync_desktop_dock_bg(hud, Rect2(), false)
 	var ty: = vh - sb - tool_sz - 6.0
 	if hud.shovel_button:
 		hud.shovel_button.offset_left = vw - sr - tool_sz - 10.0
@@ -145,6 +146,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.shovel_button.offset_top = ty
 		hud.shovel_button.offset_bottom = ty + tool_sz
 		MobileHudStyleHelper.apply_mobile_shovel_style(hud, tool_sz)
+		ToolTrayStyleHelper.sync_shovel_label(hud, false, true)
 	if hud.top_tools_bar:
 		hud.top_tools_bar.add_theme_constant_override("separation", 10)
 		var bar_w: = tool_sz * 2.0 + 10.0
@@ -176,6 +178,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 	if hud.left_hint_toast:
 		hud.left_hint_toast.size.x = 246.0
 		hud.left_hint_toast.position = Vector2(vw - sr - 256.0, st + 114.0)
+	BossHpBarStyle.refresh_all_bars(hud.get_tree())
 
 
 static func ensure_desktop_cards_restored(hud: HUD) -> void :
@@ -215,8 +218,7 @@ static func ensure_desktop_cards_restored(hud: HUD) -> void :
 		hud.seed_bank_panel.offset_top = 4.0
 		hud.seed_bank_panel.offset_bottom = 94.0
 	if hud.zen_bar:
-		hud.zen_bar.set_mobile_mode(false, 56.0)
-		hud.zen_bar.position = Vector2(8.0, 146.0)
+		hud.zen_bar.set_mobile_mode(false, HudLayoutHelper.DESKTOP_TOOL_SZ)
 		hud.zen_bar.refresh_hotkey_labels()
 	if hud.speed_button:
 		hud.speed_button.offset_top = 14.0;hud.speed_button.offset_bottom = 68.0

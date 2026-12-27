@@ -46,6 +46,22 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	p_eco.take_eco_damage(9999.0, "cold")
 	var eco_safe := not p_eco.has_detonated
 
+	# 水面载具（睡莲）移除导致满血落水不爆
+	var w_cell: Cell = gm.grid_manager.get_cell(4, 1)
+	var old_t: int = w_cell.terrain_type
+	w_cell.set_terrain_type(TerrainRule.TerrainType.WATER)
+	var lp_ps := load("res://scenes/plants/lily_pad.tscn") as PackedScene
+	var lp := lp_ps.instantiate() as PlantBase
+	lp.setup(dr.call("get_plant", "lily_pad"), 1, TerrainRule.TerrainType.WATER, 0)
+	gm.grid_manager.place_plant(lp, 4, 1); gm.add_child(lp)
+	var p_drop := exp_ps.instantiate() as ExplodeONut
+	p_drop.setup(pd_exp, 1, TerrainRule.TerrainType.WATER, 0)
+	gm.grid_manager.place_plant(p_drop, 4, 1); gm.add_child(p_drop)
+	w_cell.remove_carrier()
+	var drop_safe := not p_drop.has_detonated and not p_drop.is_active
+	if is_instance_valid(lp): lp.queue_free()
+	w_cell.set_terrain_type(old_t)
+
 	# 焚梯不触发亡语或返还
 	var p_lad := exp_ps.instantiate() as ExplodeONut
 	p_lad.setup(pd_exp, 3, 0, 0)
@@ -85,10 +101,38 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	RunData.add_item("spiky_bark")
 	var header: String = BuildArchetypeService.format_shop_build_header(RunData)
 	_ok(r, header.contains("防御株反伤1.20%"), "RW-1c: 荆棘树皮与双防御羁绊显示实际反伤比例", header)
+	var env := r.get_tree().get_first_node_in_group("environment_controller") as EnvironmentController
+	var fog_ok := false
+	var fog_detail := "env=null"
+	if env != null:
+		env.force_transition_to("overcast", "dense_fog", true)
+		var pm := (load("res://scenes/plants/potato_mine.tscn") as PackedScene).instantiate() as PotatoMine
+		pm.setup(dr.call("get_plant", "potato_mine") as PlantData, 1, 0, 0)
+		gm.grid_manager.place_plant(pm, 2, 3); gm.add_child(pm)
+		pm._detonate()
+		var after_pm: float = env._fog_dispel_timer
+		var en := exp_ps.instantiate() as ExplodeONut
+		en.setup(pd_exp, 1, 0, 0)
+		gm.grid_manager.place_plant(en, 3, 3); gm.add_child(en)
+		en.die()
+		var after_en: float = env._fog_dispel_timer
+		var cb := (load("res://scenes/plants/cherry_bomb.tscn") as PackedScene).instantiate() as CherryBomb
+		cb.setup(dr.call("get_plant", "cherry_bomb") as PlantData, 1, 0, 0)
+		gm.grid_manager.place_plant(cb, 1, 3); gm.add_child(cb)
+		cb._explode()
+		var after_cb: float = env._fog_dispel_timer
+		var bv := (load("res://scenes/plants/blover.tscn") as PackedScene).instantiate() as Blover
+		bv.setup(dr.call("get_plant", "blover") as PlantData, 1, 0, 0)
+		gm.grid_manager.place_plant(bv, 4, 3); gm.add_child(bv)
+		bv._trigger_wind_gust()
+		var after_bv: float = env._fog_dispel_timer
+		fog_ok = env.has_active_fog() and after_pm == 0.0 and after_en == 0.0 and after_cb == 0.0 and after_bv > 0.0
+		fog_detail = "has=%s pm=%.1f en=%.1f cb=%.1f bv=%.1f" % [str(env.has_active_fog()), after_pm, after_en, after_cb, after_bv]
+	_ok(r, fog_ok, "RW-1d: 土豆地雷/爆炸坚果/樱桃炸弹爆炸不驱散迷雾，仅三叶草等专属植物驱雾", fog_detail)
 	await r.call("_free_game", gm)
-	_ok(r, shovel_safe and eco_safe and ladder_safe and glove_ok,
-		"RW-1: 爆炸坚果铲除/生态不爆、焚梯破甲不返阳且手套可移位",
-		"shv=%s eco=%s lad=%s glv=%s" % [str(shovel_safe), str(eco_safe), str(ladder_safe), str(glove_ok)])
+	_ok(r, shovel_safe and eco_safe and drop_safe and ladder_safe and glove_ok,
+		"RW-1: 爆炸坚果铲除/生态/载具落水不爆、焚梯破甲不返阳且手套可移位",
+		"shv=%s eco=%s drop=%s lad=%s glv=%s" % [str(shovel_safe), str(eco_safe), str(drop_safe), str(ladder_safe), str(glove_ok)])
 
 
 static func _test_rw2_giant_nut_multicell(r: Node) -> void:
@@ -172,6 +216,7 @@ static func _test_rw4_chaos_seed_brain(r: Node) -> void:
 	var cross_bucket := false
 	var no_high_cost_cheat := true
 	var no_refund_or_bonus := true
+	var no_force_grown := true
 	var bad_terrain := false
 	for _i in range(40):
 		var ms := RandomPlantMorphService.resolve_morph(gm, "sunflower", cell_land, {"star": 2}, rng, false)
@@ -180,6 +225,7 @@ static func _test_rw4_chaos_seed_brain(r: Node) -> void:
 			var spid := str(ms["plant_id"])
 			if spid != "sun_shroom": cross_bucket = true
 			if int(ms["sun_refund"]) != 0 or int(ms["bonus_sun"]) != 0: no_refund_or_bonus = false
+			if bool(ms.get("force_grown", false)): no_force_grown = false
 			if spid in ["sea_shroom", "cattail", "lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "blover"]: bad_terrain = true
 			var spd := dr.call("get_plant", spid) as PlantData
 			if spd != null and spd.sun_cost > 150: no_high_cost_cheat = false
@@ -244,9 +290,9 @@ static func _test_rw4_chaos_seed_brain(r: Node) -> void:
 	RunData.start_brain_run("gambler", ["peashooter"], "day_frontyard", "normal", 4105)
 	var mig_ok := BrainTraitService.get_active_brain_id(RunData) == "chaos_seed"
 	await r.call("_free_game", gm)
-	_ok(r, always_morph and cross_bucket and no_high_cost_cheat and puff_no_legend and no_refund_or_bonus and t3_no_bonus and (not bad_terrain) and floor_ok and tp_ok and mult_ok and shovel_zero_ok and puff_zero_refund_ok and min_cost_ok and mig_ok,
-		"RW-4: 盲盒分队2.0 100%全池/费用锚定防白嫖/三线高费兜底/拆封0退阳/最低25☀与旧ID迁移",
-		"am=%s cb=%s nh=%s pnl=%s nr=%s fl=%s tp=%s(%s) sz=%s pz=%s mc=%s mig=%s" % [str(always_morph), str(cross_bucket), str(no_high_cost_cheat), str(puff_no_legend), str(no_refund_or_bonus and t3_no_bonus), str(floor_ok), str(tp_ok), str(tp_seen.keys()), str(shovel_zero_ok), str(puff_zero_refund_ok), str(min_cost_ok), str(mig_ok)])
+	_ok(r, always_morph and cross_bucket and no_high_cost_cheat and puff_no_legend and no_refund_or_bonus and t3_no_bonus and no_force_grown and (not bad_terrain) and floor_ok and tp_ok and mult_ok and shovel_zero_ok and puff_zero_refund_ok and min_cost_ok and mig_ok,
+		"RW-4: 盲盒分队2.0 100%全池/费用锚定防白嫖/阳光菇不强制成熟/三线高费兜底/拆封0退阳/最低25☀与旧ID迁移",
+		"am=%s cb=%s nh=%s pnl=%s nr=%s nfg=%s fl=%s tp=%s(%s) sz=%s pz=%s mc=%s mig=%s" % [str(always_morph), str(cross_bucket), str(no_high_cost_cheat), str(puff_no_legend), str(no_refund_or_bonus and t3_no_bonus), str(no_force_grown), str(floor_ok), str(tp_ok), str(tp_seen.keys()), str(shovel_zero_ok), str(puff_zero_refund_ok), str(min_cost_ok), str(mig_ok)])
 
 
 static func _test_rw5_event_minigames(r: Node) -> void:

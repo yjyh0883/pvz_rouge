@@ -161,43 +161,65 @@ static func attach_card_preview(card: Panel, offer: Dictionary, card_w: float) -
 			summary_txt = str(layer["summary"])
 			tip_lines.append("[%s] %s" % [str(layer["unique_tag"]), it.item_name])
 			tip_lines.append(str(layer["detail"]))
+	elif is_plant and dr != null:
+		var pd: PlantData = dr.call("get_plant", str(offer.get("plant_id", ""))) as PlantData
+		if pd != null:
+			var t_names: Array[String] = []
+			for tg in pd.tags:
+				if t_names.size() >= 2: break
+				t_names.append(str(StatPipeline.TAG_NAMES.get(str(tg), str(tg))))
+			summary_txt = "☀ %d · %s" % [pd.sun_cost, " / ".join(t_names)] if not t_names.is_empty() else ("☀ %d" % pd.sun_cost)
+			tip_lines.append(pd.description)
 	else:
 		tip_lines.append(str(offer.get("desc", "")))
 	if str(prev["preview_text"]) != "":
 		tip_lines.append(str(prev["preview_text"]))
-	card.tooltip_text = "\n".join(tip_lines)
+	card.tooltip_text = ""
 
 	var badge_txt: String = str(prev["card_badge"])
 	if badge_txt != "":
 		var b_col: Color = Color(1.0, 0.90, 0.30) if badge_txt.begins_with("★") else (Color(0.95, 0.72, 0.42) if bool(prev["is_dup_owned"]) else Color(0.62, 0.90, 0.98))
 		var b_lbl := Label.new()
 		b_lbl.name = "SynergyPreviewBadge"
-		b_lbl.text = badge_txt
-		b_lbl.position = Vector2(6.0, 112.0)
-		b_lbl.size = Vector2(card_w - 12.0, 18.0)
-		b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b_lbl.clip_text = true
 		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 12))
+		b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b_lbl.clip_text = true
+		b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b_lbl.custom_minimum_size = Vector2.ZERO
+		var b_sb := StyleBoxFlat.new()
+		b_sb.bg_color = Color(0.10, 0.08, 0.04, 0.72)
+		b_sb.set_corner_radius_all(6)
+		b_sb.content_margin_left = 4; b_sb.content_margin_right = 4
+		b_lbl.add_theme_stylebox_override("normal", b_sb)
+		b_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 15))
 		b_lbl.add_theme_color_override("font_color", b_col)
 		b_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 		b_lbl.add_theme_constant_override("outline_size", 2)
+		b_lbl.position = Vector2(8.0, 126.0)
+		b_lbl.size = Vector2(card_w - 16.0, 24.0)
+		b_lbl.text = badge_txt
 		card.add_child(b_lbl)
 
-	if summary_txt != "" and not PlatformProfile.is_touch_ui():
+	if summary_txt != "":
+		var touch: bool = PlatformProfile.is_touch_ui()
 		var s_lbl := Label.new()
-		s_lbl.name = "OfferSummaryLabel"
-		s_lbl.text = summary_txt
-		s_lbl.position = Vector2(8.0, 132.0)
-		s_lbl.size = Vector2(card_w - 16.0, 44.0)
+		s_lbl.name = "OfferSummaryLabel" if not is_plant else "PlantSummaryLabel"
+		s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		s_lbl.clip_text = true
-		s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		s_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 12))
-		s_lbl.add_theme_color_override("font_color", Color(0.92, 0.88, 0.78))
+		s_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		s_lbl.max_lines_visible = 2 if touch else 3
+		s_lbl.custom_minimum_size = Vector2.ZERO
+		s_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
+		s_lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.75) if is_plant else Color(0.95, 0.91, 0.80))
 		s_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
 		s_lbl.add_theme_constant_override("outline_size", 2)
+		s_lbl.position = Vector2(8.0, 154.0)
+		s_lbl.size = Vector2(card_w - 16.0, 48.0 if touch else 68.0)
+		s_lbl.text = summary_txt
 		card.add_child(s_lbl)
 
 

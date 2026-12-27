@@ -75,8 +75,7 @@ func _unhandled_input(event: InputEvent) -> void :
 			if int(card.get("keycode", 0)) == ek.keycode:
 				var zid: = str(card.get("zombie_id", ""))
 				var current_hand: Array[String] = manager.get("hand_ids")
-				if zid == "polevault" and IZombieLabRuntime.FUSION_ID in current_hand:
-					zid = IZombieLabRuntime.FUSION_ID
+				zid = IZombieLabRuntime.map_shortcut_id(zid, current_hand)
 				if zid not in current_hand:
 					return
 				var next_id: = "" if selected_zombie_id == zid else zid
@@ -236,7 +235,7 @@ func _draw_special_preview(zid: String, row: int, col: int, center: Vector2) -> 
 					draw_line(target.position + Vector2(20, -20), target.position + Vector2(-20, 20), arc_col, 4.0)
 				else:
 					draw_circle(end_p, 8.0, arc_col)
-		"digger":
+		"digger", IZombieLabCatalog.FUSE_DIGGER_JACK:
 			var emerge_x: = GridManager.GRID_START_X + 28.0
 			var ey: = GridManager.GRID_START_Y + float(row) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5
 			draw_dashed_line(Vector2(center.x, ey + 18.0), Vector2(emerge_x, ey + 18.0), Color(0.95, 0.78, 0.36, 0.85), 3.0, 10.0)

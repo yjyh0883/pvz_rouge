@@ -64,6 +64,36 @@ const EXTRA_CARDS: Array[Dictionary] = [
 	}, 
 ]
 
+const V2_EXTRA_CARDS: Array[Dictionary] = [
+	{
+		"zombie_id": "dolphin_rider",
+		"cost": 125,
+		"shop_price": 65,
+		"short_name": "海豚",
+		"role": "水路突跃",
+		"preview": "vault",
+		"desc": "运河高速突击手，可跃过首株水路植物（仅限泳道）。",
+	},
+	{
+		"zombie_id": "canal_harpooner",
+		"cost": 150,
+		"shop_price": 75,
+		"short_name": "鱼叉手",
+		"role": "水陆长叉",
+		"preview": "none",
+		"desc": "水陆两栖精锐，中远距鱼叉穿刺并拖拽防线植物。",
+	},
+	{
+		"zombie_id": "pansidong_rappler",
+		"cost": 140,
+		"shop_price": 70,
+		"short_name": "盘丝盗",
+		"role": "空降荡索",
+		"preview": "none",
+		"desc": "高机动突袭单位，擅长切入陆地后排瓦解射手。",
+	},
+]
+
 const DOCTRINES: Array[Dictionary] = [
 	{
 		"id": "swarm", 
@@ -82,6 +112,12 @@ const DOCTRINES: Array[Dictionary] = [
 		"name": "重甲推进", 
 		"accent": Color(1.0, 0.82, 0.34), 
 		"desc": "每关每行首只投放僵尸获 150 点临时护盾；铁门/铁桶/扶梯/橄榄/冰车护甲 +25%。", 
+	}, 
+	{
+		"id": "alchemy", 
+		"name": "亡语炼金", 
+		"accent": Color(0.76, 0.56, 1.0), 
+		"desc": "每关药剂上限 +1、药剂冷却 -35%；每第 2 只阵亡的 ≥75☀ 付费僵尸原地腐蚀最近植物 18% 生命。", 
 	}, 
 ]
 
@@ -134,22 +170,44 @@ const RELICS: Array[Dictionary] = [
 		"price": 45, 
 		"desc": "主动技「狂暴号角」冷却缩短 30%（18s → 12.6s）。", 
 	}, 
+	{"id": "grave_amp", "name": "墓碑增幅器", "price": 50, "desc": "空降墓碑冷却 24s → 15s，诱饵持续 6s → 9s。"}, 
+	{"id": "shroud_recycle", "name": "回收裹尸布", "price": 65, "desc": "每关每阵亡 5 只付费僵尸，立即返还 +45☀。"}, 
+	{"id": "alchemy_buckle", "name": "炼金腰带扣", "price": 70, "desc": "药剂腰带上限 3 → 4 格，吞脑赠瓶里程碑 8 → 6 颗。"}, 
+	{"id": "frost_cleats", "name": "防寒钉鞋", "price": 55, "desc": "所有僵尸受减速幅度减半，冰冻时长 -40%。"}, 
+	{"id": "miner_lamp", "name": "矿道油灯", "price": 50, "desc": "矿工/爆破矿工每咬死 1 株产阳植物额外 +15☀。"}, 
+	{"id": "disco_spotlight", "name": "伴舞聚光灯", "price": 60, "desc": "舞王阳光费用 -35☀，召唤的伴舞僵尸移速 +20%。"}, 
+	{"id": "para_chute", "name": "空降降落伞", "price": 55, "desc": "撑杆/跳跳/气球/跃垒铁门入场 2.5s 内免疫减速。"}, 
+	{"id": "acid_catalyst", "name": "蚀骨余毒", "price": 60, "desc": "腐蚀酸雾伤害额外 +10% 最大生命；催化液自爆伤害 150 → 220。"}, 
 ]
 
 const ARMORED_IDS: Array[String] = ["screendoor", "bucket", "ladder", "football", "zomboni", "catapult"]
-const INFILTRATE_IDS: Array[String] = ["digger", "polevault", "pogo", "balloon"]
+const INFILTRATE_IDS: Array[String] = ["digger", "polevault", "pogo", "balloon", "pansidong_rappler", "dolphin_rider"]
 const SWARM_DISCOUNT_IDS: Array[String] = ["imp", "basic", "cone"]
+
+
+static func get_all_extra_cards() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in EXTRA_CARDS:
+		out.append(c)
+	for c in V2_EXTRA_CARDS:
+		out.append(c)
+	return out
 
 
 static func get_extra_card(zombie_id: String) -> Dictionary:
 	for c in EXTRA_CARDS:
 		if str(c.get("zombie_id", "")) == zombie_id:
 			return c.duplicate(true)
+	for c in V2_EXTRA_CARDS:
+		if str(c.get("zombie_id", "")) == zombie_id:
+			return c.duplicate(true)
 	return {}
 
 
 static func get_any_card(zombie_id: String) -> Dictionary:
-	if zombie_id == IZombieLabRuntime.FUSION_ID: return IZombieLabRuntime.get_card()
+	if zombie_id == "duck_tube":
+		return IZombieStageThemeHelper.AQUATIC_FREE_CARD.duplicate(true)
+	if IZombieLabCatalog.is_fusion_id(zombie_id): return IZombieLabCatalog.get_card_dict(zombie_id)
 	var core: = IZombieCatalog.get_card(zombie_id)
 	if not core.is_empty():
 		return core
@@ -157,13 +215,18 @@ static func get_any_card(zombie_id: String) -> Dictionary:
 
 
 static func get_base_cost(zombie_id: String) -> int:
-	if zombie_id == IZombieLabRuntime.FUSION_ID: return IZombieLabRuntime.FUSION_SUN
+	if zombie_id == "duck_tube":
+		return int(IZombieStageThemeHelper.AQUATIC_FREE_CARD["cost"])
+	if IZombieLabCatalog.is_fusion_id(zombie_id): return int(IZombieLabCatalog.get_fusion(zombie_id)["cost"])
 	for c in IZombieCatalog.CARDS:
 		if str(c.get("zombie_id", "")) == zombie_id:
 			return int(c.get("cost", 50))
 	for c in EXTRA_CARDS:
 		if str(c.get("zombie_id", "")) == zombie_id:
 			return int(c.get("cost", 100))
+	for c in V2_EXTRA_CARDS:
+		if str(c.get("zombie_id", "")) == zombie_id:
+			return int(c.get("cost", 125))
 	return 50
 
 

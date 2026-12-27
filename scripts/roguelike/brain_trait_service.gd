@@ -48,6 +48,7 @@ static func init_run(rd: Node, brain_id: String, plant_ids: Array, theme_id: Str
 	(rd.get("acquired_buff_log") as Array).clear()
 	rd.set("selected_brain_id", brain_id)
 	rd.set("selected_hero_id", brain_id)
+	if brain_id == "hyperactive": ToolUpgradeService.set_level(rd, "shovel", 2)
 	rd.set("brain_state", {"ocd_perm": 0, "maso_life_procs": 0})
 	rd.set("xp_mult", float(t.get("xp_mult", 1.0)))
 	rd.set("starting_sun_bonus", int(t.get("starting_sun_bonus", 0)))
@@ -127,10 +128,7 @@ static func get_crit_dmg_mult(is_crit: bool, run_data: Node = null) -> float:
 
 
 static func get_shovel_refund_ratio(run_data: Node = null) -> float:
-	var base: = 0.7 if get_active_brain_id(run_data) == "hyperactive" else 0.5
-	if BrainLevelTraitService.has_special(run_data, "hyper_refund"):
-		base += 0.1
-	return base
+	return ToolUpgradeService.get_shovel_refund_ratio(run_data)
 
 
 static func get_cooldown_mult(run_data: Node = null) -> float:
@@ -178,8 +176,8 @@ static func get_glove_cd(run_data: Node = null) -> float:
 static func get_focus_cd(run_data: Node = null) -> float:
 	var base: = 8.0 if get_active_brain_id(run_data) == "tactician" else 12.0
 	if get_active_brain_id(run_data) == "tactician" and BrainLevelTraitService.has_special(run_data, "tactician_glove_cd"):
-		return 7.0
-	return base
+		base = 7.0
+	return base * VitalityItemEffects.get_cd_mult(run_data)
 
 
 static func get_focus_dmg_mult(run_data: Node = null) -> float:

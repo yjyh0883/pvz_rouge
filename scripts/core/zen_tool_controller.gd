@@ -127,7 +127,7 @@ func _apply_water_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(1.0, 0.90, 0.35, 0.9) if golden else Color(0.45, 0.90, 1.0, 0.9), 76.0 if golden else 44.0, 0.30)
 	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -26), "黄金浇灌×%d!" % plants.size() if golden else "滋润回血!", Color(0.55, 0.96, 1.0), 15)
 	Sfx.play("watering", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
-	var wcd := WATER_CD * (0.85 if golden else 1.0) * (0.85 if golden and ("zen_watering_can" in RunData.owned_items) else 1.0); cds["water"] = wcd; max_cds["water"] = wcd
+	var wcd := WATER_CD * (0.85 if golden else 1.0) * (0.85 if golden and ("zen_watering_can" in RunData.owned_items) else 1.0) * VitalityItemEffects.get_cd_mult(RunData); cds["water"] = wcd; max_cds["water"] = wcd
 	cancel_tool()
 	return {"ok": true, "tool": "water", "affected": plants.size(), "golden": golden}
 
@@ -141,7 +141,7 @@ func _apply_fertilizer_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 	FeedbackFX.spawn_ring_burst(game_manager, p.position, Color(1.0, 0.86, 0.25, 0.95), 54.0, 0.32)
 	FeedbackFX.spawn_floating_text(game_manager, p.position + Vector2(0, -28), "超频爆发", Color(1.0, 0.92, 0.35), 16)
 	Sfx.play("fertilizer", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
-	cds["fertilizer"] = FERT_CD
+	cds["fertilizer"] = FERT_CD * VitalityItemEffects.get_cd_mult(RunData)
 	cancel_tool()
 	return {"ok": true, "tool": "fertilizer", "affected": 1}
 
@@ -173,7 +173,7 @@ func _apply_spray_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(0.42, 1.0, 0.56, 0.90), 96.0, 0.34)
 	FeedbackFX.spawn_floating_text(game_manager, center + Vector2(0, -28), "净除喷雾! 护%d 缓%d" % [plants.size(), z_cnt], Color(0.55, 1.0, 0.65), 15)
 	Sfx.play("bugspray", 0.05); UnlockService.add_stat("total_zen_uses", 1, false)
-	cds["spray"] = SPRAY_CD
+	cds["spray"] = SPRAY_CD * VitalityItemEffects.get_cd_mult(RunData)
 	cancel_tool()
 	return {"ok": true, "tool": "spray", "plants": plants.size(), "zombies": z_cnt}
 

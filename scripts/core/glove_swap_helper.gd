@@ -5,14 +5,19 @@ class_name GloveSwapHelper
 
 
 static func is_swap_enabled() -> bool:
-	return BrainTraitService.get_active_brain_id() == "tactician"
+	return ToolUpgradeService.is_swap_unlocked()
 
 
 static func can_pick_plant(target: PlantBase) -> Dictionary:
 	if target == null or not is_instance_valid(target) or target.plant_data == null:
 		return {"ok": false, "reason": "该格没有可移动的植物"}
-	if MultiCellHelper.is_multi_cell_plant(target):
-		return {"ok": false, "reason": "体格过重，无法移位"}
+	if LawnPotionService.is_plant_glove_locked(target):
+		return {"ok": false, "reason": "被骨胶硬化锁定，无法移动！"}
+	var w: int = ToolUpgradeService.get_plant_weight(target.plant_data)
+	var mw: int = ToolUpgradeService.get_glove_max_weight()
+	if w > mw:
+		var need_lv: int = 3 if w >= ToolUpgradeService.WEIGHT_MULTI else 2
+		return {"ok": false, "reason": "体格过重（需 Lv.%d 手套）" % need_lv}
 	if ZombieCanalNetter.is_plant_net_bound(target):
 		return {"ok": false, "reason": "被湿渔网缠住，击杀/打断渔夫可断绳脱困！"}
 	if target.plant_data.plant_type == "bomber":
@@ -40,14 +45,16 @@ static func _is_main_layer_plant(cell: Node, p: Node) -> bool:
 static func can_host_moved_main_plant(grid: Node, cell: Node, pd: PlantData, env_ctrl: Node) -> Dictionary:
 	if grid == null or cell == null or pd == null:
 		return {"ok": false, "reason": "目标格不可放置该植物！"}
-	if EarlyBossCombat.blocks_plant(cell, pd):
-		return {"ok": false, "reason": "冰辙尚未融化"}
+	if CraterService.has_crater(cell):
+		return {"ok": false, "reason": "弹坑尚未恢复！"}
+	if EarlyBossCombat.blocks_plant(cell, pd) or LawnPotionService.is_cell_locked(cell):
+		return {"ok": false, "reason": "该格暂不可放置"}
 	if not bool(cell.get("is_available")):
 		return {"ok": false, "reason": "目标格不可放置该植物！"}
 	var terrain := int(cell.get("terrain_type"))
 	if terrain == TerrainRule.TerrainType.GRAVE:
 		return {"ok": false, "reason": "墓碑格无法放置植物！"}
-	if ZombiePansidongFx.is_cell_webbed(cell) and not (pd.plant_id in ["cherry_bomb", "jalapeno", "blover"]):
+	if ZombiePansidongFx.is_cell_webbed(cell) and not (pd.plant_id in ["cherry_bomb", "jalapeno", "doom_shroom", "blover"]):
 		return {"ok": false, "reason": "该格被蛛网封锁！"}
 	var has_car := bool(cell.call("has_carrier"))
 	var car_id := str(cell.call("get_carrier_id"))

@@ -253,7 +253,7 @@ static func spawn_zombie_at(gm: GameManager, world_pos: Vector2, row: int, zombi
 	var rd := _rd(gm.get_tree())
 	var act := int(rd.get("current_act")) if rd != null else 1
 	var theme := dr.call("get_theme", str(rd.get("selected_theme_id"))) as ThemeData if (dr != null and rd != null) else null
-	var eff_boss := is_boss or zombie_id == "dr_zomboss" or EarlyBossCatalog.is_sample(zombie_id)
+	var eff_boss := is_boss or zombie_id == "dr_zomboss"
 	for i in range(maxi(1, count)):
 		var zb := ps.instantiate() as ZombieBase
 		zb.is_boss = eff_boss

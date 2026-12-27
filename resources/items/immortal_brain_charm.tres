@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "immortal_brain_charm"
+item_name = "不朽金脑护符"
+description = "拾取生命上限 +3 并回满全部生命；致命破门时自动复活至 2♥ 并击退全场僵尸（每局 1 次，重复获取可刷新次数）；全饰品拿满后可重复获取"
+price = 78
+rarity = "legend"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String]([])
+icon_path = "res://assets/items/generated/immortal_brain_charm.png"

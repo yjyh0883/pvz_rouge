@@ -57,10 +57,40 @@ static func on_roll_warn(z: ZombieBase, reach: float) -> void:
 	tw.tween_property(zone, "color:a", 0.0, 0.65)
 	tw.tween_callback(zone.queue_free)
 
+static func crush_plant(z: ZombieBase, p: PlantBase) -> bool:
+	if not is_instance_valid(p) or not p.is_active or p.plant_data == null or p.plant_data.plant_type == "trap":
+		return false
+	var max_hp := maxf(0.0, float(p.get("max_effective_health")))
+	var crush_d: float
+	if p.plant_data.plant_id == "giant_wallnut":
+		crush_d = HeavyOrdnanceService.cap_defender_crush_damage(p, maxf(350.0, max_hp * 0.5))
+	elif p.plant_data.plant_id == "garlic" and p.star_level >= 3:
+		crush_d = HeavyOrdnanceService.cap_defender_crush_damage(p, max_hp * 0.55)
+	else:
+		crush_d = HeavyOrdnanceService.cap_defender_crush_damage(p, maxf(9999.0, (max_hp + 1000.0) * 3.0))
+	p.take_damage(crush_d, z)
+	if z.get_parent() != null and not z.is_hidden_in_fog():
+		FeedbackFX.spawn_ring_burst(z.get_parent(), p.position, Color(0.55, 0.90, 1.0, 0.8), 62.0, 0.35)
+	return true
+
+static func on_before_bite(z: ZombieBase, plant: Node) -> Variant:
+	if not is_roller(z) or z.current_armor_health <= 0.0:
+		return null
+	var p := plant as PlantBase
+	if not crush_plant(z, p):
+		return null
+	var survived := is_instance_valid(p) and p.is_active
+	var stalled := survived and p.plant_data != null and p.plant_data.plant_id in ["tall_nut", "giant_wallnut"]
+	if z.get_parent() != null and not z.is_hidden_in_fog():
+		FeedbackFX.shake_node(z.get_parent(), 5.2 if stalled else 3.8, 0.22 if stalled else 0.16)
+		Sfx.play("hit_plastic" if stalled else "zomboni_crush", 0.06, -1.0 if stalled else -2.0)
+	if survived:
+		EarlyBossCombat.recover(z, 1.4 if stalled else 0.9)
+	return true
+
 static func on_roll_impact(z: ZombieBase) -> float:
 	if z.current_armor_health <= 0.0: return 0.5
 	var grid := z._get_grid_manager()
-	var dmg := z.zombie_data.attack_damage * z.custom_dmg_mult * 1.6
 	var stalled := false; var hit_any := false
 	if grid != null:
 		for c in range(GridManager.COLS):
@@ -68,10 +98,10 @@ static func on_roll_impact(z: ZombieBase) -> float:
 			if not is_instance_valid(p) or not p.is_active or p.plant_data == null or p.plant_data.plant_type == "trap": continue
 			var dx := z.position.x - p.position.x
 			if dx >= -12.0 and dx <= ROLL_REACH:
-				p.take_damage(dmg, z); hit_any = true
-				if is_instance_valid(p) and p.is_active and p.plant_data.plant_id in ["tall_nut", "giant_wallnut"]: stalled = true
-				if z.get_parent() != null and not z.is_hidden_in_fog():
-					FeedbackFX.spawn_ring_burst(z.get_parent(), p.position, Color(0.55, 0.90, 1.0, 0.8), 62.0, 0.35)
+				if crush_plant(z, p):
+					hit_any = true
+					if is_instance_valid(p) and p.is_active and p.plant_data.plant_id in ["tall_nut", "giant_wallnut"]:
+						stalled = true
 	if hit_any and z.get_parent() != null and not z.is_hidden_in_fog():
 		FeedbackFX.shake_node(z.get_parent(), 5.2 if stalled else 3.8, 0.22 if stalled else 0.16)
 		if stalled:
@@ -94,7 +124,7 @@ static func on_spike_hit(z: ZombieBase) -> void:
 	z.trait_state["spike_fx_until"] = now + 450
 	FeedbackFX.spawn_hit_spark(z.get_parent(), z.position + Vector2(-34.0, 32.0), Color(1.0, 0.84, 0.38))
 
-static func attach_seal_overlay(cell: Node) -> void:
+static func attach_seal_overlay(cell: Node, duration: float = SEAL_DURATION) -> void:
 	var old := cell.get_node_or_null("EarlyIceTrail")
 	if old != null: old.queue_free()
 	var root := Node2D.new(); root.name = "EarlyIceTrail"; root.z_index = 1
@@ -117,10 +147,10 @@ static func attach_seal_overlay(cell: Node) -> void:
 	root.add_child(bar)
 	cell.add_child(root)
 	var tw := root.create_tween().set_parallel(true)
-	tw.tween_property(bar, "size:x", 0.0, SEAL_DURATION)
+	tw.tween_property(bar, "size:x", 0.0, duration)
 	tw.chain().tween_callback(root.queue_free)
 	var fade := root.create_tween()
-	fade.tween_interval(SEAL_DURATION - 1.2)
+	fade.tween_interval(maxf(0.1, duration - 1.2))
 	fade.tween_property(root, "modulate:a", 0.0, 1.2)
 
 static func walk(z: ZombieBase) -> String:

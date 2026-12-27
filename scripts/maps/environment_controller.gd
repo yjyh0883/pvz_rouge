@@ -20,7 +20,7 @@ var _fog_renderer: FogRenderer = null
 var _blackout_rect: ColorRect = null
 var _blackout_mat: ShaderMaterial = null
 var _tint_rect: ColorRect = null
-var _fx: WeatherFxHelper = WeatherFxHelper.new()
+var _fx: WeatherFxHelper = WeatherFxHelper.new(); var _audio: WeatherAudioHelper = WeatherAudioHelper.new()
 var _bolt_segments: Array[Array] = []
 var _cached_lights: Array[Vector3] = []
 var _is_frost_theme: bool = false
@@ -102,10 +102,7 @@ func _apply_weather_state(instant: bool) -> void :
 		elif instant: _fog_renderer.clear_fog()
 		else: _fog_renderer.configure_gradient("none", intensity, 0, false)
 	_fx.configure(current_primary, intensity, _is_frost_theme, game_manager.grid_manager if game_manager else null, instant)
-	if current_primary in ["rain", "thunderstorm"]:
-		Sfx.set_ambient("rain_loop", -8.0 if current_primary == "thunderstorm" else -11.0, 0.55)
-	else:
-		Sfx.stop_ambient(0.6)
+	_audio.apply(self, current_primary, current_overlay, time_of_day, 0.65)
 	if game_manager != null: MapFallbackHelper.refresh_shelters(game_manager)
 	soil.refresh_temperature(game_manager.grid_manager if game_manager else null, current_primary, time_of_day, int(active_hazard.get("season_index", -1)))
 	if game_manager != null and game_manager.hud != null and game_manager.hud.get("left_hint_toast") != null:
@@ -113,7 +110,7 @@ func _apply_weather_state(instant: bool) -> void :
 		if current_overlay != "none": game_manager.hud.get("left_hint_toast").notify_weather_seen(current_overlay)
 	_update_lights();_sync_zombies_fog_visibility();queue_redraw()
 
-func _exit_tree() -> void : _fx.cleanup();Sfx.stop_ambient(0.25)
+func _exit_tree() -> void : _fx.cleanup();_audio.cleanup()
 func has_active_fog() -> bool: return _fog_renderer != null and _fog_renderer.has_fog()
 func get_fog_visibility_at(world_pos: Vector2) -> float: return _fog_renderer.get_visibility_at(world_pos) if _fog_renderer else 1.0
 func is_pos_hidden_in_fog(world_pos: Vector2) -> bool: return _fog_renderer != null and _fog_renderer.is_pos_hidden(world_pos)
@@ -222,7 +219,7 @@ func _process(delta: float) -> void :
 	if game_manager != null and game_manager.game_state == GameManager.GameState.PLAYING and game_manager.grid_manager:
 		soil.tick(delta, current_primary, current_overlay, time_of_day, game_manager.grid_manager, game_manager, tailwind_timer > 0.0)
 		_fx.update_ground_snapshot(soil.get_render_snapshot(game_manager.grid_manager, current_primary, time_of_day), delta)
-	_fx.tick(delta, current_primary, intensity, _is_frost_theme);queue_redraw()
+	_audio.tick(delta);_fx.tick(delta, current_primary, intensity, _is_frost_theme);queue_redraw()
 
 func _tick_phase_timeline(delta: float) -> void :
 	if _phase_idx + 1 >= _timeline.size() or game_manager == null or game_manager.game_state != GameManager.GameState.PLAYING: return

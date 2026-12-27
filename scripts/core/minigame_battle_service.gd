@@ -58,12 +58,8 @@ static func setup_battle_if_active(gm: GameManager, rd: Node) -> Dictionary:
 	return {"active_node": node, "wave_mod": node.wave_mod, "env_hazard": node.env_hazard}
 
 
-static func handle_mower_triggered(gm: GameManager, row: int) -> bool:
-	if gm == null or not bool(gm.get_meta("is_minigame_battle", false)):
-		return false
-	if gm.hud and gm.hud.has_method("show_toast"):
-		gm.hud.show_toast("第 %d 路小推车清场" % (row + 1), Color(1.0, 0.84, 0.32))
-	return true
+static func handle_mower_triggered(gm: GameManager, _row: int) -> bool:
+	return gm != null and bool(gm.get_meta("is_minigame_battle", false))
 
 
 static func handle_house_breach(gm: GameManager, rd: Node) -> bool:

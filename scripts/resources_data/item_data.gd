@@ -27,3 +27,4 @@ class_name ItemData
 
 
 @export var is_curse: bool = false
+@export var shop_only: bool = false

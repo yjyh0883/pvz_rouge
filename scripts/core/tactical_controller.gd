@@ -71,7 +71,7 @@ func _sync_time_scale() -> void:
 	FactorComposer.set_time_scale_factor("bullet_time", BT_SCALE if bt_active else 1.0)
 	FactorComposer.set_time_scale_factor("focus_aim", FOCUS_AIM_SCALE if focus_mode else 1.0)
 func get_real_delta(delta: float) -> float: return delta / maxf(0.05, Engine.time_scale)
-func get_plant_speed_mult() -> float: return TacticianCommandHelper.get_plant_speed_mult(bt_active, BrainTraitService.get_runtime())
+func get_plant_speed_mult() -> float: return TacticianCommandHelper.get_plant_speed_mult(bt_active, BrainTraitService.get_runtime()) * (ToolUpgradeService.get_chrono_plant_speed_bonus() if bt_active else 1.0)
 
 
 func _process(delta: float) -> void:
@@ -119,20 +119,26 @@ func activate_or_toggle_bullet_time() -> void:
 	if bt_active: _end_bullet_time("已恢复常速", true); return
 	if bt_cd > 0.05:
 		_toast("缓时冷却中 (%.1fs)" % bt_cd, Color(0.55, 0.85, 1.0)); return
-	bt_active = true; bt_timer = BT_DURATION; _sync_time_scale()
-	BrainTraitService.notify_tactical_action("bt_start", null)
+	var bt_dur: float = ToolUpgradeService.get_chrono_duration()
+	bt_active = true; bt_timer = bt_dur; _sync_time_scale()
+	if ToolUpgradeService.try_consume_chrono_burst() and game_manager != null:
+		BrainTraitRuntimeFx.reduce_all_card_cooldowns(game_manager, ToolUpgradeService.get_chrono_burst_cd_reduce())
+		for ch: Node in game_manager.get_children():
+			if ch is Sun and is_instance_valid(ch): (ch as Sun).collect()
+	BrainTraitService.notify_tactical_action("bt_start", null); TriggerItemCombat.on_tactical_action(game_manager, "bt_start")
 	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, true)
 	Sfx.play("bullet_time_on", 0.03)
 	var is_tac := BrainTraitService.get_active_brain_id() == "tactician"
-	var bt_msg := ("时域压制 (%.0fs · 90%%速)" % BT_DURATION) if is_tac else ("缓时开启 (%.0fs)" % BT_DURATION)
+	var bt_msg := ("时域压制 (%.0fs · 90%%速)" % bt_dur) if is_tac else ("缓时开启 (%.0fs)" % bt_dur)
 	if not (is_tac and TacticianCommandHelper.is_perfect_bt(BrainTraitService.get_runtime())):
 		_toast(bt_msg, Color(0.45, 0.88, 1.0))
 	queue_redraw()
 
 
 func _end_bullet_time(msg: String, early_cancel: bool = false) -> void:
-	var rem_ratio := clampf(bt_timer / BT_DURATION, 0.0, 1.0) if (early_cancel and BT_DURATION > 0.0) else 0.0
-	bt_cd = BT_COOLDOWN * (1.0 - rem_ratio * BT_REFUND_RATIO)
+	var bt_dur: float = ToolUpgradeService.get_chrono_duration()
+	var rem_ratio := clampf(bt_timer / maxf(0.1, bt_dur), 0.0, 1.0) if (early_cancel and bt_dur > 0.0) else 0.0
+	bt_cd = ToolUpgradeService.get_chrono_cooldown() * (1.0 - rem_ratio * BT_REFUND_RATIO)
 	bt_active = false; bt_timer = 0.0; _sync_time_scale()
 	BrainTraitService.notify_tactical_action("bt_end", null)
 	TacticalSkillHelper.spawn_bt_ripple(self, _bt_ripple_tex, false)
@@ -240,8 +246,8 @@ func has_focus_enemies() -> bool: return focus_active and focus_target_node != n
 
 func get_hud_state() -> Dictionary:
 	return {
-		"bt_active": bt_active, "bt_timer": bt_timer, "bt_duration": BT_DURATION, "bt_cd": bt_cd, "bt_max_cd": BT_COOLDOWN,
-		"glove_mode": glove_mode, "glove_picked": picked_plant != null, "glove_cd": glove_cd, "glove_max_cd": BrainTraitService.get_glove_cd(),
+		"bt_active": bt_active, "bt_timer": bt_timer, "bt_duration": ToolUpgradeService.get_chrono_duration(), "bt_cd": bt_cd, "bt_max_cd": ToolUpgradeService.get_chrono_cooldown(),
+		"glove_mode": glove_mode, "glove_picked": picked_plant != null, "glove_cd": glove_cd, "glove_max_cd": maxf(glove_cd, ToolUpgradeService.get_glove_cooldown(BrainTraitService.get_glove_cd())),
 		"focus_mode": focus_mode, "focus_active": focus_active, "focus_timer": focus_timer, "focus_cd": focus_cd, "focus_max_cd": BrainTraitService.get_focus_cd(),
 	}
 

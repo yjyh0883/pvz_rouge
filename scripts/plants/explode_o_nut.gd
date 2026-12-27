@@ -152,7 +152,7 @@ func _detonate() -> void :
 			var ehp: = maxf(0.0, float(z.get("current_health"))) + maxf(0.0, float(z.get("current_armor_health")))
 			var pct_bonus: = minf(2000.0, ehp * 0.05) if is_boss else (ehp * 0.14)
 			var armor_mult: = 1.35 if (star_level >= 4 and float(z.get("current_armor_health")) > 0.0) else 1.0
-			EarlyBossCombat.capped_hit(z, (dmg + pct_bonus) * armor_mult, "burn", 0.38)
+			EarlyBossCombat.capped_hit(z, (dmg + pct_bonus) * armor_mult, "burn", EarlyBossCombat.ASH_CAP)
 			if bool(get_meta("bowling_mode", false)): SecretSeedBowling.on_nut_hit(self, z)
 			hit_boss = AshBossRefundService.was_hit(z, boss_before) or hit_boss
 			if not is_instance_valid(z) or not bool(z.get("is_active")):
@@ -170,10 +170,8 @@ func _detonate() -> void :
 		_spawn_ember_zone(get_parent(), position)
 
 	_show_explosion_fx(dmg_range)
+	LawnPotionService.destroy_by_ash(_get_grid_manager(), position, dmg_range)
 	if bool(get_meta("bowling_mode", false)): SecretSeedBowling.on_nut_finish(self)
-	var env_ctrl: = get_tree().get_first_node_in_group("environment_controller")
-	if env_ctrl and env_ctrl.has_method("dispel_fog"):
-		env_ctrl.call("dispel_fog", 4.0)
 	var gm: = get_tree().get_first_node_in_group("game_manager") as Node2D
 	if not IZombieMode.is_active() and not bool(get_meta("bowling_mode", false)):
 		BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range, hit_boss)

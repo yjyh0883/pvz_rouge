@@ -173,3 +173,9 @@ static func enforce_sibling_diversity(map: Array, total_steps: int) -> void:
 						break
 				if picked_b != null:
 					picked_b.node_type = MapNode.NodeType.BATTLE
+			elif t0 in [MapNode.NodeType.ELITE, MapNode.NodeType.REST]:
+				for ci in range(p.connected_nodes.size() - 1, 0, -1):
+					var cn := p.connected_nodes[ci] as MapNode
+					if cn != null and cn.col >= 2 and cn.col < total_steps - 1 and cn.col != MapGenerator.MID_TREASURE_LAYER and int(cn.node_type) == t0:
+						cn.node_type = MapNode.NodeType.BATTLE if MapPathBalanceHelper.max_parent_streak(map, cn, "combat") < 2 else MapNode.NodeType.EVENT
+						break

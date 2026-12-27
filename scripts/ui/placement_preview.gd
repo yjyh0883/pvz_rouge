@@ -257,8 +257,12 @@ func _update_shovel_preview() -> void :
 		_ghost_sprite.modulate = Color(1.0, 0.55, 0.45, 0.92) if _hover_valid else Color(1, 1, 1, 0.68)
 		if _hover_valid and target_plant is PlantBase and target_plant.plant_data:
 			var sc: = float(target_plant.get_meta("orig_sun_cost")) if target_plant.has_meta("orig_sun_cost") else StatPipeline.get_plant_stat(target_plant.plant_data, "sun_cost", target_plant.star_level, target_plant.cell_terrain, target_plant.exp_level)
-			var refund: = 0 if (bool(target_plant.get_meta("chaos_morphed", false)) or sc <= 0.0) else maxi(10, int(round(sc * BrainTraitService.get_shovel_refund_ratio(RunData))))
-			_refund_label.text = ("盲盒不退阳" if bool(target_plant.get_meta("chaos_morphed", false)) else "+0☀") if refund <= 0 else ("+%d☀" % refund);_refund_label.position = _hover_world + Vector2(-24, -56);_refund_label.visible = true
+			var r_ratio: float = TacticalItemEffects.get_shovel_refund_ratio(target_plant, RunData)
+			var refund: = 0 if (bool(target_plant.get_meta("chaos_morphed", false)) or EnvAdaptItemEffects.is_temp_carrier(target_plant) or sc <= 0.0 or r_ratio <= 0.0) else maxi(5, int(round(sc * r_ratio)))
+			if refund <= 0:
+				_refund_label.visible = false
+			else:
+				_refund_label.text = "+%d☀" % refund;_refund_label.position = _hover_world + Vector2(-24, -56);_refund_label.visible = true
 	else:
 		_hover_valid = false
 

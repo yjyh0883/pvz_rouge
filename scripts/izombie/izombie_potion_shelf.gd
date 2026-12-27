@@ -34,9 +34,9 @@ static func build(parent: Control, offers: Array, refresh: Callable) -> void :
 		purchase.disabled = not IZombiePotionRuntime.can_buy(id, IZombieMode.zomboss_coins, offers)
 		purchase.text = "已售出" if id in IZombiePotionRuntime.bought_at_supply else "购买 %d币" % price
 		if IZombiePotionRuntime.belt.size() >= IZombiePotionRuntime.BELT_SIZE:
-			purchase.tooltip_text = "腰带已满"
+			purchase.tooltip_text = ""
 		elif IZombiePotionRuntime.belt.count(id) >= IZombiePotionRuntime.DUPLICATE_CAP:
-			purchase.tooltip_text = "同种药剂最多携带 2 瓶"
+			purchase.tooltip_text = ""
 		VisualAssets.apply_cta_button_style(purchase)
 		purchase.pressed.connect( func() -> void :
 			var spent: int = IZombiePotionRuntime.buy(id, IZombieMode.zomboss_coins, offers)

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_coffee_bean"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "coffee_bean"
+plant_name = "咖啡豆"
+description = "覆盖层激发：使目标植物攻速+35%/伤+15%持续10s（蘑菇14s）；3阶波及十字邻格55%效果"
+max_health = 100.0
+attack_damage = 0.0
+attack_cooldown = 1.0
+attack_range = 0.0
+sun_cost = 50
+cooldown_time = 20.0
+plant_type = "support"
+projectile_scene = ""
+color = Color(0.54, 0.32, 0.16, 1)
+tags = Array[String](["support"])
+theme_tags = Array[String](["common", "roof"])
+shop_price = 28
+rarity = "rare"
+cell_slot = "overlay"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+grow_time = 0.0
+grown_sun_production = 0

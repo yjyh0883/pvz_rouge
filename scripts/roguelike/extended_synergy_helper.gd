@@ -131,11 +131,7 @@ static func on_plant_died(plant: Node, by_combat: bool) -> void:
 	if "mushroom" in pd.tags:
 		ItemRelicBonusHelper.trigger_mycelium_heart_death(plant, t)
 	if int(counts.get("mushroom", 0)) >= 2 and ("mushroom" in pd.tags):
-		var eb := t.root.get_node_or_null("EventBus") if t else null
-		if eb != null:
-			eb.sun_collected.emit(5)
-		if pnode != null and p2d != null:
-			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -28), "+5☀", Color(0.84, 0.62, 1.0), 14)
+		BattleSunService.grant_refund(5)
 
 	if int(counts.get("carrier", 0)) >= 3 and (CarrierHelper.is_carrier_data(pd) or pd.cell_slot == "shell" or pd.plant_id == "pumpkin") and t != null and p2d != null:
 		for zv in t.get_nodes_in_group("zombies"):

@@ -251,7 +251,7 @@ func on_display_adapt_changed() -> void:
 
 
 func open_difficulty_select() -> DifficultySelectOverlay:
-	return DifficultySelectOverlay.open(self, selected_difficulty_id, selected_brain_id, _on_difficulty_confirmed)
+	return DifficultySelectOverlay.open(self, selected_difficulty_id, selected_brain_id, _on_difficulty_confirmed, selected_ascension, func(lv: int) -> void: HeroSelectMetaHelper.set_ascension(self, lv))
 
 func _on_difficulty_confirmed(did: String) -> void:
 	if did != selected_difficulty_id: selected_difficulty_id = did; _sanitize_selected_plants(); _refresh_selection()

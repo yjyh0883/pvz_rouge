@@ -13,6 +13,8 @@ static var stage_row_shield_used: Dictionary = {}
 static var horn_cd_remaining: float = 0.0
 static var horn_active_timer: float = 0.0
 static var grave_drop_cd_remaining: float = 0.0
+static var stage_paid_deaths: int = 0
+static var stage_alchemy_deaths: int = 0
 
 
 static func reset_run() -> void :
@@ -32,6 +34,12 @@ static func reset_stage() -> void :
 	horn_cd_remaining = 0.0
 	horn_active_timer = 0.0
 	grave_drop_cd_remaining = 0.0
+	stage_paid_deaths = 0
+	stage_alchemy_deaths = 0
+
+
+static func _effective_doctrine() -> String:
+	return "" if IZombieLabRuntime.is_doctrine_suppressed() else doctrine_id
 
 
 static func has_relic(relic_id: String) -> bool:
@@ -64,10 +72,13 @@ static func get_effective_cost(zombie_id: String, preview_only: bool = true) -> 
 	if has_relic("first_free") and not stage_first_free_used and base <= 75:
 		return 0
 	var cost: = base
-	if doctrine_id == "swarm" and (zombie_id in IZombieRogueCatalog.SWARM_DISCOUNT_IDS):
+	var eff_doc: String = _effective_doctrine()
+	if eff_doc == "swarm" and (zombie_id in IZombieRogueCatalog.SWARM_DISCOUNT_IDS):
 		cost -= 10
 	if has_relic("discount_horn"):
 		cost -= 10
+	if has_relic("disco_spotlight") and zombie_id == "dancing":
+		cost -= 35
 	if has_relic("blast_powder") and zombie_id == "jackinthebox":
 		var next_idx: = jack_deploy_count + (1 if preview_only else 0)
 		if next_idx > 0 and next_idx % 2 == 0:
@@ -96,22 +107,70 @@ static func get_horn_max_cd() -> float:
 	return IZombieRogueCatalog.HORN_BASE_CD * (0.7 if has_relic("iron_horn") else 1.0)
 
 
+static func get_potion_limit_bonus() -> int: return 1 if _effective_doctrine() == "alchemy" else 0
+static func get_potion_cd_mult() -> float: return 0.65 if _effective_doctrine() == "alchemy" else 1.0
+static func get_belt_capacity() -> int: return 4 if has_relic("alchemy_buckle") else 3
+static func get_brain_milestone() -> int: return 6 if has_relic("alchemy_buckle") else 8
+static func get_grave_cooldown() -> float: return 15.0 if has_relic("grave_amp") else IZombieGraveDrop.COOLDOWN
+static func get_grave_lifetime() -> float: return 9.0 if has_relic("grave_amp") else IZombieGraveDrop.LIFETIME
+static func get_acid_bonus_share() -> float: return 0.10 if has_relic("acid_catalyst") else 0.0
+static func get_catalyst_damage() -> float: return 220.0 if has_relic("acid_catalyst") else 150.0
+
+
+static func get_slow_mult(zb: Node) -> float:
+	if not IZombieMode.is_active(): return 1.0
+	if zb != null and float(zb.get_meta("iz_para_immune_t", 0.0)) > 0.0: return 0.0
+	return 0.5 if has_relic("frost_cleats") else 1.0
+
+
+static func on_paid_zombie_died(mgr: Node, zb: Node) -> void:
+	if mgr == null or zb == null or not is_instance_valid(zb): return
+	var paid: int = int(zb.get_meta("iz_paid_cost", 0))
+	if paid <= 0: return
+	stage_paid_deaths += 1
+	var pos: Vector2 = (zb as Node2D).position if zb is Node2D else Vector2.ZERO
+	if has_relic("shroud_recycle") and stage_paid_deaths % 5 == 0 and mgr.has_method("add_iz_sun"):
+		mgr.call("add_iz_sun", 45, pos)
+	if _effective_doctrine() == "alchemy" and paid >= 75:
+		stage_alchemy_deaths += 1
+		if stage_alchemy_deaths % 2 == 0: _trigger_alchemy_splash(mgr, pos, zb)
+
+
+static func _trigger_alchemy_splash(mgr: Node, pos: Vector2, source: Node) -> void:
+	var grid: GridManager = mgr.get("grid_manager") as GridManager
+	if grid == null: return
+	var best: PlantBase = null; var best_d: float = 115.0
+	for pv: Variant in grid.get_all_plants():
+		var p: PlantBase = pv as PlantBase
+		if p != null and is_instance_valid(p) and p.is_active and p.position.distance_to(pos) <= best_d:
+			best_d = p.position.distance_to(pos); best = p
+	if best == null: return
+	var old_hp: float = best.current_health
+	best.current_health = maxf(minf(old_hp, 1.0), old_hp - best.max_effective_health * 0.18)
+	best.refresh_damage_visuals(true); best._hit_flash(); best._update_health_bar()
+	IZombieCombatHooks.on_plant_damaged(best, old_hp - best.current_health, source)
+	FeedbackFX.spawn_ring_burst(mgr, best.position, Color("b6e77e"), 52.0, 0.28)
+
+
 static func apply_deploy_buffs(zb: Node, zombie_id: String, row: int, is_clone: bool = false) -> void :
 	if zb == null:
 		return
 	var spd_mult: = 1.0
+	var eff_doc: String = _effective_doctrine()
 	if has_relic("bone_rage"):
 		spd_mult *= 1.15
-	if doctrine_id == "infiltrate" and (zombie_id in IZombieRogueCatalog.INFILTRATE_IDS):
+	if eff_doc == "infiltrate" and (zombie_id in IZombieRogueCatalog.INFILTRATE_IDS):
 		spd_mult *= 1.25
 		zb.set("current_armor_health", float(zb.get("current_armor_health")) + 80.0)
-	if zombie_id in IZombieRogueCatalog.ARMORED_IDS:
-		if doctrine_id == "armor":
+	if has_relic("para_chute") and zombie_id in ["polevault", "pogo", "balloon", IZombieLabCatalog.FUSE_VAULT_SHIELD]:
+		zb.set_meta("iz_para_immune_t", 2.5)
+	if zombie_id in IZombieRogueCatalog.ARMORED_IDS or zombie_id == IZombieLabCatalog.FUSE_BUCKET_CATAPULT:
+		if eff_doc == "armor":
 			var cur_a: = float(zb.get("current_armor_health"))
 			zb.set("current_armor_health", cur_a + maxf(40.0, cur_a * 0.25))
 		if has_relic("thick_skull"):
 			zb.set("current_armor_health", float(zb.get("current_armor_health")) + 120.0)
-	if doctrine_id == "armor" and not is_clone and not bool(stage_row_shield_used.get(row, false)):
+	if eff_doc == "armor" and not is_clone and not bool(stage_row_shield_used.get(row, false)):
 		stage_row_shield_used[row] = true
 		zb.set("current_armor_health", float(zb.get("current_armor_health")) + 150.0)
 	var sf: Variant = zb.get("speed_factors")
@@ -130,7 +189,7 @@ static func consume_deploy_counters(zombie_id: String, paid_cost: int) -> bool:
 		stage_first_free_used = true
 	if zombie_id == "jackinthebox":
 		jack_deploy_count += 1
-	if doctrine_id == "swarm" and zombie_id in ["imp", "basic"]:
+	if _effective_doctrine() == "swarm" and zombie_id in ["imp", "basic"]:
 		swarm_deploy_count += 1
 		return swarm_deploy_count % 3 == 0
 	return false
@@ -169,16 +228,27 @@ static func tick_active_skills(tree: SceneTree, delta: float) -> void :
 					if tc != null: tc.call("clear_factor", "iz_horn", zb.get("anim_sprite"))
 
 
-static func roll_shop_offers(stage: int, seed_val: int) -> Dictionary:
+static func roll_shop_offers(stage: int, seed_val: int, reroll_idx: int = 0) -> Dictionary:
 	var rng: = RandomNumberGenerator.new()
-	rng.seed = seed_val ^ (stage * 4099) ^ 23063
+	rng.seed = (seed_val ^ (stage * 4099) ^ 23063) if reroll_idx <= 0 else (seed_val ^ (stage * 4099) ^ 23063 ^ (reroll_idx * 104729))
 	var card_pool: Array[Dictionary] = []
-	for c in IZombieRogueCatalog.EXTRA_CARDS:
+	for c in IZombieRogueCatalog.get_all_extra_cards():
 		var zid: = str(c["zombie_id"])
 		if not (zid in unlocked_extra_cards):
 			card_pool.append(c.duplicate(true))
 	var cards_out: Array[Dictionary] = []
-	for _i in range(mini(2, card_pool.size())):
+	if stage >= 3 and not ("dolphin_rider" in unlocked_extra_cards) and not ("canal_harpooner" in unlocked_extra_cards):
+		var aq_idx: int = -1
+		for i in range(card_pool.size()):
+			var az: String = str(card_pool[i]["zombie_id"])
+			if az == "dolphin_rider" or az == "canal_harpooner":
+				aq_idx = i
+				break
+		if aq_idx >= 0:
+			cards_out.append(card_pool[aq_idx])
+			card_pool.remove_at(aq_idx)
+	var need: int = mini(2 - cards_out.size(), card_pool.size())
+	for _i in range(maxi(0, need)):
 		var idx: = rng.randi_range(0, card_pool.size() - 1)
 		cards_out.append(card_pool[idx])
 		card_pool.remove_at(idx)

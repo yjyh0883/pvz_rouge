@@ -83,7 +83,7 @@ static func _test_early_boss_caps_and_cob(r: Node) -> void:
 	enut.setup(DataRegistry.get_plant("explode_o_nut"), 1, 0, 0); gm.add_child(enut)
 	enut.call("_detonate")
 	var rem1: float = z1.current_health + z1.current_armor_health
-	var enut_capped: bool = z1.is_active and absf(rem1 - max1 * 0.62) < 1.0
+	var enut_capped: bool = z1.is_active and absf(rem1 - max1 * 0.50) < 1.0
 
 	var z2 := bb_ps.instantiate() as ZombieBase
 	z2.is_boss = true; z2.row = 2; z2.position = Vector2(700, 360)
@@ -101,7 +101,7 @@ static func _test_early_boss_caps_and_cob(r: Node) -> void:
 	z2.position = grave_cell.position + Vector2(10, 0)
 	missile.call("_deal_aoe_damage")
 	var rem2: float = z2.current_health + z2.current_armor_health
-	var cob_capped: bool = z2.is_active and absf(rem2 - max2 * 0.55) < 1.0
+	var cob_capped: bool = z2.is_active and absf(rem2 - max2 * 0.45) < 1.0
 	var cob_stunned: bool = z2.is_stunned
 	var grave_broken: bool = grave_cell.terrain_type == TerrainRule.TerrainType.GRASS
 	var no_ash_hook: bool = BuildCombatEngine.wave_ash_kills == before_ash

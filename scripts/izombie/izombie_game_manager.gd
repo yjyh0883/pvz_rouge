@@ -32,39 +32,27 @@ var _zombie_scene_cache: Dictionary = {}
 func _ready() -> void :
 	add_to_group("izombie_manager")
 	if not IZombieMode.is_active(): IZombieMode.enter(1, 0)
-	IZombieMode.register_manager(self)
-	sync_hand_from_runtime()
-	add_child(BattleCamera.new())
-	if placement_helper != null:
-		placement_helper.manager = self
-		placement_helper.white_line_col = white_line_col
+	IZombieMode.register_manager(self);sync_hand_from_runtime();add_child(BattleCamera.new())
+	if placement_helper != null: placement_helper.manager = self;placement_helper.white_line_col = white_line_col
 	if hud != null: hud.manager = self
-	EventBus.zombie_reached_house.connect(_on_zombie_reached_house)
-	EventBus.zombie_died.connect(_on_zombie_died)
-	if background != null:
-		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_day.jpg")
-		background.modulate = Color(0.92, 0.88, 0.96, 1.0)
-	Sfx.bgm("act_1")
-	if IZombieMode.supply_offers.is_empty():
-		start_stage(IZombieMode.stage_index)
-	else:
-		stage_state = StageState.STAGE_CLEAR
-		open_supply_shop()
-
+	EventBus.zombie_reached_house.connect(_on_zombie_reached_house);EventBus.zombie_died.connect(_on_zombie_died)
+	if IZombieMode.supply_offers.is_empty(): start_stage(IZombieMode.stage_index)
+	else: stage_state = StageState.STAGE_CLEAR;IZombieStageThemeHelper.apply_stage(self, IZombieMode.stage_index);open_supply_shop()
 
 func _exit_tree() -> void :
-	FactorComposer.clear_time_scale_factor("iz_speed")
-	FactorComposer.clear_time_scale_factor("iz_harvest")
+	FactorComposer.clear_time_scale_factor("iz_speed");FactorComposer.clear_time_scale_factor("iz_harvest")
 	FactorComposer.set_pause_factor(get_tree(), "iz_modal", false)
 	if IZombieMode.get_manager() == self: IZombieMode.exit()
 
 
 func start_stage(stage: int, custom_board: Dictionary = {}) -> void :
-	IZombieMode.stage_index = clampi(stage, 1, IZombieMode.MAX_STAGES)
+	IZombieMode.stage_index = maxi(1, stage) if IZombieMode.endless_mode else clampi(stage, 1, IZombieMode.MAX_STAGES)
 	IZombieMode.plant_stat_mult = IZombieMode.get_stage_plant_mult(IZombieMode.stage_index)
 	IZombieBoardHelper.clear_stage_entities(self, grid_manager, _brain_nodes)
 	IZombieRogueRuntime.reset_stage();sync_hand_from_runtime()
 	IZombiePotionRuntime.grant_stage_supply(IZombieMode.stage_index)
+	var theme: Dictionary = IZombieStageThemeHelper.apply_stage(self, IZombieMode.stage_index, custom_board)
+	IZombieBossDirector.begin_stage(self, bool(theme.get("is_boss", false)))
 	brains_eaten = [false, false, false, false, false]
 	stage_state = StageState.PLAYING;_auto_harvest_active = false;_bankruptcy_grace = 0.0;selected_zombie_id = ""
 	FactorComposer.clear_time_scale_factor("iz_harvest")
@@ -73,9 +61,9 @@ func start_stage(stage: int, custom_board: Dictionary = {}) -> void :
 	var carried: = IZombieMode.carry_sun
 	if custom_board.is_empty(): IZombieSaveService.save_checkpoint()
 	IZombieMode.carry_sun = 0
-	current_sun = IZombieMode.get_stage_base_sun(IZombieMode.stage_index) + carried + IZombieLabRuntime.begin_stage()
+	current_sun = maxi(50, IZombieMode.get_stage_base_sun(IZombieMode.stage_index) + carried + IZombieLabRuntime.begin_stage())
 	current_board = IZombieRoutePlanner.battle_board(IZombieMode.stage_index, hand_ids) if custom_board.is_empty() else custom_board.duplicate(true)
-	white_line_col = int(current_board.get("white_line_col", IZombieMode.WHITE_LINE_COL))
+	white_line_col = IZombieLabRuntime.get_white_line_col(current_board)
 	if placement_helper != null: placement_helper.white_line_col = white_line_col;placement_helper.queue_redraw()
 	IZombieBoardHelper.populate_board(self, grid_manager, current_board, _plant_scene_cache)
 	IZombieBoardHelper.spawn_brains(self, BRAIN_PROP_X, _brain_nodes)
@@ -117,20 +105,24 @@ func try_deploy_zombie(zombie_id: String, world_pos: Vector2) -> Dictionary:
 	if is_row_locked(row):
 		if hud != null: hud.show_toast("该行已清空（无脑无葵）", Color(1.0, 0.65, 0.36))
 		return {"ok": false, "reason": "row_locked"}
+	var lane_chk: Dictionary = IZombieStageThemeHelper.check_lane_deploy(grid_manager, row, zombie_id)
+	if not bool(lane_chk.get("ok", true)):
+		if hud != null: hud.show_toast(str(lane_chk.get("msg", "")), Color(1.0, 0.52, 0.36))
+		return lane_chk
 	var cost: = IZombieRogueRuntime.get_effective_cost(zombie_id, true)
 	if current_sun < cost:
 		if hud != null: hud.show_toast("阳光不足！需要 %d☀" % cost, Color(1.0, 0.45, 0.36))
 		return {"ok": false, "reason": "insufficient_sun"}
-	var template_id: String = "polevault" if zombie_id == IZombieLabRuntime.FUSION_ID else zombie_id
+	var template_id: String = IZombieLabRuntime.get_template_id(zombie_id)
 	var zd: = DataRegistry.get_zombie(template_id)
 	if zd == null: return {"ok": false, "reason": "unknown_zombie"}
 	var ps: = IZombieBoardHelper.load_zombie_scene(_zombie_scene_cache, template_id)
 	if ps == null: return {"ok": false, "reason": "bad_scene"}
 	current_sun -= cost;IZombieMode.zombies_deployed_total += 1
 	var line_x: = GridManager.GRID_START_X + float(white_line_col) * GridManager.CELL_SIZE.x
-	var spawn_x: = clampf(maxf(line_x + 22.0, world_pos.x), line_x + 22.0, GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x + 24.0)
+	var spawn_x: = IZombieStageThemeHelper.clamp_spawn_x(grid_manager, row, zombie_id, clampf(maxf(line_x + 22.0, world_pos.x), line_x + 22.0, GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x + 24.0))
 	var spawn_y: = GridManager.GRID_START_Y + float(row) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5
-	var zb: = IZombieBoardHelper.spawn_iz_zombie(self, ps, zd, zombie_id, row, Vector2(spawn_x, spawn_y), false)
+	var zb: = IZombieBoardHelper.spawn_iz_zombie(self, ps, zd, zombie_id, row, Vector2(spawn_x, spawn_y), false, cost)
 	IZombieLabRuntime.on_paid_deploy(zb, cost)
 	if IZombieRogueRuntime.consume_deploy_counters(zombie_id, cost):
 		var clone_x: = minf(GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x + 36.0, spawn_x + 26.0)
@@ -142,7 +134,7 @@ func try_deploy_zombie(zombie_id: String, world_pos: Vector2) -> Dictionary:
 
 func _process(delta: float) -> void :
 	if stage_state != StageState.PLAYING: return
-	IZombieRogueRuntime.tick_active_skills(get_tree(), delta)
+	IZombieRogueRuntime.tick_active_skills(get_tree(), delta);IZombieBossDirector.tick(self, delta)
 	if hud != null: hud.refresh_skill_buttons(IZombieRogueRuntime.horn_cd_remaining, IZombieRogueRuntime.horn_active_timer)
 	for zv in get_tree().get_nodes_in_group("zombies"):
 		var z: = zv as Node2D
@@ -163,7 +155,7 @@ func _on_zombie_reached_house(zombie: Node) -> void :
 
 func _on_zombie_died(zombie: Node) -> void :
 	if stage_state == StageState.PLAYING:
-		_bankruptcy_grace = 0.05;IZombiePotionField.detonate_catalyst(self, zombie)
+		_bankruptcy_grace = 0.05;IZombiePotionField.detonate_catalyst(self, zombie);IZombieUpgradeService.on_zombie_died(self, zombie)
 
 
 func _eat_brain(row: int, eater: Node) -> void :
@@ -178,6 +170,7 @@ func _eat_brain(row: int, eater: Node) -> void :
 	if placement_helper != null: placement_helper.queue_redraw()
 	_refresh_hud()
 	if _count_brains_eaten() >= GridManager.ROWS: _on_stage_cleared()
+	elif stage_state == StageState.PLAYING: IZombieBossDirector.on_brain_eaten(self, brains_eaten)
 
 
 func is_global_safe_harvest() -> bool:
@@ -213,7 +206,6 @@ func _count_brains_eaten() -> int:
 		if b: n += 1
 	return n
 
-
 func _count_active_zombies() -> int:
 	var n: = 0
 	for zv in get_tree().get_nodes_in_group("zombies"):
@@ -237,7 +229,7 @@ func _on_stage_cleared() -> void :
 	FactorComposer.clear_time_scale_factor("iz_harvest")
 	var eco: = IZombieMode.settle_stage_economy(current_sun)
 	eco["stage"] = IZombieMode.stage_index;eco["remaining_sun"] = current_sun
-	if IZombieMode.stage_index >= IZombieMode.MAX_STAGES:
+	if not IZombieMode.endless_mode and IZombieMode.stage_index >= IZombieMode.MAX_STAGES:
 		stage_state = StageState.RUN_VICTORY;Sfx.jingle("final_victory")
 		IZombieSaveService.clear();RunHistoryService.record_izombie_run(true, IZombieMode.stage_index, current_sun, hand_ids, IZombieMode.run_seed, IZombieMode.brains_eaten_total, IZombieMode.zomboss_coins, IZombieMode.zombies_deployed_total)
 		if hud != null: hud.show_result_modal("run_victory", eco)
@@ -267,6 +259,7 @@ func sync_hand_from_runtime() -> void :
 	for extra_id in IZombieRogueRuntime.unlocked_extra_cards:
 		if not (extra_id in hand_ids): hand_ids.append(extra_id)
 	if IZombieLabRuntime.fused: hand_ids = IZombieLabRuntime.hand_after_fusion(hand_ids)
+	IZombieStageThemeHelper.sync_stage_hand(hand_ids, IZombieMode.stage_index, IZombieMode.endless_mode)
 	_refresh_hud()
 
 
@@ -293,5 +286,8 @@ func go_next_stage() -> void :
 	if stage_state != StageState.STAGE_CLEAR: return
 	IZombieMode.advance_stage()
 	start_stage(IZombieMode.stage_index)
+func enter_endless() -> void :
+	if stage_state != StageState.RUN_VICTORY: return
+	IZombieMode.endless_mode = true;IZombieMode.stage_index = IZombieMode.MAX_STAGES;stage_state = StageState.STAGE_CLEAR;go_next_stage()
 func restart_run() -> void : IZombieMode.enter(1, 0);IZombieMode.register_manager(self);start_stage(1)
 func return_to_main_menu() -> void : IZombieMode.exit();get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

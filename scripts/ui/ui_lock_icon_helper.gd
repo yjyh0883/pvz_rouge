@@ -65,7 +65,7 @@ static func apply_button_lock_icon(btn: Button, max_width: int = 20, tip: String
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	VisualAssets.apply_button_icon(btn, LOCK_TEX_PATH, max_width)
 	if tip != "":
-		btn.tooltip_text = tip
+		btn.tooltip_text = ""
 
 
 static func clear_button_lock_icon(btn: Button) -> void :

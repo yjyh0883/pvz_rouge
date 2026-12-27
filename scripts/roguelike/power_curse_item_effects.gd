@@ -248,7 +248,7 @@ static func _drop_solar_flare(gm: Node) -> bool:
 	for zv: Node in tree.get_nodes_in_group("zombies").duplicate():
 		var victim: = zv as Node2D
 		if not is_instance_valid(victim) or not bool(victim.get("is_active")) or victim.position.distance_to(tpos) > 96.0: continue
-		victim.set_meta("early_boss_damage_cap", 0.38)
+		victim.set_meta("early_boss_damage_cap", 0.50)
 		victim.call("take_damage", flare_dmg, "true")
 		if is_instance_valid(victim) and victim.has_meta("early_boss_damage_cap"): victim.remove_meta("early_boss_damage_cap")
 		if not is_instance_valid(victim) or not bool(victim.get("is_active")): continue

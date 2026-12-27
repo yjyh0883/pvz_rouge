@@ -74,7 +74,7 @@ func _ensure_reload_bar() -> void:
 	_auto_btn = Button.new(); _auto_btn.name = "AutoAimBtn"; _auto_btn.position = Vector2(18.0, 40.0); _auto_btn.size = Vector2(44.0, 18.0)
 	_auto_btn.focus_mode = Control.FOCUS_NONE; _auto_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	_auto_btn.add_theme_font_size_override("font_size", FontStyles.sz(10, 11))
-	_auto_btn.tooltip_text = "切换自动索敌（也可右键炮身）"
+	_auto_btn.tooltip_text = ""
 	_auto_btn.pressed.connect(toggle_auto_aim); add_child(_auto_btn); _sync_auto_btn()
 
 func set_auto_aim(enabled: bool) -> void:

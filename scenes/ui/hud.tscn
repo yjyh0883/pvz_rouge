@@ -54,7 +54,6 @@ offset_left = 466.0
 offset_top = 14.0
 offset_right = 518.0
 offset_bottom = 70.0
-tooltip_text = "铲子 [S]"
 flat = true
 
 [node name="ShovelBg" type="TextureRect" parent="ShovelButton" unique_id=452889703]
@@ -157,6 +156,5 @@ offset_left = 1206.0
 offset_top = 14.0
 offset_right = 1272.0
 offset_bottom = 68.0
-tooltip_text = "菜单与设置 [Esc]"
 theme_override_font_sizes/font_size = 18
 text = "菜单"

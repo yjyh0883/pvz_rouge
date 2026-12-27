@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "filler_coin_jar"
+item_name = "戴夫零钱罐"
+description = "拾取时立即获得 +80G（仅宝箱与奇遇掉落）"
+price = 35
+rarity = "common"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String]([])
+icon_path = "res://assets/ui/moneybag.png"

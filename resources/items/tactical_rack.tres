@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "tactical_rack"
 item_name = "战术卡架"
-description = "卡槽上限+1（最高12格），全队伤+8%"
+description = "卡槽上限+1（最高12格），全队伤+8% · 释放[Q]缓时或[E]手套落地（5s冷却）全队5s伤+16%/速+12%并缩最长卡冷2.5s"
 price = 58
 rarity = "rare"
 slot_bonus = 1

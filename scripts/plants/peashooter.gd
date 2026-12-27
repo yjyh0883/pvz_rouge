@@ -15,6 +15,11 @@ const MUZZLE_OFFSETS: = {
 	"melon_pult": Vector2(4.0, -20.0), 
 	"winter_melon": Vector2(4.0, -20.0), 
 	"cattail": Vector2(-10.0, -22.0), 
+	"cabbage_pult": Vector2(4.0, -22.0), 
+	"cactus": Vector2(26.0, -2.0), 
+	"gatling_pea": Vector2(32.0, -14.0), 
+	"split_pea": Vector2(28.0, -12.0), 
+	"scaredy_shroom": Vector2(18.0, -6.0), 
 }
 const THREEPEATER_HEAD_MUZZLES: = {
 	-1: Vector2(4.0, -25.0), 

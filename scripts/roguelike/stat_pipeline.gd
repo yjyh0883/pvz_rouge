@@ -40,6 +40,23 @@ const STAR_MULT: = PlantGrowthService.TIER_MULT
 const STAR_CD_MULT: = PlantGrowthService.TIER_CD_MULT
 const STAR_COLORS: = PlantGrowthService.TIER_COLORS
 const MISER_SOLAR_DAMAGE_CAP: = 1.9
+const INC_DAMAGE_SOFT_CAP: float = 1.50
+const INC_DAMAGE_SOFT_SPAN: float = 1.50
+
+
+static func apply_damage_soft_cap(raw_inc: float) -> float:
+	if raw_inc <= INC_DAMAGE_SOFT_CAP:
+		return maxf(-0.5, raw_inc)
+	var excess: float = raw_inc - INC_DAMAGE_SOFT_CAP
+	return INC_DAMAGE_SOFT_CAP + excess / (1.0 + excess / INC_DAMAGE_SOFT_SPAN)
+
+
+static func compute_additive_damage_mult(base_inc: float, terrain_mult: float, live_mult: float, brain_mult: float, ending_mult: float, is_miser: bool = false) -> float:
+	var live_brain_inc: float = (live_mult - 1.0) + (brain_mult - 1.0)
+	if is_miser:
+		live_brain_inc = minf(MISER_SOLAR_DAMAGE_CAP - 1.0, live_brain_inc)
+	var total_inc: float = base_inc + (terrain_mult - 1.0) + live_brain_inc + (ending_mult - 1.0)
+	return maxf(0.25, 1.0 + apply_damage_soft_cap(total_inc))
 
 
 static func get_star_color(star: int) -> Color:
@@ -175,11 +192,12 @@ static func get_total_stats() -> Dictionary:
 
 	var wt_live: = WeatherTrinketHelper.get_live_stat_bonuses(rd)
 	var pc_live: = PowerCurseItemEffects.get_stat_bonuses(rd)
-	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"]) + float(pc_live["damage_pct"])
-	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + float(pc_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd)
+	var tr_live: Dictionary = TriggerItemEffects.get_live_stat_bonuses(rd)
+	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"]) + float(pc_live["damage_pct"]) + float(tr_live["damage_pct"])
+	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + float(pc_live["attack_speed_pct"]) + float(tr_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd)
 	raw["plant_hp_pct"] = float(raw.get("plant_hp_pct", 0.0)) + float(pc_live["plant_hp_pct"])
 
-	var crit_raw: = float(raw.get("crit_chance", 0.0)) + BrainTraitService.get_live_crit_bonus(rd) + DlcItemEffects.get_spore_bell_crit_bonus(rd)
+	var crit_raw: = float(raw.get("crit_chance", 0.0)) + float(tr_live["crit_chance"]) + BrainTraitService.get_live_crit_bonus(rd) + DlcItemEffects.get_spore_bell_crit_bonus(rd)
 	if LastStandService.is_battle_active(rd):
 		raw["damage_pct"] = (1.0 + float(raw.get("damage_pct", 0.0))) * LastStandService.DAMAGE_MULT - 1.0
 		crit_raw += LastStandService.CRIT_BONUS
@@ -216,14 +234,14 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var base: = float(pd.get(stat))
 			var live_m: = BuildCombatEngine.get_live_damage_mult(null)
 			var brain_m: = BrainTraitService.get_global_damage_mult(null)
-			var live_brain_m: = minf(MISER_SOLAR_DAMAGE_CAP, live_m * brain_m) if BrainTraitService.get_active_brain_id() == "miser" else (live_m * brain_m)
-			var mult: = (1.0 + float(totals["damage_pct"])) * tier_m * TerrainRule.get_plant_damage_mult(terrain) * live_brain_m * EndingRouteCatalog.get_plant_damage_mult(pd, _get_run_data())
-			return maxf(1.0, base * mult)
+			var add_m: float = compute_additive_damage_mult(float(totals["damage_pct"]), TerrainRule.get_plant_damage_mult(terrain), live_m, brain_m, EndingRouteCatalog.get_plant_damage_mult(pd, _get_run_data()), BrainTraitService.get_active_brain_id() == "miser")
+			return maxf(1.0, base * add_m * tier_m)
 		"attack_cooldown":
 			var base_cd: = float(pd.attack_cooldown)
 			if base_cd <= 0.0:
 				return 0.0
-			var spd_factor: float = maxf(0.5, (1.0 + float(totals["attack_speed_pct"])) * TerrainRule.get_plant_speed_mult(terrain) * BuildCombatEngine.get_live_attack_speed_mult(null) * BrainTraitService.get_global_speed_mult(null))
+			var spd_inc: float = float(totals["attack_speed_pct"]) + (TerrainRule.get_plant_speed_mult(terrain) - 1.0) + (BuildCombatEngine.get_live_attack_speed_mult(null) - 1.0) + (BrainTraitService.get_global_speed_mult(null) - 1.0)
+			var spd_factor: float = clampf(1.0 + spd_inc, 0.5, 3.0)
 			var cd_m: float = float(PlantGrowthService.TIER_ATK_CD_MULT.get(s, 1.0))
 			return clampf(base_cd * cd_m / spd_factor, 0.32, 60.0)
 		"max_health":

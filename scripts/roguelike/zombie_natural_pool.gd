@@ -3,7 +3,7 @@ class_name ZombieNaturalPool
 
 ## Original PvZ1 regular roster. Zombotany minigame variants are console-only too.
 const ORIGINAL_IDS := ["basic", "flag", "cone", "bucket", "polevault", "newspaper", "screendoor", "football", "dancing", "backup_dancer", "disco_dancing", "disco_backup_dancer", "dolphin_rider", "balloon", "digger", "pogo", "bobsled", "zomboni", "ladder", "catapult", "gargantuar", "imp", "jackinthebox", "yeti_treasure"]
-const EXTRA_DEFAULT_IDS := ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "canal_diver", "canal_lifeguard", "canal_harpooner", "canal_sailor", "garden_official", "garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"]
+const EXTRA_DEFAULT_IDS := ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "canal_diver", "canal_lifeguard", "canal_harpooner", "canal_sailor", "garden_official", "garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"]
 const AUTHORED_BOSS_IDS := ["pansidong_queen", "baiguling_banner", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
 const CONFIG_PATH := "user://zombie_natural_pool.cfg"
 static var _loaded := false
@@ -50,7 +50,7 @@ static func set_test_override(value: int) -> void:
 
 
 static func allows(id: String) -> bool:
-	return not EarlyBossCatalog.is_sample(id) and (expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS) or SecretSeedService.allows_zombie_id(id))
+	return expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS) or SecretSeedService.allows_zombie_id(id)
 
 
 static func _registry() -> Node:

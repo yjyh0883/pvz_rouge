@@ -128,7 +128,7 @@ static func sync_damage_state(zb: Node) -> void:
 	if ZombieEarlyBossVisuals.is_early_humanoid(zb as ZombieBase): ZombieEarlyBossVisuals.sync_damage(zb as ZombieBase); return
 	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)) or ZombieNewMechVisuals.is_transient(str(anim.animation)):
 		return
-	var base_act := ZombieTraits.get_eat_anim(zb) if bool(zb.get("is_eating")) else ZombieTraits.get_walk_anim(zb)
+	var base_act := ZombieTraits.get_eat_anim(zb) if (bool(zb.get("is_eating")) or bool(zb.get_meta("charmed_duel_active", false))) else ZombieTraits.get_walk_anim(zb)
 	var target_anim := get_anim_name(zb, base_act)
 	if anim.sprite_frames.has_animation(target_anim) and anim.animation != target_anim:
 		play_preserve_progress(anim, target_anim)

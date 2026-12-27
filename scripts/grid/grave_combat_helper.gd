@@ -38,7 +38,7 @@ static func has_grave_ahead(plant: Node2D, rows: Array[int], max_range: float) -
 			continue
 		for c in range(GridManager.COLS):
 			var cell := grid.get_cell(r, c)
-			if cell == null or cell.terrain_type != TerrainRule.TerrainType.GRAVE:
+			if cell == null or cell.terrain_type != TerrainRule.TerrainType.GRAVE or bool(cell.get_meta(GraveBuster.META_PROTECTED, false)):
 				continue
 			var dx := cell.position.x - plant.position.x
 			if dx > 8.0 and (max_range <= 0.0 or dx <= max_range + GRAVE_HALF_W):
@@ -72,7 +72,7 @@ static func try_intercept(proj: ProjectileBase, from: Vector2, traveled_before: 
 	var impact := INF
 	for c in range(GridManager.COLS):
 		var cell := grid.get_cell(proj.row, c)
-		if cell == null or cell.terrain_type != TerrainRule.TerrainType.GRAVE:
+		if cell == null or cell.terrain_type != TerrainRule.TerrainType.GRAVE or bool(cell.get_meta(GraveBuster.META_PROTECTED, false)):
 			continue
 		if cell.get_instance_id() in proj._hit_ids:
 			continue
@@ -149,7 +149,7 @@ static func damage_graves_in_radius(grid: GridManager, center: Vector2, radius: 
 
 
 static func damage_grave(cell: Cell, amount: float, _dtype: String = "normal") -> bool:
-	if cell == null or cell.terrain_type != TerrainRule.TerrainType.GRAVE or amount <= 0.0:
+	if cell == null or cell.terrain_type != TerrainRule.TerrainType.GRAVE or amount <= 0.0 or bool(cell.get_meta(GraveBuster.META_PROTECTED, false)):
 		return false
 	var max_hp := float(cell.get_meta("grave_max_hp", GRAVE_MAX_HP))
 	var hp := float(cell.get_meta("grave_hp", max_hp)) - amount

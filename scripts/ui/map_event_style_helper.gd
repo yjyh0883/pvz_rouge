@@ -183,9 +183,7 @@ static func build_choice_card(ch: Dictionary, can_pay: bool, is_dis: bool, compa
 	var ico := VisualAssets.make_icon(ico_path, 48.0)
 	ico.position = Vector2(8, 8); ico_bg.add_child(ico); btn.add_child(ico_bg)
 
-	var dis_suf := (" (%s)" % str(ch.get("disabled_reason", "不可用"))) if is_dis else ("" if can_pay else " (金币不足)")
-	var tag_t := "【%s】%s%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", "")), dis_suf] if ch.has("risk_tag") else str(ch.get("label", ""))
-	if not ch.has("risk_tag") and is_dis: btn.tooltip_text = str(ch.get("disabled_reason", ""))
+	var tag_t := "【%s】%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", ""))] if ch.has("risk_tag") else str(ch.get("label", ""))
 	var t_lbl := PvzSeedPacketHelper.make_ink_lbl(tag_t, FontStyles.sz(18, 20), INK_DARK if (can_pay and not is_dis) else Color(0.56, 0.22, 0.18), HORIZONTAL_ALIGNMENT_LEFT, true, true)
 	t_lbl.position = Vector2(92, 10); t_lbl.size = Vector2(476, 30); btn.add_child(t_lbl)
 

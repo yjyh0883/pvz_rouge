@@ -308,11 +308,11 @@ static func _test_p1_season_and_ui(r: Node) -> void:
 	await r.get_tree().process_frame
 	var clock_pill := ls.header_panel.get_node_or_null("ClockPill") as Control
 	var dots_pill := ls.header_panel.get_node_or_null("ActDotsPill") as Control
-	var brain_badge := ls.header_panel.get_node_or_null("BrainHoverBadge") as Control
-	var layout_ok := clock_pill != null and dots_pill != null and brain_badge != null \
+	var level_pill := ls.header_panel.get_node_or_null("LevelExpPill") as Control
+	var layout_ok := clock_pill != null and dots_pill != null and level_pill != null \
 		and not clock_pill.get_rect().intersects(dots_pill.get_rect()) \
 		and not clock_pill.get_rect().intersects(ls.layer_label.get_rect()) \
-		and not ls.layer_label.get_rect().intersects(brain_badge.get_rect())
+		and not ls.layer_label.get_rect().intersects(level_pill.get_rect())
 	var cur := RunData.get_current_map_node()
 	var next_n := cur.connected_nodes[0] as MapNode
 	var deep_n := next_n.connected_nodes[0] as MapNode

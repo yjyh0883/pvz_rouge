@@ -70,11 +70,10 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 	if act_steps <= 6:
 		_assign_compact_act_nodes(map)
 	else:
-		_assign_node_types(map, rng)
+		_assign_node_types(map, rng, act_index)
 		MapTopologyHelper.enforce_sibling_diversity(map, act_steps)
-		EarlyBossCatalog.select_tiers(map,act_index,act_steps)
-		_ensure_min_elites(map, min_elites)
-		var protected_elites: = _place_guaranteed_shops(map, rng, min_elites)
+		_ensure_min_elites(map, min_elites, act_index)
+		var protected_elites: = _place_guaranteed_shops(map, rng, min_elites, act_index)
 		MapPathBalanceHelper.enforce_path_balance(map, act_steps, MID_TREASURE_LAYER, protected_elites, min_elites)
 	for n in map[act_steps - 1]: (n as MapNode).node_type = MapNode.NodeType.REST
 	var dr: = _get_data_registry()
@@ -90,6 +89,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 		"used_events": (opts.get("seen_events", []) as Array).duplicate(), 
 		"event_chains": (opts.get("event_chains", {}) as Dictionary).duplicate(true), 
 		"event_rng": ev_rng, 
+		"seen_elites": [],
 	}
 	if not act_cfg.has("ending_route_id"):
 		var s_idx: = int(opts.get("season_index", SeasonMapDirector.resolve_season_for_act(act_index)))
@@ -112,21 +112,23 @@ static func _assign_compact_act_nodes(map: Array) -> void :
 			((map[3] as Array)[i] as MapNode).node_type = MapNode.NodeType.SHOP if i == 0 else MapNode.NodeType.BATTLE
 
 
-static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void :
+static func _assign_node_types(map: Array, rng: RandomNumberGenerator, act_index: int = 1) -> void :
 	for n in map[1]: n.node_type = MapNode.NodeType.BATTLE
 	var l2: Array = map[2]
 	for n in l2: n.node_type = MapNode.NodeType.BATTLE if rng.randf() < 0.6 else MapNode.NodeType.EVENT
 	if l2.size() >= 2:
 		l2[0].node_type = MapNode.NodeType.BATTLE
 		if l2[l2.size() - 1].node_type == MapNode.NodeType.BATTLE: l2[l2.size() - 1].node_type = MapNode.NodeType.EVENT
+	var elite_min: = CombatPoolHelper.get_elite_min_layer(act_index)
+	var rest_min: = CombatPoolHelper.get_rest_min_layer()
 	var elite_count: = 0
 	for layer in range(3, TOTAL_STEPS - 1):
 		if layer == MID_TREASURE_LAYER:
 			for n in map[layer]: n.node_type = MapNode.NodeType.TREASURE
 			continue
 		for n in map[layer]:
-			var avoid_e: = _has_parent_type(map[layer - 1], n, MapNode.NodeType.ELITE)
-			var avoid_r: = _has_parent_type(map[layer - 1], n, MapNode.NodeType.REST) or (layer == TOTAL_STEPS - 2)
+			var avoid_e: = (layer < elite_min) or _has_parent_type(map[layer - 1], n, MapNode.NodeType.ELITE)
+			var avoid_r: = (layer < rest_min) or _has_parent_type(map[layer - 1], n, MapNode.NodeType.REST) or (layer == TOTAL_STEPS - 2)
 			var avoid_t: = _has_parent_type(map[layer - 1], n, MapNode.NodeType.TREASURE) or absi(layer - MID_TREASURE_LAYER) <= 1
 			var avoid_ev: = MapPathBalanceHelper.max_parent_streak(map, n, "event") >= 1
 			var avoid_cb: = MapPathBalanceHelper.max_parent_streak(map, n, "combat") >= 2 or MapPathBalanceHelper.max_parent_streak(map, n, "battle") >= 2
@@ -152,37 +154,43 @@ static func _assign_node_types(map: Array, rng: RandomNumberGenerator) -> void :
 				n.node_type = MapNode.NodeType.EVENT if (not avoid_ev and avoid_cb) else MapNode.NodeType.BATTLE
 
 
-static func _ensure_min_elites(map: Array, min_elites: int) -> void :
+static func _ensure_min_elites(map: Array, min_elites: int, act_index: int = 1) -> void :
+	var elite_min: = CombatPoolHelper.get_elite_min_layer(act_index)
 	var elite_count: = 0
-	for l_i in range(3, TOTAL_STEPS - 1):
+	for l_i in range(elite_min, TOTAL_STEPS - 1):
 		if l_i == MID_TREASURE_LAYER: continue
 		for mn_v in map[l_i]:
 			if (mn_v as MapNode).node_type == MapNode.NodeType.ELITE: elite_count += 1
+	var order: Array[int] = [4, 8, 9, 5, 7, 10]
+	if elite_min >= 5:
+		order = [5, 8, 9, 7, 10]
 	for pass_i in range(2):
 		while elite_count < min_elites:
 			var promoted: = false
-			for layer_i in [4, 8, 9, 5, 7, 3, 10]:
-				if layer_i >= map.size() - 1 or layer_i == MID_TREASURE_LAYER: continue
+			for layer_i in order:
+				if layer_i < elite_min or layer_i >= map.size() - 1 or layer_i == MID_TREASURE_LAYER: continue
 				for mn_v in map[layer_i]:
 					var mn: = mn_v as MapNode
 					if mn != null and mn.node_type in [MapNode.NodeType.BATTLE, MapNode.NodeType.EVENT, MapNode.NodeType.REST]:
-						if pass_i == 0 and _has_parent_type(map[layer_i - 1], mn, MapNode.NodeType.ELITE): continue
+						if _has_parent_type(map[layer_i - 1], mn, MapNode.NodeType.ELITE) or _has_child_type(mn, MapNode.NodeType.ELITE): continue
 						mn.node_type = MapNode.NodeType.ELITE;elite_count += 1;promoted = true;break
 				if promoted: break
-			if not promoted: break
+			if not promoted:
+				if pass_i == 0: continue
+				break
 
 
-static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator, min_elites: int = 2) -> Dictionary:
-	var protected: = _collect_protected_elites(map, min_elites)
-	var early: bool = (map[4][0] as MapNode).is_early_boss() if map.size()>4 else false
-	var s1: = _pick_shop_in_range(map, 3, 3 if early else MID_TREASURE_LAYER - 1, protected, null, rng)
+static func _place_guaranteed_shops(map: Array, rng: RandomNumberGenerator, min_elites: int = 2, act_index: int = 1) -> Dictionary:
+	var protected: = _collect_protected_elites(map, min_elites, act_index)
+	var s1: = _pick_shop_in_range(map, 3, MID_TREASURE_LAYER - 1, protected, null, rng)
 	_pick_shop_in_range(map, MID_TREASURE_LAYER + 1, TOTAL_STEPS - 2, protected, s1, rng)
 	return protected
 
 
-static func _collect_protected_elites(map: Array, min_elites: int) -> Dictionary:
+static func _collect_protected_elites(map: Array, min_elites: int, act_index: int = 1) -> Dictionary:
 	var prot: = {}
-	for layer in range(3, TOTAL_STEPS - 1):
+	var elite_min: = CombatPoolHelper.get_elite_min_layer(act_index)
+	for layer in range(elite_min, TOTAL_STEPS - 1):
 		if layer == MID_TREASURE_LAYER: continue
 		for mn_v in map[layer]:
 			var mn: = mn_v as MapNode
@@ -203,7 +211,7 @@ static func _pick_shop_in_range(map: Array, l_from: int, l_to: int, protected: D
 	for i in range(pool.size() - 1, 0, -1):
 		var j: = rng.randi_range(0, i); var tmp: = pool[i];pool[i] = pool[j];pool[j] = tmp
 	for mn in pool:
-		var conn: = avoid_node != null and ((mn in avoid_node.connected_nodes) or (avoid_node in mn.connected_nodes))
+		var conn: = (avoid_node != null and ((mn in avoid_node.connected_nodes) or (avoid_node in mn.connected_nodes))) or _has_parent_type(map[mn.col - 1], mn, MapNode.NodeType.SHOP) or _has_child_type(mn, MapNode.NodeType.SHOP)
 		if not conn:
 			mn.node_type = MapNode.NodeType.SHOP;return mn
 	pool[0].node_type = MapNode.NodeType.SHOP
@@ -213,6 +221,13 @@ static func _pick_shop_in_range(map: Array, l_from: int, l_to: int, protected: D
 static func _has_parent_type(prev_layer: Array, target: MapNode, t: int) -> bool:
 	for p in prev_layer:
 		if target in p.connected_nodes and p.node_type == t:
+			return true
+	return false
+
+
+static func _has_child_type(node: MapNode, t: int) -> bool:
+	for c in node.connected_nodes:
+		if c is MapNode and (c as MapNode).node_type == t:
 			return true
 	return false
 

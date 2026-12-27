@@ -73,7 +73,7 @@ static func build_brain_card(trait_d: Dictionary, on_pick: Callable) -> Dictiona
 	btn.custom_minimum_size = CARD_SZ; btn.size = CARD_SZ; btn.flat = false
 	btn.focus_mode = Control.FOCUS_NONE; btn.clip_contents = false
 	btn.pivot_offset = CARD_SZ * 0.5
-	btn.tooltip_text = "%s\n%s" % [str(trait_d["name"]), str(meta.get("flavor", trait_d.get("summary", "")))]
+	btn.tooltip_text = ""
 
 	var emb: = build_emblem(bid, str(trait_d["icon_plant_id"]), 62.0)
 	emb.position = Vector2(10, 13)
@@ -203,13 +203,12 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	div.color = Color(0.68, 0.56, 0.38, 0.78); div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_panel.add_child(div)
 
-	var rec_hdr: = PvzSeedPacketHelper.make_ink_lbl("推荐起手种子", FontStyles.sz(16, 18), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT)
-	rec_hdr.position = Vector2(20, 330); rec_hdr.size = Vector2(212, 28)
+	var rec_hdr: = PvzSeedPacketHelper.make_ink_lbl("推荐开局", FontStyles.sz(16, 18), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT)
+	rec_hdr.position = Vector2(20, 376); rec_hdr.size = Vector2(150, 28)
 	detail_panel.add_child(rec_hdr)
 
 	var recs: Array = t.get("recommended", []) as Array
 	var show_n: = mini(recs.size(), 4)
-	var total_cost: = 0
 	var gap: = 12 if show_n <= 3 else 8
 	var rec_row: = HBoxContainer.new()
 	rec_row.position = Vector2(188, 328)
@@ -219,15 +218,4 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	detail_panel.add_child(rec_row)
 	for i in range(show_n):
 		var rpid: = str(recs[i])
-		var pd: PlantData = dr.call("get_plant", rpid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
-		if pd != null:
-			total_cost += StarterShopService.get_plant_starter_price(pd)
-		rec_row.add_child(PvzSeedPacketHelper.build_recommended_vertical_packet(rpid, dr, BrainDraftRenderer.show_packet_popup.bind(detail_panel, rpid, dr)))
-
-	var budget: = StarterShopService.get_starter_budget(brain_id, diff_id)
-	var note: = PvzSeedPacketHelper.make_ink_lbl(
-		"起手军费\n%d / %dG" % [total_cost, budget],
-		FontStyles.sz(18, 20), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true, true
-	)
-	note.position = Vector2(20, 368); note.size = Vector2(212, 72)
-	detail_panel.add_child(note)
+		rec_row.add_child(PvzSeedPacketHelper.build_recommended_vertical_packet(rpid, dr, BrainDraftRenderer.show_packet_popup.bind(detail_panel, rpid, dr), false))

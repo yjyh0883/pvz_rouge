@@ -22,12 +22,12 @@ const HAZARDS := {
 	"light_fog": {
 		"id": "light_fog", "name": "轻度雾霾", "tier": 1, "intensity": 0.95,
 		"fog_cols": 3, "exp_mult": 1.10,
-		"desc": "由近及远梯度视野衰减，爆破植物可短暂驱散，脑细胞 +10%。",
+		"desc": "由近及远梯度视野衰减，路灯花/三叶草等可破雾驱散，脑细胞 +10%。",
 	},
 	"fog": {
 		"id": "fog", "name": "浓重雾霾", "tier": 2, "intensity": 1.25,
 		"fog_cols": 4, "exp_mult": 1.18,
-		"desc": "近清远浓梯度浓雾遮蔽远端，樱桃/辣椒可驱散迷雾，脑细胞 +18%。",
+		"desc": "近清远浓梯度浓雾遮蔽远端，路灯花/三叶草等可驱散迷雾，脑细胞 +18%。",
 	},
 	"rainstorm": {
 		"id": "rainstorm", "name": "狂风暴雨", "tier": 1, "intensity": 1.0,

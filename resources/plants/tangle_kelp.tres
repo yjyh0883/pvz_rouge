@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_tangle_kelp"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "tangle_kelp"
+plant_name = "缠绕海草"
+description = "仅限水域种植；将靠近的单只僵尸直接拖入水底消灭（首领重创）"
+max_health = 300.0
+attack_damage = 0.0
+attack_cooldown = 1.0
+attack_range = 105.0
+sun_cost = 25
+cooldown_time = 28.0
+plant_type = "bomber"
+projectile_scene = ""
+color = Color(0.18, 0.48, 0.22, 1)
+tags = Array[String](["aquatic", "bomber"])
+theme_tags = Array[String](["common", "pool"])
+shop_price = 24
+rarity = "rare"
+terrain_mask = 2
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 1800.0
+explosion_range = 105.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+grow_time = 0.0
+grown_sun_production = 0

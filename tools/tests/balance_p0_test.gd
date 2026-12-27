@@ -163,11 +163,12 @@ static func _test_p0_3_economy_and_gold(r: Node) -> void:
 			var tot := int(((rd.get("last_wave_settlement") as Dictionary).get("gold_settlement") as Dictionary).get("total_gold", 0))
 			if is_boss: boss_gold.append(tot)
 			else: norm_gold.append(tot)
+	rd.call("add_item", "filler_piggy_bank")
 	var act2_l1 := EconomyService.settle_wave_gold(8, {"id": "calm"}, {"id": "clear"}, 4, 5, 0, 0, 100, "normal", 0, 1)
 	var act1_l1 := EconomyService.settle_wave_gold(1, {"id": "calm"}, {"id": "clear"}, 4, 5, 0, 0, 100, "normal", 0, 1)
 	_ok(r, price_cap_ok and norm_gold == [53, 66, 80] and boss_gold == [111, 139, 167]
 		and int(act2_l1["interest_gold"]) == 10 and int(act1_l1["interest_gold"]) == 0,
-		"P0-3: 旅行物价1.85x封顶、三幕普通(53/66/80)与Boss(111/139/167)金币无双重缩放且A2首层保留利息",
+		"P0-3: 旅行物价1.85x封顶、三幕普通(53/66/80)与Boss(111/139/167)金币无双重缩放且A2首层持存钱罐保留利息",
 		"n=%s b=%s i2=%d" % [str(norm_gold), str(boss_gold), int(act2_l1["interest_gold"])])
 
 
@@ -176,7 +177,8 @@ static func _test_p0_4_item_tags_and_warlord(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	var tags_le2 := true
 	for it in dr.call("get_all_items"):
-		if (not (it as ItemData).is_curse and (it as ItemData).synergy_tags.is_empty()) or (it as ItemData).synergy_tags.size() > 2:
+		var itd: ItemData = it as ItemData
+		if (not itd.is_curse and not ItemPoolPolicy.is_filler(itd.item_id) and itd.synergy_tags.is_empty()) or itd.synergy_tags.size() > 2:
 			tags_le2 = false
 	rd.call("start_brain_run", "ocd", ["peashooter", "wallnut"], "day_frontyard", "normal", 10107)
 	var c_empty := StatPipeline.get_tag_counts([], ["sun_prism", "gold_watering_can", "tree_wisdom_food"])

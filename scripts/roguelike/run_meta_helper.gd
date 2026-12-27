@@ -9,10 +9,10 @@ const NODE_TYPE_EVENT: = 6
 
 
 static func get_ascension(rd: Node) -> int:
-	return clampi(int(RunModifierHelper.get_mods(rd).get("ascension", 0)), 0, 5)
+	return clampi(int(RunModifierHelper.get_mods(rd).get("ascension", 0)), 0, AscensionConfig.MAX_ASCENSION)
 
 static func set_ascension(rd: Node, lv: int) -> void :
-	RunModifierHelper.set_mod(rd, "ascension", clampi(lv, 0, 5))
+	RunModifierHelper.set_mod(rd, "ascension", clampi(lv, 0, AscensionConfig.MAX_ASCENSION))
 
 static func get_mode_id(rd: Node) -> String:
 	return str(RunModifierHelper.get_mods(rd).get("mode_id", ""))

@@ -44,6 +44,7 @@ static func acquire_item(rd: Node, it: ItemData) -> int:
 	(rd.get("owned_items") as Array).append(it.item_id)
 	UnlockService.mark_discovered("item", it.item_id, true, false)
 	apply_stat_deltas(rd, it.stat_mods)
+	ItemPoolPolicy.apply_on_acquire(rd, it.item_id)
 	var gained: int = int(rd.call("add_card_slots", it.slot_bonus))
 	rd.call("record_buff_acquired", it.item_name, it.description, "item")
 	return gained
@@ -61,7 +62,12 @@ static func add_plant_card(rd: Node, plant_id: String, star: int, max_roster: in
 	if st == "max_overflow":
 		rd.call("add_gold", EconomyService.MAX_OVERFLOW_GOLD)
 	elif st in ["added", "upgraded", "exp_added"]:
+		if st == "upgraded":
+			TriggerItemEffects.on_plant_tier_upgraded(rd, plant_id)
 		UnlockService.mark_discovered("plant", plant_id, true, false)
+		var fg: int = ItemPoolPolicy.get_card_acquire_gold(rd)
+		if st == "added" and fg > 0 and rd.has_method("add_gold"):
+			rd.call("add_gold", fg)
 		var dr: = _dr()
 		var pd: = dr.call("get_plant", plant_id) as PlantData if dr else null
 		rd.call("record_buff_acquired", pd.plant_name if pd else plant_id, "植物收集/进阶", "plant")

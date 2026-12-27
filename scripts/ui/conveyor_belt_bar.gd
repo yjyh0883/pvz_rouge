@@ -142,7 +142,7 @@ func spawn_random_card(forced_pid: String = "") -> Dictionary:
 		btn.add_theme_stylebox_override(st, esb)
 	var pd: = DataRegistry.get_plant(pid)
 	var pname: = pd.plant_name if pd else pid
-	btn.tooltip_text = ("%s (%d阶)" % [pname, star]) if star >= 2 else pname
+	btn.tooltip_text = ""
 	var frame: = TextureRect.new();frame.name = "PacketFrame"
 	frame.position = Vector2.ZERO;frame.size = Vector2(54, 60)
 	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;frame.stretch_mode = TextureRect.STRETCH_SCALE

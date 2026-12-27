@@ -128,7 +128,7 @@ static func refresh_progress_bar(bar: Control) -> void:
 		c_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
 	var g_lbl: = bar.find_child("GoldLabel", true, false) as Label
 	if g_lbl != null:
-		g_lbl.text = "金葵花+ %d/%d" % [int(summary["gold_plus"]), int(summary["total"])]
+		g_lbl.text = "困难+ %d/%d" % [int(summary["gold_plus"]), int(summary["total"])]
 		g_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17))
 
 
@@ -222,11 +222,11 @@ static func apply_diff_buttons_state(diff_buttons: Dictionary, selected_diff_id:
 			var c_col: Color = meta.get("color", gold_sel) as Color
 			corner.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(c_col, c_col, 0, 2))
 			corner.visible = true
-			b.tooltip_text = "%s · %s" % [str(tier["name"]), str(meta.get("seal", ""))]
+			b.tooltip_text = ""
 		else:
 			b.icon = null
 			corner.visible = false
-			b.tooltip_text = str(tier["desc"])
+			b.tooltip_text = ""
 
 
 static func attach_parchment_seal(detail_panel: Panel, brain_id: String) -> void:

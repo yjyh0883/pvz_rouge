@@ -13,13 +13,14 @@ var zen_ctrl: ZenToolController = null
 var _slots: Dictionary = {}
 var _mobile_mode: bool = false
 var _mobile_sz: float = 56.0
+var _last_vis_mask: int = -1
 
 
 func _init() -> void :
 	name = "ZenToolHudBar"
-	vertical = true
-	position = Vector2(8.0, 146.0)
-	add_theme_constant_override("separation", 6)
+	vertical = false
+	position = Vector2(12.0, 654.0)
+	add_theme_constant_override("separation", 5)
 
 
 func _ready() -> void :
@@ -33,38 +34,50 @@ func bind_zen(ctrl: ZenToolController) -> void :
 	_sync_visibility()
 
 
-func set_mobile_mode(enabled: bool, px: float = 56.0) -> void :
+func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 	_mobile_mode = enabled
 	_mobile_sz = px
-	vertical = not enabled
-	add_theme_constant_override("separation", 8 if enabled else 6)
-	var sz: = Vector2(px, px) if enabled else Vector2(56.0, 56.0)
+	vertical = false
+	add_theme_constant_override("separation", 8 if enabled else 5)
+	var sz: = Vector2(px, px) if enabled else Vector2(60.0, 60.0)
 	for k in _slots:
 		var s: Dictionary = _slots[k]
 		var btn: Button = s["btn"]
 		btn.custom_minimum_size = sz;btn.size = sz
 		var ico: TextureRect = s["icon"]
 		var show_caption := str(k) == "planter"
-		var id: = (px - 26.0 if show_caption else roundf(px * 0.84)) if enabled else 34.0
-		ico.position = Vector2((sz.x - id) * 0.5, (3.0 if show_caption else (sz.y - id) * 0.5)) if enabled else Vector2(12.0, 3.0)
+		var id: = (px - 26.0 if show_caption else roundf(px * 0.84)) if enabled else 30.0
+		ico.position = Vector2((sz.x - id) * 0.5, (3.0 if show_caption else (sz.y - id) * 0.5)) if enabled else Vector2((sz.x - id) * 0.5, 7.0)
 		ico.size = Vector2(id, id)
 		var lbl: Label = s["title"]
 		lbl.visible = not enabled or show_caption
-		lbl.position = Vector2(1.0, sz.y - 25.0) if enabled else Vector2(2.0, 36.0)
-		lbl.size = Vector2(sz.x - 2.0, 23.0) if enabled else Vector2(54.0, 18.0)
+		lbl.position = Vector2(1.0, sz.y - 25.0) if enabled else Vector2(2.0, sz.y - 21.0)
+		lbl.size = Vector2(sz.x - 2.0, 23.0) if enabled else Vector2(sz.x - 4.0, 17.0)
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20) if enabled else FontStyles.sz(10, 12, 14))
-		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if enabled else FontStyles.sz(14, 15, 17))
-		(s["cd_mask"] as ColorRect).size = sz
+		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if enabled else FontStyles.sz(15, 16, 18))
+		var cm := s["cd_mask"] as ColorRect
+		cm.position = Vector2.ZERO if enabled else Vector2(6.0, 6.0)
+		cm.size = sz if enabled else Vector2(sz.x - 12.0, sz.y - 12.0)
 	reset_size()
 
 
 func _sync_visibility() -> void :
 	var any_vis: = false
+	var mask: = 0
+	var bit: = 1
 	for k in _slots:
 		var own: = zen_ctrl != null and is_instance_valid(zen_ctrl) and zen_ctrl.has_tool(str(k))
 		(_slots[k]["btn"] as Button).visible = own
-		if own: any_vis = true
+		if own:
+			any_vis = true
+			mask |= bit
+		bit <<= 1
 	visible = any_vis
+	if mask != _last_vis_mask:
+		_last_vis_mask = mask
+		reset_size()
+		if not PlatformProfile.is_mobile() and get_parent() is HUD:
+			HudLayoutHelper.sync_desktop_tool_dock(get_parent() as HUD)
 
 
 func refresh_hotkey_labels() -> void :
@@ -81,7 +94,7 @@ func refresh_hotkey_labels() -> void :
 			(_slots[k]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if PlatformProfile.should_show_hotkeys() else str(item["pfx"])
 			(_slots[k]["icon"] as TextureRect).texture = VisualAssets.get_texture(str(item["tex"]))
 			if k == "water":
-				(_slots[k]["btn"] as Button).tooltip_text = "黄金水壶 (2×2) · 回血清热" if gold else "绿色水壶 (单格) · 回血清热"
+				(_slots[k]["btn"] as Button).tooltip_text = ""
 	if _slots.has("planter"):
 		(_slots["planter"]["title"] as Label).text = ("篮[V]" if PlatformProfile.should_show_hotkeys() else "篮")
 		(_slots["planter"]["icon"] as TextureRect).texture = VisualAssets.get_texture(TEX_PLANTER)
@@ -101,32 +114,31 @@ func _build_buttons() -> void :
 
 func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, tip: String) -> void :
 	var btn: = Button.new()
-	btn.custom_minimum_size = Vector2(56, 56)
-	btn.tooltip_text = tip
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.16, 0.12, 0.08, 0.92), accent * Color(0.75, 0.75, 0.75, 0.9)))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.24, 0.18, 0.12, 0.96), accent))
+	btn.custom_minimum_size = Vector2(60, 60)
+	btn.tooltip_text = ""
+	ToolTrayStyleHelper.apply_slot_style(btn, false, _mobile_mode or PlatformProfile.is_mobile(), accent)
 	btn.pressed.connect( func() -> void :
 		if zen_ctrl: zen_ctrl.toggle_tool(key)
 	)
 	VisualAssets.add_hover_pop(btn, 1.05)
 
 	var icon_r: = TextureRect.new()
-	icon_r.position = Vector2(12, 3);icon_r.size = Vector2(34, 34)
+	icon_r.position = Vector2(15, 7);icon_r.size = Vector2(30, 30)
 	icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon_r.mouse_filter = Control.MOUSE_FILTER_IGNORE;icon_r.texture = VisualAssets.get_texture(icon_path)
 	btn.add_child(icon_r)
 
 	var title_l: = Label.new()
-	title_l.position = Vector2(2, 36);title_l.size = Vector2(54, 18)
+	title_l.position = Vector2(2, 39);title_l.size = Vector2(56, 17)
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", FontStyles.sz(10, 13, 16))
+	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", FontStyles.sz(10, 12, 14))
 	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
 	title_l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 	title_l.add_theme_constant_override("outline_size", 2)
 	btn.add_child(title_l)
 
 	var cd_mask: = ColorRect.new()
-	cd_mask.size = Vector2(56, 56);cd_mask.color = Color(0.02, 0.04, 0.08, 0.7)
+	cd_mask.position = Vector2(6, 6);cd_mask.size = Vector2(48, 48);cd_mask.color = Color(0.08, 0.04, 0.01, 0.66)
 	cd_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE;cd_mask.visible = false
 	btn.add_child(cd_mask)
 
@@ -158,15 +170,9 @@ func _process(_delta: float) -> void :
 		var is_on: bool = (zen_ctrl.active_tool == k_str)
 		var cd: = float(zen_ctrl.cds.get(k, 0.0))
 		var max_cd: = float(zen_ctrl.max_cds.get(k, 10.0))
-		var bg_col: = Color(0.24, 0.24, 0.34, 0.96) if is_on else Color(0.14, 0.14, 0.12, 0.92)
-		var bd_col: = Color(1.0, 0.94, 0.35) if is_on else acc * Color(0.85, 0.85, 0.85, 0.95)
 		var is_mob: = _mobile_mode or PlatformProfile.is_mobile()
-		var sb: = MobileHudStyleHelper.make_round_tool_style(bg_col, bd_col, int(round(btn.size.x * 0.5)), 3) if is_mob else VisualAssets.make_wood_panel_style(Color(0.24, 0.24, 0.34, 0.96) if is_on else Color(0.16, 0.12, 0.08, 0.92), Color(1.0, 0.94, 0.35) if is_on else acc * Color(0.75, 0.75, 0.75, 0.9))
-		btn.add_theme_stylebox_override("normal", sb)
-		if is_mob:
-			btn.add_theme_stylebox_override("hover", sb)
-			btn.add_theme_stylebox_override("pressed", sb)
-			btn.add_theme_stylebox_override("focus", sb)
+		ToolTrayStyleHelper.apply_slot_style(btn, is_on, is_mob, acc)
+		var max_h: float = btn.size.y if is_mob else maxf(10.0, btn.size.y - 12.0)
 		if k_str == "planter":
 			var rem: = EnvAdaptItemEffects.get_planter_remaining()
 			var gm_cur: Node = zen_ctrl.game_manager
@@ -175,13 +181,13 @@ func _process(_delta: float) -> void :
 			var blocked: = (rem <= 0 or not sun_ok) and not is_on
 			mask.visible = blocked; lbl.visible = blocked
 			if blocked:
-				mask.size.y = btn.size.y
+				mask.size.y = max_h
 				lbl.text = "耗尽" if rem <= 0 else "25☀"
 			continue
 		var on_cd: bool = cd > 0.05 and not is_on
 		mask.visible = on_cd;lbl.visible = on_cd
 		if on_cd:
-			mask.size.y = btn.size.y * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
+			mask.size.y = max_h * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
 			lbl.text = "%.0fs" % ceilf(cd)
 
 

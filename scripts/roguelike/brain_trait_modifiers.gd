@@ -119,7 +119,7 @@ static func get_plant_local_mult(plant: Node, stat: String, gm: Node, brain_id: 
 				sun_m += float(bonus["sun"])
 		"chaos_seed":
 			if bool(plant.get_meta("chaos_morphed", false)):
-				var b: = RandomPlantMorphService.get_morph_buff_pct()
+				var b: = RandomPlantMorphService.get_morph_buff_pct() + float(plant.get_meta(ChaosShovelHelper.META_LUCKY_BONUS, 0.0))
 				dmg_m += b;spd_m += b;hp_m += b
 		"tactician":
 			return TacticianCommandHelper.get_plant_oc_mult(plant, stat) * stack_m

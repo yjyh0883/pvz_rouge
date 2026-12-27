@@ -20,10 +20,13 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var act_cfg: = BossRosterCatalog.merge_into_act_cfg(TowerActConfig.get_act(act_index), opts.get("boss_variant", {}) as Dictionary)
 	var asc: = int(opts.get("ascension", 0))
 	if node.is_early_boss(): EarlyBossCatalog.populate(node,rng,difficulty_id,asc); return
-	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if node.node_type == MapNode.NodeType.ELITE else (1 if (act_index == 1 and lv <= 2) else 2))
+	var combat_tier: = CombatPoolHelper.resolve_combat_tier(act_index, lv, node.node_type)
+	node.risk_level = 4 if node.node_type == MapNode.NodeType.BOSS else (3 if (node.node_type == MapNode.NodeType.ELITE or combat_tier == "hard") else (1 if (act_index == 1 and lv <= 2) else 2))
 	node.time_of_day = "night" if bool(act_cfg.get("forced_night", false)) else AscensionConfig.maybe_darken_tod(TowerActConfig.pick_node_time_of_day(act_index, lv, node.node_type, rng), act_index, lv, node.node_type, asc, rng)
-	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng)
+	node.wave_mod = _roll_node_mod(lv, node.node_type, act_cfg, rng, opts)
 	node.wave_mod["rank_difficulty"] = difficulty_id
+	node.wave_mod["combat_tier"] = combat_tier
+	if combat_tier == "hard": node.wave_mod["hard_pool"] = true
 	var season_preset: = str(node.get_meta(SeasonMapDirector.META_TERRAIN_PRESET, ""))
 	node.terrain_preset = "standard" if (SecretSeedService.has_rule("bowling_nuts") and SecretSeedService.get_id() != "dave_chaos") else (season_preset if season_preset != "" else TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng))
 	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)))
@@ -32,14 +35,14 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg, used_squad_ids, asc)
 	BiomeEnvCatalog.roll_node_biome_env(node, rng, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)), false, 0)
 
-	var tier_rew: = ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= EndingRouteService.compute_effective_max_acts()) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与饰品 2 选 1（可跳过换 35G）" if node.node_type == MapNode.NodeType.ELITE else "战后金币、脑细胞与免费植物3选1"))
+	var tier_rew: = ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= EndingRouteService.compute_effective_max_acts()) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与饰品 2 选 1（可跳过换 35G）" if node.node_type == MapNode.NodeType.ELITE else ("进阶金币与脑细胞(+12%)、免费植物3选1" if combat_tier == "hard" else "战后金币、脑细胞与免费植物3选1")))
 	var yeti_tag: = EconomyService.format_yeti_preview_suffix(node.zombie_preview, act_index)
 	node.reward_preview = "预期收益：%s%s" % [tier_rew, yeti_tag]
 	node.tactical_tip = MapEncounterTextHelper.build_tactical_tip(node)
 	node.node_name = MapEncounterTextHelper.build_node_title(node, act_cfg)
 
 
-static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: RandomNumberGenerator, opts: Dictionary = {}) -> Dictionary:
 	if int(act_cfg.get("act", 1)) == 1 and lv <= 1 and ntype == MapNode.NodeType.BATTLE:
 		return ShopService.WAVE_MODS[0].duplicate()
 	if ntype == MapNode.NodeType.BOSS:
@@ -47,7 +50,10 @@ static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: Random
 		return {"id": "boss", "name": "终极尸潮" if is_final else "阶段首领", "desc": "%s 压境" % str(act_cfg["boss_name"]), "count_mult": 1.48 if is_final else 1.42, "exp_mult": 1.85, "speed_mult": 1.12 if is_final else 1.09}
 	if ntype == MapNode.NodeType.ELITE:
 		var wm: = {"id": "elite", "name": "精英围城", "desc": "重甲精英压阵，高额脑细胞回报", "count_mult": 1.34, "exp_mult": 1.45, "speed_mult": 1.08}
-		BossRosterCatalog.apply_elite_mod_defaults(wm, BossRosterCatalog.roll_elite_variant(rng, int(act_cfg.get("act", 1)), lv))
+		var seen_v: Variant = opts.get("seen_elites", [])
+		var ev: Dictionary = BossRosterCatalog.roll_elite_variant(rng, int(act_cfg.get("act", 1)), lv, seen_v as Array if seen_v is Array else [])
+		if seen_v is Array and str(ev.get("id", "")) != "": (seen_v as Array).append(str(ev["id"]))
+		BossRosterCatalog.apply_elite_mod_defaults(wm, ev)
 		return wm
 	return ShopService.WAVE_MODS[rng.randi() % ShopService.WAVE_MODS.size()].duplicate()
 
@@ -61,7 +67,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var count_mult: = float(node.wave_mod.get("count_mult", 1.0)) * SecretSeedService.get_enemy_count_mult(null)
 	var eff_gf: = gf + (0.45 if (act_index == 1 and node.col == 3) else (0.35 if (act_index == 1 and node.col == 4) else 0.0))
 	var base_b: = 135.0 if (act_index == 1 and node.col <= 1) else (220.0 + eff_gf * 82.0)
-	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"])))
+	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"]) * AscensionConfig.get_budget_mult_for_level(asc, difficulty_id) * CombatPoolHelper.get_hard_pool_budget_mult(act_index, node.col, node.node_type)))
 	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
 		max_threat = 46 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 30)
@@ -105,7 +111,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 
 	node.wave_mod["rank_budget"] = budget
 	node.spawn_entries.clear()
-	var allow_dual: = (act_index >= 3 and node.node_type == MapNode.NodeType.BATTLE) or (act_index == 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < (0.75 if node.col >= 5 else 0.50)) or (asc >= 5 and act_index >= 2 and node.node_type == MapNode.NodeType.BATTLE and rng.randf() < 0.45)
+	var is_hard_b: = str(node.wave_mod.get("combat_tier", "")) == "hard"
+	var allow_dual: = (act_index >= 3 and node.node_type == MapNode.NodeType.BATTLE and is_hard_b) or (act_index == 2 and node.node_type == MapNode.NodeType.BATTLE and is_hard_b and rng.randf() < (0.75 if node.col >= 5 else 0.50)) or (asc >= 5 and act_index >= 2 and node.node_type == MapNode.NodeType.BATTLE and is_hard_b and rng.randf() < 0.45)
 	if act_index == 1 and node.col <= 1:
 		var cone_cap: = 3 if difficulty_id in ["hard", "nightmare"] else 1
 		_fill_early_budget(node, budget, cone_cap, rng, dr)
@@ -175,7 +182,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	)
 	var sq_name: = str(node.wave_mod.get("squad_name", ""))
 	var sq_pfx: = ("编队【%s】· " % sq_name) if sq_name != "" else ""
-	var threat_str: = "终极决战" if node.node_type == MapNode.NodeType.BOSS else ("极高" if node.node_type == MapNode.NodeType.ELITE else ("较高" if node.col >= 3 else "中等偏高"))
+	var threat_str: = "终极决战" if node.node_type == MapNode.NodeType.BOSS else ("极高" if node.node_type == MapNode.NodeType.ELITE else ("困难" if node.is_hard_battle() else "常规"))
 	node.wave_summary = "%s强度：%s · 词条【%s】" % [sq_pfx, threat_str, str(node.wave_mod.get("name", "常规"))]
 
 

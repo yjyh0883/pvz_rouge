@@ -14,7 +14,7 @@ const TROWEL_STUN_SEC := 0.65
 const TROWEL_STUN_ICD_SEC := 6.0
 const TROWEL_KB_PX := 30.0
 const TROWEL_REFUND_BONUS := 0.15
-const TROWEL_REFUND_CAP := 0.85
+const TROWEL_REFUND_CAP := 0.75
 const WATCH_TEMPO_MS := 5000
 const WATCH_TEMPO_MULT := 1.35
 const WATCH_SLOW_AMOUNT := 0.55
@@ -42,10 +42,10 @@ static func reset_wave_counters() -> void:
 	_tempo_boost_until_ms = -1
 
 
-static func is_qualifying_shovel(plant: Node) -> bool:
+static func is_qualifying_shovel(plant: Node, allow_chaos: bool = false) -> bool:
 	if plant == null or not is_instance_valid(plant):
 		return false
-	if bool(plant.get_meta("chaos_morphed", false)):
+	if not allow_chaos and bool(plant.get_meta("chaos_morphed", false)):
 		return false
 	var pd: Resource = plant.get("plant_data") as Resource
 	if pd == null or str(pd.get("plant_type")) == "bomber":
@@ -59,6 +59,8 @@ static func is_qualifying_shovel(plant: Node) -> bool:
 
 
 static func get_shovel_refund_ratio(plant: Node, rd: Node = null) -> float:
+	if LawnPotionService.is_plant_no_refund(plant) or ToolUpgradeService.is_shovel_blocked_by_relic(rd):
+		return 0.0
 	var base: float = BrainTraitService.get_shovel_refund_ratio(rd)
 	if _has(TROWEL_ID, rd) and is_qualifying_shovel(plant):
 		return minf(TROWEL_REFUND_CAP, base + TROWEL_REFUND_BONUS)
@@ -66,7 +68,7 @@ static func get_shovel_refund_ratio(plant: Node, rd: Node = null) -> float:
 
 
 static func on_plant_shoveled(gm: Node, plant: Node, grid_pos: Vector2i, rd: Node = null) -> bool:
-	if gm == null or not _has(TROWEL_ID, rd) or not is_qualifying_shovel(plant):
+	if gm == null or not _has(TROWEL_ID, rd) or not is_qualifying_shovel(plant, true):
 		return false
 	_fertile_cells[grid_pos] = BattleClock.now_ms() + TROWEL_FERTILE_MS
 	var grid: Node = gm.get("grid_manager") as Node

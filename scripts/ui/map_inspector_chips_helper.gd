@@ -45,15 +45,15 @@ static func update_threat_bar(fill: ColorRect, lbl: Label, node: MapNode, masked
 		lbl.text = "安全整备"
 		lbl.add_theme_color_override("font_color", Color(0.62, 0.92, 0.68))
 		return
-	var ratio: = 0.42
+	var ratio: = 0.40
 	var col: = Color(0.48, 0.88, 0.44)
-	var txt: = "常规"
+	var txt: = "常规遭遇"
 	if node.node_type == MapNode.NodeType.BOSS:
 		ratio = 1.0;col = Color(0.96, 0.28, 0.26);txt = "首领级"
 	elif node.node_type == MapNode.NodeType.ELITE:
 		ratio = 0.82;col = Color(0.96, 0.56, 0.2);txt = "高危精英"
-	elif node.risk_level >= 3 or str(node.wave_mod.get("id", "")) != "":
-		ratio = 0.66;col = Color(0.96, 0.78, 0.28);txt = "中等偏高"
+	elif node.is_hard_battle():
+		ratio = 0.66;col = Color(0.96, 0.78, 0.28);txt = "困难战斗"
 	fill.size.x = 94.0 * ratio
 	fill.color = col
 	lbl.text = "威胁：%s" % txt
@@ -87,9 +87,14 @@ static func populate_reward_chips(flow: HFlowContainer, node: MapNode, masked: b
 			_add_chip(flow, "丰厚金币", Color(0.92, 0.78, 0.28), "")
 			_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
 		MapNode.NodeType.BATTLE:
-			_add_chip(flow, "战后金币", Color(0.92, 0.78, 0.28), node.reward_preview)
-			_add_chip(flow, "脑细胞", Color(0.76, 0.48, 0.92), "")
-			_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
+			if node.is_hard_battle():
+				_add_chip(flow, "进阶金币(+12%)", Color(0.96, 0.82, 0.28), node.reward_preview)
+				_add_chip(flow, "脑细胞(+12%)", Color(0.82, 0.52, 0.96), "")
+				_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
+			else:
+				_add_chip(flow, "战后金币", Color(0.92, 0.78, 0.28), node.reward_preview)
+				_add_chip(flow, "脑细胞", Color(0.76, 0.48, 0.92), "")
+				_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
 		MapNode.NodeType.SHOP:
 			_add_chip(flow, "购买植物与饰品", Color(0.9, 0.74, 0.16), node.reward_preview)
 			_add_chip(flow, "修补小推车", Color(0.46, 0.76, 0.88), "")

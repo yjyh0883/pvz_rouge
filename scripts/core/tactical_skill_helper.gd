@@ -72,13 +72,19 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 		if not bool(res["ok"]):
 			_toast(tc, str(res.get("reason", "无法交换！")), Color(1.0, 0.42, 0.36));return
 		moved.set_meta("glove_carried", false);moved.modulate.a = 1.0;Sfx.play("glove_drop", 0.05)
-		BrainTraitService.notify_tactical_action("glove_drop", moved);TacticalItemEffects.on_glove_drop(tc.game_manager, moved, grid_pos)
+		BrainTraitService.notify_tactical_action("glove_drop", moved);TacticalItemEffects.on_glove_drop(tc.game_manager, moved, grid_pos);TriggerItemCombat.on_tactical_action(tc.game_manager, "glove_drop")
 		FeedbackFX.spawn_ring_burst(tc.game_manager, grid.grid_to_world(grid_pos.y, grid_pos.x), Color(0.45, 0.96, 0.92, 0.9), 52.0, 0.28)
 		tc.picked_plant = null;tc.picked_origin = Vector2i(-1, -1);tc.glove_mode = false
-		tc.glove_cd = BrainTraitService.get_glove_cd();tc.queue_redraw();return
+		tc.glove_cd = ToolUpgradeService.get_glove_cooldown(BrainTraitService.get_glove_cd(), null, true);tc.queue_redraw();return
 
 	var is_main: = not CarrierHelper.is_carrier_plant(moved) and not CellSlotHelper.is_shell_plant(moved)
-	if is_main and not cell.is_occupied:
+	var is_multi: = MultiCellHelper.is_multi_cell_plant(moved)
+	if is_multi:
+		var m_chk: Dictionary = MultiCellHelper.can_place_footprint(grid, grid_pos.y, grid_pos.x, moved.plant_data, env_c, true, moved)
+		if not bool(m_chk["ok"]):
+			_toast(tc, str(m_chk["reason"]), Color(1.0, 0.42, 0.36));return
+		grid_pos = m_chk["anchor"] as Vector2i
+	elif is_main and not cell.is_occupied:
 		var h_chk: = GloveSwapHelper.can_host_moved_main_plant(grid, cell, moved.plant_data, env_c)
 		if not bool(h_chk["ok"]):
 			_toast(tc, str(h_chk["reason"]), Color(1.0, 0.42, 0.36));return
@@ -107,11 +113,13 @@ static func handle_glove_click(tc: TacticalController, grid_pos: Vector2i) -> vo
 				pm.anim_sprite.play("init")
 			_toast(tc, "土豆雷重新蓄能", Color(0.55, 0.96, 0.92))
 	moved.modulate.a = 1.0;Sfx.play("glove_drop", 0.05)
-	play_zen_landing_pop(moved);BrainTraitService.notify_tactical_action("glove_drop", moved);TacticalItemEffects.on_glove_drop(tc.game_manager, moved, grid_pos)
+	play_zen_landing_pop(moved);BrainTraitService.notify_tactical_action("glove_drop", moved);TacticalItemEffects.on_glove_drop(tc.game_manager, moved, grid_pos);TriggerItemCombat.on_tactical_action(tc.game_manager, "glove_drop")
 	var wpos: = grid.grid_to_world(grid_pos.y, grid_pos.x)
+	var l_heal: float = ToolUpgradeService.get_glove_land_heal_ratio()
+	if l_heal > 0.0 and moved.has_method("heal_eco"): moved.call("heal_eco", moved.max_effective_health * l_heal)
 	FeedbackFX.spawn_ring_burst(tc.game_manager, wpos, Color(0.45, 0.96, 0.92, 0.9), 48.0, 0.28)
 	tc.picked_plant = null;tc.picked_origin = Vector2i(-1, -1);tc.glove_mode = false
-	tc.glove_cd = BrainTraitService.get_glove_cd();tc.queue_redraw()
+	tc.glove_cd = ToolUpgradeService.get_glove_cooldown(BrainTraitService.get_glove_cd());tc.queue_redraw()
 
 
 static func play_zen_landing_pop(plant: PlantBase) -> void :

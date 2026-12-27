@@ -253,12 +253,13 @@ func remove_carrier() -> void :
 	if has_shell():
 		var sh_pd: = shell_plant.get("plant_data") as PlantData
 		if on_roof or (terrain_type == TerrainRule.TerrainType.WATER and (sh_pd == null or not ("aquatic" in sh_pd.tags))):
-			if shell_plant.has_method("die"): shell_plant.call("die")
+			if shell_plant.has_method("die"):
+				shell_plant.set("_suppress_combat_death", true); shell_plant.call("die")
 	if is_occupied and is_instance_valid(current_plant):
 		var pd: = current_plant.get("plant_data") as PlantData
 		if on_roof or (terrain_type == TerrainRule.TerrainType.WATER and (pd == null or not ("aquatic" in pd.tags))):
 			if current_plant.has_method("die"):
-				current_plant.call("die")
+				current_plant.set("_suppress_combat_death", true); current_plant.call("die")
 			return
 	_sync_slot_layout()
 

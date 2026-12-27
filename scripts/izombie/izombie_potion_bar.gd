@@ -1,8 +1,8 @@
 extends CanvasLayer
 class_name IZombiePotionBar
 
-const SHORTCUTS: Array[Key] = [KEY_Z, KEY_X, KEY_C]
-const KEY_LABELS: Array[String] = ["Z", "X", "C"]
+const SHORTCUTS: Array[Key] = [KEY_Z, KEY_X, KEY_C, KEY_V]
+const KEY_LABELS: Array[String] = ["Z", "X", "C", "V"]
 
 var _panel: PanelContainer
 var _status: Label
@@ -33,7 +33,7 @@ func _ready() -> void :
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 14)
 	stack.add_child(_status)
-	for slot: int in range(IZombiePotionRuntime.BELT_SIZE):
+	for slot: int in range(4):
 		var button: = Button.new()
 		button.name = "PotionSlot%d" % (slot + 1)
 		button.custom_minimum_size.y = 36
@@ -67,7 +67,8 @@ func _process(_delta: float) -> void :
 
 func _refresh_slots() -> void :
 	var cooldown: int = ceili(IZombiePotionRuntime.remaining_cd)
-	var state: Array = [IZombiePotionRuntime.belt.duplicate(), IZombiePotionRuntime.uses, cooldown, _slot, IZombieLabRuntime.potion_limit()]
+	var cap: int = IZombiePotionRuntime.get_belt_size()
+	var state: Array = [IZombiePotionRuntime.belt.duplicate(), IZombiePotionRuntime.uses, cooldown, _slot, IZombieLabRuntime.potion_limit(), cap]
 	if state == _ui_state:
 		return
 	_ui_state = state
@@ -76,8 +77,9 @@ func _refresh_slots() -> void :
 		var id: String = IZombiePotionRuntime.slot_id(slot)
 		var info: Dictionary = IZombiePotionCatalog.get_offer(id)
 		var button: Button = _slots[slot]
+		button.visible = slot < cap
 		button.text = "%s  [%s]" % [str(info.get("short", "—")), KEY_LABELS[slot]]
-		button.tooltip_text = "%s\n%s" % [info["name"], info["desc"]] if not info.is_empty() else ""
+		button.tooltip_text = ""
 		button.disabled = not IZombiePotionRuntime.can_cast(slot)
 		button.set_pressed_no_signal(slot == _slot)
 		button.add_theme_color_override("font_color", info.get("color", Color.WHITE))

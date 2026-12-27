@@ -4,17 +4,20 @@ class_name DifficultySelectOverlay
 ## 独立全屏难度选择页（不透明 PvZ 书桌 + 羊皮纸图鉴书页 + 极简 4 档大木牌阶梯）
 
 var preview_diff_id: String = "normal"
+var preview_asc: int = 0
 var _original_diff_id: String = "normal"
 var _brain_id: String = "ocd"
 var _on_confirm: Callable = Callable()
+var _on_asc_changed: Callable = Callable()
 
 var _left_panel: Panel = null
 var _left_box: VBoxContainer = null
 var _left_scroll: ScrollContainer = null
 var _ladder_box: VBoxContainer = null
+var _asc_host: VBoxContainer = null
 
 
-static func open(parent: Node, current_diff_id: String, brain_id: String, on_confirm: Callable) -> DifficultySelectOverlay:
+static func open(parent: Node, current_diff_id: String, brain_id: String, on_confirm: Callable, current_asc: int = 0, on_asc_changed: Callable = Callable()) -> DifficultySelectOverlay:
 	if parent == null: return null
 	var old: Node = parent.get_node_or_null("DifficultySelectOverlay")
 	if old != null:
@@ -22,8 +25,10 @@ static func open(parent: Node, current_diff_id: String, brain_id: String, on_con
 	var ov: DifficultySelectOverlay = DifficultySelectOverlay.new()
 	ov._original_diff_id = current_diff_id if current_diff_id != "" else "normal"
 	ov.preview_diff_id = ov._original_diff_id
+	ov.preview_asc = 0 if DifficultyConfig.is_casual(ov.preview_diff_id) else clampi(current_asc, 0, AscensionConfig.MAX_ASCENSION)
 	ov._brain_id = brain_id if brain_id != "" else "ocd"
 	ov._on_confirm = on_confirm
+	ov._on_asc_changed = on_asc_changed
 	parent.add_child(ov); return ov
 
 
@@ -43,11 +48,23 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func preview_tier(diff_id: String) -> void:
-	preview_diff_id = diff_id; _refresh_view()
+	preview_diff_id = diff_id
+	if DifficultyConfig.is_casual(diff_id):
+		preview_asc = 0
+	_refresh_view()
+
+
+func set_preview_asc(lv: int) -> void:
+	var max_unl: int = AscensionConfig.MAX_ASCENSION if UnlockService.bypass_for_test else MetaProgressionService.get_unlocked_ascension()
+	preview_asc = 0 if DifficultyConfig.is_casual(preview_diff_id) else clampi(lv, 0, max_unl)
+	_refresh_view()
 
 
 func confirm_tier(diff_id: String) -> void:
 	Sfx.play("ui_click", 0.04)
+	if DifficultyConfig.is_casual(diff_id):
+		preview_asc = 0
+	if _on_asc_changed.is_valid(): _on_asc_changed.call(preview_asc)
 	if _on_confirm.is_valid(): _on_confirm.call(diff_id)
 	queue_free()
 
@@ -111,9 +128,12 @@ func _build_ui() -> void:
 	var right_host: Control = Control.new(); right_host.name = "RightLadderHost"
 	right_host.position = Vector2(468.0, 84.0); right_host.size = Vector2(784.0, 610.0)
 	stage.add_child(right_host)
+	_asc_host = VBoxContainer.new()
+	_asc_host.position = Vector2.ZERO; _asc_host.size = Vector2(784.0, 58.0)
+	right_host.add_child(_asc_host)
 	_ladder_box = VBoxContainer.new()
-	_ladder_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_ladder_box.add_theme_constant_override("separation", 12)
+	_ladder_box.position = Vector2(0.0, 66.0); _ladder_box.size = Vector2(784.0, 544.0)
+	_ladder_box.add_theme_constant_override("separation", 8)
 	right_host.add_child(_ladder_box)
 
 
@@ -131,6 +151,10 @@ func _refresh_view() -> void:
 
 
 func _render_ladder() -> void:
+	if _asc_host != null:
+		for c: Node in _asc_host.get_children():
+			_asc_host.remove_child(c); c.queue_free()
+		_asc_host.add_child(DifficultyAscensionUiHelper.build_bar(preview_diff_id, preview_asc, set_preview_asc))
 	for c: Node in _ladder_box.get_children():
 		_ladder_box.remove_child(c); c.queue_free()
 	for tier: Dictionary in DifficultyConfig.get_all_tiers():
@@ -146,7 +170,7 @@ func _build_tier_row(did: String) -> Control:
 	var eff_m: String = BrainMedalHelper.get_effective_diff_medal(_brain_id, did)
 
 	var mobile: bool = PlatformProfile.is_mobile()
-	var row_h: float = 140.0
+	var row_h: float = 126.0
 	var row_btn: Button = Button.new(); row_btn.name = "TierRow_" + did
 	row_btn.custom_minimum_size = Vector2(784.0, row_h)
 	row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL

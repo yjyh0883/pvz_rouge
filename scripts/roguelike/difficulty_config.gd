@@ -49,3 +49,19 @@ static func get_tier(diff_id: String) -> Dictionary:
 
 static func get_tier_name(diff_id: String) -> String:
 	return str(get_tier(diff_id).get("name", "标准"))
+
+
+static func is_casual(diff_id: String) -> bool:
+	return diff_id == "casual"
+
+
+static func is_ranked_for_ascension(diff_id: String) -> bool:
+	return diff_id != "casual"
+
+
+static func legacy_diff_to_ascension(diff_id: String) -> int:
+	if diff_id == "hard":
+		return 8
+	if diff_id == "nightmare":
+		return 14
+	return 0

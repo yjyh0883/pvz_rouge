@@ -21,6 +21,7 @@ static func reset_shop_visit(rd: Node) -> void:
 		return
 	RunModifierHelper.set_mod(rd, "shop_item_swap_used", false)
 	RunModifierHelper.set_mod(rd, "shop_targeted_rerolls", 0)
+	RunModifierHelper.set_mod(rd, "shop_tool_upgrade_used", false)
 
 
 static func get_reforge_cost(rd: Node) -> int:
@@ -121,6 +122,8 @@ static func roll_swap_candidates(rd: Node, old_item_id: String, count: int = 3, 
 		else:
 			adj_rar.append(it)
 	var pool: Array[ItemData] = same_rar if not same_rar.is_empty() else adj_rar
+	if pool.is_empty():
+		pool = VitalityItemEffects.collect_fallback_items(all_items, {old_item_id: true})
 	var r: RandomNumberGenerator = rng if rng != null else RunRngService.next_for_run(rd, "item_swap", int(rd.get("current_wave")))
 	# 优先放入流派核心饰品
 	var cores: Array[ItemData] = []
@@ -151,7 +154,8 @@ static func execute_item_swap(rd: Node, old_id: String, new_id: String) -> Dicti
 		return {"ok": false, "summary": "该饰品不可置换。"}
 	var old_it: ItemData = dr.call("get_item", old_id) as ItemData
 	var new_it: ItemData = dr.call("get_item", new_id) as ItemData
-	if old_it == null or new_it == null or new_it.is_curse or not PostBattleLootHelper.can_offer_item(new_it, rd.get("owned_items") as Array):
+	var allow_rep: bool = VitalityItemEffects.is_repeatable_fallback_item(new_id) and VitalityItemEffects.is_non_vitality_pool_exhausted(dr.call("get_all_items") as Array, rd.get("owned_items") as Array, int(rd.get("card_slots")), RunMetaHelper.get_card_slot_cap(rd), true)
+	if old_it == null or new_it == null or new_it.is_curse or not PostBattleLootHelper.can_offer_item(new_it, rd.get("owned_items") as Array, allow_rep):
 		return {"ok": false, "summary": "目标饰品不可领取。"}
 	var cost: int = get_swap_cost(rd)
 	if not bool(rd.call("spend_gold", cost)):

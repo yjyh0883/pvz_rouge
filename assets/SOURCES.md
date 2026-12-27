@@ -434,3 +434,12 @@
 - `assets/items/generated/tungsten_rifling.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（钨钢重炮膛线 (Tungsten Cannon Rifling), group=`items_heavy_ordnance`）
 - `assets/items/generated/frontline_anchor_sandbag.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（前线锚定沙袋 (Frontline Anchor Sandbag), group=`items_heavy_ordnance`）
 - `assets/items/generated/newton_gravity_apple.png` <- Gemini 网页端参考图风格锁定生成并批处理入库（牛顿的引力苹果 (Newton's Gravity Apple), group=`items_heavy_ordnance`）
+
+
+## 38. 天气系统环境白噪音与远雷变体 (`assets/audio/sfx/weather_*.ogg`, 2026-12-27)
+- `weather_rain_loop.ogg`（45.0s, 24kHz mono, CC0 1.0）<- Ylmir, [Rain (loopable)](https://opengameart.org/content/rain-loopable)（经 `HimioneGranger/Lightweight-Weather-and-Skies` `rain_var3.ogg` 35Hz 高通与响度均衡重编码）
+- `weather_storm_loop.ogg`（26.0s, 24kHz mono, CC0 1.0）<- Ylmir, [Rain (loopable)](https://opengameart.org/content/rain-loopable)（经 `HimioneGranger/Lightweight-Weather-and-Skies` `rain_var2.ogg` 暴雨层）
+- `weather_blizzard_loop.ogg`（59.9s, 24kHz mono, CC0 1.0）<- Luke.RUSTLTD, [wind1](https://opengameart.org/content/wind1)（经 `HimioneGranger/Lightweight-Weather-and-Skies` `wind_var1.ogg`，暴雪呼啸风底）
+- `weather_wind_loop.ogg`（14.8s, 44.1kHz stereo, CC0 1.0）<- felix.blume, [Freesound 217506](https://freesound.org/people/felix.blume/sounds/217506/)（经 `rafaelmardojai/blanket` `wind.ogg`，阴天/降雪/冰雹/暴雨叠风）
+- `weather_night_loop.ogg`（49.3s, 24kHz mono, Public Domain）<- Lisa Redfern, [Crickets Chirping At Night](https://soundbible.com/2083-Crickets-Chirping-At-Night.html)（经 `rafaelmardojai/blanket` `summer-night.ogg` 经 ffmpeg 重编码为 24kHz mono q3，晴夜/热夜虫鸣）
+- `weather_thunder_rumble_1..3.ogg`（各 20.0s, 24kHz mono, CC BY 4.0）<- Gregor Quendel, [Thunder / Lightning Ambience – Field Recording](https://opengameart.org/content/thunder-lightning-ambience-field-recording)（经 `HimioneGranger/Lightweight-Weather-and-Skies` `thunder_var1..3.ogg` 截取、35Hz 高通与淡入淡出）

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "filler_toolkit_spare"
+item_name = "工具箱备件"
+description = "拾取时修复全部受损推车，后续修车费 -10G"
+price = 26
+rarity = "common"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String]([])
+icon_path = "res://assets/ui/lawn_mower.png"

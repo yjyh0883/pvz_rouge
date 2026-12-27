@@ -103,7 +103,7 @@ func _ready() -> void :
 		IZombieMode.enter()
 		get_tree().change_scene_to_file(BATTLE_SCENE)
 	)
-	new_button.tooltip_text = "开始新一局会覆盖当前检查点"
+	new_button.tooltip_text = ""
 	_add_action(root, "返回", 366.0, queue_free)
 
 

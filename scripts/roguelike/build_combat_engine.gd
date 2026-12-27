@@ -33,12 +33,15 @@ static func reset_wave_counters() -> void :
 	TacticalItemEffects.reset_wave_counters()
 	TacticalItemCombat.reset_wave_counters()
 	HeavyOrdnanceService.reset_wave_counters()
+	TriggerItemEffects.reset_wave_counters()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "butter") -> bool:
 	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
 		return false
 	if float(zb.get("stun_immune_timer")) > 0.0:
+		return false
+	if ZombieControlHelper.try_consume_cc_shield(zb):
 		return false
 	var boss: = bool(zb.get("is_boss"))
 	var st_v: Variant = zb.get("trait_state")

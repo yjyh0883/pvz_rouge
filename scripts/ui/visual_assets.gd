@@ -90,7 +90,7 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 	elif plant_id == "cob_cannon":
 		_add_dir_frames(sf, "idle", "res://assets/plants/cob_cannon/idle", 12.0, true); _add_dir_frames(sf, "unarmed", "res://assets/plants/cob_cannon/unarmed", 12.0, true); _add_dir_frames(sf, "charge", "res://assets/plants/cob_cannon/charge", 12.0, false); _add_dir_frames(sf, "shoot", "res://assets/plants/cob_cannon/shoot", 12.0, false)
 	else:
-		var fps: = 10.0 if plant_id in ["cherry_bomb", "jalapeno", "ice_shroom"] else 12.0
+		var fps: = 10.0 if plant_id in ["cherry_bomb", "jalapeno", "ice_shroom", "doom_shroom"] else 12.0
 		_add_dir_frames(sf, "idle", "res://assets/plants/%s" % plant_id, fps, true)
 		if plant_id == "sun_shroom":
 			_add_dir_frames(sf, "big", "res://assets/plants/sun_shroom/big", 12.0, true)

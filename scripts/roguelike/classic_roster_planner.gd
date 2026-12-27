@@ -11,6 +11,7 @@ const BASE_THREAT_COSTS := {
 	"dancing": 50, "catapult": 50,
 	"football": 70, "zomboni": 70, "newspaper": 60,
 	"gargantuar": 100, "disco_dancing": 100,
+	"frontyard_bucket_breaker": 80, "frontyard_tackle_captain": 90, "frost_rime_guard": 95, "frost_ice_roller": 100,
 	"baiguling_skull": 24, "baiguling_banner": 45, "baiguling_acolyte": 42, "baiguling_lord": 100,
 	"canal_diver": 25, "canal_lifeguard": 30, "canal_harpooner": 35, "canal_sailor": 50,
 	"garden_official": 30, "garden_stilt_walker": 38, "garden_fire_breather": 40,
@@ -24,6 +25,7 @@ const BASE_WEIGHTS := {
 	"balloon": 22.0, "ladder": 20.0, "jackinthebox": 18.0, "digger": 18.0,
 	"dancing": 14.0, "catapult": 12.0,
 	"football": 12.0, "zomboni": 10.0, "gargantuar": 7.0, "disco_dancing": 7.0,
+	"frontyard_bucket_breaker": 9.0, "frontyard_tackle_captain": 8.0, "frost_rime_guard": 7.5, "frost_ice_roller": 7.0,
 	"baiguling_skull": 24.0, "baiguling_banner": 16.0, "baiguling_acolyte": 16.0, "baiguling_lord": 8.0,
 	"canal_diver": 26.0, "canal_lifeguard": 22.0, "canal_harpooner": 20.0, "canal_sailor": 14.0,
 	"garden_official": 24.0, "garden_stilt_walker": 18.0, "garden_fire_breather": 18.0,
@@ -87,6 +89,8 @@ static func get_mech_cap(node: MapNode, ascension: int, stage: int) -> int:
 
 
 static func get_classic_level_cap(zid: String, act: int, col: int, is_elite: bool, is_boss: bool) -> int:
+	if CombatPoolHelper.is_demoted_elite(zid):
+		return CombatPoolHelper.get_demoted_elite_cap(zid, act, col, is_elite, is_boss)
 	var high := is_elite or is_boss
 	match zid:
 		"gargantuar", "disco_dancing", "baiguling_lord":

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "dave_mint_tea"
+item_name = "薄荷急救茶"
+description = "拾取回复 2♥（满血或溢出时触发满血盈能：接下来 3 场战斗道具与卡组冷却 -5%，不叠加）；营地休整回血 +1♥；全饰品拿满后可重复获取"
+price = 26
+rarity = "common"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String]([])
+icon_path = "res://assets/items/generated/dave_mint_tea.png"

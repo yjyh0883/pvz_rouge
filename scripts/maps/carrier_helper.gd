@@ -146,8 +146,19 @@ static func absorb_carrier_shield(plant: Node, amount: float) -> Dictionary:
 static func move_plant_with_carrier(grid: Node, moved: Node, from_gp: Vector2i, to_gp: Vector2i) -> bool:
 	if grid == null or moved == null:
 		return false
+	var pd: PlantData = moved.get("plant_data") as PlantData
+	if MultiCellHelper.is_multi_cell_plant(moved):
+		var chk: Dictionary = MultiCellHelper.can_place_footprint(grid, to_gp.y, to_gp.x, pd, null, bool(moved.get_meta("bypass_upgrade_req", false)), moved)
+		if not bool(chk.get("ok", false)):
+			return false
+		var target_anchor: Vector2i = chk["anchor"] as Vector2i
+		grid.call("remove_plant", from_gp.y, from_gp.x, moved)
+		if bool(grid.call("place_plant", moved, target_anchor.y, target_anchor.x)):
+			return true
+		grid.call("place_plant", moved, from_gp.y, from_gp.x)
+		return false
 	var to_cell: = grid.call("get_cell", to_gp.y, to_gp.x) as Node
-	if to_cell == null or not bool(to_cell.call("can_place_plant", moved.get("plant_data") as PlantData)):
+	if to_cell == null or not bool(to_cell.call("can_place_plant", pd)):
 		return false
 	grid.call("remove_plant", from_gp.y, from_gp.x, moved)
 	moved.set("cell_terrain", int(to_cell.get("terrain_type")))

@@ -94,7 +94,7 @@ static func _test_boss_ehp_targets(r: Node) -> void:
 	var sp := ZombieSpawner.new()
 	r.add_child(sp)
 	await r.get_tree().process_frame
-	var targets := {1: 4000.0, 2: 15000.0}
+	var targets := {1: 4000.0, 2: 11000.0}
 	var all_ok := true
 	var info: Array[String] = []
 	for act_i: int in [1, 2, 3]:
@@ -116,14 +116,14 @@ static func _test_boss_ehp_targets(r: Node) -> void:
 				ehp = zb.current_health + zb.current_armor_health
 				zb.queue_free()
 		var bid: String = str(nd.wave_mod.get("boss_id", ""))
-		var exp_hp: float = float(targets.get(act_i, 62000.0 if bid == "red_eye_tyrant" else (56000.0 if bid == "baiguling_lord" else 59000.0)))
+		var exp_hp: float = float(targets.get(act_i, 30000.0 if bid == "red_eye_tyrant" else (26000.0 if bid == "baiguling_lord" else 28000.0)))
 		if absf(ehp - exp_hp) > 2.0:
 			all_ok = false
 		info.append("A%d=%.0f/%.0f" % [act_i, ehp, exp_hp])
 	sp.is_spawning = false; sp.spawn_queue.clear()
 	sp.queue_free()
 	await r.get_tree().process_frame
-	_ok(r, all_ok, "R5-3: F12=4k / F24=15k / F36=56k|62k 首领血量精确落地", " ".join(info))
+	_ok(r, all_ok, "R5-3: F12=4k / F24=11k / F36=26k|30k 首领血量精确落地", " ".join(info))
 
 
 static func _test_core_item_weights_and_elite_loot(r: Node) -> void:

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_scaredy_shroom"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "scaredy_shroom"
+plant_name = "胆小菇"
+description = "远距离便宜蘑菇射手；周围3×3有僵尸靠近时会缩头躲藏"
+max_health = 300.0
+attack_damage = 20.0
+attack_cooldown = 1.5
+attack_range = 1050.0
+sun_cost = 25
+cooldown_time = 7.5
+plant_type = "attacker"
+projectile_scene = "res://scenes/projectile/spore.tscn"
+color = Color(0.62, 0.34, 0.72, 1)
+tags = Array[String](["attacker", "mushroom"])
+theme_tags = Array[String](["common", "mist_night"])
+shop_price = 18
+rarity = "common"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+grow_time = 0.0
+grown_sun_production = 0

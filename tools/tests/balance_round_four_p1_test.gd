@@ -79,7 +79,7 @@ static func _test_curve_and_act_boss_panels(r: Node) -> void:
 
 	RunData.current_act = 3
 	var x3: float = BalanceCurveService.get_progress_floor(36) - 1.0
-	var expected_mob: float = float(TowerActConfig.get_act(3)["hp_mult"]) * (1.0 + 0.095 * x3 + 0.0072 * x3 * x3)
+	var expected_mob: float = float(TowerActConfig.get_act(3)["hp_mult"]) * (1.0 + 0.085 * x3 + 0.0038 * x3 * x3)
 	sp.start_node_wave(36, theme, {"id": "boss"}, [{"id": "basic"}])
 	var mob_curve_ok: bool = is_equal_approx(sp.hp_mult, expected_mob)
 
@@ -115,15 +115,15 @@ static func _test_curve_and_act_boss_panels(r: Node) -> void:
 	var ehp2: float = check_boss_ehp.call(2, b2_n)
 	var ehp3: float = check_boss_ehp.call(3, b3_n)
 	var b3_id: String = str(b3_n.wave_mod.get("boss_id", ""))
-	var target3: float = 62000.0 if b3_id == "red_eye_tyrant" else (56000.0 if b3_id == "baiguling_lord" else 59000.0)
+	var target3: float = 30000.0 if b3_id == "red_eye_tyrant" else (26000.0 if b3_id == "baiguling_lord" else 28000.0)
 	var abs3_ok: bool = bool(b3_n.wave_mod.get("absolute_base_stats", false))
-	var ehp_ok: bool = absf(ehp1 - 4000.0) < 2.0 and absf(ehp2 - 15000.0) < 2.0 and absf(ehp3 - target3) < 2.0 and abs3_ok
+	var ehp_ok: bool = absf(ehp1 - 4000.0) < 2.0 and absf(ehp2 - 11000.0) < 2.0 and absf(ehp3 - target3) < 2.0 and abs3_ok
 
 	sp.is_spawning = false; sp.spawn_queue.clear()
 	sp.queue_free()
 	await r.get_tree().process_frame
 	_ok(r, mob_curve_ok and waves_ok and ehp_ok,
-		"R4-P1-2: 二次成长0.0072、首领战随从取消1.18、F12=4k/F24=15k/F36=56k|62k且F36为7波",
+		"R4-P1-2: 二次成长0.0038、首领战随从取消1.18、F12=4k/F24=11k/F36=26k|30k且F36为7波",
 		"mob=%s waves=%s ehp=%.0f/%.0f/%.0f(%s->%.0f) abs3=%s" % [str(mob_curve_ok), str(waves_ok), ehp1, ehp2, ehp3, b3_id, target3, str(abs3_ok)])
 
 

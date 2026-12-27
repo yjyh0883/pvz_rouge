@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PlantData" load_steps=2 format=3 uid="uid://plant_spikerock"]
+
+[ext_resource type="Script" path="res://scripts/resources_data/plant_data.gd" id="1_plant_data"]
+
+[resource]
+script = ExtResource("1_plant_data")
+plant_id = "spikerock"
+plant_name = "地刺王"
+description = "紫卡进化（需地刺）：双段重刺（20×2），拥有9层耐久硬抗冰车与巨人"
+max_health = 900.0
+attack_damage = 20.0
+attack_cooldown = 0.85
+attack_range = 100.0
+sun_cost = 125
+cooldown_time = 50.0
+plant_type = "trap"
+projectile_scene = ""
+color = Color(0.38, 0.38, 0.44, 1)
+tags = Array[String](["trap"])
+theme_tags = Array[String](["common"])
+shop_price = 52
+rarity = "epic"
+upgrade_from = "spikeweed"
+sun_production = 0
+sun_production_interval = 0.0
+explosion_damage = 0.0
+explosion_range = 0.0
+slow_effect = 0.0
+shots_per_burst = 1
+multi_lane = false
+grow_time = 0.0
+grown_sun_production = 0

@@ -85,9 +85,9 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 		boss_hp_mult = float(wave_mod.get("boss_hp_mult", act_cfg.get("boss_hp_mult", 4.2)))
 	var gf: = (BalanceCurveService.get_progress_floor(g) - 1.0) if not RunData.current_map.is_empty() else float(g - 1)
 	var node_hp_m: = (1.2 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else 1.0
-	speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("speed_mult", 1.0)) * act_spd * (1.00 + gf * 0.012) * float(d_cfg["speed_mult"]))
-	hp_mult = diff * act_hp * (1.0 + gf * 0.095 + gf * gf * 0.0072) * node_hp_m * float(d_cfg["hp_mult"]) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData) * BossCurseService.get_overflow_enemy_hp_mult(RunData) * SecretSeedService.get_enemy_hp_mult(RunData)
-	spawn_interval = maxf(0.48, (2.55 - gf * 0.105) * float(d_cfg["interval_mult"]))
+	speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("speed_mult", 1.0)) * act_spd * (1.00 + gf * 0.012) * float(d_cfg["speed_mult"]) * AscensionConfig.get_enemy_speed_mult(RunData))
+	hp_mult = diff * act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0038) * node_hp_m * float(d_cfg["hp_mult"]) * AscensionConfig.get_enemy_hp_mult(RunData, is_elite, is_boss_mod) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData) * BossCurseService.get_overflow_enemy_hp_mult(RunData) * SecretSeedService.get_enemy_hp_mult(RunData)
+	spawn_interval = maxf(0.48, (2.55 - gf * 0.105) * float(d_cfg["interval_mult"]) * AscensionConfig.get_spawn_interval_mult(RunData))
 	if bool(wave_mod.get("travel_mode", false)):
 		hp_mult = float(wave_mod.get("travel_hp_mult", hp_mult)) * _hp_boost
 		speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("travel_speed_mult", speed_mult)))
@@ -183,8 +183,10 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 	zombie.custom_hp_mult = eff_hp_m * (boss_hp_mult if zombie.is_boss else 1.0)
 	zombie.custom_speed_mult = speed_mult * (boss_speed_mult if zombie.is_boss else 1.0)
 	if zombie.is_boss and (EarlyBossCatalog.is_sample(type_id) or bool(RunData.next_wave_mod.get("absolute_base_stats",false))):
-		zombie.custom_hp_mult = EarlyBossCatalog.absolute_hp_mult(type_id,RunData.next_wave_mod,RunData.difficulty_id)
+		zombie.custom_hp_mult = EarlyBossCatalog.absolute_hp_mult(type_id,RunData.next_wave_mod,RunData.difficulty_id,AscensionConfig.get_level(RunData))
 		zombie.custom_speed_mult = EarlyBossCatalog.absolute_speed_mult(type_id,RunData.next_wave_mod,RunData.difficulty_id)
+	if bool(entry.get("elite_captain", false)) and AscensionConfig.get_elite_cc_shield_charges(RunData) > 0:
+		zombie.set_meta("asc_cc_shield", AscensionConfig.get_elite_cc_shield_charges(RunData))
 	zombie.custom_dmg_mult = dmg_mult
 	var local_w: = maxi(1, ((current_wave - 1) % TowerActConfig.LAYERS_PER_ACT) + 1)
 	var is_el: = str(RunData.next_wave_mod.get("id", "")) == "elite"

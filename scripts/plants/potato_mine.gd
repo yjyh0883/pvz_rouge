@@ -73,7 +73,7 @@ func _detonate() -> void:
 	for zombie in get_tree().get_nodes_in_group("zombies"):
 		if is_instance_valid(zombie) and zombie.is_active and position.distance_to(zombie.position) <= dmg_range:
 			var boss_before: float = AshBossRefundService.boss_hp(zombie)
-			EarlyBossCombat.capped_hit(zombie,dmg,"burn",0.38)
+			EarlyBossCombat.capped_hit(zombie,dmg,"burn",EarlyBossCombat.ASH_CAP)
 			hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 			if not is_instance_valid(zombie) or not zombie.is_active:
 				killed += 1
@@ -85,9 +85,6 @@ func _detonate() -> void:
 		if get_parent():
 			FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -28), "+%d☀" % refund, Color(1.0, 0.92, 0.35), 15)
 	_spawn_explode_fx(dmg_range)
-	var env_ctrl := get_tree().get_first_node_in_group("environment_controller")
-	if env_ctrl and env_ctrl.has_method("dispel_fog"):
-		env_ctrl.call("dispel_fog", 3.0)
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
 	if not IZombieMode.is_active():
 		BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range, hit_boss)

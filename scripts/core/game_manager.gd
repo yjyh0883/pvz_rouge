@@ -87,6 +87,7 @@ func _start_wave_battle() -> void :
 	if ending_fx: ending_fx.setup_for_battle(self, RunData)
 	if biome_env: biome_env.setup_for_battle(self, active_node, wave_mod, env_hazard)
 	SecretSeedBattleHooks.on_battle_start(self, RunData, active_node)
+	if mg_ctx.is_empty(): ItemPoolPolicy.on_battle_start(self, RunData)
 	sky_sun_timer = 4.25
 	if brain_runtime: brain_runtime.on_battle_start()
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
@@ -95,7 +96,7 @@ func _start_wave_battle() -> void :
 
 	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if not mg_ctx.is_empty() else RunData.consume_carryover_sun()
 	var diff_sun: = int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = 0 if not mg_ctx.is_empty() else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + SecretSeedBattleHooks.get_opening_sun_bonus(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
+	current_sun = 0 if not mg_ctx.is_empty() else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + AscensionConfig.get_start_sun_delta(RunData) + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + ItemPoolPolicy.get_start_sun_bonus(RunData) + SecretSeedBattleHooks.get_opening_sun_bonus(RunData) + TriggerItemEffects.consume_wisdom_start_sun(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
 	if mg_ctx.is_empty() and PowerCurseItemEffects.get_start_sun_penalty(RunData) > 0: current_sun = maxi(50, current_sun)
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
@@ -109,7 +110,10 @@ func _start_wave_battle() -> void :
 	EventBus.brain_changed.emit(RunData.brain_cells, 0)
 	EventBus.gold_changed.emit(RunData.gold, 0)
 	Sfx.bgm(BgmLayerController.resolve_battle_bgm_id(theme, active_node, active_node.act_index if active_node != null else RunData.current_act))
-	BattleEventRing.clear()
+	BattleEventRing.clear();LawnPotionService.reset_battle();CraterService.clear_all(grid_manager);GraveBuster.reset_battle_counter();ToolUpgradeService.reset_battle_state();AscensionConfig.apply_battle_start(self, RunData, active_node)
+	set_meta("lawn_potions_enabled", active_node != null and LawnPotionService.should_spawn_for_node(active_node, AscensionConfig.get_level(RunData)))
+	if bool(get_meta("lawn_potions_enabled", false)):
+		for _pi: int in range(1 + (1 if active_node.node_type == MapNode.NodeType.ELITE else 0) + (1 if AscensionConfig.get_level(RunData) >= 11 and active_node.act_index >= 2 else 0)): LawnPotionService.spawn_random_potion(grid_manager)
 	zombie_spawner.level_manager = level_manager;BattleMetricsService.begin_battle(RunData, active_node, wave_mod, _node_wave_count(active_node))
 	if active_node != null and not active_node.spawn_entries.is_empty():
 		wave_director.begin(self, active_node.spawn_entries, _node_wave_count(active_node), theme, wave_mod)
@@ -127,7 +131,8 @@ func _start_wave_battle() -> void :
 func on_major_wave_banner(is_final: bool) -> void :
 	if ending_fx: ending_fx.on_major_wave_banner(is_final)
 	if biome_env: biome_env.festival.on_major_wave_banner(self, is_final)
-	TacticalItemEffects.on_major_wave_banner(self, is_final); MapFallbackHelper.on_flag(self)
+	TacticalItemEffects.on_major_wave_banner(self, is_final); TriggerItemCombat.on_major_wave_banner(self, is_final); MapFallbackHelper.on_flag(self)
+	if bool(get_meta("lawn_potions_enabled", false)): LawnPotionService.spawn_random_potion(grid_manager)
 func _node_wave_count(active_node: MapNode) -> int:
 	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
 
@@ -142,7 +147,7 @@ func cancel_active_tool() -> void :
 
 func _process(delta: float) -> void :
 	if game_state != GameState.PLAYING: return
-	BattleClock.tick(delta);BattleMetricsService.tick(delta);PlantUsageTracker.tick(delta, grid_manager)
+	BattleClock.tick(delta);BattleMetricsService.tick(delta);PlantUsageTracker.tick(delta, grid_manager);LawnPotionService.tick(grid_manager, delta);CraterService.tick(grid_manager, delta)
 	if sky_sun_interval <= 0.0: return
 	var env_mult: = environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
 	if env_mult <= 0.0: return
@@ -181,6 +186,7 @@ func _on_zombie_reached_house(_zombie: Node) -> void :
 		if _zombie != null and is_instance_valid(_zombie): _zombie.queue_free()
 		return
 	if MinigameBattleService.handle_house_breach(self, RunData): return
+	if VitalityItemEffects.try_prevent_breach(self, _zombie, RunData): return
 	lives -= 1;RunData.run_lives = maxi(0, lives);BattleMetricsService.record_life_lost()
 	BattleEventRing.push("life_lost", {"lives": lives})
 	if brain_runtime: brain_runtime.on_life_lost()
@@ -190,10 +196,16 @@ func _on_zombie_reached_house(_zombie: Node) -> void :
 
 func _on_mower_triggered(row: int) -> void :
 	if MinigameBattleService.handle_mower_triggered(self, row): return
+	if ToolUpgradeService.try_consume_free_mower_repair(RunData):
+		RunData.wave_mowers_used += 1
+		if hud and hud.has_method("show_toast"): hud.show_toast("涡轮推车本幕免费修复！（仍计入推车消耗）", Color(0.55, 1.0, 0.72))
+		BattleMetricsService.record_mower();BattleEventRing.push("mower_triggered", {"row": row})
+		TacticalItemCombat.on_mower_launched(self, row);BossCinematicDirector.on_failure_penalty(self, "mower", row)
+		if brain_runtime: brain_runtime.on_mower_triggered()
+		return
 	RunData.mark_mower_damaged(row);BattleMetricsService.record_mower();BattleEventRing.push("mower_triggered", {"row": row})
 	TacticalItemCombat.on_mower_launched(self, row);BossCinematicDirector.on_failure_penalty(self, "mower", row)
 	if brain_runtime: brain_runtime.on_mower_triggered()
-	if hud and hud.has_method("show_toast"): hud.show_toast("第 %d 路小推车清场" % (row + 1), Color(1.0, 0.78, 0.3))
 
 func _on_all_zombies_defeated() -> void :
 	if game_state != GameState.PLAYING: return

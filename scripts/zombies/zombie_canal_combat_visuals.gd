@@ -18,6 +18,10 @@ static func _has_original_armor(zb: ZombieBase) -> bool:
 	return not zb.armor_broken and not bool(zb.trait_state.get("helmet_lost", false)) and zb.current_armor_health > 0.0
 
 
+static func is_armored_melee_strike(zb: Node) -> bool:
+	return (zb is ZombieBase) and (_id(zb as ZombieBase) in CONTACT_IDS) and _has_original_armor(zb as ZombieBase)
+
+
 static func melee_sfx(zb: ZombieBase) -> String:
 	if _has_original_armor(zb):
 		match _id(zb):

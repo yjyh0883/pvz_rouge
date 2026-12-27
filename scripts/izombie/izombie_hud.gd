@@ -56,7 +56,7 @@ func _build_top_bar() -> void :
 	var top_ctrl: = HBoxContainer.new();top_ctrl.add_theme_constant_override("separation", 4);right_vb.add_child(top_ctrl)
 
 	_speed_btn = Button.new();_speed_btn.name = "SpeedButton";_speed_btn.custom_minimum_size = Vector2(90, 38)
-	_speed_btn.text = "速度 ×1";_speed_btn.tooltip_text = "切换战斗倍速 [Space]：×1 / ×2 / ×3";_speed_btn.focus_mode = Control.FOCUS_NONE
+	_speed_btn.text = "速度 ×1";_speed_btn.tooltip_text = "";_speed_btn.focus_mode = Control.FOCUS_NONE
 	_speed_btn.add_theme_font_size_override("font_size", 14);VisualAssets.apply_stone_button_style(_speed_btn)
 	_speed_btn.pressed.connect( func() -> void :
 		if manager != null and manager.has_method("cycle_speed"): manager.call("cycle_speed")
@@ -73,14 +73,14 @@ func _build_top_bar() -> void :
 
 	var bot_ctrl: = HBoxContainer.new();bot_ctrl.add_theme_constant_override("separation", 4);right_vb.add_child(bot_ctrl)
 	_horn_btn = Button.new();_horn_btn.name = "HornButton";_horn_btn.custom_minimum_size = Vector2(58, 42)
-	_horn_btn.text = "号角 [Q]";_horn_btn.tooltip_text = "狂暴号角 [Q]：全军移速 +35% 4s";_horn_btn.focus_mode = Control.FOCUS_NONE
+	_horn_btn.text = "号角 [Q]";_horn_btn.tooltip_text = "";_horn_btn.focus_mode = Control.FOCUS_NONE
 	_horn_btn.add_theme_font_size_override("font_size", 13);VisualAssets.apply_cta_button_style(_horn_btn)
 	_horn_btn.pressed.connect( func() -> void :
 		if manager != null and manager.has_method("activate_horn"): manager.call("activate_horn")
 	)
 	bot_ctrl.add_child(_horn_btn)
 	_grave_btn = Button.new();_grave_btn.name = "GraveDropButton";_grave_btn.custom_minimum_size = Vector2(62, 42)
-	_grave_btn.tooltip_text = "空降墓碑 [R]\n%d☀ · 在防线空格召唤诱饵 · 冷却 %.0fs" % [IZombieGraveDrop.SUN_COST, IZombieGraveDrop.COOLDOWN]
+	_grave_btn.tooltip_text = ""
 	_grave_btn.focus_mode = Control.FOCUS_NONE;_grave_btn.toggle_mode = true;_grave_btn.add_theme_font_size_override("font_size", 12)
 	VisualAssets.apply_cta_button_style(_grave_btn)
 	_grave_btn.pressed.connect( func() -> void :
@@ -205,7 +205,7 @@ func refresh_skill_buttons(horn_cd: float, active_timer: float = 0.0) -> void :
 func refresh(stage: int, sun: int, coins: int, brains_done: int, selected_id: String, speed_mult: float, safe_harvest: bool, hand_ids: Array[String] = [], horn_cd: float = 0.0) -> void :
 	if not hand_ids.is_empty():
 		_rebuild_card_bar(hand_ids)
-	if _stage_label != null: _stage_label.text = "僵王攻城 %d/%d" % [stage, IZombieMode.MAX_STAGES]
+	if _stage_label != null: _stage_label.text = ("无尽攻城 %d关" % stage) if (IZombieMode.endless_mode and stage > IZombieMode.MAX_STAGES) else (("终局Boss %d/%d" % [stage, IZombieMode.MAX_STAGES]) if stage == IZombieMode.MAX_STAGES else ("僵王攻城 %d/%d" % [stage, IZombieMode.MAX_STAGES]))
 	if _sun_label != null: _sun_label.text = "☀ %d" % sun
 	if _coin_label != null: _coin_label.text = "僵王币: %d" % coins
 	if _brain_label != null: _brain_label.text = "吞脑: %d / %d" % [brains_done, GridManager.ROWS]
@@ -281,13 +281,17 @@ func show_result_modal(kind: String, info: Dictionary) -> void :
 	if kind == "stage_clear":
 		_add_modal_btn(btn_row, "僵王补给站", true, func() -> void : manager.call("open_supply_shop"))
 		_add_modal_btn(btn_row, "直接下一关", false, func() -> void : manager.call("go_next_stage"))
+	elif kind == "run_victory":
+		_add_modal_btn(btn_row, "无尽攻城", true, func() -> void : manager.call("enter_endless"), 146.0)
+		_add_modal_btn(btn_row, "再来一局", false, func() -> void : manager.call("restart_run"), 146.0)
+		_add_modal_btn(btn_row, "返回主菜单", false, func() -> void : manager.call("return_to_main_menu"), 146.0)
 	else:
-		_add_modal_btn(btn_row, "再来一局" if kind == "run_victory" else "重新挑战", true, func() -> void : manager.call("restart_run"))
+		_add_modal_btn(btn_row, "重新挑战", true, func() -> void : manager.call("restart_run"))
 		_add_modal_btn(btn_row, "返回主菜单", false, func() -> void : manager.call("return_to_main_menu"))
 
 
-func _add_modal_btn(parent: Node, txt: String, is_primary: bool, cb: Callable) -> void :
-	var btn: = Button.new();btn.custom_minimum_size = Vector2(180, 50);btn.text = txt
+func _add_modal_btn(parent: Node, txt: String, is_primary: bool, cb: Callable, w: float = 180.0) -> void :
+	var btn: = Button.new();btn.custom_minimum_size = Vector2(w, 50);btn.text = txt
 	btn.focus_mode = Control.FOCUS_NONE;btn.add_theme_font_size_override("font_size", 18)
 	if is_primary: VisualAssets.apply_cta_button_style(btn)
 	else: VisualAssets.apply_stone_button_style(btn)

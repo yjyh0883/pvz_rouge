@@ -54,6 +54,10 @@ const ELITE_VARIANTS := [
 	{"id": "el_frost_rage", "name": "霜怒混合阵", "hp_mult": 1.08, "count_mult": 1.05, "speed_mult": 1.02, "affix": "frost_immune", "extra": "frost", "tip": "队长抗寒且配寒霜单位降攻速，建议搭配火炬供暖与强力点杀。"},
 	{"id": "el_bounty_escort", "name": "赏金护卫队", "hp_mult": 1.12, "count_mult": 1.05, "speed_mult": 1.03, "affix": "giant", "extra": "yeti", "tip": "巨化队长压阵并额外护送 1 只宝藏雪人，击杀可赢高额额外金币！"},
 	{"id": "el_disco_troupe", "name": "炫彩迪斯科舞团", "hp_mult": 1.05, "count_mult": 1.00, "speed_mult": 1.00, "affix": "", "extra": "disco_troupe", "min_act": 2, "min_col": 4, "tip": "巨人级迪斯科舞王领队开台增援并脉冲鼓舞全队！优先高爆发或冰晕打断，击杀领队可触发断电冷场反制伴舞。"},
+	{"id": "el_bucket_breaker", "name": "铁桶破阵队", "hp_mult": 1.02, "count_mult": 1.00, "speed_mult": 1.00, "affix": "armored_plus", "extra": "bucket_breaker", "min_act": 1, "min_col": 4, "max_act": 1, "tip": "T3 精英铁桶破阵手压阵，重击前有预警；冰控、磁力拆甲可打断其蓄力。"},
+	{"id": "el_tackle_captain", "name": "冲阵队长突击组", "hp_mult": 1.02, "count_mult": 1.00, "speed_mult": 1.00, "affix": "", "extra": "tackle_captain", "min_act": 1, "min_col": 5, "max_act": 1, "tip": "T3 精英橄榄球冲阵队长领衔，冲锋预警时硬控可打断并制造易伤窗口。"},
+	{"id": "el_rime_guard", "name": "冰甲禁卫阵", "hp_mult": 1.05, "count_mult": 1.00, "speed_mult": 1.00, "affix": "frost_immune", "extra": "rime_guard", "min_act": 2, "min_col": 4, "tip": "T3 精英冰甲守卫释放三行霜息；火焰高效破甲，打破冰甲后霜息永久停止。"},
+	{"id": "el_ice_roller", "name": "冰辙碾压队", "hp_mult": 1.05, "count_mult": 1.00, "speed_mult": 1.00, "affix": "tenacious", "extra": "ice_roller", "min_act": 2, "min_col": 4, "tip": "T3 精英冰辙压路王铺设临时冰辙并碾压前排；地刺 3 倍高效破轮，普通伤害也可破轮。"},
 ]
 
 
@@ -183,16 +187,24 @@ static func populate_boss_entries(node: MapNode, act_index: int, act_cfg: Dictio
 		node.wave_mod["boss_taunt"] = str(act_cfg["boss_taunt"])
 
 
-static func roll_elite_variant(rng: RandomNumberGenerator = null, act_index: int = 2, col: int = 4) -> Dictionary:
+static func roll_elite_variant(rng: RandomNumberGenerator = null, act_index: int = 2, col: int = 4, seen_ids: Array = []) -> Dictionary:
 	var pool: Array[Dictionary] = []
 	for ev_v in ELITE_VARIANTS:
 		var ev := ev_v as Dictionary
 		var min_act := int(ev.get("min_act", 1))
+		var max_act := int(ev.get("max_act", 99))
 		var min_col := int(ev.get("min_col", 1))
-		if act_index > min_act or (act_index == min_act and col >= min_col):
+		if act_index <= max_act and (act_index > min_act or (act_index == min_act and col >= min_col)):
 			pool.append(ev)
 	if pool.is_empty():
 		return (ELITE_VARIANTS[0] as Dictionary).duplicate(true)
+	if not seen_ids.is_empty():
+		var fresh: Array[Dictionary] = pool.filter(func(d: Dictionary) -> bool: return not (str(d.get("id", "")) in seen_ids))
+		if fresh.is_empty() and pool.size() > 1:
+			var last_id: String = str(seen_ids[seen_ids.size() - 1])
+			fresh = pool.filter(func(d: Dictionary) -> bool: return str(d.get("id", "")) != last_id)
+		if not fresh.is_empty():
+			pool = fresh
 	var idx := (rng.randi() % pool.size()) if rng != null else 0
 	return (pool[idx] as Dictionary).duplicate(true)
 
@@ -217,8 +229,12 @@ static func append_elite_entries(node: MapNode, act_index: int, ev: Dictionary =
 	var src := ev if not ev.is_empty() else node.wave_mod
 	var extra := str(src.get("extra", src.get("elite_extra", "")))
 	var disco_ok := extra == "disco_troupe" and (act_index >= 3 or (act_index == 2 and node.col >= 4))
+	var demoted_map := {"bucket_breaker": "frontyard_bucket_breaker", "tackle_captain": "frontyard_tackle_captain", "rime_guard": "frost_rime_guard", "ice_roller": "frost_ice_roller"}
+	var demoted_id := str(demoted_map.get(extra, ""))
 	if disco_ok:
 		cap_id = "disco_dancing"
+	elif demoted_id != "" and CombatPoolHelper.is_demoted_elite_legal(demoted_id, act_index, node.col):
+		cap_id = demoted_id
 	var cap_entry := {"id": cap_id, "golden": true, "elite_captain": true}
 	var affix := str(src.get("affix", src.get("elite_affix", "")))
 	if affix != "":
@@ -239,3 +255,7 @@ static func append_elite_entries(node: MapNode, act_index: int, ev: Dictionary =
 			node.spawn_entries.append({"id": "yeti_treasure", "golden": true, "yeti": true})
 		"disco_troupe":
 			node.spawn_entries.append({"id": "disco_backup_dancer" if disco_ok else "cone", "golden": false})
+		"bucket_breaker", "rime_guard", "ice_roller":
+			node.spawn_entries.append({"id": "cone", "golden": false})
+		"tackle_captain":
+			node.spawn_entries.append({"id": "imp", "golden": false})

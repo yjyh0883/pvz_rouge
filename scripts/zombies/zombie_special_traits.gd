@@ -34,6 +34,8 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 	if plant.get("is_jumping") == true:
 		return true
 	var tr: = zb.zombie_data.trait_id
+	if ZombieFrostRoller.is_roller(zb):
+		return ZombieFrostRoller.on_before_bite(zb, plant)
 	if tr == "pole_vault" and not bool(zb.trait_state.get("vaulted", false)):
 		var pd: PlantData = plant.get("plant_data") as PlantData
 		if pd != null and pd.plant_id in ["tall_nut", "giant_wallnut"]:
@@ -254,6 +256,7 @@ static func _spawn_backup_dancers(zb: ZombieBase) -> void :
 		dancer.row = nr
 		dancer.position = Vector2(nx, GridManager.GRID_START_Y + float(nr) * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5)
 		parent.add_child(dancer)
+		if IZombieMode.is_active(): IZombieUpgradeService.apply_dancer_buffs(dancer)
 		if dancer.anim_sprite != null:
 			BodyShaderHelper.play_ground_rise(dancer, dancer.anim_sprite, dancer.position.y + 34.0, 0.55)
 		var sp: = zb.get_tree().get_first_node_in_group("zombie_spawner")

@@ -10,6 +10,7 @@ var _offers: Dictionary = {}
 var _root: Control = null
 var _show_potions: bool = false
 var _show_planning: bool = false
+var _show_upgrades: bool = false
 
 
 static func open(host: Node, mgr: Node, offers: Dictionary) -> IZombieShopOverlay:
@@ -66,28 +67,24 @@ func _rebuild() -> void :
 	win.add_theme_stylebox_override("panel", _make_box(Color(0.14, 0.11, 0.19, 0.97), Color(0.72, 0.56, 0.9, 1.0), 3, 12))
 	_root.add_child(win)
 
-	_lbl(win, Vector2(28, 16), Vector2(460, 38), "僵王补给站 · 第 %d 关战后" % IZombieMode.stage_index, 24, Color(0.96, 0.84, 0.42))
-	_lbl(win, Vector2(520, 18), Vector2(280, 34), "僵王币：%d  |  下关结转：%d☀" % [IZombieMode.zomboss_coins, IZombieMode.carry_sun], 16, Color(0.78, 0.96, 0.74), HORIZONTAL_ALIGNMENT_RIGHT)
+	_lbl(win, Vector2(28, 16), Vector2(246, 38), "僵王补给站 · 第 %d 关战后" % IZombieMode.stage_index, 20, Color(0.96, 0.84, 0.42))
+	_lbl(win, Vector2(548, 18), Vector2(268, 34), "僵王币：%d  |  结转：%d☀" % [IZombieMode.zomboss_coins, IZombieMode.carry_sun], 15, Color(0.78, 0.96, 0.74), HORIZONTAL_ALIGNMENT_RIGHT)
 	var doc_txt: = str(IZombieRogueCatalog.get_doctrine(IZombieRogueRuntime.doctrine_id).get("name", ""))
-	_lbl(win, Vector2(812, 18), Vector2(160, 34), doc_txt, 14, Color(0.84, 0.74, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
-	var tab: = Button.new()
-	tab.name = "PotionShelfTab"
-	tab.position = Vector2(382, 18)
-	tab.size = Vector2(132, 34)
-	tab.text = "招募与遗物" if _show_potions else "药剂"
-	tab.focus_mode = Control.FOCUS_NONE
+	_lbl(win, Vector2(822, 18), Vector2(150, 34), doc_txt, 14, Color(0.84, 0.74, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	var tab: = Button.new(); tab.name = "PotionShelfTab"; tab.position = Vector2(284, 18); tab.size = Vector2(118, 34)
+	tab.text = "招募与遗物" if _show_potions else "药剂"; tab.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_stone_button_style(tab)
-	tab.pressed.connect( func() -> void :
-		_show_potions = not _show_potions
-		_show_planning = false
-		_rebuild())
+	tab.pressed.connect(func() -> void: _show_potions = not _show_potions; _show_upgrades = false; _show_planning = false; _rebuild())
 	win.add_child(tab)
-	if _show_planning:
-		IZombiePlanningPanel.build(win, manager, _rebuild)
-	elif _show_potions:
-		IZombiePotionShelf.build(win, _offers.get("potions", []), _rebuild)
-	else:
-		_build_inventory(win)
+	var utab: = Button.new(); utab.name = "UpgradeTab"; utab.position = Vector2(410, 18); utab.size = Vector2(124, 34)
+	utab.text = "招募与遗物" if _show_upgrades else "兵营升阶"; utab.focus_mode = Control.FOCUS_NONE
+	VisualAssets.apply_stone_button_style(utab)
+	utab.pressed.connect(func() -> void: _show_upgrades = not _show_upgrades; _show_potions = false; _show_planning = false; _rebuild())
+	win.add_child(utab)
+	if _show_planning: IZombiePlanningPanel.build(win, manager, _rebuild)
+	elif _show_upgrades: IZombieShopUpgradeTab.build(win, manager, _rebuild)
+	elif _show_potions: IZombiePotionShelf.build(win, _offers.get("potions", []), _rebuild)
+	else: _build_inventory(win)
 	_build_footer(win)
 
 
@@ -101,13 +98,13 @@ func _build_inventory(win: Panel) -> void :
 			var did: = str(d["id"])
 			var col: = d["accent"] as Color
 			var card: = Panel.new()
-			card.position = Vector2(doc_x, y);card.size = Vector2(304, 118)
+			card.position = Vector2(doc_x, y);card.size = Vector2(228, 122)
 			card.add_theme_stylebox_override("panel", _make_box(Color(0.2, 0.16, 0.26), col, 2, 8))
 			win.add_child(card)
-			_lbl(card, Vector2(12, 8), Vector2(280, 26), str(d["name"]), 18, col)
-			_lbl(card, Vector2(12, 34), Vector2(280, 48), str(d["desc"]), 12, Color(0.92, 0.92, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
+			_lbl(card, Vector2(10, 6), Vector2(208, 24), str(d["name"]), 16, col)
+			_lbl(card, Vector2(10, 30), Vector2(208, 52), str(d["desc"]), 11, Color(0.92, 0.92, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
 			var pick: = Button.new()
-			pick.position = Vector2(180, 82);pick.size = Vector2(110, 28);pick.text = "确立流派"
+			pick.position = Vector2(108, 86);pick.size = Vector2(110, 28);pick.text = "确立流派"
 			pick.focus_mode = Control.FOCUS_NONE;VisualAssets.apply_cta_button_style(pick)
 			pick.pressed.connect( func() -> void :
 				if IZombieRogueRuntime.doctrine_id != "" or not IZombieRogueRuntime.set_doctrine(did):
@@ -117,8 +114,8 @@ func _build_inventory(win: Panel) -> void :
 				_rebuild()
 			)
 			card.add_child(pick)
-			doc_x += 320.0
-		y += 132.0
+			doc_x += 238.0
+		y += 134.0
 
 
 	_lbl(win, Vector2(28, y), Vector2(944, 24), "招募精锐卡", 16, Color(0.88, 0.96, 0.72))
@@ -221,7 +218,7 @@ func _build_footer(win: Panel) -> void :
 
 	var next_btn: = Button.new()
 	next_btn.position = Vector2(752, 536);next_btn.size = Vector2(220, 48)
-	next_btn.text = "出发第 %d 关 ▶" % mini(IZombieMode.MAX_STAGES, IZombieMode.stage_index + 1)
+	next_btn.text = "出发第 %d 关 ▶" % ((IZombieMode.stage_index + 1) if IZombieMode.endless_mode else mini(IZombieMode.MAX_STAGES, IZombieMode.stage_index + 1))
 	next_btn.focus_mode = Control.FOCUS_NONE;next_btn.add_theme_font_size_override("font_size", 18)
 	VisualAssets.apply_cta_button_style(next_btn)
 	next_btn.pressed.connect( func() -> void :

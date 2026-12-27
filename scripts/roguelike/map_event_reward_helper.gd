@@ -44,9 +44,12 @@ static func apply_plant_pick(run_data: Node, effect_type: String, slot_idx: int,
 		var sim: = PlantGrowthService.simulate_exp_gain(old_t, int(slot["exp"]), actual_amount, pid)
 		slot["star"] = int(sim["tier"]);slot["exp"] = int(sim["exp"])
 		deck[target_idx] = slot
+		if int(sim["tier"]) > old_t:
+			TriggerItemEffects.on_plant_tier_upgraded(run_data, pid)
 		var up_txt: = ("并晋升至 %d阶！" % int(sim["tier"])) if int(sim["tier"]) > old_t else ("（现 %d阶 %s）" % [int(sim["tier"]), PlantGrowthService.format_exp_text(int(sim["tier"]), int(sim["exp"]), pid)])
 		return {"summary": "特训完成！【%s】获得 +%d 经验，%s" % [pname, actual_amount, up_txt], "gained_levels": 0, "ok": true}
 	deck[target_idx] = PlantGrowthService.upgrade_slot_tier(slot, 1)
+	TriggerItemEffects.on_plant_tier_upgraded(run_data, pid)
 	return {"summary": "超频催熟成功！【%s】晋升至 %d阶！" % [pname, int((deck[target_idx] as Dictionary)["star"])], "gained_levels": 0, "ok": true}
 
 
@@ -65,6 +68,7 @@ static func upgrade_random_deck_card(run_data: Node, rng: RandomNumberGenerator 
 	deck[pick_idx] = PlantGrowthService.upgrade_slot_tier(deck[pick_idx], 1)
 	var new_tier: = int(deck[pick_idx].get("star", 1))
 	var pid: = str(deck[pick_idx].get("plant_id", ""))
+	TriggerItemEffects.on_plant_tier_upgraded(run_data, pid)
 	var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr else null
 	var pname: = pd.plant_name if pd else pid
 	return "进阶成功！【%s】晋升至 %d阶！" % [pname, new_tier]
@@ -124,7 +128,7 @@ static func grant_random_item(run_data: Node, rng: RandomNumberGenerator = null)
 	var pool: Array = []
 	var fallback_pool: Array = []
 	for it in items:
-		if it is ItemData and not PowerCurseItemEffects.is_pool_excluded(it as ItemData) and not (it.item_id in owned) and UnlockService.is_item_unlocked((it as ItemData).item_id):
+		if it is ItemData and not PowerCurseItemEffects.is_pool_excluded(it as ItemData) and not (it.item_id in owned) and UnlockService.is_item_unlocked((it as ItemData).item_id) and not ItemPoolPolicy.is_shop_only_item(it as ItemData):
 			if it.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data):
 				continue
 			fallback_pool.append(it)
@@ -135,8 +139,10 @@ static func grant_random_item(run_data: Node, rng: RandomNumberGenerator = null)
 	if pool.is_empty():
 		for it_f in items:
 			var itd: = it_f as ItemData
-			if itd != null and UnlockService.is_item_unlocked(itd.item_id) and not (itd.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data)) and PostBattleLootHelper.can_offer_item(itd, owned):
+			if itd != null and UnlockService.is_item_unlocked(itd.item_id) and not ItemPoolPolicy.is_shop_only_item(itd) and not (itd.slot_bonus > 0 and cur_slots >= RunMetaHelper.get_card_slot_cap(run_data)) and PostBattleLootHelper.can_offer_item(itd, owned):
 				pool.append(itd)
+	if pool.is_empty():
+		pool = VitalityItemEffects.collect_fallback_items(items)
 	if pool.is_empty():
 		run_data.call("add_brain_cells", 120)
 		return "转化 +120 脑细胞。"

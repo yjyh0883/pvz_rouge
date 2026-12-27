@@ -414,7 +414,8 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var cam_ok := gm.battle_camera != null and (vp_w >= 1440.0 or gm.battle_camera.position.x < 610.0)
 		var tools_ok := (hud.zen_bar != null and not hud.zen_bar.vertical and hud.zen_bar.position.y >= vp_h - 80.0) \
 			and (hud.tactical_bar != null and not hud.tactical_bar.vertical) \
-			and (hud.conveyor_bar != null and hud.conveyor_bar.size.x < 120.0 and hud.conveyor_bar.size.y > 300.0)
+			and (hud.conveyor_bar != null and hud.conveyor_bar.size.x < 120.0 and hud.conveyor_bar.size.y > 300.0) \
+			and (hud.get_node_or_null("DesktopToolDockBg") == null or not (hud.get_node_or_null("DesktopToolDockBg") as Control).visible)
 		var card0 := hud.plant_cards[0] as PlantCard if not hud.plant_cards.is_empty() else null
 		var heart := hud.lives_panel.get_node_or_null("HeartIcon") as Control
 		var read_ok := hud.sun_label.get_theme_font_size("font_size") >= 24 and hud._gold_label != null and hud._gold_label.get_theme_font_size("font_size") >= 25
@@ -424,8 +425,12 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		_ok(r, read_ok, "Mobile battle card, resources, tool and weather text/icon readability floors")
 		PlatformProfile.set_mobile_preview(false)
 		HudLayoutHelper.apply_top_bar_layout(hud)
+		var desk_dock := hud.get_node_or_null("DesktopToolDockBg") as Control
 		var desk_restored := hud.seed_bank_panel.visible and (sun_pill == null or not sun_pill.visible) and hud.wave_meter.position.y >= 640.0 and hud.shovel_button.flat \
-			and hud.zen_bar.vertical and hud.tactical_bar.vertical and hud.conveyor_bar.size.x > 400.0
+			and hud.shovel_button.offset_left < 80.0 and hud.shovel_button.offset_top >= vp_h - 80.0 \
+			and (not hud.zen_bar.vertical) and (not hud.tactical_bar.vertical) \
+			and hud.zen_bar.position.y >= vp_h - 80.0 and hud.tactical_bar.position.y >= vp_h - 80.0 \
+			and desk_dock != null and desk_dock.visible and hud.conveyor_bar.size.x > 400.0
 		ok_all = no_dup and snug_dock and round_shovel and sun_ok and wave_top and shovel_low and toasts_right and cam_ok and tools_ok and desk_restored
 		dbg = "dup=%s snug=%s shf=%s sun=%s wave=%s sh=%s toast=%s cam=%s tools=%s desk=%s" % [str(no_dup), str(snug_dock), str(round_shovel), str(sun_ok), str(wave_top), str(shovel_low), str(toasts_right), str(cam_ok), str(tools_ok), str(desk_restored)]
 		await r.call("_free_game", gm)

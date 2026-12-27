@@ -43,6 +43,11 @@ static func apply_to_zombie(zombie: Node, id: String) -> void :
 
 
 static func tick(zombie: Node, delta: float) -> void :
+	for mk: StringName in [&"iz_star2_dr_t", &"iz_para_immune_t"]:
+		if zombie.has_meta(mk):
+			var rem_m: float = float(zombie.get_meta(mk, 0.0)) - delta
+			if rem_m <= 0.0: zombie.remove_meta(mk)
+			else: zombie.set_meta(mk, rem_m)
 	var fatigue_delta: float = delta
 	if zombie.has_meta(RAGE):
 		var remaining: float = _remaining(zombie, RAGE) - delta
@@ -76,14 +81,22 @@ static func bite_speed(zombie: Node) -> float:
 
 
 static func bite_plant(zombie: Node, plant: Node, damage: float) -> void :
-	if zombie.has_meta(SUN_MARK):
+	if zombie == null or not is_instance_valid(zombie) or plant == null or not is_instance_valid(plant):
+		return
+	if zombie.has_meta(SUN_MARK) or IZombieMode.is_active():
 		zombie.set_meta(BITING, true)
-	var hp_before: float = float(plant.get("current_health")) if (plant != null and is_instance_valid(plant)) else 0.0
+	if ZombieCanalCombatVisuals.is_armored_melee_strike(zombie):
+		zombie.remove_meta("_is_real_bite")
+	else:
+		zombie.set_meta("_is_real_bite", true)
+	var hp_before: float = float(plant.get("current_health"))
 	plant.call("take_damage", damage, zombie)
 	var actual_loss: float = maxf(0.0, hp_before - (maxf(0.0, float(plant.get("current_health"))) if is_instance_valid(plant) else 0.0))
 	SecretSeedVampire.on_bite_dealt(zombie, plant, actual_loss)
-	if is_instance_valid(zombie) and zombie.has_meta(BITING):
-		zombie.remove_meta(BITING)
+	if is_instance_valid(zombie):
+		zombie.remove_meta("_is_real_bite")
+		if zombie.has_meta(BITING):
+			zombie.remove_meta(BITING)
 
 
 static func reveal(zombie: Node) -> void :
@@ -96,7 +109,16 @@ static func is_cloaked(zombie: Node) -> bool:
 
 
 static func absorb(zombie: Node, amount: float) -> float:
-	if amount <= 0.0 or not zombie.has_meta(SHIELD):
+	if amount <= 0.0:
+		return amount
+	if zombie.has_meta("iz_balloon_wind_shield"):
+		zombie.remove_meta("iz_balloon_wind_shield")
+		if zombie.get_parent() != null and zombie is Node2D:
+			FeedbackFX.spawn_hit_spark(zombie.get_parent(), (zombie as Node2D).position + Vector2(0.0, -24.0), Color(0.68, 0.94, 1.0))
+		return 0.0
+	if float(zombie.get_meta("iz_star2_dr_t", 0.0)) > 0.0:
+		amount *= 0.10
+	if not zombie.has_meta(SHIELD):
 		return amount
 	var shield: float = _remaining(zombie, SHIELD)
 	if amount < shield:

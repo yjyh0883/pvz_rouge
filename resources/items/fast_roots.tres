@@ -6,10 +6,10 @@
 script = ExtResource("1_item")
 item_id = "fast_roots"
 item_name = "速生根须"
-description = "攻速+15% / 产阳+15% / 生命-15%"
+description = "攻速+8% / 产阳+8% / 生命-10% · 每累计实耗225☀种植（4s冷却，急铲倒扣）返还+25☀并使全队5s攻速+18%"
 price = 32
 rarity = "common"
-stat_mods = {"attack_speed_pct": 0.15, "plant_hp_pct": -0.15, "sun_efficiency": 0.15}
+stat_mods = {"attack_speed_pct": 0.08, "plant_hp_pct": -0.10, "sun_efficiency": 0.08}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String](["producer", "shooter"])
 icon_path = "res://assets/items/generated/fast_roots.png"

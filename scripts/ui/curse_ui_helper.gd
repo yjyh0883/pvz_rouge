@@ -16,7 +16,7 @@ static func attach_shop_purify_button(shop_ui: ShopUI, bar: HBoxContainer) -> vo
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.text = "净化 %dG" % BossCurseService.SHOP_PURIFY_COST
 	btn.disabled = ( not allow) or not RunData.can_afford_gold(BossCurseService.SHOP_PURIFY_COST)
-	btn.tooltip_text = "噩梦难度仅可在休整营地净化" if not allow else "移除 1 道已持有诅咒"
+	btn.tooltip_text = ""
 	btn.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16))
 	VisualAssets.apply_small_button_style(btn)
 	btn.modulate = Color(0.92, 0.72, 1.0)
@@ -76,7 +76,7 @@ static func open_purify_modal(host: Node, pay_gold: bool, on_done: Callable) -> 
 		var b: = Button.new()
 		b.custom_minimum_size = Vector2(520, 48)
 		b.text = it.item_name
-		b.tooltip_text = it.description
+		b.tooltip_text = ""
 		b.icon = VisualAssets.get_texture(it.icon_path)
 		b.expand_icon = true
 		b.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 22))

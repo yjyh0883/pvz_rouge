@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "wisdom_dew_flask"
+item_name = "智慧树露水瓶"
+description = "拾取生命上限 +1 并回复 3♥；战斗获 S 评价自动回复 1♥（拾取或结算溢奶触发满血盈能：接下来 3 场战斗道具与卡组冷却 -5%，不叠加）；全饰品拿满后可重复获取"
+price = 58
+rarity = "epic"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String]([])
+icon_path = "res://assets/items/generated/wisdom_dew_flask.png"

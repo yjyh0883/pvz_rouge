@@ -20,10 +20,17 @@ func divert_zombie(attacker: Node) -> bool:
 	var zb := attacker as Node2D
 	var cur_row: int = int(zb.call("get_row")) if zb.has_method("get_row") else int(zb.get("row"))
 	var cands: Array[int] = []
-	if cur_row - 1 >= 0:
-		cands.append(cur_row - 1)
-	if cur_row + 1 < GridManager.ROWS:
-		cands.append(cur_row + 1)
+	var grid := get_tree().get_first_node_in_group("grid_manager") as GridManager
+	var zd: ZombieData = zb.get("zombie_data") as ZombieData
+	var aff: String = zd.lane_affinity if zd != null else "land"
+	var flying: bool = bool(zb.get("is_flying")) if zb.get("is_flying") != null else false
+	var allow_water: bool = flying or aff in ["water", "both"] or (zd != null and zd.zombie_id in ["duck_tube", "dolphin_rider", "balloon", "canal_harpooner"])
+	for nr in [cur_row - 1, cur_row + 1]:
+		if nr < 0 or nr >= GridManager.ROWS:
+			continue
+		if not allow_water and grid != null and grid.get_terrain_at(nr, 0) == TerrainRule.TerrainType.WATER:
+			continue
+		cands.append(nr)
 	if cands.is_empty():
 		return false
 	var new_row := cands[randi() % cands.size()]

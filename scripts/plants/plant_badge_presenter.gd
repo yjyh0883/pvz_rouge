@@ -83,7 +83,7 @@ static func sync_all(plant: PlantBase) -> void:
 		show_crest = hovered or ((not full_hp) and plant.star_level >= 2)
 	else:
 		show_bar = injured_marker or heavy_hurt or hovered or (revealed and not full_hp)
-		show_crest = hovered or (plant.star_level >= 2) or (not full_hp)
+		show_crest = hovered or (plant.star_level >= 2) or show_bar
 	UnitLevelPlate.sync_plant_plate(plant, show_bar, show_crest)
 
 	if plant.star_label != null:

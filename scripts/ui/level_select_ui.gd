@@ -9,7 +9,6 @@ var map_data: Array = []
 var node_buttons: Dictionary = {}
 var pinned_node: MapNode = null
 var hovered_node: MapNode = null
-var filter_node_type: int = -1
 var _reachable_from_current: Dictionary = {}
 var _downstream_of_inspected: Dictionary = {}
 var _cached_centers: Dictionary = {}
@@ -27,7 +26,7 @@ var _auto_scroll_pending: bool = true
 @onready var map_container: Control = $MapFrame / MapContainer
 @onready var path_lines_layer: Control = $MapFrame / MapContainer / PathLinesLayer
 @onready var nodes_layer: Control = $MapFrame / MapContainer / NodesLayer
-@onready var legend_bar: HBoxContainer = $MapFrame / LegendBar
+@onready var run_dock: Panel = $MapFrame / RunDock
 @onready var inspector_panel: MapNodeInspector = $InspectorPanel
 
 
@@ -47,8 +46,8 @@ func _ready() -> void :
 		layer_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 17))
 	VisualAssets.add_hover_pop(back_button, 1.06)
 	VisualAssets.add_hover_pop(keybind_button, 1.06)
-	back_button.tooltip_text = "保存进度并返回主菜单"
-	keybind_button.tooltip_text = "打开快捷键设置"
+	back_button.tooltip_text = ""
+	keybind_button.tooltip_text = ""
 	back_button.pressed.connect(_on_back_pressed)
 	keybind_button.pressed.connect( func() -> void : MobileUiInspectHelper.open_map_settings(self))
 	inspector_panel.launch_requested.connect(_launch_node)
@@ -102,9 +101,11 @@ func _reload_map_and_ui() -> void :
 		"ascension": AscensionConfig.get_level(RunData), "run_seed": RunData.run_seed, 
 		"brain_state": RunData.brain_state, "data_registry": DataRegistry, 
 		"time_state": RunTimeService.get_state(RunData), 
+		"player_level": RunData.player_level, "brain_cells": RunData.brain_cells, 
+		"xp_needed": RunData.get_xp_for_next_level(), "pending_level_ups": RunData.pending_level_ups, 
 	})
 	MapChromeHelper.build_ending_seal_strip(map_frame)
-	_build_legend_bar()
+	_refresh_run_dock()
 	_refresh_status_and_save()
 	var mg_ban: = MinigameCatalog.consume_result_banner(RunData)
 	if not mg_ban.is_empty():
@@ -120,20 +121,15 @@ func _refresh_status_and_save() -> void :
 	var max_hp: = RunModifierHelper.get_max_lives(RunData)
 	var max_m: = maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
 	var ok_m: = maxi(0, max_m - RunData.damaged_mower_rows.size())
-	layer_label.text = "♥%d/%d  车%d/%d%s  槽%d/%d  %dG  Lv.%d" % [RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData), RunData.gold, RunData.player_level]
+	layer_label.text = "♥%d/%d  车%d/%d%s  槽%d/%d  %dG" % [RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData), RunData.gold]
+	MapChromeHelper.build_level_exp_pill(header_panel, RunData.player_level, RunData.brain_cells, RunData.get_xp_for_next_level(), RunData.pending_level_ups)
+	_refresh_run_dock()
 	_refresh_map_and_inspector()
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 
 
-func _build_legend_bar() -> void :
-	MapChromeHelper.build_filter_capsule(legend_bar, map_data, _reachable_from_current, filter_node_type, _on_pick_filter)
-
-
-func _on_pick_filter(t_val: int) -> void :
-	Sfx.play("ui_click", 0.04)
-	filter_node_type = -1 if (t_val != -1 and filter_node_type == t_val) else t_val
-	_build_legend_bar()
-	_render_map()
+func _refresh_run_dock() -> void :
+	MapRunDockHelper.build_dock(self, run_dock)
 
 
 func _get_inspected_node() -> MapNode: return hovered_node if hovered_node != null else pinned_node
@@ -164,7 +160,7 @@ func _make_render_ctx() -> Dictionary:
 		"reachable": _reachable_from_current, 
 		"downstream": _downstream_of_inspected, 
 		"path_history": RunData.path_history, 
-		"filter_type": filter_node_type, 
+		"filter_type": -1, 
 		"act_tint": act_col, 
 	}
 

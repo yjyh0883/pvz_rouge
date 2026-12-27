@@ -73,12 +73,12 @@ func _produce_sun() -> void:
 	if sun_scene == null:
 		sun_scene = load("res://scenes/effects/sun.tscn")
 	if sun_scene:
-		var count := 1
+		var count := 2 if plant_data.plant_id == "twin_sunflower" else 1
 		if star_level >= 3:
-			var dbl_chance := 0.80 if (plant_data.plant_id == "sunflower" and star_level >= 4) else (0.45 if plant_data.plant_id == "sunflower" else (0.65 if (is_grown and star_level >= 4) else (0.35 if is_grown else 0.0)))
+			var dbl_chance := 0.80 if (plant_data.plant_id in ["sunflower", "twin_sunflower"] and star_level >= 4) else (0.45 if plant_data.plant_id in ["sunflower", "twin_sunflower"] else (0.65 if (is_grown and star_level >= 4) else (0.35 if is_grown else 0.0)))
 			dbl_chance = Tier4BranchService.get_sunflower_double_chance(self, dbl_chance)
 			if randf() < dbl_chance:
-				count = 2
+				count += 1
 		for _i in range(count):
 			var sun := sun_scene.instantiate() as Sun
 			sun.position = position + Vector2(randf_range(-24, 24), randf_range(-36, -16))

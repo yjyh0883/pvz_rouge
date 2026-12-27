@@ -4,7 +4,7 @@ class_name ZombieTackleCaptain
 const ID := "frontyard_tackle_captain"
 
 static func is_captain(z: ZombieBase) -> bool:
-	return z!=null and z.is_boss and z.zombie_data!=null and z.zombie_data.zombie_id==ID
+	return z!=null and z.zombie_data!=null and z.zombie_data.zombie_id==ID
 
 static func suffix(z: ZombieBase) -> String:
 	var arm := "_armless" if z.arm_dropped else ""

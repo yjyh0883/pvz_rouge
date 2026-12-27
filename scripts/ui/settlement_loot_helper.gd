@@ -21,12 +21,19 @@ static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	owner_ov.set_meta("plant_loot_rerolls", 0)
 	var picks: Array[Dictionary] = []
 	var st:=RunData.last_wave_settlement
+	if not st.has("early_plants") and bool(RunModifierHelper.get_mods(RunData).get("no_battle_plant_draft", false)):
+		for c in row.get_children(): c.queue_free()
+		title_lbl.text = "【精兵简政】生效：战后不提供免费植物3选1"; clear_plant_reroll_button(row); return
 	if st.has("early_plants"):
 		picks.assign(st["early_plants"])
-		if str(st.get("early_boss_tier",""))=="early_boss_t1":
-			var item: Dictionary=st.get("early_item_granted",{})
-			title_lbl.text="第一层奖励：卡槽+%d  %s  · 植物三选一" % [int(st.get("early_slot_gain",0)),str(item.get("name","普通饰品补偿"))]
-		else: title_lbl.text="第二层奖励 1/2：植物三选一"
+		var eb_tier: String = str(st.get("early_boss_tier", ""))
+		if eb_tier == "early_boss_t1":
+			var item: Dictionary = st.get("early_item_granted", {})
+			title_lbl.text = "第一层奖励：卡槽+%d  %s  · 植物三选一" % [int(st.get("early_slot_gain", 0)), str(item.get("name", "普通饰品补偿"))]
+		elif eb_tier == "early_boss_mid":
+			var sg: int = int(st.get("early_slot_gain", 0))
+			title_lbl.text = ("中段首领奖励 1/2：卡槽+%d · 植物三选一" % sg) if sg > 0 else "中段首领奖励 1/2：植物三选一"
+		else: title_lbl.text = "第二层奖励 1/2：植物三选一"
 	else: picks=PostBattleLootHelper.roll_battle_plant_rewards(RunData,is_elite,3)
 	_render_plant_choices(owner_ov,row,picks)
 	if not st.has("early_plants"): _sync_plant_reroll_button(owner_ov,row,is_elite)
@@ -203,7 +210,7 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	var picks: Array[Dictionary] = []
 	if RunData.last_wave_settlement.has("early_items"):
 		picks.assign(RunData.last_wave_settlement["early_items"])
-		title_lbl.text="第二层奖励 2/2：稀有饰品二选一"
+		title_lbl.text = "中段首领奖励 2/2：稀有饰品二选一" if str(RunData.last_wave_settlement.get("early_boss_tier", "")) == "early_boss_mid" else "第二层奖励 2/2：稀有饰品二选一"
 		if bool(RunData.last_wave_settlement.get("early_curse_exempt",false)):title_lbl.text+=" · 无损豁免诅咒"
 		elif str(RunData.last_wave_settlement.get("early_curse_granted",""))!="":title_lbl.text+=" · 已获得诅咒"
 	else: picks=PostBattleLootHelper.roll_elite_item_rewards(RunData,2)

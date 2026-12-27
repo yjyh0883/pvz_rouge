@@ -138,7 +138,7 @@ static func build_vertical_pool_packet(
 	btn.custom_minimum_size = Vector2(128, 114)
 	btn.size = Vector2(128, 114)
 	btn.disabled = not can_buy
-	btn.tooltip_text = tip
+	btn.tooltip_text = ""
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pivot_offset = Vector2(64, 57)
 
@@ -218,7 +218,7 @@ static func style_top_bank_slot(slot_btn: Button, pd: PlantData, pid: String, on
 		slot_btn.mouse_entered.connect(on_hover.bind(pid))
 
 
-static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Callable = Callable()) -> Panel:
+static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Callable = Callable(), show_price_tag: bool = true) -> Panel:
 	var pd: PlantData = dr.call("get_plant", pid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
 	var card: = Panel.new()
 	card.custom_minimum_size = Vector2(90, 126)
@@ -228,7 +228,7 @@ static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Cal
 	card.add_theme_stylebox_override("panel", make_frame_style(Color(0, 0, 0, 0), Color(0.46, 0.32, 0.16, 0.85), 2, 6))
 	var price: = StarterShopService.get_plant_starter_price(pd) if pd != null else 0
 	var p_name: = pd.plant_name if pd != null else pid
-	card.tooltip_text = "%s\n阳光 %d☀ · 军费 %dG\n%s" % [p_name, pd.sun_cost if pd else 0, price, pd.description if pd else ""]
+	card.tooltip_text = ""
 
 	card.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(4, 4), Vector2(82, 92)))
 
@@ -241,15 +241,16 @@ static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Cal
 	card.add_child(tr)
 
 	_attach_card_sun_bar(card, pd.sun_cost if pd else 0, Vector2(5, 99), Vector2(80, 22), 14)
-	var tag: = Panel.new()
-	tag.position = Vector2(45, -4);tag.size = Vector2(48, 22)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE;tag.z_index = 4
-	var t_sb: = make_frame_style(PRICE_TAG_BG, Color(0.32, 0.16, 0.04, 1.0), 1, 4)
-	t_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.35);t_sb.shadow_size = 2;t_sb.shadow_offset = Vector2(0, 1)
-	tag.add_theme_stylebox_override("panel", t_sb)
-	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(12, 14, 15), Color(0.26, 0.12, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
-	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tag.add_child(pl);card.add_child(tag)
+	if show_price_tag:
+		var tag: = Panel.new()
+		tag.position = Vector2(45, -4);tag.size = Vector2(48, 22)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE;tag.z_index = 4
+		var t_sb: = make_frame_style(PRICE_TAG_BG, Color(0.32, 0.16, 0.04, 1.0), 1, 4)
+		t_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.35);t_sb.shadow_size = 2;t_sb.shadow_offset = Vector2(0, 1)
+		tag.add_theme_stylebox_override("panel", t_sb)
+		var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(12, 14, 15), Color(0.26, 0.12, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false)
+		pl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tag.add_child(pl);card.add_child(tag)
 
 	if on_tap.is_valid():
 		var hit: = Button.new()

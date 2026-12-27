@@ -93,10 +93,12 @@ static func _test_tiered_economy_and_camp_caps(r: Node) -> void:
 			if EconomyService.get_heal_life_cost(RunData) != int(expect_heal[act_i - 1]):
 				costs_ok = false
 	RunData.start_brain_run("ocd", ["peashooter", "sunflower"], "day_frontyard", "nightmare", 66304)
+	var nm_base_cap := ItemRelicBonusHelper.get_interest_cap(RunData)
+	RunData.add_item("filler_piggy_bank")
 	var nm_cap := ItemRelicBonusHelper.get_interest_cap(RunData)
 	RunData.boss_relics.append("relic_greed_chalice")
 	var nm_chalice_cap := ItemRelicBonusHelper.get_interest_cap(RunData)
-	var int_ok := nm_cap == 15 and nm_chalice_cap == 25
+	var int_ok := nm_base_cap == 0 and nm_cap == 15 and nm_chalice_cap == 25
 
 	var cap_ok := true
 	var expect_camp := {"normal": 5, "hard": 3, "nightmare": 2}

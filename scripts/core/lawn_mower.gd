@@ -133,6 +133,12 @@ func _activate() -> void:
 	Sfx.play("pool_cleaner" if is_water_row else "mower_start", 0.03)
 	mower_triggered.emit(row)
 	FeedbackFX.shake_node(get_parent() as Node2D, 5.5, 0.24)
+	if ToolUpgradeService.get_level("mower") >= 2:
+		for zv: Variant in get_tree().get_nodes_in_group("zombies"):
+			var zb: Node2D = zv as Node2D
+			if zb != null and is_instance_valid(zb) and bool(zb.get("is_active")) and zb.has_method("get_row"):
+				if absi(int(zb.call("get_row")) - row) == 1 and zb.position.x <= TRIGGER_X + 140.0:
+					ZombieControlHelper.apply_controlled_knockback(zb, 50.0)
 	_sweep_row_zombies()
 
 
@@ -144,6 +150,6 @@ func _sweep_row_zombies() -> void:
 			if z.position.x <= position.x + 38.0 and z.position.x >= position.x - 160.0:
 				if z.has_method("take_damage"):
 					z.set_meta("_skip_warlord_siphon", true)
-					if z is ZombieBase and EarlyBossCombat.is_sample(z):
+					if z is ZombieBase and EarlyBossCombat.has_boss_cap(z):
 						if not z.has_meta("early_mower_%d" % get_instance_id()): z.set_meta("early_mower_%d" % get_instance_id(),true); EarlyBossCombat.mower(z)
 					else: z.call("take_damage", 99999.0, "normal")

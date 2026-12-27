@@ -42,10 +42,24 @@ static func stamp_global_stun_lock(zb: Node, eff_dur: float) -> void:
 	zb.set_meta("global_stun_lock_until_ms", maxi(prev, lock_until))
 
 
+static func try_consume_cc_shield(zb: Node) -> bool:
+	if zb == null or not is_instance_valid(zb):
+		return false
+	var charges: int = int(zb.get_meta("asc_cc_shield", 0))
+	if charges <= 0:
+		return false
+	zb.set_meta("asc_cc_shield", charges - 1)
+	if zb is Node2D and zb.get_parent() != null and DisplayServer.get_name() != "headless":
+		FeedbackFX.spawn_floating_text(zb.get_parent(), (zb as Node2D).position + Vector2(0.0, -56.0), "免控护盾", Color(0.76, 0.88, 1.0), 14)
+	return true
+
+
 static func apply_trinket_stun(zb: Node, base_dur: float, source: String, per_source_icd_sec: float = 5.0, interrupt_action: bool = true) -> bool:
 	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")) or base_dur <= 0.0:
 		return false
 	if ZombieDiggerTraits.is_underground(zb):
+		return false
+	if try_consume_cc_shield(zb):
 		return false
 	var now_ms: int = BattleClock.now_ms()
 	if bool(zb.get("is_stunned")):

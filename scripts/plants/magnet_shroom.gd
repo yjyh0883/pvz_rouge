@@ -64,7 +64,7 @@ func _find_metal_zombie() -> Node2D:
 			continue
 		var zd: = z.get("zombie_data") as ZombieData
 		var st: Dictionary = z.get("trait_state") as Dictionary if z.get("trait_state") is Dictionary else {}
-		var has_armor_metal: = float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "duck_bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"] or z.has_meta("iz_vault_shield") or EarlyBossCombat.is_metal(z as ZombieBase) or SecretSeedPainful.is_magnet_metal_pot(z))
+		var has_armor_metal: = float(z.get("current_armor_health")) > 0.0 and zd != null and (zd.zombie_id in ["bucket", "duck_bucket", "frost_bucket", "screendoor", "football", "jackinthebox", "ladder", "canal_sailor"] or z.has_meta("iz_vault_shield") or z.has_meta("iz_bucket_catapult") or EarlyBossCombat.is_metal(z as ZombieBase) or SecretSeedPainful.is_magnet_metal_pot(z))
 		var has_jack_box: = zd != null and zd.trait_id == "jack_boom" and not bool(st.get("jack_disarmed", false)) and not bool(st.get("opening", false))
 		var has_tool_metal: = bool(st.get("has_pogo", false)) or bool(st.get("has_pickaxe", false)) or has_jack_box or ZombieMechanicTraits.can_magnet_strip(z)
 		if not has_armor_metal and not has_tool_metal:
@@ -90,7 +90,8 @@ func _strip_target(target: Node2D, cap: int) -> void :
 	elif not stripped_tool and target.has_method("strip_metal_armor"):
 		var cur_armor: = float(target.get("current_armor_health"))
 		if IZombieMode.is_active():
-			target.call("strip_metal_armor", cur_armor, true)
+			if target.has_meta("iz_bucket_magnet_resist"): target.remove_meta("iz_bucket_magnet_resist"); target.call("strip_metal_armor", cur_armor * 0.5, true)
+			else: target.call("strip_metal_armor", cur_armor, true)
 		elif EarlyBossCombat.is_metal(target as ZombieBase):
 			target.call("strip_metal_armor",300.0,true);EarlyBossCombat.magnetic_interrupt(target as ZombieBase)
 		elif bool(target.get("is_boss")):

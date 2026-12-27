@@ -282,6 +282,7 @@ func is_row_blocked(row: int, from_col: int) -> bool:
 
 func clear_all() -> void :
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
+	CraterService.clear_all(self)
 	for cell in cells:
 		if cell.is_occupied:
 			if is_instance_valid(cell.current_plant) and not cell.current_plant.is_queued_for_deletion(): cell.current_plant.queue_free()

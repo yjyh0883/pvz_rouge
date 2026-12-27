@@ -13,7 +13,7 @@ static func build_event(rd: Node) -> Dictionary:
 	var heal_off: bool = RunModifierHelper.is_rest_heal_disabled(rd)
 	var last_stand: bool = LastStandService.is_active(rd)
 	var act: int = clampi(int(rd.get("current_act")) if rd != null else 1, 1, 3)
-	var heal: int = BalanceCurveService.get_rest_heal(act, max_hp, AscensionConfig.get_level(rd))
+	var heal: int = mini(max_hp, BalanceCurveService.get_rest_heal(act, max_hp, AscensionConfig.get_level(rd)) + VitalityItemEffects.get_camp_rest_heal_bonus(rd))
 	var cells: int = BalanceCurveService.get_rest_cells(act)
 	if last_stand:
 		cells = roundi(float(cells) * 1.3)

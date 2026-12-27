@@ -21,6 +21,7 @@ class _StsPathCanvas extends Control:
 	var edges: Array[Dictionary] = []
 	var visited_rings: Array[Dictionary] = []
 	var available_halos: Array[Dictionary] = []
+	var hard_rings: Array[Dictionary] = []
 	var elite_rings: Array[Dictionary] = []
 	var act_tint: Color = Color(0.55, 0.72, 0.38)
 
@@ -30,6 +31,8 @@ class _StsPathCanvas extends Control:
 			for ed in edges:
 				if str(ed.get("kind", "")) == bucket:
 					_draw_edge(ed["pts"] as PackedVector2Array, bucket)
+		for hr in hard_rings:
+			draw_arc(hr["pos"] as Vector2, float(hr["rad"]) + 3.0, 0.0, TAU, 28, Color(0.84, 0.62, 0.24, float(hr["alpha"]) * 0.78), 1.8, true)
 		for er in elite_rings:
 			_draw_spiky_ring(er["pos"] as Vector2, float(er["rad"]), float(er["alpha"]))
 		for ah in available_halos:
@@ -160,6 +163,8 @@ static func render_paths(path_layer: Control, map_data: Array, centers: Dictiona
 			var pos: Vector2 = centers[n] as Vector2; var rad := get_node_size(n).x * 0.5
 			if n.node_type == MapNode.NodeType.ELITE:
 				canvas.elite_rings.append({"pos": pos, "rad": rad, "alpha": 1.0 if (reach.has(n) or n.is_visited) else 0.35})
+			elif n.is_hard_battle():
+				canvas.hard_rings.append({"pos": pos, "rad": rad, "alpha": 1.0 if (reach.has(n) or n.is_visited) else 0.35})
 			if n.is_available: canvas.available_halos.append({"pos": pos, "rad": rad})
 			elif n.is_visited and n != cur: canvas.visited_rings.append({"pos": pos, "rad": rad})
 	for layer in range(map_data.size() - 1):
@@ -218,7 +223,7 @@ static func build_node_card(node: MapNode, center: Vector2, ctx: Dictionary) -> 
 		ck.mouse_filter = Control.MOUSE_FILTER_IGNORE; ck.add_theme_stylebox_override("panel", _circle_sb(Color(0.16, 0.52, 0.18, 0.95), Color(0.58, 0.98, 0.56), 9, 1))
 		ck.add_child(_make_lbl("✓", Vector2.ZERO, Vector2(18, 18), 11, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.98, 0.90))); btn.add_child(ck)
 
-	btn.tooltip_text = ("%s · %s" % [node.get_type_name(), node.get_short_env_tag()] if (can_view and node.is_combat_node()) else (node.node_name if (can_view and node.node_name != "") else (("前方 · %s" if is_future else "已偏离 · %s") % node.get_type_name())))
+	btn.tooltip_text = ""
 	_apply_node_modulate(btn, node, ctx)
 	return btn
 

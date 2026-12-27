@@ -158,22 +158,25 @@ static func record_run_end(victory: bool, rd: Node) -> Array[String]:
 		var add_keys: Array[String] = []
 		if diff_id in ["normal", "hard", "nightmare"]:
 			add_keys.append(diff_id)
-		if asc >= 1: add_keys.append("asc1")
-		if asc >= 5: add_keys.append("asc5")
+		if DifficultyConfig.is_ranked_for_ascension(diff_id):
+			if asc >= 1: add_keys.append("asc1")
+			if asc >= 5: add_keys.append("asc5")
+			if asc >= 15: add_keys.append("asc15")
 		if mode_id in ["daily", "challenge"]: add_keys.append("special")
 		for sk in add_keys:
 			if not (sk in cur_stamps):
 				cur_stamps.append(sk)
 		cfg.set_value("stamps", st_key, cur_stamps)
 
-		var prev_max := int(cfg.get_value("ascension", "max_cleared", -1))
-		if asc > prev_max:
-			cfg.set_value("ascension", "max_cleared", asc)
-		var prev_unl := int(cfg.get_value("ascension", "unlocked", 0))
-		cfg.set_value("ascension", "unlocked", clampi(maxi(prev_unl, asc + 1), 1, AscensionConfig.MAX_ASCENSION))
-		var b_asc := int(cfg.get_value("ascension", st_key, -1))
-		if asc > b_asc:
-			cfg.set_value("ascension", st_key, asc)
+		if DifficultyConfig.is_ranked_for_ascension(diff_id):
+			var prev_max := int(cfg.get_value("ascension", "max_cleared", -1))
+			if asc > prev_max:
+				cfg.set_value("ascension", "max_cleared", asc)
+			var prev_unl := int(cfg.get_value("ascension", "unlocked", 0))
+			cfg.set_value("ascension", "unlocked", clampi(maxi(prev_unl, asc + 1), 1, AscensionConfig.MAX_ASCENSION))
+			var b_asc := int(cfg.get_value("ascension", st_key, -1))
+			if asc > b_asc:
+				cfg.set_value("ascension", st_key, asc)
 
 	if mode_id == "daily" and challenge_id != "":
 		var dk := "rec_" + challenge_id

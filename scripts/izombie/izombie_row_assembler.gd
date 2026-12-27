@@ -74,27 +74,44 @@ static func _is_module_eligible(mod: Dictionary, stage: int, unlocked_cards: Arr
 	return _is_module_solvable(mod, unlocked_cards)
 
 
+static func _is_module_lane(mod: Dictionary, lane: String) -> bool:
+	return str(mod.get("lane", "land")) == lane
+
+
 static func assemble_board(stage: int, unlocked_cards: Array[String], rng: RandomNumberGenerator = null) -> Dictionary:
-	var s: = clampi(stage, 1, IZombieMode.MAX_STAGES)
+	var endless: bool = IZombieMode.endless_mode
+	var s: = maxi(1, stage) if endless else clampi(stage, 1, IZombieMode.MAX_STAGES)
 	var use_rng: = rng
 	if use_rng == null:
 		use_rng = RandomNumberGenerator.new()
 		use_rng.seed = IZombieMode.run_seed ^ (s * 7919)
-	var pool: Array[Dictionary] = []
-	var module_tier: int = mini(s, IZombieMode.LAST_ROW_MODULE_TIER)
+	var water_row: int = IZombieStageThemeHelper.get_water_row(s, endless)
+	var module_tier: int = clampi(s, 1, IZombieMode.LAST_ROW_MODULE_TIER)
+	if s > IZombieMode.MAX_STAGES:
+		module_tier = 6 if water_row >= 0 else 9
+	var land_pool: Array[Dictionary] = []
+	var water_pool: Array[Dictionary] = []
 	for m in get_all_modules():
 		if _is_module_eligible(m, module_tier, unlocked_cards):
-			pool.append(m)
-	if pool.is_empty():
+			if _is_module_lane(m, "water"):
+				water_pool.append(m)
+			else:
+				land_pool.append(m)
+	if land_pool.is_empty():
 		for m in get_all_modules():
-			if _is_module_solvable(m, unlocked_cards) and (int(m.get("clear_cost", 0)) < HIGH_COST_ANTI_AIR_THRESHOLD or bool(m.get("has_anti_air", false))):
-				pool.append(m)
+			if _is_module_lane(m, "land") and _is_module_solvable(m, unlocked_cards) and (int(m.get("clear_cost", 0)) < HIGH_COST_ANTI_AIR_THRESHOLD or bool(m.get("has_anti_air", false))):
+				land_pool.append(m)
+	if water_row >= 0 and water_pool.is_empty():
+		for m in get_all_modules():
+			if _is_module_lane(m, "water") and _is_module_solvable(m, unlocked_cards) and (int(m.get("clear_cost", 0)) < HIGH_COST_ANTI_AIR_THRESHOLD or bool(m.get("has_anti_air", false))):
+				water_pool.append(m)
 
 	var best_board: Dictionary = {}
 	for _attempt in range(80):
 		var chosen: Array[Dictionary] = []
 		var used_counts: Dictionary = {}
-		for _row in range(GridManager.ROWS):
+		for row_i in range(GridManager.ROWS):
+			var pool: Array[Dictionary] = water_pool if (row_i == water_row and not water_pool.is_empty()) else land_pool
 			var cands: Array[Dictionary] = []
 			for m in pool:
 				var mid: = str(m.get("id", ""))
@@ -106,24 +123,26 @@ static func assemble_board(stage: int, unlocked_cards: Array[String], rng: Rando
 			chosen.append(picked.duplicate(true))
 			var pid: = str(picked.get("id", ""))
 			used_counts[pid] = int(used_counts.get(pid, 0)) + 1
-		var cand_board: = _build_board_dict(s, chosen)
+		var cand_board: = _build_board_dict(s, chosen, water_row)
 		if bool(validate_board(cand_board, unlocked_cards).get("ok", false)):
 			return cand_board
 		if best_board.is_empty():
 			best_board = cand_board
 
 
-	var safe_sorted: = pool.duplicate()
-	safe_sorted.sort_custom( func(a: Dictionary, b: Dictionary) -> bool:
+	var safe_land: = land_pool.duplicate()
+	safe_land.sort_custom( func(a: Dictionary, b: Dictionary) -> bool:
 		var ta: = int(a.get("cross_row_threat", 0)) * 100 + int(a.get("clear_cost", 0))
 		var tb: = int(b.get("cross_row_threat", 0)) * 100 + int(b.get("clear_cost", 0))
 		return ta < tb
 	)
 	var fallback_rows: Array[Dictionary] = []
 	for r in range(GridManager.ROWS):
-		if not safe_sorted.is_empty():
-			fallback_rows.append(safe_sorted[r % safe_sorted.size()].duplicate(true))
-	return _build_board_dict(s, fallback_rows)
+		if r == water_row and not water_pool.is_empty():
+			fallback_rows.append(water_pool[0].duplicate(true))
+		elif not safe_land.is_empty():
+			fallback_rows.append(safe_land[r % safe_land.size()].duplicate(true))
+	return _build_board_dict(s, fallback_rows, water_row)
 
 
 static func _pick_weighted(cands: Array[Dictionary], stage: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -144,7 +163,8 @@ static func _pick_weighted(cands: Array[Dictionary], stage: int, rng: RandomNumb
 	return cands[cands.size() - 1]
 
 
-static func _build_board_dict(stage: int, rows: Array[Dictionary]) -> Dictionary:
+static func _build_board_dict(stage: int, rows: Array[Dictionary], water_row: int = -99) -> Dictionary:
+	var wr: int = IZombieStageThemeHelper.get_water_row(stage, IZombieMode.endless_mode) if water_row == -99 else water_row
 	var sun_n: = 0
 	var total_yield: = 0
 	var total_cost: = 0
@@ -154,6 +174,8 @@ static func _build_board_dict(stage: int, rows: Array[Dictionary]) -> Dictionary
 		total_cost += int(m.get("clear_cost", 0))
 	return {
 		"stage": stage, 
+		"water_row": wr, 
+		"is_boss": IZombieStageThemeHelper.is_boss_stage(stage, IZombieMode.endless_mode), 
 		"white_line_col": IZombieMode.WHITE_LINE_COL, 
 		"rows": rows, 
 		"sunflower_count": sun_n, 
@@ -173,11 +195,16 @@ static func validate_board(board: Dictionary, unlocked_cards: Array[String]) -> 
 	var total_yield: = 0
 	var total_cost: = 0
 	var max_adj: = get_max_adjacent_threat(stage)
+	var water_row: int = int(board.get("water_row", -1))
 	for r in range(rows.size()):
 		var mod: = rows[r] as Dictionary
 		if mod == null:
 			reasons.append("row %d is null" % r)
 			continue
+		if board.has("water_row"):
+			var expect_lane: String = "water" if r == water_row else "land"
+			if str(mod.get("lane", "land")) != expect_lane:
+				reasons.append("row %d lane '%s' != '%s'" % [r, str(mod.get("lane", "land")), expect_lane])
 		sun_n += _count_sun_producers_in_module(mod)
 		total_yield += int(mod.get("sun_yield", 0))
 		total_cost += int(mod.get("clear_cost", 0))

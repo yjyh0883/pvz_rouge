@@ -27,7 +27,7 @@ static func get_strip_path(zombie_id: String) -> String:
 
 
 static func get_card_texture(zombie_id: String, enabled: bool = true) -> Texture2D:
-	if zombie_id == IZombieLabRuntime.FUSION_ID: zombie_id = "polevault"
+	if IZombieLabCatalog.is_fusion_id(zombie_id): zombie_id = IZombieLabCatalog.get_template_id(zombie_id)
 	var key: = "%s:%s" % [zombie_id, "on" if enabled else "off"]
 	if _atlas_cache.has(key):
 		return _atlas_cache[key] as Texture2D
