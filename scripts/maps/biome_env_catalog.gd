@@ -147,6 +147,8 @@ static func roll_node_biome_env(node: MapNode, rng: RandomNumberGenerator, seaso
 	if not (preset in ["pansidong_cavern", "baiguling_ridge", "chinese_garden"]):
 		return
 	var is_high := node.node_type in [MapNode.NodeType.ELITE, MapNode.NodeType.BOSS]
+	if not is_travel and node.act_index == 1 and node.col <= 4 and not is_high:
+		return
 	var fid := ""
 	var wid := ""
 	match preset:

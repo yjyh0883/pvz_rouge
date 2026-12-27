@@ -129,7 +129,7 @@ static func pick_node_time_of_day(act_index: int, lv: int, ntype: int, rng: Rand
 		if ntype == MapNode.NodeType.BOSS: return "dusk" if r < 0.55 else "night"
 		return "day" if r < 0.45 else ("dusk" if r < 0.8 else "night")
 	if ntype == MapNode.NodeType.BOSS: return "dusk" if r < 0.6 else "night"
-	if lv <= 2: return "day" if r < 0.85 else "dusk"
+	if lv <= 3: return "day" if r < 0.85 else "dusk"
 	return "day" if r < 0.55 else ("dusk" if r < 0.82 else "night")
 
 
@@ -138,7 +138,9 @@ static func pick_node_terrain_preset(act_index: int, _lv: int, ntype: int, time_
 	var pool: Array = (act.get("presets", ["standard", "power_tiles"]) as Array).duplicate()
 	if act.has("ending_route_id"):
 		return str(pool[rng.randi() % pool.size()])
-	if act_index == 1 and ntype == MapNode.NodeType.BOSS:
+	if act_index == 1 and ntype != MapNode.NodeType.BOSS and _lv < 7:
+		pool = ["standard", "power_tiles", "sun_ruins"] if _lv <= 3 else ["standard", "power_tiles", "sun_ruins", "lava_rift"]
+	elif act_index == 1 and ntype == MapNode.NodeType.BOSS:
 		pool = ["power_tiles", "sun_ruins", "lava_rift"]
 	elif act_index == 2 and ntype == MapNode.NodeType.BOSS:
 		pool = ["power_tiles", "lava_rift", "pool_canal"]

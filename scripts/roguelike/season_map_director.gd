@@ -26,18 +26,18 @@ const META_SEASON_INDEX: String = "season_index"
 
 const MAP_BAGS: Dictionary = {
 	0: [
-		{"map_id": "frontyard_standard", "preset": "standard", "tier": "home", "weight": 15.0, "strong": "", "min_layer": 1}, 
+		{"map_id": "frontyard_standard", "preset": "standard", "tier": "home", "weight": 20.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "frontyard_standard", "preset": "power_tiles", "tier": "home", "weight": 15.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "frontyard_standard", "preset": "sun_ruins", "tier": "home", "weight": 8.0, "strong": "", "min_layer": 1}, 
-		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "home", "weight": 12.0, "strong": "", "min_layer": 1}, 
-		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "variant", "weight": 35.0, "strong": "pool", "min_layer": 3}, 
-		{"map_id": "roof_standard", "preset": "roof", "tier": "guest", "weight": 15.0, "strong": "roof", "min_layer": 3}, 
+		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "home", "weight": 7.0, "strong": "", "min_layer": 7}, 
+		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "variant", "weight": 35.0, "strong": "pool", "min_layer": 4}, 
+		{"map_id": "roof_standard", "preset": "roof", "tier": "guest", "weight": 15.0, "strong": "roof", "min_layer": 4}, 
 	], 
 	1: [
 		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "home", "weight": 30.0, "strong": "pool", "min_layer": 1}, 
 		{"map_id": "frontyard_standard", "preset": "lava_rift", "tier": "home", "weight": 20.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "roof_standard", "preset": "roof", "tier": "variant", "weight": 20.0, "strong": "roof", "min_layer": 1}, 
-		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "variant", "weight": 15.0, "strong": "", "min_layer": 1}, 
+		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "variant", "weight": 15.0, "strong": "", "min_layer": 2}, 
 		{"map_id": "night_graveyard", "preset": "baiguling_ridge", "tier": "guest", "weight": 15.0, "strong": "", "min_layer": 1}, 
 	], 
 	2: [
@@ -45,13 +45,13 @@ const MAP_BAGS: Dictionary = {
 		{"map_id": "night_graveyard", "preset": "cursed_crypt", "tier": "home", "weight": 15.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "roof_standard", "preset": "roof", "tier": "home", "weight": 15.0, "strong": "roof", "min_layer": 1}, 
 		{"map_id": "night_graveyard", "preset": "baiguling_ridge", "tier": "variant", "weight": 23.0, "strong": "", "min_layer": 1}, 
-		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "variant", "weight": 12.0, "strong": "", "min_layer": 1}, 
+		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "variant", "weight": 12.0, "strong": "", "min_layer": 2}, 
 		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "guest", "weight": 15.0, "strong": "pool", "min_layer": 1}, 
 	], 
 	3: [
 		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "home", "weight": 24.0, "strong": "pool", "min_layer": 1}, 
 		{"map_id": "frontyard_standard", "preset": "standard", "tier": "home", "weight": 12.0, "strong": "", "min_layer": 1}, 
-		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "home", "weight": 14.0, "strong": "", "min_layer": 1}, 
+		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "home", "weight": 14.0, "strong": "", "min_layer": 2}, 
 		{"map_id": "night_graveyard", "preset": "graves", "tier": "variant", "weight": 18.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "roof_standard", "preset": "roof", "tier": "variant", "weight": 17.0, "strong": "roof", "min_layer": 1}, 
 		{"map_id": "frontyard_standard", "preset": "lava_rift", "tier": "guest", "weight": 15.0, "strong": "", "min_layer": 1}, 
@@ -212,7 +212,6 @@ static func _get_uniform_parent_preset(prev_layer: Array, target: MapNode) -> St
 
 
 static func _draw_from_bag(bag: Array[Dictionary], layer_i: int, deck_src: Variant, decay_preset: String, used_presets: Array[String], used_map_ids: Array[String], avoid_unassisted: bool, require_diff_preset: bool, rng: RandomNumberGenerator) -> Dictionary:
-	var strict_cands: Array[Dictionary] = []
 	var loose_cands: Array[Dictionary] = []
 	var land_fallback: Array[Dictionary] = []
 	for e in bag:
@@ -221,20 +220,17 @@ static func _draw_from_bag(bag: Array[Dictionary], layer_i: int, deck_src: Varia
 		var strong: = str(e.get("strong", ""))
 		var min_l: = int(e.get("min_layer", 1))
 		var base_w: = float(e.get("weight", 10.0))
-		if strong == "":
-			land_fallback.append({"entry": e, "w": base_w * (REPEAT_DECAY_MULT if preset == decay_preset else 1.0)})
 		if layer_i < min_l:
 			continue
+		if strong == "":
+			land_fallback.append({"entry": e, "w": base_w * (REPEAT_DECAY_MULT if preset == decay_preset else 1.0)})
 		if avoid_unassisted and strong != "" and not has_carrier_for_terrain(deck_src, preset):
 			continue
 		var w: = base_w * (REPEAT_DECAY_MULT if preset == decay_preset else 1.0)
-		var rec: = {"entry": e, "w": maxf(0.1, w)}
+		if map_id in used_map_ids:
+			w *= 0.75
 		if not (preset in used_presets):
-			loose_cands.append(rec)
-			if not (map_id in used_map_ids):
-				strict_cands.append(rec)
-	if not strict_cands.is_empty():
-		return _pick_weighted(strict_cands, rng)
+			loose_cands.append({"entry": e, "w": maxf(0.1, w)})
 	if not loose_cands.is_empty():
 		return _pick_weighted(loose_cands, rng)
 	if require_diff_preset:
@@ -246,7 +242,7 @@ static func _draw_from_bag(bag: Array[Dictionary], layer_i: int, deck_src: Varia
 			return _pick_weighted(diff_land, rng)
 	if not land_fallback.is_empty():
 		return _pick_weighted(land_fallback, rng)
-	return bag[0] if not bag.is_empty() else {"map_id": "frontyard_standard", "preset": "standard"}
+	return {"map_id": "frontyard_standard", "preset": "standard"}
 
 
 static func _pick_weighted(cands: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:

@@ -29,6 +29,22 @@ static func get_progress_floor(global_floor: int) -> float:
 	return seg_start + (float(local - 1) / float(maxi(1, LAYERS_PER_ACT - 1))) * 6.0
 
 
+static func get_node_base_budget(act_index: int, col: int, gf: float) -> float:
+	if act_index == 1:
+		match col:
+			1: return 135.0
+			2: return 180.0
+			3: return 225.0
+			4: return 275.0
+			5: return 335.0
+			6: return 395.0
+			7: return 445.0
+			_:
+				if col <= 0:
+					return 135.0
+	return 220.0 + gf * 82.0
+
+
 static func get_battle_duration_mult(difficulty_id: String = "normal", global_floor: int = 1) -> float:
 	## 关卡时长随难度与进度适度拉长：难度基础倍率 + 层数渐进（封顶 +24%）
 	var base := float(BATTLE_DURATION_BY_DIFFICULTY.get(difficulty_id, 1.20))

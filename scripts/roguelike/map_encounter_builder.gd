@@ -55,6 +55,13 @@ static func _roll_node_mod(lv: int, ntype: int, act_cfg: Dictionary, rng: Random
 		if seen_v is Array and str(ev.get("id", "")) != "": (seen_v as Array).append(str(ev["id"]))
 		BossRosterCatalog.apply_elite_mod_defaults(wm, ev)
 		return wm
+	if int(act_cfg.get("act", 1)) == 1 and ntype == MapNode.NodeType.BATTLE and lv in [2, 3]:
+		var allow_m: Array[String] = ["calm", "energy_surge", "treasure"]
+		if lv == 3: allow_m.append_array(["grave_ambush", "rush"])
+		var m_cands: Array[Dictionary] = []
+		for wm_v in ShopService.WAVE_MODS:
+			if str((wm_v as Dictionary).get("id", "")) in allow_m: m_cands.append(wm_v as Dictionary)
+		return (m_cands[rng.randi() % m_cands.size()] as Dictionary).duplicate() if not m_cands.is_empty() else ShopService.WAVE_MODS[0].duplicate()
 	return ShopService.WAVE_MODS[rng.randi() % ShopService.WAVE_MODS.size()].duplicate()
 
 
@@ -65,8 +72,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var d_cfg: = DifficultyConfig.get_tier(difficulty_id)
 	var diff: = float(act_cfg.get("budget_mult", 1.0))
 	var count_mult: = float(node.wave_mod.get("count_mult", 1.0)) * SecretSeedService.get_enemy_count_mult(null)
-	var eff_gf: = gf + (0.45 if (act_index == 1 and node.col == 3) else (0.35 if (act_index == 1 and node.col == 4) else 0.0))
-	var base_b: = 135.0 if (act_index == 1 and node.col <= 1) else (220.0 + eff_gf * 82.0)
+	var base_b: = BalanceCurveService.get_node_base_budget(act_index, node.col, gf)
 	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"]) * AscensionConfig.get_budget_mult_for_level(asc, difficulty_id) * CombatPoolHelper.get_hard_pool_budget_mult(act_index, node.col, node.node_type)))
 	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
@@ -102,7 +108,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	if ZombieNaturalPool.expanded(): ZombotanyEncounters.append_elite_candidates(pool, node, dr, max_threat)
 
 
-	var base_sub: = 4 if (act_index == 1 and node.col <= 2) else (5 if (act_index == 1 and node.col <= 6) else (6 if (act_index == 1 or (act_index == 2 and node.col <= 6)) else 7))
+	var base_sub: = 4 if (act_index == 1 and node.col <= 3) else (5 if (act_index == 1 and node.col <= 6) else (6 if (act_index == 1 or (act_index == 2 and node.col <= 6)) else 7))
 	var pacing: = BalanceCurveService.adjust_late_normal_pacing(g, node.node_type == MapNode.NodeType.BATTLE, base_sub, budget)
 	budget = int(pacing["budget"])
 	node.sub_waves = clampi(int(pacing["sub_waves"]) + (1 if node.node_type == MapNode.NodeType.ELITE else 0), 4, 8)
@@ -239,6 +245,8 @@ static func _fill_early_budget(node: MapNode, total_budget: int, cone_cap: int, 
 
 
 static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: int, rng: RandomNumberGenerator) -> void :
+	if node.act_index == 1:
+		pool = Act1RosterHelper.cap_pool_for_act1(pool, node.col, node.node_type, node.terrain_preset, rng)
 	var fodder: Array = []
 	var pressure: Array = []
 	var disrupt: Array = []

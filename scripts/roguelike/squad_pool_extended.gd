@@ -6,8 +6,7 @@ class_name SquadPoolExtended
 const OUTWORLD_POOL_TAGS := ["pansidong", "baiguling", "chinese_garden", "rainforest"]
 const EARLY_SCOUT_IDS := ["imp"]
 const ACT1_COL2_ALLOW_IDS := [
-	"basic", "cone", "bucket", "polevault",
-	"imp", "sun_thief", "paint_vandal", "garden_official",
+	"basic", "cone", "bucket", "polevault", "imp",
 ]
 const BOSS_ONLY_IDS := ["pansidong_queen", "red_eye_tyrant", "dr_zomboss"]
 
@@ -48,7 +47,7 @@ const EXTENDED_SQUADS := [
 	{"id": "silk_ambush", "name": "盘丝伏兵", "mechanic": "web_control", "min_act": 1, "min_col": 3, "required_tag": "pansidong", "core": ["pansidong_webber", "pansidong_spinner", "pansidong_scout", "pansidong_rappler"], "fodder": ["basic", "pansidong_spiderling", "cone"], "tip": "建议：缠丝滞攻与悬丝越前排，用远程集火与高坚果护住主C"},
 	{"id": "silk_brood", "name": "蛛巢母阵", "mechanic": "summon", "min_act": 2, "min_col": 1, "required_tag": "pansidong", "core": ["pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "pansidong_spiderling"], "fodder": ["pansidong_spiderling", "cone"], "tip": "建议：破茧孵虫配灯巫回血，优先范围穿透或灰烬清场"},
 	{"id": "bone_procession", "name": "白骨百鬼", "mechanic": "summon", "min_act": 2, "min_col": 2, "required_tag": "baiguling", "core": ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "night_sprinter", "cone"], "fodder": ["basic", "cone", "night_sprinter"], "tip": "建议：长颈骨盔配招魂旗、法冠与白骨大将；错开同种植物、优先破冠"},
-	{"id": "jade_dynasty", "name": "古园符甲", "mechanic": "metal", "min_act": 1, "min_col": 3, "required_tag": "chinese_garden", "core": ["garden_lantern", "garden_official", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"], "fodder": ["basic", "cone"], "tip": "建议：古园百戏联袂压阵，备高坚果/三叶草断高跷、寒冰断吐火、穿透破变脸、保护伞挡糖葫芦"},
+	{"id": "jade_dynasty", "name": "古园符甲", "mechanic": "metal", "min_act": 1, "min_col": 7, "required_tag": "chinese_garden", "core": ["garden_lantern", "garden_official", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"], "fodder": ["basic", "cone"], "tip": "建议：古园百戏联袂压阵，备高坚果/三叶草断高跷、寒冰断吐火、穿透破变脸、保护伞挡糖葫芦"},
 	{"id": "jungle_tribe", "name": "雨林部族", "mechanic": "rush", "min_act": 1, "min_col": 2, "required_tag": "rainforest", "core": ["rainforest_totem", "rainforest_scout", "polevault", "pogo"], "fodder": ["basic", "cone", "rainforest_scout"], "tip": "建议：羽旗疾冲与图腾推进，早放减速或高坚果阻截"},
 	{"id": "carnival_chaos", "name": "狂欢魔匣", "mechanic": "summon", "min_act": 2, "min_col": 4, "core": ["disco_dancing", "jackinthebox", "imp", "cone"], "fodder": ["basic", "cone", "imp"], "tip": "建议：巨人级迪斯科舞王脉冲增益配魔匣压境，优先集火/冰晕打断领队，击杀触发断电冷场"},
 	{"id": "news_mob", "name": "暴走报社", "mechanic": "rush", "min_act": 1, "min_col": 3, "core": ["newspaper", "cone", "night_sprinter", "imp"], "fodder": ["basic", "cone"], "tip": "建议：破报后极速狂暴，备坚果阻挡或爆发集火速杀"},

@@ -199,6 +199,9 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	var pri_core := _resolve_ids(primary["core"] as Array, dr, act, col, node.time_of_day, allow_water)
 	if pri_core.is_empty():
 		pri_core = fodder_arr
+	if act == 1 and pri_core.size() > (2 if col <= 4 else 3):
+		RunRngService.shuffle_array(pri_core, rng)
+		pri_core.resize(2 if col <= 4 else 3)
 	var sec_core := _resolve_ids(secondary["core"] as Array, dr, act, col, node.time_of_day, allow_water) if not secondary.is_empty() else ([] as Array[ZombieData])
 	var ranked := ZombieSpawnRanks.uses_weighting(node)
 	if ranked and is_elite:
@@ -225,7 +228,8 @@ static func fill_themed_budget(node: MapNode, pool: Array, total_budget: int, dr
 	var disrupt_pool: Array[ZombieData] = []
 	if not guest_cands.is_empty():
 		RunRngService.shuffle_array(guest_cands, rng)
-		for gi in range(mini(3, guest_cands.size())):
+		var g_cap := (0 if col <= 3 else (1 if col <= 5 else 2)) if act == 1 else 3
+		for gi in range(mini(g_cap, guest_cands.size())):
 			disrupt_pool.append(guest_cands[gi])
 	else:
 		disrupt_pool = disrupt_all

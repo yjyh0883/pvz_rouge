@@ -94,6 +94,7 @@ static func run(r: Node) -> void:
 	ZombieNaturalPool.set_test_override(0)
 	await _test_classic_variety_and_ui(r, dr)
 	_test_chinese_garden_integration(r, dr)
+	_test_act1_pacing_and_garden_gate(r, dr)
 	ZombieNaturalPool.set_test_override(1)
 	r.call("_ok", ZombieNaturalPool.allows("pansidong_queen") and ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("gatling_zombie"), "POOL-8: explicit expanded mode restores the whole catalog")
 	# Leave historical full-catalog regression mode enabled, so existing design tests retain their intended scope.
@@ -312,9 +313,9 @@ static func _test_chinese_garden_integration(r: Node, dr: Node) -> void:
 	var seen_a23: Dictionary = {}
 	var seen_tr: Dictionary = {}
 	var rng := RandomNumberGenerator.new()
-	for sd in range(16):
+	for sd in range(24):
 		rng.seed = 8100 + sd
-		for col in [3, 4, 5, 6]:
+		for col in [7, 8, 9, 10]:
 			var n1 := MapNode.new(); n1.col = col; n1.node_type = MapNode.NodeType.BATTLE
 			n1.set_meta(SeasonMapDirector.META_TERRAIN_PRESET, "chinese_garden")
 			MapEncounterBuilder.populate_node_blueprint(n1, th, rng, "normal", 1)
@@ -344,3 +345,55 @@ static func _test_chinese_garden_integration(r: Node, dr: Node) -> void:
 	var detail := "bg=%s bag=%s map=%s mig=%s a1=%d/7 a23=%d/7 tr=%d/7" % [str(bg_ok), str(bag_ok), str(map_seen), str(mig_seen), seen_a1.size(), seen_a23.size(), seen_tr.size()]
 	r.call("_ok", bg_ok and bag_ok and map_seen and mig_seen and seen_a1.size() == 7 and seen_a23.size() == 7 and seen_tr.size() == 7,
 		"POOL-13: chinese_garden map/bg/season bags/travel migration and all 7 garden zombies spawn naturally", detail)
+
+
+static func _test_act1_pacing_and_garden_gate(r: Node, _dr: Node) -> void:
+	var terrain_ok := true
+	var species_ok := true
+	var budget_ok := true
+	var detail := ""
+	for sd in range(20):
+		var mp := MapGenerator.generate_run_map("day_frontyard", 9500 + sd, "normal", 1, {"deck": []})
+		for l_i in range(1, mp.size()):
+			for n_v in (mp[l_i] as Array):
+				var mn := n_v as MapNode
+				if mn == null or not mn.is_combat_node():
+					continue
+				if mn.col <= 6 and mn.terrain_preset == "chinese_garden":
+					terrain_ok = false
+					if detail == "": detail = "cg_early sd=%d col=%d" % [sd, mn.col]
+				if mn.col <= 3 and mn.terrain_preset in ["pool_canal", "roof", "chinese_garden"]:
+					terrain_ok = false
+					if detail == "": detail = "preset_early sd=%d col=%d %s" % [sd, mn.col, mn.terrain_preset]
+				var kind_cnt := 0
+				for p in mn.zombie_preview:
+					if str((p as Dictionary).get("id", "")) != "yeti_treasure":
+						kind_cnt += 1
+				var max_k := 99
+				if mn.col == 1: max_k = 4
+				elif mn.col == 2: max_k = 5
+				elif mn.col == 3 and mn.node_type == MapNode.NodeType.BATTLE: max_k = 6
+				elif mn.col in [4, 5] and mn.node_type == MapNode.NodeType.BATTLE: max_k = 7
+				elif mn.col >= 7 and mn.col <= 10 and mn.node_type == MapNode.NodeType.BATTLE: max_k = 8
+				if kind_cnt > max_k:
+					species_ok = false
+					var ids_dbg: Array[String] = []
+					for p_d in mn.zombie_preview: ids_dbg.append(str((p_d as Dictionary).get("id", "")))
+					if detail == "": detail = "kinds sd=%d col=%d t=%d tod=%s mod=%s preset=%s k=%d>%d %s" % [sd, mn.col, mn.node_type, mn.time_of_day, str(mn.wave_mod.get("id", "")), mn.terrain_preset, kind_cnt, max_k, str(ids_dbg)]
+				var rb := int(mn.wave_mod.get("rank_budget", 0))
+				var mid := str(mn.wave_mod.get("id", ""))
+				if mn.col == 1 and (rb > 145 or mn.sub_waves != 4):
+					budget_ok = false
+					if detail == "": detail = "c1 sd=%d rb=%d sw=%d" % [sd, rb, mn.sub_waves]
+				elif mn.col == 2 and mn.node_type == MapNode.NodeType.BATTLE and (rb < 175 or rb > 195 or mn.sub_waves != 4 or mid == "horde"):
+					budget_ok = false
+					if detail == "": detail = "c2 sd=%d rb=%d sw=%d mod=%s" % [sd, rb, mn.sub_waves, mid]
+				elif mn.col == 3 and mn.node_type == MapNode.NodeType.BATTLE and (rb < 220 or rb > 255 or mn.sub_waves != 4 or mid == "horde"):
+					budget_ok = false
+					if detail == "": detail = "c3 sd=%d rb=%d sw=%d mod=%s" % [sd, rb, mn.sub_waves, mid]
+				elif mn.col == 4 and mn.node_type == MapNode.NodeType.BATTLE and (rb < 290 or mn.sub_waves != 5):
+					budget_ok = false
+					if detail == "": detail = "c4 sd=%d rb=%d sw=%d" % [sd, rb, mn.sub_waves]
+	r.call("_ok", terrain_ok and species_ok and budget_ok,
+		"POOL-14: Act1 terrain gate (cg>=7, pool/roof>=4), smooth species cap & budget/wave ramp across 20 maps",
+		"ter=%s sp=%s bud=%s %s" % [str(terrain_ok), str(species_ok), str(budget_ok), detail])

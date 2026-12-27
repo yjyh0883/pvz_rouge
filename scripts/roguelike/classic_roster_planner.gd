@@ -265,15 +265,7 @@ static func fill_classic_budget(node: MapNode, pool: Array, total_budget: int, r
 			if cnts.size() >= 10: break
 			if int(cnts.get(zd.zombie_id, 0)) == 0: _try_add(zd, node, state)
 	else:
-		var t2_allow: Array[String] = ["bucket"]
-		if col >= 3: t2_allow.append("screendoor")
-		if col >= 4: t2_allow.append_array(["pogo", "dolphin_rider"])
-		if node.terrain_preset == "chinese_garden":
-			if col >= 3: t2_allow.append_array(["garden_stilt_walker", "garden_fire_breather", "garden_tanghulu"])
-			if col >= 4: t2_allow.append_array(["garden_lantern", "garden_face_changer", "garden_taiji"])
-		_seed_unique_list(_pick_by_ids(b0, ["basic", "imp"]) + b1 + _pick_by_ids(b2, t2_allow), node, state)
-		var a1_t3 := 0 if col <= 2 else (((2 if col <= 5 else 4) if is_high else (1 if col <= 5 else 2)) + (diff_bonus if col >= 4 else 0))
-		_seed_t3(b3, mini(b3.size(), mini(int(state["max_t3"]), a1_t3)), node, state, rng)
+		Act1RosterHelper.curate_classic_act1(node, by_rank, state, func(zd: ZombieData) -> bool: return _try_add(zd, node, state), rng)
 	var fallback_basic: Array[ZombieData] = _pick_by_ids(b0, ["basic"])
 	while int(state["rem"]) >= 10:
 		var wanted := int(ZombieSpawnRanks.roll_rank(node, rng))
