@@ -209,7 +209,12 @@ static func _test_classic_variety_and_ui(r: Node, dr: Node) -> void:
 	if sample_act3_node != null:
 		sample_act3_node.is_available = true
 		insp.inspect_node(sample_act3_node, false, true)
-		var grid_ok := insp._zombie_grid.get_child_count() == sample_act3_node.zombie_preview.size() and insp._zombie_grid.get_child_count() >= 20
+		var ibtn := insp.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
+		var intel_ov := BattleZombieIntelOverlay.open(r, sample_act3_node)
+		await r.get_tree().process_frame
+		var ov_ok := intel_ov != null and intel_ov._grid.get_child_count() == sample_act3_node.zombie_preview.size() and intel_ov._grid.get_child_count() >= 20
+		if intel_ov != null: intel_ov.queue_free()
+		var grid_ok := insp._zombie_grid.get_child_count() == BattleZombieIntelRenderer.SIDEBAR_PREVIEW_LIMIT and ibtn != null and ibtn.visible and ov_ok
 		var chooser := SeedChooserOverlay.open_for_node(r, sample_act3_node, Callable(), true)
 		await r.get_tree().process_frame
 		var box := chooser.get("_zombie_box") as GridContainer

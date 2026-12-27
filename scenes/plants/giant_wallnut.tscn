@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://dyrglqutlkqyf" path="res://scripts/plants/giant_wallnut.gd" id="1"]
+[ext_resource type="Script" uid="uid://ct7wgvff27cy6" path="res://scripts/plants/giant_wallnut.gd" id="1"]
 
 [node name="GiantWallNut" type="Node2D" unique_id=675013463]
 script = ExtResource("1")

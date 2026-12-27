@@ -97,10 +97,10 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.pause_button.add_theme_constant_override("icon_max_width", 38)
 		rx -= 64.0
 	if hud.speed_button:
-		hud.speed_button.offset_left = rx - 66.0;hud.speed_button.offset_right = rx
-		hud.speed_button.offset_top = bar_top;hud.speed_button.offset_bottom = bar_bot
+		hud.speed_button.offset_left = rx - 74.0; hud.speed_button.offset_right = rx
+		hud.speed_button.offset_top = bar_top; hud.speed_button.offset_bottom = bar_bot
 		GameSpeedHelper.refresh_button(hud)
-		rx -= 72.0
+		rx -= 80.0
 	if hud.lives_panel:
 		hud.lives_panel.offset_left = rx - 96.0;hud.lives_panel.offset_right = rx
 		hud.lives_panel.offset_top = bar_top;hud.lives_panel.offset_bottom = bar_bot
@@ -148,6 +148,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		MobileHudStyleHelper.apply_mobile_shovel_style(hud, tool_sz)
 		ToolTrayStyleHelper.sync_shovel_label(hud, false, true)
 	if hud.top_tools_bar:
+		hud.top_tools_bar.vertical = false
 		hud.top_tools_bar.add_theme_constant_override("separation", 10)
 		var bar_w: = tool_sz * 2.0 + 10.0
 		hud.top_tools_bar.offset_left = vw - sr - tool_sz - 20.0 - bar_w
@@ -192,7 +193,10 @@ static func ensure_desktop_cards_restored(hud: HUD) -> void :
 	if hud._gold_label: hud._gold_label.add_theme_font_size_override("font_size", 19)
 	if hud.weather_pill:
 		hud.weather_pill.apply_mobile_layout(false)
-		hud.weather_pill.position = Vector2(1070.0, 76.0)
+		if hud.wave_meter:
+			hud.weather_pill.position = Vector2(hud.wave_meter.position.x + 170.0 - hud.weather_pill.size.x - 8.0, hud.wave_meter.position.y)
+		else:
+			hud.weather_pill.position = Vector2(1018.0, 662.0)
 	HudWidgetHelper.refresh_minimalist_counter(hud)
 	_apply_camera_framing(hud)
 	var dock: = hud.get_node_or_null("MobileSeedDock") as Control

@@ -141,13 +141,13 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	if pd.attack_cooldown > 0.0: combat_parts.append("间隔 %.1fs" % pd.attack_cooldown)
 	if pd.sun_production > 0.0: combat_parts.append("产阳 %d" % int(round(pd.sun_production)))
 	combat_parts.append("生命 %d" % int(round(pd.max_health)))
-	var combat_l: = PvzSeedPacketHelper.make_ink_lbl("  ·  ".join(combat_parts), FontStyles.sz(14, 15), Color(0.28, 0.18, 0.08), HORIZONTAL_ALIGNMENT_CENTER)
-	combat_l.position = Vector2(16, 202);combat_l.size = Vector2(362, 24)
+	var combat_l: = PvzSeedPacketHelper.make_ink_lbl(" · ".join(combat_parts), FontStyles.sz(14, 16, 17), Color(0.28, 0.18, 0.08), HORIZONTAL_ALIGNMENT_CENTER, true)
+	combat_l.position = Vector2(20, 202); combat_l.size = Vector2(354, 28)
 	panel.add_child(combat_l)
 
 
 	var desc_bg: = Panel.new()
-	desc_bg.position = Vector2(20, 228);desc_bg.size = Vector2(354, 120)
+	desc_bg.position = Vector2(20, 234); desc_bg.size = Vector2(354, 118)
 	desc_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_bg.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.99, 0.96, 0.89, 0.95), Color(0.70, 0.60, 0.42, 0.88), 1, 8))
 	panel.add_child(desc_bg)
@@ -171,11 +171,12 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 
 	var status_txt: = ""
 	var st_col: = Color(0.14, 0.42, 0.10)
-	if not bool(check["ok"]):
+	if picked_cnt > 0:
+		status_txt = "✓ 已加入卡槽" if picked_cnt == 1 else "✓ 已选 ×%d" % picked_cnt
+		st_col = Pvz1UiStyle.INK_GREEN
+	elif not bool(check["ok"]):
 		status_txt = str(check["reason"])
 		st_col = Color(0.58, 0.14, 0.10)
-	elif picked_cnt > 0:
-		status_txt = "已选 ×%d" % picked_cnt
-	var status_l: = PvzSeedPacketHelper.make_ink_lbl(status_txt, FontStyles.sz(15, 16), st_col, HORIZONTAL_ALIGNMENT_CENTER, true)
-	status_l.position = Vector2(16, 356);status_l.size = Vector2(362, 46)
+	var status_l: = PvzSeedPacketHelper.make_ink_lbl(status_txt, FontStyles.sz(15, 17, 19), st_col, HORIZONTAL_ALIGNMENT_CENTER, true, true)
+	status_l.position = Vector2(16, 358); status_l.size = Vector2(362, 44)
 	panel.add_child(status_l)

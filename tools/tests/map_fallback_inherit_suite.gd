@@ -16,7 +16,7 @@ static func run(r: Node) -> void:
 	r.call("_ok", choice, "P3 camp exposes eligible inheritance")
 	var callback_result: Array[String] = []
 	CardInheritModal.open(r, rd, func(summary: String) -> void: callback_result.append(summary))
-	var dialog := r.get_node_or_null("CardInheritDialog") as ConfirmationDialog
+	var dialog := r.get_node_or_null("CardInheritDialog") as CardInheritModal
 	r.call("_ok", dialog != null and not dialog.get_ok_button().disabled, "P3 inheritance modal has valid donor and receiver")
 	if dialog != null: dialog.confirmed.emit()
 	r.call("_ok", callback_result.size() == 1 and rd.deck.size() == 2 and int(rd.deck[0].star)==2 and int(rd.deck[0].exp)==1 and not "lily_pad" in rd.battle_loadout and rd.gold == before_gold, "P3 atomic transfer and sanitization")

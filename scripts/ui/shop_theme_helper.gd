@@ -28,7 +28,7 @@ static func ensure_top_widgets(shop_ui: ShopUI) -> void :
 	if shop_ui._gold_pill_lbl == null:
 		var pill: = Panel.new(); pill.name = "GoldPill"
 		pill.position = Vector2(422, 9); pill.size = Vector2(168, 40); pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.17, 0.06, 0.96), Color(0.96, 0.78, 0.2, 1.0)))
+		pill.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.24, 0.17, 0.06, 0.96), Color(0.96, 0.78, 0.2, 1.0), 8, 0, 0))
 		var lbl: = Label.new(); lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.set_anchors_preset(Control.PRESET_FULL_RECT); lbl.offset_left = 30.0; lbl.offset_right = -6.0; lbl.text = "35 金币"
@@ -235,8 +235,8 @@ static func decorate_offer_card(card: Panel, lock_btn: Button, offer: Dictionary
 			st.bbcode_enabled = true; st.fit_content = false; st.scroll_active = false
 			st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			st.position = Vector2(card_w - 66.0, 49.0); st.size = Vector2(60.0, 18.0)
-			st.add_theme_font_size_override("normal_font_size", FontStyles.sz(12, 13, 14))
-			st.text = "[center][color=#e8d8b0][s]%dG[/s][/color][/center]" % orig_price
+			st.add_theme_font_size_override("normal_font_size", FontStyles.sz(13, 14, 15))
+			st.text = "[center][color=#6e4526][s]%dG[/s][/color][/center]" % orig_price
 			card.add_child(st)
 		ShopOfferPreviewHelper.attach_card_preview(card, offer, card_w)
 		ShopPromoHelper.decorate_promo_badge(card, offer, card_w)

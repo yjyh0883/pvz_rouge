@@ -18,18 +18,9 @@ static func append_purify(shop: Node, box: Container, rd: Node) -> void :
 	box.add_child(b)
 
 
-static func _open(shop: Node, button: Button, rd: Node) -> void :
-	var curses: = BossCurseService.get_owned_curses(rd)
-	var menu: = PopupMenu.new()
-	shop.add_child(menu)
-	var dr: Node = shop.get_tree().root.get_node_or_null("DataRegistry")
-	for i: int in range(curses.size()):
-		var it: ItemData = dr.call("get_item", curses[i]) as ItemData if dr else null
-		menu.add_item(it.item_name if it != null else curses[i], i)
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect( func(i: int) -> void : _pay(shop, rd, curses[i]))
-	menu.position = Vector2i(button.get_global_transform_with_canvas().origin + Vector2(0.0, button.size.y))
-	menu.popup()
+static func _open(shop: Node, _button: Button, _rd: Node) -> void:
+	Sfx.play("ui_click", 0.04)
+	CurseUiHelper.open_purify_modal(shop, true, func() -> void: shop.call("_refresh_all"))
 
 
 static func _pay(shop: Node, rd: Node, id: String) -> void :

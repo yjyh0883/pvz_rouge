@@ -147,25 +147,6 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	body_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_panel.add_child(body_vb)
 
-	var flow: = HFlowContainer.new()
-	flow.name = "PillsFlow"
-	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.add_theme_constant_override("h_separation", 8); flow.add_theme_constant_override("v_separation", 6)
-	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for pill_v in (meta.get("pills", []) as Array):
-		var p_d: = pill_v as Dictionary
-		var pos: = bool(p_d.get("pos", true))
-		var chip: = PanelContainer.new(); chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var c_bg: = Color(0.84, 0.93, 0.77, 0.99) if pos else Color(0.97, 0.84, 0.79, 0.99)
-		var c_bd: = Color(0.32, 0.56, 0.22, 0.92) if pos else Color(0.72, 0.28, 0.20, 0.92)
-		var c_tx: = Color(0.09, 0.34, 0.07) if pos else Color(0.55, 0.12, 0.07)
-		var sb: = PvzSeedPacketHelper.make_frame_style(c_bg, c_bd, 1, 8)
-		sb.content_margin_left = 10; sb.content_margin_right = 10; sb.content_margin_top = 3; sb.content_margin_bottom = 3
-		chip.add_theme_stylebox_override("panel", sb)
-		chip.add_child(PvzSeedPacketHelper.make_ink_lbl(("● " if pos else "▼ ") + str(p_d.get("t", "")), FontStyles.sz(15, 17), c_tx))
-		flow.add_child(chip)
-	body_vb.add_child(flow)
-
 	var mech_scroll: = ScrollContainer.new()
 	mech_scroll.name = "MechanicsScroll"
 	mech_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

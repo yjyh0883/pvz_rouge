@@ -5,10 +5,10 @@ class_name SpecialtyAwakenHelper
 
 const PANEL_PATH := "res://assets/ui/dialog_panel.png"
 const HEADER_PATH := "res://assets/ui/dialog_header.png"
-const CARD_BG_NORMAL := Color(0.20, 0.15, 0.10, 0.96)
-const CARD_BORDER_NORMAL := Color(0.62, 0.48, 0.28, 0.95)
-const CARD_BG_HOVER := Color(0.28, 0.22, 0.13, 0.99)
-const CARD_BORDER_HOVER := Color(1.0, 0.90, 0.34, 1.0)
+const CARD_BG_NORMAL := Color(0.96, 0.91, 0.79, 0.99)
+const CARD_BORDER_NORMAL := Color(0.76, 0.54, 0.22, 1.0)
+const CARD_BG_HOVER := Color(1.0, 0.96, 0.84, 1.0)
+const CARD_BORDER_HOVER := Color(0.96, 0.76, 0.18, 1.0)
 const EMBLEM_PLANTS := {
 	"barrage": "repeater",
 	"swarm": "gloom_shroom",
@@ -98,8 +98,8 @@ static func _build_choice_card(host: Control, ov: Control, sp: Dictionary, on_pi
 	btn.custom_minimum_size = Vector2(306, 344)
 	btn.flat = false
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(CARD_BG_NORMAL, CARD_BORDER_NORMAL))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(CARD_BG_HOVER, CARD_BORDER_HOVER))
+	btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(CARD_BORDER_NORMAL, 0, 0, CARD_BG_NORMAL))
+	btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(CARD_BORDER_HOVER, 0, 0, CARD_BG_HOVER))
 	VisualAssets.add_hover_pop(btn, 1.03)
 
 	var vb := VBoxContainer.new()
@@ -113,18 +113,16 @@ static func _build_choice_card(host: Control, ov: Control, sp: Dictionary, on_pi
 	vb.add_child(_make_emblem_crest(sid, col))
 	vb.add_child(_make_archetype_badge(str(sp.get("short", "")), col))
 
-	var name_lbl := _lbl(str(sp["name"]), 20, Color(1.0, 0.93, 0.42))
-	name_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.02))
-	name_lbl.add_theme_constant_override("outline_size", 3)
+	var name_lbl := Pvz1UiStyle.make_ink_label(str(sp["name"]), 20, 21, Pvz1UiStyle.INK_DARK, true, false, HORIZONTAL_ALIGNMENT_CENTER)
 	vb.add_child(name_lbl)
 
-	vb.add_child(_lbl(str(sp["title"]), 14, col.lightened(0.24)))
+	vb.add_child(Pvz1UiStyle.make_ink_label(str(sp["title"]), 14, 18, col.darkened(0.36), true, false, HORIZONTAL_ALIGNMENT_CENTER))
 
 	var desc_sc := ScrollContainer.new()
 	desc_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	desc_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	desc_sc.mouse_filter = Control.MOUSE_FILTER_PASS
-	var desc_lbl := _lbl(str(sp["desc"]), 14, Color(0.95, 0.94, 0.88), true)
+	var desc_lbl := Pvz1UiStyle.make_ink_label(str(sp["desc"]), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_CENTER)
 	desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	desc_sc.add_child(desc_lbl)
@@ -150,12 +148,8 @@ static func _make_emblem_crest(sid: String, accent: Color) -> CenterContainer:
 	var frame := Panel.new()
 	frame.custom_minimum_size = Vector2(68, 68)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.22, 0.18, 0.12, 0.95)
-	sb.border_color = Color(accent.r, accent.g, accent.b, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	frame.add_theme_stylebox_override("panel", sb)
+	frame.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(accent.darkened(0.10), 0, 0, Color(0.92, 0.86, 0.72)))
+	frame.add_child(Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(4, 4), Vector2(60, 60)))
 	var ico := TextureRect.new()
 	ico.position = Vector2(5, 5)
 	ico.size = Vector2(58, 58)
@@ -176,24 +170,19 @@ static func _make_fit_pill(fit_tag: String) -> CenterContainer:
 	var pill := PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var bg := Color(0.32, 0.25, 0.11, 0.94)
-	var border := Color(0.90, 0.72, 0.30, 0.92)
-	var txt_col := Color(1.0, 0.90, 0.56)
+	var bg := Color(0.38, 0.24, 0.08, 0.96)
+	var border := Color(0.92, 0.72, 0.26, 0.96)
+	var txt_col := Color(1.0, 0.92, 0.52)
 	if fit_tag == "跨流派转阵":
-		bg = Color(0.14, 0.22, 0.26, 0.92)
-		border = Color(0.46, 0.66, 0.74, 0.84)
-		txt_col = Color(0.76, 0.90, 0.95)
+		bg = Color(0.28, 0.20, 0.12, 0.95)
+		border = Color(0.76, 0.58, 0.34, 0.92)
+		txt_col = Color(0.96, 0.91, 0.78)
 	elif fit_tag == "推荐方向":
-		bg = Color(0.22, 0.22, 0.25, 0.92)
-		border = Color(0.58, 0.60, 0.66, 0.80)
-		txt_col = Color(0.88, 0.90, 0.92)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg; sb.border_color = border
-	sb.set_border_width_all(1); sb.set_corner_radius_all(10)
-	sb.content_margin_left = 14; sb.content_margin_right = 14
-	sb.content_margin_top = 3; sb.content_margin_bottom = 3
-	pill.add_theme_stylebox_override("panel", sb)
-	pill.add_child(_lbl(fit_tag, 12, txt_col, false))
+		bg = Color(0.18, 0.42, 0.16, 0.95)
+		border = Color(0.58, 0.88, 0.48, 0.92)
+		txt_col = Color(0.92, 1.0, 0.84)
+	pill.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(bg, border, 10, 14, 3))
+	pill.add_child(Pvz1UiStyle.make_wood_label(fit_tag, 13, 18, txt_col, true, false, HORIZONTAL_ALIGNMENT_CENTER))
 	cc.add_child(pill)
 	return cc
 
@@ -211,12 +200,12 @@ static func _make_archetype_badge(short_name: String, accent: Color) -> CenterCo
 	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var dot_sb := StyleBoxFlat.new()
-	dot_sb.bg_color = accent
+	dot_sb.bg_color = accent.darkened(0.12)
 	dot_sb.set_corner_radius_all(5)
 	dot.add_theme_stylebox_override("panel", dot_sb)
 	hb.add_child(dot)
 	if short_name != "":
-		hb.add_child(_lbl(short_name, 13, accent.lightened(0.22), false))
+		hb.add_child(Pvz1UiStyle.make_ink_label(short_name, 14, 18, accent.darkened(0.36), true, false, HORIZONTAL_ALIGNMENT_CENTER))
 	cc.add_child(hb)
 	return cc
 

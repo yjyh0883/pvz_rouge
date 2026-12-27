@@ -6,7 +6,7 @@ class_name MapScrollHelper
 const WHEEL_STEP := 112.0
 
 
-static func setup(container: Control, path_layer: Control, nodes_layer: Control) -> ScrollContainer:
+static func setup(container: Control, path_layer: Control, nodes_layer: Control, on_bg_click: Callable = Callable()) -> ScrollContainer:
 	if container == null or path_layer == null or nodes_layer == null:
 		return null
 	var existing := container.get_node_or_null("MapScroll") as ScrollContainer
@@ -33,7 +33,7 @@ static func setup(container: Control, path_layer: Control, nodes_layer: Control)
 	canvas.add_child(nodes_layer)
 	path_layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	nodes_layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	canvas.gui_input.connect(_on_canvas_gui_input.bind(scroll))
+	canvas.gui_input.connect(_on_canvas_gui_input.bind(scroll, canvas, on_bg_click))
 	return scroll
 
 
@@ -67,7 +67,7 @@ static func focus_on_x(container: Control, target_x: float) -> void:
 	sc.scroll_horizontal = clampi(int(round(target_x - view_w * 0.28)), 0, max_sx)
 
 
-static func _on_canvas_gui_input(event: InputEvent, scroll: ScrollContainer) -> void:
+static func _on_canvas_gui_input(event: InputEvent, scroll: ScrollContainer, canvas: Control = null, on_bg_click: Callable = Callable()) -> void:
 	if scroll == null:
 		return
 	if event is InputEventMouseButton:
@@ -78,6 +78,23 @@ static func _on_canvas_gui_input(event: InputEvent, scroll: ScrollContainer) -> 
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			scroll.scroll_horizontal += int(WHEEL_STEP)
 			scroll.accept_event()
+		elif canvas != null and mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				canvas.set_meta("_press_pos", mb.global_position)
+			elif canvas.has_meta("_press_pos"):
+				var start_p: Vector2 = canvas.get_meta("_press_pos") as Vector2
+				canvas.remove_meta("_press_pos")
+				if mb.global_position.distance_to(start_p) < 10.0 and on_bg_click.is_valid():
+					on_bg_click.call()
+	elif canvas != null and event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			canvas.set_meta("_touch_pos", st.position)
+		elif canvas.has_meta("_touch_pos"):
+			var start_t: Vector2 = canvas.get_meta("_touch_pos") as Vector2
+			canvas.remove_meta("_touch_pos")
+			if st.position.distance_to(start_t) < 12.0 and on_bg_click.is_valid():
+				on_bg_click.call()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		scroll.scroll_horizontal = maxi(0, scroll.scroll_horizontal - int(round(drag.relative.x)))

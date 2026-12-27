@@ -31,8 +31,8 @@ func _ready() -> void:
 	add_child(_box)
 	_refill_lbl = Label.new()
 	_refill_lbl.position = Vector2(0.0, 62.0)
-	_refill_lbl.size = Vector2(220.0, 18.0)
-	_refill_lbl.add_theme_font_size_override("font_size", 11)
+	_refill_lbl.size = Vector2(260.0, 24.0)
+	_refill_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20))
 	_refill_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
 	_refill_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_refill_lbl)
@@ -245,7 +245,7 @@ func _make_seed_packet_btn(pid: String, footer_txt: String, selected: bool, on_c
 	var lbl := Label.new()
 	lbl.set_anchors_preset(Control.PRESET_FULL_RECT); lbl.text = footer_txt
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
 	lbl.add_theme_color_override("font_color", Color(0.14, 0.09, 0.05) if affordable else Color(0.82, 0.16, 0.14))
 	lbl.add_theme_constant_override("outline_size", 0); lbl.add_theme_constant_override("shadow_outline_size", 0)
 	lbl.add_theme_constant_override("shadow_offset_x", 0); lbl.add_theme_constant_override("shadow_offset_y", 0)
@@ -253,16 +253,17 @@ func _make_seed_packet_btn(pid: String, footer_txt: String, selected: bool, on_c
 	strip.add_child(lbl)
 	if is_water_card:
 		var badge := Panel.new()
-		badge.position = Vector2(38.0, 3.0); badge.size = Vector2(16.0, 16.0)
+		badge.position = Vector2(37.0, 2.0); badge.size = Vector2(18.0, 18.0)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(0.12, 0.48, 0.68, 0.92), Color(0.80, 0.96, 1.0), 1, 8))
+		badge.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(0.12, 0.48, 0.68, 0.92), Color(0.80, 0.96, 1.0), 1, 9))
 		b.add_child(badge)
 		var drop := Label.new()
 		drop.set_anchors_preset(Control.PRESET_FULL_RECT); drop.text = "水"
 		drop.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; drop.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		drop.add_theme_font_size_override("font_size", 9)
+		drop.add_theme_font_size_override("font_size", 11)
 		drop.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0))
-		drop.add_theme_constant_override("outline_size", 0); drop.add_theme_constant_override("shadow_offset_x", 0); drop.add_theme_constant_override("shadow_offset_y", 0)
+		drop.add_theme_color_override("font_outline_color", Color(0.05, 0.16, 0.28, 0.92))
+		drop.add_theme_constant_override("outline_size", 1); drop.add_theme_constant_override("shadow_offset_x", 0); drop.add_theme_constant_override("shadow_offset_y", 0)
 		drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_child(drop)
 	if on_cd:
@@ -273,7 +274,8 @@ func _make_seed_packet_btn(pid: String, footer_txt: String, selected: bool, on_c
 		var cd_l := Label.new()
 		cd_l.set_anchors_preset(Control.PRESET_FULL_RECT); cd_l.text = "%.1fs" % _lily_cd_left
 		cd_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; cd_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cd_l.add_theme_font_size_override("font_size", 12); cd_l.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+		cd_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15)); cd_l.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0))
+		cd_l.add_theme_color_override("font_outline_color", Color(0.05, 0.08, 0.12, 0.95)); cd_l.add_theme_constant_override("outline_size", 2)
 		cd_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		veil.add_child(cd_l)
 	return b

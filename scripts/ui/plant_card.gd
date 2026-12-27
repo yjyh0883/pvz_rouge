@@ -187,6 +187,8 @@ func _sync_plantable_visual() -> void :
 	var is_land: = size.x > size.y
 	if is_land:
 		MobileHudStyleHelper.sync_landscape_affordability(self)
+	elif cost_label != null:
+		cost_label.add_theme_color_override("font_color", Color(0.12, 0.08, 0.02, 1.0) if is_affordable else Color(0.76, 0.08, 0.06, 1.0))
 	modulate = COLOR_PLANTABLE if is_plantable() else (Color(0.72, 0.72, 0.76, 0.92) if is_land else COLOR_UNAVAILABLE)
 
 

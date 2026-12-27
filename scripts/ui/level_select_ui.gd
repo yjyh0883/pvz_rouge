@@ -4,6 +4,8 @@ class_name LevelSelectUI
 
 
 const CurrentNodeMarker: = preload("res://scripts/ui/current_node_marker.gd")
+const MAP_FRAME_FULL_W: float = 1240.0
+const MAP_FRAME_SPLIT_W: float = 844.0
 
 var map_data: Array = []
 var node_buttons: Dictionary = {}
@@ -31,19 +33,24 @@ var _auto_scroll_pending: bool = true
 
 
 func _ready() -> void :
-	header_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.46, 0.34, 0.18, 0.8)))
-	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.06, 0.9), Color(0.46, 0.34, 0.18, 0.8)))
-	PauseMenu.apply_pvz_stone_button(back_button, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
-	PauseMenu.apply_pvz_stone_button(keybind_button, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
-	keybind_button.position = Vector2(1134, 19);keybind_button.size = Vector2(58, 38)
-	keybind_button.text = "设置";keybind_button.icon = null
-	keybind_button.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
-	back_button.position = Vector2(1196, 19);back_button.size = Vector2(58, 38)
+	header_panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
+	map_frame.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board(Color(0.16, 0.12, 0.08, 0.94), Color(0.70, 0.50, 0.22, 0.96)))
+	PauseMenu.apply_pvz_stone_button(back_button, Color(0.92, 1.0, 0.78), Color(1.0, 0.99, 0.76), true)
+	PauseMenu.apply_pvz_stone_button(keybind_button, Color(0.92, 1.0, 0.78), Color(1.0, 0.99, 0.76), true)
+	keybind_button.position = Vector2(1122, 18); keybind_button.size = Vector2(64, 40)
+	keybind_button.text = "设置"; keybind_button.icon = null
+	keybind_button.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
+	back_button.position = Vector2(1190, 18); back_button.size = Vector2(64, 40)
 	back_button.text = "返回"
-	back_button.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
-	if PlatformProfile.is_mobile():
-		title_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
-		layer_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 17))
+	back_button.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
+	title_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
+	FontStyles.apply_title(title_label)
+	layer_label.offset_left = 540.0; layer_label.offset_right = 888.0
+	layer_label.add_theme_font_size_override("font_size", FontStyles.sz(16, 19, 21))
+	layer_label.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80))
+	layer_label.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02, 0.95))
+	layer_label.add_theme_constant_override("outline_size", 3)
+	FontStyles.apply_title(layer_label)
 	VisualAssets.add_hover_pop(back_button, 1.06)
 	VisualAssets.add_hover_pop(keybind_button, 1.06)
 	back_button.tooltip_text = ""
@@ -58,7 +65,7 @@ func _ready() -> void :
 	_post_battle = MapPostBattleController.new();add_child(_post_battle);_post_battle.setup(self)
 	var has_unclosed_settlement: = not RunData.last_wave_settlement.is_empty() and not bool(RunData.last_wave_settlement.get("overlay_dismissed", false))
 	Sfx.bgm("map", 0.65, has_unclosed_settlement and Sfx.is_jingle_playing())
-	MapScrollHelper.setup(map_container, path_lines_layer, nodes_layer)
+	MapScrollHelper.setup(map_container, path_lines_layer, nodes_layer, _clear_pinned_node)
 	_reload_map_and_ui()
 	var curse_banner: = BossCurseService.get_last_boss_curse_banner(RunData)
 	if not curse_banner.is_empty():
@@ -81,16 +88,17 @@ func _reload_map_and_ui() -> void :
 				first_avail = n
 
 	_reachable_from_current = _collect_reachable(current_node)
-	pinned_node = first_avail if first_avail != null else current_node
+	pinned_node = null
 	hovered_node = null
+	_sync_inspector_layout()
 
 	var act_cfg: = TowerActConfig.get_act(RunData.current_act)
 	var act_col: Color = act_cfg["accent_color"] as Color
 	var boss_disp: = BossRosterCatalog.resolve_boss_display(RunData.current_act, {}, RunMetaHelper.get_act_boss_id(RunData))
 	var act_boss_name: = str(boss_disp.get("boss_name", act_cfg["boss_name"]))
 	title_label.text = str(act_cfg["name"])
-	title_label.add_theme_color_override("font_color", act_col)
-	map_frame.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.09, 0.06, 0.9), act_col.darkened(0.32)))
+	title_label.add_theme_color_override("font_color", act_col.lightened(0.12))
+	map_frame.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board(Color(0.16, 0.12, 0.08, 0.94), Color(0.70, 0.50, 0.22, 0.96)))
 
 	MapChromeHelper.build_header_badges(header_panel, {
 		"current_act": RunData.current_act, "current_layer": RunData.get_current_layer(), 
@@ -121,7 +129,7 @@ func _refresh_status_and_save() -> void :
 	var max_hp: = RunModifierHelper.get_max_lives(RunData)
 	var max_m: = maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(RunData).size())
 	var ok_m: = maxi(0, max_m - RunData.damaged_mower_rows.size())
-	layer_label.text = "♥%d/%d  车%d/%d%s  槽%d/%d  %dG" % [RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData), RunData.gold]
+	layer_label.text = "♥ %d/%d   车 %d/%d%s   💰 %dG" % [RunData.run_lives, max_hp, ok_m, max_m, carry_txt, RunData.gold]
 	MapChromeHelper.build_level_exp_pill(header_panel, RunData.player_level, RunData.brain_cells, RunData.get_xp_for_next_level(), RunData.pending_level_ups)
 	_refresh_run_dock()
 	_refresh_map_and_inspector()
@@ -132,10 +140,36 @@ func _refresh_run_dock() -> void :
 	MapRunDockHelper.build_dock(self, run_dock)
 
 
+func _sync_inspector_layout() -> void :
+	var show_insp: bool = (pinned_node != null)
+	inspector_panel.visible = show_insp
+	var fw: float = MAP_FRAME_SPLIT_W if show_insp else MAP_FRAME_FULL_W
+	if not is_equal_approx(map_frame.size.x, fw):
+		map_frame.size.x = fw
+		map_container.size.x = fw - 16.0
+		run_dock.size.x = fw - 16.0
+		MapChromeHelper.build_ending_seal_strip(map_frame)
+
+
+func _clear_pinned_node() -> void :
+	if pinned_node == null:
+		return
+	pinned_node = null
+	hovered_node = null
+	_refresh_map_and_inspector()
+
+
 func _get_inspected_node() -> MapNode: return hovered_node if hovered_node != null else pinned_node
 func _refresh_map_and_inspector() -> void :
+	_sync_inspector_layout()
 	var target: = _get_inspected_node();_downstream_of_inspected = _collect_reachable(target);_render_map()
-	if target != null: inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
+	if pinned_node != null and target != null:
+		inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
+		if _cached_centers.has(pinned_node):
+			var sc := MapScrollHelper.get_scroll(map_container)
+			var nx: float = (_cached_centers[pinned_node] as Vector2).x
+			if sc != null and (nx < sc.scroll_horizontal + 48.0 or nx > sc.scroll_horizontal + map_container.size.x - 48.0):
+				MapScrollHelper.focus_on_x(map_container, nx)
 
 
 func _collect_reachable(root_node: MapNode) -> Dictionary:
@@ -207,7 +241,7 @@ func _on_node_hover_changed(node: MapNode, entering: bool) -> void :
 	if not _cached_centers.is_empty():
 		MapPathRenderer.render_paths(path_lines_layer, map_data, _cached_centers, ctx)
 	MapPathRenderer.apply_hover_dimming(node_buttons, ctx)
-	if target != null:
+	if pinned_node != null and target != null:
 		inspector_panel.inspect_node(target, target == RunData.get_current_map_node(), _reachable_from_current.has(target))
 
 

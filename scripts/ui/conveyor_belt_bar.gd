@@ -65,13 +65,7 @@ func set_mobile_vertical_mode(enabled: bool, rail_w: float = 98.0, rail_h: float
 		if _back_rect: _back_rect.visible = false
 		if _belt_tex: _belt_tex.visible = false
 		if _vert_rail == null:
-			_vert_rail = Panel.new()
-			_vert_rail.name = "VertRail"
-			_vert_rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var sb: = StyleBoxFlat.new()
-			sb.bg_color = Color(0.18, 0.2, 0.24, 0.9);sb.border_color = Color(0.54, 0.58, 0.64, 0.95)
-			sb.set_border_width_all(2);sb.set_corner_radius_all(8)
-			_vert_rail.add_theme_stylebox_override("panel", sb)
+			_vert_rail = ConveyorBeltStyleHelper.build_vert_rail(rail_w, rail_h)
 			add_child(_vert_rail);move_child(_vert_rail, 0)
 		_vert_rail.visible = true;_vert_rail.position = Vector2.ZERO;_vert_rail.size = Vector2(rail_w, rail_h)
 		if _cards_host: _cards_host.position = Vector2(4.0, 6.0);_cards_host.size = Vector2(rail_w - 8.0, rail_h - 12.0)
@@ -84,25 +78,7 @@ func set_mobile_vertical_mode(enabled: bool, rail_w: float = 98.0, rail_h: float
 	for c in cards:
 		var b: = c.get("btn") as Button
 		if b == null: continue
-		_apply_packet_geometry(b)
-
-
-func _apply_packet_geometry(btn: Button) -> void:
-	btn.size = Vector2(_card_w, _card_h)
-	var fr := btn.get_node_or_null("PacketFrame") as Control
-	if fr: fr.size = btn.size
-	var ico := btn.get_node_or_null("PlantIcon") as Control
-	if ico:
-		var id := minf(_card_w, _card_h) - (6.0 if _mobile_vertical else 12.0)
-		ico.position = Vector2((_card_w - id) * 0.5, (_card_h - id) * 0.5)
-		ico.size = Vector2(id, id)
-	var ring := btn.get_node_or_null("SelectRing") as Control
-	if ring: ring.size = btn.size
-	var star := btn.get_node_or_null("StarLabel") as Label
-	if star:
-		star.position = Vector2(2.0, _card_h - 26.0) if _mobile_vertical else Vector2(2.0, 39.0)
-		star.size = Vector2(_card_w - 6.0, 25.0) if _mobile_vertical else Vector2(50.0, 20.0)
-		star.add_theme_font_size_override("font_size", FontStyles.sz(15, 20, 23) if _mobile_vertical else FontStyles.sz(12, 16, 18))
+		ConveyorBeltStyleHelper.apply_packet_geometry(b, _card_w, _card_h, _mobile_vertical)
 
 
 func activate_for_battle(mode: String = "conveyor") -> void :
@@ -133,40 +109,11 @@ func spawn_random_card(forced_pid: String = "") -> Dictionary:
 	_recent_pids.append(pid)
 	if _recent_pids.size() > 6:
 		_recent_pids.remove_at(0)
-	var btn: = Button.new()
 	var start_y: = _cards_host.size.y if (_mobile_vertical and _cards_host != null) else 2.0
-	btn.size = Vector2(_card_w, _card_h);btn.position = Vector2(0.0, start_y) if _mobile_vertical else Vector2(526.0, 2.0)
-	btn.flat = true;btn.focus_mode = Control.FOCUS_NONE
-	var esb: = StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-		btn.add_theme_stylebox_override(st, esb)
 	var pd: = DataRegistry.get_plant(pid)
-	var pname: = pd.plant_name if pd else pid
-	btn.tooltip_text = ""
-	var frame: = TextureRect.new();frame.name = "PacketFrame"
-	frame.position = Vector2.ZERO;frame.size = Vector2(54, 60)
-	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;frame.stretch_mode = TextureRect.STRETCH_SCALE
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.texture = VisualAssets.get_texture(PACKET_PURPLE if (pd != null and CellSlotHelper.is_upgrade_card(pd)) else PACKET_GREEN)
-	btn.add_child(frame)
-	var ico: = TextureRect.new();ico.name = "PlantIcon"
-	ico.position = Vector2(6, 11);ico.size = Vector2(42, 41)
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE;ico.texture = BowlingMinigameHelper.get_card_texture(pid) if belt_mode == "wallnut_bowling" else VisualAssets.get_plant_portrait(pid)
-	btn.add_child(ico)
-	var sel_ring: = Panel.new();sel_ring.name = "SelectRing"
-	sel_ring.position = Vector2.ZERO;sel_ring.size = Vector2(54, 60)
-	sel_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE;sel_ring.visible = false
-	var rsb: = StyleBoxFlat.new();rsb.bg_color = Color(1.0, 0.96, 0.55, 0.08)
-	rsb.border_color = Color(1.0, 0.91, 0.22, 1.0);rsb.set_border_width_all(3);rsb.set_corner_radius_all(4)
-	sel_ring.add_theme_stylebox_override("panel", rsb);btn.add_child(sel_ring)
-	if star >= 2:
-		var sl: = Label.new();sl.name = "StarLabel";sl.position = Vector2(2, 39);sl.size = Vector2(50, 20)
-		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT;sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.text = "%d阶" % star;sl.add_theme_font_size_override("font_size", FontStyles.sz(12, 16, 18));FontStyles.apply_title(sl)
-		sl.add_theme_constant_override("outline_size", 3);sl.add_theme_constant_override("shadow_offset_x", 0);sl.add_theme_constant_override("shadow_offset_y", 0)
-		sl.add_theme_color_override("font_color", StatPipeline.get_star_color(star));btn.add_child(sl)
-	_apply_packet_geometry(btn)
+	var icon_tex: Texture2D = BowlingMinigameHelper.get_card_texture(pid) if belt_mode == "wallnut_bowling" else VisualAssets.get_plant_portrait(pid)
+	var btn: Button = ConveyorBeltStyleHelper.build_packet_button(star, pd != null and CellSlotHelper.is_upgrade_card(pd), icon_tex, _card_w, _card_h, _mobile_vertical)
+	btn.position = Vector2(0.0, start_y) if _mobile_vertical else Vector2(526.0, 2.0)
 	var entry: = {"plant_id": pid, "star": star, "exp": 0, "x": 526.0, "y": start_y, "btn": btn}
 	btn.mouse_entered.connect( func() -> void :
 		if cards.find(entry) != selected_index: btn.modulate = Color(1.08, 1.08, 1.03)

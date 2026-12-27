@@ -30,7 +30,7 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	dots_pill.position = Vector2(254.0, 12.0);dots_pill.size = Vector2(146.0 if act_count >= 4 else 134.0, 32.0)
 	dots_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	var act_col: = TowerActConfig.get_act(cur_act).get("accent_color", GOLD_SEL) as Color
-	dots_pill.add_theme_stylebox_override("panel", _pill_style(Color(0.11, 0.09, 0.06, 0.88), SUBTLE_BORDER, 14))
+	dots_pill.add_theme_stylebox_override("panel", _pill_style(Color(0.21, 0.13, 0.07, 0.96), Color(0.62, 0.44, 0.22, 0.92), 14))
 	var d_lines: Array[String] = []
 	var d_syms: Array[String] = []
 	for a in range(1, act_count + 1):
@@ -48,8 +48,8 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;d_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
-	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 18))
-	d_lbl.add_theme_color_override("font_color", act_col)
+	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 19))
+	d_lbl.add_theme_color_override("font_color", act_col.lightened(0.16))
 	dots_pill.add_child(d_lbl)
 	header.add_child(dots_pill)
 	out.append(dots_pill)
@@ -70,10 +70,11 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	if SecretSeedService.is_active():
 		var ss_id := SecretSeedService.get_id()
 		var ss_pill := Panel.new(); ss_pill.name = "SecretSeedBadge"
-		ss_pill.position = Vector2(398.0 if act_count < 4 else 410.0, 12.0); ss_pill.size = Vector2(118.0, 32.0)
+		ss_pill.position = Vector2(398.0 if act_count < 4 else 410.0, 12.0); ss_pill.size = Vector2(126.0, 32.0)
 		ss_pill.add_theme_stylebox_override("panel", _pill_style(Color(0.18, 0.11, 0.22, 0.94), SecretSeedCatalog.get_color(ss_id), 12))
 		var ss_l := Label.new(); ss_l.set_anchors_preset(Control.PRESET_FULL_RECT); ss_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ss_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		ss_l.text = "★ " + SecretSeedCatalog.get_display_name(ss_id).left(4); ss_l.add_theme_font_size_override("font_size", 12); ss_l.add_theme_color_override("font_color", SecretSeedCatalog.get_color(ss_id))
+		ss_l.clip_text = true; ss_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		ss_l.text = "★ " + SecretSeedCatalog.get_display_name(ss_id).left(4); ss_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20)); ss_l.add_theme_color_override("font_color", SecretSeedCatalog.get_color(ss_id))
 		ss_pill.tooltip_text = "彩蛋种子：" + SecretSeedService.get_display_seed(); ss_pill.add_child(ss_l); header.add_child(ss_pill); out.append(ss_pill)
 	return out
 
@@ -127,18 +128,18 @@ static func _build_clock_pill(ts: Dictionary) -> Panel:
 	var tod_lbl: = RunTimeService.get_time_label(tod)
 	var pill: = Panel.new()
 	pill.name = "ClockPill"
-	pill.position = Vector2(406.0, 12.0);pill.size = Vector2(124.0, 32.0)
+	pill.position = Vector2(400.0, 12.0); pill.size = Vector2(134.0, 32.0)
 	pill.mouse_filter = Control.MOUSE_FILTER_PASS
-	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.11, 0.09, 0.06, 0.88), s_col * Color(0.85, 0.85, 0.85, 0.72), 14))
+	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.21, 0.13, 0.07, 0.96), s_col * Color(0.95, 0.95, 0.95, 0.85), 14))
 	var bonus_txt: = " · 脑细胞+15%" if tod == "night" else ""
 	pill.tooltip_text = "%s季 · %s %s\n天阳间隔 %.1fs%s" % [s_name, RunTimeService.format_hour(total_h), tod_lbl, RunTimeService.get_sun_interval(tod), bonus_txt]
 	var lbl: = Label.new()
 	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.text = "%s %s" % [s_name, RunTimeService.format_hour(total_h)]
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 16, 18))
-	lbl.add_theme_color_override("font_color", s_col.lightened(0.14))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 19))
+	lbl.add_theme_color_override("font_color", s_col.lightened(0.22))
 	pill.add_child(lbl)
 	return pill
 
@@ -154,55 +155,48 @@ static func build_level_exp_pill(header: Panel, level: int, cur_xp: int, need_xp
 
 	var pill: Panel = Panel.new()
 	pill.name = "LevelExpPill"
-	pill.position = Vector2(900.0, 10.0)
-	pill.size = Vector2(210.0, 36.0)
+	pill.position = Vector2(894.0, 10.0)
+	pill.size = Vector2(204.0, 36.0)
 	pill.mouse_filter = Control.MOUSE_FILTER_PASS
-	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.11, 0.09, 0.06, 0.90), Color(0.54, 0.42, 0.22, 0.80), 10))
+	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.21, 0.13, 0.07, 0.96), Color(0.66, 0.48, 0.24, 0.92), 10))
 
 	var lv_badge: Panel = Panel.new()
-	lv_badge.position = Vector2(6.0, 4.0)
-	lv_badge.size = Vector2(50.0, 28.0)
+	lv_badge.position = Vector2(5.0, 4.0)
+	lv_badge.size = Vector2(54.0, 28.0)
 	lv_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lv_badge.add_theme_stylebox_override("panel", _pill_style(Color(0.20, 0.15, 0.07, 0.96), GOLD_SEL, 7))
+	lv_badge.add_theme_stylebox_override("panel", _pill_style(Color(0.28, 0.19, 0.08, 0.98), GOLD_SEL, 7))
 	var lv_lbl: Label = Label.new()
 	lv_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lv_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lv_lbl.text = "Lv.%d" % safe_lv
-	lv_lbl.add_theme_font_size_override("font_size", 14)
+	lv_lbl.add_theme_font_size_override("font_size", 15)
 	lv_lbl.add_theme_color_override("font_color", GOLD_SEL)
+	FontStyles.apply_title(lv_lbl)
 	lv_badge.add_child(lv_lbl)
 	pill.add_child(lv_badge)
 
-	var cap_l: Label = Label.new()
-	cap_l.position = Vector2(62.0, 3.0); cap_l.size = Vector2(44.0, 14.0)
-	cap_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cap_l.text = "经验"
-	cap_l.add_theme_font_size_override("font_size", 10)
-	cap_l.add_theme_color_override("font_color", Color(0.84, 0.78, 0.64))
-	pill.add_child(cap_l)
-
 	var num_l: Label = Label.new()
-	num_l.position = Vector2(106.0, 2.0); num_l.size = Vector2(96.0, 15.0)
+	num_l.position = Vector2(64.0, 2.0); num_l.size = Vector2(132.0, 17.0)
 	num_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	num_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	num_l.text = "%d/%d" % [safe_cur, safe_need]
-	num_l.add_theme_font_size_override("font_size", 11)
-	num_l.add_theme_color_override("font_color", Color(0.92, 0.97, 0.86))
+	num_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
+	num_l.add_theme_color_override("font_color", Color(0.98, 0.97, 0.88))
 	pill.add_child(num_l)
 
 	var track: Panel = Panel.new()
 	track.name = "ExpBarTrack"
-	track.position = Vector2(62.0, 20.0); track.size = Vector2(140.0, 9.0)
+	track.position = Vector2(64.0, 21.0); track.size = Vector2(132.0, 10.0)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	track.add_theme_stylebox_override("panel", _pill_style(Color(0.18, 0.15, 0.11, 0.95), Color(0.42, 0.34, 0.20, 0.75), 4))
+	track.add_theme_stylebox_override("panel", _pill_style(Color(0.14, 0.09, 0.05, 0.96), Color(0.56, 0.42, 0.22, 0.85), 4))
 	pill.add_child(track)
 
 	var fill: Panel = Panel.new()
 	fill.name = "ExpBarFill"
 	fill.position = Vector2(1.0, 1.0)
-	fill.size = Vector2(roundf(138.0 * ratio), 7.0)
+	fill.size = Vector2(roundf(130.0 * ratio), 8.0)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var f_sb: StyleBoxFlat = StyleBoxFlat.new()
 	f_sb.bg_color = Color(0.44, 0.92, 0.48, 0.96)

@@ -126,21 +126,16 @@ static func _append_inscription_btn(shop_ui: ShopUI, box: Container, rd: Node) -
 			if inscribed.is_empty():
 				shop_ui._on_inscribe_pressed()
 			else:
-				var menu: PopupMenu = PopupMenu.new()
-				shop_ui.add_child(menu)
-				menu.add_item("刻录新铭文 (%s)" % ("免费" if ins_cost == 0 else ("%dG" % ins_cost)), 0)
-				menu.set_item_disabled(0, not can_new)
-				menu.add_item("重铸已有铭文 (%dG)" % rf_cost, 1)
-				menu.set_item_disabled(1, not can_rf)
-				menu.popup_hide.connect(menu.queue_free)
-				menu.id_pressed.connect(func(id: int) -> void:
-					if id == 0:
+				var menu_opts: Array[Dictionary] = [
+					{"id": 0, "label": "刻录新铭文（%s）" % ("免费" if ins_cost == 0 else ("%dG" % ins_cost)), "disabled": not can_new},
+					{"id": 1, "label": "重铸已有铭文（%dG）" % rf_cost, "disabled": not can_rf},
+				]
+				Pvz1ChoiceModal.open(shop_ui, "植物铭文", menu_opts, func(id: Variant) -> void:
+					if int(id) == 0:
 						shop_ui._on_inscribe_pressed()
 					else:
 						_open_reforge_menu(shop_ui, btn, rd, inscribed)
-				)
-				menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(0.0, btn.size.y))
-				menu.popup()
+				, "InscriptionChoiceModal")
 		)
 		box.add_child(btn)
 	elif not inscribed.is_empty():
@@ -169,31 +164,27 @@ static func _make_btn(btn_name: String, text_val: String, is_disabled: bool, _ti
 static func _open_swap_menu(shop: Node, btn: Button, rd: Node) -> void:
 	var dr: Node = shop.get_tree().root.get_node_or_null("DataRegistry")
 	var swappable: Array[String] = ShopSpecialServices.get_swappable_item_ids(rd)
-	var menu: PopupMenu = PopupMenu.new()
-	shop.add_child(menu)
+	var opts: Array[Dictionary] = []
 	for i: int in range(swappable.size()):
 		var it: ItemData = dr.call("get_item", swappable[i]) as ItemData if dr != null else null
-		menu.add_item("置换【%s】" % (it.item_name if it != null else swappable[i]), i)
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect(func(i: int) -> void:
+		opts.append({"id": i, "label": "置换【%s】" % (it.item_name if it != null else swappable[i])})
+	Pvz1ChoiceModal.open(shop, "选择要置换的饰品", opts, func(id: Variant) -> void:
+		var i: int = int(id)
 		if i < 0 or i >= swappable.size():
 			return
 		_open_swap_pick_menu(shop, btn, rd, swappable[i])
-	)
-	menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(0.0, btn.size.y))
-	menu.popup()
+	, "SwapSelectModal")
 
 
-static func _open_swap_pick_menu(shop: Node, btn: Button, rd: Node, old_id: String) -> void:
+static func _open_swap_pick_menu(shop: Node, _btn: Button, rd: Node, old_id: String) -> void:
 	var cands: Array[ItemData] = ShopSpecialServices.roll_swap_candidates(rd, old_id, 3)
 	if cands.is_empty():
 		return
-	var menu: PopupMenu = PopupMenu.new()
-	shop.add_child(menu)
+	var opts: Array[Dictionary] = []
 	for i: int in range(cands.size()):
-		menu.add_item("→ %s（%s）" % [cands[i].item_name, cands[i].rarity], i)
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect(func(i: int) -> void:
+		opts.append({"id": i, "label": "→ %s（%s）" % [cands[i].item_name, cands[i].rarity]})
+	Pvz1ChoiceModal.open(shop, "选择替换饰品", opts, func(id: Variant) -> void:
+		var i: int = int(id)
 		if i < 0 or i >= cands.size():
 			return
 		var res: Dictionary = ShopSpecialServices.execute_item_swap(rd, old_id, cands[i].item_id)
@@ -201,43 +192,37 @@ static func _open_swap_pick_menu(shop: Node, btn: Button, rd: Node, old_id: Stri
 			FeedbackFX.spawn_buff_banner(shop, "饰品置换", str(res["summary"]), Color(0.45, 0.88, 1.0), VisualAssets.get_texture(cands[i].icon_path))
 			Sfx.play("shop_buy", 0.04)
 			shop.call("_refresh_all")
-	)
-	menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(0.0, btn.size.y))
-	menu.popup()
+	, "SwapPickModal")
 
 
 static func _open_reforge_menu(shop: Node, btn: Button, rd: Node, inscribed: Array[Dictionary]) -> void:
 	var dr: Node = shop.get_tree().root.get_node_or_null("DataRegistry")
-	var menu: PopupMenu = PopupMenu.new()
-	shop.add_child(menu)
+	var opts: Array[Dictionary] = []
 	for i: int in range(inscribed.size()):
 		var entry: Dictionary = inscribed[i]
 		var pid: String = str(entry["plant_id"])
 		var pd: PlantData = dr.call("get_plant", pid) as PlantData if dr != null else null
 		var cur_name: String = str(CardInscriptionService.get_def(str(entry["inscription"])).get("name", ""))
-		menu.add_item("%s（当前：%s）" % [pd.plant_name if pd != null else pid, cur_name], i)
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect(func(i: int) -> void:
+		opts.append({"id": i, "label": "%s（当前：%s）" % [pd.plant_name if pd != null else pid, cur_name]})
+	Pvz1ChoiceModal.open(shop, "选择重铸铭文的植物", opts, func(id: Variant) -> void:
+		var i: int = int(id)
 		if i < 0 or i >= inscribed.size():
 			return
 		_open_reforge_target_menu(shop, btn, rd, int(inscribed[i]["slot_idx"]), str(inscribed[i]["inscription"]))
-	)
-	menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(0.0, btn.size.y))
-	menu.popup()
+	, "ReforgePlantModal")
 
 
-static func _open_reforge_target_menu(shop: Node, btn: Button, rd: Node, slot_idx: int, old_ins: String) -> void:
+static func _open_reforge_target_menu(shop: Node, _btn: Button, rd: Node, slot_idx: int, old_ins: String) -> void:
 	var options: Array[String] = []
 	for ins_id: String in CardInscriptionService.get_all_ids():
 		if ins_id != old_ins:
 			options.append(ins_id)
-	var menu: PopupMenu = PopupMenu.new()
-	shop.add_child(menu)
+	var opts: Array[Dictionary] = []
 	for i: int in range(options.size()):
 		var def: Dictionary = CardInscriptionService.get_def(options[i])
-		menu.add_item("重铸为【%s】— %s" % [str(def["name"]), str(def["desc"])], i)
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect(func(i: int) -> void:
+		opts.append({"id": i, "label": "重铸为【%s】" % str(def["name"]), "sub": str(def["desc"])})
+	Pvz1ChoiceModal.open(shop, "选择新铭文", opts, func(id: Variant) -> void:
+		var i: int = int(id)
 		if i < 0 or i >= options.size():
 			return
 		var res: Dictionary = ShopSpecialServices.reforge_inscription(rd, slot_idx, options[i])
@@ -245,6 +230,4 @@ static func _open_reforge_target_menu(shop: Node, btn: Button, rd: Node, slot_id
 			FeedbackFX.spawn_buff_banner(shop, "铭文重铸", str(res["summary"]), Color(1.0, 0.78, 0.32), VisualAssets.get_texture("res://assets/ui/icon_upgrade.png"))
 			Sfx.play("shop_buy", 0.04)
 			shop.call("_refresh_all")
-	)
-	menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(0.0, btn.size.y))
-	menu.popup()
+	, "ReforgeTargetModal")

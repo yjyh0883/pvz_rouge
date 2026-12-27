@@ -77,25 +77,28 @@ func _build_ui() -> void :
 	panel.name = "AdaptPanel"
 	panel.position = Vector2(350.0, 84.0)
 	panel.size = Vector2(580.0, 552.0)
-	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.94), Color(0.86, 0.68, 0.26, 1.0)))
+	panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(panel)
 
 	var title: = Label.new()
 	title.text = "画面与 UI 适配"
-	title.position = Vector2(20.0, 14.0)
-	title.size = Vector2(540.0, 34.0)
+	title.position = Vector2(56.0, 14.0)
+	title.size = Vector2(468.0, 34.0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(1.0, 0.92, 0.4))
+	title.add_theme_color_override("font_color", Pvz1UiStyle.GOLD_TEXT)
 	FontStyles.apply_title(title)
 	panel.add_child(title)
 
+	var top_x: Button = Pvz1UiStyle.make_close_button(panel, Vector2(528.0, 10.0), func() -> void : Sfx.play("ui_click", 0.03); queue_free(), 40.0)
+	top_x.name = "TopCloseButton"
+
 	_info_lbl = Label.new()
 	_info_lbl.position = Vector2(20.0, 50.0)
-	_info_lbl.size = Vector2(540.0, 24.0)
+	_info_lbl.size = Vector2(540.0, 26.0)
 	_info_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15))
-	_info_lbl.add_theme_color_override("font_color", Color(0.8, 0.95, 0.78))
+	_info_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+	_info_lbl.add_theme_color_override("font_color", Color(0.84, 0.96, 0.80))
 	panel.add_child(_info_lbl)
 
 	var mode_row: = HBoxContainer.new()

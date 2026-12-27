@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://cbyrwpg5542y1" path="res://scripts/grid/grid_manager.gd" id="3"]
 [ext_resource type="Script" uid="uid://c78lpbqhl3swj" path="res://scripts/izombie/izombie_placement_helper.gd" id="4"]
 [ext_resource type="Script" uid="uid://7pykmwxed0js" path="res://scripts/izombie/izombie_hud.gd" id="5"]
-[ext_resource type="Script" uid="uid://dhqv7b3ilqexy" path="res://scripts/izombie/izombie_potion_bar.gd" id="6"]
+[ext_resource type="Script" uid="uid://66ovhvsdqinc" path="res://scripts/izombie/izombie_potion_bar.gd" id="6"]
 
 [node name="IZombieGame" type="Node2D" unique_id=22871687]
 script = ExtResource("1")

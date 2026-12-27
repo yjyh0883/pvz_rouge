@@ -50,13 +50,12 @@ static func _on_pressed(inspector: Panel, btn: Button) -> void:
 	var pacts: Array[Dictionary] = ChallengePactService.get_available_pacts(RunData, node)
 	if pacts.is_empty():
 		return
-	var menu: PopupMenu = PopupMenu.new()
-	inspector.add_child(menu)
+	var opts: Array[Dictionary] = []
 	for i: int in range(pacts.size()):
 		var p: Dictionary = pacts[i]
-		menu.add_item("%s — %s" % [str(p["title"]), str(p["desc"])], i)
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect(func(i: int) -> void:
+		opts.append({"id": i, "label": str(p["title"]), "sub": str(p["desc"])})
+	Pvz1ChoiceModal.open(inspector, "签订挑战契约", opts, func(id: Variant) -> void:
+		var i: int = int(id)
 		if i < 0 or i >= pacts.size():
 			return
 		var res: Dictionary = ChallengePactService.sign_pact(RunData, node, str(pacts[i]["kind"]))
@@ -67,6 +66,4 @@ static func _on_pressed(inspector: Panel, btn: Button) -> void:
 				inspector.call("inspect_node", node, false, true)
 			elif lbtn != null:
 				sync_inspector_button(inspector, node, lbtn)
-	)
-	menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(-180.0, -76.0))
-	menu.popup()
+	, "ChallengePactModal")

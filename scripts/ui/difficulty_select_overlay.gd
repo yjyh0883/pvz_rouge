@@ -198,50 +198,45 @@ func _build_tier_row(did: String) -> Control:
 		var bar: ColorRect = ColorRect.new(); bar.position = Vector2(3.0, 3.0); bar.size = Vector2(10.0, row_h - 9.0)
 		bar.color = badge_bg; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; row_btn.add_child(bar)
 		var ptr: Label = PvzSeedPacketHelper.make_ink_lbl("▸", 32, p_ink, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		ptr.position = Vector2(16.0, 44.0); ptr.size = Vector2(26.0, 46.0); row_btn.add_child(ptr)
+		ptr.position = Vector2(16.0, 40.0); ptr.size = Vector2(26.0, 46.0); row_btn.add_child(ptr)
 
 	var ico_wrap: Panel = Panel.new()
-	ico_wrap.position = Vector2(44.0 if focused else 24.0, 36.0); ico_wrap.size = Vector2(68.0, 68.0)
+	ico_wrap.position = Vector2(44.0 if focused else 24.0, 29.0); ico_wrap.size = Vector2(68.0, 68.0)
 	ico_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ico_wrap.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(
 		Color(0.95, 0.88, 0.72, 1.0) if focused else Color(0.30, 0.18, 0.08, 0.94),
 		badge_bg if (focused or eff_m != "") else Color(0.74, 0.56, 0.34, 0.92), 2, 34
 	))
-	var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(eff_m if eff_m != "" else did), 56.0)
+	var m_ico: TextureRect = VisualAssets.make_icon(BrainMedalHelper.get_medal_path(did), 56.0)
 	m_ico.position = Vector2(6.0, 6.0)
 	if eff_m == "": m_ico.modulate = Color(0.86, 0.82, 0.74, 0.88)
 	ico_wrap.add_child(m_ico); row_btn.add_child(ico_wrap)
 
 	var tx: float = 124.0 if focused else 108.0
-	var tw: float = 478.0 if focused else 646.0
-	var title_row: HBoxContainer = HBoxContainer.new(); title_row.position = Vector2(tx, 16.0); title_row.size = Vector2(tw, 38.0)
+	var tw: float = 440.0 if focused else 646.0
+	var title_row: HBoxContainer = HBoxContainer.new(); title_row.position = Vector2(tx, 41.0); title_row.size = Vector2(tw, 44.0)
+	title_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	title_row.add_theme_constant_override("separation", 10); title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if focused:
-		title_row.add_child(PvzSeedPacketHelper.make_ink_lbl(str(v["name"]), FontStyles.sz(26, 28), p_ink, HORIZONTAL_ALIGNMENT_LEFT, false, true))
+		var t_lbl: Label = PvzSeedPacketHelper.make_ink_lbl(str(v["name"]), FontStyles.sz(28, 30), p_ink, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		t_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title_row.add_child(t_lbl)
 	else:
-		title_row.add_child(PvzSeedPacketHelper.make_dark_lbl(str(v["name"]), FontStyles.sz(24, 26), Color(1.0, 0.97, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true))
+		var t_lbl: Label = PvzSeedPacketHelper.make_dark_lbl(str(v["name"]), FontStyles.sz(26, 28), Color(1.0, 0.97, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
+		t_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		title_row.add_child(t_lbl)
 	row_btn.add_child(title_row)
 
-	var sum_l: Label = (
-		PvzSeedPacketHelper.make_ink_lbl(str(v["short_summary"]), FontStyles.sz(18, 19), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true, false)
-		if focused else
-		PvzSeedPacketHelper.make_dark_lbl(str(v["short_summary"]), FontStyles.sz(17, 19), Color(1.0, 0.96, 0.86), HORIZONTAL_ALIGNMENT_LEFT, false, true)
-	)
-	sum_l.name = "TierSummaryLabel"
-	sum_l.position = Vector2(tx, 58.0); sum_l.size = Vector2(tw, 36.0); row_btn.add_child(sum_l)
-	if mobile:
-		sum_l.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 20))
-		sum_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-
 	if focused:
-		var sub_l: Label = PvzSeedPacketHelper.make_ink_lbl(str(v["focus_sub"]), FontStyles.sz(15, 16), FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true, false)
-		sub_l.position = Vector2(tx, 98.0); sub_l.size = Vector2(tw, 28.0); row_btn.add_child(sub_l)
-
 		var cbtn: Button = Button.new(); cbtn.name = "ConfirmTierButton_" + did
-		cbtn.position = Vector2(616.0, 28.0); cbtn.size = Vector2(146.0, 84.0)
+		cbtn.anchor_left = 1.0; cbtn.anchor_right = 1.0
+		cbtn.anchor_top = 0.0; cbtn.anchor_bottom = 0.0
+		cbtn.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		cbtn.offset_left = -202.0; cbtn.offset_right = -24.0
+		cbtn.offset_top = 26.0; cbtn.offset_bottom = 100.0
 		cbtn.text = "✓ 当前难度" if is_cur_saved else "✓ 确定"
 		cbtn.focus_mode = Control.FOCUS_NONE
-		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
+		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(18, 20))
 		VisualAssets.apply_cta_button_style(cbtn)
 		cbtn.pressed.connect(func() -> void: confirm_tier(did))
 		row_btn.add_child(cbtn)

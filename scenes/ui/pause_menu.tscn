@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://pausemenu001"]
 
 [ext_resource type="Script" uid="uid://d0v3jr4mlen82" path="res://scripts/ui/pause_menu.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://bfawpi61dpjge" path="res://assets/ui/dialog_panel.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://drl6p6qgxo6e1" path="res://assets/ui/dialog_panel.png" id="2"]
 [ext_resource type="Texture2D" uid="uid://c5pmg5tsshdj3" path="res://assets/ui/dialog_header.png" id="3"]
 [ext_resource type="Texture2D" uid="uid://d31tuupnv8ycr" path="res://assets/ui/pause_newspaper_zombie.png" id="4"]
 
@@ -68,7 +68,7 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.82, 0.72, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 15
 horizontal_alignment = 1
 
 [node name="ZombieArt" type="TextureRect" parent="Panel/VBox" unique_id=580020749]

@@ -139,7 +139,7 @@ const META: Dictionary = {
 			{"t": "火：产阳-30%", "pos": false},
 		],
 		"mechanics": [
-			{"lead": "切换", "body": "按 [b][R][/b] 切冰/火（冷却 [b]3.5s[/b]）；冰状态全卡冷却 [b]-20%[/b]。"},
+			{"lead": "切换", "body": "按 [b]R[/b] 切冰/火（冷却 [b]3.5s[/b]）；冰状态全卡冷却 [b]-20%[/b]。"},
 			{"lead": "引爆", "body": "切回火状态时，引爆所有减速僵尸，造成 [b]45[/b] 真实伤害。"},
 		],
 	},
@@ -162,7 +162,16 @@ const META: Dictionary = {
 
 
 static func get_ui_meta(brain_id: String) -> Dictionary:
-	return META.get(brain_id, {}) as Dictionary
+	var base: Dictionary = META.get(brain_id, {}) as Dictionary
+	if brain_id == "bipolar" and not base.is_empty():
+		var out: Dictionary = base.duplicate(true)
+		var show_keys: bool = PlatformProfile.should_show_hotkeys()
+		out["flavor"] = "按 R 切换冰/火，冰减速、火爆发。" if show_keys else "点击切态钮切冰/火，冰减速、火爆发。"
+		var mechs: Array = out.get("mechanics", []) as Array
+		if not mechs.is_empty() and mechs[0] is Dictionary:
+			(mechs[0] as Dictionary)["body"] = ("按 [b]R[/b] 切冰/火（冷却 [b]3.5s[/b]）；冰状态全卡冷却 [b]-20%[/b]。" if show_keys else "点击切态钮切冰/火（冷却 [b]3.5s[/b]）；冰状态全卡冷却 [b]-20%[/b]。")
+		return out
+	return base
 
 
 static func get_icon_path(brain_id: String) -> String:

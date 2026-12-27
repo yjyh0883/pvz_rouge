@@ -427,9 +427,9 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		HudLayoutHelper.apply_top_bar_layout(hud)
 		var desk_dock := hud.get_node_or_null("DesktopToolDockBg") as Control
 		var desk_restored := hud.seed_bank_panel.visible and (sun_pill == null or not sun_pill.visible) and hud.wave_meter.position.y >= 640.0 and hud.shovel_button.flat \
-			and hud.shovel_button.offset_left < 80.0 and hud.shovel_button.offset_top >= vp_h - 80.0 \
-			and (not hud.zen_bar.vertical) and (not hud.tactical_bar.vertical) \
-			and hud.zen_bar.position.y >= vp_h - 80.0 and hud.tactical_bar.position.y >= vp_h - 80.0 \
+			and hud.shovel_button.offset_left < 80.0 and hud.shovel_button.offset_top >= hud.seed_bank_panel.offset_bottom \
+			and hud.top_tools_bar.vertical and hud.zen_bar.vertical and hud.tactical_bar.vertical \
+			and hud.zen_bar.position.x < 80.0 and hud.tactical_bar.position.x < 80.0 \
 			and desk_dock != null and desk_dock.visible and hud.conveyor_bar.size.x > 400.0
 		ok_all = no_dup and snug_dock and round_shovel and sun_ok and wave_top and shovel_low and toasts_right and cam_ok and tools_ok and desk_restored
 		dbg = "dup=%s snug=%s shf=%s sun=%s wave=%s sh=%s toast=%s cam=%s tools=%s desk=%s" % [str(no_dup), str(snug_dock), str(round_shovel), str(sun_ok), str(wave_top), str(shovel_low), str(toasts_right), str(cam_ok), str(tools_ok), str(desk_restored)]

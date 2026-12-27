@@ -34,25 +34,25 @@ expand_mode = 1
 
 [node name="VBox" type="VBoxContainer" parent="Panel" unique_id=68543451]
 layout_mode = 0
-offset_left = 114.0
-offset_top = 158.0
-offset_right = 414.0
+offset_left = 98.0
+offset_top = 142.0
+offset_right = 430.0
 offset_bottom = 468.0
-theme_override_constants/separation = 7
+theme_override_constants/separation = 6
 
 [node name="MusicRow" type="HBoxContainer" parent="Panel/VBox" unique_id=1256942371]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="MusicLabel" type="Label" parent="Panel/VBox/MusicRow" unique_id=1568726784]
-custom_minimum_size = Vector2(96, 0)
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.72, 0.84, 1)
+theme_override_colors/font_color = Color(0.95, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "音乐 "
+text = "音乐"
 horizontal_alignment = 2
 vertical_alignment = 1
 
@@ -65,18 +65,18 @@ step = 0.05
 value = 0.7
 
 [node name="SfxRow" type="HBoxContainer" parent="Panel/VBox" unique_id=1035537279]
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="SfxLabel" type="Label" parent="Panel/VBox/SfxRow" unique_id=1379271839]
-custom_minimum_size = Vector2(96, 0)
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.72, 0.84, 1)
+theme_override_colors/font_color = Color(0.95, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "音效 "
+text = "音效"
 horizontal_alignment = 2
 vertical_alignment = 1
 
@@ -88,16 +88,22 @@ max_value = 1.0
 step = 0.05
 value = 0.85
 
-[node name="MuteRow" type="HBoxContainer" parent="Panel/VBox" unique_id=405707053]
-custom_minimum_size = Vector2(0, 34)
+[node name="CheckRow" type="HBoxContainer" parent="Panel/VBox" unique_id=1982041102]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 22
 alignment = 1
 
-[node name="MuteLabel" type="Label" parent="Panel/VBox/MuteRow" unique_id=2103480592]
-custom_minimum_size = Vector2(96, 0)
+[node name="MuteRow" type="HBoxContainer" parent="Panel/VBox/CheckRow" unique_id=405707053]
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.72, 0.84, 1)
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="MuteLabel" type="Label" parent="Panel/VBox/CheckRow/MuteRow" unique_id=2103480592]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 19
@@ -105,20 +111,20 @@ text = "静音"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="MuteCheck" type="CheckBox" parent="Panel/VBox/MuteRow" unique_id=1013131413]
-custom_minimum_size = Vector2(40, 38)
+[node name="MuteCheck" type="CheckBox" parent="Panel/VBox/CheckRow/MuteRow" unique_id=1013131413]
+custom_minimum_size = Vector2(40, 36)
 layout_mode = 2
 
-[node name="FullscreenRow" type="HBoxContainer" parent="Panel/VBox" unique_id=1990747592]
+[node name="FullscreenRow" type="HBoxContainer" parent="Panel/VBox/CheckRow" unique_id=1990747592]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 alignment = 1
 
-[node name="FullscreenLabel" type="Label" parent="Panel/VBox/FullscreenRow" unique_id=1714635388]
-custom_minimum_size = Vector2(96, 0)
+[node name="FullscreenLabel" type="Label" parent="Panel/VBox/CheckRow/FullscreenRow" unique_id=1714635388]
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.72, 0.84, 1)
+theme_override_colors/font_color = Color(0.95, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.08, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 19
@@ -126,15 +132,15 @@ text = "全屏"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="FullscreenCheck" type="CheckBox" parent="Panel/VBox/FullscreenRow" unique_id=1113275077]
-custom_minimum_size = Vector2(40, 38)
+[node name="FullscreenCheck" type="CheckBox" parent="Panel/VBox/CheckRow/FullscreenRow" unique_id=1113275077]
+custom_minimum_size = Vector2(40, 36)
 layout_mode = 2
 
 [node name="StatusLabel" type="Label" parent="Panel/VBox" unique_id=561077068]
-custom_minimum_size = Vector2(0, 14)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.84, 0.76, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.92, 0.95, 0.84, 1)
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 
 [node name="RestartButton" type="Button" parent="Panel/VBox" unique_id=599239241]
@@ -159,7 +165,7 @@ custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 15
-text = "快照 [F9]"
+text = "快照"
 
 [node name="QuitButton" type="Button" parent="Panel/VBox" unique_id=997322743]
 custom_minimum_size = Vector2(0, 38)
@@ -176,25 +182,27 @@ offset_bottom = 590.0
 theme_override_font_sizes/font_size = 31
 text = "返回游戏"
 
-[node name="SideButtons" type="VBoxContainer" parent="." unique_id=1953028351]
-offset_left = 180.0
-offset_top = 412.0
-offset_right = 362.0
-offset_bottom = 510.0
-theme_override_constants/separation = 10
+[node name="SideButtons" type="GridContainer" parent="." unique_id=1953028351]
+offset_left = 442.0
+offset_top = 362.0
+offset_right = 838.0
+offset_bottom = 508.0
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+columns = 2
 
 [node name="ZombieHpButton" type="Button" parent="SideButtons" unique_id=214187546]
-custom_minimum_size = Vector2(182, 44)
+custom_minimum_size = Vector2(193, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 toggle_mode = true
 button_pressed = true
 text = "僵尸显血：开"
 
 [node name="PlantHpButton" type="Button" parent="SideButtons" unique_id=1968384958]
-custom_minimum_size = Vector2(182, 44)
+custom_minimum_size = Vector2(193, 42)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 toggle_mode = true
 button_pressed = true
 text = "植物显血：开"

@@ -132,6 +132,7 @@ static func run(r: Node) -> void:
 	tray.queue_free()
 	await tree.process_frame
 	await _test_am23n_to_r(r, rd)
+	await _test_pvz1_ui_gates(r, rd)
 	rd.call("reset_run")
 	DisplayAdaptService.reset_to_defaults(tree, true)
 	PlatformProfile.reset_override()
@@ -370,7 +371,8 @@ static func _test_map_inspector(r: Node) -> void:
 	var desc := ins.get_node_or_null("MapDescriptionScroll") as ScrollContainer
 	var rew := ins.get_node_or_null("MapRewardScroll") as ScrollContainer
 	var tip := ins._tip_strip.get_node_or_null("MapTipScroll") as ScrollContainer
-	var grid_ok := ins._zombie_grid.columns == 2 and ins._zombie_grid.get_child_count() == 10
+	var ibtn := ins.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
+	var grid_ok := ins._zombie_grid.columns == 2 and ins._zombie_grid.get_child_count() == BattleZombieIntelRenderer.SIDEBAR_PREVIEW_LIMIT and ibtn != null and ibtn.visible and ibtn.position.y + ibtn.size.y <= 366.0
 	for c in ins._zombie_grid.get_children():
 		for lbl in c.find_children("*", "Label", false, false):
 			grid_ok = grid_ok and (lbl as Label).get_theme_font_size("font_size") >= 18
@@ -393,3 +395,159 @@ static func _test_map_inspector(r: Node) -> void:
 	r.call("_ok", description_ok and masked_ok, "AM-23J: mobile non-combat and locked node details preserve visibility and scrolling")
 	ins.queue_free()
 	await tree.process_frame
+
+
+static func _test_pvz1_ui_gates(r: Node, rd: Node) -> void:
+	var tree: SceneTree = r.get_tree()
+	# AM-23X: Layered mobile font floor (>=18 body / >=13 icon badge) & dual-standard disabled contrast
+	var micro_wl: Array[String] = ["×", "+", "−", "-", "?", "★", "✓", "水", "胜", "败", "终"]
+	var host: Control = Control.new()
+	host.size = Vector2(1280.0, 720.0)
+	tree.root.add_child(host)
+	var ov_guide: CoreGuideOverlay = CoreGuideOverlay.open(tree.root)
+	var ov_hist: RunHistoryOverlay = RunHistoryOverlay.open(tree.root)
+	var ov_disp: DisplayAdaptOverlay = DisplayAdaptOverlay.open(tree.root)
+	var ov_ss: SecretSeedChoiceOverlay = SecretSeedChoiceOverlay._create(
+		tree.root, "测试标题", "测试副标题",
+		[
+			{"id": "a", "title": "选项A", "badge": "测试", "desc": "说明文案", "pid": "garlic"},
+			{"id": "b", "title": "选项B", "badge": "测试", "desc": "说明文案", "pid": "plantern"},
+		],
+		Color(0.9, 0.35, 0.35)
+	)
+	var ov_pick: Control = Pvz1ChoiceModal.open(host, "选择测试", [{"id": "x", "label": "项目一"}, {"id": "y", "label": "项目二"}], func(_v: Variant) -> void: pass)
+	await tree.process_frame
+	var bad_fonts: Array[String] = []
+	for root_n: Node in [ov_guide, ov_hist, ov_disp, ov_ss, ov_pick]:
+		if root_n == null: continue
+		for c_n: Node in root_n.find_children("*", "Control", true, false):
+			if not (c_n is Label or c_n is Button): continue
+			var ctrl: Control = c_n as Control
+			if not ctrl.is_visible_in_tree(): continue
+			var txt: String = ((ctrl as Label).text if ctrl is Label else (ctrl as Button).text).strip_edges()
+			if txt == "": continue
+			var fsz: int = ctrl.get_theme_font_size("font_size")
+			var min_req: int = 13 if (txt.length() <= 2 and (txt in micro_wl)) else 18
+			if fsz < min_req:
+				bad_fonts.append("%s:%s=%d<%d" % [root_n.name, txt.left(8), fsz, min_req])
+	for root_n: Node in [ov_guide, ov_hist, ov_disp, ov_ss, host]:
+		if root_n != null and is_instance_valid(root_n): root_n.queue_free()
+	await tree.process_frame
+
+	var b_cta: Button = Button.new(); VisualAssets.apply_cta_button_style(b_cta)
+	var b_stone: Button = Button.new(); VisualAssets.apply_stone_button_style(b_stone)
+	var b_small: Button = Button.new(); VisualAssets.apply_small_button_style(b_small)
+	var b_paper: Button = Button.new()
+	b_paper.add_theme_stylebox_override("disabled", Pvz1UiStyle.make_paper_card())
+	Pvz1UiStyle.apply_disabled_contrast(b_paper, true)
+	var contrast_ok: bool = true
+	var c_dbg: String = ""
+	for pair: Array in [["cta", b_cta], ["stone", b_stone], ["small", b_small]]:
+		var btn: Button = pair[1] as Button
+		var sb: StyleBoxFlat = btn.get_theme_stylebox("disabled") as StyleBoxFlat
+		var bg_l: float = sb.bg_color.get_luminance() if sb != null else 0.0
+		var fg_l: float = btn.get_theme_color("font_disabled_color").get_luminance()
+		if bg_l > 0.42 or fg_l < 0.72:
+			contrast_ok = false
+			c_dbg += "%s(bg=%.2f,fg=%.2f) " % [str(pair[0]), bg_l, fg_l]
+	var p_bg_l: float = Pvz1UiStyle.PAPER_BG.get_luminance()
+	var p_fg_l: float = b_paper.get_theme_color("font_disabled_color").get_luminance()
+	if p_bg_l < 0.72 or p_fg_l > 0.40:
+		contrast_ok = false
+		c_dbg += "paper(bg=%.2f,fg=%.2f)" % [p_bg_l, p_fg_l]
+	for tb: Button in [b_cta, b_stone, b_small, b_paper]: tb.free()
+	r.call("_ok", bad_fonts.is_empty() and contrast_ok,
+		"AM-23X: Batch 1-4 浮层移动端分层字号达标(>=18px)且深/浅双标准禁用态对比度合规",
+		"fonts=%s contrast=%s" % [",".join(bad_fonts.slice(0, 6)), c_dbg])
+
+	# AM-23Y: False-positive-free zero-overlap check on layout containers and sibling labels/buttons
+	var overlap_err: String = ""
+	var ov_targets: Array[Node] = [
+		CoreGuideOverlay.open(tree.root),
+		DisplayAdaptOverlay.open(tree.root),
+		SecretSeedChoiceOverlay._create(
+			tree.root, "标题", "副标题",
+			[{"id": "a", "title": "甲", "badge": "徽章", "desc": "说明文本", "pid": "garlic"}],
+			Color(0.9, 0.35, 0.35)
+		),
+		(load("res://scenes/ui/settings_menu.tscn") as PackedScene).instantiate(),
+		(load("res://scenes/ui/shop_ui.tscn") as PackedScene).instantiate(),
+	]
+	for t_node: Node in ov_targets:
+		if t_node.get_parent() == null: tree.root.add_child(t_node)
+		if t_node.has_method("show_menu"): t_node.call("show_menu", false)
+		await tree.process_frame
+		await tree.process_frame
+		var err: String = _check_layout_overlaps(t_node)
+		if err != "" and overlap_err == "":
+			overlap_err = "%s: %s" % [t_node.name, err]
+		t_node.queue_free()
+		await tree.process_frame
+	r.call("_ok", overlap_err == "", "AM-23Y: 核心布局容器与同级文本/按钮零重叠校验通过（无背景/边框误报）", overlap_err)
+
+	# AM-23Z: Shop sub-modals Android Back closes ONLY modal, never falls through to exit shop
+	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 4129)
+	rd.call("ensure_map_initialized")
+	rd.call("acquire_item", DataRegistry.get_item("curse_tax_collector"))
+	var shop: ShopUI = (load("res://scenes/ui/shop_ui.tscn") as PackedScene).instantiate() as ShopUI
+	tree.root.add_child(shop)
+	await tree.process_frame
+	var back_ok: bool = true
+	var back_dbg: String = ""
+	var modal_cases: Array[Array] = [
+		["ShopLab", func() -> Node: return ShopLabModal.open(shop)],
+		["Tier4", func() -> Node: return Tier4BranchModal.open(shop, rd, func() -> void: pass)],
+		["Purify", func() -> Node: return CurseUiHelper.open_purify_modal(shop, true, func() -> void: pass)],
+		["Inherit", func() -> Node: return CardInheritModal.open(shop, rd, func(_s: int, _t: int) -> void: pass)],
+		["Choice", func() -> Node: return Pvz1ChoiceModal.open(shop, "测试选择", [{"id": "a", "label": "方案A"}], func(_v: Variant) -> void: pass)],
+	]
+	for mc: Array in modal_cases:
+		var m_name: String = str(mc[0])
+		var m: Node = (mc[1] as Callable).call() as Node
+		await tree.process_frame
+		MobileViewportHelper.reset_back_state()
+		MobileUiInspectHelper.handle_shop_notification(shop, Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		var m_closed: bool = m == null or (not is_instance_valid(m)) or m.is_queued_for_deletion()
+		var s_alive: bool = is_instance_valid(shop) and (not shop.is_queued_for_deletion()) and shop.is_inside_tree()
+		if not (m_closed and s_alive):
+			back_ok = false
+			back_dbg += "%s(closed=%s,shop=%s) " % [m_name, str(m_closed), str(s_alive)]
+		await tree.process_frame
+	shop.queue_free()
+	await tree.process_frame
+	r.call("_ok", back_ok, "AM-23Z: 商店 5 类子弹窗触发返回键仅关闭弹窗不穿底退出商店", back_dbg)
+
+
+static func _check_layout_overlaps(root: Node) -> String:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is Control and (cur as Control).is_visible_in_tree():
+			var is_layout: bool = (cur is HBoxContainer) or (cur is VBoxContainer) or (cur is GridContainer)
+			var kids: Array[Control] = []
+			for ch: Node in cur.get_children():
+				if ch is Control and (ch as Control).is_visible_in_tree() and (ch as Control).size.x > 1.0 and (ch as Control).size.y > 1.0:
+					kids.append(ch as Control)
+			if is_layout:
+				for i: int in range(kids.size()):
+					for j: int in range(i + 1, kids.size()):
+						var inter: Rect2 = kids[i].get_global_rect().intersection(kids[j].get_global_rect())
+						if inter.size.x > 2.0 and inter.size.y > 2.0:
+							return "%s[%s vs %s] inter=%s" % [cur.name, kids[i].name, kids[j].name, str(inter.size)]
+			else:
+				var txt_kids: Array[Control] = []
+				for k: Control in kids:
+					if k is Label and (k as Label).text.strip_edges() != "":
+						txt_kids.append(k)
+					elif k is Button and (k as Button).text.strip_edges() != "":
+						txt_kids.append(k)
+				for i: int in range(txt_kids.size()):
+					for j: int in range(i + 1, txt_kids.size()):
+						if not ((txt_kids[i] is Label) or (txt_kids[j] is Label)):
+							continue
+						var inter: Rect2 = txt_kids[i].get_global_rect().intersection(txt_kids[j].get_global_rect())
+						if inter.size.x > 2.0 and inter.size.y > 2.0:
+							return "%s[%s vs %s] inter=%s" % [cur.name, txt_kids[i].name, txt_kids[j].name, str(inter.size)]
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	return ""

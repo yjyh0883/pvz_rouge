@@ -68,10 +68,11 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._gold_panel.visible = false
 		hud._gold_label.text = str(RunData.gold)
 	if hud.top_tools_bar == null:
-		hud.top_tools_bar = HBoxContainer.new()
+		hud.top_tools_bar = BoxContainer.new()
 		hud.top_tools_bar.name = "TopToolsBar"
-		hud.top_tools_bar.offset_top = 14.0;hud.top_tools_bar.offset_bottom = 70.0
-		hud.top_tools_bar.add_theme_constant_override("separation", 4)
+		hud.top_tools_bar.vertical = not PlatformProfile.is_mobile()
+		hud.top_tools_bar.offset_top = 104.0;hud.top_tools_bar.offset_bottom = 229.0
+		hud.top_tools_bar.add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 		hud.add_child(hud.top_tools_bar)
 	if hud.tactical_bar == null:
 		hud.tactical_bar = TacticalHudBar.new()
@@ -125,7 +126,7 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 		var bg: = Color(0.24, 0.1, 0.08, 0.94) if bool(st["over_limit"]) else Color(0.14, 0.16, 0.1, 0.92)
 		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg, bcol))
 		hud._minimalist_label.text = str(st["text"])
-		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 19, 22))
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", st["color"] as Color)
 		apply_mobile_counter_layout(hud)
 		return
@@ -138,7 +139,7 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 		hud._minimalist_pill.tooltip_text = str(ws["tooltip"])
 		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(ws["bg"] as Color, ws["border"] as Color))
 		hud._minimalist_label.text = str(ws["text"])
-		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(12, 19, 22))
+		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", ws["color"] as Color)
 		apply_mobile_counter_layout(hud)
 		return

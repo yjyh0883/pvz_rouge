@@ -190,73 +190,20 @@ static func make_wood_panel_style(bg_color: Color = Color(0.24, 0.14, 0.06, 0.9)
 	return sb
 
 
-static func apply_cta_button_style(btn: Button) -> void :
-	if btn == null:
-		return
-	var normal: = make_style_texture("res://assets/ui/primary_btn_normal.png", 36, 10, 35, 10, 18, 8, 18, 10)
-	var hover: = make_style_texture("res://assets/ui/primary_btn_hover.png", 36, 10, 35, 10, 18, 8, 18, 10)
-	var pressed: = make_style_texture("res://assets/ui/primary_btn_pressed.png", 36, 10, 35, 10, 18, 10, 18, 8)
-	var disabled: = make_style_texture("res://assets/ui/primary_btn_disabled.png", 36, 10, 35, 10, 18, 8, 18, 10)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_stylebox_override("focus", hover)
-	btn.add_theme_stylebox_override("disabled", disabled)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.68))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.88))
-	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.88, 0.56))
-	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.65, 0.6))
-	btn.add_theme_color_override("font_outline_color", Color(0.08, 0.16, 0.05))
-	btn.add_theme_constant_override("outline_size", 5)
-	FontStyles.apply_title(btn)
+static func apply_cta_button_style(btn: Button) -> void:
+	VisualButtonStyles.apply_cta_button_style(btn)
 
 
-static func apply_stone_button_style(btn: Button) -> void :
-	if btn == null:
-		return
-	var normal: = make_style_texture("res://assets/ui/stone_btn_normal.png", 36, 10, 35, 10, 18, 8, 18, 10)
-	var hover: = make_style_texture("res://assets/ui/stone_btn_hover.png", 36, 10, 35, 10, 18, 8, 18, 10)
-	var pressed: = make_style_texture("res://assets/ui/stone_btn_pressed.png", 36, 10, 35, 10, 18, 10, 18, 8)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_stylebox_override("focus", hover)
-	btn.add_theme_color_override("font_color", Color(0.88, 1.0, 0.72))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.76))
-	btn.add_theme_color_override("font_pressed_color", Color(0.75, 0.9, 0.6))
-	btn.add_theme_color_override("font_outline_color", Color(0.1, 0.14, 0.06))
-	btn.add_theme_constant_override("outline_size", 4)
-	FontStyles.apply_title(btn)
+static func apply_stone_button_style(btn: Button) -> void:
+	VisualButtonStyles.apply_stone_button_style(btn)
 
 
-static func apply_small_button_style(btn: Button) -> void :
-	if btn == null:
-		return
-
-
-	var normal: = make_style_texture("res://assets/ui/small_btn_plain_normal.png", 14, 6, 14, 6, 12, 4, 12, 4)
-	var hover: = make_style_texture("res://assets/ui/small_btn_plain_hover.png", 14, 6, 14, 6, 12, 4, 12, 4)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", normal)
-	btn.add_theme_stylebox_override("focus", hover)
-	btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.82))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.95))
-	btn.add_theme_color_override("font_outline_color", Color(0.15, 0.12, 0.05))
-	btn.add_theme_constant_override("outline_size", 3)
+static func apply_small_button_style(btn: Button) -> void:
+	VisualButtonStyles.apply_small_button_style(btn)
 
 
 static func make_health_bar_styles(fill_color: Color) -> Dictionary:
-	var bg: = StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.08, 0.08, 0.85)
-	bg.border_color = Color(0.02, 0.02, 0.02, 0.95)
-	bg.set_border_width_all(1)
-	bg.set_corner_radius_all(3)
-
-	var fill: = StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.set_corner_radius_all(2)
-	return {"background": bg, "fill": fill}
+	return VisualButtonStyles.make_health_bar_styles(fill_color)
 
 
 static func apply_button_icon(btn: Button, icon_path: String, max_width: int = 26) -> void :

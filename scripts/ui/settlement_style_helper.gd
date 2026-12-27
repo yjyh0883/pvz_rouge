@@ -91,26 +91,15 @@ static func style_summary_box(box: Panel, heading_lbl: Label, total_lbl: Label, 
 static func sync_bottom_action_layout(panel: Panel, cont_btn: Button, picked: bool, is_loot_phase: bool, continue_text: String) -> void:
 	if panel == null or cont_btn == null:
 		return
-	var hint := panel.get_node_or_null("LootPickHintLabel") as Label
+	var old_hint := panel.get_node_or_null("LootPickHintLabel") as Control
+	if old_hint != null:
+		old_hint.visible = false
+	cont_btn.position = Vector2(340, 584)
+	cont_btn.size = Vector2(360, 52)
+	cont_btn.text = continue_text
 	if is_loot_phase and not picked:
-		if hint == null:
-			hint = PvzSeedPacketHelper.make_dark_lbl("", FontStyles.sz(16, 18), Color(1.0, 0.94, 0.72), HORIZONTAL_ALIGNMENT_LEFT, true)
-			hint.name = "LootPickHintLabel"
-			panel.add_child(hint)
-		hint.visible = true
-		hint.text = "👆 请点选上方 1 张战利品，或点右侧跳过"
-		hint.position = Vector2(30, 592)
-		hint.size = Vector2(680, 42)
-		cont_btn.position = Vector2(730, 588)
-		cont_btn.size = Vector2(284, 46)
-		cont_btn.text = continue_text
-		cont_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 19))
+		cont_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 19, 21))
 		VisualAssets.apply_stone_button_style(cont_btn)
 	else:
-		if hint != null:
-			hint.visible = false
-		cont_btn.position = Vector2(340, 584)
-		cont_btn.size = Vector2(360, 52)
-		cont_btn.text = continue_text
 		cont_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
 		VisualAssets.apply_cta_button_style(cont_btn)

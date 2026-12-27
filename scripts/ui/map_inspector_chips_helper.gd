@@ -4,7 +4,7 @@ class_name MapInspectorChipsHelper
 
 
 
-static func populate_env_chips(flow: HFlowContainer, node: MapNode) -> void :
+static func populate_env_chips(flow: HFlowContainer, node: MapNode, on_weather_click: Callable = Callable()) -> void :
 	_clear(flow)
 	if node == null:
 		return
@@ -13,15 +13,7 @@ static func populate_env_chips(flow: HFlowContainer, node: MapNode) -> void :
 		_add_chip(flow, node.get_type_name(), node.get_type_color(), node.reward_preview)
 		return
 
-	var time_col: = Color(0.45, 0.58, 0.88) if node.time_of_day == "night" else (Color(0.86, 0.58, 0.34) if node.time_of_day == "dusk" else Color(0.86, 0.72, 0.28))
-	_add_chip(flow, node.get_time_label(), time_col, node.get_brief_env_key())
-
-	if node.terrain_preset != "" and node.terrain_preset != "standard":
-		_add_chip(flow, node.get_terrain_label(), Color(0.42, 0.76, 0.54), node.get_brief_env_key())
-
-	var hid: = str(node.env_hazard.get("id", "clear"))
-	if hid != "" and hid != "clear":
-		_add_chip(flow, str(node.env_hazard.get("name", "特殊气候")), Color(0.4, 0.74, 0.92), str(node.env_hazard.get("forecast_short", "")))
+	MapWeatherIntelHelper.add_weather_chip_with_magnifier(flow, node, on_weather_click)
 
 	var mod_title: = str(node.wave_mod.get("title", ""))
 	if mod_title != "":
@@ -30,6 +22,16 @@ static func populate_env_chips(flow: HFlowContainer, node: MapNode) -> void :
 	if fid != "":
 		var fdef: = BiomeEnvCatalog.get_festival_def(fid)
 		_add_chip(flow, "%s %s" % [str(fdef.get("icon", "")), str(fdef.get("name", fid))], fdef.get("accent", Color(1.0, 0.72, 0.34)) as Color, "第%d旗帜波必定开启 · %s" % [int(node.wave_mod.get("festival_flag_idx", 0)) + 1, str(fdef.get("desc", ""))])
+
+	# Only show terrain chip when the node title does not already mention it (or as a fallback when no other env chip exists).
+	if node.terrain_preset != "" and node.terrain_preset != "standard":
+		var t_lbl := node.get_terrain_label()
+		var short_key := t_lbl.right(2) if t_lbl.length() >= 2 else t_lbl
+		if not (short_key in node.node_name):
+			_add_chip(flow, t_lbl, Color(0.42, 0.76, 0.54), node.get_brief_env_key())
+	if flow.get_child_count() == 0:
+		var time_col: = Color(0.45, 0.58, 0.88) if node.time_of_day == "night" else (Color(0.86, 0.58, 0.34) if node.time_of_day == "dusk" else Color(0.86, 0.72, 0.28))
+		_add_chip(flow, node.get_time_label(), time_col, node.get_brief_env_key())
 
 
 static func update_threat_bar(fill: ColorRect, lbl: Label, node: MapNode, masked: bool) -> void :
@@ -88,13 +90,13 @@ static func populate_reward_chips(flow: HFlowContainer, node: MapNode, masked: b
 			_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
 		MapNode.NodeType.BATTLE:
 			if node.is_hard_battle():
-				_add_chip(flow, "进阶金币(+12%)", Color(0.96, 0.82, 0.28), node.reward_preview)
-				_add_chip(flow, "脑细胞(+12%)", Color(0.82, 0.52, 0.96), "")
-				_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
+				_add_chip(flow, "进阶金币", Color(0.96, 0.82, 0.28), node.reward_preview)
+				_add_chip(flow, "脑细胞", Color(0.82, 0.56, 0.96), "")
+				_add_chip(flow, "植物3选1", Color(0.42, 0.86, 0.48), "")
 			else:
-				_add_chip(flow, "战后金币", Color(0.92, 0.78, 0.28), node.reward_preview)
-				_add_chip(flow, "脑细胞", Color(0.76, 0.48, 0.92), "")
-				_add_chip(flow, "植物3选1", Color(0.36, 0.78, 0.42), "")
+				_add_chip(flow, "金币", Color(0.96, 0.82, 0.28), node.reward_preview)
+				_add_chip(flow, "脑细胞", Color(0.80, 0.54, 0.96), "")
+				_add_chip(flow, "植物3选1", Color(0.42, 0.86, 0.48), "")
 		MapNode.NodeType.SHOP:
 			_add_chip(flow, "购买植物与饰品", Color(0.9, 0.74, 0.16), node.reward_preview)
 			_add_chip(flow, "修补小推车", Color(0.46, 0.76, 0.88), "")
@@ -109,70 +111,16 @@ static func populate_reward_chips(flow: HFlowContainer, node: MapNode, masked: b
 			_add_chip(flow, "起点整备完成", Color(0.48, 0.76, 0.46), node.reward_preview)
 
 
-static func populate_zombie_grid(grid: GridContainer, roster: Array, node: MapNode = null) -> void :
+static func populate_zombie_grid(grid: GridContainer, roster: Array, node: MapNode = null, on_click: Callable = Callable()) -> void :
 	_clear(grid)
 	var mobile: bool = PlatformProfile.is_mobile()
-	var compact: = roster.size() > 6
-	grid.columns = 2 if mobile else (4 if compact else 3)
-	grid.add_theme_constant_override("h_separation", 6 if compact else 8)
-	grid.add_theme_constant_override("v_separation", 6 if compact else 8)
-	var cell_sz: = Vector2(81, 56) if compact else Vector2(108, 62)
-	var disc_sz: = Vector2(32, 30) if compact else Vector2(42, 40)
-	var disc_pos: = Vector2(24, 3) if compact else Vector2(33, 3)
-	var ico_sz: = Vector2(30, 28) if compact else Vector2(40, 38)
-	var ico_pos: = Vector2(25, 4) if compact else Vector2(34, 4)
-	var lbl_pos: = Vector2(2, 35) if compact else Vector2(4, 42)
-	var lbl_sz: = Vector2(77, 18) if compact else Vector2(100, 18)
-	var font_sz: = 10 if compact else 11
-	if mobile:
-		cell_sz = Vector2(161, 78); disc_sz = Vector2(54, 54); disc_pos = Vector2(4, 12)
-		ico_sz = Vector2(52, 52); ico_pos = Vector2(5, 13); lbl_pos = Vector2(60, 4); lbl_sz = Vector2(97, 70)
-		font_sz = FontStyles.sz(11, 18, 19)
-	for i in range(roster.size()):
+	grid.columns = 2 if mobile else 3
+	grid.add_theme_constant_override("h_separation", 8 if mobile else 8)
+	grid.add_theme_constant_override("v_separation", 6 if mobile else 6)
+	var limit: int = mini(roster.size(), BattleZombieIntelRenderer.SIDEBAR_PREVIEW_LIMIT)
+	for i in range(limit):
 		var z: Dictionary = roster[i] as Dictionary
-		var is_b: = bool(z.get("is_boss", false))
-		var cell: = Panel.new()
-		cell.custom_minimum_size = cell_sz
-		if mobile: cell.mouse_filter = Control.MOUSE_FILTER_PASS
-		var info: Array[String] = [str(z.get("name", ""))]
-		for key in ["rank_label", "trait_tag"]:
-			var detail := str(z.get(key, ""))
-			if detail != "" and detail not in info:
-				info.append(detail)
-		if node != null:
-			cell.tooltip_text = DeckAdvisor.format_zombie_hover_detail(z, node.wave_num, node)
-		else:
-			cell.tooltip_text = " · ".join(info)
-		cell.add_theme_stylebox_override("panel", _chip_style(
-			Color(0.24, 0.1, 0.1, 0.72) if is_b else Color(0.13, 0.14, 0.11, 0.68), 
-			Color(0.92, 0.36, 0.32, 0.72) if is_b else Color(0.38, 0.34, 0.24, 0.45), 6
-		))
-		var disc: = Panel.new()
-		disc.position = disc_pos;disc.size = disc_sz;disc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		disc.add_theme_stylebox_override("panel", _chip_style(Color(0.88, 0.84, 0.72, 0.18), Color(0.88, 0.84, 0.72, 0.25), 16 if compact else 20))
-		cell.add_child(disc)
-		var icon: = TextureRect.new()
-		icon.position = ico_pos;icon.size = ico_sz;icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		var p_path: = str(z.get("portrait_path", ""))
-		icon.texture = VisualAssets.get_texture(p_path) if (is_b and p_path != "") else (VisualAssets.get_boss_portrait(str(z["id"])) if is_b else VisualAssets.get_zombie_portrait(str(z["id"])))
-		icon.modulate = Color.WHITE if is_b else ZombieTraits.get_base_tint(str(z["id"]), false, false)
-		cell.add_child(icon)
-
-		var lbl: = Label.new()
-		lbl.text = str(z["name"]);lbl.position = lbl_pos;lbl.size = lbl_sz
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if mobile:
-			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lbl.clip_text = true; lbl.max_lines_visible = 3
-			var body_font := FontStyles.get_body_font()
-			if body_font != null: lbl.add_theme_font_override("font", body_font)
-		else:
-			lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", font_sz)
-		lbl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86))
-		cell.add_child(lbl)
-		grid.add_child(cell)
+		grid.add_child(BattleZombieIntelRenderer.build_sidebar_card(z, node, mobile, on_click))
 
 
 static func _add_chip(parent: Control, txt: String, col: Color, tip: String) -> void :
@@ -185,14 +133,14 @@ static func _add_chip(parent: Control, txt: String, col: Color, tip: String) -> 
 	pc.add_theme_stylebox_override("panel", sb)
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(12, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(12, 14, 16))
+	l.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(13, 15, 17))
 	if PlatformProfile.is_mobile():
 		var body_font := FontStyles.get_body_font()
 		if body_font != null:
 			l.add_theme_font_override("font", body_font)
 			if body_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > 304:
 				l.custom_minimum_size.x = 304; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_color_override("font_color", col.lightened(0.55))
+	l.add_theme_color_override("font_color", col.lightened(0.62))
 	pc.add_child(l)
 	parent.add_child(pc)
 
@@ -221,12 +169,16 @@ static func apply_mobile_layout(ins: Panel, reward_header: Label, threat_bg: Col
 	_place(ins.get("_section2_hdr") as Control, Vector2(14, 181), Vector2(182, 28))
 	_place(ins.get("_threat_lbl") as Control, Vector2(194, 181), Vector2(176, 28))
 	threat_bg.position = Vector2(276, 210)
-	_place(ins.get("_zombie_scroll") as Control, Vector2(14, 222), Vector2(356, 141))
+	_place(ins.get("_zombie_scroll") as Control, Vector2(14, 220), Vector2(356, 98))
+	var ibtn := ins.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
+	if ibtn != null:
+		_place(ibtn, Vector2(14, 322), Vector2(356, 40))
+		ibtn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
 	_scroll_existing(ins, ins.get("_non_combat_desc") as Control, "MapDescriptionScroll", Vector2(14, 222), Vector2(356, 141))
-	_place(ins.get_node("InspectorDivider404") as Control, Vector2(14, 366), Vector2(356, 1))
+	_place(ins.get_node("InspectorDivider400") as Control, Vector2(14, 366), Vector2(356, 1))
 	_place(reward_header, Vector2(14, 370), Vector2(356, 26))
 	_scroll_existing(ins, ins.get("_reward_flow") as Control, "MapRewardScroll", Vector2(14, 398), Vector2(356, 72))
-	_place(ins.get_node("InspectorDivider508") as Control, Vector2(14, 474), Vector2(356, 1))
+	_place(ins.get_node("InspectorDivider504") as Control, Vector2(14, 474), Vector2(356, 1))
 	var strip := ins.get("_tip_strip") as Panel
 	_place(strip, Vector2(14, 479), Vector2(356, 75))
 	_scroll_existing(strip, ins.get("_tip_label") as Control, "MapTipScroll", Vector2(10, 5), Vector2(336, 65))

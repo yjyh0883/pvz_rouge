@@ -56,14 +56,18 @@ static func run(r: Node) -> void:
 		var vp_h := maxf(720.0, hud.get_viewport().get_visible_rect().size.y)
 		var dock_bg := hud.get_node_or_null("DesktopToolDockBg") as Control
 		var dock_ok: bool = hud.shovel_button != null and hud.top_tools_bar != null and tac_bar != null and zen_bar != null \
-			and hud.shovel_button.offset_top >= vp_h - 80.0 \
-			and is_equal_approx(hud.top_tools_bar.offset_top, hud.shovel_button.offset_top) \
-			and tac_bar.position.y >= vp_h - 80.0 and zen_bar.position.y >= vp_h - 80.0 \
-			and not (tac_bar as BoxContainer).vertical and not (zen_bar as BoxContainer).vertical \
+			and hud.shovel_button.offset_left < 80.0 \
+			and hud.shovel_button.offset_top >= hud.seed_bank_panel.offset_bottom \
+			and is_equal_approx(hud.top_tools_bar.offset_left, hud.shovel_button.offset_left) \
+			and hud.top_tools_bar.offset_top > hud.shovel_button.offset_bottom \
+			and hud.top_tools_bar.vertical \
+			and (tac_bar as BoxContainer).vertical and (zen_bar as BoxContainer).vertical \
 			and dock_bg != null and dock_bg.visible \
+			and dock_bg.position.x + dock_bg.size.x <= 88.0 \
+			and dock_bg.position.y + dock_bg.size.y <= vp_h \
 			and (hud.wave_meter == null or dock_bg.position.x + dock_bg.size.x <= hud.wave_meter.position.x)
 		_ok(r, dock_ok,
-			"Fix#9: PC 端全部工具横向停靠左下角统一工具坞且与波次进度条零重叠")
+			"Fix#9: PC 端全部工具垂直停靠左侧边缘统一工具坞且与植物/割草机/波次进度条零重叠")
 
 		# 放置一株向日葵测试计数 +1 与雷击伤害
 		var sun_pd := DataRegistry.get_plant("sunflower")

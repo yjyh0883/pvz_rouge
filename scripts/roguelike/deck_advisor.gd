@@ -90,7 +90,7 @@ static func analyze_node_warnings(deck: Array, node: MapNode, owned_items: Array
 		warnings.append("墓碑：缺穿透或抛物线")
 
 	if warnings.is_empty():
-		return {"has_warning": false, "warnings": [], "summary": "卡组已覆盖主要威胁"}
+		return {"has_warning": false, "warnings": [], "summary": ""}
 	var shown: Array[String] = []
 	for i in range(mini(2, warnings.size())):
 		shown.append(warnings[i])

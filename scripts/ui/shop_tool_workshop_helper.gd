@@ -41,21 +41,24 @@ static func _collect_next_upgrades(rd: Node) -> Array[Dictionary]:
 	return out
 
 
-static func _open_menu(shop: Node, btn: Button, rd: Node) -> void:
+static func _open_menu(shop: Node, _btn: Button, rd: Node) -> void:
 	if bool(RunModifierHelper.get_mods(rd).get("shop_tool_upgrade_used", false)):
 		return
 	var list: Array[Dictionary] = _collect_next_upgrades(rd)
 	if list.is_empty():
 		return
-	var menu: PopupMenu = PopupMenu.new()
-	shop.add_child(menu)
+	var opts: Array[Dictionary] = []
 	for i: int in range(list.size()):
 		var info: Dictionary = list[i]
 		var cost: int = int(info.get("cost", 0))
-		menu.add_item("Lv.%d %s（%dG）— %s" % [int(info.get("level", 2)), str(info.get("name", "")), cost, str(info.get("desc", ""))], i)
-		menu.set_item_disabled(i, not bool(rd.call("can_afford_gold", cost)))
-	menu.popup_hide.connect(menu.queue_free)
-	menu.id_pressed.connect(func(i: int) -> void:
+		opts.append({
+			"id": i,
+			"label": "Lv.%d %s（%dG）" % [int(info.get("level", 2)), str(info.get("name", "")), cost],
+			"sub": str(info.get("desc", "")),
+			"disabled": not bool(rd.call("can_afford_gold", cost)),
+		})
+	Pvz1ChoiceModal.open(shop, "工具工坊升级", opts, func(id: Variant) -> void:
+		var i: int = int(id)
 		if i < 0 or i >= list.size():
 			return
 		var pick: Dictionary = list[i]
@@ -70,6 +73,4 @@ static func _open_menu(shop: Node, btn: Button, rd: Node) -> void:
 			FeedbackFX.spawn_buff_banner(shop, "工具升级：%s Lv.%d" % [str(done["name"]), int(done["level"])], str(done["desc"]), ToolUpgradeService.get_tier_tint(tid, rd), VisualAssets.get_texture("res://assets/ui/icon_upgrade.png"))
 			Sfx.play("shop_buy", 0.04)
 			shop.call("_refresh_all")
-	)
-	menu.position = Vector2i(btn.get_global_transform_with_canvas().origin + Vector2(0.0, btn.size.y))
-	menu.popup()
+	, "ToolWorkshopModal")

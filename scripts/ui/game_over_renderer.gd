@@ -12,9 +12,8 @@ static func build_summary(root: Control, victory: bool, run_data: Node) -> Panel
 	summary.name = "SummaryRoot"
 	summary.position = Vector2(96, 118); summary.size = Vector2(1088, 506)
 	summary.process_mode = Node.PROCESS_MODE_ALWAYS
-	var outer_bg := Color(0.14, 0.10, 0.06, 0.96) if victory else Color(0.20, 0.21, 0.26, 0.97)
-	var accent := Color(1.0, 0.84, 0.24, 1.0) if victory else Color(0.56, 0.58, 0.66, 1.0)
-	summary.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(outer_bg, accent))
+	var accent := Color(1.0, 0.84, 0.24, 1.0) if victory else Color(0.72, 0.52, 0.28, 1.0)
+	summary.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board(Pvz1UiStyle.WOOD_BG, accent, 10))
 	root.add_child(summary)
 
 	var rating := TowerActConfig.compute_run_rating(run_data, victory)
@@ -80,10 +79,10 @@ static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rati
 	if seed_str != "":
 		var cbtn := Button.new()
 		cbtn.name = "CopySeedButton"
-		cbtn.custom_minimum_size = Vector2(114, 38)
+		cbtn.custom_minimum_size = Vector2(118, 42)
 		cbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		cbtn.text = "📋 复制种子"; cbtn.process_mode = Node.PROCESS_MODE_ALWAYS
-		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
+		cbtn.text = "复制种子"; cbtn.process_mode = Node.PROCESS_MODE_ALWAYS
+		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 		VisualAssets.apply_stone_button_style(cbtn); VisualAssets.add_hover_pop(cbtn, 1.04)
 		cbtn.pressed.connect(func() -> void:
 			DisplayServer.clipboard_set(seed_str)
@@ -123,9 +122,11 @@ static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictiona
 	var anim_items: Array[Dictionary] = []
 	for kd in kpi_defs:
 		var card := Panel.new(); card.custom_minimum_size = Vector2(158, 62)
-		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.14, 0.18, 0.95), Color(0.42, 0.42, 0.48, 0.90)))
-		var t := _make_lbl(str(kd["title"]), 12, Color(0.84, 0.84, 0.78)); t.position = Vector2(10, 4); t.size = Vector2(138, 19); card.add_child(t)
-		var v := _make_lbl("0", 20, kd["col"] as Color); v.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26)); FontStyles.apply_title(v); v.position = Vector2(10, 24); v.size = Vector2(138, 32); card.add_child(v)
+		card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(Pvz1UiStyle.CARD_RIM, 0, 0, Color(0.96, 0.91, 0.79, 0.99)))
+		var t := Pvz1UiStyle.make_ink_label(str(kd["title"]), 13, 18, Pvz1UiStyle.INK_MUTED, true, false, HORIZONTAL_ALIGNMENT_LEFT)
+		t.position = Vector2(10, 4); t.size = Vector2(138, 20); card.add_child(t)
+		var v := Pvz1UiStyle.make_ink_label("0", 20, 22, (kd["col"] as Color).darkened(0.34), true, false, HORIZONTAL_ALIGNMENT_LEFT)
+		v.position = Vector2(10, 24); v.size = Vector2(138, 32); card.add_child(v)
 		grid.add_child(card)
 		anim_items.append({"lbl": v, "target": int(kd["val"]), "fmt": str(kd["fmt"])})
 
@@ -152,10 +153,10 @@ static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictiona
 		var ico := TextureRect.new(); ico.position = Vector2(14, 7); ico.size = Vector2(68, 58)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.texture = VisualAssets.get_plant_portrait(pid); slot.add_child(ico)
-		var nl := PvzSeedPacketHelper.make_ink_lbl(str(pd.get("plant_name")) if pd else pid, FontStyles.sz(12, 13, 14), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		nl.position = Vector2(4, 69); nl.size = Vector2(88, 20); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; slot.add_child(nl)
-		var tl := PvzSeedPacketHelper.make_ink_lbl("★" + StatPipeline.get_star_text(tier), FontStyles.sz(12, 13, 14), tc.darkened(0.32) if tier >= 2 else Color(0.34, 0.22, 0.08), HORIZONTAL_ALIGNMENT_CENTER, false, true)
-		tl.position = Vector2(4, 89); tl.size = Vector2(88, 20); slot.add_child(tl)
+		var nl := PvzSeedPacketHelper.make_ink_lbl(str(pd.get("plant_name")) if pd else pid, FontStyles.sz(13, 15, 16), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		nl.position = Vector2(4, 67); nl.size = Vector2(88, 22); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; slot.add_child(nl)
+		var tl := PvzSeedPacketHelper.make_ink_lbl("★" + StatPipeline.get_star_text(tier), FontStyles.sz(13, 15, 16), tc.darkened(0.32) if tier >= 2 else Color(0.34, 0.22, 0.08), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		tl.position = Vector2(4, 89); tl.size = Vector2(88, 22); slot.add_child(tl)
 		deck_row.add_child(slot)
 	return anim_items
 
@@ -175,7 +176,7 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		StatPipeline.format_stat_value("sun_efficiency", float(totals["sun_efficiency"])),
 		dps_suffix,
 	]
-	var sl := _make_lbl(stat_txt, 12, Color(0.92, 0.96, 0.82))
+	var sl := _make_lbl(stat_txt, 14, Color(0.95, 0.94, 0.84))
 	FontStyles.reading_scroll(buff_box, sl, Vector2(12, 30), Vector2(496, 26))
 
 	var strip := HBoxContainer.new(); strip.position = Vector2(12, 58); strip.size = Vector2(496, 62)
@@ -192,7 +193,7 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		p_sb.set_border_width_all(3); p_sb.border_width_bottom = 5
 		rev_box.add_theme_stylebox_override("panel", p_sb)
 		summary.add_child(rev_box)
-		var rh := PvzSeedPacketHelper.make_ink_lbl("📝 战败复盘与构筑建议", FontStyles.sz(16, 18), Color(0.56, 0.16, 0.08), HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		var rh := PvzSeedPacketHelper.make_ink_lbl("战败复盘与构筑建议", FontStyles.sz(16, 18), Color(0.56, 0.16, 0.08), HORIZONTAL_ALIGNMENT_LEFT, false, true)
 		rh.position = Vector2(14, 8); rh.size = Vector2(492, 26); rev_box.add_child(rh)
 		var tips := TowerActConfig.build_defeat_tips(run_data)
 		var ctx: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
@@ -214,7 +215,7 @@ static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -
 		var log_txt := "\n".join(lines) if not lines.is_empty() else "• 稳健发育通过防线，荣获家园守护奖杯！"
 		if epilogue != "":
 			log_txt = "「%s」\n%s" % [epilogue, log_txt]
-		var ll := _make_lbl(log_txt, 12, Color(0.95, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
+		var ll := _make_lbl(log_txt, 14, Color(0.95, 0.94, 0.86), HORIZONTAL_ALIGNMENT_LEFT, true)
 		FontStyles.reading_scroll(log_box, ll, Vector2(14, 34), Vector2(492, 120))
 
 
@@ -235,7 +236,7 @@ static func _animate_entry(summary: Panel, kpis: Array[Dictionary], run_data: No
 
 static func _make_section(parent: Control, pos: Vector2, sz: Vector2, heading: String, ac: Color) -> Panel:
 	var p := Panel.new(); p.position = pos; p.size = sz
-	p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.14, 0.18, 0.94), Color(0.42, 0.42, 0.50, 0.92)))
+	p.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
 	var h := _make_lbl(heading, 15, ac); FontStyles.apply_title(h); h.position = Vector2(12, 6); h.size = Vector2(sz.x - 24, 24); p.add_child(h)
 	parent.add_child(p); return p
 

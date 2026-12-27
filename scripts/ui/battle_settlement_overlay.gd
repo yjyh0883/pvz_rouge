@@ -46,13 +46,13 @@ func _ensure_ui() -> void :
 	_panel = Panel.new()
 	_panel.position = Vector2(120, 34);_panel.size = Vector2(1040, 652)
 	_panel.pivot_offset = _panel.size * 0.5
-	_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.1, 0.06, 0.98), Color(0.86, 0.66, 0.24, 1.0)))
+	_panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(_panel)
 	MobileViewportHelper.attach_centered_layout(self)
 
 	var stamp_box: = Panel.new()
 	stamp_box.position = Vector2(26, 18);stamp_box.size = Vector2(82, 74)
-	stamp_box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.16, 0.05, 0.98), Color(1.0, 0.88, 0.28, 1.0)))
+	stamp_box.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.28, 0.18, 0.06, 0.98), Color(1.0, 0.88, 0.28, 1.0), 8, 0, 0))
 	_panel.add_child(stamp_box)
 	_stamp_lbl = _make_lbl("S", 38, Color(1.0, 0.9, 0.26), HORIZONTAL_ALIGNMENT_CENTER)
 	_stamp_lbl.set_anchors_preset(Control.PRESET_FULL_RECT);_stamp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -210,18 +210,24 @@ func _build_relic_choice_card(relic: Dictionary, next_act_name: String) -> Butto
 	var rid: = str(relic["id"]); var ac: Color = relic["accent"] as Color
 	var btn: = Button.new()
 	btn.custom_minimum_size = Vector2(304, 148);btn.flat = false
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.2, 0.14, 0.08, 0.98), ac))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.2, 0.1, 0.99), Color(1.0, 0.92, 0.34, 1.0)))
+	var card_sb := Pvz1UiStyle.make_paper_card(ac.darkened(0.12), 0, 0, Color(0.96, 0.91, 0.79, 0.99))
+	card_sb.set_border_width_all(3); card_sb.border_width_bottom = 5
+	btn.add_theme_stylebox_override("normal", card_sb)
+	var h_sb := card_sb.duplicate() as StyleBoxFlat; h_sb.border_color = Color(1.0, 0.84, 0.22)
+	btn.add_theme_stylebox_override("hover", h_sb)
 	VisualAssets.add_hover_pop(btn, 1.03)
+	btn.add_child(Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(10, 38), Vector2(64, 68)))
 	var ico: = TextureRect.new()
-	ico.position = Vector2(14, 42);ico.size = Vector2(56, 56)
+	ico.position = Vector2(14, 44);ico.size = Vector2(56, 56)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE;ico.texture = VisualAssets.get_texture(str(relic["icon_path"]))
 	btn.add_child(ico)
-	var tag: = _make_lbl("【传奇圣物】", 12, ac);tag.position = Vector2(82, 14);tag.size = Vector2(208, 20);btn.add_child(tag)
-	var name_l: = _make_lbl(str(relic["name"]), 20, Color(1.0, 0.94, 0.42));name_l.position = Vector2(82, 36);name_l.size = Vector2(208, 28);btn.add_child(name_l)
-	var desc_l: = _make_lbl(str(relic["desc"]), 13, Color(0.94, 0.94, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
-	desc_l.position = Vector2(82, 68);desc_l.size = Vector2(208, 66);FontStyles.reading_scroll(btn, desc_l, Vector2(82, 68), Vector2(208, 66))
+	var tag := Pvz1UiStyle.make_ink_label("【传奇圣物】", 13, 18, ac.darkened(0.28), true, false, HORIZONTAL_ALIGNMENT_LEFT)
+	tag.position = Vector2(82, 12); tag.size = Vector2(208, 22); btn.add_child(tag)
+	var name_l := Pvz1UiStyle.make_ink_label(str(relic["name"]), 19, 20, Pvz1UiStyle.INK_DARK, true, false, HORIZONTAL_ALIGNMENT_LEFT)
+	name_l.position = Vector2(82, 35); name_l.size = Vector2(208, 28); name_l.clip_text = true; btn.add_child(name_l)
+	var desc_l := Pvz1UiStyle.make_ink_label(str(relic["desc"]), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_LEFT)
+	FontStyles.reading_scroll(btn, desc_l, Vector2(82, 66), Vector2(208, 70))
 	btn.pressed.connect( func() -> void : _on_pick_relic(rid, btn, relic, next_act_name))
 	_relic_buttons.append(btn)
 	return btn
@@ -270,13 +276,13 @@ func _on_continue_pressed() -> void :
 
 func _make_card_box(pos: Vector2, sz: Vector2, heading: String, ac: Color) -> Panel:
 	var box: = Panel.new();box.position = pos;box.size = sz
-	box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.11, 0.08, 0.05, 0.92), ac.darkened(0.2)))
+	box.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well(Pvz1UiStyle.WELL_BG, ac.darkened(0.15), 8))
 	var h: = _make_lbl(heading, 14, ac);h.name = "Heading";h.position = Vector2(14, 8);h.size = Vector2(sz.x - 28, 24)
 	box.add_child(h);_panel.add_child(box);return box
 
 
 func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = align;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)));l.add_theme_color_override("font_color", col);l.add_theme_constant_override("outline_size", 2)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 2), maxi(22, sz + 6)));l.add_theme_color_override("font_color", col);l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

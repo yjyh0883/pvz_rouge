@@ -16,11 +16,7 @@ static func build_dock(host: Node, dock_panel: Panel, _opts: Dictionary = {}) ->
 		dock_panel.remove_child(ch)
 		ch.queue_free()
 
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.07, 0.05, 0.95)
-	sb.border_color = Color(0.56, 0.42, 0.22, 0.88)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(6)
+	var sb: StyleBoxFlat = Pvz1UiStyle.make_wood_well(Color(0.24, 0.15, 0.08, 0.97), Color(0.70, 0.50, 0.22, 0.95), 8)
 	dock_panel.add_theme_stylebox_override("panel", sb)
 
 	var row: HBoxContainer = HBoxContainer.new()
@@ -72,9 +68,9 @@ static func _build_brain_slot(host: Node) -> Button:
 	d_ico.texture = VisualAssets.get_texture(m_path if m_path != "" else "res://assets/ui/medals/medal_normal.png")
 	diff_frame.add_child(d_ico)
 	if asc > 0:
-		var asc_l: Label = MapRunInfoRenderer.lbl("A%d" % asc, 9, GOLD_SEL)
+		var asc_l: Label = MapRunInfoRenderer.lbl("A%d" % asc, FontStyles.sz(11, 13, 14), GOLD_SEL)
 		asc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		asc_l.position = Vector2(12.0, 23.0); asc_l.size = Vector2(24.0, 13.0)
+		asc_l.position = Vector2(6.0, 20.0); asc_l.size = Vector2(30.0, 16.0)
 		asc_l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.02, 0.98))
 		asc_l.add_theme_constant_override("outline_size", 2)
 		diff_frame.add_child(asc_l)
@@ -94,9 +90,9 @@ static func _build_relics_items_slot(host: Node) -> Button:
 	metric.custom_minimum_size = Vector2(52.0, 44.0); metric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	metric.alignment = BoxContainer.ALIGNMENT_CENTER; metric.add_theme_constant_override("separation", 0)
 	metric.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cnt_l: Label = MapRunInfoRenderer.lbl(str(relics.size() + items.size()), 18, GOLD_SEL)
+	var cnt_l: Label = MapRunInfoRenderer.lbl(str(relics.size() + items.size()), FontStyles.sz(19, 21, 23), GOLD_SEL)
 	cnt_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub_l: Label = MapRunInfoRenderer.lbl("饰品", 10, Color(0.82, 0.75, 0.63))
+	var sub_l: Label = MapRunInfoRenderer.lbl("饰品", FontStyles.sz(13, 15, 16), Color(0.95, 0.90, 0.78))
 	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	metric.add_child(cnt_l); metric.add_child(sub_l); inner.add_child(metric)
 
@@ -107,7 +103,7 @@ static func _build_relics_items_slot(host: Node) -> Button:
 
 	var entries: Array[Dictionary] = MapRunInfoRenderer.collect_entries(relics, items)
 	if entries.is_empty():
-		var empty_l: Label = MapRunInfoRenderer.lbl("暂无饰品", 12, Color(0.68, 0.63, 0.52, 0.80))
+		var empty_l: Label = MapRunInfoRenderer.lbl("暂无饰品", FontStyles.sz(14, 16, 18), Color(0.88, 0.82, 0.68, 0.94))
 		empty_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; strip.add_child(empty_l)
 		return btn
 
@@ -115,9 +111,9 @@ static func _build_relics_items_slot(host: Node) -> Button:
 	for i: int in range(shown):
 		strip.add_child(_make_relic_tile(entries[i], host))
 	if entries.size() > shown:
-		var more: Panel = MapRunInfoRenderer.make_icon_frame(Vector2(32.0, 36.0), Color(0.18, 0.14, 0.09, 0.94), Color(0.62, 0.48, 0.24, 0.88), 5)
+		var more: Panel = MapRunInfoRenderer.make_icon_frame(Vector2(38.0, 36.0), Color(0.18, 0.14, 0.09, 0.94), Color(0.62, 0.48, 0.24, 0.88), 5)
 		more.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ml: Label = MapRunInfoRenderer.lbl("+%d" % (entries.size() - shown), 11, GOLD_SEL)
+		var ml: Label = MapRunInfoRenderer.lbl("+%d" % (entries.size() - shown), FontStyles.sz(13, 15, 16), GOLD_SEL)
 		ml.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ml.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		more.add_child(ml); strip.add_child(more)
@@ -136,10 +132,10 @@ static func _build_plants_slot(host: Node) -> Button:
 	left_vb.custom_minimum_size = Vector2(64.0, 44.0); left_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	left_vb.add_theme_constant_override("separation", 0); left_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var p_cnt: Label = MapRunInfoRenderer.lbl(str(deck.size()), 18, Color.WHITE)
+	var p_cnt: Label = MapRunInfoRenderer.lbl(str(deck.size()), FontStyles.sz(19, 21, 23), Color.WHITE)
 	p_cnt.name = "PlantCountLabel"
 	p_cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var p_sub: Label = MapRunInfoRenderer.lbl("植物", 10, Color(0.58, 0.94, 0.56))
+	var p_sub: Label = MapRunInfoRenderer.lbl("植物", FontStyles.sz(13, 15, 16), Color(0.68, 1.0, 0.62))
 	p_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left_vb.add_child(p_cnt); left_vb.add_child(p_sub)
 	inner.add_child(left_vb)
@@ -147,8 +143,8 @@ static func _build_plants_slot(host: Node) -> Button:
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
 	right_vb.custom_minimum_size = Vector2(106.0, 44.0); right_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	right_vb.add_theme_constant_override("separation", 4); right_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_vb.add_child(MapRunInfoRenderer.lbl("编成 %d/%d" % [mini(battle_cnt, card_slots), card_slots], 10, Color(0.89, 0.83, 0.68)))
+	right_vb.add_theme_constant_override("separation", 3); right_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_vb.add_child(MapRunInfoRenderer.lbl("编成 %d/%d" % [mini(battle_cnt, card_slots), card_slots], FontStyles.sz(13, 15, 16), Color(0.96, 0.91, 0.78)))
 
 	var pips: GridContainer = GridContainer.new()
 	pips.columns = 6; pips.add_theme_constant_override("h_separation", 4); pips.add_theme_constant_override("v_separation", 4)
@@ -179,9 +175,9 @@ static func _make_relic_tile(entry: Dictionary, host: Node) -> Panel:
 	tile.add_child(ico)
 	var b_txt: String = str(entry["badge"])
 	if b_txt != "":
-		var bl: Label = MapRunInfoRenderer.lbl(b_txt, 9, GOLD_SEL if b_txt == "★" else Color.WHITE)
+		var bl: Label = MapRunInfoRenderer.lbl(b_txt, FontStyles.sz(11, 13, 14), GOLD_SEL if b_txt == "★" else Color.WHITE)
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		bl.position = Vector2(12.0, 21.0); bl.size = Vector2(22.0, 14.0)
+		bl.position = Vector2(6.0, 18.0); bl.size = Vector2(28.0, 16.0)
 		bl.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.02, 0.98))
 		bl.add_theme_constant_override("outline_size", 2); tile.add_child(bl)
 	return tile

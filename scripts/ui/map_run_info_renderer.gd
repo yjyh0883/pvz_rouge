@@ -1,16 +1,16 @@
 extends RefCounted
 class_name MapRunInfoRenderer
 
-## 路线图底部栏与详览弹层共用的饰品/圣物聚合与三页签渲染器
+## 路线图底部栏与详览弹层共用的饰品/圣物聚合与三页签 PvZ1 羊皮纸渲染器
 
 const GOLD_SEL: Color = Color(1.0, 0.86, 0.28, 1.0)
 const STAT_META: Array = [
-	["damage_pct", "伤害加成", true, Color(1.0, 0.62, 0.44)],
-	["attack_speed_pct", "攻速加成", true, Color(0.46, 0.88, 1.0)],
-	["crit_chance", "暴击几率", true, Color(1.0, 0.84, 0.34)],
-	["plant_hp_pct", "生命加成", true, Color(0.56, 0.96, 0.54)],
-	["sun_efficiency", "产阳效率", true, Color(1.0, 0.92, 0.42)],
-	["harvesting", "脑币收益", false, Color(0.88, 0.68, 1.0)],
+	["damage_pct", "伤害加成", true, Pvz1UiStyle.INK_RED],
+	["attack_speed_pct", "攻速加成", true, Pvz1UiStyle.INK_BLUE],
+	["crit_chance", "暴击几率", true, Color(0.58, 0.34, 0.02)],
+	["plant_hp_pct", "生命加成", true, Pvz1UiStyle.INK_GREEN],
+	["sun_efficiency", "产阳效率", true, Color(0.54, 0.32, 0.02)],
+	["harvesting", "脑币收益", false, Color(0.38, 0.16, 0.50)],
 ]
 
 
@@ -39,7 +39,7 @@ static func collect_entries(relics: Array, items: Array) -> Array[Dictionary]:
 		var qty: int = int(counts[iid])
 		var is_c: bool = PowerCurseItemEffects.is_curse_item(it)
 		var is_e: bool = EndingRouteService.is_ending_item(it)
-		var rim: Color = Color(0.78, 0.34, 0.96) if is_c else (GOLD_SEL if it.rarity == "legend" else (Color(0.95, 0.72, 0.25) if it.rarity == "epic" else (Color(0.45, 0.82, 1.0) if it.rarity == "rare" else Color(0.55, 0.90, 0.55))))
+		var rim: Color = Color(0.58, 0.20, 0.72) if is_c else (Color(0.76, 0.50, 0.08) if it.rarity == "legend" else (Color(0.68, 0.42, 0.10) if it.rarity == "epic" else (Color(0.20, 0.50, 0.72) if it.rarity == "rare" else Color(0.24, 0.56, 0.26))))
 		var tag: String = "诅咒" if is_c else ("印记" if is_e else "饰品")
 		var nm: String = it.item_name + (" ×%d" % qty if qty > 1 else "")
 		out.append({
@@ -54,100 +54,107 @@ static func render_brain_tab(body: VBoxContainer) -> void:
 	var bid: String = RunData.selected_brain_id
 	var hid: String = RunData.selected_hero_id
 	var t: Dictionary = BrainTraitCatalog.get_trait(bid)
-	var accent: Color = t.get("accent", Color(0.84, 0.56, 0.88)) as Color
 	var d_name: String = BrainTraitCatalog.resolve_display_name(bid, hid, DataRegistry)
 	var diff_name: String = DifficultyConfig.get_tier_name(RunData.difficulty_id)
 	var asc: int = AscensionConfig.get_level(RunData)
 
-	var hdr: PanelContainer = make_box(Color(0.16, 0.12, 0.07, 0.96), accent)
-	var row: HBoxContainer = HBoxContainer.new(); row.add_theme_constant_override("separation", 14); hdr.add_child(row)
-	var ico: TextureRect = TextureRect.new(); ico.custom_minimum_size = Vector2(58.0, 58.0)
+	var hdr := _make_paper_box(Color(0.68, 0.52, 0.30), 14, 12, Color(0.99, 0.96, 0.89, 0.98))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 14); hdr.add_child(row)
+	var ico := TextureRect.new(); ico.custom_minimum_size = Vector2(64.0, 64.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.texture = RunHistoryDetailHelper.get_brain_icon(bid, "main"); row.add_child(ico)
-	var info: VBoxContainer = VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; info.add_theme_constant_override("separation", 3)
-	info.add_child(lbl("%s%s" % [d_name, (" · [%s]" % str(t.get("tag", ""))) if not t.is_empty() else ""], 19, accent.lightened(0.14)))
-	info.add_child(lbl("难度：%s%s  ·  等级 Lv.%d" % [diff_name, (" · A%d" % asc) if asc > 0 else "", RunData.player_level], 13, Color(0.92, 0.88, 0.74)))
+	var info := VBoxContainer.new(); info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation", 4)
+	info.add_child(Pvz1UiStyle.make_ink_label(d_name, 22, 24, Pvz1UiStyle.INK_DARK, true))
+	var sub_txt := "%s%s · Lv.%d" % [diff_name, (" A%d" % asc) if asc > 0 else "", RunData.player_level]
+	info.add_child(Pvz1UiStyle.make_ink_label(sub_txt, 16, 18, Pvz1UiStyle.INK_MUTED))
 	row.add_child(info)
 	if RunData.run_seed > 0:
 		var seed_str: String = RunRngService.format_seed(RunData.run_seed)
-		var cp: Button = Button.new(); cp.text = "复制种子 %s" % seed_str
-		cp.custom_minimum_size = Vector2(180.0, 36.0); cp.focus_mode = Control.FOCUS_NONE
+		var cp := Button.new(); cp.text = "种子 %s" % seed_str
+		cp.custom_minimum_size = Vector2(184.0, 44.0); cp.focus_mode = Control.FOCUS_NONE
+		cp.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 19))
 		VisualAssets.apply_stone_button_style(cp)
-		cp.pressed.connect(func() -> void: DisplayServer.clipboard_set(seed_str); cp.text = "已复制 %s" % seed_str)
+		cp.pressed.connect(func() -> void: DisplayServer.clipboard_set(seed_str); cp.text = "已复制")
 		row.add_child(cp)
 	body.add_child(hdr)
 
-	if not t.is_empty():
-		var desc_box: PanelContainer = make_box(Color(0.13, 0.10, 0.06, 0.94), Color(0.48, 0.36, 0.18, 0.88))
-		var dvb: VBoxContainer = VBoxContainer.new(); dvb.add_theme_constant_override("separation", 4)
-		dvb.add_child(lbl("＋ 优势：%s" % str(t.get("pros", "")), 13, Color(0.58, 0.96, 0.56), false, true))
-		dvb.add_child(lbl("－ 代价：%s" % str(t.get("cons", "")), 13, Color(1.0, 0.58, 0.48), false, true))
-		var stacks: String = MapBrainBanner._format_persistent_stacks(bid, RunData.brain_state)
-		if stacks != "": dvb.add_child(lbl("局内累积：%s" % stacks.strip_edges(), 13, GOLD_SEL))
-		desc_box.add_child(dvb); body.add_child(desc_box)
+	var mech_list: Array = BrainTraitUiCatalog.get_ui_meta(bid).get("mechanics", []) as Array
+	var stacks: String = MapBrainBanner._format_persistent_stacks(bid, RunData.brain_state).strip_edges()
+	if not mech_list.is_empty() or stacks != "":
+		var m_box := _make_paper_box(Pvz1UiStyle.CARD_RIM, 14, 10)
+		var dvb := VBoxContainer.new(); dvb.add_theme_constant_override("separation", 6)
+		for mv: Variant in mech_list:
+			var md := mv as Dictionary
+			var body_clean := str(md.get("body", "")).replace("[b]", "").replace("[/b]", "")
+			dvb.add_child(Pvz1UiStyle.make_ink_label("● %s：%s" % [str(md.get("lead", "")), body_clean], 16, 19, Pvz1UiStyle.INK_DARK, false, true))
+		if stacks != "":
+			dvb.add_child(Pvz1UiStyle.make_ink_label("当前累积：%s" % stacks, 16, 19, Color(0.56, 0.30, 0.02), true, true))
+		m_box.add_child(dvb); body.add_child(m_box)
+	elif not t.is_empty():
+		var fb_box := _make_paper_box(Pvz1UiStyle.CARD_RIM, 14, 10)
+		var fvb := VBoxContainer.new(); fvb.add_theme_constant_override("separation", 6)
+		fvb.add_child(Pvz1UiStyle.make_ink_label("＋ %s" % str(t.get("pros", "")), 16, 19, Pvz1UiStyle.INK_GREEN, false, true))
+		fvb.add_child(Pvz1UiStyle.make_ink_label("－ %s" % str(t.get("cons", "")), 16, 19, Pvz1UiStyle.INK_RED, false, true))
+		fb_box.add_child(fvb); body.add_child(fb_box)
 
-	if not RunData.brain_traits.is_empty():
-		body.add_child(lbl("已激活脑域特性 (%d)" % RunData.brain_traits.size(), 14, Color(0.88, 0.72, 1.0)))
-		var tf: HFlowContainer = HFlowContainer.new()
-		tf.add_theme_constant_override("h_separation", 8); tf.add_theme_constant_override("v_separation", 6)
-		for tid: String in RunData.brain_traits:
-			var chip: PanelContainer = make_box(Color(0.18, 0.13, 0.24, 0.94), Color(0.76, 0.56, 0.94))
-			chip.add_child(lbl(tid, 12, Color(0.95, 0.88, 1.0))); tf.add_child(chip)
-		body.add_child(tf)
-
-	body.add_child(lbl("当前六维总属性", 14, GOLD_SEL))
+	body.add_child(Pvz1UiStyle.make_ink_label("属性加成", 17, 20, Pvz1UiStyle.INK_DARK, true))
 	var totals: Dictionary = StatPipeline.get_total_stats()
-	var sgrid: GridContainer = GridContainer.new(); sgrid.columns = 3
-	sgrid.add_theme_constant_override("h_separation", 10); sgrid.add_theme_constant_override("v_separation", 8)
+	var sgrid := GridContainer.new(); sgrid.columns = 3
+	sgrid.add_theme_constant_override("h_separation", 10); sgrid.add_theme_constant_override("v_separation", 10)
 	for sm: Variant in STAT_META:
-		var m: Array = sm as Array; var val: float = float(totals.get(str(m[0]), 0.0))
+		var m: Array = sm as Array
+		var val: float = float(totals.get(str(m[0]), 0.0))
 		var val_txt: String = ("%+.0f%%" % (val * 100.0)) if bool(m[2]) else ("%+.0f" % val)
-		var cell: PanelContainer = make_box(Color(0.10, 0.08, 0.05, 0.94), Color(0.42, 0.32, 0.16, 0.85))
+		var cell := _make_paper_box(Pvz1UiStyle.CARD_RIM, 14, 10, Color(0.99, 0.96, 0.89, 0.98))
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var cvb: VBoxContainer = VBoxContainer.new(); cvb.add_theme_constant_override("separation", 2)
-		cvb.add_child(lbl(str(m[1]), 11, Color(0.80, 0.76, 0.64))); cvb.add_child(lbl(val_txt, 17, m[3] as Color))
-		cell.add_child(cvb); sgrid.add_child(cell)
+		var hrow := HBoxContainer.new()
+		var k_lbl := Pvz1UiStyle.make_ink_label(str(m[1]), 16, 18, Pvz1UiStyle.INK_MUTED)
+		k_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var v_lbl := Pvz1UiStyle.make_ink_label(val_txt, 20, 22, m[3] as Color, true, false, HORIZONTAL_ALIGNMENT_RIGHT)
+		hrow.add_child(k_lbl); hrow.add_child(v_lbl); cell.add_child(hrow); sgrid.add_child(cell)
 	body.add_child(sgrid)
 
 	var syn_labels: Array = StatPipeline.get_tag_synergy_bonuses(RunData.deck, RunData.owned_items).get("labels", []) as Array
 	if not syn_labels.is_empty():
-		body.add_child(lbl("已触发标签羁绊", 14, Color(0.56, 0.96, 0.62)))
-		var sbox: PanelContainer = make_box(Color(0.10, 0.13, 0.08, 0.94), Color(0.42, 0.72, 0.38, 0.85))
-		sbox.add_child(lbl("\n".join(PackedStringArray(syn_labels)), 12, Color(0.88, 0.98, 0.84), false, true)); body.add_child(sbox)
+		body.add_child(Pvz1UiStyle.make_ink_label("激活羁绊", 17, 20, Pvz1UiStyle.INK_GREEN, true))
+		var sbox := _make_paper_box(Color(0.32, 0.58, 0.24), 14, 10, Color(0.86, 0.94, 0.80, 0.98))
+		sbox.add_child(Pvz1UiStyle.make_ink_label("\n".join(PackedStringArray(syn_labels)), 16, 19, Pvz1UiStyle.INK_GREEN, false, true))
+		body.add_child(sbox)
 
 
 static func render_items_tab(body: VBoxContainer) -> void:
 	var entries: Array[Dictionary] = collect_entries(RunData.boss_relics, RunData.owned_items)
 	if entries.is_empty():
-		var empty: Label = lbl("当前尚未获得首领圣物或饰品", 15, Color(0.76, 0.72, 0.62))
-		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		empty.custom_minimum_size = Vector2(960.0, 220.0); body.add_child(empty); return
+		var empty := Pvz1UiStyle.make_ink_label("暂无圣物或饰品", 18, 21, Pvz1UiStyle.INK_MUTED, false, false, HORIZONTAL_ALIGNMENT_CENTER)
+		empty.custom_minimum_size = Vector2(980.0, 220.0); body.add_child(empty); return
 	var relics_e: Array[Dictionary] = []
 	var items_e: Array[Dictionary] = []
 	for e: Dictionary in entries:
 		if str(e["kind"]) == "relic": relics_e.append(e)
 		else: items_e.append(e)
 	if not relics_e.is_empty():
-		_add_entry_grid(body, "首领圣物 (%d)" % relics_e.size(), GOLD_SEL, relics_e)
+		_add_entry_grid(body, "首领圣物 (%d)" % relics_e.size(), Color(0.58, 0.34, 0.02), relics_e)
 	if not items_e.is_empty():
-		_add_entry_grid(body, "已拥有饰品 (%d)" % RunData.owned_items.size(), Color(0.56, 0.88, 1.0), items_e)
+		_add_entry_grid(body, "饰品 (%d)" % RunData.owned_items.size(), Pvz1UiStyle.INK_BLUE, items_e)
 
 
 static func _add_entry_grid(body: VBoxContainer, heading: String, col: Color, list: Array[Dictionary]) -> void:
-	body.add_child(lbl(heading, 15, col))
-	var grid: GridContainer = GridContainer.new(); grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10); grid.add_theme_constant_override("v_separation", 8)
+	body.add_child(Pvz1UiStyle.make_ink_label(heading, 17, 20, col, true))
+	var grid := GridContainer.new(); grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 10)
 	for e: Dictionary in list:
 		var rim: Color = e["rim"] as Color
-		var pc: PanelContainer = make_box(Color(0.14, 0.11, 0.08, 0.95), rim)
-		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.custom_minimum_size = Vector2(480.0, 74.0)
-		var row: HBoxContainer = HBoxContainer.new(); row.add_theme_constant_override("separation", 10); pc.add_child(row)
-		var ico: TextureRect = TextureRect.new(); ico.custom_minimum_size = Vector2(46.0, 46.0)
+		var pc := _make_paper_box(rim, 12, 10, Color(0.99, 0.96, 0.89, 0.98))
+		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.custom_minimum_size = Vector2(490.0, 82.0)
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12); pc.add_child(row)
+		var ico := TextureRect.new(); ico.custom_minimum_size = Vector2(52.0, 52.0)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.texture = VisualAssets.get_texture(str(e["icon_path"])); row.add_child(ico)
-		var vb: VBoxContainer = VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vb.add_theme_constant_override("separation", 2)
-		vb.add_child(lbl("%s  [%s]" % [str(e["title"]), str(e["tag"])], 13, rim.lightened(0.2)))
-		vb.add_child(lbl(str(e["desc"]), 11, Color(0.90, 0.88, 0.80), false, true))
+		var vb := VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; vb.add_theme_constant_override("separation", 3)
+		vb.add_child(Pvz1UiStyle.make_ink_label("%s  [%s]" % [str(e["title"]), str(e["tag"])], 17, 20, Pvz1UiStyle.INK_DARK, true))
+		vb.add_child(Pvz1UiStyle.make_ink_label(str(e["desc"]), 15, 18, Pvz1UiStyle.INK_MUTED, false, true))
 		row.add_child(vb); grid.add_child(pc)
 	body.add_child(grid)
 
@@ -156,48 +163,51 @@ static func render_plants_tab(body: VBoxContainer) -> void:
 	var battle_deck: Array[Dictionary] = RunData.get_battle_deck()
 	var battle_ids: Dictionary = {}
 	for bs: Dictionary in battle_deck: battle_ids[str(bs.get("plant_id", ""))] = true
-	body.add_child(lbl("植物库 %d 株  ·  当前出战 %d / %d 槽（上限 %d）" % [RunData.deck.size(), battle_deck.size(), RunData.card_slots, RunMetaHelper.get_card_slot_cap(RunData)], 14, Color(0.62, 0.96, 0.58)))
-	var flow: HFlowContainer = HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 8); flow.add_theme_constant_override("v_separation", 8)
+	body.add_child(Pvz1UiStyle.make_ink_label("植物库 %d 株 · 出战 %d/%d" % [RunData.deck.size(), battle_deck.size(), RunData.card_slots], 17, 20, Pvz1UiStyle.INK_GREEN, true))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 10); flow.add_theme_constant_override("v_separation", 10)
 	for slot_v: Variant in RunData.deck:
 		if not (slot_v is Dictionary): continue
 		var slot: Dictionary = slot_v as Dictionary; var pid: String = str(slot.get("plant_id", ""))
 		var star: int = int(slot.get("star", 1)); var pd: PlantData = DataRegistry.get_plant(pid)
 		if pd == null: continue
 		var pname: String = ("仿·" if bool(slot.get("is_imitater", false)) or str(slot.get("mimic_id", "")) != "" else "") + pd.plant_name
-		var rim: Color = StatPipeline.get_star_color(star)
+		var in_b := battle_ids.has(pid)
+		var rim: Color = Color(0.24, 0.62, 0.20) if in_b else (StatPipeline.get_star_color(star).darkened(0.18) if star >= 2 else Pvz1UiStyle.CARD_RIM)
 		var cost: int = int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star)))
-		var card: Panel = Panel.new(); card.custom_minimum_size = Vector2(132.0, 118.0); card.mouse_filter = Control.MOUSE_FILTER_PASS
-		card.tooltip_text = ""
-		card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.13, 0.14, 0.09, 0.96), rim))
-		var ico: TextureRect = TextureRect.new(); ico.position = Vector2(36.0, 8.0); ico.size = Vector2(60.0, 56.0)
+		var card := Panel.new(); card.custom_minimum_size = Vector2(136.0, 136.0); card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(rim, 0, 0, Color(0.99, 0.96, 0.89, 0.99)))
+		card.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(8.0, 8.0), Vector2(120.0, 74.0)))
+		var ico := TextureRect.new(); ico.position = Vector2(24.0, 11.0); ico.size = Vector2(88.0, 68.0)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid); card.add_child(ico)
-		if battle_ids.has(pid):
-			var b_lbl: Label = lbl("出战", 10, Color(0.56, 1.0, 0.56))
-			b_lbl.position = Vector2(6.0, 4.0); b_lbl.size = Vector2(36.0, 16.0); card.add_child(b_lbl)
-		var c_lbl: Label = lbl("%d☀" % cost, 10, GOLD_SEL); c_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		c_lbl.position = Vector2(82.0, 4.0); c_lbl.size = Vector2(44.0, 16.0); card.add_child(c_lbl)
-		var n_lbl: Label = lbl(pname, 12, Color(0.96, 0.96, 0.90), true); n_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		n_lbl.position = Vector2(6.0, 68.0); n_lbl.size = Vector2(120.0, 20.0); card.add_child(n_lbl)
-		var st_lbl: Label = lbl(StatPipeline.get_star_text(star), 11, rim); st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		st_lbl.position = Vector2(6.0, 90.0); st_lbl.size = Vector2(120.0, 18.0); card.add_child(st_lbl)
-		flow.add_child(card)
+		if in_b:
+			var bp := Panel.new(); bp.position = Vector2(6.0, 6.0); bp.size = Vector2(56.0, 26.0) if PlatformProfile.is_mobile() else Vector2(44.0, 20.0); bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bp.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.16, 0.56, 0.18, 0.96), Color(0.68, 1.0, 0.58), 5, 0, 0))
+			var bl := Pvz1UiStyle.make_wood_label("出战", 12, 18, Color.WHITE, true, false, HORIZONTAL_ALIGNMENT_CENTER)
+			bl.set_anchors_preset(Control.PRESET_FULL_RECT); bp.add_child(bl); card.add_child(bp)
+		if star >= 2:
+			var sl := Pvz1UiStyle.make_wood_label("%d阶" % star, 12, 18, StatPipeline.get_star_color(star), true, false, HORIZONTAL_ALIGNMENT_RIGHT)
+			sl.position = Vector2(72.0, 6.0); sl.size = Vector2(56.0, 24.0); card.add_child(sl)
+		var strip := Panel.new(); strip.position = Vector2(8.0, 84.0); strip.size = Vector2(120.0, 20.0); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(PvzSeedPacketHelper.SUN_BAR_BG, PvzSeedPacketHelper.SUN_BAR_BORDER, 1, 3))
+		var cl := Pvz1UiStyle.make_ink_label("%d☀" % cost, 13, 14, Pvz1UiStyle.INK_DARK, false, false, HORIZONTAL_ALIGNMENT_CENTER)
+		cl.set_anchors_preset(Control.PRESET_FULL_RECT); strip.add_child(cl); card.add_child(strip)
+		var nl := Pvz1UiStyle.make_ink_label(pname, 15, 17, Pvz1UiStyle.INK_DARK, true, false, HORIZONTAL_ALIGNMENT_CENTER)
+		nl.position = Vector2(4.0, 106.0); nl.size = Vector2(128.0, 26.0); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		card.add_child(nl); flow.add_child(card)
 	body.add_child(flow)
 
 
-static func make_box(bg: Color, rim: Color) -> PanelContainer:
-	var pc: PanelContainer = PanelContainer.new()
-	var sb: StyleBoxFlat = VisualAssets.make_wood_panel_style(bg, rim)
-	sb.content_margin_left = 10.0; sb.content_margin_right = 10.0
-	sb.content_margin_top = 8.0; sb.content_margin_bottom = 8.0
-	pc.add_theme_stylebox_override("panel", sb)
+static func _make_paper_box(rim: Color, pad_x: int = 12, pad_y: int = 10, bg: Color = Pvz1UiStyle.CARD_BG) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(rim, pad_x, pad_y, bg))
 	return pc
 
 
 static func make_icon_frame(sz: Vector2, bg: Color, rim: Color, rad: int) -> Panel:
-	var p: Panel = Panel.new(); p.custom_minimum_size = sz
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	var p := Panel.new(); p.custom_minimum_size = sz
+	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg; sb.border_color = rim
 	sb.set_border_width_all(1); sb.set_corner_radius_all(rad)
 	p.add_theme_stylebox_override("panel", sb)
@@ -205,7 +215,7 @@ static func make_icon_frame(sz: Vector2, bg: Color, rim: Color, rad: int) -> Pan
 
 
 static func lbl(txt: String, fsz: int, col: Color, clip: bool = false, wrap: bool = false) -> Label:
-	var l: Label = Label.new(); l.text = txt; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := Label.new(); l.text = txt; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", fsz); l.add_theme_color_override("font_color", col)
 	if clip: l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

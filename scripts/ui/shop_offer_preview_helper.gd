@@ -178,7 +178,7 @@ static func attach_card_preview(card: Panel, offer: Dictionary, card_w: float) -
 
 	var badge_txt: String = str(prev["card_badge"])
 	if badge_txt != "":
-		var b_col: Color = Color(1.0, 0.90, 0.30) if badge_txt.begins_with("★") else (Color(0.95, 0.72, 0.42) if bool(prev["is_dup_owned"]) else Color(0.62, 0.90, 0.98))
+		var b_col: Color = Color(1.0, 0.90, 0.30) if badge_txt.begins_with("★") else (Color(0.98, 0.78, 0.44) if bool(prev["is_dup_owned"]) else Color(0.70, 0.94, 1.0))
 		var b_lbl := Label.new()
 		b_lbl.name = "SynergyPreviewBadge"
 		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -187,12 +187,9 @@ static func attach_card_preview(card: Panel, offer: Dictionary, card_w: float) -
 		b_lbl.clip_text = true
 		b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b_lbl.custom_minimum_size = Vector2.ZERO
-		var b_sb := StyleBoxFlat.new()
-		b_sb.bg_color = Color(0.10, 0.08, 0.04, 0.72)
-		b_sb.set_corner_radius_all(6)
-		b_sb.content_margin_left = 4; b_sb.content_margin_right = 4
+		var b_sb := Pvz1UiStyle.make_wood_pill(Color(0.24, 0.15, 0.08, 0.94), Pvz1UiStyle.WELL_RIM, 6, 4, 0)
 		b_lbl.add_theme_stylebox_override("normal", b_sb)
-		b_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 15))
+		b_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
 		b_lbl.add_theme_color_override("font_color", b_col)
 		b_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 		b_lbl.add_theme_constant_override("outline_size", 2)
@@ -214,9 +211,10 @@ static func attach_card_preview(card: Panel, offer: Dictionary, card_w: float) -
 		s_lbl.max_lines_visible = 2 if touch else 3
 		s_lbl.custom_minimum_size = Vector2.ZERO
 		s_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
-		s_lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.75) if is_plant else Color(0.95, 0.91, 0.80))
-		s_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
-		s_lbl.add_theme_constant_override("outline_size", 2)
+		s_lbl.add_theme_color_override("font_color", Pvz1UiStyle.INK_MUTED if is_plant else Pvz1UiStyle.INK_DARK)
+		s_lbl.add_theme_constant_override("outline_size", 0)
+		s_lbl.add_theme_constant_override("shadow_offset_x", 0)
+		s_lbl.add_theme_constant_override("shadow_offset_y", 0)
 		s_lbl.position = Vector2(8.0, 154.0)
 		s_lbl.size = Vector2(card_w - 16.0, 48.0 if touch else 68.0)
 		s_lbl.text = summary_txt

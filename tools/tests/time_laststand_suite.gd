@@ -328,7 +328,7 @@ static func _test_p1_season_and_ui(r: Node) -> void:
 	await r.get_tree().process_frame
 	var forecast_ok := layout_ok and ("春" in clock_txt) and ("D1 08:00" in clock_txt) \
 		and int(fc_next["delta_hours"]) == 0 and int(fc_next["cost_hours"]) >= 1 \
-		and int(fc_deep["delta_hours"]) >= 1 and ("抵达 08:00 白昼" in txt_next) and ("预计 " in txt_deep)
+		and int(fc_deep["delta_hours"]) >= 1 and ("+" in txt_next and "h" in txt_next) and ("预计 " in txt_deep)
 	r.call("_ok", forecast_ok, "TL-10: 顶栏时钟胶囊无重叠且节点情报显示动态抵达预报",
 		"layout=%s clk='%s' nxt='%s' deep='%s'" % [str(layout_ok), clock_txt, txt_next, txt_deep])
 

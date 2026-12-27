@@ -25,9 +25,9 @@ static func _make_overlay(parent: Control, title_txt: String, panel_sz: Vector2)
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	panel.custom_minimum_size = panel_sz
 	panel.size = panel_sz
-	panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.98), Color(0.86, 0.66, 0.24, 1.0)))
+	panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	root.add_child(panel)
-	var title: = _lbl(title_txt, 22, Color(1.0, 0.92, 0.36))
+	var title: = _lbl(title_txt, 22, Pvz1UiStyle.GOLD_TEXT, true)
 	title.position = Vector2(20, 14)
 	title.size = Vector2(panel_sz.x - 40.0, 40)
 	panel.add_child(title)
@@ -51,17 +51,17 @@ static func open_contract_modal(parent: Control, rd: Node, dr: Node, on_done: Ca
 		var cid: = str(c_d["id"])
 		var btn: = Button.new()
 		btn.custom_minimum_size = Vector2(286, 266)
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.22, 0.12, 0.1, 0.98), Color(0.95, 0.45, 0.32, 1.0)))
-		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.3, 0.18, 0.12, 0.98), Color(1.0, 0.85, 0.32, 1.0)))
+		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(Color(0.82, 0.30, 0.22), 14, 14, Pvz1UiStyle.PAPER_BG))
+		btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.95, 0.72, 0.14), 14, 14, Color(0.98, 0.94, 0.84)))
 		var vb: = VBoxContainer.new()
 		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 14;vb.offset_top = 18;vb.offset_right = -14;vb.offset_bottom = -14
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_theme_constant_override("separation", 12)
 		btn.add_child(vb)
-		vb.add_child(_lbl(str(c_d["name"]), 21, Color(1.0, 0.86, 0.36)))
-		vb.add_child(_lbl("敌方强化：\n" + str(c_d["threat"]), 14, Color(1.0, 0.56, 0.48)))
-		vb.add_child(_lbl("你的收益：\n" + str(c_d["reward"]), 14, Color(0.55, 0.96, 0.62)))
+		vb.add_child(_lbl(str(c_d["name"]), 21, Pvz1UiStyle.INK_DARK))
+		vb.add_child(_lbl("敌方强化：\n" + str(c_d["threat"]), 14, Pvz1UiStyle.INK_RED))
+		vb.add_child(_lbl("你的收益：\n" + str(c_d["reward"]), 14, Pvz1UiStyle.INK_GREEN))
 		btn.pressed.connect( func() -> void :
 			TravelEnemyContracts.apply_contract(rd, cid, dr)
 			RunTelemetryService.choose(rd, "travel_contract", "pick", c_d)
@@ -74,7 +74,7 @@ static func open_contract_modal(parent: Control, rd: Node, dr: Node, on_done: Ca
 	skip.position = Vector2(360, 362)
 	skip.size = Vector2(240, 46)
 	skip.text = "放弃契约"
-	skip.add_theme_font_size_override("font_size", 16)
+	skip.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	VisualAssets.apply_stone_button_style(skip)
 	skip.pressed.connect( func() -> void :
 		RunTelemetryService.choose(rd, "travel_contract", "skip")
@@ -105,17 +105,17 @@ static func open_migration_modal(parent: Control, rd: Node, dr: Node, on_done: C
 		var sid: = str(sc["id"])
 		var btn: = Button.new()
 		btn.custom_minimum_size = Vector2(380, 296)
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.14, 0.18, 0.22, 0.98), Color(0.45, 0.85, 1.0, 1.0)))
-		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.2, 0.26, 0.3, 0.98), Color(1.0, 0.9, 0.32, 1.0)))
+		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(Pvz1UiStyle.INK_BLUE, 16, 16, Pvz1UiStyle.PAPER_BG))
+		btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.95, 0.72, 0.14), 16, 16, Color(0.98, 0.94, 0.84)))
 		var vb: = VBoxContainer.new()
 		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 18;vb.offset_top = 20;vb.offset_right = -18;vb.offset_bottom = -16
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_theme_constant_override("separation", 14)
 		btn.add_child(vb)
-		vb.add_child(_lbl(str(sc["name"]), 24, Color(1.0, 0.92, 0.38)))
-		vb.add_child(_lbl(str(sc["desc"]), 15, Color(0.94, 0.94, 0.88)))
-		vb.add_child(_lbl("抵达奖励：" + str(sc["reward_hint"]), 15, Color(0.55, 0.96, 0.62)))
+		vb.add_child(_lbl(str(sc["name"]), 24, Pvz1UiStyle.INK_DARK))
+		vb.add_child(_lbl(str(sc["desc"]), 15, Pvz1UiStyle.INK_MUTED))
+		vb.add_child(_lbl("抵达奖励：" + str(sc["reward_hint"]), 15, Pvz1UiStyle.INK_GREEN))
 		btn.pressed.connect( func() -> void :
 			_apply_migration_pick(rd, sid, dr)
 			RunTelemetryService.choose(rd, "travel_migration", "pick", sc)
@@ -148,16 +148,16 @@ static func open_relic_modal(parent: Control, rd: Node, on_done: Callable) -> vo
 		var btn: = Button.new()
 		btn.custom_minimum_size = Vector2(286, 286)
 		var acc: = r_d.get("accent", Color(1.0, 0.85, 0.25)) as Color
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.2, 0.14, 0.08, 0.98), acc))
-		btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.28, 0.22, 0.12, 0.98), Color(1.0, 0.94, 0.35, 1.0)))
+		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(acc.darkened(0.22), 14, 14, Pvz1UiStyle.PAPER_BG))
+		btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.95, 0.72, 0.14), 14, 14, Color(0.98, 0.94, 0.84)))
 		var vb: = VBoxContainer.new()
 		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vb.offset_left = 14;vb.offset_top = 20;vb.offset_right = -14;vb.offset_bottom = -14
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_theme_constant_override("separation", 14)
 		btn.add_child(vb)
-		vb.add_child(_lbl(str(r_d["name"]), 21, acc))
-		vb.add_child(_lbl(str(r_d["desc"]), 15, Color(0.96, 0.94, 0.86)))
+		vb.add_child(_lbl(str(r_d["name"]), 21, Pvz1UiStyle.INK_DARK))
+		vb.add_child(_lbl(str(r_d["desc"]), 15, Pvz1UiStyle.INK_MUTED))
 		btn.pressed.connect( func() -> void :
 			rd.call("apply_boss_relic", rid)
 			RunTelemetryService.choose(rd, "boss_relic", "pick", r_d)
@@ -205,12 +205,20 @@ static func open_chip_modal(parent: Control, rd: Node, on_done: Callable) -> voi
 	)
 
 
-static func _lbl(txt: String, sz: int, col: Color) -> Label:
+static func _lbl(txt: String, sz: int, col: Color, on_wood: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz)
+	FontStyles.apply_body(l)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz), maxi(22, sz + 4)))
 	l.add_theme_color_override("font_color", col)
+	if on_wood:
+		l.add_theme_color_override("font_outline_color", Pvz1UiStyle.WOOD_OUTLINE)
+		l.add_theme_constant_override("outline_size", 2)
+	else:
+		l.add_theme_constant_override("outline_size", 0)
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 0)
 	return l

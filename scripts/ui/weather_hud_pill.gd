@@ -1,7 +1,7 @@
 extends Panel
 class_name WeatherHudPill
 
-## 战斗右上角紧凑气象与预告胶囊（显示当前主/副天气与5s变天预告，严守 <=145 行）
+## 战斗气象徽章：桌面端为旗帜进度条左侧的大图标框（悬停查看详情），移动端保留右上角胶囊
 
 var _env_ctrl: Node = null
 var _icon: TextureRect = null
@@ -15,13 +15,13 @@ var _fest_lbl: Label = null
 
 func _init() -> void:
 	name = "WeatherHudPill"
-	position = Vector2(1070.0, 76.0)
-	size = Vector2(216.0, 30.0) if PlatformProfile.is_mobile() else Vector2(202.0, 26.0)
+	position = Vector2(1018.0, 662.0)
+	size = Vector2(216.0, 30.0) if PlatformProfile.is_mobile() else Vector2(52.0, 52.0)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.12, 0.09, 0.88), Color(0.56, 0.44, 0.24, 0.95)))
+	add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
 	_icon = TextureRect.new()
 	_icon.position = Vector2(6.0, 4.0)
 	_icon.size = Vector2(18.0, 18.0)
@@ -36,7 +36,7 @@ func _ready() -> void:
 	_title_lbl.position = Vector2(28.0, 2.0)
 	_title_lbl.size = Vector2(104.0, 22.0)
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14))
+	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 	_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
 	FontStyles.apply_body(_title_lbl)
 	_title_lbl.add_theme_constant_override("outline_size", 2)
@@ -50,7 +50,7 @@ func _ready() -> void:
 	_next_lbl.size = Vector2(66.0, 22.0)
 	_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_next_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_next_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13))
+	_next_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20))
 	_next_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.36))
 	FontStyles.apply_body(_next_lbl)
 	_next_lbl.add_theme_constant_override("outline_size", 2)
@@ -58,12 +58,12 @@ func _ready() -> void:
 	add_child(_next_lbl)
 	_fest_panel = Panel.new(); _fest_panel.position = Vector2(0.0, 29.0); _fest_panel.size = Vector2(202.0, 24.0)
 	_fest_panel.mouse_filter = Control.MOUSE_FILTER_PASS; _fest_panel.visible = false
-	_fest_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.10, 0.12, 0.90), Color(0.95, 0.62, 0.34, 0.95)))
+	_fest_panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well(Color(0.32, 0.17, 0.10, 0.94), Color(0.95, 0.62, 0.34, 0.96), 8))
 	_fest_lbl = Label.new(); _fest_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fest_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _fest_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	FontStyles.apply_body(_fest_lbl)
 	_fest_lbl.add_theme_constant_override("outline_size", 2)
-	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 13)); _fest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20)); _fest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fest_panel.add_child(_fest_lbl); add_child(_fest_panel)
 	apply_mobile_layout(PlatformProfile.is_mobile())
 
@@ -71,18 +71,20 @@ func _ready() -> void:
 func apply_mobile_layout(mobile: bool) -> void:
 	if _icon == null or _title_lbl == null:
 		return
-	size = Vector2(300.0, 38.0) if mobile else Vector2(202.0, 26.0)
-	_icon.position = Vector2(6.0, 3.0) if mobile else Vector2(6.0, 4.0)
-	_icon.size = Vector2(32.0, 32.0) if mobile else Vector2(18.0, 18.0)
+	size = Vector2(300.0, 38.0) if mobile else Vector2(52.0, 52.0)
+	_icon.position = Vector2(6.0, 3.0) if mobile else Vector2(6.0, 6.0)
+	_icon.size = Vector2(32.0, 32.0) if mobile else Vector2(40.0, 40.0)
+	_title_lbl.visible = mobile
 	_title_lbl.position = Vector2(44.0, 1.0) if mobile else Vector2(28.0, 2.0)
-	_title_lbl.size = Vector2(150.0 if _next_lbl.visible else 250.0, 36.0) if mobile else Vector2(100.0 if _next_lbl.visible else 166.0, 22.0)
-	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24) if mobile else 12)
+	_title_lbl.size = Vector2(150.0 if _next_lbl.visible else 250.0, 36.0) if mobile else Vector2(100.0, 22.0)
+	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24) if mobile else 14)
+	_next_lbl.visible = mobile and _next_lbl.visible
 	_next_lbl.position = Vector2(196.0, 1.0) if mobile else Vector2(130.0, 2.0)
 	_next_lbl.size = Vector2(98.0, 36.0) if mobile else Vector2(66.0, 22.0)
-	_next_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 21) if mobile else 11)
-	_fest_panel.position = Vector2(0.0, 41.0) if mobile else Vector2(0.0, 29.0)
+	_next_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 21) if mobile else 13)
+	_fest_panel.position = Vector2(0.0, 41.0) if mobile else Vector2(-150.0, -30.0)
 	_fest_panel.size = Vector2(300.0, 34.0) if mobile else Vector2(202.0, 24.0)
-	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 22) if mobile else 11)
+	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 22) if mobile else 13)
 	_fest_lbl.clip_text = true
 	_fest_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
@@ -122,13 +124,15 @@ func _sync() -> void:
 	if scene_override != "":
 		disp_title = scene_override
 		tod_tag = ""
+	var is_mob := PlatformProfile.is_mobile()
+	_title_lbl.visible = is_mob
 	_title_lbl.text = disp_title
-	_next_lbl.visible = show_next
+	_next_lbl.visible = is_mob and show_next
 	if show_next:
 		_next_lbl.text = "→%s%ds" % [next_t.left(2), maxi(1, int(ceilf(sec)))]
-		_title_lbl.size.x = 150.0 if PlatformProfile.is_mobile() else 100.0
+		_title_lbl.size.x = 150.0 if is_mob else 100.0
 	else:
-		_title_lbl.size.x = 250.0 if PlatformProfile.is_mobile() else 166.0
+		_title_lbl.size.x = 250.0 if is_mob else 166.0
 
 	var def := WeatherCatalog.get_primary_def(primary)
 	var ipath := str(def.get("icon", ""))

@@ -108,7 +108,7 @@ static func restore_desktop_sun(hud: HUD) -> void :
 	if hud.sun_label != null:
 		hud.sun_label.offset_left = 10.0;hud.sun_label.offset_top = 65.0
 		hud.sun_label.offset_right = 68.0;hud.sun_label.offset_bottom = 86.0
-		hud.sun_label.add_theme_font_size_override("font_size", 17)
+		hud.sun_label.add_theme_font_size_override("font_size", 18)
 		hud.sun_label.add_theme_color_override("font_color", Color(0.14, 0.08, 0.02, 1.0))
 		hud.sun_label.add_theme_constant_override("outline_size", 0)
 	if hud.seed_bank_panel != null:
@@ -208,10 +208,10 @@ static func restore_portrait_card(card: PlantCard) -> void :
 		card.star_label.offset_left = 2.0;card.star_label.offset_top = 1.0
 		card.star_label.offset_bottom = 17.0
 		card.star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		card.star_label.add_theme_font_size_override("font_size", 11)
+		card.star_label.add_theme_font_size_override("font_size", 12)
 	if card.cost_label != null:
 		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		card.cost_label.add_theme_font_size_override("font_size", 13)
+		card.cost_label.add_theme_font_size_override("font_size", 15)
 		card.cost_label.add_theme_color_override("font_color", Color(0.12, 0.08, 0.02, 1.0))
 		card.cost_label.add_theme_constant_override("outline_size", 0)
 

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" uid="uid://ctnsc86u66odl" path="res://scripts/plants/explode_o_nut.gd" id="1"]
+[ext_resource type="Script" uid="uid://bqa8ghqisx560" path="res://scripts/plants/explode_o_nut.gd" id="1"]
 
 [node name="ExplodeONut" type="Node2D" unique_id=1026249188]
 script = ExtResource("1")

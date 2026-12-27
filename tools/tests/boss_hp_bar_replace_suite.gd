@@ -169,18 +169,21 @@ static func run(r: Node) -> void:
 	var barf := bf.get("bar") as BossHpBar
 	var dock_bg := hud.get_node_or_null("DesktopToolDockBg") as Control
 	var dock_ok := dock_bg != null and dock_bg.visible and hud.zen_bar != null and hud.zen_bar.visible \
-		and hud.zen_bar.position.x > hud.top_tools_bar.offset_right \
-		and is_equal_approx(hud.zen_bar.position.y, hud.shovel_button.offset_top) \
-		and is_equal_approx(hud.tactical_bar.position.y, hud.shovel_button.offset_top)
+		and hud.top_tools_bar.vertical and hud.tactical_bar.vertical and hud.zen_bar.vertical \
+		and hud.zen_bar.position.y > hud.top_tools_bar.offset_bottom \
+		and is_equal_approx(hud.zen_bar.position.x, hud.shovel_button.offset_left) \
+		and is_equal_approx(hud.tactical_bar.position.x, hud.shovel_button.offset_left) \
+		and dock_bg.position.y + dock_bg.size.y <= 720.0
 	var no_overlap_ok := barf != null and dock_bg != null \
 		and (barf._panel.position.x - 6.0 >= dock_bg.position.x + dock_bg.size.x) \
 		and (barf._panel.position.x + barf._panel.size.x <= 1280.0) \
 		and is_equal_approx(barf._panel.anchor_left, 0.5)
 	r.call("_ok", dock_ok and no_overlap_ok,
-		"BOSSBAR-F: PC 端左下角工具坞展开全部禅境/战术工具时与底部 Boss 血条零重叠",
-		"dock=%s ov=%s dock_r=%.0f bar_x=%.0f bar_r=%.0f" % [
+		"BOSSBAR-F: PC 端左侧垂直工具坞展开全部禅境/战术工具时不溢出底边且与底部 Boss 血条零重叠",
+		"dock=%s ov=%s dock_r=%.0f dock_b=%.0f bar_x=%.0f bar_r=%.0f" % [
 			str(dock_ok), str(no_overlap_ok),
 			(dock_bg.position.x + dock_bg.size.x) if dock_bg else -1.0,
+			(dock_bg.position.y + dock_bg.size.y) if dock_bg else -1.0,
 			barf._panel.position.x if barf else -1.0,
 			(barf._panel.position.x + barf._panel.size.x) if barf else -1.0,
 		])

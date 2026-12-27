@@ -32,7 +32,7 @@ static func make_ink_lbl(txt: String, sz: int, col: Color = INK_DARK, align: int
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var f: Font = FontStyles.get_title_font() if use_title else get_clean_font()
+	var f: Font = FontStyles.get_title_font() if use_title else FontStyles.get_body_font()
 	if f != null:
 		l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", sz)

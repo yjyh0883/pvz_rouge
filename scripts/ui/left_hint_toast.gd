@@ -57,13 +57,13 @@ const SKIP_AUTO_ZOMBIES: Array[String] = ["basic", "flag", "backup_dancer", "dis
 func _init() -> void :
 	name = "LeftHintToast"
 	# 移至右上角天气条下方非战斗区域，避免遮挡左侧主战场植物与清洁船
-	position = Vector2(1018.0, 110.0)
-	size = Vector2(246.0, 140.0)
+	position = Vector2(1012.0, 110.0)
+	size = Vector2(252.0, 160.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
 
 
-func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null) -> bool:
+func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null) -> bool:
 	if hint_id == "" or SaveService.has_seen_hint(hint_id):
 		return false
 	SaveService.mark_hint_seen(hint_id)
@@ -77,13 +77,17 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	var short_title: = title_txt.get_slice("·", title_txt.get_slice_count("·") - 1).strip_edges()
 	if short_title == "":
 		short_title = title_txt
+	var desc_txt: = (sub_txt if sub_txt != "" else body_txt).strip_edges()
 	var card: = PanelContainer.new()
-	card.custom_minimum_size = Vector2(244.0 if PlatformProfile.is_mobile() else 186.0, 0.0)
+	card.custom_minimum_size = Vector2(246.0 if PlatformProfile.is_mobile() else 252.0, 0.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb: = VisualAssets.make_wood_panel_style(Color(0.11, 0.12, 0.15, 0.94), accent)
-	sb.set_border_width_all(2)
-	sb.content_margin_left = 8.0;sb.content_margin_right = 10.0
-	sb.content_margin_top = 6.0;sb.content_margin_bottom = 6.0
+	var sb: = StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.07, 0.09, 0.88)
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.85)
+	sb.border_width_left = 4; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10.0; sb.content_margin_right = 10.0
+	sb.content_margin_top = 7.0; sb.content_margin_bottom = 7.0
 	card.add_theme_stylebox_override("panel", sb)
 
 	var row: = HBoxContainer.new()
@@ -92,7 +96,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	card.add_child(row)
 
 	var ico: = TextureRect.new()
-	ico.custom_minimum_size = Vector2(44.0, 44.0) if PlatformProfile.is_mobile() else Vector2(34.0, 34.0)
+	ico.custom_minimum_size = Vector2(42.0, 42.0) if PlatformProfile.is_mobile() else Vector2(34.0, 34.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -102,28 +106,29 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 
 	var col: = VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 3)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
 
 	var tl: = Label.new()
-	tl.text = "初见 " + short_title
+	tl.text = short_title
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	FontStyles.apply_title(tl)
-	tl.add_theme_font_size_override("font_size", FontStyles.sz(14, 20, 24))
-	tl.add_theme_color_override("font_color", accent)
+	tl.add_theme_font_size_override("font_size", FontStyles.sz(15, 20, 22))
+	tl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.94))
 	tl.add_theme_constant_override("outline_size", 2)
 	if PlatformProfile.is_mobile():
 		tl.clip_text = true
 		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(tl)
 
-	if sub_txt != "":
+	if desc_txt != "":
 		var sl: = Label.new()
-		sl.text = sub_txt
+		sl.text = desc_txt
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.add_theme_font_size_override("font_size", FontStyles.sz(11, 18, 20))
-		sl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.8, 0.92))
+		sl.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 19))
+		sl.add_theme_color_override("font_color", Color(0.90, 0.92, 0.95, 0.96))
 		sl.add_theme_constant_override("outline_size", 1)
 		col.add_child(sl)
 
@@ -132,7 +137,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, _body_txt: String, 
 	var tw: = card.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(card, "modulate:a", 1.0, 0.18)
-	tw.tween_interval(2.5)
+	tw.tween_interval(4.0)
 	tw.tween_property(card, "modulate:a", 0.0, 0.28)
 	tw.tween_callback(card.queue_free)
 	return true
@@ -143,21 +148,23 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 		return false
 	var title_txt: = ""
 	var body_txt: = ""
-	var sub_txt: = ""
 	if ZOMBIE_TIPS.has(zombie_id):
 		var info: Dictionary = ZOMBIE_TIPS[zombie_id] as Dictionary
 		title_txt = str(info["title"])
 		body_txt = str(info["body"])
-		var parts: = body_txt.split("！")
-		sub_txt = (parts[parts.size() - 1] if parts.size() >= 2 else body_txt).strip_edges().left(16)
 	else:
 		var zd: = DataRegistry.get_zombie(zombie_id)
 		if zd == null:
 			return false
 		title_txt = "初次遭遇 · " + zd.zombie_name
-		body_txt = ""
+		var dlc_tip: = ZombieDlcCatalog.get_trait_label(zombie_id)
+		if dlc_tip != "":
+			body_txt = dlc_tip
+		else:
+			var weak_tip: = DeckAdvisor.get_weakness_hint(zombie_id)
+			body_txt = weak_tip if (weak_tip != "" and weak_tip != "基础僵尸") else ""
 	var tex: Texture2D = ZombieVisualAssets.get_zombie_portrait(zombie_id) if DisplayServer.get_name() != "headless" else null
-	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), sub_txt, tex)
+	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex)
 
 
 func notify_weather_seen(weather_id: String) -> bool:

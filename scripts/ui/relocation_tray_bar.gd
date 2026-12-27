@@ -47,22 +47,22 @@ func _build_ui() -> void :
 	if PlatformProfile.is_mobile():
 		var safe := PlatformProfile.get_safe_margins_viewport(get_viewport())
 		_panel.position.y = 720.0 - float(safe["bottom"]) - 82.0 - _panel.size.y
-	_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.11, 0.06, 0.94), Color(0.86, 0.66, 0.24, 1.0)))
+	_panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(_panel)
 	MobileViewportHelper.attach_centered_layout(self)
 
 	_title_lbl = Label.new()
 	_title_lbl.position = Vector2(14, 8)
 	_title_lbl.size = Vector2(540, 38) if PlatformProfile.is_mobile() else Vector2(540, 26)
-	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 20))
-	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
+	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 20, 24))
+	_title_lbl.add_theme_color_override("font_color", Pvz1UiStyle.GOLD_TEXT)
 	_panel.add_child(_title_lbl)
 
 	_recycle_sel_btn = Button.new()
 	_recycle_sel_btn.text = "回收 +75%☀"
 	_recycle_sel_btn.position = Vector2(574, 6)
-	_recycle_sel_btn.size = Vector2(148, 40) if PlatformProfile.is_mobile() else Vector2(148, 28)
-	_recycle_sel_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(12, 14, 16))
+	_recycle_sel_btn.size = Vector2(148, 40) if PlatformProfile.is_mobile() else Vector2(148, 32)
+	_recycle_sel_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 	VisualAssets.apply_stone_button_style(_recycle_sel_btn)
 	_recycle_sel_btn.pressed.connect( func() -> void : recycle_selected(_gm))
 	_panel.add_child(_recycle_sel_btn)
@@ -70,15 +70,15 @@ func _build_ui() -> void :
 	var recycle_all_btn: = Button.new()
 	recycle_all_btn.text = "全部回收"
 	recycle_all_btn.position = Vector2(732, 6)
-	recycle_all_btn.size = Vector2(114, 40) if PlatformProfile.is_mobile() else Vector2(114, 28)
-	recycle_all_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(12, 14, 16))
+	recycle_all_btn.size = Vector2(114, 40) if PlatformProfile.is_mobile() else Vector2(114, 32)
+	recycle_all_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 	VisualAssets.apply_stone_button_style(recycle_all_btn)
 	recycle_all_btn.pressed.connect( func() -> void : recycle_all(_gm))
 	_panel.add_child(recycle_all_btn)
 
 	var scroll: = ScrollContainer.new()
-	scroll.position = Vector2(12, 50) if PlatformProfile.is_mobile() else Vector2(12, 38)
-	scroll.size = Vector2(836, 96) if PlatformProfile.is_mobile() else Vector2(836, 76)
+	scroll.position = Vector2(12, 50) if PlatformProfile.is_mobile() else Vector2(12, 42)
+	scroll.size = Vector2(836, 96) if PlatformProfile.is_mobile() else Vector2(836, 74)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_panel.add_child(scroll)
 
@@ -222,9 +222,9 @@ func _refresh() -> void :
 		var btn: = Button.new()
 		btn.custom_minimum_size = Vector2(120, 84) if PlatformProfile.is_mobile() else Vector2(96, 68)
 		var is_sel: = idx == selected_index
-		var bd: = Color(1.0, 0.88, 0.25) if is_sel else Color(0.55, 0.44, 0.24)
-		var bg: = Color(0.28, 0.24, 0.12, 0.96) if is_sel else Color(0.16, 0.13, 0.08, 0.92)
-		btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(bg, bd))
+		var bd: = Color(0.95, 0.72, 0.14) if is_sel else Pvz1UiStyle.CARD_RIM
+		var bg: = Pvz1UiStyle.PAPER_BG if is_sel else Pvz1UiStyle.CARD_BG
+		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(bd, 4, 4, bg))
 		var tex: = TextureRect.new()
 		tex.position = Vector2(30, 3) if PlatformProfile.is_mobile() else Vector2(26, 4);tex.size = Vector2(60, 53) if PlatformProfile.is_mobile() else Vector2(44, 38)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -233,11 +233,14 @@ func _refresh() -> void :
 		btn.add_child(tex)
 		var lbl: = Label.new()
 		lbl.text = "%s %d★" % [pd.plant_name.left(3) if pd != null else pid.left(4), star]
-		lbl.position = Vector2(2, 57) if PlatformProfile.is_mobile() else Vector2(2, 44);lbl.size = Vector2(116, 26) if PlatformProfile.is_mobile() else Vector2(92, 20)
+		lbl.position = Vector2(2, 57) if PlatformProfile.is_mobile() else Vector2(2, 43);lbl.size = Vector2(116, 26) if PlatformProfile.is_mobile() else Vector2(92, 22)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 18, 20) if PlatformProfile.is_mobile() else FontStyles.sz(11, 13, 15))
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20))
+		lbl.add_theme_color_override("font_color", Pvz1UiStyle.INK_DARK)
+		lbl.add_theme_constant_override("outline_size", 0)
+		lbl.add_theme_constant_override("shadow_offset_x", 0)
+		lbl.add_theme_constant_override("shadow_offset_y", 0)
 		btn.add_child(lbl)
 		var pick_i: = idx
 		btn.pressed.connect( func() -> void :

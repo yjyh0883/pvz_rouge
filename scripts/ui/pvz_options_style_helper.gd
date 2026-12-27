@@ -132,7 +132,7 @@ static func set_normal_damage_number_visible(enabled: bool) -> void:
 	BattleToastHelper.set_normal_damage_number_visible(enabled)
 
 
-static func ensure_damage_num_button(side_buttons: VBoxContainer, on_toggled: Callable) -> Button:
+static func ensure_damage_num_button(side_buttons: Container, on_toggled: Callable) -> Button:
 	if side_buttons == null:
 		return null
 	var existing := side_buttons.get_node_or_null("DamageNumButton") as Button
@@ -208,7 +208,7 @@ static func refresh_live_hp_bars(tree: SceneTree) -> void:
 			z.call("_update_health_bar")
 
 
-static func layout_side_buttons_for_mode(side_buttons: VBoxContainer, in_battle: bool) -> void:
+static func layout_side_buttons_for_mode(side_buttons: GridContainer, in_battle: bool) -> void:
 	if side_buttons == null:
 		return
 	var mob := PlatformProfile.is_mobile()
@@ -217,25 +217,29 @@ static func layout_side_buttons_for_mode(side_buttons: VBoxContainer, in_battle:
 		dbg.visible = not mob
 	var compact := not in_battle
 	if compact:
-		side_buttons.offset_left = 490.0
-		side_buttons.offset_right = 790.0
-		side_buttons.offset_top = 316.0
-		side_buttons.offset_bottom = 532.0
-		side_buttons.add_theme_constant_override("separation", 4)
+		side_buttons.columns = 2
+		side_buttons.offset_left = 442.0
+		side_buttons.offset_right = 838.0
+		side_buttons.offset_top = 362.0
+		side_buttons.offset_bottom = 508.0
+		side_buttons.add_theme_constant_override("h_separation", 10)
+		side_buttons.add_theme_constant_override("v_separation", 8)
 	else:
+		side_buttons.columns = 1
 		side_buttons.offset_left = 916.0
-		side_buttons.offset_right = 1098.0
-		side_buttons.offset_top = 256.0
+		side_buttons.offset_right = 1114.0
+		side_buttons.offset_top = 228.0
 		side_buttons.offset_bottom = 540.0
-		side_buttons.add_theme_constant_override("separation", 8)
+		side_buttons.add_theme_constant_override("h_separation", 0)
+		side_buttons.add_theme_constant_override("v_separation", 8)
 	for ch in side_buttons.get_children():
 		if ch is Button:
 			var b := ch as Button
-			b.custom_minimum_size = Vector2(280.0, 34.0) if compact else Vector2(182.0, 42.0)
-			b.add_theme_font_size_override("font_size", 15 if compact else 17)
+			b.custom_minimum_size = Vector2(193.0, 42.0) if compact else Vector2(198.0, 44.0)
+			b.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20) if compact else FontStyles.sz(17, 19, 21))
 
 
-static func ensure_debug_panel_button(side_buttons: VBoxContainer, on_pressed: Callable) -> Button:
+static func ensure_debug_panel_button(side_buttons: Container, on_pressed: Callable) -> Button:
 	if side_buttons == null:
 		return null
 	var enabled := (bool(ProjectSettings.get_setting("application/config/enable_debug_panel", true)) or OS.is_debug_build()) and not PlatformProfile.is_mobile()
@@ -246,8 +250,8 @@ static func ensure_debug_panel_button(side_buttons: VBoxContainer, on_pressed: C
 		return existing
 	var btn := Button.new()
 	btn.name = "DebugPanelButton"
-	btn.text = "调试面板 [F9]"
-	btn.custom_minimum_size = Vector2(182.0, 42.0)
+	btn.text = "调试面板"
+	btn.custom_minimum_size = Vector2(193.0, 42.0)
 	btn.add_theme_font_size_override("font_size", 17)
 	btn.focus_mode = Control.FOCUS_NONE
 	PauseMenu.apply_pvz_stone_button(btn, Color(0.58, 0.90, 1.0), Color(1.0, 0.99, 0.74))

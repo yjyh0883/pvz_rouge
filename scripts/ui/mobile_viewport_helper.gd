@@ -195,9 +195,11 @@ static func close_top_overlay_in(parent: Node) -> bool:
 	var kids: = parent.get_children()
 	for i in range(kids.size() - 1, -1, -1):
 		var n: = kids[i]
+		if n == null or not is_instance_valid(n) or n.is_queued_for_deletion():
+			continue
 		if n is Control and (n as Control).visible:
 			var cls_name: = String(n.name)
-			if cls_name == "ShopOfferDetailOverlay":
+			if cls_name in ["ShopOfferDetailOverlay", "ShopLabOverlay", "Tier4BranchOverlay", "PurifyCurseModal", "CardInheritOverlay", "CardInheritDialog"] or n.is_in_group("pvz_dismissible_modal") or bool(n.get_meta("pvz_dismissible_modal", false)):
 				mark_back_consumed()
 				n.queue_free()
 				return true
@@ -206,6 +208,14 @@ static func close_top_overlay_in(parent: Node) -> bool:
 				if sp.ends_with("battle_settlement_overlay.gd") or sp.ends_with("map_event_overlay.gd"):
 					mark_back_consumed()
 					return true
+	if tree != null:
+		var modals: Array[Node] = tree.get_nodes_in_group("pvz_dismissible_modal")
+		for i in range(modals.size() - 1, -1, -1):
+			var m: Node = modals[i]
+			if m != null and is_instance_valid(m) and not m.is_queued_for_deletion() and m is Control and (m as Control).visible:
+				mark_back_consumed()
+				m.queue_free()
+				return true
 	return false
 
 

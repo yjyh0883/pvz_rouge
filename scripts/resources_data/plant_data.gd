@@ -137,5 +137,10 @@ static func node_occupies_multiple_cells(plant: Node) -> bool:
 
 
 
+static var _stat_pipeline_script: Script = null
+
+
 func get_effective_stat(stat: String, star: int = 1, terrain: int = 0, exp: int = 0) -> float:
-	return StatPipeline.get_plant_stat(self, stat, star, terrain, exp)
+	if _stat_pipeline_script == null:
+		_stat_pipeline_script = load("res://scripts/roguelike/stat_pipeline.gd") as Script
+	return float(_stat_pipeline_script.call("get_plant_stat", self, stat, star, terrain, exp)) if _stat_pipeline_script != null else 0.0

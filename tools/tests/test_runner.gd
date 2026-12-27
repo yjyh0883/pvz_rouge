@@ -208,6 +208,7 @@ func _ready() -> void:
 	await _run_suite("red_eye_tyrant_runtime", ["red_eye_tyrant_runtime"], Callable(preload("res://tools/tests/red_eye_tyrant_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("zomboss_runtime", ["zomboss_runtime"], Callable(preload("res://tools/tests/zomboss_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("boss_hp_bar_replace", ["boss_hp_bar_replace", "ui", "combat"], Callable(preload("res://tools/tests/boss_hp_bar_replace_suite.gd"), "run").bind(self))
+	await _run_suite("battle_zombie_intel", ["battle_zombie_intel", "ui", "map", "roguelike"], Callable(preload("res://tools/tests/battle_zombie_intel_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_barricade_projectile", ["marshal_runtime", "marshal_barricade_projectile"], Callable(preload("res://tools/tests/marshal_barricade_projectile_suite.gd"), "run").bind(self))
 	await _run_suite("queen_runtime", ["queen_runtime"], Callable(preload("res://tools/tests/queen_runtime_suite.gd"), "run").bind(self))
@@ -2491,23 +2492,23 @@ func _suite_new_features() -> void:
 		var gold_p = hud.get("_gold_panel") as Control
 		_ok(hud.plant_cards.size() == 12, "战斗 HUD 正确显示 12 张植物卡")
 		var vp_h := maxf(720.0, hud.get_viewport().get_visible_rect().size.y)
-		_ok(tac_bar != null and tac_bar.position.y >= vp_h - 80.0 and hud.shovel_button.offset_top >= vp_h - 80.0 and gold_p != null and (hud.seed_bank_panel.offset_right <= gold_p.position.x), "12 卡满槽时全部工具停靠左下角且顶部卡槽与金币面板无重叠", "tac_y=%.1f shv_y=%.1f sb_r=%.1f gold_l=%.1f" % [tac_bar.position.y if tac_bar else -1.0, hud.shovel_button.offset_top, hud.seed_bank_panel.offset_right, gold_p.position.x])
+		_ok(tac_bar != null and tac_bar.position.x < 80.0 and hud.shovel_button.offset_left < 80.0 and hud.shovel_button.offset_top >= hud.seed_bank_panel.offset_bottom and gold_p != null and (hud.seed_bank_panel.offset_right <= gold_p.position.x), "12 卡满槽时全部工具垂直停靠左侧且顶部卡槽与金币面板无重叠", "tac_x=%.1f shv_x=%.1f shv_y=%.1f sb_r=%.1f gold_l=%.1f" % [tac_bar.position.x if tac_bar else -1.0, hud.shovel_button.offset_left, hud.shovel_button.offset_top, hud.seed_bank_panel.offset_right, gold_p.position.x])
 		var spd_hud := hud as HUD
 		var spd_btn := spd_hud.speed_button if spd_hud != null else null
 		var spd_badge := spd_btn.get_node_or_null("SpeedBadge") as Label if spd_btn != null else null
 		var spd_layout_ok: bool = spd_btn != null and spd_btn.offset_left >= spd_hud.lives_panel.offset_right and spd_btn.offset_right <= spd_hud.pause_button.offset_left and (not spd_hud.brain_hud_panel.visible) and (spd_hud.lives_panel.offset_right - spd_hud.lives_panel.offset_left >= 88.0) and (spd_hud.lives_panel.offset_left >= gold_p.position.x + gold_p.size.x) and (not ("♥" in spd_hud.lives_label.text))
 		GameSpeedHelper.reset_preference()
 		GameSpeedHelper.refresh_button(spd_hud)
-		var spd_1x_ok: bool = is_equal_approx(Engine.time_scale, 1.0) and spd_badge != null and spd_badge.text == "×1"
+		var spd_1x_ok: bool = is_equal_approx(Engine.time_scale, 1.0) and spd_badge != null and spd_badge.text == "1x"
 		spd_hud._toggle_speed()
-		var spd_2x_ok: bool = is_equal_approx(Engine.time_scale, 2.0) and spd_badge != null and spd_badge.text == "×2"
+		var spd_2x_ok: bool = is_equal_approx(Engine.time_scale, 2.0) and spd_badge != null and spd_badge.text == "2x"
 		FactorComposer.set_time_scale_factor("bullet_time", 0.35)
 		var spd_bt_ok: bool = is_equal_approx(Engine.time_scale, 0.70)
 		FactorComposer.clear_time_scale_factor("bullet_time")
 		var spd_restore_ok: bool = is_equal_approx(Engine.time_scale, 2.0)
 		GameSpeedHelper.reset_preference()
 		GameSpeedHelper.refresh_button(spd_hud)
-		var spd_reset_ok: bool = is_equal_approx(Engine.time_scale, 1.0) and spd_badge != null and spd_badge.text == "×1"
+		var spd_reset_ok: bool = is_equal_approx(Engine.time_scale, 1.0) and spd_badge != null and spd_badge.text == "1x"
 		_ok(spd_layout_ok and spd_1x_ok and spd_2x_ok and spd_bt_ok and spd_restore_ok and spd_reset_ok,
 			"PvZ2 倍速按钮: 紧邻暂停零重叠/×1↔×2切换/与子弹时间叠加0.7x且恢复2x/退出归1x",
 			"lay=%s 1x=%s 2x=%s bt=%s res=%s rst=%s" % [str(spd_layout_ok), str(spd_1x_ok), str(spd_2x_ok), str(spd_bt_ok), str(spd_restore_ok), str(spd_reset_ok)])
@@ -6161,9 +6162,17 @@ func _suite_sts_map_fog_and_topology() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var insp: MapNodeInspector = lsel.inspector_panel
-	var first_avail := lsel.pinned_node
-	_ok(first_avail != null and first_avail.is_available and insp.is_detail_unlocked(),
-		"默认选中并解锁下一步可前往节点的详细情报")
+	var init_hidden: bool = (lsel.pinned_node == null and not insp.visible)
+	var first_avail: MapNode = null
+	for n_v in lsel.map_data[1]:
+		var cand := n_v as MapNode
+		if cand != null and cand.is_available:
+			first_avail = cand; break
+	if first_avail != null:
+		lsel._on_node_clicked(first_avail)
+	_ok(init_hidden and first_avail != null and lsel.pinned_node == first_avail and insp.visible and insp.is_detail_unlocked(),
+		"初始隐藏右侧关卡详情，点击下一步可前往节点后显示并解锁详情",
+		"init_hidden=%s pin=%s vis=%s unl=%s" % [str(init_hidden), str(lsel.pinned_node == first_avail), str(insp.visible), str(insp.is_detail_unlocked())])
 	var far_node: MapNode = lsel.map_data[3][0] as MapNode
 	var far_reach := lsel._reachable_from_current.has(far_node)
 	lsel._on_node_clicked(far_node)
@@ -6200,7 +6209,7 @@ func _suite_five_bugfixes_verify() -> void:
 	await get_tree().process_frame
 	var bank_box := chooser.get("_bank_box") as HBoxContainer
 	var first_bank_btn := bank_box.get_child(0) as Button if (bank_box != null and bank_box.get_child_count() > 0) else null
-	var cost_pill := first_bank_btn.get_node_or_null("CostPill") as ColorRect if first_bank_btn != null else null
+	var cost_pill := first_bank_btn.get_node_or_null("CostPill") as Control if first_bank_btn != null else null
 	var cost_lbl := first_bank_btn.get_node_or_null("CostLabel") as Label if first_bank_btn != null else null
 	var z_box := chooser.get("_zombie_box") as GridContainer
 	var has_z_mult := false
@@ -6542,9 +6551,10 @@ func _suite_p0_baseline_fixes() -> void:
 		var tac := gm.tactical_controller
 		var zt := gm.zen_tool_controller
 		var top_bar_ok: bool = gm.hud.top_tools_bar != null \
-			and gm.hud.top_tools_bar.offset_left > gm.hud.shovel_button.offset_right \
-			and gm.hud.shovel_button.offset_top >= 640.0 \
-			and is_equal_approx(gm.hud.top_tools_bar.offset_top, gm.hud.shovel_button.offset_top) \
+			and gm.hud.top_tools_bar.vertical \
+			and is_equal_approx(gm.hud.top_tools_bar.offset_left, gm.hud.shovel_button.offset_left) \
+			and gm.hud.top_tools_bar.offset_top > gm.hud.shovel_button.offset_bottom \
+			and gm.hud.shovel_button.offset_top >= gm.hud.seed_bank_panel.offset_bottom \
 			and (not gm.hud.tactical_bar.visible) \
 			and (not gm.hud.zen_bar.visible)
 		tac.activate_or_toggle_bullet_time()
@@ -7665,9 +7675,10 @@ func _suite_hero_select_wizard() -> void:
 			cbtn.pressed.emit()
 		await get_tree().process_frame
 		var entry_sum := entry_btn.find_child("EntryDiffSummary", true, false) as Label if entry_btn != null else null
-		var confirm_ok := hs2.selected_difficulty_id == "nightmare" and hs2.get_node_or_null("DifficultySelectOverlay") == null and entry_sum != null and "142%" in entry_sum.text
-		_ok(entry_ok and rows_ok and preview_ok and confirm_ok, "独立难度选择页入口条/4档预览联动左栏仪表盘/确认回填生效",
-			"entry=%s rows=%s prev=%s(142=%s) conf=%s" % [str(entry_ok), str(rows_ok), str(preview_ok), str(left_has_142), str(confirm_ok)])
+		var no_pills := hs2._detail_panel.find_child("PillsFlow", true, false) == null
+		var confirm_ok := hs2.selected_difficulty_id == "nightmare" and hs2.get_node_or_null("DifficultySelectOverlay") == null and entry_sum != null and entry_sum.text == DifficultyConfig.get_tier_name("nightmare") and no_pills
+		_ok(entry_ok and rows_ok and preview_ok and confirm_ok, "独立难度选择页入口条/4档预览联动左栏仪表盘/确认回填生效(去冗余tag且只显示难度名)",
+			"entry=%s rows=%s prev=%s(142=%s) conf=%s txt=%s pills_gone=%s" % [str(entry_ok), str(rows_ok), str(preview_ok), str(left_has_142), str(confirm_ok), entry_sum.text if entry_sum != null else "null", str(no_pills)])
 	else:
 		_ok(false, "独立难度选择页入口条/4档预览联动左栏仪表盘/确认回填生效", "overlay missing")
 
@@ -7739,11 +7750,16 @@ func _suite_map_ui_overhaul() -> void:
 	_ok(MapPathRenderer.get_node_size(nb).x < MapPathRenderer.get_node_size(ne).x and MapPathRenderer.get_node_size(ne).x < MapPathRenderer.get_node_size(nbo).x,
 		"圆形地图节点按 普通(48) < 精英(56) < 首领/起点(66) 分级")
 
+	var init_insp_hidden: bool = not ls.inspector_panel.visible and ls.map_frame.size.x > 1200.0
+	var avail_n: MapNode = null
+	for n_v in ls.map_data[1]:
+		var cand := n_v as MapNode
+		if cand != null and cand.is_available:
+			avail_n = cand; break
 	var preview_cnt_idle := 0
 	var canvas_idle := ls.path_lines_layer.get_child(0)
 	for ed in (canvas_idle.get("edges") as Array):
 		if str((ed as Dictionary).get("kind", "")) == "future_preview": preview_cnt_idle += 1
-	var avail_n := ls.pinned_node
 	var btn_before := ls.node_buttons.get(avail_n, null) as Button
 	ls._on_node_hover_changed(avail_n, true)
 	var preview_cnt_hover := 0
@@ -7752,15 +7768,21 @@ func _suite_map_ui_overhaul() -> void:
 		if str((ed as Dictionary).get("kind", "")) == "future_preview": preview_cnt_hover += 1
 	var btn_same: bool = (ls.node_buttons.get(avail_n, null) == btn_before and is_instance_valid(btn_before))
 	ls._on_node_hover_changed(avail_n, false)
-	_ok(preview_cnt_idle == 0 and preview_cnt_hover > 0 and btn_same,
-		"默认零青线污染，仅悬停节点时点亮可达支线且不重建按钮")
+	_ok(init_insp_hidden and preview_cnt_idle == 0 and preview_cnt_hover > 0 and btn_same,
+		"初始收起详情全宽展示地图，默认零青线污染，仅悬停节点时点亮可达支线且不重建按钮")
 
+	ls._on_node_clicked(avail_n)
+	await get_tree().process_frame
 	var insp := ls.inspector_panel
-	var unlocked_chips_ok := insp.is_detail_unlocked() and insp._env_flow.visible and insp._env_flow.get_child_count() > 0 and insp._reward_flow.get_child_count() > 0
+	var unlocked_chips_ok := insp.visible and insp.is_detail_unlocked() and insp._env_flow.visible and insp._env_flow.get_child_count() > 0 and insp._reward_flow.get_child_count() > 0
 	var far_n := (ls.map_data[3] as Array)[0] as MapNode
 	insp.inspect_node(far_n, false, ls._reachable_from_current.has(far_n))
 	var masked_ok := (not insp.is_detail_unlocked()) and (not insp._env_flow.visible) and (not insp._zombie_grid.visible) and insp._launch_btn.disabled
-	_ok(unlocked_chips_ok and masked_ok, "右侧四段紧凑情报卡：解锁态展示环境与收益芯片，迷雾态隐藏剧透")
+	ls._clear_pinned_node()
+	await get_tree().process_frame
+	var closed_ok2 := (not insp.visible) and ls.map_frame.size.x > 1200.0
+	_ok(unlocked_chips_ok and masked_ok and closed_ok2, "点击节点展开详情卡，迷雾态隐藏剧透，点击空白处收起并恢复全宽地图",
+		"unl=%s mask=%s close=%s" % [str(unlocked_chips_ok), str(masked_ok), str(closed_ok2)])
 
 	ls.queue_free(); await get_tree().process_frame
 	RunSaveService.clear_save()

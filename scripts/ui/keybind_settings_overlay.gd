@@ -28,6 +28,15 @@ func _ready() -> void:
 	set_process(false)
 	_build_ui()
 	_refresh_buttons()
+	MobileViewportHelper.attach_centered_layout(self)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if MobileViewportHelper.is_back_consumed_this_frame():
+			return
+		MobileViewportHelper.mark_back_consumed()
+		_close_overlay()
 
 
 func _process(delta: float) -> void:
@@ -68,12 +77,14 @@ func _process(delta: float) -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
+	bg.name = "DimOverlay"
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.02, 0.025, 0.025, 0.74)
 	add_child(bg)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.position = Vector2.ZERO
+	center.size = Vector2(1280.0, 720.0)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 
@@ -97,9 +108,6 @@ func _build_ui() -> void:
 	root_vb.add_child(_build_header())
 	root_vb.add_child(KeybindAudioBar.build(self))
 
-	var sub := _make_lbl("点选键帽重绑 · 冲突自动互换 · Backspace 解绑 · Esc 取消", 12, Color(0.76, 0.68, 0.54), HORIZONTAL_ALIGNMENT_CENTER)
-	root_vb.add_child(sub)
-
 	_scroll = KeybindAudioBar.build_keybind_area(_on_keycap_picked, _action_buttons, _action_labels)
 	root_vb.add_child(_scroll)
 	root_vb.add_child(KeybindStyleHelper.make_separator(false, 0.38))
@@ -110,7 +118,7 @@ func _build_header() -> HBoxContainer:
 	var hb := HBoxContainer.new()
 	hb.custom_minimum_size = Vector2(0, 36)
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(34, 34)
+	spacer.custom_minimum_size = Vector2(40, 36)
 	hb.add_child(spacer)
 
 	var title_box := HBoxContainer.new()
@@ -125,7 +133,7 @@ func _build_header() -> HBoxContainer:
 
 	var close_btn := Button.new()
 	close_btn.text = "×"
-	close_btn.custom_minimum_size = Vector2(34, 34)
+	close_btn.custom_minimum_size = Vector2(40, 36)
 	close_btn.add_theme_font_size_override("font_size", 22)
 	KeybindStyleHelper.style_close_button(close_btn)
 	close_btn.pressed.connect(_close_overlay)
@@ -150,9 +158,9 @@ func _build_footer() -> HBoxContainer:
 	if bool(ProjectSettings.get_setting("application/config/enable_debug_panel", true)) or OS.is_debug_build():
 		var dbg_btn := Button.new()
 		dbg_btn.name = "DebugPanelButton"
-		dbg_btn.text = "🛠 调试 [F9]"
+		dbg_btn.text = "调试面板"
 		dbg_btn.custom_minimum_size = Vector2(118, 38)
-		dbg_btn.add_theme_font_size_override("font_size", 13)
+		dbg_btn.add_theme_font_size_override("font_size", 14)
 		KeybindStyleHelper.style_secondary_reset(dbg_btn, false)
 		dbg_btn.pressed.connect(func() -> void:
 			var cp := get_tree().root.get_node_or_null("CheatPanel") if (get_tree() != null and get_tree().root != null) else null

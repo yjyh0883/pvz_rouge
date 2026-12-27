@@ -6,10 +6,10 @@ class_name TacticalHudBar
 const BT_ICON_PATH: = "res://assets/ui/icon_bullet_time.png"
 const GLOVE_ICON_PATH: = "res://assets/ui/zen_glove.png"
 const FOCUS_ICON_PATH: = "res://assets/ui/cob_target.png"
-const DOCK_POS: = Vector2(12.0, 654.0)
+const DOCK_POS: = Vector2(8.0, 104.0)
 
 var tactical: TacticalController = null
-var _top_bar: HBoxContainer = null
+var _top_bar: BoxContainer = null
 var _slots: Dictionary = {}
 var _compact: bool = false
 var _last_vis_mask: int = -1
@@ -17,21 +17,21 @@ var _last_vis_mask: int = -1
 
 func _init() -> void :
 	name = "TacticalHudBar"
-	vertical = false
+	vertical = not PlatformProfile.is_mobile()
 	position = DOCK_POS
-	add_theme_constant_override("separation", 5)
+	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 
 
-func attach_top_bar(bar: HBoxContainer) -> void :
+func attach_top_bar(bar: BoxContainer) -> void :
 	_top_bar = bar
 
 
 func set_compact(compact: bool) -> void :
 	_compact = compact
-	vertical = false
-	add_theme_constant_override("separation", 5)
-	var slot_sz: = Vector2(60.0, 60.0)
-	custom_minimum_size = Vector2(0.0, 60.0)
+	vertical = not PlatformProfile.is_mobile()
+	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
+	var slot_sz: = Vector2(HudLayoutHelper.DESKTOP_TOOL_SZ, HudLayoutHelper.DESKTOP_TOOL_SZ)
+	custom_minimum_size = Vector2(HudLayoutHelper.DESKTOP_TOOL_SZ, 0.0) if vertical else Vector2(0.0, HudLayoutHelper.DESKTOP_TOOL_SZ)
 	size = slot_sz
 	for key in _slots:
 		ToolTrayStyleHelper.apply_tactical_slot_layout(_slots[key], slot_sz, false, false)
@@ -41,7 +41,7 @@ func set_compact(compact: bool) -> void :
 
 
 func _ready() -> void :
-	add_theme_constant_override("separation", 5)
+	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 	position = DOCK_POS
 	_build_buttons()
 	set_compact(_compact)
@@ -108,7 +108,10 @@ func refresh_hotkey_labels() -> void :
 	for item in cfg:
 		if _slots.has(item["k"]):
 			var kl: = SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
-			(_slots[item["k"]]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if show_hk else str(item["pfx"])
+			(_slots[item["k"]]["title"] as Label).text = str(item["pfx"])
+			ToolTrayStyleHelper.sync_hotkey_chip(_slots[item["k"]]["btn"] as Button, kl, show_hk)
+	if _slots.has("stance"):
+		ToolTrayStyleHelper.sync_hotkey_chip(_slots["stance"]["btn"] as Button, "R", show_hk)
 	if _slots.has("bt"):
 		(_slots["bt"]["btn"] as Button).tooltip_text = ""
 	if _slots.has("glove"):
@@ -130,25 +133,25 @@ func _build_buttons() -> void :
 	var bt_key: = SaveService.get_key_label(SaveService.get_action_keycode("bullet_time"))
 	var gl_key: = SaveService.get_key_label(SaveService.get_action_keycode("glove"))
 	var fc_key: = SaveService.get_key_label(SaveService.get_action_keycode("focus_fire"))
-	_add_skill_btn(top_host, "glove", "手套[%s]" % gl_key, GLOVE_ICON_PATH, Color(0.25, 0.9, 0.85), 
+	_add_skill_btn(top_host, "glove", "手套", GLOVE_ICON_PATH, Color(0.25, 0.9, 0.85), 
 		"手套 [%s] · 移位冷却 %.0fs" % [gl_key, BrainTraitService.get_glove_cd()], 
 		func() -> void :
 			if tactical:
 				tactical.toggle_glove_mode()
 	)
-	_add_skill_btn(top_host, "bt", "缓时[%s]" % bt_key, BT_ICON_PATH, Color(0.28, 0.72, 1.0), 
+	_add_skill_btn(top_host, "bt", "缓时", BT_ICON_PATH, Color(0.28, 0.72, 1.0), 
 		"缓时 [%s] · 持续 %.0fs · 冷却 %.0fs" % [bt_key, TacticalController.BT_DURATION, TacticalController.BT_COOLDOWN], 
 		func() -> void :
 			if tactical:
 				tactical.activate_or_toggle_bullet_time()
 	)
-	_add_skill_btn(self, "focus", "集火[%s]" % fc_key, FOCUS_ICON_PATH, Color(1.0, 0.4, 0.3), 
+	_add_skill_btn(self, "focus", "集火", FOCUS_ICON_PATH, Color(1.0, 0.4, 0.3), 
 		"集火 [%s] · +30%%伤 / 破甲+35%% / 斩杀爆破 · 冷却 %.1fs" % [fc_key, BrainTraitService.get_focus_cd()], 
 		func() -> void :
 			if tactical:
 				tactical.toggle_focus_mode()
 	)
-	_add_skill_btn(self, "stance", "蓝态[R]" if PlatformProfile.should_show_hotkeys() else "蓝态", "res://assets/ui/icon_brain.png", Color(0.45, 0.78, 1.0), 
+	_add_skill_btn(self, "stance", "蓝态", "res://assets/ui/icon_brain.png", Color(0.45, 0.78, 1.0), 
 		"双相姿态切换（蓝态蓄能 ↔ 红态爆发）", 
 		func() -> void :
 			var rt: = BrainTraitService.get_runtime()
@@ -179,7 +182,7 @@ func _add_skill_btn(host: Control, key: String, title_txt: String, icon_path: St
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_l.text = title_txt
-	title_l.add_theme_font_size_override("font_size", FontStyles.sz(11, 13, 16))
+	title_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20))
 	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85));title_l.add_theme_constant_override("outline_size", 2);title_l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 	btn.add_child(title_l)
 
@@ -231,7 +234,8 @@ func _process(_delta: float) -> void :
 			var st_s: Dictionary = _slots["stance"]
 			st_s["accent"] = Color(1.0, 0.38, 0.28) if is_red else Color(0.45, 0.78, 1.0)
 			var pfx: = "烈焰" if is_red else "寒冰"
-			(st_s["title"] as Label).text = ("%s[R]" % pfx) if PlatformProfile.should_show_hotkeys() else pfx
+			(st_s["title"] as Label).text = pfx
+			ToolTrayStyleHelper.sync_hotkey_chip(st_s["btn"] as Button, "R", PlatformProfile.should_show_hotkeys())
 			_sync_slot("stance", is_red, 1.0, 1.0, float(rt.get("bipolar_cd")), 3.5)
 
 

@@ -9,7 +9,7 @@ var _inspected_node: MapNode = null
 var _ui_built: bool = false
 var _detail_unlocked: bool = false
 
-var _type_pill: Panel
+var _type_pill: Panel; var _intel_btn: Button
 var _type_label: Label
 var _state_label: Label
 var _title_label: Label
@@ -36,78 +36,76 @@ func _ensure_ui() -> void :
 	if _ui_built:
 		return
 	_ui_built = true
-	add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.1, 0.06, 0.95), Color(0.56, 0.42, 0.2, 0.88)))
+	add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 
-	_type_pill = Panel.new();_type_pill.position = Vector2(14, 12);_type_pill.size = Vector2(88, 26)
-	_type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(_type_pill)
-	_type_label = _make_lbl("普通战", 13, Color(1.0, 0.98, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
-	_type_label.set_anchors_preset(Control.PRESET_FULL_RECT);_type_pill.add_child(_type_label)
+	_type_pill = Panel.new(); _type_pill.position = Vector2(14, 12); _type_pill.size = Vector2(96, 28); _type_pill.visible = false
+	_type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_type_pill)
+	_type_label = _make_lbl("普通战", 14, Color(1.0, 0.98, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+	_type_label.set_anchors_preset(Control.PRESET_FULL_RECT); _type_pill.add_child(_type_label)
 
-	_state_label = _make_lbl("", 13, Color(1.0, 0.88, 0.35), HORIZONTAL_ALIGNMENT_RIGHT)
-	_state_label.position = Vector2(110, 13);_state_label.size = Vector2(260, 24);add_child(_state_label)
+	_state_label = _make_lbl("", 14, Color(1.0, 0.90, 0.38), HORIZONTAL_ALIGNMENT_RIGHT)
+	_state_label.position = Vector2(118, 13); _state_label.size = Vector2(252, 26); add_child(_state_label)
 
-	_title_label = _make_lbl("请选择地图节点", 20, Color(1.0, 0.92, 0.4), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_title_label.position = Vector2(14, 38);_title_label.size = Vector2(356, 28)
-	_title_label.add_theme_constant_override("outline_size", 3);add_child(_title_label)
+	_title_label = _make_lbl("请选择地图节点", 21, Color(1.0, 0.93, 0.44), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_title_label.position = Vector2(14, 42); _title_label.size = Vector2(356, 30)
+	FontStyles.apply_title(_title_label)
+	_title_label.add_theme_constant_override("outline_size", 3); add_child(_title_label)
 
-	_arrival_label = _make_lbl("", 12, Color(0.95, 0.86, 0.42), HORIZONTAL_ALIGNMENT_LEFT, false)
+	_arrival_label = _make_lbl("", 14, Color(0.98, 0.88, 0.46), HORIZONTAL_ALIGNMENT_LEFT, false)
 	_arrival_label.name = "ArrivalForecastLabel"
-	_arrival_label.position = Vector2(14, 66);_arrival_label.size = Vector2(356, 18)
-	_arrival_label.mouse_filter = Control.MOUSE_FILTER_PASS;add_child(_arrival_label)
+	_arrival_label.position = Vector2(14, 72); _arrival_label.size = Vector2(356, 20)
+	_arrival_label.mouse_filter = Control.MOUSE_FILTER_PASS; add_child(_arrival_label)
 
-	_env_flow = HFlowContainer.new();_env_flow.position = Vector2(14, 86);_env_flow.size = Vector2(356, 52)
-	_env_flow.add_theme_constant_override("h_separation", 6);_env_flow.add_theme_constant_override("v_separation", 6)
+	_env_flow = HFlowContainer.new(); _env_flow.position = Vector2(14, 96); _env_flow.size = Vector2(356, 44)
+	_env_flow.add_theme_constant_override("h_separation", 6); _env_flow.add_theme_constant_override("v_separation", 6)
 	add_child(_env_flow)
 
-	_env_masked_lbl = _make_lbl("", 13, Color(0.76, 0.84, 0.9), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_env_masked_lbl.position = Vector2(14, 86);_env_masked_lbl.size = Vector2(356, 52);_env_masked_lbl.visible = false
+	_env_masked_lbl = _make_lbl("", 14, Color(0.88, 0.92, 0.96), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_env_masked_lbl.position = Vector2(14, 96); _env_masked_lbl.size = Vector2(356, 44); _env_masked_lbl.visible = false
 	add_child(_env_masked_lbl)
 
 	_add_divider(142.0)
 
-	_section2_hdr = _make_lbl("出没僵尸", 13, Color(0.96, 0.84, 0.44))
-	_section2_hdr.position = Vector2(14, 150);_section2_hdr.size = Vector2(116, 22);add_child(_section2_hdr)
+	_section2_hdr = _make_lbl("出没僵尸", 14, Color(1.0, 0.88, 0.46))
+	_section2_hdr.position = Vector2(14, 148); _section2_hdr.size = Vector2(132, 24); add_child(_section2_hdr)
 
-	_threat_lbl = _make_lbl("", 12, Color(0.96, 0.78, 0.28), HORIZONTAL_ALIGNMENT_RIGHT)
-	_threat_lbl.position = Vector2(134, 150);_threat_lbl.size = Vector2(136, 22);add_child(_threat_lbl)
+	_threat_lbl = _make_lbl("", 13, Color(1.0, 0.82, 0.34), HORIZONTAL_ALIGNMENT_RIGHT)
+	_threat_lbl.position = Vector2(144, 148); _threat_lbl.size = Vector2(126, 24); add_child(_threat_lbl)
 
-	var t_bg: = ColorRect.new();t_bg.position = Vector2(276, 157);t_bg.size = Vector2(94, 8)
-	t_bg.color = Color(0.18, 0.14, 0.1, 0.9);t_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(t_bg)
-	_threat_fill = ColorRect.new();_threat_fill.position = Vector2.ZERO;_threat_fill.size = Vector2(46, 8)
-	_threat_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE;t_bg.add_child(_threat_fill)
+	var t_bg: = ColorRect.new(); t_bg.position = Vector2(276, 156); t_bg.size = Vector2(94, 8)
+	t_bg.color = Color(0.14, 0.09, 0.05, 0.92); t_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(t_bg)
+	_threat_fill = ColorRect.new(); _threat_fill.position = Vector2.ZERO; _threat_fill.size = Vector2(46, 8)
+	_threat_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE; t_bg.add_child(_threat_fill)
 
-	_zombie_scroll = ScrollContainer.new();_zombie_scroll.position = Vector2(14, 180);_zombie_scroll.size = Vector2(356, 214)
-	_zombie_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(_zombie_scroll)
-	_zombie_grid = GridContainer.new();_zombie_grid.columns = 3
-	_zombie_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_zombie_grid.add_theme_constant_override("h_separation", 8);_zombie_grid.add_theme_constant_override("v_separation", 8)
-	_zombie_scroll.add_child(_zombie_grid)
+	_zombie_scroll = ScrollContainer.new(); _zombie_scroll.position = Vector2(14, 176); _zombie_scroll.size = Vector2(356, 168); _zombie_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; add_child(_zombie_scroll)
+	_zombie_grid = GridContainer.new(); _zombie_grid.columns = 3; _zombie_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _zombie_grid.add_theme_constant_override("h_separation", 8); _zombie_grid.add_theme_constant_override("v_separation", 6); _zombie_scroll.add_child(_zombie_grid)
+	_intel_btn = BattleZombieIntelRenderer.ensure_intel_button(self, _open_zombie_intel)
+	_intel_btn.position = Vector2(14, 350); _intel_btn.size = Vector2(356, 40)
 
-	_non_combat_desc = _make_lbl("", 13, Color(0.88, 0.94, 0.9), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_non_combat_desc.position = Vector2(14, 184);_non_combat_desc.size = Vector2(356, 206);add_child(_non_combat_desc)
+	_non_combat_desc = _make_lbl("", 15, Color(0.95, 0.94, 0.88), HORIZONTAL_ALIGNMENT_LEFT, true)
+	_non_combat_desc.position = Vector2(14, 182); _non_combat_desc.size = Vector2(356, 206); add_child(_non_combat_desc)
 
-	_add_divider(404.0)
+	_add_divider(400.0)
 
-	var rew_hdr: = _make_lbl("预期收益", 13, Color(0.96, 0.84, 0.44))
-	rew_hdr.position = Vector2(14, 412);rew_hdr.size = Vector2(160, 22);add_child(rew_hdr)
+	var rew_hdr: = _make_lbl("战利品", 14, Color(1.0, 0.88, 0.46)); rew_hdr.visible = false
+	rew_hdr.position = Vector2(14, 406); rew_hdr.size = Vector2(160, 24); add_child(rew_hdr)
 
-	_reward_flow = HFlowContainer.new();_reward_flow.position = Vector2(14, 436);_reward_flow.size = Vector2(356, 66)
-	_reward_flow.add_theme_constant_override("h_separation", 6);_reward_flow.add_theme_constant_override("v_separation", 6)
+	_reward_flow = HFlowContainer.new(); _reward_flow.position = Vector2(14, 434); _reward_flow.size = Vector2(356, 66); _reward_flow.visible = false
+	_reward_flow.add_theme_constant_override("h_separation", 6); _reward_flow.add_theme_constant_override("v_separation", 6)
 	add_child(_reward_flow)
 
-	_add_divider(508.0)
+	_add_divider(504.0)
 
-	_tip_strip = Panel.new();_tip_strip.position = Vector2(14, 518);_tip_strip.size = Vector2(356, 36)
-	_tip_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE;add_child(_tip_strip)
-	_tip_label = _make_lbl("", 12, Color(0.68, 0.96, 0.72), HORIZONTAL_ALIGNMENT_LEFT, false)
-	_tip_label.position = Vector2(10, 2);_tip_label.size = Vector2(336, 32)
-	_tip_label.clip_text = true;_tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_tip_strip = Panel.new(); _tip_strip.position = Vector2(14, 512); _tip_strip.size = Vector2(356, 40)
+	_tip_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(_tip_strip)
+	_tip_label = _make_lbl("", 14, Color(0.76, 0.98, 0.78), HORIZONTAL_ALIGNMENT_LEFT, false)
+	_tip_label.position = Vector2(10, 2); _tip_label.size = Vector2(336, 36)
+	_tip_label.clip_text = true; _tip_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_tip_strip.add_child(_tip_label)
 
-	_launch_btn = Button.new();_launch_btn.position = Vector2(14, 562);_launch_btn.size = Vector2(356, 48)
-	_launch_btn.text = "进入节点";_launch_btn.add_theme_font_size_override("font_size", 18)
-	VisualAssets.apply_cta_button_style(_launch_btn);VisualAssets.add_hover_pop(_launch_btn, 1.03)
+	_launch_btn = Button.new(); _launch_btn.position = Vector2(14, 560); _launch_btn.size = Vector2(356, 52)
+	_launch_btn.text = "进入节点"; _launch_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
+	VisualAssets.apply_cta_button_style(_launch_btn); VisualAssets.add_hover_pop(_launch_btn, 1.03)
 	_launch_btn.pressed.connect( func() -> void :
 		if _inspected_node != null and _inspected_node.is_available: launch_requested.emit(_inspected_node)
 	)
@@ -124,7 +122,7 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	_ensure_ui()
 	_inspected_node = node
 	if node == null:
-		_detail_unlocked = false;_title_label.text = "请选择前方节点";_launch_btn.disabled = true
+		_detail_unlocked = false;_title_label.text = "请选择前方节点";_launch_btn.disabled = true;BattleZombieIntelRenderer.sync_intel_button(_intel_btn, null, false)
 		UiLockIconHelper.set_node_lock_icon(self, false, Vector2(348, 16), 18.0)
 		UiLockIconHelper.clear_button_lock_icon(_launch_btn);return
 
@@ -156,21 +154,23 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	if not can_view:
 		_render_masked_info(node, is_reachable);return
 
-	_title_label.text = node.node_name
+	_title_label.text = node.node_name.replace(" · 遭遇战", "")
 	_update_arrival_forecast(node, is_current, is_reachable)
 	_env_flow.visible = true;_env_masked_lbl.visible = false
-	MapInspectorChipsHelper.populate_env_chips(_env_flow, node)
+	MapInspectorChipsHelper.populate_env_chips(_env_flow, node, _open_weather_intel)
 	MapInspectorChipsHelper.update_threat_bar(_threat_fill, _threat_lbl, node, false)
 	MapInspectorChipsHelper.populate_reward_chips(_reward_flow, node, false, is_reachable)
 
 	if node.is_combat_node():
 		_section2_hdr.text = ("出没僵尸 (%d种)" % node.zombie_preview.size()) if not node.zombie_preview.is_empty() else "出没僵尸"
-		_zombie_scroll.visible = true;_zombie_grid.visible = true;_non_combat_desc.visible = false
-		_zombie_scroll.scroll_vertical = 0
-		MapInspectorChipsHelper.populate_zombie_grid(_zombie_grid, node.zombie_preview, node)
+		_render_zombie_roster(node.zombie_preview)
+		_zombie_scroll.visible = not node.zombie_preview.is_empty()
+		_zombie_grid.visible = not node.zombie_preview.is_empty()
+		_non_combat_desc.visible = false
+		BattleZombieIntelRenderer.sync_intel_button(_intel_btn, node, true)
 	else:
 		_section2_hdr.text = "区域概况"
-		_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true
+		_zombie_scroll.visible = false; _zombie_grid.visible = false; _non_combat_desc.visible = true; BattleZombieIntelRenderer.sync_intel_button(_intel_btn, null, false)
 		_non_combat_desc.text = "%s\n\n%s" % [node.wave_summary, node.reward_preview]
 
 	var adv: = DeckAdvisor.analyze_node_warnings(RunData.deck, node, RunData.owned_items)
@@ -180,18 +180,15 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	elif str(node.wave_mod.get("elite_tip", "")) != "":
 		_tip_label.text = str(node.wave_mod["elite_tip"])
 	else:
-		_tip_label.text = str(adv.get("summary", node.tactical_tip))
+		_tip_label.text = ""
 	_tip_label.tooltip_text = ""
 	_tip_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.28) if has_warn else Color(0.62, 0.96, 0.68))
 	_tip_strip.add_theme_stylebox_override("panel", MapInspectorChipsHelper._chip_style(
 		Color(0.24, 0.15, 0.05, 0.78) if has_warn else Color(0.1, 0.16, 0.1, 0.68), 
 		Color(0.95, 0.68, 0.18, 0.65) if has_warn else Color(0.36, 0.64, 0.38, 0.45), 6
 	))
-	_tip_strip.visible = true
-	_launch_btn.disabled = not node.is_available
-	UiLockIconHelper.clear_button_lock_icon(_launch_btn)
-	_launch_btn.tooltip_text = ""
-	_launch_btn.text = ("进入【%s】" % node.get_type_name()) if node.is_available else ("当前位置" if is_current else "已通过")
+	_tip_strip.visible = (_tip_label.text != ""); _launch_btn.disabled = not node.is_available; UiLockIconHelper.clear_button_lock_icon(_launch_btn); _launch_btn.tooltip_text = ""
+	_launch_btn.text = ("进入%s" % node.get_type_name()) if node.is_available else ("当前位置" if is_current else "已通过")
 	ChallengePactUiHelper.sync_inspector_button(self, node, _launch_btn)
 	MapInspectorChipsHelper.sync_mobile_reading_scrolls(self)
 
@@ -212,7 +209,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 	_section2_hdr.text = "待侦察"
 	MapInspectorChipsHelper.update_threat_bar(_threat_fill, _threat_lbl, node, true)
 	MapInspectorChipsHelper.populate_reward_chips(_reward_flow, node, true, is_reachable)
-	_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true
+	_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true;BattleZombieIntelRenderer.sync_intel_button(_intel_btn, null, false)
 	_non_combat_desc.text = ("%s\n%s" % [b_name, str(b_info.get("boss_tip", _generic_type_summary(node)))]) if is_boss_preview else _generic_type_summary(node)
 	_tip_label.text = str(b_info.get("boss_tip", "提前筹备防线")) if is_boss_preview else str(horizon.get("tip_text", ""))
 	_tip_strip.visible = (_tip_label.text != "")
@@ -255,24 +252,27 @@ func _update_arrival_forecast(node: MapNode, is_current: bool, is_reachable: boo
 	var hhmm: = "%02d:00" % posmod(arr_h, RunTimeService.DAY_HOURS)
 	var col: = Color(1.0, 0.88, 0.56) if tod == "dawn" else (Color(0.68, 0.78, 1.0) if tod == "night" else (Color(1.0, 0.68, 0.44) if tod == "dusk" else Color(0.95, 0.86, 0.42)))
 	_arrival_label.add_theme_color_override("font_color", col)
-	if is_current:
-		_arrival_label.text = "当前 %s %s" % [hhmm, tod_lbl]
-		_arrival_label.tooltip_text = ""
-	elif not is_reachable or node.is_visited:
+	if is_current or not is_reachable or node.is_visited:
 		_arrival_label.text = ""
 		_arrival_label.tooltip_text = ""
 	elif node.is_available:
 		var dur: = "+1~6h" if node.node_type == MapNode.NodeType.REST else ("+%dh" % cost_h)
-		_arrival_label.text = "抵达 %s %s %s" % [hhmm, tod_lbl, dur]
+		var cur_tod := RunTimeService.resolve_time_of_day(int(RunTimeService.get_state(RunData).get("total_hours", RunTimeService.START_HOUR)))
+		_arrival_label.text = ("战后 %s" % dur) if (delta_h == 0 and tod == cur_tod) else ("抵达 %s %s %s" % [hhmm, tod_lbl, dur])
 		_arrival_label.tooltip_text = ""
 	else:
 		_arrival_label.text = "预计 %s %s +%dh" % [hhmm, tod_lbl, delta_h]
 		_arrival_label.tooltip_text = ""
 
 
+func _open_zombie_intel(initial_zid: String = "") -> void :
+	if _inspected_node != null and _inspected_node.is_combat_node(): BattleZombieIntelOverlay.open(get_parent() if get_parent() != null else self, _inspected_node, initial_zid)
+func _open_weather_intel() -> void :
+	if _inspected_node != null and _inspected_node.is_combat_node(): MapWeatherIntelHelper.open_weather_detail(get_parent() if get_parent() != null else self, _inspected_node)
+
+
 func _render_zombie_roster(roster: Array) -> void :
-	_ensure_ui()
-	MapInspectorChipsHelper.populate_zombie_grid(_zombie_grid, roster)
+	_ensure_ui();MapInspectorChipsHelper.populate_zombie_grid(_zombie_grid, roster, _inspected_node, _open_zombie_intel)
 
 
 func _add_divider(y: float) -> void :

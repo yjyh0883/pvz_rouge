@@ -39,31 +39,41 @@ func _build_layout() -> void :
 
 	var top: = Panel.new()
 	top.position = Vector2(24, 14);top.size = Vector2(1232, 68)
-	top.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.11, 0.06, 0.96), Color(0.84, 0.64, 0.22, 1.0)))
+	top.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(top)
-	_top_lbl = _make_lbl("", 18, Color(1.0, 0.92, 0.42), HORIZONTAL_ALIGNMENT_LEFT)
+	_top_lbl = _make_lbl("", 18, Pvz1UiStyle.GOLD_TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_top_lbl.position = Vector2(20, 8);_top_lbl.size = Vector2(1192, 52);_top_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	top.add_child(_top_lbl)
 
 	var left: = Panel.new()
 	left.position = Vector2(24, 96);left.size = Vector2(560, 488)
-	left.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.1, 0.06, 0.95), Color(0.62, 0.45, 0.2, 1.0)))
+	left.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel())
 	add_child(left)
-	_next_title_lbl = _make_lbl("下一轮远征", 21, Color(1.0, 0.9, 0.36), HORIZONTAL_ALIGNMENT_LEFT)
+	_next_title_lbl = _make_lbl("下一轮远征", 21, Pvz1UiStyle.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT)
+	FontStyles.apply_title(_next_title_lbl)
 	_next_title_lbl.position = Vector2(18, 14);_next_title_lbl.size = Vector2(524, 34)
 	left.add_child(_next_title_lbl)
-	_next_desc_lbl = _make_lbl("", 15, Color(0.94, 0.92, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_next_desc_lbl.position = Vector2(18, 56);_next_desc_lbl.size = Vector2(524, 266);_next_desc_lbl.clip_text = true
-	left.add_child(_next_desc_lbl)
-	_contracts_lbl = _make_lbl("", 14, Color(1.0, 0.62, 0.48), HORIZONTAL_ALIGNMENT_LEFT, true)
-	_contracts_lbl.position = Vector2(18, 330);_contracts_lbl.size = Vector2(524, 144)
-	left.add_child(_contracts_lbl)
+	var left_scr: ScrollContainer = ScrollContainer.new()
+	left_scr.position = Vector2(16, 54);left_scr.size = Vector2(528, 420)
+	left_scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(left_scr)
+	var left_vb: VBoxContainer = VBoxContainer.new()
+	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.add_theme_constant_override("separation", 12)
+	left_scr.add_child(left_vb)
+	_next_desc_lbl = _make_lbl("", 15, Pvz1UiStyle.INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_next_desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.add_child(_next_desc_lbl)
+	_contracts_lbl = _make_lbl("", 14, Pvz1UiStyle.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_contracts_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.add_child(_contracts_lbl)
 
 	var right: = Panel.new()
 	right.position = Vector2(604, 96);right.size = Vector2(652, 488)
-	right.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.1, 0.06, 0.95), Color(0.62, 0.45, 0.2, 1.0)))
+	right.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel())
 	add_child(right)
-	var cyc_hdr: = _make_lbl("6 轮旅行周期", 18, Color(0.68, 0.92, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	var cyc_hdr: = _make_lbl("6 轮旅行周期", 18, Pvz1UiStyle.INK_BLUE, HORIZONTAL_ALIGNMENT_LEFT)
+	FontStyles.apply_title(cyc_hdr)
 	cyc_hdr.position = Vector2(18, 12);cyc_hdr.size = Vector2(616, 28)
 	right.add_child(cyc_hdr)
 	_cycle_box = HBoxContainer.new()
@@ -71,7 +81,8 @@ func _build_layout() -> void :
 	_cycle_box.add_theme_constant_override("separation", 8)
 	right.add_child(_cycle_box)
 
-	var snap_hdr: = _make_lbl("继承防线", 16, Color(0.58, 0.96, 0.56), HORIZONTAL_ALIGNMENT_LEFT)
+	var snap_hdr: = _make_lbl("继承防线", 16, Pvz1UiStyle.INK_GREEN, HORIZONTAL_ALIGNMENT_LEFT)
+	FontStyles.apply_title(snap_hdr)
 	snap_hdr.position = Vector2(18, 114);snap_hdr.size = Vector2(616, 28)
 	right.add_child(snap_hdr)
 	_board_grid = GridContainer.new()
@@ -83,9 +94,9 @@ func _build_layout() -> void :
 
 	var bottom: = Panel.new()
 	bottom.position = Vector2(24, 598);bottom.size = Vector2(1232, 108)
-	bottom.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.15, 0.11, 0.06, 0.96), Color(0.76, 0.56, 0.22, 1.0)))
+	bottom.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(bottom)
-	_hint_lbl = _make_lbl("", 13, Color(0.88, 0.9, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	_hint_lbl = _make_lbl("", 14, Pvz1UiStyle.WOOD_LIGHT_TEXT, HORIZONTAL_ALIGNMENT_LEFT, false, true)
 	_hint_lbl.position = Vector2(18, 8);_hint_lbl.size = Vector2(1196, 24)
 	bottom.add_child(_hint_lbl)
 	_actions_box = HBoxContainer.new()
@@ -113,7 +124,7 @@ func _refresh_ui() -> void :
 	var prev_lines: Array[String] = [_next_node.wave_summary, _next_node.tactical_tip, "", "敌军预告："]
 	for zp in _next_node.zombie_preview.slice(0, 7):
 		var d: = zp as Dictionary
-		prev_lines.append("  · %s ×%d%s" % [str(d.get("name", "")), int(d.get("count", 1)), " [首领]" if bool(d.get("is_boss", false)) else ""])
+		prev_lines.append("  · %s%s" % [str(d.get("name", "")), " [首领]" if bool(d.get("is_boss", false)) else ""])
 	_next_desc_lbl.text = "\n".join(prev_lines)
 
 	var c_ids: = TravelEnemyContracts.get_active(RunData)
@@ -139,9 +150,10 @@ func _render_cycle_strip(slot: int) -> void :
 		var p: = Panel.new();p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var cur: = (i + 1) == slot
 		var done: = (i + 1) < slot
-		var bd: = Color(1.0, 0.88, 0.28) if cur else (Color(0.45, 0.92, 0.52) if done else Color(0.42, 0.34, 0.2))
-		p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.18, 0.08) if cur else Color(0.11, 0.09, 0.06), bd))
-		var l: = _make_lbl(labels[i], 13, bd, HORIZONTAL_ALIGNMENT_CENTER)
+		var bd: = Color(0.86, 0.60, 0.10) if cur else (Pvz1UiStyle.INK_GREEN if done else Pvz1UiStyle.CARD_RIM)
+		var bg: = Pvz1UiStyle.PAPER_BG if cur else (Color(0.84, 0.94, 0.80) if done else Pvz1UiStyle.CARD_BG)
+		p.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(bd, 4, 4, bg))
+		var l: = _make_lbl(labels[i], 14, Pvz1UiStyle.INK_DARK if cur else (Pvz1UiStyle.INK_GREEN if done else Pvz1UiStyle.INK_MUTED), HORIZONTAL_ALIGNMENT_CENTER)
 		l.set_anchors_preset(Control.PRESET_FULL_RECT);l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		p.add_child(l);_cycle_box.add_child(p)
 
@@ -162,17 +174,18 @@ func _render_board_preview(snap: Array) -> void :
 			if cell_map.has(key):
 				var e: Dictionary = cell_map[key] as Dictionary
 				var star: = int(e.get("star", 1))
-				box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.16, 0.22, 0.14, 0.95), StatPipeline.get_star_color(star)))
-				var tex: = TextureRect.new();tex.position = Vector2(10, 4);tex.size = Vector2(44, 38)
+				var scol: Color = StatPipeline.get_star_color(star)
+				box.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(scol.darkened(0.18), 2, 2, Pvz1UiStyle.PAPER_BG))
+				var tex: = TextureRect.new();tex.position = Vector2(10, 3);tex.size = Vector2(44, 38)
 				tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				tex.texture = VisualAssets.get_plant_portrait(str(e.get("plant_id", "")));box.add_child(tex)
-				var sl: = _make_lbl("%d★" % star, 11, StatPipeline.get_star_color(star), HORIZONTAL_ALIGNMENT_CENTER)
-				sl.position = Vector2(2, 42);sl.size = Vector2(60, 16);box.add_child(sl)
+				var sl: = _make_lbl("%d★" % star, 13, scol.darkened(0.35), HORIZONTAL_ALIGNMENT_CENTER)
+				sl.position = Vector2(2, 40);sl.size = Vector2(60, 18);box.add_child(sl)
 			else:
 				var is_canal: = str(TravelRunService.get_state(RunData).get("scene_id", "")) in ["pool_canal", "moonlit_pool"] and r == 2
-				var bg_c: = Color(0.08, 0.22, 0.34, 0.78) if is_canal else Color(0.09, 0.08, 0.06, 0.65)
-				var bd_c: = Color(0.28, 0.64, 0.88, 0.75) if is_canal else Color(0.28, 0.22, 0.14, 0.5)
-				box.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg_c, bd_c))
+				var bg_c: = Color(0.56, 0.84, 0.96, 0.88) if is_canal else Color(0.76, 0.86, 0.64, 0.84)
+				var bd_c: = Color(0.26, 0.56, 0.78, 0.85) if is_canal else Color(0.46, 0.62, 0.34, 0.72)
+				box.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(bd_c, 2, 2, bg_c))
 			_board_grid.add_child(box)
 
 
@@ -198,7 +211,7 @@ func _render_actions(st: Dictionary) -> void :
 
 func _add_btn(txt: String, cta: bool, cb: Callable) -> Button:
 	var b: = Button.new();b.text = txt;b.size_flags_horizontal = Control.SIZE_EXPAND_FILL;b.custom_minimum_size = Vector2(118, 50)
-	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
 	if cta: VisualAssets.apply_cta_button_style(b)
 	else: VisualAssets.apply_stone_button_style(b)
 	VisualAssets.add_hover_pop(b, 1.03);b.pressed.connect(cb);_actions_box.add_child(b)
@@ -234,8 +247,16 @@ func _notification(what: int) -> void :
 		TravelSaveService.save_travel(RunData);get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
-func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_CENTER, wrap: bool = false) -> Label:
+func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_CENTER, wrap: bool = false, on_wood: bool = false) -> Label:
 	var l: = Label.new();l.text = txt;l.horizontal_alignment = align;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", sz);l.add_theme_color_override("font_color", col)
+	FontStyles.apply_body(l)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz), maxi(22, sz + 4)));l.add_theme_color_override("font_color", col)
+	if on_wood:
+		l.add_theme_color_override("font_outline_color", Pvz1UiStyle.WOOD_OUTLINE)
+		l.add_theme_constant_override("outline_size", 2)
+	else:
+		l.add_theme_constant_override("outline_size", 0)
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 0)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

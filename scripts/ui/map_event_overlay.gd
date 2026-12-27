@@ -135,7 +135,7 @@ func open_event(event_data: Dictionary) -> void :
 		_custom_host.add_child(view)
 		active_interactive_view = view
 		view.connect("gold_updated", func() -> void :
-			if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
+			if _gold_lbl: _gold_lbl.text = "%dG" % RunData.gold
 		)
 		view.connect("finished", _on_interactive_finished)
 		return
@@ -225,7 +225,7 @@ func _on_interactive_finished(sum_txt: String) -> void :
 func _show_outcome_summary(sum_txt: String) -> void :
 	RunTelemetryService.choose(RunData, "event", "resolve", _telemetry_choice)
 	RunTelemetryService.record(RunData, "event_outcome", {"event_id": _current_event.get("id", ""), "summary": sum_txt})
-	if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
+	if _gold_lbl: _gold_lbl.text = "%dG" % RunData.gold
 	_choices_box.visible = false
 	_result_lbl.visible = true
 	_result_lbl.text = sum_txt
@@ -255,14 +255,14 @@ func _render_pending_level_ups() -> void :
 
 func _on_lv_reroll() -> void :
 	if LevelUpChipHelper.try_reroll(RunData):
-		if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
+		if _gold_lbl: _gold_lbl.text = "%dG" % RunData.gold
 		Sfx.play("shop_reroll", 0.04)
 		_render_pending_level_ups()
 
 
 func _on_lv_skip() -> void :
 	var g: = LevelUpChipHelper.skip_chip(RunData)
-	if _gold_lbl: _gold_lbl.text = "%d 金币" % RunData.gold
+	if _gold_lbl: _gold_lbl.text = "%dG" % RunData.gold
 	FeedbackFX.spawn_buff_banner(self, "跳过芯片", "+%dG 补偿" % g, Color(1.0, 0.86, 0.34), VisualAssets.get_texture("res://assets/ui/icon_shop.png"))
 	Sfx.play("ui_click", 0.04)
 	_render_pending_level_ups()
@@ -271,7 +271,7 @@ func _on_lv_skip() -> void :
 func _make_lbl(txt: String, sz: int, col: Color, wrap: bool = false) -> Label:
 	var l: = Label.new()
 	l.text = txt;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(14, sz + 2)))
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 2), maxi(22, sz + 6)))
 	l.add_theme_color_override("font_color", col);l.add_theme_constant_override("outline_size", 2)
 	if wrap:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

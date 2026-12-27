@@ -13,17 +13,17 @@ signal keybind_updated
 @onready var music_slider: HSlider = $Panel / VBox / MusicRow / MusicSlider
 @onready var sfx_label: Label = $Panel / VBox / SfxRow / SfxLabel
 @onready var sfx_slider: HSlider = $Panel / VBox / SfxRow / SfxSlider
-@onready var mute_label: Label = $Panel / VBox / MuteRow / MuteLabel
-@onready var mute_check: CheckBox = $Panel / VBox / MuteRow / MuteCheck
-@onready var fullscreen_label: Label = $Panel / VBox / FullscreenRow / FullscreenLabel
-@onready var fullscreen_check: CheckBox = $Panel / VBox / FullscreenRow / FullscreenCheck
+@onready var mute_label: Label = $Panel / VBox / CheckRow / MuteRow / MuteLabel
+@onready var mute_check: CheckBox = $Panel / VBox / CheckRow / MuteRow / MuteCheck
+@onready var fullscreen_label: Label = $Panel / VBox / CheckRow / FullscreenRow / FullscreenLabel
+@onready var fullscreen_check: CheckBox = $Panel / VBox / CheckRow / FullscreenRow / FullscreenCheck
 @onready var status_label: Label = $Panel / VBox / StatusLabel
 @onready var restart_button: Button = $Panel / VBox / RestartButton
 @onready var keybind_button: Button = $Panel / VBox / ActionRow / KeybindButton
 @onready var export_bug_button: Button = $Panel / VBox / ActionRow / ExportBugButton
 @onready var quit_button: Button = $Panel / VBox / QuitButton
 @onready var resume_button: Button = $Panel / ResumeButton
-@onready var side_buttons: VBoxContainer = $SideButtons
+@onready var side_buttons: GridContainer = $SideButtons
 @onready var zombie_hp_button: Button = $SideButtons / ZombieHpButton
 @onready var plant_hp_button: Button = $SideButtons / PlantHpButton
 
@@ -53,7 +53,7 @@ func _ready() -> void :
 	PauseMenu.apply_pvz_stone_button(export_bug_button, base_green, hover_gold)
 	PauseMenu.apply_pvz_stone_button(quit_button, Color(0.96, 0.86, 0.68), Color(1.0, 0.95, 0.78))
 	_keybind_label = _setup_centered_icon_label(keybind_button, "res://assets/ui/ui_controls.png", "快捷键", 20, 15, base_green, hover_gold)
-	_setup_centered_icon_label(export_bug_button, "res://assets/ui/ui_log.png", "快照" if PlatformProfile.is_mobile() else "快照 [F10]", 19, 14, base_green, hover_gold)
+	_setup_centered_icon_label(export_bug_button, "res://assets/ui/ui_log.png", "快照", 19, 15, base_green, hover_gold)
 	_dmg_num_button = PvzOptionsStyleHelper.ensure_damage_num_button(side_buttons, _on_damage_num_toggled)
 	_ensure_display_adapt_button()
 	SaveManagerOverlay.ensure_settings_button(side_buttons, func() -> void: Sfx.play("ui_click", 0.03); SaveManagerOverlay.open(get_tree().root, _sync_from_saved, _in_battle))
@@ -64,17 +64,10 @@ func _ready() -> void :
 	)
 	_apply_platform_visibility()
 
-	music_slider.value_changed.connect(_on_audio_changed)
-	sfx_slider.value_changed.connect(_on_audio_changed)
-	sfx_slider.drag_ended.connect( func(_changed: bool) -> void : Sfx.play("ui_click", 0.03, -2.0))
-	mute_check.toggled.connect( func(_on: bool) -> void :
-		_on_audio_changed(0.0)
-		Sfx.play("ui_click", 0.03, -2.0)
-	)
+	_on_audio_changed_conn()
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
 	zombie_hp_button.toggled.connect(_on_zombie_hp_toggled)
 	plant_hp_button.toggled.connect(_on_plant_hp_toggled)
-
 	restart_button.pressed.connect(_on_restart_pressed)
 	keybind_button.pressed.connect(_on_keybind_pressed)
 	export_bug_button.pressed.connect(_on_export_bug_pressed)
@@ -83,6 +76,13 @@ func _ready() -> void :
 	_sync_from_saved()
 	MobileViewportHelper.attach_centered_layout(self)
 	hide()
+
+
+func _on_audio_changed_conn() -> void :
+	music_slider.value_changed.connect(_on_audio_changed)
+	sfx_slider.value_changed.connect(_on_audio_changed)
+	sfx_slider.drag_ended.connect(func(_c: bool) -> void: Sfx.play("ui_click", 0.03, -2.0))
+	mute_check.toggled.connect(func(_on: bool) -> void: _on_audio_changed(0.0); Sfx.play("ui_click", 0.03, -2.0))
 
 
 static func _setup_centered_icon_label(
@@ -116,20 +116,10 @@ static func _setup_centered_icon_label(
 	row.add_child(ico)
 	row.add_child(lbl)
 	btn.add_child(row)
-	btn.mouse_entered.connect( func() -> void : lbl.add_theme_color_override("font_color", hover_col))
-	btn.mouse_exited.connect( func() -> void :
-		lbl.add_theme_color_override("font_color", font_col)
-		row.offset_top = -1.0
-		row.offset_bottom = -3.0
-	)
-	btn.button_down.connect( func() -> void :
-		row.offset_top = 1.0
-		row.offset_bottom = -1.0
-	)
-	btn.button_up.connect( func() -> void :
-		row.offset_top = -1.0
-		row.offset_bottom = -3.0
-	)
+	btn.mouse_entered.connect(func() -> void: lbl.add_theme_color_override("font_color", hover_col))
+	btn.mouse_exited.connect(func() -> void: lbl.add_theme_color_override("font_color", font_col); row.offset_top = -1.0; row.offset_bottom = -3.0)
+	btn.button_down.connect(func() -> void: row.offset_top = 1.0; row.offset_bottom = -1.0)
+	btn.button_up.connect(func() -> void: row.offset_top = -1.0; row.offset_bottom = -3.0)
 	return lbl
 
 
@@ -148,41 +138,20 @@ func _sync_from_saved() -> void :
 	_syncing_controls = false
 
 
-func _on_audio_changed(_val: float) -> void :
-	if _syncing_controls:
-		return
-	Sfx.set_volumes(music_slider.value, sfx_slider.value, mute_check.button_pressed)
+func _on_audio_changed(_val: float) -> void:
+	if not _syncing_controls: Sfx.set_volumes(music_slider.value, sfx_slider.value, mute_check.button_pressed)
 
+func _on_fullscreen_toggled(on: bool) -> void:
+	if not _syncing_controls: PvzOptionsStyleHelper.set_fullscreen(on); Sfx.play("ui_click", 0.03, -2.0)
 
-func _on_fullscreen_toggled(on: bool) -> void :
-	if _syncing_controls:
-		return
-	PvzOptionsStyleHelper.set_fullscreen(on)
-	Sfx.play("ui_click", 0.03, -2.0)
+func _on_zombie_hp_toggled(on: bool) -> void:
+	if not _syncing_controls: PvzOptionsStyleHelper.set_zombie_hp_bar_visible(on, get_tree()); _refresh_hp_toggle_styles(); Sfx.play("ui_click", 0.03, -2.0)
 
+func _on_plant_hp_toggled(on: bool) -> void:
+	if not _syncing_controls: PvzOptionsStyleHelper.set_plant_hp_bar_visible(on, get_tree()); _refresh_hp_toggle_styles(); Sfx.play("ui_click", 0.03, -2.0)
 
-func _on_zombie_hp_toggled(on: bool) -> void :
-	if _syncing_controls:
-		return
-	PvzOptionsStyleHelper.set_zombie_hp_bar_visible(on, get_tree())
-	_refresh_hp_toggle_styles()
-	Sfx.play("ui_click", 0.03, -2.0)
-
-
-func _on_plant_hp_toggled(on: bool) -> void :
-	if _syncing_controls:
-		return
-	PvzOptionsStyleHelper.set_plant_hp_bar_visible(on, get_tree())
-	_refresh_hp_toggle_styles()
-	Sfx.play("ui_click", 0.03, -2.0)
-
-
-func _on_damage_num_toggled(on: bool) -> void :
-	if _syncing_controls:
-		return
-	PvzOptionsStyleHelper.set_normal_damage_number_visible(on)
-	PvzOptionsStyleHelper.refresh_damage_num_button(_dmg_num_button)
-	Sfx.play("ui_click", 0.03, -2.0)
+func _on_damage_num_toggled(on: bool) -> void:
+	if not _syncing_controls: PvzOptionsStyleHelper.set_normal_damage_number_visible(on); PvzOptionsStyleHelper.refresh_damage_num_button(_dmg_num_button); Sfx.play("ui_click", 0.03, -2.0)
 
 
 func _refresh_hp_toggle_styles() -> void :
@@ -192,8 +161,8 @@ func _refresh_hp_toggle_styles() -> void :
 	plant_hp_button.text = "植物显血：开" if p_on else "植物显血：关"
 	var on_col: = Color(0.76, 1.0, 0.56)
 	var on_hov: = Color(1.0, 0.99, 0.74)
-	var off_col: = Color(0.68, 0.7, 0.72)
-	var off_hov: = Color(0.86, 0.88, 0.88)
+	var off_col: = Color(0.90, 0.88, 0.82)
+	var off_hov: = Color(1.0, 0.99, 0.92)
 	PauseMenu.apply_pvz_stone_button(zombie_hp_button, on_col if z_on else off_col, on_hov if z_on else off_hov)
 	PauseMenu.apply_pvz_stone_button(plant_hp_button, on_col if p_on else off_col, on_hov if p_on else off_hov)
 
@@ -213,6 +182,10 @@ func show_menu(in_battle: bool = true) -> void :
 	restart_button.visible = in_battle
 	export_bug_button.visible = in_battle
 	quit_button.visible = in_battle
+	status_label.visible = in_battle
+	var act_row := keybind_button.get_parent() as Control
+	if act_row != null:
+		act_row.visible = in_battle or (not PlatformProfile.is_mobile())
 	resume_button.text = "返回游戏" if in_battle else "确定"
 	if _keybind_label != null:
 		_keybind_label.text = "快捷键" if in_battle else "快捷键配置"

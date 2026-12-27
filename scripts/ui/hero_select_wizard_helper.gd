@@ -45,23 +45,23 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	_layout_diff_panel(ui, 668.0)
 
 	var s1_btn: = Button.new()
-	s1_btn.name = "Step1Pill"; s1_btn.position = Vector2(28, 12); s1_btn.size = Vector2(142, 42)
-	s1_btn.text = "一、选大脑"; s1_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
+	s1_btn.name = "Step1Pill"; s1_btn.position = Vector2(28, 11); s1_btn.size = Vector2(146, 44)
+	s1_btn.text = "一、选大脑"; s1_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	s1_btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_button_icon(s1_btn, "res://assets/ui/icon_brain.png", 18)
 	s1_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); ui.set_step(1))
 	ui.add_child(s1_btn)
 
 	var arrow: = Label.new()
-	arrow.text = "→"; arrow.position = Vector2(172, 12); arrow.size = Vector2(20, 42)
+	arrow.text = "→"; arrow.position = Vector2(174, 11); arrow.size = Vector2(22, 44)
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	arrow.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
-	arrow.add_theme_color_override("font_color", Color(0.92, 0.86, 0.68, 0.9))
+	arrow.add_theme_font_size_override("font_size", FontStyles.sz(17, 19, 21))
+	arrow.add_theme_color_override("font_color", Color(0.95, 0.90, 0.72, 0.95))
 	ui.add_child(arrow)
 
 	var s2_btn: = Button.new()
-	s2_btn.name = "Step2Pill"; s2_btn.position = Vector2(194, 12); s2_btn.size = Vector2(142, 42)
-	s2_btn.text = "二、选植物"; s2_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
+	s2_btn.name = "Step2Pill"; s2_btn.position = Vector2(196, 11); s2_btn.size = Vector2(146, 44)
+	s2_btn.text = "二、选植物"; s2_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	s2_btn.focus_mode = Control.FOCUS_NONE
 	VisualAssets.apply_button_icon(s2_btn, "res://assets/ui/icon_shop.png", 18)
 	s2_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); ui.set_step(2))
@@ -160,9 +160,9 @@ static func apply_responsive_layout(ui: HeroSelectUI) -> void:
 	if ui._quick_start_btn != null:
 		ui._quick_start_btn.add_theme_font_size_override("font_size", FontStyles.sz(19, 21))
 	if ui._step1_btn != null:
-		ui._step1_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
+		ui._step1_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	if ui._step2_btn != null:
-		ui._step2_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 16))
+		ui._step2_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(18, 19))
 	var rb := ui.get_node_or_null("Step1GridHeader/RandomBrainButton") as Button
 	if rb != null:
@@ -181,30 +181,31 @@ static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, sele
 	var rem: = maxi(0, budget - spent)
 	var readiness: = StarterShopService.evaluate_starter_readiness(brain_id, selected, diff_id, dr)
 
+	var ready_go := bool(readiness["can_start"])
 	var coin: = TextureRect.new()
-	coin.position = Vector2(16, 14); coin.size = Vector2(36, 36)
+	coin.position = Vector2(18, 20 if ready_go else 14); coin.size = Vector2(36, 36)
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin.texture = VisualAssets.get_texture("res://assets/ui/coin_gold.png")
 	bar.add_child(coin)
 
 	var rem_lbl: = PvzSeedPacketHelper.make_dark_lbl("剩余军费：%dG" % rem, FontStyles.sz(26, 28), GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64), HORIZONTAL_ALIGNMENT_LEFT, true)
-	rem_lbl.position = Vector2(58, 8); rem_lbl.size = Vector2(408, 36)
+	rem_lbl.position = Vector2(62, 16 if ready_go else 10); rem_lbl.size = Vector2(408, 38)
 	bar.add_child(rem_lbl)
 
-	var b_name: = str(t.get("name", "")).replace("大脑", "")
 	var sub_l: = PvzSeedPacketHelper.make_dark_lbl(
-		"总额 %dG · %s · %s" % [budget, b_name, str(diff_t.get("name", "标准"))],
-		FontStyles.sz(15, 17), FontStyles.INK_DARK_PRIMARY
+		"预算 %dG · 已选 %d/%d" % [budget, selected.size(), StarterShopService.MAX_STARTER_PICKS],
+		FontStyles.sz(16, 18, 20), FontStyles.INK_DARK_PRIMARY
 	)
-	sub_l.position = Vector2(58, 46); sub_l.size = Vector2(400, 24); bar.add_child(sub_l)
+	sub_l.position = Vector2(62, 60 if ready_go else 50); sub_l.size = Vector2(400, 26); bar.add_child(sub_l)
 
-	var status_l: = PvzSeedPacketHelper.make_dark_lbl(
-		"✓ 已就绪" if bool(readiness["can_start"]) else "待补齐防线",
-		FontStyles.sz(17, 19), Color(0.56, 1.0, 0.42) if bool(readiness["can_start"]) else Color(1.0, 0.72, 0.36),
-		HORIZONTAL_ALIGNMENT_LEFT, true
-	)
-	status_l.position = Vector2(18, 76); status_l.size = Vector2(420, 28); bar.add_child(status_l)
+	if not ready_go:
+		var status_l: = PvzSeedPacketHelper.make_dark_lbl(
+			"需补齐基础植物",
+			FontStyles.sz(16, 18, 20), Color(1.0, 0.72, 0.36),
+			HORIZONTAL_ALIGNMENT_LEFT, true
+		)
+		status_l.position = Vector2(62, 80); status_l.size = Vector2(380, 26); bar.add_child(status_l)
 
 	var rec_btn: = Button.new()
 	rec_btn.position = Vector2(486, 12); rec_btn.size = Vector2(182, 42); rec_btn.text = "✨ 推荐配卡"
@@ -238,7 +239,7 @@ static func apply_step_visibility(ui: HeroSelectUI, step: int, ready_go: bool) -
 
 	var title_lbl: = ui.header_panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl != null:
-		title_lbl.text = "战前筹备" if is_s1 else "战前选种"
+		title_lbl.text = "战前筹备"
 
 	_style_pill(ui._step1_btn, is_s1)
 	_style_pill(ui._step2_btn, not is_s1)

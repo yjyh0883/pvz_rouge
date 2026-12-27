@@ -40,7 +40,7 @@ func _build_ui() -> void :
 	var win: = Panel.new()
 	win.position = Vector2(180, 148)
 	win.size = Vector2(920, 424)
-	win.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.12, 0.09, 0.06, 0.98), Color(0.95, 0.78, 0.28, 1.0)))
+	win.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(win)
 
 	var title: = Label.new()
@@ -80,10 +80,11 @@ func _build_option_card(opt: Dictionary) -> Button:
 	var btn: = Button.new()
 	btn.custom_minimum_size = Vector2(380, 264)
 	btn.flat = false
-	btn.add_theme_stylebox_override("normal", VisualAssets.make_wood_panel_style(Color(0.18, 0.13, 0.08, 0.98), ac))
-	btn.add_theme_stylebox_override("hover", VisualAssets.make_wood_panel_style(Color(0.26, 0.19, 0.11, 0.99), Color(1.0, 0.92, 0.36)))
+	btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(ac.darkened(0.12), 0, 0, Color(0.96, 0.91, 0.79, 0.99)))
+	btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.97, 0.88, 1.0)))
 	VisualAssets.add_hover_pop(btn, 1.03)
 
+	btn.add_child(Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(140, 14), Vector2(100, 92)))
 	var ico: = TextureRect.new()
 	ico.position = Vector2(148, 20);ico.size = Vector2(84, 84)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -92,35 +93,15 @@ func _build_option_card(opt: Dictionary) -> Button:
 	ico.texture = VisualAssets.get_texture(str(opt.get("icon_path", "res://assets/ui/icon_trophy.png")))
 	btn.add_child(ico)
 
-	var act_l: = Label.new()
-	act_l.position = Vector2(16, 112);act_l.size = Vector2(348, 30)
-	act_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	act_l.text = str(opt.get("act_name", ""))
-	act_l.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 24))
-	FontStyles.apply_title(act_l)
-	act_l.add_theme_constant_override("outline_size", 2)
-	act_l.add_theme_color_override("font_color", ac)
-	act_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var act_l := Pvz1UiStyle.make_ink_label(str(opt.get("act_name", "")), 20, 22, ac.darkened(0.30), true, false, HORIZONTAL_ALIGNMENT_CENTER)
+	act_l.position = Vector2(16, 112); act_l.size = Vector2(348, 30)
 	btn.add_child(act_l)
 
-	var end_l: = Label.new()
-	end_l.position = Vector2(16, 146);end_l.size = Vector2(348, 26)
-	end_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	end_l.text = "结局：%s" % str(opt.get("ending_title", ""))
-	end_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
-	end_l.add_theme_constant_override("outline_size", 2)
-	end_l.add_theme_color_override("font_color", Color(1.0, 0.94, 0.56))
-	end_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var end_l := Pvz1UiStyle.make_ink_label("结局：%s" % str(opt.get("ending_title", "")), 14, 18, Color(0.46, 0.24, 0.04), true, false, HORIZONTAL_ALIGNMENT_CENTER)
+	end_l.position = Vector2(16, 146); end_l.size = Vector2(348, 26)
 	btn.add_child(end_l)
 
-	var desc_l: = Label.new()
-	desc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_l.text = str(opt.get("boss_tip", opt.get("act_subtitle", "")))
-	FontStyles.apply_body(desc_l)
-	desc_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
-	desc_l.add_theme_constant_override("outline_size", 1)
-	desc_l.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
+	var desc_l := Pvz1UiStyle.make_ink_label(str(opt.get("boss_tip", opt.get("act_subtitle", ""))), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_CENTER)
 	FontStyles.reading_scroll(btn, desc_l, Vector2(20, 178), Vector2(340, 72))
 
 	btn.pressed.connect( func() -> void :

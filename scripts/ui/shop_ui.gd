@@ -37,7 +37,7 @@ var _pending_decompose_slot: int = -1; var inscription_used: bool = false
 
 func _ready() -> void :
 	for p in [top_bar, shop_panel, deck_panel, stats_panel, level_up_panel]:
-		p.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.18, 0.12, 0.06, 0.94), Color(0.64, 0.45, 0.18, 1.0)))
+		p.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	VisualAssets.apply_stone_button_style(reroll_button);VisualAssets.apply_stone_button_style(save_exit_button);VisualAssets.apply_cta_button_style(next_wave_button)
 	VisualAssets.apply_button_icon(reroll_button, "res://assets/ui/coin_gold.png", 20)
 	VisualAssets.add_hover_pop(reroll_button, 1.04);VisualAssets.add_hover_pop(save_exit_button, 1.04);VisualAssets.add_hover_pop(next_wave_button, 1.04)
@@ -256,12 +256,6 @@ func _on_reroll_pressed() -> void :
 func _render_stats() -> void :
 	if stats_list_label: stats_list_label.visible = false
 	if items_count_label: items_count_label.visible = false
-
-func _make_label(txt: String, font_sz: int, col: Color, wrap: bool = false) -> Label:
-	var l: = Label.new();l.text = txt;l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", font_sz);l.add_theme_color_override("font_color", col)
-	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return l
 
 func _notification(what: int) -> void : MobileUiInspectHelper.handle_shop_notification(self, what)
 func _on_save_exit_pressed() -> void :

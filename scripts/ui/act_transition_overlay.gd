@@ -40,7 +40,7 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 
 	var bg: = ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.03, 0.04, 0.07, 0.0)
+	bg.color = Color(0.04, 0.03, 0.02, 0.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bg)
 
@@ -55,7 +55,7 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 	card.pivot_offset = card.size * 0.5
 	card.modulate.a = 0.0
 	card.scale = Vector2(0.86, 0.86)
-	card.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.09, 0.11, 0.16, 0.96), accent))
+	card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board(Pvz1UiStyle.WOOD_BG, accent, 12))
 	add_child(card)
 
 	var badge: = Label.new()
@@ -100,6 +100,7 @@ func _run(to_act: int, on_midpoint: Callable) -> void :
 	pill.add_theme_color_override("font_color", Color(0.62, 1.0, 0.72))
 	card.add_child(pill)
 	CurseUiHelper.attach_boss_curse_strip(card, RunData)
+	MobileViewportHelper.attach_centered_layout(self)
 
 	var tw_in: = create_tween()
 	tw_in.set_ignore_time_scale(true)

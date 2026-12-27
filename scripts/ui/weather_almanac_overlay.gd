@@ -3,6 +3,7 @@ class_name WeatherAlmanacOverlay
 
 ## 天气图鉴（浅蓝晴雨底卡让暗色雷暴/浓雾清晰可见 + 羊皮纸详情与 2×2 指标卡）
 
+const OVERLAY_NAME := "WeatherAlmanacOverlay"
 const FILTERS := [
 	{"id": "all", "label": "全部"},
 	{"id": "warm", "label": "晴暖"},
@@ -33,6 +34,7 @@ const CAT_BACKDROPS := {
 
 var _filter_id: String = "all"
 var _selected_id: String = "clear"
+var _initial_weather_id: String = ""
 var _filter_btns: Dictionary = {}
 var _grid: GridContainer = null
 var _card_btns: Dictionary = {}
@@ -44,12 +46,18 @@ var _detail_tags: Label = null
 var _detail_body: RichTextLabel = null
 
 
-static func open(parent: Node, target_layer: int = 60) -> WeatherAlmanacOverlay:
+static func open(parent: Node, target_layer: int = 60, initial_weather_id: String = "") -> WeatherAlmanacOverlay:
 	if parent == null:
 		return null
+	var existing := parent.get_node_or_null(OVERLAY_NAME)
+	if existing != null and is_instance_valid(existing):
+		parent.remove_child(existing)
+		existing.queue_free()
 	var ov := WeatherAlmanacOverlay.new()
+	ov.name = OVERLAY_NAME
 	ov.layer = target_layer
 	ov.process_mode = Node.PROCESS_MODE_ALWAYS
+	ov._initial_weather_id = initial_weather_id
 	parent.add_child(ov)
 	return ov
 
@@ -68,6 +76,7 @@ static func get_entry_def(weather_id: String) -> Dictionary:
 
 
 func _init() -> void:
+	name = OVERLAY_NAME
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -75,11 +84,14 @@ func _init() -> void:
 func _ready() -> void:
 	_build_ui()
 	set_filter("all")
+	if _initial_weather_id != "":
+		select_weather(_initial_weather_id)
 	MobileViewportHelper.attach_centered_layout(self)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not MobileViewportHelper.is_back_consumed_this_frame():
+		MobileViewportHelper.mark_back_consumed()
 		queue_free()
 
 

@@ -97,7 +97,7 @@ func _build_ui() -> void :
 	_leave_btn = Button.new()
 	_leave_btn.custom_minimum_size = Vector2(210, 46)
 	_leave_btn.text = "离开"
-	_leave_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 17, 19))
+	_leave_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	VisualAssets.apply_stone_button_style(_leave_btn)
 	_leave_btn.pressed.connect(finish_now)
 	row.add_child(_leave_btn)

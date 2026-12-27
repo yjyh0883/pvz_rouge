@@ -130,6 +130,38 @@ static func sync_desktop_dock_bg(hud: HUD, rect: Rect2, show_tray: bool) -> Pane
 	return bg
 
 
+static func sync_hotkey_chip(btn: Button, key_txt: String, show_chip: bool) -> void:
+	if btn == null or not is_instance_valid(btn):
+		return
+	var chip := btn.get_node_or_null("HotkeyChip") as Panel
+	if not show_chip or key_txt == "":
+		if chip != null:
+			chip.visible = false
+		return
+	if chip == null:
+		chip = Panel.new()
+		chip.name = "HotkeyChip"
+		chip.position = Vector2(3.0, 3.0)
+		chip.size = Vector2(16.0, 16.0)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.z_index = 4
+		chip.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.16, 0.10, 0.05, 0.94), Color(0.78, 0.60, 0.28, 0.92), 4, 0, 0))
+		var kl := Label.new()
+		kl.name = "KeyLbl"
+		kl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kl.add_theme_font_size_override("font_size", 10)
+		kl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.66))
+		chip.add_child(kl)
+		btn.add_child(chip)
+	chip.visible = true
+	var lbl := chip.get_node_or_null("KeyLbl") as Label
+	if lbl != null:
+		lbl.text = key_txt.left(2)
+
+
 static func sync_shovel_label(hud: HUD, compact: bool, is_mob: bool) -> void:
 	if hud == null or hud.shovel_button == null:
 		return
@@ -146,9 +178,11 @@ static func sync_shovel_label(hud: HUD, compact: bool, is_mob: bool) -> void:
 		btn.add_child(lbl)
 	if is_mob:
 		lbl.visible = false
+		sync_hotkey_chip(btn, "", false)
 		return
 	var show_hk := PlatformProfile.should_show_hotkeys()
 	var kl := SaveService.get_key_label(SaveService.get_action_keycode("shovel"))
+	sync_hotkey_chip(btn, kl, show_hk)
 	var sz_x := maxf(46.0, btn.offset_right - btn.offset_left)
 	var sz_y := maxf(56.0, btn.offset_bottom - btn.offset_top)
 	var is_tall := sz_y >= 80.0
@@ -156,15 +190,16 @@ static func sync_shovel_label(hud: HUD, compact: bool, is_mob: bool) -> void:
 	if bg != null:
 		bg.stretch_mode = TextureRect.STRETCH_SCALE if (is_tall and compact) else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	lbl.visible = true
-	lbl.text = ("铲子[%s]" % kl) if show_hk else "铲子"
-	lbl.position = Vector2(4.0, sz_y - 34.0) if is_tall else Vector2(2.0, sz_y - 21.0)
-	lbl.size = Vector2(sz_x - 8.0, 20.0) if is_tall else Vector2(sz_x - 4.0, 17.0)
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(10 if compact else 12, 13, 14) if is_tall else FontStyles.sz(10, 12, 14))
+	lbl.text = "铲子"
+	lbl.position = Vector2(4.0, sz_y - 34.0) if is_tall else Vector2(2.0, sz_y - 23.0)
+	lbl.size = Vector2(sz_x - 8.0, 20.0) if is_tall else Vector2(sz_x - 4.0, 19.0)
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
+	FontStyles.apply_title(lbl)
 	var ico := btn.get_node_or_null("ShovelIcon") as Control
 	if ico != null:
-		var ico_d := (34.0 if compact else 42.0) if is_tall else 30.0
+		var ico_d := (34.0 if compact else 42.0) if is_tall else 32.0
 		var ix := (sz_x - ico_d) * 0.5
-		var iy := (16.0 if compact else 14.0) if is_tall else 7.0
+		var iy := (16.0 if compact else 14.0) if is_tall else 5.0
 		ico.anchor_left = 0.0; ico.anchor_top = 0.0; ico.anchor_right = 0.0; ico.anchor_bottom = 0.0
 		ico.offset_left = ix; ico.offset_top = iy
 		ico.offset_right = ix + ico_d; ico.offset_bottom = iy + ico_d
@@ -183,12 +218,13 @@ static func apply_tactical_slot_layout(s: Dictionary, sz: Vector2, is_top: bool,
 	if slot_bg != null:
 		slot_bg.stretch_mode = TextureRect.STRETCH_SCALE if (is_tall and compact) else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	title_l.visible = true
-	title_l.position = Vector2(4.0, sz.y - 34.0) if is_tall else Vector2(2.0, sz.y - 21.0)
-	title_l.size = Vector2(sz.x - 8.0, 20.0) if is_tall else Vector2(sz.x - 4.0, 17.0)
-	title_l.add_theme_font_size_override("font_size", FontStyles.sz(10 if compact else 12, 13, 14) if is_tall else FontStyles.sz(10, 12, 14))
+	title_l.position = Vector2(4.0, sz.y - 34.0) if is_tall else Vector2(2.0, sz.y - 23.0)
+	title_l.size = Vector2(sz.x - 8.0, 20.0) if is_tall else Vector2(sz.x - 4.0, 19.0)
+	title_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
+	FontStyles.apply_title(title_l)
 	cd_lbl.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	cd_lbl.position = Vector2(10.0, 12.0) if is_tall else Vector2(4.0, 6.0)
-	cd_lbl.size = Vector2(sz.x - 20.0, 44.0) if is_tall else Vector2(sz.x - 8.0, sz.y - 20.0)
+	cd_lbl.size = Vector2(sz.x - 20.0, 44.0) if is_tall else Vector2(sz.x - 8.0, sz.y - 22.0)
 	cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(18 if compact else 22, 22, 24) if is_tall else FontStyles.sz(15, 16, 18))
 	var pad_x := (10.0 if compact else 12.0) if is_tall else 6.0
 	var pad_y := 12.0 if is_tall else 6.0
@@ -198,6 +234,6 @@ static func apply_tactical_slot_layout(s: Dictionary, sz: Vector2, is_top: bool,
 	active_bar.size = Vector2(sz.x - pad_x * 2.0, 4.0 if is_tall else 3.0)
 	var icon_r: TextureRect = s.get("icon") as TextureRect
 	if icon_r != null:
-		var ico_d := (34.0 if compact else 42.0) if is_tall else 30.0
-		icon_r.position = Vector2((sz.x - ico_d) * 0.5, (16.0 if compact else 14.0) if is_tall else 7.0)
+		var ico_d := (34.0 if compact else 42.0) if is_tall else 32.0
+		icon_r.position = Vector2((sz.x - ico_d) * 0.5, (16.0 if compact else 14.0) if is_tall else 5.0)
 		icon_r.size = Vector2(ico_d, ico_d)

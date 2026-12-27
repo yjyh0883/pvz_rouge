@@ -5,11 +5,7 @@ class_name KeybindStyleHelper
 
 
 static func make_panel_box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.15, 0.10, 0.055, 0.98)
-	sb.border_color = Color(0.76, 0.56, 0.22, 0.95)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
+	var sb := Pvz1UiStyle.make_wood_board(Pvz1UiStyle.WOOD_BG, Pvz1UiStyle.WOOD_RIM, 12)
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.58)
 	sb.shadow_size = 14
 	sb.shadow_offset = Vector2(0, 6)
@@ -17,11 +13,7 @@ static func make_panel_box() -> StyleBoxFlat:
 
 
 static func make_audio_strip_box() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.095, 0.068, 0.038, 0.94)
-	sb.border_color = Color(0.46, 0.34, 0.16, 0.72)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
+	var sb := Pvz1UiStyle.make_wood_well(Pvz1UiStyle.WELL_BG, Pvz1UiStyle.WELL_RIM, 8)
 	sb.content_margin_left = 14
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
@@ -113,7 +105,7 @@ static func apply_keycap_state(btn: Button, state: String) -> void:
 		btn.add_theme_stylebox_override("hover", sb_h)
 		btn.add_theme_stylebox_override("pressed", sb_p)
 		btn.add_theme_stylebox_override("focus", sb_h)
-		var col := Color(0.58, 0.50, 0.38) if state == "unbound" else Color(0.98, 0.94, 0.84)
+		var col := Color(0.84, 0.78, 0.66) if state == "unbound" else Color(0.98, 0.94, 0.84)
 		btn.add_theme_color_override("font_color", col)
 		btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.78))
 		btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.84, 0.62))
@@ -209,17 +201,21 @@ static func style_secondary_reset(btn: Button, confirming: bool) -> void:
 static func style_close_button(btn: Button) -> void:
 	if btn == null:
 		return
-	var sb_n := StyleBoxEmpty.new()
-	var sb_h := StyleBoxFlat.new()
-	sb_h.bg_color = Color(1.0, 0.86, 0.52, 0.16)
-	sb_h.set_corner_radius_all(8)
+	var sb_n := StyleBoxFlat.new()
+	sb_n.bg_color = Color(0.76, 0.16, 0.13, 0.98)
+	sb_n.border_color = Color(1.0, 0.88, 0.42, 0.95)
+	sb_n.set_border_width_all(2)
+	sb_n.set_corner_radius_all(8)
+	var sb_h := sb_n.duplicate() as StyleBoxFlat
+	sb_h.bg_color = Color(0.88, 0.24, 0.18, 1.0)
 	btn.add_theme_stylebox_override("normal", sb_n)
 	btn.add_theme_stylebox_override("hover", sb_h)
-	btn.add_theme_stylebox_override("pressed", sb_h)
+	btn.add_theme_stylebox_override("pressed", sb_n)
 	btn.add_theme_stylebox_override("focus", sb_h)
-	btn.add_theme_color_override("font_color", Color(0.80, 0.70, 0.52))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.68))
-	btn.add_theme_constant_override("outline_size", 0)
+	btn.add_theme_color_override("font_color", Color.WHITE)
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.82))
+	btn.add_theme_color_override("font_outline_color", Color(0.18, 0.04, 0.02, 0.95))
+	btn.add_theme_constant_override("outline_size", 2)
 
 
 static func make_separator(is_vertical: bool, alpha: float = 0.34) -> Control:

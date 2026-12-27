@@ -25,14 +25,13 @@ static func open(parent: Node, on_restored: Callable = Callable(), in_battle: bo
 	return ov
 
 
-static func ensure_settings_button(side_buttons: VBoxContainer, on_pressed: Callable) -> Button:
+static func ensure_settings_button(side_buttons: Container, on_pressed: Callable) -> Button:
 	if side_buttons == null: return null
 	var existing := side_buttons.get_node_or_null("SaveManagerButton") as Button
 	if existing != null: return existing
-	side_buttons.offset_top = 244.0; side_buttons.offset_bottom = 556.0
 	var btn := Button.new()
-	btn.name = "SaveManagerButton"; btn.text = "存档管理"; btn.custom_minimum_size = Vector2(182.0, 44.0)
-	btn.add_theme_font_size_override("font_size", 18); btn.focus_mode = Control.FOCUS_NONE
+	btn.name = "SaveManagerButton"; btn.text = "存档管理"; btn.custom_minimum_size = Vector2(193.0, 42.0)
+	btn.add_theme_font_size_override("font_size", 17); btn.focus_mode = Control.FOCUS_NONE
 	PauseMenu.apply_pvz_stone_button(btn, Color(1.0, 0.90, 0.54), Color(1.0, 0.99, 0.78))
 	btn.pressed.connect(on_pressed); side_buttons.add_child(btn)
 	return btn

@@ -35,14 +35,14 @@ static func build_bar(diff_id: String, asc_lv: int, on_step: Callable) -> PanelC
 	)
 	row.add_child(minus_btn)
 
-	var title_txt: String = "休闲模式 · 不计进阶解锁" if is_casual else ("进阶 A%d / %d" % [shown_lv, AscensionConfig.MAX_ASCENSION])
+	var title_txt: String = "休闲模式" if is_casual else ("进阶 A%d / %d" % [shown_lv, AscensionConfig.MAX_ASCENSION])
 	var info_vb: VBoxContainer = VBoxContainer.new()
 	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	info_vb.add_theme_constant_override("separation", 1)
 	info_vb.add_child(PvzSeedPacketHelper.make_ink_lbl(title_txt, FontStyles.sz(16, 18), Color(0.14, 0.42, 0.14) if is_casual else FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER, false, true))
 
-	var rule_txt: String = "独立轻松体验，可随时切回标准启用 A0–A15 进阶" if is_casual else ("标准基准，无额外限制（已解锁 A%d）" % max_unl if shown_lv == 0 else str(AscensionConfig.get_tier(shown_lv).get("desc", "")))
+	var rule_txt: String = "不计进阶解锁" if is_casual else ("无额外限制（已解锁 A%d）" % max_unl if shown_lv == 0 else str(AscensionConfig.get_tier(shown_lv).get("desc", "")))
 	var rule_l: Label = PvzSeedPacketHelper.make_ink_lbl(rule_txt, FontStyles.sz(12, 13), FontStyles.INK_PARCHMENT_MUTED, HORIZONTAL_ALIGNMENT_CENTER, false, false)
 	rule_l.clip_text = true
 	rule_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

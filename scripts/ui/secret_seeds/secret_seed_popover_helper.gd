@@ -27,16 +27,18 @@ static func resolve_for_ui(ui: Control) -> Dictionary:
 static func enhance_popover(ui: HeroSelectUI, pop: Panel, si: LineEdit, seed_btn: Button) -> void:
 	if ui == null or pop == null or si == null:
 		return
+	var mob: bool = PlatformProfile.is_mobile()
+	var btn_h: float = 42.0 if mob else 36.0
 	pop.position = Vector2(912.0, 58.0)
-	pop.size = Vector2(338.0, 150.0)
+	pop.size = Vector2(338.0, 154.0 if not mob else 160.0)
 	si.max_length = 32
-	si.size = Vector2(310.0, 36.0)
+	si.size = Vector2(310.0, 38.0 if mob else 36.0)
 	si.placeholder_text = "留空随机 / 彩蛋口令 (如 PAINFUL)"
 
-	var status_lbl := PvzSeedPacketHelper.make_ink_lbl("支持复合种子：口令:数字 或 SEED:数字", FontStyles.sz(11, 13), Color(0.88, 0.82, 0.68))
+	var status_lbl := PvzSeedPacketHelper.make_ink_lbl("支持复合种子：口令:数字 或 SEED:数字", FontStyles.sz(13, 18, 19), Color(0.92, 0.86, 0.72))
 	status_lbl.name = "SecretSeedStatus"
 	status_lbl.position = Vector2(14, 70)
-	status_lbl.size = Vector2(310, 20)
+	status_lbl.size = Vector2(310, 24)
 	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pop.add_child(status_lbl)
 
@@ -46,21 +48,21 @@ static func enhance_popover(ui: HeroSelectUI, pop: Panel, si: LineEdit, seed_btn
 		if c is Button:
 			btns.append(c as Button)
 	if btns.size() >= 2:
-		btns[0].position = Vector2(14, 100); btns[0].size = Vector2(76, 32)
-		btns[1].position = Vector2(248, 100); btns[1].size = Vector2(76, 32)
+		btns[0].position = Vector2(14, 102); btns[0].size = Vector2(76, btn_h)
+		btns[1].position = Vector2(248, 102); btns[1].size = Vector2(76, btn_h)
 
 	var drawer_btn := Button.new()
 	drawer_btn.name = "SecretDrawerToggle"
-	drawer_btn.position = Vector2(96, 100)
-	drawer_btn.size = Vector2(146, 32)
-	drawer_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 13))
+	drawer_btn.position = Vector2(96, 102)
+	drawer_btn.size = Vector2(146, btn_h)
+	drawer_btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
 	VisualAssets.apply_stone_button_style(drawer_btn)
 	pop.add_child(drawer_btn)
 
 	var drawer := VBoxContainer.new()
 	drawer.name = "SecretSeedDrawer"
-	drawer.position = Vector2(14, 142)
-	drawer.size = Vector2(310, 290)
+	drawer.position = Vector2(14, 148 if not mob else 154)
+	drawer.size = Vector2(310, 336)
 	drawer.add_theme_constant_override("separation", 5)
 	drawer.visible = false
 	pop.add_child(drawer)
@@ -71,7 +73,7 @@ static func enhance_popover(ui: HeroSelectUI, pop: Panel, si: LineEdit, seed_btn
 	drawer_btn.pressed.connect(func() -> void:
 		Sfx.play("ui_click", 0.04)
 		drawer.visible = not drawer.visible
-		pop.size = Vector2(338.0, 444.0 if drawer.visible else 150.0)
+		pop.size = Vector2(338.0, 496.0 if drawer.visible else (154.0 if not mob else 160.0))
 		if drawer.visible:
 			_populate_drawer(ui, si, drawer, refresh_cb)
 	)
@@ -126,9 +128,9 @@ static func _populate_drawer(ui: HeroSelectUI, si: LineEdit, drawer: VBoxContain
 		var disc := SecretSeedMetaService.is_discovered(sid)
 		var cleared := SecretSeedMetaService.is_cleared(sid)
 		var row := Button.new()
-		row.custom_minimum_size = Vector2(310, 36)
+		row.custom_minimum_size = Vector2(310, 44 if PlatformProfile.is_mobile() else 38)
 		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.add_theme_font_size_override("font_size", FontStyles.sz(11, 12))
+		row.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
 		row.clip_text = true
 		if disc or cleared:
 			var badge := "✓ " if cleared else "★ "
@@ -144,6 +146,6 @@ static func _populate_drawer(ui: HeroSelectUI, si: LineEdit, drawer: VBoxContain
 		else:
 			row.text = "???  " + str(def["riddle"])
 			row.disabled = true
-			row.add_theme_color_override("font_disabled_color", Color(0.76, 0.70, 0.58))
+			row.add_theme_color_override("font_disabled_color", Color(0.86, 0.82, 0.74))
 		VisualAssets.apply_stone_button_style(row)
 		drawer.add_child(row)

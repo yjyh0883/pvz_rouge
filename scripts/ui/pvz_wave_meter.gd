@@ -80,8 +80,9 @@ func _build_ui() -> void :
 	_meter_title_rect = TextureRect.new()
 	_meter_title_rect.name = "LevelProgressLabel"
 	_meter_title_rect.texture = label_tex
-	_meter_title_rect.position = Vector2(37.0, 23.0)
-	_meter_title_rect.size = Vector2(84.0, 13.0)
+	_meter_title_rect.position = Vector2(33.0, 22.0)
+	_meter_title_rect.size = Vector2(92.0, 15.0)
+	_meter_title_rect.modulate = Color(1.30, 1.28, 1.18, 1.0)
 	_meter_title_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_holder.add_child(_meter_title_rect)
 
@@ -96,11 +97,11 @@ func _build_ui() -> void :
 
 	_skip_wait_btn = Button.new()
 	_skip_wait_btn.name = "SkipWaitButton"
-	_skip_wait_btn.position = Vector2(180.0, -34.0)
-	_skip_wait_btn.size = Vector2(174.0, 28.0)
+	_skip_wait_btn.position = Vector2(168.0, -40.0)
+	_skip_wait_btn.size = Vector2(188.0, 36.0)
 	_skip_wait_btn.visible = false
 	_skip_wait_btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	_skip_wait_btn.add_theme_font_size_override("font_size", 13)
+	_skip_wait_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24))
 	VisualAssets.apply_cta_button_style(_skip_wait_btn)
 	VisualAssets.add_hover_pop(_skip_wait_btn, 1.04)
 	_skip_wait_btn.pressed.connect(_on_skip_wait_pressed)
@@ -147,9 +148,9 @@ func set_mobile_top_mode(enabled: bool) -> void :
 	if _meter_title_rect != null:
 		_meter_title_rect.visible = not enabled
 	if _skip_wait_btn != null:
-		_skip_wait_btn.position = Vector2(188.0, 39.0) if enabled else Vector2(180.0, -34.0)
-		_skip_wait_btn.size = Vector2(184.0, 36.0) if enabled else Vector2(174.0, 28.0)
-		_skip_wait_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24) if enabled else 13)
+		_skip_wait_btn.position = Vector2(188.0, 39.0) if enabled else Vector2(168.0, -40.0)
+		_skip_wait_btn.size = Vector2(184.0, 36.0) if enabled else Vector2(188.0, 36.0)
+		_skip_wait_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24))
 	if _bar_holder != null:
 		_bar_holder.position = Vector2(192.0, 12.0) if enabled else Vector2(170.0, 8.0)
 		_bar_holder.scale = Vector2(1.12, 1.12) if enabled else Vector2(1.16, 1.16)

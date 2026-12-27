@@ -17,7 +17,7 @@ class_name HUD
 var speed_button: Button = null
 var selected_slot: int = -1; var plant_cards: Array[PlantCard] = []; var game_manager: GameManager; var pause_menu: PauseMenu = null; var settings_menu: SettingsMenu = null
 var total_waves_count: int = 10; var _toast_label: Label = null; var _brain_exp_bar: ProgressBar = null; var _gold_panel: Panel = null; var _gold_label: Label = null
-var tactical_bar: TacticalHudBar = null; var top_tools_bar: HBoxContainer = null; var terrain_hint_panel: TerrainHintPanel = null
+var tactical_bar: TacticalHudBar = null; var top_tools_bar: BoxContainer = null; var terrain_hint_panel: TerrainHintPanel = null
 var wave_meter: PvzWaveMeter = null; var weather_pill: WeatherHudPill = null
 var zen_bar: ZenToolHudBar = null; var conveyor_bar: ConveyorBeltBar = null
 var left_hint_toast: LeftHintToast = null

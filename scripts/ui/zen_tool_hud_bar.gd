@@ -18,9 +18,9 @@ var _last_vis_mask: int = -1
 
 func _init() -> void :
 	name = "ZenToolHudBar"
-	vertical = false
-	position = Vector2(12.0, 654.0)
-	add_theme_constant_override("separation", 5)
+	vertical = not PlatformProfile.is_mobile()
+	position = Vector2(8.0, 104.0)
+	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 
 
 func _ready() -> void :
@@ -37,23 +37,26 @@ func bind_zen(ctrl: ZenToolController) -> void :
 func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 	_mobile_mode = enabled
 	_mobile_sz = px
-	vertical = false
-	add_theme_constant_override("separation", 8 if enabled else 5)
-	var sz: = Vector2(px, px) if enabled else Vector2(60.0, 60.0)
+	vertical = not enabled
+	add_theme_constant_override("separation", 8 if enabled else int(HudLayoutHelper.DESKTOP_TOOL_GAP))
+	var dsz: = HudLayoutHelper.DESKTOP_TOOL_SZ
+	var sz: = Vector2(px, px) if enabled else Vector2(dsz, dsz)
 	for k in _slots:
 		var s: Dictionary = _slots[k]
 		var btn: Button = s["btn"]
-		btn.custom_minimum_size = sz;btn.size = sz
+		btn.custom_minimum_size = sz; btn.size = sz
 		var ico: TextureRect = s["icon"]
 		var show_caption := str(k) == "planter"
-		var id: = (px - 26.0 if show_caption else roundf(px * 0.84)) if enabled else 30.0
-		ico.position = Vector2((sz.x - id) * 0.5, (3.0 if show_caption else (sz.y - id) * 0.5)) if enabled else Vector2((sz.x - id) * 0.5, 7.0)
+		var id: = (px - 26.0 if show_caption else roundf(px * 0.84)) if enabled else 32.0
+		ico.position = Vector2((sz.x - id) * 0.5, (3.0 if show_caption else (sz.y - id) * 0.5)) if enabled else Vector2((sz.x - id) * 0.5, 5.0)
 		ico.size = Vector2(id, id)
 		var lbl: Label = s["title"]
 		lbl.visible = not enabled or show_caption
-		lbl.position = Vector2(1.0, sz.y - 25.0) if enabled else Vector2(2.0, sz.y - 21.0)
-		lbl.size = Vector2(sz.x - 2.0, 23.0) if enabled else Vector2(sz.x - 4.0, 17.0)
-		lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20) if enabled else FontStyles.sz(10, 12, 14))
+		lbl.position = Vector2(1.0, sz.y - 25.0) if enabled else Vector2(2.0, sz.y - 23.0)
+		lbl.size = Vector2(sz.x - 2.0, 23.0) if enabled else Vector2(sz.x - 4.0, 19.0)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20) if enabled else FontStyles.sz(13, 14, 15))
+		if not enabled: FontStyles.apply_title(lbl)
+		if enabled: ToolTrayStyleHelper.sync_hotkey_chip(btn, "", false)
 		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if enabled else FontStyles.sz(15, 16, 18))
 		var cm := s["cd_mask"] as ColorRect
 		cm.position = Vector2.ZERO if enabled else Vector2(6.0, 6.0)
@@ -91,12 +94,14 @@ func refresh_hotkey_labels() -> void :
 		var k: = str(item["k"])
 		if _slots.has(k):
 			var kl: = SaveService.get_key_label(SaveService.get_action_keycode(str(item["act"])))
-			(_slots[k]["title"] as Label).text = ("%s[%s]" % [str(item["pfx"]), kl]) if PlatformProfile.should_show_hotkeys() else str(item["pfx"])
+			(_slots[k]["title"] as Label).text = str(item["pfx"])
+			ToolTrayStyleHelper.sync_hotkey_chip(_slots[k]["btn"] as Button, kl, PlatformProfile.should_show_hotkeys())
 			(_slots[k]["icon"] as TextureRect).texture = VisualAssets.get_texture(str(item["tex"]))
 			if k == "water":
 				(_slots[k]["btn"] as Button).tooltip_text = ""
 	if _slots.has("planter"):
-		(_slots["planter"]["title"] as Label).text = ("篮[V]" if PlatformProfile.should_show_hotkeys() else "篮")
+		(_slots["planter"]["title"] as Label).text = "篮"
+		ToolTrayStyleHelper.sync_hotkey_chip(_slots["planter"]["btn"] as Button, "V", PlatformProfile.should_show_hotkeys())
 		(_slots["planter"]["icon"] as TextureRect).texture = VisualAssets.get_texture(TEX_PLANTER)
 	_sync_visibility()
 
@@ -105,10 +110,10 @@ func _build_buttons() -> void :
 	for c in get_children():
 		c.queue_free()
 	_slots.clear()
-	_add_btn("water", "金壶[Z]", TEX_WATER_GOLD, Color(0.35, 0.88, 1.0), "黄金水壶 (2×2) · 回血清热")
-	_add_btn("fertilizer", "肥料[X]", TEX_FERT, Color(1.0, 0.84, 0.28), "强效肥料 · 超频 8s (冷却25s)")
-	_add_btn("spray", "喷雾[C]", TEX_SPRAY, Color(0.45, 0.96, 0.56), "除虫喷雾 (3×3) · 净化缓速")
-	_add_btn("planter", "篮[V]", TEX_PLANTER, Color(0.58, 0.92, 0.52), "折叠栽培篮 · 25☀ 部署临时载体")
+	_add_btn("water", "金壶", TEX_WATER_GOLD, Color(0.35, 0.88, 1.0), "黄金水壶 (2×2) · 回血清热")
+	_add_btn("fertilizer", "肥料", TEX_FERT, Color(1.0, 0.84, 0.28), "强效肥料 · 超频 8s (冷却25s)")
+	_add_btn("spray", "喷雾", TEX_SPRAY, Color(0.45, 0.96, 0.56), "除虫喷雾 (3×3) · 净化缓速")
+	_add_btn("planter", "篮", TEX_PLANTER, Color(0.58, 0.92, 0.52), "折叠栽培篮 · 25☀ 部署临时载体")
 	refresh_hotkey_labels()
 
 
@@ -131,7 +136,7 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	var title_l: = Label.new()
 	title_l.position = Vector2(2, 39);title_l.size = Vector2(56, 17)
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;title_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", FontStyles.sz(10, 12, 14))
+	title_l.text = title_txt;title_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 20))
 	title_l.add_theme_color_override("font_color", Color(0.98, 0.95, 0.85))
 	title_l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 	title_l.add_theme_constant_override("outline_size", 2)

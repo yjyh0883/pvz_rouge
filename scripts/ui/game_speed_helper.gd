@@ -58,7 +58,7 @@ static func ensure_speed_button(hud: HUD) -> Button:
 	btn.name = "SpeedButton"
 	btn.text = ""
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.offset_left = 1082.0
+	btn.offset_left = 1072.0
 	btn.offset_top = 14.0
 	btn.offset_right = 1140.0
 	btn.offset_bottom = 68.0
@@ -68,8 +68,8 @@ static func ensure_speed_button(hud: HUD) -> Button:
 
 	var ico: = TextureRect.new()
 	ico.name = "SpeedIcon"
-	ico.position = Vector2(7.0, 6.0)
-	ico.size = Vector2(34.0, 34.0)
+	ico.position = Vector2(7.0, 16.0)
+	ico.size = Vector2(22.0, 22.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -77,13 +77,13 @@ static func ensure_speed_button(hud: HUD) -> Button:
 
 	var badge: = Label.new()
 	badge.name = "SpeedBadge"
-	badge.position = Vector2(16.0, 24.0)
-	badge.size = Vector2(36.0, 24.0)
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	badge.add_theme_font_size_override("font_size", 16)
+	badge.position = Vector2(30.0, 13.0)
+	badge.size = Vector2(34.0, 28.0)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_font_size_override("font_size", FontStyles.sz(16, 22, 25))
 	badge.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.98))
-	badge.add_theme_constant_override("outline_size", 4)
+	badge.add_theme_constant_override("outline_size", 3)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(badge)
 
@@ -99,26 +99,20 @@ static func refresh_button(hud: HUD) -> void :
 		return
 	var fast: = is_fast()
 	var compact_h: = hud.speed_button.size.y > 1.0 and hud.speed_button.size.y <= 48.0
+	var is_mob: = PlatformProfile.is_mobile()
 	var ico: = hud.speed_button.get_node_or_null("SpeedIcon") as TextureRect
 	if ico != null:
 		ico.texture = VisualAssets.get_texture(ICON_2X_PATH if fast else ICON_1X_PATH)
-		if PlatformProfile.is_mobile():
-			ico.position = Vector2(6.0, 5.0)
-			ico.size = Vector2(40.0, 40.0)
-		elif compact_h:
-			ico.position = Vector2(6.0, 5.0)
-			ico.size = Vector2(26.0, 26.0)
-		else:
-			ico.position = Vector2(6.0, 6.0) if fast else Vector2(8.0, 7.0)
-			ico.size = Vector2(35.0, 34.0) if fast else Vector2(32.0, 32.0)
+		ico.position = Vector2(7.0, 14.0) if is_mob else (Vector2(6.0, 10.0) if compact_h else Vector2(7.0, 16.0))
+		ico.size = Vector2(26.0, 26.0) if is_mob else (Vector2(20.0, 20.0) if compact_h else Vector2(22.0, 22.0))
 	var badge: = hud.speed_button.get_node_or_null("SpeedBadge") as Label
 	if badge != null:
-		badge.text = "×2" if fast else "×1"
-		badge.position = Vector2(12.0, 18.0) if compact_h else Vector2(16.0, 24.0)
-		badge.size = Vector2(34.0, 22.0) if compact_h else Vector2(36.0, 24.0)
-		if PlatformProfile.is_mobile():
-			badge.position = Vector2(26.0, 22.0);badge.size = Vector2(36.0, 28.0)
-		badge.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if PlatformProfile.is_mobile() else (14 if compact_h else 16))
+		badge.text = "2x" if fast else "1x"
+		badge.position = Vector2(34.0, 11.0) if is_mob else (Vector2(28.0, 8.0) if compact_h else Vector2(30.0, 13.0))
+		badge.size = Vector2(36.0, 32.0) if is_mob else (Vector2(30.0, 24.0) if compact_h else Vector2(34.0, 28.0))
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", FontStyles.sz(18, 22, 25) if is_mob else (14 if compact_h else FontStyles.sz(16, 22, 25)))
 		badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.28) if fast else Color(1.0, 0.99, 0.95))
 	hud.speed_button.self_modulate = Color(1.12, 1.06, 0.86, 1.0) if fast else Color.WHITE
 	var key_lbl: = SaveService.get_key_label(SaveService.get_action_keycode("speed_toggle"))

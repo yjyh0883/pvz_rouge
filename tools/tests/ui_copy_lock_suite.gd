@@ -10,6 +10,8 @@ static func run(r: Node) -> void:
 	await _test_ul2_almanac_locks(r)
 	await _test_ul3_map_inspector_locks(r)
 	await _test_ul4_copy_hygiene(r)
+	_test_ul5_static_ui_hygiene(r)
+	await _test_ul6_platform_copy_and_keybind(r)
 	PlatformProfile.reset_override()
 	r.get_node("/root/RunData").reset_run()
 	await r.get_tree().process_frame
@@ -199,6 +201,108 @@ static func _test_ul4_copy_hygiene(r: Node) -> void:
 	_ok(r, ev_ok and kb_ok and hs_ok and pm_ok and shop_ok,
 		"UL-4: 事件标签/按键标签/选卡出战/暂停提示/商店横幅无多余解释文案",
 		"ev=%s kb=%s hs=%s pm=%s shop=%s bad=%s" % [str(ev_ok), str(kb_ok), str(hs_ok), str(pm_ok), str(shop_ok), bad_lbl])
+
+
+static func _test_ul5_static_ui_hygiene(r: Node) -> void:
+	var violations: Array[String] = []
+	var bad_tokens: Array[String] = [
+		"ConfirmationDialog.new", "AcceptDialog.new", "PopupMenu.new", "OptionButton.new",
+		"extends ConfirmationDialog", "extends AcceptDialog", "extends PopupMenu", "extends OptionButton",
+		"👆", "[F9]", "[ESC]", '= "ESC"', ', "ESC"', 'text = "Esc"', '= "Esc"',
+	]
+	_scan_ui_dir("res://scripts/ui", bad_tokens, violations)
+	_ok(r, violations.is_empty(),
+		"UL-5: scripts/ui 主流程零 ESC 按钮、零原生弹窗、零保姆式 👆 文案与 [F9] 噪音",
+		"; ".join(violations.slice(0, 5)))
+
+
+static func _scan_ui_dir(dir_path: String, bad_tokens: Array[String], out: Array[String]) -> void:
+	var da: DirAccess = DirAccess.open(dir_path)
+	if da == null:
+		return
+	da.list_dir_begin()
+	var fn: String = da.get_next()
+	while fn != "":
+		if fn != "." and fn != "..":
+			var full: String = dir_path.path_join(fn)
+			if da.current_is_dir():
+				_scan_ui_dir(full, bad_tokens, out)
+			elif fn.ends_with(".gd") and fn != "i_zombie_preview_dialog.gd":
+				var f: FileAccess = FileAccess.open(full, FileAccess.READ)
+				if f != null:
+					var ln: int = 0
+					while not f.eof_reached():
+						ln += 1
+						var line: String = f.get_line()
+						var trimmed: String = line.strip_edges()
+						if trimmed.begins_with("#") or trimmed == "":
+							continue
+						for tok: String in bad_tokens:
+							if tok in trimmed:
+								out.append("%s:%d(%s)" % [fn, ln, tok])
+					f.close()
+		fn = da.get_next()
+	da.list_dir_end()
+
+
+static func _test_ul6_platform_copy_and_keybind(r: Node) -> void:
+	var tree: SceneTree = r.get_tree()
+	PlatformProfile.set_mobile_preview(false)
+	var d_meta: Dictionary = BrainTraitUiCatalog.get_ui_meta("bipolar")
+	var d_body: String = str(((d_meta.get("mechanics", []) as Array)[0] as Dictionary).get("body", ""))
+	var desk_bipolar_ok: bool = ("按 R" in str(d_meta.get("flavor", ""))) and ("按 [b]R[/b]" in d_body)
+
+	PlatformProfile.set_mobile_preview(true)
+	var m_meta: Dictionary = BrainTraitUiCatalog.get_ui_meta("bipolar")
+	var m_body: String = str(((m_meta.get("mechanics", []) as Array)[0] as Dictionary).get("body", ""))
+	var mob_bipolar_ok: bool = ("点击切态钮" in str(m_meta.get("flavor", ""))) and ("点击切态钮" in m_body) \
+		and (not ("按 R" in str(m_meta.get("flavor", "")))) and (not ("[R]" in m_body))
+
+	var guide: CoreGuideOverlay = CoreGuideOverlay.open(tree.root)
+	await tree.process_frame
+	var found_touch: bool = false
+	var found_hotkey: bool = false
+	var found_esc: bool = false
+	for lv: Node in guide.find_children("*", "Label", true, false):
+		var lt: String = (lv as Label).text.strip_edges()
+		if lt == "触控操作": found_touch = true
+		if lt == "快捷键": found_hotkey = true
+	for bv: Node in guide.find_children("*", "Button", true, false):
+		if (bv as Button).text.strip_edges().to_upper() == "ESC": found_esc = true
+	var guide_ok: bool = found_touch and (not found_hotkey) and (not found_esc)
+	guide.queue_free()
+	await tree.process_frame
+
+	PlatformProfile.set_mobile_preview(false)
+	var kb_ov: KeybindSettingsOverlay = KeybindSettingsOverlay.new()
+	tree.root.add_child(kb_ov)
+	await tree.process_frame
+	await tree.process_frame
+	var kb_modal: PanelContainer = kb_ov.find_child("SettingsModal", true, false) as PanelContainer
+	var kb_audio: PanelContainer = kb_ov.find_child("AudioPanel", true, false) as PanelContainer
+	var kb_scroll: ScrollContainer = kb_ov.find_child("KeybindScroll", true, false) as ScrollContainer
+	var kb_footer: HBoxContainer = kb_ov.find_child("FooterBox", true, false) as HBoxContainer
+	var dbg_btn: Button = kb_ov.find_child("DebugPanelButton", true, false) as Button
+	var vbar: VScrollBar = kb_scroll.get_v_scroll_bar() if kb_scroll != null else null
+	var ra: Rect2 = kb_audio.get_global_rect() if kb_audio != null else Rect2()
+	var rs: Rect2 = kb_scroll.get_global_rect() if kb_scroll != null else Rect2()
+	var rf: Rect2 = kb_footer.get_global_rect() if kb_footer != null else Rect2()
+	var no_kb_ov: bool = kb_audio != null and kb_scroll != null and kb_footer != null \
+		and ra.end.y <= rs.position.y + 1.0 and rs.end.y <= rf.position.y + 1.0
+	var kb_fit: bool = kb_modal != null and kb_modal.size.y <= 700.0 and (vbar == null or not vbar.visible)
+	var kb_dbg_ok: bool = dbg_btn != null and dbg_btn.text == "调试面板"
+	var kb_centered: bool = kb_ov.is_in_group("mvh_centered")
+	MobileViewportHelper.reset_back_state()
+	kb_ov.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	var kb_back_ok: bool = kb_ov.is_queued_for_deletion()
+	await tree.process_frame
+	PlatformProfile.reset_override()
+	_ok(r, desk_bipolar_ok and mob_bipolar_ok and guide_ok and no_kb_ov and kb_fit and kb_dbg_ok and kb_centered and kb_back_ok,
+		"UL-6: 平台感知文案（双态/速查卡）与 KeybindOverlay 无[F9]/一屏零穿模/返回键关闭",
+		"d=%s m=%s guide=%s ov=%s fit=%s dbg=%s ctr=%s back=%s" % [
+			str(desk_bipolar_ok), str(mob_bipolar_ok), str(guide_ok),
+			str(no_kb_ov), str(kb_fit), str(kb_dbg_ok), str(kb_centered), str(kb_back_ok),
+		])
 
 
 static func _ok(r: Node, cond: bool, label: String, detail: String = "") -> void:
