@@ -299,9 +299,9 @@ static func _test_p2_3_brains(r: Node) -> void:
 		mono_3_ok = is_equal_approx(BrainTraitService.get_global_damage_mult(rd), 0.88)
 		await r.call("_free_game", gm)
 
-	# minimalist: <=8排除载具 + 降数值
+	# minimalist: 初阳+50、攻速+15%、无经验惩罚、空位精锐平滑加成
 	rd.call("start_brain_run", "minimalist", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 30304)
-	var min_stats := is_equal_approx(float((rd.get("stats") as Dictionary)["damage_pct"]), 0.25) and is_equal_approx(float(rd.get("xp_mult")), 0.90)
+	var min_stats := is_equal_approx(float((rd.get("stats") as Dictionary)["damage_pct"]), 0.25) and is_equal_approx(float((rd.get("stats") as Dictionary)["attack_speed_pct"]), 0.15) and is_equal_approx(float(rd.get("xp_mult")), 1.0) and int(rd.get("starting_sun_bonus")) == 50
 
 	# masochist(铁头硬汉): 生命+40%、take_eco_damage 承伤>=300充能、阵亡防御+1层
 	rd.call("start_brain_run", "masochist", ["wallnut", "peashooter", "sunflower"], "day_frontyard", "normal", 30305)

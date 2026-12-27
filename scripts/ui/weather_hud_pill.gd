@@ -71,9 +71,13 @@ func _ready() -> void:
 func apply_mobile_layout(mobile: bool) -> void:
 	if _icon == null or _title_lbl == null:
 		return
+	if not mobile and ResourceLoader.exists("res://assets/ui/hud_weather_frame.png"):
+		add_theme_stylebox_override("panel", VisualAssets.make_style_texture("res://assets/ui/hud_weather_frame.png", 0, 0, 0, 0, 0, 0, 0, 0))
+	else:
+		add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
 	size = Vector2(300.0, 38.0) if mobile else Vector2(52.0, 52.0)
-	_icon.position = Vector2(6.0, 3.0) if mobile else Vector2(6.0, 6.0)
-	_icon.size = Vector2(32.0, 32.0) if mobile else Vector2(40.0, 40.0)
+	_icon.position = Vector2(6.0, 3.0) if mobile else Vector2(10.0, 10.0)
+	_icon.size = Vector2(32.0, 32.0) if mobile else Vector2(32.0, 32.0)
 	_title_lbl.visible = mobile
 	_title_lbl.position = Vector2(44.0, 1.0) if mobile else Vector2(28.0, 2.0)
 	_title_lbl.size = Vector2(150.0 if _next_lbl.visible else 250.0, 36.0) if mobile else Vector2(100.0, 22.0)

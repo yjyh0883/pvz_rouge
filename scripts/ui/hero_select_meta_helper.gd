@@ -8,19 +8,7 @@ static func setup(ui: HeroSelectUI) -> void :
 	if ui == null:
 		return
 
-	var ach: = _make_top_icon_btn("AchievementsButton", Vector2(1026.0, 9.0), "res://assets/ui/ui_achievements.png", "成就与印章")
-	ach.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);AchievementsOverlay.open(ui))
-	ui.add_child(ach)
-
-	var alm: = _make_top_icon_btn("AlmanacButton", Vector2(1084.0, 9.0), "res://assets/ui/ui_almanac.png", "图鉴")
-	alm.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);ui.add_child(PlantAlmanacOverlay.new()))
-	ui.add_child(alm)
-
-	var guide_btn: = _make_top_icon_btn("CoreGuideButton", Vector2(1142.0, 9.0), "res://assets/ui/ui_guide.png", "核心玩法")
-	guide_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);CoreGuideOverlay.open(ui))
-	ui.add_child(guide_btn)
-
-	var seed_btn: = _make_top_icon_btn("SeedToggleButton", Vector2(1200.0, 9.0), "res://assets/ui/ui_challenge.png", "设置本局随机种子")
+	var seed_btn: = _make_top_icon_btn("SeedToggleButton", Vector2(1038.0, 9.0), "res://assets/ui/ui_challenge.png", "")
 	ui.add_child(seed_btn)
 
 	var pop: = Panel.new()
@@ -93,10 +81,24 @@ static func _apply_pending_replay(ui: HeroSelectUI, si: LineEdit, seed_btn: Butt
 				break
 
 
-static func _make_top_icon_btn(n: String, pos: Vector2, icon_path: String, tip: String) -> Button:
+static func attach_main_menu_shortcuts(mm: MainMenu) -> void :
+	if mm == null or mm.get_node_or_null("TopCoreGuideButton") != null:
+		return
+	var guide_btn: = Button.new()
+	guide_btn.name = "TopCoreGuideButton"
+	guide_btn.position = Vector2(414.0, 524.0)
+	guide_btn.size = Vector2(128.0, 128.0)
+	guide_btn.tooltip_text = ""
+	guide_btn.focus_mode = Control.FOCUS_NONE
+	mm.add_child(guide_btn)
+	MainMenuDecorHelper.apply_book_prop_button(guide_btn, MainMenuDecorHelper.GUIDE_BOOK_PATH, MainMenuDecorHelper.GUIDE_BOOK_HL_PATH, -1.0)
+	guide_btn.pressed.connect( func() -> void : Sfx.play("paper_flip", 0.04);CoreGuideOverlay.open(mm, 122))
+
+
+static func _make_top_icon_btn(n: String, pos: Vector2, icon_path: String, _tip: String) -> Button:
 	var btn: = Button.new()
 	btn.name = n;btn.position = pos;btn.size = Vector2(52.0, 48.0)
-	btn.text = "";btn.tooltip_text = tip;btn.focus_mode = Control.FOCUS_NONE
+	btn.text = "";btn.tooltip_text = "";btn.focus_mode = Control.FOCUS_NONE
 	PauseMenu.apply_pvz_stone_button(btn, Color(0.88, 1.0, 0.72), Color(1.0, 0.99, 0.74), true)
 	VisualAssets.add_hover_pop(btn, 1.05)
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER

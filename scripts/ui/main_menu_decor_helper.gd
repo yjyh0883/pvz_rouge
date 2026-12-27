@@ -9,6 +9,8 @@ const WOODSIGN3_CHIP_PATH: = "res://assets/ui/selector_woodsign3_chip.png"
 const WOOD_PLANK_PATH: = "res://assets/ui/selector_wood_plank.png"
 const ALMANAC_CN_PATH: = "res://assets/ui/selector_almanac_cn.png"
 const ALMANAC_CN_HL_PATH: = "res://assets/ui/selector_almanac_cn_hl.png"
+const GUIDE_BOOK_PATH: = "res://assets/ui/selector_guide_book.png"
+const GUIDE_BOOK_HL_PATH: = "res://assets/ui/selector_guide_book_hl.png"
 const MINI_STONE_PATH: = "res://assets/ui/selector_mini_stone.png"
 const TROPHY_GOLD_PATH: = "res://assets/ui/selector_trophy_pedestal.png"
 const TROPHY_SILVER_PATH: = "res://assets/ui/selector_trophy_silver.png"
@@ -161,12 +163,16 @@ static func apply_carved_slab_button(
 
 
 static func apply_almanac_book_button(btn: Button) -> void :
+	apply_book_prop_button(btn, ALMANAC_CN_PATH, ALMANAC_CN_HL_PATH, -2.0)
+
+
+static func apply_book_prop_button(btn: Button, norm_path: String, hl_path: String, tilt_deg: float = -2.0) -> void :
 	if btn == null:
 		return
-	_prepare_image_button(btn, -2.0)
-	var tr: = _add_full_tex(btn, ALMANAC_CN_PATH)
-	var tex_norm: = VisualAssets.get_texture(ALMANAC_CN_PATH)
-	var tex_hl: = VisualAssets.get_texture(ALMANAC_CN_HL_PATH)
+	_prepare_image_button(btn, tilt_deg)
+	var tr: = _add_full_tex(btn, norm_path)
+	var tex_norm: = VisualAssets.get_texture(norm_path)
+	var tex_hl: = VisualAssets.get_texture(hl_path)
 	btn.mouse_entered.connect( func() -> void :
 		if not is_instance_valid(tr): return
 		if tex_hl != null: tr.texture = tex_hl

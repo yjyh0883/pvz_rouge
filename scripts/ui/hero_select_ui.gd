@@ -67,7 +67,6 @@ func _init_wizard_chrome() -> void :
 	_pool_panel = chrome["pool_panel"] as Panel;_rarity_bar = chrome["rarity_bar"] as HBoxContainer
 	_pool_grid = chrome["pool_grid"] as GridContainer
 	_slots_panel = chrome["slots_panel"] as Panel;_almanac_panel = chrome["almanac_panel"] as Panel
-	_quick_start_btn = chrome["quick_start_btn"] as Button
 
 
 func set_step(step: int) -> void :

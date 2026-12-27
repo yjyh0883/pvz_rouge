@@ -6,7 +6,7 @@ class_name PlantStackService
 const DMG_PER_STACK: = 0.28
 const SPD_PER_STACK: = 0.15
 const HP_PER_STACK: = 0.35
-const SUN_PER_STACK: = 0.25
+const SUN_PER_STACK: = 0.30
 
 
 static func _rd(run_data: Node = null) -> Node:

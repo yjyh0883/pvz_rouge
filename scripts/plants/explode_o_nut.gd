@@ -6,7 +6,6 @@ class_name ExplodeONut
 const ROLL_SPEED: = 270.0
 const ROLL_HIT_X: = 46.0
 const ROLL_EXIT_X: = 1120.0
-const BURN_REFLECT_BASE: = 14.0
 const EMBER_ZONE_DUR: = 4.0
 const EMBER_TICK: = 0.5
 const EMBER_RADIUS: = 110.0
@@ -83,11 +82,6 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 			_charge_acc -= 600.0
 			_charge_stacks += 1
 	super.take_damage(amount, attacker)
-	if has_detonated or not is_active:
-		return
-	if attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")) and attacker.has_method("take_damage"):
-		var dmg_pct: = float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
-		attacker.call("take_damage", BURN_REFLECT_BASE * (1.0 + dmg_pct), "burn")
 
 
 func detonate_on_ladder(zb: Node = null) -> void :
@@ -102,9 +96,6 @@ func detonate_on_ladder(zb: Node = null) -> void :
 		var zd: Resource = zb.get("zombie_data") as Resource
 		var spd_m: float = float(zb.get("custom_speed_mult"))
 		zb.set("speed", 21.0 * spd_m)
-		if zb.has_method("take_damage"):
-			var dmg_pct: = float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
-			zb.call("take_damage", BURN_REFLECT_BASE * (1.0 + dmg_pct), "burn")
 		if is_instance_valid(zb) and bool(zb.get("is_active")) and zd != null:
 			var anim := zb.get("anim_sprite") as AnimatedSprite2D
 			if anim != null:

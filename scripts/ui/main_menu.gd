@@ -51,6 +51,7 @@ func _ready() -> void :
 	_install_ambient_layers()
 	_build_left_decor()
 	_build_extra_mode_slabs()
+	HeroSelectMetaHelper.attach_main_menu_shortcuts(self)
 	_setup_styles()
 	if PlatformProfile.is_mobile():
 		var margin_bg := get_node_or_null("Background") as TextureRect

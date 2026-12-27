@@ -6,10 +6,10 @@ const GOLD_SEL: = Color(1.0, 0.86, 0.28, 1.0)
 
 static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	ui.header_panel.position = Vector2(348, 8)
-	ui.header_panel.size = Vector2(672, 50)
+	ui.header_panel.size = Vector2(682, 50)
 	var title_lbl: = ui.header_panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl != null:
-		title_lbl.position = Vector2(12, 4); title_lbl.size = Vector2(648, 42)
+		title_lbl.position = Vector2(12, 4); title_lbl.size = Vector2(658, 42)
 		title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 26))
 	ui.header_panel.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_oak_panel_style())
 	ui.difficulty_panel.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_oak_panel_style())
@@ -18,12 +18,6 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	s1_bar.position = Vector2(28, 66); s1_bar.size = Vector2(540, 40)
 	s1_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	BrainMedalHelper.build_progress_bar(s1_bar)
-	var rand_b: = Button.new(); rand_b.name = "RandomBrainButton"
-	rand_b.position = Vector2(412, 2); rand_b.size = Vector2(128, 36); rand_b.text = "🎲 随机"
-	rand_b.add_theme_font_size_override("font_size", FontStyles.sz(14, 15)); rand_b.focus_mode = Control.FOCUS_NONE
-	VisualAssets.apply_stone_button_style(rand_b)
-	rand_b.pressed.connect(ui._on_randomize_brain)
-	s1_bar.add_child(rand_b)
 	ui.add_child(s1_bar)
 
 	# 左栏：2 列 × 5 行流派选择网格（无需滚动）
@@ -103,17 +97,9 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	alm.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_parchment_style())
 	ui.add_child(alm)
 
-	var q_btn: = Button.new(); q_btn.name = "QuickStartButton"
-	q_btn.position = Vector2(746, 616); q_btn.size = Vector2(216, 62)
-	q_btn.text = "快速出战"; q_btn.add_theme_font_size_override("font_size", FontStyles.sz(19, 21))
-	q_btn.focus_mode = Control.FOCUS_NONE
-	VisualAssets.apply_stone_button_style(q_btn); VisualAssets.add_hover_pop(q_btn, 1.04)
-	q_btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.84))
-	q_btn.pressed.connect(ui._on_quick_start_pressed)
-	ui.add_child(q_btn)
-	ui.back_button.position = Vector2(28, 616)
-	ui.back_button.size = Vector2(180, 62)
-	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(18, 19))
+	ui.back_button.position = Vector2(1098, 9)
+	ui.back_button.size = Vector2(154, 48)
+	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
 	ui.start_run_button.position = Vector2(974, 614)
 	ui.start_run_button.size = Vector2(278, 66)
 
@@ -121,7 +107,7 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 		"step1_btn": s1_btn, "step2_btn": s2_btn,
 		"detail_panel": detail, "step2_bar": s2_bar,
 		"pool_panel": pool, "rarity_bar": r_bar, "pool_grid": p_grid,
-		"slots_panel": slots, "almanac_panel": alm, "quick_start_btn": q_btn,
+		"slots_panel": slots, "almanac_panel": alm,
 	}
 
 
@@ -150,23 +136,20 @@ static func apply_responsive_layout(ui: HeroSelectUI) -> void:
 	ui.difficulty_panel.position = Vector2(584.0 - half_e, 536.0) + off
 	ui.difficulty_panel.size = Vector2(right_w, 62.0)
 	_layout_diff_panel(ui, right_w)
-	ui.back_button.position = Vector2(28.0 - half_e, 616.0) + off
-	if ui._quick_start_btn != null:
-		ui._quick_start_btn.position = Vector2(746.0 + half_e, 616.0) + off
+	var seed_btn := ui.get_node_or_null("SeedToggleButton") as Control
+	if seed_btn != null:
+		seed_btn.position = Vector2(1038.0 + half_e, 9.0) + off
+	ui.back_button.position = Vector2(1098.0 + half_e, 9.0) + off
+	ui.back_button.size = Vector2(154.0, 48.0)
 	ui.start_run_button.position = Vector2(974.0 + half_e, 614.0) + off
 	var title_lbl := ui.header_panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl != null:
 		title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 26))
-	if ui._quick_start_btn != null:
-		ui._quick_start_btn.add_theme_font_size_override("font_size", FontStyles.sz(19, 21))
 	if ui._step1_btn != null:
 		ui._step1_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	if ui._step2_btn != null:
 		ui._step2_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
-	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(18, 19))
-	var rb := ui.get_node_or_null("Step1GridHeader/RandomBrainButton") as Button
-	if rb != null:
-		rb.add_theme_font_size_override("font_size", FontStyles.sz(14, 15))
+	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
 
 
 static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, selected: Array[String], on_rec: Callable, on_rand_deck: Callable) -> void:
@@ -229,9 +212,6 @@ static func apply_step_visibility(ui: HeroSelectUI, step: int, ready_go: bool) -
 	ui.heroes_container.visible = is_s1
 	ui.difficulty_panel.visible = is_s1
 	if ui._detail_panel != null: ui._detail_panel.visible = is_s1
-	if ui._quick_start_btn != null:
-		ui._quick_start_btn.visible = is_s1
-		ui._quick_start_btn.disabled = not ready_go
 	if ui._step2_bar != null: ui._step2_bar.visible = not is_s1
 	if ui._pool_panel != null: ui._pool_panel.visible = not is_s1
 	if ui._slots_panel != null: ui._slots_panel.visible = not is_s1

@@ -7,14 +7,8 @@ class_name BrainTraitModifiers
 static func get_live_crit_bonus(gm: Node, brain_id: String) -> float:
 	if gm == null or gm.get("grid_manager") == null:
 		return 0.0
-	var plants: Array = (gm.get("grid_manager") as Node).call("get_all_plants")
 	if brain_id == "minimalist":
-		var cnt: = 0
-		for p_v in plants:
-			if not CarrierHelper.is_carrier_plant(p_v as Node):
-				cnt += 1
-		var thr: = 10 if BrainLevelTraitService.has_special(null, "minimalist_cap_plus") else 8
-		return 0.12 if cnt <= thr else 0.0
+		return MinimalistCombatHelper.get_empty_slot_crit_bonus(gm)
 	if brain_id == "monochrome" and BrainLevelTraitService.has_special(null, "mono_cluster_crit"):
 		var fam_counts: = PlantFamilyService.count_active_families(gm.get("grid_manager") as Node)
 		for fid_v in fam_counts:
@@ -58,11 +52,14 @@ static func get_global_damage_mult(rd: Node, gm: Node, rt: Node, brain_id: Strin
 	return maxf(0.45, mult)
 
 
-static func get_global_speed_mult(rd: Node, rt: Node, brain_id: String) -> float:
+static func get_global_speed_mult(rd: Node, rt: Node, brain_id: String, gm: Node = null) -> float:
 	if brain_id == "":
 		return 1.0
 	var mult: = 1.0
 	match brain_id:
+		"minimalist":
+			var eff_gm: Node = gm if gm != null else (rt.get("game_manager") as Node if rt != null else null)
+			mult += MinimalistCombatHelper.get_empty_slot_speed_bonus(eff_gm, rd)
 		"ocd":
 			var st: = int(rt.get("ocd_stacks")) if rt else 0
 			var bs: Dictionary = rd.get("brain_state") if rd and rd.get("brain_state") is Dictionary else {}

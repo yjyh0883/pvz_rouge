@@ -94,8 +94,8 @@ func _pulse_hit(is_final: bool = true) -> void:
 	for z in targets:
 		if not is_instance_valid(z) or not bool(z.get("is_active")):
 			continue
-		var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(z) + EcoAuraCombatHelper.get_plantern_crit_bonus(self))
-		var dmg := base_dmg * (BrainTraitService.get_crit_dmg_mult(is_crit) + (EcoAuraCombatHelper.get_carrier_crit_dmg_bonus(self) if is_crit else 0.0))
+		var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(z) + EcoAuraCombatHelper.get_plantern_crit_bonus(self) + MinimalistCombatHelper.get_plant_stack_crit_bonus(self))
+		var dmg := base_dmg * (BrainTraitService.get_crit_dmg_mult(is_crit) + ((EcoAuraCombatHelper.get_carrier_crit_dmg_bonus(self) + MinimalistCombatHelper.get_plant_stack_crit_dmg_bonus(self)) if is_crit else 0.0))
 		if star_level >= 3 and float(z.get("current_armor_health")) > 0.0:
 			dmg *= 1.20
 		if star_level >= 4:

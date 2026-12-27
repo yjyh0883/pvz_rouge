@@ -25,7 +25,7 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	var exp_ps := load("res://scenes/plants/explode_o_nut.tscn") as PackedScene
 	var z_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
 
-	# 铲除不爆
+	# 铲除不爆 & 被啃存活期间无反伤
 	var p_shv := exp_ps.instantiate() as ExplodeONut
 	p_shv.setup(pd_exp, 1, 0, 0)
 	gm.grid_manager.place_plant(p_shv, 0, 1)
@@ -34,9 +34,11 @@ static func _test_rw1_explode_nut(r: Node) -> void:
 	z_near.setup(dr.call("get_zombie", "cone")); z_near.row = 0; z_near.position = p_shv.position + Vector2(20, 0)
 	gm.add_child(z_near)
 	var hp_z0 := z_near.current_health + z_near.current_armor_health
+	p_shv.take_damage(50.0, z_near)
+	var no_reflect_ok := is_instance_valid(z_near) and is_equal_approx(z_near.current_health + z_near.current_armor_health, hp_z0) and not p_shv.has_detonated
 	gm.shovel_plant_at(Vector2i(1, 0))
 	await r.get_tree().process_frame
-	var shovel_safe := is_instance_valid(z_near) and (z_near.current_health + z_near.current_armor_health) >= hp_z0
+	var shovel_safe := no_reflect_ok and is_instance_valid(z_near) and (z_near.current_health + z_near.current_armor_health) >= hp_z0
 
 	# 生态扣血致死不爆
 	var p_eco := exp_ps.instantiate() as ExplodeONut

@@ -153,6 +153,8 @@ func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void :
 
 
 func on_zombie_killed(zombie: Node) -> void :
+	if brain_id == "minimalist":
+		MinimalistCombatHelper.on_zombie_killed(self, game_manager, zombie); return
 	if brain_id == "tactician":
 		TacticianCommandHelper.on_zombie_died_under_focus(self, game_manager, zombie);return
 	if brain_id != "warlord" or zombie == null or zombie.get("zombie_data") == null:
@@ -187,8 +189,9 @@ func on_mower_triggered() -> void :
 		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "小推车启动！强迫症永久层数 -2")
 
 
-func on_crit_hit(_proj: Node, _zombie: Node) -> void :
-	pass
+func on_crit_hit(proj: Node, zombie: Node) -> void :
+	if brain_id == "minimalist":
+		MinimalistCombatHelper.on_crit_hit(self, proj, zombie)
 
 
 func on_tactical_action(action: String, plant: Node = null) -> void :

@@ -222,17 +222,14 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 			var state_s: = "焦躁-10%速" if tilt > 0.0 else ("待配对 %d格" % grace.size() if not grace.is_empty() else "对称中 %.0fs" % float(rt.get("ocd_tick_timer")))
 			status = "秩序 %d/8层 · 永久 %d/%d · %s" % [int(rt.get("ocd_stacks")), perm, perm_cap, state_s]
 		"minimalist":
-			var gm_grid: = gm.get("grid_manager") as Node if gm else null
-			var cnt: = 0
-			if gm_grid != null:
-				for pv in gm_grid.call("get_all_plants"):
-					if not CarrierHelper.is_carrier_plant(pv as Node):
-						cnt += 1
+			var cnt: = MinimalistCombatHelper.get_non_carrier_count(gm)
 			var m_cap: = BrainLevelTraitService.get_minimalist_plant_cap(rd)
-			var c_thr: = 10 if BrainLevelTraitService.has_special(rd, "minimalist_cap_plus") else 8
+			var emp: = MinimalistCombatHelper.get_empty_slots(gm, rd)
 			var s_cap: = BrainLevelTraitService.get_minimalist_stack_cap(rd)
-			var stk_s: = (" · 可叠种✦%d" % s_cap) if s_cap > 0 else ""
-			status = "在场 %d/%d 株%s%s" % [cnt, m_cap, " · 暴击+12%%生效" if cnt <= c_thr else "", stk_s]
+			if emp > 0:
+				status = "在场 %d/%d 株 · 暴击+%.1f%%/速+%d%% · 叠种✦%d" % [cnt, m_cap, float(emp) * 2.5, emp * 3, s_cap]
+			else:
+				status = "在场 %d/%d 株 · 叠种✦%d" % [cnt, m_cap, s_cap]
 		"miser":
 			var s_n: = int(gm.get("current_sun")) if gm else 0
 			var h_cap: = 12 if BrainLevelTraitService.has_special(rd, "miser_hoard_plus") else 8

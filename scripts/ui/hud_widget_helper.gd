@@ -8,7 +8,7 @@ static func setup_styles(hud: HUD) -> void :
 	if hud == null:
 		return
 	hud.brain_hud_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.2, 0.12, 0.16, 0.88), Color(0.75, 0.44, 0.6, 1.0)))
-	hud.lives_panel.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.11, 0.11, 0.88), Color(0.66, 0.36, 0.3, 1.0)))
+	hud.lives_panel.add_theme_stylebox_override("panel", _make_lives_frame_style())
 
 	var sh_sb: = StyleBoxFlat.new()
 	sh_sb.bg_color = Color(1.0, 0.4, 0.2, 0.22)
@@ -33,7 +33,7 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud._toast_label = FeedbackFX.create_toast_label(hud)
 	if hud.lives_panel != null and hud.lives_panel.get_node_or_null("HeartIcon") == null:
 		var h_ico: = TextureRect.new();h_ico.name = "HeartIcon"
-		h_ico.position = Vector2(10, 16);h_ico.size = Vector2(30, 30)
+		h_ico.position = Vector2(14, 17);h_ico.size = Vector2(28, 28)
 		h_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h_ico.texture = VisualAssets.get_texture("res://assets/ui/icon_heart.png")
 		h_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;h_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -92,11 +92,11 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 	if hud._minimalist_pill == null:
 		hud._minimalist_pill = Panel.new()
 		hud._minimalist_pill.name = "MinimalistCapPill"
-		hud._minimalist_pill.position = Vector2(1078, 108)
-		hud._minimalist_pill.size = Vector2(142, 28)
+		hud._minimalist_pill.position = Vector2(800, 10)
+		hud._minimalist_pill.size = Vector2(158, 62)
 		hud._minimalist_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hud._minimalist_pill.visible = BrainTraitService.get_active_brain_id() in ["minimalist", "monochrome", "warlord"]
-		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.16, 0.1, 0.92), Color(0.55, 0.88, 0.45)))
+		hud._minimalist_pill.add_theme_stylebox_override("panel", _make_plant_cap_style())
 		hud._minimalist_label = Label.new()
 		hud._minimalist_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 		hud._minimalist_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -118,54 +118,79 @@ static func refresh_minimalist_counter(hud: HUD) -> void :
 	if bid == "monochrome":
 		var st: = FamilySynergyFx.format_capsule_state(hud.game_manager)
 		hud._minimalist_pill.visible = true
-		hud._minimalist_pill.position = Vector2(1068, 108)
-		hud._minimalist_pill.size = Vector2(200, 28)
+		hud._minimalist_pill.size = Vector2(204, 62)
 		hud._minimalist_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 		hud._minimalist_pill.tooltip_text = str(st["tooltip"])
 		var bcol: = st["border"] as Color
 		var bg: = Color(0.24, 0.1, 0.08, 0.94) if bool(st["over_limit"]) else Color(0.14, 0.16, 0.1, 0.92)
-		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(bg, bcol))
+		hud._minimalist_pill.add_theme_stylebox_override("panel", _make_plant_cap_style(Color(1.08, 0.82, 0.80) if bool(st["over_limit"]) else Color.WHITE))
 		hud._minimalist_label.text = str(st["text"])
 		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", st["color"] as Color)
-		apply_mobile_counter_layout(hud)
+		place_minimalist_pill(hud)
 		return
 	if bid == "warlord":
 		var ws: = WarlordEconomyHelper.format_hud_capsule(hud.game_manager)
 		hud._minimalist_pill.visible = true
-		hud._minimalist_pill.position = Vector2(1078, 108)
-		hud._minimalist_pill.size = Vector2(190, 28)
+		hud._minimalist_pill.size = Vector2(194, 62)
 		hud._minimalist_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 		hud._minimalist_pill.tooltip_text = str(ws["tooltip"])
-		hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(ws["bg"] as Color, ws["border"] as Color))
+		hud._minimalist_pill.add_theme_stylebox_override("panel", _make_plant_cap_style())
 		hud._minimalist_label.text = str(ws["text"])
 		hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 22))
 		hud._minimalist_label.add_theme_color_override("font_color", ws["color"] as Color)
-		apply_mobile_counter_layout(hud)
+		place_minimalist_pill(hud)
 		return
 	var is_mini: = bid == "minimalist"
 	hud._minimalist_pill.visible = is_mini
-	hud._minimalist_pill.position = Vector2(1078, 108)
-	hud._minimalist_pill.size = Vector2(142, 28)
-	hud._minimalist_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud._minimalist_pill.size = Vector2(158, 62)
+	hud._minimalist_pill.mouse_filter = Control.MOUSE_FILTER_PASS if is_mini else Control.MOUSE_FILTER_IGNORE
 	hud._minimalist_pill.tooltip_text = ""
 	if not is_mini:
 		return
-	var count: = 0
-	var cap: = 12
 	var gm: = hud.game_manager
-	if gm != null and gm.grid_manager != null:
-		for pv in gm.grid_manager.get_all_plants():
-			var p: = pv as Node
-			if p != null and is_instance_valid(p) and bool(p.get("is_active")) and not CarrierHelper.is_carrier_plant(p):
-				count += 1
+	var count: = MinimalistCombatHelper.get_non_carrier_count(gm)
+	var cap: = BrainLevelTraitService.get_minimalist_plant_cap()
+	var emp: = MinimalistCombatHelper.get_empty_slots(gm)
+	var s_cap: = BrainLevelTraitService.get_minimalist_stack_cap()
 	hud._minimalist_label.text = "植物 %d / %d" % [count, cap]
-	var col: = Color(0.72, 1.0, 0.62) if count <= 9 else (Color(1.0, 0.84, 0.34) if count < cap else Color(1.0, 0.4, 0.36))
-	hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(13, 19, 22))
+	hud._minimalist_pill.tooltip_text = "空位精锐（%d/6）：暴击+%.1f%% · 攻速+%d%%\n同名叠种上限：✦%d（不占上限）\n暴击爆裂：95px 45%%溅射（最多4敌）" % [emp, float(emp) * 2.5, emp * 3, s_cap]
+	var col: = Color(0.72, 1.0, 0.62) if count <= cap - 3 else (Color(1.0, 0.84, 0.34) if count < cap else Color(1.0, 0.4, 0.36))
+	hud._minimalist_label.add_theme_font_size_override("font_size", FontStyles.sz(16, 19, 22))
 	hud._minimalist_label.add_theme_color_override("font_color", col)
-	var bd_col: = Color(0.5, 0.86, 0.44) if count <= 9 else (Color(0.95, 0.72, 0.24) if count < cap else Color(0.96, 0.3, 0.28))
-	hud._minimalist_pill.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.14, 0.16, 0.1, 0.92), bd_col))
-	apply_mobile_counter_layout(hud)
+	var tint: = Color.WHITE if count <= cap - 3 else (Color(1.08, 0.96, 0.80) if count < cap else Color(1.10, 0.78, 0.76))
+	hud._minimalist_pill.add_theme_stylebox_override("panel", _make_plant_cap_style(tint))
+	place_minimalist_pill(hud)
+
+
+static func _make_lives_frame_style() -> StyleBox:
+	if ResourceLoader.exists("res://assets/ui/hud_lives_frame.png"):
+		return VisualAssets.make_style_texture("res://assets/ui/hud_lives_frame.png", 22, 18, 22, 18, 0, 0, 0, 0)
+	return VisualAssets.make_wood_panel_style(Color(0.24, 0.11, 0.11, 0.88), Color(0.66, 0.36, 0.3, 1.0))
+
+
+static func _make_plant_cap_style(tint: Color = Color.WHITE) -> StyleBox:
+	if ResourceLoader.exists("res://assets/ui/hud_plant_cap_frame.png"):
+		var sb := VisualAssets.make_style_texture("res://assets/ui/hud_plant_cap_frame.png", 28, 14, 28, 14, 0, 0, 0, 0)
+		sb.modulate_color = tint
+		return sb
+	return VisualAssets.make_wood_panel_style(Color(0.14, 0.16, 0.1, 0.92), Color(0.55, 0.88, 0.45))
+
+
+static func place_minimalist_pill(hud: HUD) -> void:
+	if hud == null or hud._minimalist_pill == null:
+		return
+	if PlatformProfile.is_mobile():
+		apply_mobile_counter_layout(hud)
+		return
+	var pw: float = hud._minimalist_pill.size.x
+	if hud.lives_panel != null and hud.lives_panel.offset_right > hud.lives_panel.offset_left:
+		var lh: float = hud.lives_panel.offset_bottom - hud.lives_panel.offset_top
+		hud._minimalist_pill.size.y = lh
+		hud._minimalist_pill.position = Vector2(hud.lives_panel.offset_left - pw - 10.0, hud.lives_panel.offset_top)
+	else:
+		hud._minimalist_pill.size.y = 62.0
+		hud._minimalist_pill.position = Vector2(968.0 - pw - 10.0, 10.0)
 
 
 static func apply_mobile_counter_layout(hud: HUD) -> void:

@@ -191,7 +191,7 @@ static func get_global_damage_mult(run_data: Node = null) -> float:
 
 static func get_global_speed_mult(run_data: Node = null) -> float:
 	var rd: = _rd(run_data)
-	return BrainTraitModifiers.get_global_speed_mult(rd, get_runtime(), get_active_brain_id(rd))
+	return BrainTraitModifiers.get_global_speed_mult(rd, get_runtime(), get_active_brain_id(rd), _gm())
 
 
 static func get_plant_local_mult(plant: Node, stat: String) -> float:

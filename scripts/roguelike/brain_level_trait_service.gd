@@ -10,9 +10,9 @@ const TRAITS_BY_BRAIN: = {
 		{"id": "ocd_t3", "title": "完美执念", "desc": "永久层上限15，每波免1次超时", "min_level": 5, "stat_mods": {"damage_pct": 0.16, "crit_chance": 0.05}, "special": "ocd_perm_cap"}, 
 	], 
 	"minimalist": [
-		{"id": "mini_t1", "title": "精炼扩容", "desc": "植物上限 +2 株", "min_level": 2, "stat_mods": {"plant_hp_pct": 0.12}, "special": "minimalist_cap"}, 
-		{"id": "mini_t2", "title": "精兵叠种", "desc": "同名叠种至✦3(不占上限)，每层伤+28%/速+15%/血+35%并回满", "min_level": 3, "stat_mods": {"damage_pct": 0.08}, "special": "minimalist_stack"}, 
-		{"id": "mini_t3", "title": "极致单株", "desc": "上限再+2、叠种至✦5，暴击阈值放宽至<=10株", "min_level": 5, "stat_mods": {"damage_pct": 0.16, "attack_speed_pct": 0.1}, "special": "minimalist_cap_plus"}, 
+		{"id": "mini_t1", "title": "精兵余波", "desc": "上限+2株；击杀僵尸溢出伤害70%震荡110px内最多3敌(30~260，首领减半)", "min_level": 2, "stat_mods": {"crit_chance": 0.06}, "special": "minimalist_cap"}, 
+		{"id": "mini_t2", "title": "叠种扩爆", "desc": "同名叠种上限提至✦4；✦2及以上植物暴击爆裂扩至135px/60%伤", "min_level": 3, "stat_mods": {"damage_pct": 0.1}, "special": "minimalist_stack"}, 
+		{"id": "mini_t3", "title": "十全精锐", "desc": "上限再+2、叠种至✦6；每层叠种+4%暴击/+8%暴伤，暴击爆裂附0.6s 25%减速", "min_level": 5, "stat_mods": {"damage_pct": 0.14, "attack_speed_pct": 0.1}, "special": "minimalist_cap_plus"}, 
 	], 
 	"monochrome": [
 		{"id": "mono_t1", "title": "宽容谱系", "desc": "免罚家族上限 2->3 族", "min_level": 2, "stat_mods": {"damage_pct": 0.12}, "special": "mono_kind_cap"}, 
@@ -198,7 +198,7 @@ static func get_minimalist_plant_cap(run_data: Node = null) -> int:
 static func get_minimalist_stack_cap(run_data: Node = null) -> int:
 	var rd: = _rd(run_data)
 	if has_special(rd, "minimalist_cap_plus"):
-		return 5
+		return 6
 	if has_special(rd, "minimalist_stack"):
-		return 3
-	return 0
+		return 4
+	return 2

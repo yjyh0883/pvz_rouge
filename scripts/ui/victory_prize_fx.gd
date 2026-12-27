@@ -7,7 +7,6 @@ const MONEYBAG_TEX := "res://assets/ui/moneybag.png"
 const TROPHY_TEX := "res://assets/ui/victory_trophy.png"
 
 var _prize_sprite: Sprite2D = null
-var _hint_label: Label = null
 var _white_flash: ColorRect = null
 var _glow_alpha: float = 0.0
 var _glow_pos: Vector2 = Vector2(640.0, 360.0)
@@ -70,17 +69,6 @@ func _run_sequence(world_pos: Vector2, is_boss: bool, is_final: bool) -> void:
 	click_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	add_child(click_btn)
 
-	_hint_label = Label.new()
-	_hint_label.position = spawn_p + Vector2(-110.0, -78.0)
-	_hint_label.size = Vector2(220.0, 26.0)
-	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.text = "点击拾取首领奖杯！" if is_boss else "点击拾取战利品！"
-	_hint_label.add_theme_font_size_override("font_size", 16)
-	_hint_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.38))
-	_hint_label.add_theme_color_override("font_outline_color", Color(0.12, 0.06, 0.02))
-	_hint_label.add_theme_constant_override("outline_size", 4)
-	add_child(_hint_label)
-
 	var layer := CanvasLayer.new()
 	layer.layer = 110
 	add_child(layer)
@@ -109,8 +97,6 @@ func _run_sequence(world_pos: Vector2, is_boss: bool, is_final: bool) -> void:
 
 	if is_instance_valid(click_btn):
 		click_btn.queue_free()
-	if is_instance_valid(_hint_label):
-		_hint_label.visible = false
 	Sfx.play("slot_win", 0.02, -1.0)
 	Sfx.jingle("final_victory" if is_final else "victory")
 

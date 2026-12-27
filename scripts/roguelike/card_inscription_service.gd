@@ -79,7 +79,7 @@ static func get_plant_local_mult(plant: Node, stat: String) -> float:
 
 static func apply_to_projectile(plant: Node, proj: Node) -> void :
 	if plant != null and proj != null:
-		DlcItemEffects.tag_projectile(plant, proj);PowerCurseItemEffects.tag_shot_projectile(plant, proj);HeavyOrdnanceService.apply_to_projectile(plant, proj);TriggerItemEffects.tag_shot_projectile(plant, proj)
+		DlcItemEffects.tag_projectile(plant, proj);PowerCurseItemEffects.tag_shot_projectile(plant, proj);HeavyOrdnanceService.apply_to_projectile(plant, proj);TriggerItemEffects.tag_shot_projectile(plant, proj);MinimalistCombatHelper.tag_projectile(plant, proj)
 		var pl_crit: float = EcoAuraCombatHelper.get_plantern_crit_bonus(plant)
 		if pl_crit > 0.0:
 			proj.set_meta("bonus_crit", float(proj.get_meta("bonus_crit", 0.0)) + pl_crit)

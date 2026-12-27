@@ -37,11 +37,11 @@ func _attack_process(delta: float) -> void:
 
 	var base_dmg := get_effective_stat("attack_damage")
 	for zombie in targets:
-		var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + EcoAuraCombatHelper.get_plantern_crit_bonus(self))
+		var is_crit := StatPipeline.roll_crit(WeatherTrinketHelper.get_target_crit_bonus(zombie) + EcoAuraCombatHelper.get_plantern_crit_bonus(self) + MinimalistCombatHelper.get_plant_stack_crit_bonus(self))
 		var armor_mult := 1.0
 		if star_level >= 3 and float(zombie.get("current_armor_health")) > 0.0:
 			armor_mult = 1.75 if star_level >= 4 else 1.40
-		var final_dmg := base_dmg * armor_mult * (BrainTraitService.get_crit_dmg_mult(is_crit) + (EcoAuraCombatHelper.get_carrier_crit_dmg_bonus(self) if is_crit else 0.0))
+		var final_dmg := base_dmg * armor_mult * (BrainTraitService.get_crit_dmg_mult(is_crit) + ((EcoAuraCombatHelper.get_carrier_crit_dmg_bonus(self) + MinimalistCombatHelper.get_plant_stack_crit_dmg_bonus(self)) if is_crit else 0.0))
 		var zb_r := zombie as ZombieBase
 		var had_roller_armor := zb_r != null and ZombieFrostRoller.is_roller(zb_r) and zb_r.current_armor_health > 0.0
 		zombie.take_damage(final_dmg, "spike" if EarlyBossCombat.id(zombie)=="frost_ice_roller" else "trap")

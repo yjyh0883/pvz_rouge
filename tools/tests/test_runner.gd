@@ -2689,12 +2689,12 @@ func _suite_brain_traits() -> void:
 	var gm_min := await _spawn_game()
 	if gm_min != null:
 		gm_min.lives = 99; gm_min.current_sun = 5000
-		_ok(float(StatPipeline.get_total_stats()["crit_chance"]) >= 0.11, "极简主义 <=8 株植物获得 +12% 实时暴击")
+		_ok(float(StatPipeline.get_total_stats()["crit_chance"]) >= 0.149 and BrainTraitService.get_global_speed_mult(RunData) >= 1.179, "极简主义 0 株空位精锐获得 +15% 暴击与 +18% 攻速")
 		for k_m in range(12):
 			var mp_n := (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
 			mp_n.setup(DataRegistry.get_plant("peashooter"), 1, 0, 0)
 			gm_min.grid_manager.place_plant(mp_n, k_m / 9, k_m % 9); gm_min.add_child(mp_n)
-		_ok(not bool(BrainTraitService.can_place_more_plants(gm_min, DataRegistry.get_plant("peashooter"))["ok"]), "极简主义满 12 株禁止继续种植")
+		_ok(not bool(BrainTraitService.can_place_more_plants(gm_min, DataRegistry.get_plant("peashooter"))["ok"]) and is_zero_approx(BrainTraitService.get_live_crit_bonus(RunData)), "极简主义满 12 株禁止继续种植且空位精锐暴击归零")
 		await _free_game(gm_min)
 
 	RunData.start_brain_run("miser", ["sun_shroom", "repeater", "wallnut"], "day_frontyard")
@@ -8072,7 +8072,7 @@ func _suite_brain_traits_and_jalapeno() -> void:
 				all_30_ok = false
 	_ok(all_30_ok, "BTJ-1: 10个大脑合计30项升级特性均具备独立 special 与非空描述")
 
-	# 2. 极简主义：上限 12->14->16 + 同名叠种(✦3/✦5) + 全回血与属性提升 + 不占新上限
+	# 2. 极简主义：上限 12->14->16 + 同名叠种(✦2/✦4/✦6) + 空位精锐平滑加成 + 暴击爆裂/击杀余波/十全精锐
 	RunData.start_brain_run("minimalist", ["peashooter", "sunflower", "cherry_bomb"], "day_frontyard", "normal", 3030)
 	var gm := await _spawn_game()
 	if gm != null:
@@ -8081,11 +8081,6 @@ func _suite_brain_traits_and_jalapeno() -> void:
 		var grid := gm.grid_manager as GridManager
 		var cap0 := BrainLevelTraitService.get_minimalist_plant_cap(RunData)
 		var stack_c0 := BrainLevelTraitService.get_minimalist_stack_cap(RunData)
-		BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("minimalist", "mini_t1"))
-		var cap1 := BrainLevelTraitService.get_minimalist_plant_cap(RunData)
-		BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("minimalist", "mini_t2"))
-		var stack_c1 := BrainLevelTraitService.get_minimalist_stack_cap(RunData)
-
 		gm.try_place_selected_at(Vector2i(1, 2), _deck_index("peashooter"))
 		await get_tree().process_frame
 		var pea := grid.get_plant_at(2, 1) as PlantBase
@@ -8108,16 +8103,98 @@ func _suite_brain_traits_and_jalapeno() -> void:
 		)
 		var bomber_no_stack := not PlantStackService.can_stack_on_cell(grid.get_cell(2, 1), DataRegistry.get_plant("cherry_bomb"), RunData)
 
+		# BTJ-2B(1): Lv.1 常驻暴击爆裂（95px/45% + 150ms ICD）
+		var zb_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
+		var z_main := zb_ps.instantiate() as ZombieBase
+		z_main.custom_speed_mult = 0.0; z_main.setup(DataRegistry.get_zombie("basic"))
+		z_main.row = 2; z_main.position = Vector2(600, 340); gm.add_child(z_main); z_main.current_health = 500.0
+		var z_near := zb_ps.instantiate() as ZombieBase
+		z_near.custom_speed_mult = 0.0; z_near.setup(DataRegistry.get_zombie("basic"))
+		z_near.row = 2; z_near.position = Vector2(660, 340); gm.add_child(z_near); z_near.current_health = 500.0
+		var z_mid := zb_ps.instantiate() as ZombieBase
+		z_mid.custom_speed_mult = 0.0; z_mid.setup(DataRegistry.get_zombie("basic"))
+		z_mid.row = 2; z_mid.position = Vector2(715, 340); gm.add_child(z_mid); z_mid.current_health = 500.0
+		var pea_ps := load("res://scenes/projectile/pea.tscn") as PackedScene
+		var pr1 := pea_ps.instantiate() as ProjectileBase
+		pr1.damage = 40.0
+		CardInscriptionService.apply_to_projectile(pea, pr1)
+		BrainTraitService.on_crit_hit(pr1, z_main)
+		var near_dmg1 := 500.0 - z_near.current_health
+		var mid_dmg1 := 500.0 - z_mid.current_health
+		BrainTraitService.on_crit_hit(pr1, z_main)
+		var near_icd_ok := is_equal_approx(500.0 - z_near.current_health, near_dmg1)
+		var sw_base_ok := near_dmg1 > 30.0 and is_zero_approx(mid_dmg1) and near_icd_ok
+
+		BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("minimalist", "mini_t1"))
+		var cap1 := BrainLevelTraitService.get_minimalist_plant_cap(RunData)
+		BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("minimalist", "mini_t2"))
+		var stack_c1 := BrainLevelTraitService.get_minimalist_stack_cap(RunData)
+
+		# BTJ-2B(2): Lv.3 叠种至 ✦2 后暴击爆裂扩至 135px / 60%
+		pea.set_meta("minimalist_stacks", 2)
+		PlantStackService.refresh_stack_badge(pea)
+		var pr2 := pea_ps.instantiate() as ProjectileBase
+		pr2.damage = 40.0
+		CardInscriptionService.apply_to_projectile(pea, pr2)
+		z_near.set_meta("_mini_crit_splash_ms", 0)
+		z_mid.set_meta("_mini_crit_splash_ms", 0)
+		var near_before2 := z_near.current_health
+		var mid_before2 := z_mid.current_health
+		BrainTraitService.on_crit_hit(pr2, z_main)
+		var sw_enh_ok := (near_before2 - z_near.current_health) > 45.0 and (mid_before2 - z_mid.current_health) > 45.0
+
+		# BTJ-2B(3): Lv.2 精兵余波（击杀溢出70%，首领减半，防递归，110px外不受伤）
+		var z_kill := zb_ps.instantiate() as ZombieBase
+		z_kill.custom_speed_mult = 0.0; z_kill.setup(DataRegistry.get_zombie("basic"))
+		z_kill.row = 2; z_kill.position = Vector2(900, 340); gm.add_child(z_kill); z_kill.current_health = 10.0
+		var z_adj := zb_ps.instantiate() as ZombieBase
+		z_adj.custom_speed_mult = 0.0; z_adj.setup(DataRegistry.get_zombie("basic"))
+		z_adj.row = 2; z_adj.position = Vector2(960, 340); gm.add_child(z_adj); z_adj.current_health = 500.0
+		var z_boss := zb_ps.instantiate() as ZombieBase
+		z_boss.custom_speed_mult = 0.0; z_boss.setup(DataRegistry.get_zombie("basic"))
+		z_boss.is_boss = true; z_boss.row = 2; z_boss.position = Vector2(970, 340); gm.add_child(z_boss); z_boss.current_health = 500.0
+		var z_weak := zb_ps.instantiate() as ZombieBase
+		z_weak.custom_speed_mult = 0.0; z_weak.setup(DataRegistry.get_zombie("basic"))
+		z_weak.row = 2; z_weak.position = Vector2(950, 340); gm.add_child(z_weak); z_weak.current_health = 5.0
+		var z_far := zb_ps.instantiate() as ZombieBase
+		z_far.custom_speed_mult = 0.0; z_far.setup(DataRegistry.get_zombie("basic"))
+		z_far.row = 2; z_far.position = Vector2(1060, 340); gm.add_child(z_far); z_far.current_health = 500.0
+		z_kill.take_damage(210.0, "normal")
+		var adj_lost := 500.0 - z_adj.current_health
+		var boss_lost := 500.0 - z_boss.current_health
+		var far_lost := 500.0 - z_far.current_health
+		var cleave_ok := adj_lost >= 130.0 and adj_lost <= 150.0 and boss_lost >= 60.0 and boss_lost <= 80.0 and is_zero_approx(far_lost) and (not z_weak.is_active)
+
 		BrainLevelTraitService.apply_trait(RunData, BrainLevelTraitService.get_trait("minimalist", "mini_t3"))
 		var cap2 := BrainLevelTraitService.get_minimalist_plant_cap(RunData)
 		var stack_c2 := BrainLevelTraitService.get_minimalist_stack_cap(RunData)
-		# 种到9株验证 <=10 株暴击阈值仍生效
+
+		# BTJ-2B(4): Lv.5 十全精锐 每层叠种 +4%暴击 / +8%暴伤，且爆裂附带减速
+		var pr3 := pea_ps.instantiate() as ProjectileBase
+		pr3.damage = 40.0
+		CardInscriptionService.apply_to_projectile(pea, pr3)
+		z_adj.set_meta("_mini_crit_splash_ms", 0)
+		BrainTraitService.on_crit_hit(pr3, z_adj)
+		z_near.set_meta("_mini_crit_splash_ms", 0)
+		BrainTraitService.on_crit_hit(pr3, z_main)
+		var t3_ok := is_equal_approx(float(pr3.get_meta("bonus_crit", 0.0)), 0.08) and is_equal_approx(float(pr3.get_meta("bonus_crit_dmg", 0.0)), 0.16) and bool(z_near.get("is_slowed"))
+
+		for tmp_p in [pr1, pr2, pr3]:
+			if is_instance_valid(tmp_p): tmp_p.free()
+		for tmp_z in [z_main, z_near, z_mid, z_kill, z_adj, z_boss, z_weak, z_far]:
+			if is_instance_valid(tmp_z): tmp_z.free()
+
+		# 种到9株（上限16，空7>=6）验证平滑空位精锐 +15%暴 / +18%速
 		for i: int in range(8):
 			gm.try_place_selected_at(Vector2i(2 + (i % 4), 0 if i < 4 else 1), _deck_index("sunflower"))
 		var crit_9 := BrainTraitService.get_live_crit_bonus(RunData)
-		_ok(cap0 == 12 and cap1 == 14 and cap2 == 16 and stack_c0 == 0 and stack_c1 == 3 and stack_c2 == 5 and stacked_stats_ok and bomber_no_stack and crit_9 >= 0.119,
-			"BTJ-2: 极简大脑上限12->14->16、同名叠种✦3/✦5加属性回满且<=10株暴击生效",
-			"caps=%d/%d/%d sc=%d/%d/%d stat=%s c9=%.2f" % [cap0, cap1, cap2, stack_c0, stack_c1, stack_c2, str(stacked_stats_ok), crit_9])
+		var spd_9 := BrainTraitService.get_global_speed_mult(RunData)
+		_ok(cap0 == 12 and cap1 == 14 and cap2 == 16 and stack_c0 == 2 and stack_c1 == 4 and stack_c2 == 6 and stacked_stats_ok and bomber_no_stack and crit_9 >= 0.149 and spd_9 >= 1.179,
+			"BTJ-2: 极简大脑上限12->14->16、初始叠种✦2/✦4/✦6加属性回满且空位精锐平滑生效",
+			"caps=%d/%d/%d sc=%d/%d/%d stat=%s c9=%.3f s9=%.3f" % [cap0, cap1, cap2, stack_c0, stack_c1, stack_c2, str(stacked_stats_ok), crit_9, spd_9])
+		_ok(sw_base_ok and sw_enh_ok and cleave_ok and t3_ok,
+			"BTJ-2B: 极简暴击爆裂(95->135px/ICD/减速)、精兵余波(首领减半/防递归)与十全精锐每层暴击暴伤生效",
+			"sw=%s/%s cleave=%s(adj=%.1f,boss=%.1f,far=%.1f) t3=%s" % [str(sw_base_ok), str(sw_enh_ok), str(cleave_ok), adj_lost, boss_lost, far_lost, str(t3_ok)])
 		await _free_game(gm)
 
 	# 3. 其余大脑关键升级特性抽样验证（强迫症 / 纯色 / 守财奴 / 赌徒 / 双相 / 战术大师）

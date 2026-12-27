@@ -149,6 +149,7 @@ static func apply_top_bar_layout(hud: HUD) -> void :
 			hud.lives_label.offset_left = 40.0;hud.lives_label.offset_top = 12.0
 			hud.lives_label.offset_right = 88.0;hud.lives_label.offset_bottom = 50.0
 	rx -= 102.0
+	HudWidgetHelper.place_minimalist_pill(hud)
 	if hud.brain_hud_panel:
 		hud.brain_hud_panel.visible = false
 	if hud._gold_panel:

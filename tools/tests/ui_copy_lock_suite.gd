@@ -35,12 +35,21 @@ static func _test_ul1_main_menu_locks(r: Node) -> void:
 	var iz_mob_lock := iz_btn.get_node_or_null("LockIcon") as TextureRect if iz_btn != null else null
 	var mob_ok := iz_btn != null and iz_btn.disabled and iz_lbl != null and not ("暂未开放" in iz_lbl.text) and iz_mob_lock != null and iz_mob_lock.visible
 
+	var no_dup_top := mm.get_node_or_null("TopAchievementsButton") == null and mm.get_node_or_null("TopAlmanacButton") == null
+	var guide_bk := mm.get_node_or_null("TopCoreGuideButton") as Button
+	var g_tex_ok := false
+	if guide_bk != null:
+		for ch in guide_bk.get_children():
+			if ch is TextureRect and (ch as TextureRect).texture != null:
+				g_tex_ok = true
+	var guide_ok := guide_bk != null and guide_bk.visible and guide_bk.position.y >= 480.0 and g_tex_ok and (not guide_bk.get_global_rect().intersects(mm.almanac_button.get_global_rect()))
+
 	mm.queue_free()
 	await r.get_tree().process_frame
 	PlatformProfile.reset_override()
-	_ok(r, travel_ok and desk_ok and mob_ok,
-		"UL-1: 主菜单无尽旅行与移动端我是僵尸均用 LockIcon 且不含未解锁/暂未开放字样",
-		"travel=%s desk=%s mob=%s" % [str(travel_ok), str(desk_ok), str(mob_ok)])
+	_ok(r, travel_ok and desk_ok and mob_ok and no_dup_top and guide_ok,
+		"UL-1: 主菜单无尽旅行/移动端我是僵尸用 LockIcon，顶部冗余成就与图鉴已删，玩法书位于底部且不与图鉴重叠",
+		"travel=%s desk=%s mob=%s nodup=%s guide=%s" % [str(travel_ok), str(desk_ok), str(mob_ok), str(no_dup_top), str(guide_ok)])
 
 
 static func _test_ul2_almanac_locks(r: Node) -> void:

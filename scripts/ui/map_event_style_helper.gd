@@ -153,6 +153,7 @@ static func build_choice_card(ch: Dictionary, can_pay: bool, is_dis: bool, compa
 	btn.flat = false
 	btn.disabled = (not can_pay) or is_dis
 	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (can_pay and not is_dis) else Control.CURSOR_ARROW
 	var n_sb := PvzSeedPacketHelper.make_frame_style(Color(0.99, 0.96, 0.89, 0.99), Color(0.56, 0.36, 0.16, 0.96), 2, 10)
 	n_sb.border_width_bottom = 4
 	var h_sb := n_sb.duplicate() as StyleBoxFlat; h_sb.border_color = Color(0.94, 0.68, 0.14); h_sb.bg_color = Color(1.0, 0.98, 0.92)
@@ -165,15 +166,14 @@ static func build_choice_card(ch: Dictionary, can_pay: bool, is_dis: bool, compa
 
 	var etype := str(ch.get("effect_type", ""))
 	var ico_path := "res://assets/ui/icon_upgrade.png"
-	var cta_txt := "执行"
 	if etype in ["upgrade_plant_tier_pick", "grant_plant_exp_pick"]:
-		ico_path = "res://assets/ui/icon_upgrade.png"; cta_txt = "选择植物"
+		ico_path = "res://assets/ui/icon_upgrade.png"
 	elif "gold" in etype or "coin" in etype:
-		ico_path = "res://assets/ui/coin_gold.png"; cta_txt = "立即提取"
+		ico_path = "res://assets/ui/coin_gold.png"
 	elif "sun" in etype:
-		ico_path = "res://assets/effects/sun/frame_00.png"; cta_txt = "立即获取"
+		ico_path = "res://assets/effects/sun/frame_00.png"
 	elif "item" in etype:
-		ico_path = "res://assets/ui/icon_gift.png"; cta_txt = "领取"
+		ico_path = "res://assets/ui/icon_gift.png"
 
 	var ico_bg := Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(14, 20), Vector2(64, 64))
 	var ico := VisualAssets.make_icon(ico_path, 48.0)
@@ -181,21 +181,14 @@ static func build_choice_card(ch: Dictionary, can_pay: bool, is_dis: bool, compa
 
 	var tag_t := "【%s】%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", ""))] if ch.has("risk_tag") else str(ch.get("label", ""))
 	var t_lbl := PvzSeedPacketHelper.make_ink_lbl(tag_t, FontStyles.sz(18, 20), INK_DARK if (can_pay and not is_dis) else Color(0.56, 0.22, 0.18), HORIZONTAL_ALIGNMENT_LEFT, true, true)
-	t_lbl.position = Vector2(92, 10); t_lbl.size = Vector2(476, 30); btn.add_child(t_lbl)
+	t_lbl.position = Vector2(92, 10); t_lbl.size = Vector2(604, 30); btn.add_child(t_lbl)
 
 	var desc_txt := str(ch.get("effect_desc", ""))
 	if bool(ch.get("tiered_cost", false)):
 		desc_txt = "分阶费用：[1→2阶 35G] · [2→3阶 60G] · [3→4阶 95G]  指定 1 张未满阶植物 +1 阶"
 	var d_lbl := PvzSeedPacketHelper.make_ink_lbl(desc_txt, FontStyles.sz(14, 18, 20), INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true, false)
-	d_lbl.position = Vector2(92, 44); d_lbl.size = Vector2(476, 48); btn.add_child(d_lbl)
+	d_lbl.position = Vector2(92, 44); d_lbl.size = Vector2(604, 48); btn.add_child(d_lbl)
 	btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 58.0 + d_lbl.get_minimum_size().y)
-
-	var cta := Panel.new()
-	cta.position = Vector2(582, 30); cta.size = Vector2(118, 42); cta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cta_bg := Color(0.24, 0.62, 0.18) if (can_pay and not is_dis) else Color(0.50, 0.48, 0.46)
-	cta.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(cta_bg, cta_bg.darkened(0.35), 2, 8))
-	var cl := PvzSeedPacketHelper.make_dark_lbl(cta_txt if (can_pay and not is_dis) else "不可选", FontStyles.sz(14, 18, 20), Color(1.0, 0.98, 0.90), HORIZONTAL_ALIGNMENT_CENTER, true)
-	cl.set_anchors_preset(Control.PRESET_FULL_RECT); cta.add_child(cl); btn.add_child(cta)
 
 	btn.pressed.connect(on_pick)
 	return btn
