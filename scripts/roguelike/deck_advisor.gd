@@ -166,7 +166,7 @@ static func _get_weakness_hint(zid: String) -> String:
 		"frontyard_bucket_breaker": return "T3精英·重击蓄力 · 弱：冰控打断/磁力拆甲"
 		"frontyard_tackle_captain": return "T3精英·蓄力冲锋 · 弱：硬控打断/磁力吸盔"
 		"frost_rime_guard": return "T3精英·三行霜息 · 弱：火焰破甲/高爆发"
-		"frost_ice_roller": return "T3精英·临时冰辙碾压 · 弱：地刺3倍破轮/爆破"
+		"frost_ice_roller": return "T3精英·临时冰辙碾压 · 钢轮免爆胎(碾毁地刺/地刺王) · 弱：爆破/高火力"
 		"balloon": return "高空免疫平射 · 弱：三叶草秒吹/猫尾草/集火"
 		"ladder": return "搭梯越墙 · 弱：磁力菇吸梯/大喷菇"
 		"pogo": return "连跳越植物 · 弱：高坚果拦停/磁力菇吸棒"

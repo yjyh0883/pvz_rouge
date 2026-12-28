@@ -68,10 +68,7 @@ static func on_projectile_hit(proj: Node, zombie: Node, final_dmg: float, is_cri
 	DlcItemEffects.on_projectile_hit(proj, z2d, is_crit)
 	HeavyOrdnanceService.on_projectile_hit(proj, z2d, final_dmg, is_crit)
 	TriggerItemEffects.on_projectile_hit(proj, zombie)
-	if BrainTraitService.get_active_brain_id() == "bipolar" and zombie.has_method("apply_slow"):
-		var brt: = BrainTraitService.get_runtime()
-		if brt != null and str(brt.get("bipolar_stance")) == "blue":
-			zombie.call("apply_slow", 0.25, 2.0)
+	BrainTraitModifiers.apply_bipolar_blue_slow(zombie)
 	try_spore_execute(zombie, proj.get_parent())
 
 

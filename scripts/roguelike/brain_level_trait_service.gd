@@ -20,14 +20,14 @@ const TRAITS_BY_BRAIN: = {
 		{"id": "mono_t3", "title": "纯粹族长", "desc": "场上任一家族满4株全队暴击+12%", "min_level": 5, "stat_mods": {"attack_speed_pct": 0.12, "plant_hp_pct": 0.12}, "special": "mono_cluster_crit"}, 
 	], 
 	"miser": [
-		{"id": "miser_t1", "title": "金库扩容", "desc": "结转上限+25、转金上限+10", "min_level": 2, "stat_mods": {"sun_efficiency": 0.1}, "special": "miser_carry_cap"}, 
-		{"id": "miser_t2", "title": "蓄阳复利", "desc": "种植萎靡减半(0.6s)，囤阳增伤上限54%", "min_level": 3, "stat_mods": {"harvesting": 12.0}, "special": "miser_hoard_plus"}, 
-		{"id": "miser_t3", "title": "守财霸主", "desc": "移除商店+10%加价，波末返5%利息(上限15G)", "min_level": 5, "stat_mods": {"damage_pct": 0.16, "crit_chance": 0.05}, "special": "miser_interest_plus"}, 
+		{"id": "miser_t1", "title": "金库扩容", "desc": "结转上限+25、转金上限+10(至35G)", "min_level": 2, "stat_mods": {"sun_efficiency": 0.1}, "special": "miser_carry_cap"}, 
+		{"id": "miser_t2", "title": "蓄阳复利", "desc": "种植萎靡减半(0.4s)，囤阳增伤上限54%(900☀)", "min_level": 3, "stat_mods": {"harvesting": 12.0}, "special": "miser_hoard_plus"}, 
+		{"id": "miser_t3", "title": "守财霸主", "desc": "移除商店+5%加价，波末利息升至5%(上限18G)", "min_level": 5, "stat_mods": {"damage_pct": 0.16, "crit_chance": 0.05}, "special": "miser_interest_plus"}, 
 	], 
 	"hyperactive": [
 		{"id": "hyper_t1", "title": "铲除专家", "desc": "铲除返还阳光 +10% (封顶75%)", "min_level": 2, "stat_mods": {"attack_speed_pct": 0.1}, "special": "hyper_refund"}, 
 		{"id": "hyper_t2", "title": "双联孢子", "desc": "连击孢子双发并附带 15% 减速", "min_level": 3, "stat_mods": {"damage_pct": 0.06}, "special": "hyper_double_spore"}, 
-		{"id": "hyper_t3", "title": "多动风暴", "desc": "走神惩罚减半且连击上限升至12层", "min_level": 5, "stat_mods": {"damage_pct": 0.12, "attack_speed_pct": 0.08}, "special": "hyper_stack_cap"}, 
+		{"id": "hyper_t3", "title": "多动风暴", "desc": "走神惩罚减半(-6%伤/-4%速)且连击上限升至12层", "min_level": 5, "stat_mods": {"damage_pct": 0.12, "attack_speed_pct": 0.08}, "special": "hyper_stack_cap"}, 
 	], 
 	"warlord": [
 		{"id": "warlord_t1", "title": "战利扩容", "desc": "阳光上限+301(至1300)，攻击汲阳升至+3☀(18/s)、击杀爆球+20%", "min_level": 2, "stat_mods": {"harvesting": 15.0}, "special": "warlord_sun_plus"}, 
@@ -35,7 +35,7 @@ const TRAITS_BY_BRAIN: = {
 		{"id": "warlord_t3", "title": "战火铸金", "desc": "阳光上限+350(至2000，汲阳22/s)，满槽每溢25☀铸+1G(限25G)，击杀3s攻速+12%", "min_level": 5, "stat_mods": {"damage_pct": 0.1, "plant_hp_pct": 0.12}, "special": "warlord_frenzy"}, 
 	], 
 	"masochist": [
-		{"id": "maso_t1", "title": "倒刺铁板", "desc": "荆棘反伤提至12%最大生命并附带1s 30%减速", "min_level": 2, "stat_mods": {"plant_hp_pct": 0.14}, "special": "maso_thorns_slow"}, 
+		{"id": "maso_t1", "title": "倒刺铁板", "desc": "荆棘反伤提至1.8%最大生命(10~140)并附带1s 30%减速", "min_level": 2, "stat_mods": {"plant_hp_pct": 0.14}, "special": "maso_thorns_slow"}, 
 		{"id": "maso_t2", "title": "创可贴急救", "desc": "任意植物首次血量低于50%时自动回复25%最大生命", "min_level": 3, "stat_mods": {"damage_pct": 0.1}, "special": "maso_def_regen"}, 
 		{"id": "maso_t3", "title": "越战越勇", "desc": "硬汉战意上限升至10层，每次铁头震击全卡冷却-1.2s", "min_level": 5, "stat_mods": {"plant_hp_pct": 0.16, "attack_speed_pct": 0.08}, "special": "maso_stack_cap"}, 
 	], 

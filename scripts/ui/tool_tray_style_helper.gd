@@ -213,17 +213,17 @@ static func sync_shovel_label(hud: HUD, compact: bool, is_mob: bool) -> void:
 	var bg := btn.get_node_or_null("ShovelBg") as TextureRect
 	if bg != null:
 		bg.stretch_mode = TextureRect.STRETCH_SCALE if (is_tall and compact) else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	lbl.visible = true
+	lbl.visible = not is_mob
 	lbl.text = "铲子"
 	lbl.position = Vector2(4.0, sz_y - 34.0) if is_tall else Vector2(2.0, sz_y - 23.0)
 	lbl.size = Vector2(sz_x - 8.0, 20.0) if is_tall else Vector2(sz_x - 4.0, 19.0)
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 19) if is_mob else FontStyles.sz(13, 14, 15))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
 	FontStyles.apply_title(lbl)
 	var ico := btn.get_node_or_null("ShovelIcon") as Control
 	if ico != null:
-		var ico_d := minf(42.0, roundf(sz_y * 0.57)) if is_mob else ((34.0 if compact else 42.0) if is_tall else 32.0)
+		var ico_d := roundf(minf(sz_x, sz_y) * 0.72) if is_mob else ((34.0 if compact else 42.0) if is_tall else 32.0)
 		var ix := (sz_x - ico_d) * 0.5
-		var iy := (16.0 if compact else 14.0) if is_tall else 5.0
+		var iy := (sz_y - ico_d) * 0.5 if is_mob else ((16.0 if compact else 14.0) if is_tall else 5.0)
 		ico.anchor_left = 0.0; ico.anchor_top = 0.0; ico.anchor_right = 0.0; ico.anchor_bottom = 0.0
 		ico.offset_left = ix; ico.offset_top = iy
 		ico.offset_right = ix + ico_d; ico.offset_bottom = iy + ico_d
@@ -234,15 +234,13 @@ static func apply_mobile_tool_contents(s: Dictionary, px: float) -> void:
 	var icon := s["icon"] as TextureRect
 	var title := s["title"] as Label
 	btn.custom_minimum_size = Vector2(px, px); btn.size = Vector2(px, px)
-	var ico_d := minf(44.0, roundf(px * 0.57))
-	icon.position = Vector2((px - ico_d) * 0.5, 4.0); icon.size = Vector2(ico_d, ico_d)
-	title.visible = true; title.position = Vector2(2.0, px - 23.0); title.size = Vector2(px - 4.0, 19.0)
-	title.add_theme_font_size_override("font_size", mini(FontStyles.sz(13, 18, 20), maxi(15, floori(px * 0.27))))
-	FontStyles.apply_title(title)
+	var ico_d := roundf(px * 0.72)
+	icon.position = Vector2((px - ico_d) * 0.5, (px - ico_d) * 0.5); icon.size = Vector2(ico_d, ico_d)
+	title.visible = false
 	var mask := s["cd_mask"] as ColorRect
 	mask.position = Vector2(6.0, 6.0); mask.size = Vector2(px - 12.0, px - 12.0)
 	var cd := s["cd_lbl"] as Label
-	cd.set_anchors_preset(Control.PRESET_TOP_LEFT); cd.position = Vector2(4.0, 6.0); cd.size = Vector2(px - 8.0, px - 24.0)
+	cd.set_anchors_preset(Control.PRESET_TOP_LEFT); cd.position = Vector2(4.0, 4.0); cd.size = Vector2(px - 8.0, px - 8.0)
 	cd.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
 	sync_hotkey_chip(btn, "", false)
 	apply_slot_style(btn, false, true, Color.WHITE)

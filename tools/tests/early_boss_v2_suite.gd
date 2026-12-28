@@ -175,12 +175,38 @@ static func _test_demoted_elites_runtime(r: Node) -> void:
 				z.position.x = gnut.position.x + 55.0
 				var rec := ZombieFrostRoller.on_roll_impact(z)
 				var gnut_ok := is_instance_valid(gnut) and gnut.is_active and gnut.current_health < gnut.max_effective_health and rec >= 1.3
-				# Broken roller no longer crushes on contact (falls back to normal bite).
+				# Armored steel roller cannot be punctured by spikes; consumes both spikeweed and spikerock in one hit for 1x normal damage.
+				var sw := DebugActions.place_plant_at(gm, Vector2i(3, z.row), "spikeweed", 1, false)
+				z.position.x = sw.position.x + 20.0
+				var arm_before_sw := z.current_armor_health
+				ZombieFrostRoller.consume_overlapping_spikes(z)
+				var sw_consumed := (not is_instance_valid(sw)) or (not sw.is_active)
+				var sw_dmg := arm_before_sw - z.current_armor_health
+				var sw_1x_ok := sw_dmg > 0.0 and sw_dmg <= 30.0 and z.current_armor_health > 0.0
+				var sw_base := DebugActions.place_plant_at(gm, Vector2i(3, z.row), "spikeweed", 1, false)
+				var sr := DebugActions.place_plant_at(gm, Vector2i(3, z.row), "spikerock", 1, false)
+				var sr_consumed := false
+				var sr_1x_ok := false
+				if is_instance_valid(sr):
+					z.position.x = sr.position.x + 20.0
+					var arm_before_sr := z.current_armor_health
+					ZombieFrostRoller.consume_overlapping_spikes(z)
+					sr_consumed = (not is_instance_valid(sr)) or (not sr.is_active)
+					var sr_dmg := arm_before_sr - z.current_armor_health
+					sr_1x_ok = sr_dmg > 0.0 and sr_dmg <= 30.0 and z.current_armor_health > 0.0
+				if is_instance_valid(sw_base) and sw_base.is_active: sw_base.die()
+				# Broken roller no longer crushes on contact (falls back to normal bite) and no longer consumes spikes.
 				var saved_arm := z.current_armor_health
 				z.current_armor_health = 0.0
 				var broken_null := ZombieFrostRoller.on_before_bite(z, gnut) == null
+				var sw_after := DebugActions.place_plant_at(gm, Vector2i(3, z.row), "spikeweed", 1, false)
+				var broken_keeps_sw := false
+				if is_instance_valid(sw_after):
+					z.position.x = sw_after.position.x + 15.0
+					ZombieFrostRoller.consume_overlapping_spikes(z)
+					broken_keeps_sw = is_instance_valid(sw_after) and sw_after.is_active
 				z.current_armor_health = saved_arm
-				skill_ok = is_equal_approx(ElementStatusHelper.armor_mult(z, "spike"), 3.0) and EarlyBossCombat.iced(ice_cell) and wall_crushed and hyp_crushed and contact_handled and pea_crushed and gnut_ok and broken_null
+				skill_ok = is_equal_approx(ElementStatusHelper.armor_mult(z, "spike"), 1.0) and EarlyBossCombat.iced(ice_cell) and wall_crushed and hyp_crushed and contact_handled and pea_crushed and gnut_ok and broken_null and sw_consumed and sw_1x_ok and sr_consumed and sr_1x_ok and broken_keeps_sw
 		# Non-boss demoted elite MUST be killable by uncapped ash/mower damage.
 		EarlyBossCombat.capped_hit(z, 99999.0, "burn", EarlyBossCombat.ASH_CAP)
 		var killable_ok := not z.is_active

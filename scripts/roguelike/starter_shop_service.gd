@@ -135,6 +135,10 @@ static func _is_combat_opener(pd: PlantData) -> bool:
 	return pd != null and (pd.plant_type in ["attacker", "trap"] or pd.plant_id in ["squash", "chomper"])
 
 
+static func calc_base_opening_sun(sun_eff: float, start_sun_bonus: int, diff_sun: int, extra_delta: int = 0) -> int:
+	return maxi(50, int(round(50.0 * (1.0 + sun_eff))) + start_sun_bonus + diff_sun + extra_delta)
+
+
 static func evaluate_starter_readiness(trait_id: String, selected_plants: Array, diff_id: String, dr: Node = null) -> Dictionary:
 	var budget := get_starter_budget(trait_id, diff_id)
 	var spent := get_spent_gold(selected_plants, dr)
@@ -142,7 +146,13 @@ static func evaluate_starter_readiness(trait_id: String, selected_plants: Array,
 	var t := BrainTraitCatalog.get_trait(trait_id)
 	var diff_sun := int(DifficultyConfig.get_tier(diff_id).get("sun_bonus", 0))
 	var sun_eff := float((t.get("stat_mods", {}) as Dictionary).get("sun_efficiency", 0.0))
-	var start_sun := maxi(50, int(round(50.0 * (1.0 + sun_eff)))) + int(t.get("starting_sun_bonus", 0)) + diff_sun
+	if trait_id != "warlord" and not selected_plants.is_empty():
+		var syn_deck: Array = []
+		for pid_v in selected_plants:
+			syn_deck.append({"plant_id": str(pid_v), "star": 1})
+		var syn_b: Dictionary = StatPipeline.get_tag_synergy_bonuses(syn_deck, []).get("bonuses", {}) as Dictionary
+		sun_eff += float(syn_b.get("sun_efficiency", 0.0))
+	var start_sun := calc_base_opening_sun(sun_eff, int(t.get("starting_sun_bonus", 0)), diff_sun)
 
 	if selected_plants.size() < MIN_STARTER_PICKS:
 		return {

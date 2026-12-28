@@ -132,11 +132,28 @@ static func run(runner: Node) -> void:
 		"HUD 吐司胶囊连续触发不互杀，手机端位于顶部安全区且字号>=21"
 	)
 
-	# 6. LeftHintToast 无多余图鉴副标题硬编码
+	# 6. LeftHintToast 无多余图鉴副标题硬编码 + 高对比配色与严格串行队列
 	var lht_src := FileAccess.get_file_as_string("res://scripts/ui/left_hint_toast.gd")
+	var lht_node := hud_n.left_hint_toast as LeftHintToast
+	var lht_seq_ok := false
+	if lht_node != null:
+		lht_node._pending_queue.clear()
+		lht_node._pending_queue.append({"title": "测试一", "body": "内容一", "accent": Color(1.0, 0.8, 0.42), "icon_tex": null})
+		lht_node._pending_queue.append({"title": "测试二", "body": "内容二", "accent": Color(0.55, 0.9, 1.0), "icon_tex": null})
+		lht_node._show_next()
+		var step1_ok := lht_node.get_child_count() == 1 and lht_node.get_queued_count() == 1
+		var c1 := lht_node.get_child(0) as PanelContainer if lht_node.get_child_count() > 0 else null
+		var bg_ok := c1 != null and (c1.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.get_luminance() < 0.20
+		lht_node.advance_current_hint_for_test()
+		var step2_ok := lht_node.get_child_count() == 1 and lht_node.get_queued_count() == 0
+		lht_node.advance_current_hint_for_test()
+		var step3_ok := lht_node.get_child_count() == 0 and not lht_node.is_showing_hint()
+		lht_seq_ok = step1_ok and bg_ok and step2_ok and step3_ok
 	ok.call(
-		not lht_src.contains("已录入僵尸图鉴") and not lht_src.contains("已录入天气图鉴"),
-		"LeftHintToast 已移除 11px 冗余“已录入XX图鉴”副标题"
+		not lht_src.contains("已录入僵尸图鉴") and not lht_src.contains("已录入天气图鉴") and lht_seq_ok
+		and LeftHintToast.TOAST_TITLE_COLOR.get_luminance() > 0.78
+		and LeftHintToast.TOAST_BODY_COLOR.get_luminance() > 0.88,
+		"LeftHintToast 高对比深底亮字、无冗余副标题，且多条提示严格逐条串行显示"
 	)
 
 	# 7. 普通小波不再弹出“第X/N波·新威胁：XX僵尸”冗余吐司；大波仅显示原版一大波横幅

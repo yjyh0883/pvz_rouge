@@ -211,11 +211,12 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 	var sg: = BrainTraitService.get_sun_gold_params()
 	var sun_gold: = mini(int(sg["cap"]), int(floor(float(maxi(0, rem_sun)) / float(sg["step"]))) * int(sg["rate"]))
 	var interest_gold: = 0 if wave <= 1 else mini(ItemRelicBonusHelper.get_interest_cap(null, difficulty_id), int(floor(float(maxi(0, cur_gold)) / float(INTEREST_STEP))) * INTEREST_PER_STEP)
-	var total_gold: = base_gold + perf_gold + hazard_gold + sun_gold + interest_gold + ItemPoolPolicy.get_battle_bonus_gold()
+	var miser_interest_gold: = BrainTraitService.get_miser_interest_gold(cur_gold)
+	var total_gold: = base_gold + perf_gold + hazard_gold + sun_gold + interest_gold + miser_interest_gold + ItemPoolPolicy.get_battle_bonus_gold()
 
 	return {
 		"base_gold": base_gold, "perf_gold": perf_gold, "hazard_gold": hazard_gold, 
-		"sun_gold": sun_gold, "interest_gold": interest_gold, 
+		"sun_gold": sun_gold, "interest_gold": interest_gold, "miser_interest_gold": miser_interest_gold, 
 		"yeti_gold": yeti_gold, "total_gold": total_gold, 
 		"grade": grade, "grade_label": grade_label, "recovery_voucher": grade == "B", 
 	}
@@ -224,7 +225,7 @@ static func settle_wave_gold(wave: int, wave_mod: Dictionary, env_hazard: Dictio
 static func apply_settlement_gold_mult(g_set: Dictionary, g_mult: float) -> void :
 	if is_equal_approx(g_mult, 1.0):
 		return
-	var int_g: = int(g_set.get("interest_gold", 0))
+	var int_g: = int(g_set.get("interest_gold", 0)) + int(g_set.get("miser_interest_gold", 0))
 	var scalable: = maxi(0, int(g_set.get("total_gold", 0)) - int_g)
 	g_set["total_gold"] = int(round(float(scalable) * g_mult)) + int_g
 
@@ -235,10 +236,13 @@ static func build_settlement_banner(st: Dictionary, carry_sun: int, cleared_wave
 	var g_lbl: = str(gs.get("grade_label", "完美无伤" if grade == "S" else "完胜"))
 	var total_g: = int(gs.get("total_gold", 0))
 	var interest_g: = int(gs.get("interest_gold", 0))
+	var miser_g: = int(gs.get("miser_interest_gold", 0))
 	var yeti_g: = int(gs.get("yeti_gold", 0))
 	var extra: = ""
 	if interest_g > 0:
 		extra += " (含息+%dG)" % interest_g
+	if miser_g > 0:
+		extra += " · 守财息+%dG" % miser_g
 	if yeti_g > 0:
 		extra += " · 雪人+%dG" % yeti_g
 	if carry_sun > 0:

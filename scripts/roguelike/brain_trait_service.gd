@@ -84,14 +84,23 @@ static func get_carryover_sun_cap(run_data: Node = null) -> int:
 static func get_sun_gold_params(run_data: Node = null) -> Dictionary:
 	if get_active_brain_id(run_data) == "miser":
 		var bonus: = 10 if BrainLevelTraitService.has_special(run_data, "miser_carry_cap") else 0
-		return {"step": 100.0, "rate": 4, "cap": 20 + bonus}
+		return {"step": 100.0, "rate": 5, "cap": 25 + bonus}
 	return {"step": 100.0, "rate": 3, "cap": 15}
 
 
 static func get_shop_price_mult(run_data: Node = null) -> float:
 	if get_active_brain_id(run_data) == "miser" and not BrainLevelTraitService.has_special(run_data, "miser_interest_plus"):
-		return 1.1
+		return 1.05
 	return 1.0
+
+
+static func get_miser_interest_gold(cur_gold: int, run_data: Node = null) -> int:
+	if get_active_brain_id(run_data) != "miser":
+		return 0
+	var g := maxi(0, cur_gold)
+	if BrainLevelTraitService.has_special(run_data, "miser_interest_plus"):
+		return mini(18, int(floor(float(g) * 0.05)))
+	return mini(8, int(floor(float(g) * 0.03)))
 
 
 static func get_shop_reroll_mult(_run_data: Node = null) -> float:

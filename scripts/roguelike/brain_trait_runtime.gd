@@ -87,8 +87,11 @@ func _process(delta: float) -> void :
 			hyper_idle_timer += delta
 			if hyper_stacks > 0:
 				hyper_decay_timer -= delta
-				if hyper_decay_timer <= 0.0:
-					hyper_stacks = 0
+				while hyper_stacks > 0 and hyper_decay_timer <= 0.0:
+					hyper_stacks -= 1
+					hyper_decay_timer += 2.0
+				if hyper_stacks <= 0:
+					hyper_decay_timer = 0.0
 		"bipolar":
 			if bipolar_cd > 0.0:
 				bipolar_cd = maxf(0.0, bipolar_cd - real_dt)
@@ -103,24 +106,24 @@ func _is_pair_matched(grid: Node, row: int, col: int) -> bool:
 	return BrainTraitOcdHelper.is_pair_matched(grid, row, col)
 
 
-func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int) -> void :
+func on_plant_placed(plant: Node, gp: Vector2i, spent_sun: int, card_cd: float = 0.0) -> void :
 	if plant != null:
 		plant.set_meta("last_moved_ms", BattleClock.now_ms())
 	match brain_id:
 		"ocd":
-			BrainTraitOcdHelper.on_plant_placed(self, gp)
+			BrainTraitOcdHelper.on_plant_placed(self, gp, card_cd)
 		"miser":
 			if spent_sun > 0:
-				miser_ache_timer = 0.6 if BrainLevelTraitService.has_special(null, "miser_hoard_plus") else 1.2
+				miser_ache_timer = 0.4 if BrainLevelTraitService.has_special(null, "miser_hoard_plus") else 0.8
 		"hyperactive":
 			_trigger_hyper_action(plant.position if plant is Node2D else Vector2(400, 300))
 		"monochrome":
 			_family_fx.rebuild(self, true, plant, gp)
 
 
-func on_plant_shoveled(_plant: Node, gp: Vector2i) -> void :
+func on_plant_shoveled(plant: Node, gp: Vector2i) -> void :
 	if brain_id == "ocd":
-		BrainTraitOcdHelper.on_plant_shoveled(self, gp)
+		BrainTraitOcdHelper.on_plant_shoveled(self, gp, plant)
 	elif brain_id == "hyperactive":
 		var pos: Vector2 = (game_manager.get("grid_manager") as Node).call("grid_to_world", gp.y, gp.x) if game_manager and game_manager.get("grid_manager") else Vector2(400, 300)
 		_trigger_hyper_action(pos)
@@ -141,8 +144,7 @@ func on_plant_died(plant: Node) -> void :
 	if plant == null or (plant.get("plant_data") != null and (plant.get("plant_data") as PlantData).plant_type == "bomber"):
 		return
 	if brain_id == "ocd":
-		ocd_wave_broken = true
-		BrainTraitOcdHelper.trigger_break(self, "植物阵亡！强迫症秩序清零，本波无法继承无伤")
+		BrainTraitOcdHelper.on_plant_died(self, plant)
 	elif brain_id == "masochist": BrainTraitRuntimeFx.handle_masochist_plant_died(self, plant)
 	elif brain_id == "monochrome": _family_fx.mark_dirty()
 
@@ -175,7 +177,7 @@ func on_life_lost() -> void :
 		return
 	var bs: Dictionary = rd.get("brain_state") if rd.get("brain_state") is Dictionary else {}
 	if brain_id == "ocd":
-		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "防线失血！强迫症永久层数 -2")
+		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "防线失血！强迫症永久层数 -1")
 	elif brain_id == "masochist":
 		var st_cap: = 10 if BrainLevelTraitService.has_special(rd, "maso_stack_cap") else 6
 		maso_stacks = mini(st_cap, maso_stacks + 2)
@@ -186,7 +188,7 @@ func on_life_lost() -> void :
 func on_mower_triggered() -> void :
 	var rd: = get_tree().root.get_node_or_null("RunData") if get_tree() else null
 	if brain_id == "ocd" and rd != null:
-		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "小推车启动！强迫症永久层数 -2")
+		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "小推车启动！强迫症永久层数 -1")
 
 
 func on_crit_hit(proj: Node, zombie: Node) -> void :
@@ -205,7 +207,7 @@ func on_tactical_action(action: String, plant: Node = null) -> void :
 
 
 func _trigger_hyper_action(origin: Vector2) -> void :
-	hyper_idle_timer = 0.0;hyper_decay_timer = 5.0
+	hyper_idle_timer = 0.0;hyper_decay_timer = 6.0
 	var st_cap: = 12 if BrainLevelTraitService.has_special(null, "hyper_stack_cap") else 8
 	hyper_stacks = mini(st_cap, hyper_stacks + 1);hyper_actions += 1
 	if hyper_actions % 4 == 0:
@@ -234,11 +236,6 @@ func toggle_bipolar_stance() -> bool:
 func on_wave_finished() -> void :
 	if brain_id == "ocd":
 		BrainTraitOcdHelper.on_wave_finished(self)
-	elif brain_id == "miser" and BrainLevelTraitService.has_special(null, "miser_interest_plus"):
-		var rd: = get_tree().root.get_node_or_null("RunData") if get_tree() else null
-		if rd != null:
-			var bonus: = mini(15, int(floor(float(int(rd.get("gold"))) * 0.05)))
-			if bonus > 0: rd.call("add_gold", bonus)
 
 
 func get_hud_summary() -> Dictionary:

@@ -238,6 +238,9 @@ static func draw_placement_preview(canvas: CanvasItem, gm: Node, pd: PlantData, 
 		canvas.draw_rect(Rect2(hover_world - Vector2(48.0, 55.0), Vector2(96.0, 110.0)), Color(1.0, 0.56, 0.16, a_pulse), false, 3.5)
 		return {"text": "⚠ 新家族【%s】全队伤-%d%%" % [fname.trim_suffix("家族"), int(pred["penalty_pct"])], "color": Color(1.0, 0.58, 0.24)}
 	if not bool(pred["countable"]):
+		var ex_n := int(pred["new_links"])
+		if ex_n > 0:
+			return {"text": "%s +%d共鸣 (%s · 免计杂族)" % [fname, ex_n, PlantFamilyService.format_bonus_short(pred["bonus"] as Dictionary)], "color": fcol.lightened(0.2)}
 		return {"text": "%s · 免计杂族" % fname, "color": fcol.lightened(0.2)}
 	var new_n := int(pred["new_links"])
 	if new_n > 0:

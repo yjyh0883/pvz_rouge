@@ -105,7 +105,7 @@ static func spawn_random_potion(grid: GridManager, rng: RandomNumberGenerator = 
 
 static func _place_entry(grid: GridManager, gp: Vector2i, pid: String, is_puddle: bool, dur: float) -> bool:
 	var cell: Cell = grid.get_cell(gp.y, gp.x)
-	if cell == null:
+	if cell == null or cell.terrain_type == TerrainRule.TerrainType.WATER:
 		return false
 	remove_at(gp)
 	var vis: Node2D = LawnPotionVisual.create(pid, is_puddle)
@@ -122,9 +122,21 @@ static func remove_at(gp: Vector2i) -> void:
 	var e: Dictionary = _active[gp] as Dictionary
 	var nv: Variant = e.get("node", null)
 	if is_instance_valid(nv):
+		if nv is CanvasItem: (nv as CanvasItem).hide()
 		(nv as Node).queue_free()
 	_active.erase(gp)
 
+
+# Terrain transitions are authoritative: a bottle or puddle cannot exist on open water.
+static func on_cell_flooded(cell: Cell) -> void:
+	if cell == null or cell.terrain_type != TerrainRule.TerrainType.WATER:
+		return
+	var gp: Vector2i = cell.grid_pos
+	var entry: Dictionary = _active.get(gp, {}) as Dictionary
+	var vis: Variant = entry.get("node", null)
+	# Do not clear another grid's entry in sandbox/editor initialization.
+	if is_instance_valid(vis) and (vis as Node).get_parent() == cell:
+		remove_at(gp)
 
 static func destroy_by_ash(grid: GridManager, center: Vector2, radius: float) -> int:
 	if grid == null or _active.is_empty():
@@ -157,6 +169,10 @@ static func tick(grid: GridManager, delta: float) -> void:
 	var expired: Array[Vector2i] = []
 	for gp: Vector2i in _active.keys():
 		var e: Dictionary = _active[gp] as Dictionary
+		var cell: Cell = grid.get_cell(gp.y, gp.x)
+		if cell == null or cell.terrain_type == TerrainRule.TerrainType.WATER:
+			expired.append(gp)
+			continue
 		if bool(e.get("is_puddle", false)):
 			var rem: float = float(e.get("timer", 0.0)) - delta
 			if rem <= 0.0:

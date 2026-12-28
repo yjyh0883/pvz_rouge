@@ -64,7 +64,7 @@ func _produce_sun() -> void:
 	if is_grown and plant_data.grown_sun_production > 0:
 		var gm_s := _get_grid_manager() if is_inside_tree() else null
 		var s_terrain := TerrainRule.TerrainType.GRASS if (gm_s != null and cell_terrain == TerrainRule.TerrainType.SUN_TILE and ZombieMechanicFx.is_cell_painted(gm_s.get_cell(grid_pos.y, grid_pos.x))) else cell_terrain
-		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(s_terrain) * BrainTraitService.get_sun_production_mult() * WeatherAdaptability.get_plant_stat_mult(self, "sun_production")
+		var eff: float = (1.0 + float(StatPipeline.get_total_stats().get("sun_efficiency", 0.0))) * TerrainRule.get_sun_production_mult(s_terrain) * BrainTraitService.get_sun_production_mult() * BrainTraitService.get_plant_local_mult(self, "sun_production") * WeatherAdaptability.get_plant_stat_mult(self, "sun_production")
 		var tier_m: float = PlantGrowthService.get_tier_stat_mult(star_level, exp_level)
 		amount = maxi(10, int(round(float(plant_data.grown_sun_production) * eff * tier_m)))
 		if is_imitater_copy and imitater_bonus_mult > 1.0:

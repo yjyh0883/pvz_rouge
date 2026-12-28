@@ -12,7 +12,7 @@ const ZOMBIE_TIPS: = {
 	"frontyard_bucket_breaker": {"title": "初次遭遇 · 铁桶破阵手", "body": "T3 精英铁甲重锤手，重击前有预警！用冰控或磁力拆甲可打断蓄力。"}, 
 	"frontyard_tackle_captain": {"title": "初次遭遇 · 橄榄球冲阵队长", "body": "T3 精英冲锋队长，蓄力冲锋前有预警！硬控打断可触发易伤窗口。"}, 
 	"frost_rime_guard": {"title": "初次遭遇 · 冰甲守卫", "body": "T3 精英霜息重甲，释放前方三行霜息！用火焰高效破甲可永久停霜息。"}, 
-	"frost_ice_roller": {"title": "初次遭遇 · 冰辙压路王", "body": "T3 精英压路重装，铺设临时冰辙！地刺 3 倍高效破轮，普通伤害也可破轮。"}, 
+	"frost_ice_roller": {"title": "初次遭遇 · 冰辙压路王", "body": "T3 精英压路重装，铺设临时冰辙！钢轮免疫地刺爆胎且会一次性碾毁地刺/地刺王，需靠火力或爆破击破。"}, 
 	"dolphin_rider": {"title": "初次遭遇 · 海豚僵尸", "body": "仅在泳池水域高速突进并跃过第一株水生植物！高坚果可强行拦下海豚。"}, 
 	"jackinthebox": {"title": "初次遭遇 · 小丑僵尸", "body": "随时可能自爆摧毁周围植物！磁力菇可直接吸走其手中的八音盒。"}, 
 	"balloon": {"title": "初次遭遇 · 气球僵尸", "body": "高空飞行免疫地面直线豌豆！使用三叶草吹落、仙人掌戳破或猫尾草全图追踪。"}, 
@@ -54,6 +54,16 @@ const WEATHER_TIPS: = {
 }
 
 const SKIP_AUTO_ZOMBIES: Array[String] = ["basic", "flag", "backup_dancer", "disco_backup_dancer"]
+const TOAST_BG := Color(0.14, 0.09, 0.05, 0.96)
+const TOAST_WELL_BG := Color(0.08, 0.05, 0.03, 0.92)
+const TOAST_TITLE_COLOR := Color(1.0, 0.93, 0.48, 1.0)
+const TOAST_BODY_COLOR := Color(0.98, 0.96, 0.90, 1.0)
+const TOAST_OUTLINE := Color(0.05, 0.03, 0.01, 0.95)
+const TOAST_HOLD_SEC := 3.4
+
+var _pending_queue: Array[Dictionary] = []
+var _is_showing: bool = false
+var _active_card: PanelContainer = null
 
 
 func _init() -> void :
@@ -65,43 +75,120 @@ func _init() -> void :
 	add_theme_constant_override("separation", 6)
 
 
+func _exit_tree() -> void :
+	_pending_queue.clear()
+	_active_card = null
+	_is_showing = false
+
+
+func get_queued_count() -> int:
+	return _pending_queue.size()
+
+
+func is_showing_hint() -> bool:
+	return _is_showing and _active_card != null and is_instance_valid(_active_card)
+
+
+func advance_current_hint_for_test() -> void :
+	if _active_card != null and is_instance_valid(_active_card):
+		var old := _active_card
+		_active_card = null
+		remove_child(old)
+		old.queue_free()
+	_is_showing = false
+	_show_next()
+
+
+func _make_toast_style(accent: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = TOAST_BG
+	sb.border_color = accent.lightened(0.14)
+	sb.set_border_width_all(2)
+	sb.border_width_bottom = 4
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.60)
+	sb.shadow_size = 7
+	sb.shadow_offset = Vector2(0.0, 3.0)
+	return sb
+
+
 func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null) -> bool:
 	if hint_id == "" or SaveService.has_seen_hint(hint_id):
 		return false
 	SaveService.mark_hint_seen(hint_id)
 	if DisplayServer.get_name() == "headless":
 		return true
-	while get_child_count() >= 2:
-		var old: = get_child(0)
-		remove_child(old)
-		old.queue_free()
+	_pending_queue.append({
+		"title": title_txt,
+		"body": (sub_txt if sub_txt != "" else body_txt).strip_edges(),
+		"accent": accent,
+		"icon_tex": icon_tex,
+	})
+	if not _is_showing:
+		_show_next()
+	return true
+
+
+func _show_next() -> void :
+	if not is_instance_valid(self) or not is_inside_tree():
+		_is_showing = false
+		_active_card = null
+		return
+	if _pending_queue.is_empty():
+		_is_showing = false
+		_active_card = null
+		return
+	var entry: Dictionary = _pending_queue.pop_front() as Dictionary
+	var title_txt := str(entry.get("title", ""))
+	var desc_txt := str(entry.get("body", ""))
+	var accent: Color = entry.get("accent", Color(1.0, 0.8, 0.42)) as Color
+	var icon_tex: Texture2D = entry.get("icon_tex") as Texture2D
+
+	# 确保同一时刻最多只显示 1 张提示卡
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
 
 	var short_title: = title_txt.get_slice("·", title_txt.get_slice_count("·") - 1).strip_edges()
 	if short_title == "":
 		short_title = title_txt
-	var desc_txt: = (sub_txt if sub_txt != "" else body_txt).strip_edges()
 	var card: = PanelContainer.new()
-	card.custom_minimum_size = Vector2(246.0 if PlatformProfile.is_mobile() else 252.0, 0.0)
+	card.custom_minimum_size = Vector2(246.0 if PlatformProfile.is_mobile() else 256.0, 0.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(accent.darkened(0.28), 10, 7, Pvz1UiStyle.PAPER_BG))
+	card.add_theme_stylebox_override("panel", _make_toast_style(accent))
 
 	var row: = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 9)
 	card.add_child(row)
 
+	var well := PanelContainer.new()
+	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var wsb := StyleBoxFlat.new()
+	wsb.bg_color = TOAST_WELL_BG
+	wsb.border_color = accent.darkened(0.15)
+	wsb.set_border_width_all(1)
+	wsb.set_corner_radius_all(6)
+	wsb.set_content_margin_all(3.0)
+	well.add_theme_stylebox_override("panel", wsb)
+	row.add_child(well)
+
 	var ico: = TextureRect.new()
-	ico.custom_minimum_size = Vector2(42.0, 42.0) if PlatformProfile.is_mobile() else Vector2(34.0, 34.0)
+	ico.custom_minimum_size = Vector2(44.0, 44.0) if PlatformProfile.is_mobile() else Vector2(36.0, 36.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ico.texture = icon_tex if icon_tex != null else VisualAssets.get_texture("res://assets/ui/ui_alert.png")
-	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(ico)
+	well.add_child(ico)
 
 	var col: = VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 4)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
 
@@ -109,9 +196,10 @@ func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, a
 	tl.text = short_title
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	FontStyles.apply_title(tl)
-	tl.add_theme_font_size_override("font_size", FontStyles.sz(15, 20, 22))
-	tl.add_theme_color_override("font_color", Pvz1UiStyle.INK_DARK)
-	tl.add_theme_constant_override("outline_size", 0)
+	tl.add_theme_font_size_override("font_size", FontStyles.sz(16, 21, 23))
+	tl.add_theme_color_override("font_color", TOAST_TITLE_COLOR)
+	tl.add_theme_constant_override("outline_size", 2)
+	tl.add_theme_color_override("font_outline_color", TOAST_OUTLINE)
 	if PlatformProfile.is_mobile():
 		tl.clip_text = true
 		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -123,19 +211,29 @@ func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, a
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sl.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 19))
-		sl.add_theme_color_override("font_color", Pvz1UiStyle.INK_MUTED)
-		sl.add_theme_constant_override("outline_size", 0)
+		sl.add_theme_color_override("font_color", TOAST_BODY_COLOR)
+		sl.add_theme_constant_override("outline_size", 1)
+		sl.add_theme_color_override("font_outline_color", TOAST_OUTLINE)
 		col.add_child(sl)
 
+	_is_showing = true
+	_active_card = card
 	card.modulate.a = 0.0
 	add_child(card)
 	var tw: = card.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.tween_property(card, "modulate:a", 1.0, 0.18)
-	tw.tween_interval(4.0)
-	tw.tween_property(card, "modulate:a", 0.0, 0.28)
-	tw.tween_callback(card.queue_free)
-	return true
+	tw.tween_property(card, "modulate:a", 1.0, 0.16)
+	tw.tween_interval(TOAST_HOLD_SEC)
+	tw.tween_property(card, "modulate:a", 0.0, 0.24)
+	tw.tween_callback(func() -> void :
+		if is_instance_valid(card) and card == _active_card:
+			if card.get_parent() == self:
+				remove_child(card)
+			card.queue_free()
+			_active_card = null
+			_is_showing = false
+			_show_next()
+	)
 
 
 func notify_zombie_seen(zombie_id: String) -> bool:

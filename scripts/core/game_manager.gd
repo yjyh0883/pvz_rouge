@@ -103,8 +103,7 @@ func _start_wave_battle() -> void :
 
 	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if is_conveyor_mg else RunData.consume_carryover_sun()
 	var diff_sun: = int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = 0 if is_conveyor_mg else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + AscensionConfig.get_start_sun_delta(RunData) + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + ItemPoolPolicy.get_start_sun_bonus(RunData) + TriggerItemEffects.consume_wisdom_start_sun(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
-	if not is_conveyor_mg and PowerCurseItemEffects.get_start_sun_penalty(RunData) > 0: current_sun = maxi(50, current_sun)
+	current_sun = 0 if is_conveyor_mg else mini(max_sun, StarterShopService.calc_base_opening_sun(float(totals["sun_efficiency"]), RunData.starting_sun_bonus, diff_sun, carry + CampRestService.consume_sun(RunData) + AscensionConfig.get_start_sun_delta(RunData) + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + ItemPoolPolicy.get_start_sun_bonus(RunData) + TriggerItemEffects.consume_wisdom_start_sun(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
 

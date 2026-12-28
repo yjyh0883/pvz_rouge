@@ -48,11 +48,14 @@ static func fire_hyper_spore(gm: Node, origin: Vector2) -> void :
 	var ps: = load("res://scenes/projectile/pea.tscn") as PackedScene
 	if target == null or ps == null:
 		return
+	var rd_h: = gm.get_tree().root.get_node_or_null("RunData") if gm.get_tree() else null
+	var act_i: = maxi(1, int(rd_h.get("current_act"))) if rd_h != null else 1
+	var base_spore: = 35.0 if act_i == 1 else (65.0 if act_i == 2 else 110.0)
 	var cnt: = 2 if BrainLevelTraitService.has_special(null, "hyper_double_spore") else 1
 	for i: int in range(cnt):
 		var pea: = ps.instantiate() as ProjectileBase
 		pea.position = origin + Vector2(18, -12 + float(i) * 14.0)
-		pea.damage = 35.0 * (1.0 + float(StatPipeline.get_total_stats()["damage_pct"])) * BrainTraitService.get_global_damage_mult()
+		pea.damage = base_spore * (1.0 + float(StatPipeline.get_total_stats()["damage_pct"])) * BrainTraitService.get_global_damage_mult()
 		pea.max_travel = 1400.0
 		if cnt >= 2:
 			pea.slow_effect = 0.15;pea.slow_duration = 2.0
@@ -233,12 +236,12 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 		"miser":
 			var s_n: = int(gm.get("current_sun")) if gm else 0
 			var h_cap: = 12 if BrainLevelTraitService.has_special(rd, "miser_hoard_plus") else 8
-			var stacks: = mini(h_cap, int(floor(float(maxi(0, s_n)) / 100.0)))
-			var capped: = (1.0 + float(stacks) * 0.045) * BuildCombatEngine.get_live_damage_mult(rd) > StatPipeline.MISER_SOLAR_DAMAGE_CAP + 0.0001
+			var stacks: = mini(h_cap, int(floor(float(maxi(0, s_n)) / 75.0)))
+			var capped: = (float(stacks) * 0.045 + (BuildCombatEngine.get_live_damage_mult(rd) - 1.0)) > (StatPipeline.MISER_SOLAR_DAMAGE_CAP - 1.0) + 0.0001
 			status = "囤阳增伤 +%.1f%% (上限%d%%)%s%s" % [float(stacks) * 4.5, int(round(float(h_cap) * 4.5)), " · 共鸣封顶1.9×" if capped else "", " · 萎靡中" if float(rt.get("miser_ache_timer")) > 0.0 else ""]
 		"hyperactive":
 			var h_st_cap: = 12 if BrainLevelTraitService.has_special(rd, "hyper_stack_cap") else 8
-			status = "多动 %d/%d层 · %s" % [int(rt.get("hyper_stacks")), h_st_cap, "走神中!" if float(rt.get("hyper_idle_timer")) >= 6.0 else "连击蓄能 %d/4" % (int(rt.get("hyper_actions")) % 4)]
+			status = "多动 %d/%d层 · %s" % [int(rt.get("hyper_stacks")), h_st_cap, "走神中!" if float(rt.get("hyper_idle_timer")) >= 8.0 else "连击蓄能 %d/4" % (int(rt.get("hyper_actions")) % 4)]
 		"masochist":
 			var m_st_cap: = 10 if BrainLevelTraitService.has_special(rd, "maso_stack_cap") else 6
 			status = "战意 %d/%d层 (%d/300)" % [int(rt.get("maso_stacks")), m_st_cap, int(float(rt.get("maso_dmg_acc")))]

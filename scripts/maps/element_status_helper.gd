@@ -9,7 +9,6 @@ const CONTROL_RESIST := 0.70
 const COOL_INTERVAL_MULT := 0.95
 
 static func armor_mult(z: Node, kind: String) -> float:
-	if z is ZombieBase and EarlyBossCombat.id(z)=="frost_ice_roller" and kind=="spike": return 3.0
 	if z is ZombieBase and EarlyBossCombat.id(z)=="frost_rime_guard" and (kind in ["burn","fire"] or bool(z.get_meta("element_scorch_hit",false))): return 1.35
 	return FIRE_ARMOR_MULT if (kind in ["burn", "fire"] or bool(z.get_meta("element_scorch_hit", false))) else 1.0
 

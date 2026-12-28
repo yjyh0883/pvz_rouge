@@ -59,6 +59,7 @@ static func run(r: Node) -> void:
 	await _test_tac2_swap_and_cross_oc(r)
 	await _test_tac3_focus_armor_exec_blast(r)
 	await _test_tac4_bt_speed_and_perfect_cmd(r)
+	await _test_tac5_repeatable_bullet_time(r)
 	r.get_node("/root/RunData").reset_run()
 	await r.get_tree().process_frame
 
@@ -233,3 +234,36 @@ static func _test_tac4_bt_speed_and_perfect_cmd(r: Node) -> void:
 	_ok(r, tac_spd_ok and anim_scaled and sf_unscaled and pm_fast and no_bt_combo and anim_restored and ready_ok and perf_ok and clear_ok and ocd_spd_ok,
 		"TAC-4: 缓时3x加速战斗植物/不加速产阳、5格完美指挥刷新手套与全速压制、非战术大师保持1x",
 		"spd=%s an=%s(%.2f) sf=%s pm=%s(d=%.3f,arm=%s) nc=%s rst=%s rdy=%s pf=%s(bt=%s,g=%.1f,c=%d,m=%.4f) cl=%s ocd=%s" % [str(tac_spd_ok), str(anim_scaled), spk_spd, str(sf_unscaled), str(pm_fast), arm_delta, str(pm_armed), str(no_bt_combo), str(anim_restored), str(ready_ok), str(perf_ok), str(pf_bt), pf_glove, pf_combo, pf_mult, str(clear_ok), str(ocd_spd_ok)])
+
+static func _test_tac5_repeatable_bullet_time(r: Node) -> void:
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("start_brain_run", "tactician", ["peashooter", "sunflower"], "day_frontyard", "normal", 9306)
+	var gm := await _spawn_gm(r)
+	var tac := gm.tactical_controller
+	var bar: TacticalHudBar = gm.hud.tactical_bar
+	TacticianCommandHelper.add_combo(gm.brain_runtime, 2)
+	var repeat_ok := true
+	var cooled_ok := true
+	var title_ok := true
+	for i: int in range(8):
+		bar._process(0.0)
+		var title_l: Label = bar._slots["bt"]["title"] as Label
+		title_ok = title_ok and title_l.text == "缓时"
+		tac.activate_or_toggle_bullet_time()
+		repeat_ok = repeat_ok and tac.bt_active and tac.bt_timer > 0.0
+		tac._process((tac.bt_timer + 0.1) * maxf(0.05, Engine.time_scale))
+		cooled_ok = cooled_ok and not tac.bt_active and tac.bt_cd > 0.0
+		tac.activate_or_toggle_bullet_time()
+		cooled_ok = cooled_ok and not tac.bt_active
+		tac._process((tac.bt_cd + 0.1) * maxf(0.05, Engine.time_scale))
+		cooled_ok = cooled_ok and is_zero_approx(tac.bt_cd)
+	var combo_kept := TacticianCommandHelper.get_combo(gm.brain_runtime) == 2
+	TacticianCommandHelper.add_combo(gm.brain_runtime, 3)
+	bar._process(0.0)
+	var perfect_title := (bar._slots["bt"]["title"] as Label).text == "完美!"
+	tac.activate_or_toggle_bullet_time()
+	var perfect_ok := TacticianCommandHelper.is_perfect_bt(gm.brain_runtime)
+	await _free_gm(r, gm)
+	_ok(r, repeat_ok and cooled_ok and title_ok and combo_kept and perfect_title and perfect_ok,
+		"TAC-5: 缓时可重复8次且仅冷却限制，按钮无伪次数，5格完美指挥仍生效",
+		"repeat=%s cd=%s title=%s combo=%s perfect_label=%s perfect=%s" % [repeat_ok, cooled_ok, title_ok, combo_kept, perfect_title, perfect_ok])

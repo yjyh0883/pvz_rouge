@@ -5,14 +5,14 @@ class_name PlantFamilyService
 
 const FAMILY_OF: = {
 
-	"peashooter": "pea", "repeater": "pea", "threepeater": "pea", "snow_pea": "pea", "torchwood": "pea", 
+	"peashooter": "pea", "repeater": "pea", "threepeater": "pea", "snow_pea": "pea", "torchwood": "pea", "split_pea": "pea", 
 
 	"puff_shroom": "mushroom", "sun_shroom": "mushroom", "fume_shroom": "mushroom", 
 	"gloom_shroom": "mushroom", "ice_shroom": "mushroom", "magnet_shroom": "mushroom", "sea_shroom": "mushroom", 
 
-	"kernel_pult": "pult", "melon_pult": "pult", "winter_melon": "pult", 
+	"kernel_pult": "pult", "melon_pult": "pult", "winter_melon": "pult", "cabbage_pult": "pult", 
 
-	"wallnut": "fort", "tall_nut": "fort", "giant_wallnut": "fort", "pumpkin": "fort", "chomper": "fort", "garlic": "fort", "spikeweed": "fort", "umbrella_leaf": "fort", 
+	"wallnut": "fort", "tall_nut": "fort", "giant_wallnut": "fort", "pumpkin": "fort", "chomper": "fort", "garlic": "fort", "spikeweed": "fort", "umbrella_leaf": "fort", "cactus": "fort", 
 
 	"sunflower": "sun", "marigold": "sun", "plantern": "sun", "starfruit": "sun", 
 
@@ -53,6 +53,7 @@ const ADJ_BONUS_PER_LINK: = {
 }
 
 const PENALTY_EXEMPT_FAMILIES: Array[String] = ["blast", "special", ""]
+const RESONANCE_ONLY_EXEMPT_IDS: Array[String] = ["split_pea", "cabbage_pult", "cactus"]
 
 
 static func get_family_id(pd: PlantData) -> String:
@@ -82,7 +83,7 @@ static func get_family_color(fid: String) -> Color:
 
 
 static func is_penalty_countable(pd: PlantData) -> bool:
-	if pd == null or CarrierHelper.is_carrier_data(pd) or pd.plant_type == "bomber":
+	if pd == null or CarrierHelper.is_carrier_data(pd) or pd.plant_type == "bomber" or (pd.plant_id in RESONANCE_ONLY_EXEMPT_IDS):
 		return false
 	return not (get_family_id(pd) in PENALTY_EXEMPT_FAMILIES)
 

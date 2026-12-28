@@ -21,6 +21,7 @@ static func tick_trail(z: ZombieBase, delta: float = 0.0) -> void:
 	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0 and not FrozenLakeService.is_active(grid):
 		grid.ice_trail_layer.extend_row_heavy_trail(z.row, trail_x, lawn_right)
 	_tick_frost_spray(z, delta)
+	consume_overlapping_spikes(z)
 	var last_col := int(z.trait_state.get("last_ice_col", -1))
 	if col != last_col:
 		z.trait_state["last_ice_col"] = col
@@ -122,8 +123,40 @@ static func on_spike_hit(z: ZombieBase) -> void:
 	if not is_roller(z) or not z.is_active or z.get_parent() == null or z.is_hidden_in_fog(): return
 	var now := BattleClock.now_ms()
 	if now < int(z.trait_state.get("spike_fx_until", 0)): return
-	z.trait_state["spike_fx_until"] = now + 450
+	z.trait_state["spike_fx_until"] = now + 260
 	FeedbackFX.spawn_hit_spark(z.get_parent(), z.position + Vector2(-34.0, 32.0), Color(1.0, 0.84, 0.38))
+
+
+static func consume_spike_on_hit(z: ZombieBase, spike: PlantBase, dmg: float) -> bool:
+	if not is_roller(z) or not z.is_active or z.current_armor_health <= 0.0:
+		return false
+	if not is_instance_valid(spike) or not spike.is_active or bool(spike.get_meta("_roller_consumed", false)):
+		return false
+	spike.set_meta("_roller_consumed", true)
+	z.take_damage(maxf(0.0, dmg), "trap")
+	on_spike_hit(z)
+	if z.get_parent() != null and not z.is_hidden_in_fog():
+		Sfx.play("hit_plastic", 0.08, -2.0)
+		FeedbackFX.shake_node(z.get_parent(), 2.8, 0.14)
+	spike.die()
+	return true
+
+
+static func consume_overlapping_spikes(z: ZombieBase) -> void:
+	if not is_roller(z) or not z.is_active or z.current_armor_health <= 0.0:
+		return
+	var grid := z._get_grid_manager()
+	if grid == null:
+		return
+	for c in range(GridManager.COLS):
+		var cell := grid.get_cell(z.row, c)
+		if cell == null:
+			continue
+		var p := cell.current_plant as PlantBase
+		if p == null or not is_instance_valid(p) or not p.is_active or p.plant_data == null:
+			continue
+		if p.plant_data.plant_id in ["spikeweed", "spikerock"] and absf(p.position.x - z.position.x) <= 56.0:
+			consume_spike_on_hit(z, p, p.get_effective_stat("attack_damage"))
 
 static func attach_seal_overlay(cell: Node, duration: float = SEAL_DURATION) -> void:
 	var old := cell.get_node_or_null("EarlyIceTrail")

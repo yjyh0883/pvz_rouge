@@ -11,6 +11,7 @@ static func format_gold_breakdown(gs: Dictionary, cor: Dictionary, tax_g: int, g
 		["评级", int(gs.get("perf_gold", 0))],
 		["气候", int(gs.get("hazard_gold", 0))],
 		["利息", int(gs.get("interest_gold", 0))],
+		["守财息", int(gs.get("miser_interest_gold", 0))],
 		["余阳", int(gs.get("sun_gold", 0))],
 		["雪人", int(gs.get("yeti_gold", 0))],
 	]

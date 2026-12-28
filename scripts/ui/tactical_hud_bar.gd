@@ -208,7 +208,11 @@ func _process(_delta: float) -> void :
 	_sync_visibility()
 	if tactical != null and is_instance_valid(tactical):
 		var st: = tactical.get_hud_state(); var is_tac: = BrainTraitService.get_active_brain_id() == "tactician"; var rt_t: = BrainTraitService.get_runtime()
-		if _slots.has("bt") and is_tac: _slots["bt"]["accent"] = Color(1.0, 0.88, 0.24) if TacticianCommandHelper.is_perfect_ready(rt_t) else Color(0.28, 0.72, 1.0); (_slots["bt"]["title"] as Label).text = ("完美!" if TacticianCommandHelper.is_perfect_ready(rt_t) else ("缓时%d/5" % TacticianCommandHelper.get_combo(rt_t)))
+		if _slots.has("bt"):
+			# 连携不是使用次数；连携进度在大脑状态栏显示。
+			var perfect_ready: bool = is_tac and TacticianCommandHelper.is_perfect_ready(rt_t)
+			_slots["bt"]["accent"] = Color(1.0, 0.88, 0.24) if perfect_ready else Color(0.28, 0.72, 1.0)
+			(_slots["bt"]["title"] as Label).text = "完美!" if perfect_ready else "缓时"
 		_sync_slot("bt", bool(st["bt_active"]), float(st["bt_timer"]), float(st["bt_duration"]), float(st["bt_cd"]), float(st["bt_max_cd"]))
 		_sync_slot("glove", bool(st["glove_mode"]), 1.0 if bool(st["glove_mode"]) else 0.0, 1.0, float(st["glove_cd"]), float(st["glove_max_cd"]))
 		_sync_slot("focus", bool(st["focus_mode"]) or bool(st["focus_active"]), float(st["focus_timer"]), TacticalController.FOCUS_DURATION, float(st["focus_cd"]), float(st["focus_max_cd"]))

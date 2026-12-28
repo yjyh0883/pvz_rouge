@@ -253,7 +253,7 @@ static func _test_v2_p1_5_miser_solar_cap(r: Node) -> void:
 		hud_cap = str(sum_hi.get("status", "")).contains("1.9×")
 
 		gm.current_sun = 400
-		mid_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.62)
+		mid_ok = is_equal_approx(pea.get_effective_stat("attack_damage"), 20.0 * 1.665)
 		var sum_mid := BrainTraitRuntimeFx.build_hud_summary(gm.brain_runtime)
 		hud_uncap = not str(sum_mid.get("status", "")).contains("1.9×")
 

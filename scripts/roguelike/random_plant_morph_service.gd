@@ -3,15 +3,17 @@ class_name RandomPlantMorphService
 
 
 
-const POOL_PRODUCER: Array[String] = ["sunflower", "sun_shroom"]
+const POOL_PRODUCER: Array[String] = ["sunflower", "sun_shroom", "twin_sunflower"]
 const POOL_WALL: Array[String] = ["wallnut", "tall_nut", "explode_o_nut"]
-const POOL_UTILITY: Array[String] = ["garlic", "torchwood", "magnet_shroom", "umbrella_leaf", "plantern", "marigold", "chomper", "spikeweed"]
-const POOL_RANGED_ATK: Array[String] = ["peashooter", "kernel_pult", "starfruit", "snow_pea", "repeater", "threepeater", "melon_pult"]
-const POOL_MELEE_ATK: Array[String] = ["puff_shroom", "fume_shroom", "chomper", "spikeweed"]
+const POOL_UTILITY: Array[String] = ["garlic", "torchwood", "magnet_shroom", "umbrella_leaf", "plantern", "marigold", "chomper", "spikeweed", "gold_magnet", "hypno_shroom", "tangle_kelp"]
+const POOL_RANGED_ATK: Array[String] = ["peashooter", "kernel_pult", "starfruit", "snow_pea", "repeater", "threepeater", "melon_pult", "cabbage_pult", "cactus", "gatling_pea", "split_pea", "scaredy_shroom"]
+const POOL_MELEE_ATK: Array[String] = ["puff_shroom", "fume_shroom", "chomper", "spikeweed", "spikerock"]
 const POOL_WATER_ATK: Array[String] = ["cattail", "sea_shroom"]
 const POOL_LEGEND_ATK: Array[String] = ["gloom_shroom", "winter_melon"]
-const POOL_BLAST: Array[String] = ["cherry_bomb", "jalapeno", "squash", "ice_shroom", "potato_mine"]
+const POOL_BLAST: Array[String] = ["cherry_bomb", "jalapeno", "squash", "ice_shroom", "potato_mine", "doom_shroom"]
+const INSTANT_BLAST_IDS: Array[String] = ["cherry_bomb", "jalapeno", "ice_shroom", "doom_shroom"]
 const EXCLUDED_IDS: Array[String] = ["lily_pad", "flower_pot", "pumpkin", "imitater", "giant_wallnut", "cob_cannon", "blover", "coffee_bean", "grave_buster"]
+const PRODUCER_GUARANTEE_CHANCE: = 0.45
 
 const RARITY_WEIGHTS: = {"common": 55.0, "rare": 30.0, "epic": 12.0, "legend": 4.0}
 const BASE_MORPH_CHANCE: = 1.0
@@ -121,9 +123,12 @@ static func _collect_weighted_candidates(
 		var cpd: = dr.call("get_plant", cid) as PlantData if (dr != null and dr.has_method("get_plant")) else null
 		if cpd == null or cpd.occupies_multiple_cells() or CarrierHelper.is_carrier_data(cpd):
 			continue
-		if not is_water and (cid in POOL_WATER_ATK):
+		var is_water_only: = (cid in POOL_WATER_ATK) or (cid == "tangle_kelp")
+		if not is_water and is_water_only:
 			continue
-		if is_water and not has_lily and not (cid in POOL_WATER_ATK):
+		if is_water and not has_lily and not is_water_only:
+			continue
+		if orig_bucket != "blast" and (cid in INSTANT_BLAST_IDS):
 			continue
 		var eff_cand_cost: = _get_effective_morph_cost(cpd, dr)
 		if eff_cand_cost < min_cost or eff_cand_cost > max_cost:
@@ -138,7 +143,7 @@ static func _collect_weighted_candidates(
 		var rar: = StarterShopService.get_plant_rarity(cpd)
 		var w: = float(RARITY_WEIGHTS.get(rar, 30.0))
 		if orig_bucket != "" and classify_bucket(cid) == orig_bucket:
-			w *= (2.0 if targeted else 1.6)
+			w *= (3.5 if targeted else 2.5)
 		weighted.append({"id": cid, "w": w, "cost": eff_cand_cost, "bypass": is_legend_bypass})
 	return weighted
 
@@ -167,42 +172,53 @@ static func resolve_morph(gm: Node, orig_id: String, cell: Node, eff: Dictionary
 	var has_jump: = BrainLevelTraitService.has_special(rd, "chaos_tier_jump")
 
 	var grid_n: Node = gm.get("grid_manager") as Node if gm != null else null
-	var cs: Dictionary = ChaosShovelHelper.consume_for_morph(gp, grid_n, rd)
+	var has_lucky_pre: bool = ChaosShovelHelper.has_lucky_cell(gp)
+	var orig_bucket: = classify_bucket(orig_id)
 	var anchor_cost: = _get_effective_morph_cost(orig_pd, dr)
+	var prod_roll: = (rng.randf() if rng != null else randf()) if orig_bucket == "producer" else 1.0
 	var miracle_roll: = rng.randf() if rng != null else randf()
-	var eff_miracle_chance: float = minf(0.95, get_miracle_chance(rd) + float(cs.get("miracle_bonus", 0.0)))
+	var eff_miracle_chance: float = minf(0.95, get_miracle_chance(rd) + (float(ChaosShovelHelper.get_chips()) * (ChaosShovelHelper.CHIP_MIRACLE_LV3 if ToolUpgradeService.get_level("shovel", rd) >= 3 else ChaosShovelHelper.CHIP_MIRACLE_LV2)))
 	var is_miracle_roll: = miracle_roll < eff_miracle_chance
 	var miracle_up: = 150 if has_jump else 100
 	var min_cost: = anchor_cost if targeted else maxi(MIN_BLINDBOX_COST, anchor_cost - 25)
-	if bool(cs.get("floor_protect", false)):
+	if ChaosShovelHelper.get_chips() > 0:
 		min_cost = maxi(min_cost, anchor_cost)
 	var max_cost: = anchor_cost + (miracle_up if is_miracle_roll else 50)
-	var lucky_tile: bool = bool(cs.get("lucky_tile", false))
-	if lucky_tile:
+	if has_lucky_pre:
 		min_cost = maxi(min_cost, mini(MAX_UPGRADE_MORPH_COST, anchor_cost + ChaosShovelHelper.LUCKY_MIN_UP))
 		max_cost = maxi(max_cost, anchor_cost + (miracle_up if is_miracle_roll else ChaosShovelHelper.LUCKY_MAX_UP))
 	var env_ctrl: = gm.get("environment_controller") as Node if gm != null else null
-	var orig_bucket: = classify_bucket(orig_id)
-
 	var raw_cands: = _collect_all_candidate_ids(dr)
-	var weighted: Array[Dictionary] = _collect_weighted_candidates(raw_cands, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
-	while weighted.size() < MIN_MORPH_POOL_SIZE and min_cost > MIN_BLINDBOX_COST:
-		min_cost = maxi(MIN_BLINDBOX_COST, min_cost - 25)
-		weighted = _collect_weighted_candidates(raw_cands, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
-
-	if weighted.is_empty():
-		return noop
-	var total_w: = 0.0
-	for e in weighted:
-		total_w += float(e["w"])
-	var pick_r: = (rng.randf() if rng != null else randf()) * total_w
-	var chosen: Dictionary = weighted[weighted.size() - 1]
-	var acc: = 0.0
-	for e in weighted:
-		acc += float(e["w"])
-		if pick_r <= acc:
-			chosen = e
-			break
+	var weighted: Array[Dictionary] = []
+	var keep_orig: = false
+	if orig_bucket == "producer" and prod_roll < PRODUCER_GUARANTEE_CHANCE:
+		var prod_cands: Array[Dictionary] = _collect_weighted_candidates(POOL_PRODUCER, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
+		if not prod_cands.is_empty():
+			weighted = prod_cands
+		elif not has_lucky_pre:
+			keep_orig = true
+	var cs: Dictionary = ChaosShovelHelper.consume_for_morph(gp, grid_n, rd)
+	var lucky_tile: bool = bool(cs.get("lucky_tile", false))
+	var chosen: Dictionary = {"id": orig_id, "bypass": false}
+	if not keep_orig:
+		if weighted.is_empty():
+			weighted = _collect_weighted_candidates(raw_cands, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
+			while weighted.size() < MIN_MORPH_POOL_SIZE and min_cost > MIN_BLINDBOX_COST:
+				min_cost = maxi(MIN_BLINDBOX_COST, min_cost - 25)
+				weighted = _collect_weighted_candidates(raw_cands, orig_id, orig_bucket, min_cost, max_cost, is_water, has_lily, targeted, cell, gp, env_ctrl, dr)
+		if weighted.is_empty():
+			return noop
+		var total_w: = 0.0
+		for e in weighted:
+			total_w += float(e["w"])
+		var pick_r: = (rng.randf() if rng != null else randf()) * total_w
+		chosen = weighted[weighted.size() - 1]
+		var acc: = 0.0
+		for e in weighted:
+			acc += float(e["w"])
+			if pick_r <= acc:
+				chosen = e
+				break
 
 	var picked_id: = str(chosen["id"])
 	var new_star: = orig_star

@@ -51,6 +51,7 @@ func set_terrain_type(t: int) -> void :
 	var was_ice: = terrain_type == TerrainRule.TerrainType.ICE
 	var was_water: = terrain_type == TerrainRule.TerrainType.WATER
 	terrain_type = t
+	if t == TerrainRule.TerrainType.WATER: LawnPotionService.on_cell_flooded(self)
 	is_available = (t != TerrainRule.TerrainType.GRAVE)
 	_sun_tile_timer = 14.0
 	if is_inside_tree():

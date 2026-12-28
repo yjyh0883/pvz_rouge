@@ -36,12 +36,12 @@ static func get_global_damage_mult(rd: Node, gm: Node, rt: Node, brain_id: Strin
 			if gm != null:
 				var sun_n: = int(gm.get("current_sun"))
 				var hoard_cap: = 12 if BrainLevelTraitService.has_special(rd, "miser_hoard_plus") else 8
-				mult += float(mini(hoard_cap, int(floor(float(maxi(0, sun_n)) / 100.0)))) * 0.045
+				mult += float(mini(hoard_cap, int(floor(float(maxi(0, sun_n)) / 75.0)))) * 0.045
 		"hyperactive":
 			if rt != null:
 				mult += float(int(rt.get("hyper_stacks"))) * 0.03
-				if float(rt.get("hyper_idle_timer")) >= 6.0:
-					mult -= 0.09 if BrainLevelTraitService.has_special(rd, "hyper_stack_cap") else 0.18
+				if float(rt.get("hyper_idle_timer")) >= 8.0:
+					mult -= 0.06 if BrainLevelTraitService.has_special(rd, "hyper_stack_cap") else 0.12
 		"masochist":
 			if rt != null:
 				mult += float(int(rt.get("maso_stacks"))) * 0.06
@@ -68,12 +68,12 @@ static func get_global_speed_mult(rd: Node, rt: Node, brain_id: String, gm: Node
 				mult -= 0.1
 		"miser":
 			if rt != null and float(rt.get("miser_ache_timer")) > 0.0:
-				mult -= 0.2
+				mult -= 0.12
 		"hyperactive":
 			if rt != null:
 				mult += float(int(rt.get("hyper_stacks"))) * 0.04
-				if float(rt.get("hyper_idle_timer")) >= 6.0:
-					mult -= 0.06 if BrainLevelTraitService.has_special(rd, "hyper_stack_cap") else 0.12
+				if float(rt.get("hyper_idle_timer")) >= 8.0:
+					mult -= 0.04 if BrainLevelTraitService.has_special(rd, "hyper_stack_cap") else 0.08
 		"warlord":
 			if rt != null and float(rt.get("warlord_frenzy_timer")) > 0.0:
 				mult += 0.12
@@ -140,3 +140,17 @@ static func get_mirror_bite_mult(plant: Node, grid: Node) -> float:
 	if pd != null and mirror != null and is_instance_valid(mirror) and mirror.get("plant_data") != null and (mirror.get("plant_data") as PlantData).plant_id == pd.plant_id:
 		return 0.85
 	return 1.0
+
+
+static func apply_bipolar_blue_slow(zombie: Node) -> void:
+	if zombie == null or not is_instance_valid(zombie) or not bool(zombie.get("is_active")):
+		return
+	if BrainTraitService.get_active_brain_id() != "bipolar":
+		return
+	var brt := BrainTraitService.get_runtime()
+	if brt == null or str(brt.get("bipolar_stance")) != "blue":
+		return
+	if bool(zombie.get("is_slowed")) and float(zombie.get("slow_amount")) > 0.25:
+		zombie.set("slow_timer", maxf(float(zombie.get("slow_timer")), 2.0))
+	elif zombie.has_method("apply_slow"):
+		zombie.call("apply_slow", 0.25, 2.0)

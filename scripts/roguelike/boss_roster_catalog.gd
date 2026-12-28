@@ -57,7 +57,7 @@ const ELITE_VARIANTS := [
 	{"id": "el_bucket_breaker", "name": "铁桶破阵队", "hp_mult": 1.02, "count_mult": 1.00, "speed_mult": 1.00, "affix": "armored_plus", "extra": "bucket_breaker", "min_act": 1, "min_col": 4, "max_act": 1, "tip": "T3 精英铁桶破阵手压阵，重击前有预警；冰控、磁力拆甲可打断其蓄力。"},
 	{"id": "el_tackle_captain", "name": "冲阵队长突击组", "hp_mult": 1.02, "count_mult": 1.00, "speed_mult": 1.00, "affix": "", "extra": "tackle_captain", "min_act": 1, "min_col": 5, "max_act": 1, "tip": "T3 精英橄榄球冲阵队长领衔，冲锋预警时硬控可打断并制造易伤窗口。"},
 	{"id": "el_rime_guard", "name": "冰甲禁卫阵", "hp_mult": 1.05, "count_mult": 1.00, "speed_mult": 1.00, "affix": "frost_immune", "extra": "rime_guard", "min_act": 2, "min_col": 4, "tip": "T3 精英冰甲守卫释放三行霜息；火焰高效破甲，打破冰甲后霜息永久停止。"},
-	{"id": "el_ice_roller", "name": "冰辙碾压队", "hp_mult": 1.05, "count_mult": 1.00, "speed_mult": 1.00, "affix": "tenacious", "extra": "ice_roller", "min_act": 2, "min_col": 4, "tip": "T3 精英冰辙压路王铺设临时冰辙并碾压前排；地刺 3 倍高效破轮，普通伤害也可破轮。"},
+	{"id": "el_ice_roller", "name": "冰辙碾压队", "hp_mult": 1.05, "count_mult": 1.00, "speed_mult": 1.00, "affix": "tenacious", "extra": "ice_roller", "min_act": 2, "min_col": 4, "tip": "T3 精英冰辙压路王铺设临时冰辙并碾压前排；钢轮免地刺爆胎并会一次性碾毁地刺/地刺王，建议靠高火力或爆破击破。"},
 ]
 
 

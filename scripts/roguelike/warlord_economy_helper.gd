@@ -105,6 +105,12 @@ static func calc_kill_drop_sun(zombie: Node, run_data: Node = null) -> int:
 	var is_hv := bool(zombie.get("is_boss")) or str(zombie.get("affix_id")) != ""
 	if is_hv and BrainLevelTraitService.has_special(rd, "warlord_elite_bounty"):
 		amt *= 2
+	var dtype := str(zombie.get("_last_damage_type"))
+	if not bool(zombie.get_meta("_wl_kill_comp_done", false)) and not (dtype in EXCLUDED_DMG_TYPES) and not bool(zombie.get_meta("_skip_warlord_siphon", false)):
+		var rem := maxi(0, get_zombie_siphon_cap(zombie, rd) - int(zombie.get_meta("_wl_siphoned", 0)))
+		if rem > 0:
+			amt += int(round(float(rem) * 0.40))
+		zombie.set_meta("_wl_kill_comp_done", true)
 	return amt
 
 

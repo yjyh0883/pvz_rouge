@@ -173,12 +173,14 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 		BlindboxMorphFX.play_morph(plant, bool(morph.get("is_miracle", real_star > star)))
 	elif is_im:
 		Sfx.play("imitater_morph", 0.04)
+	var ea_res: = EnvAdaptItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
+	var final_cd: = clampf(StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp) * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
+	if bool(ea_res.get("halve_card_cd", false)): final_cd = maxf(1.5, final_cd * 0.5)
 	if plant_pd.cell_slot != "overlay":
 		cell.on_plant_freshly_placed(gm)
 		if gm.brain_runtime:
-			gm.brain_runtime.on_plant_placed(plant, anchor, eff_cost)
+			gm.brain_runtime.on_plant_placed(plant, anchor, eff_cost, final_cd)
 	DlcItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
-	var ea_res: = EnvAdaptItemEffects.on_plant_placed(gm, plant, plant_pd, cell)
 	TacticalItemEffects.on_plant_placed(gm, plant, plant_pd, anchor)
 	TriggerItemEffects.on_plant_placed(gm, plant, plant_pd, anchor, eff_cost)
 	var wpos: = MultiCellHelper.compute_world_center(gm.grid_manager, anchor, plant_pd)
@@ -193,7 +195,5 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 			FeedbackFX.spawn_floating_text(gm, wpos + Vector2(0, -68), "+%d☀" % m_refund, Color(1.0, 0.92, 0.35), 14)
 	FeedbackFX.spawn_ring_burst(gm, wpos, Color(0.98, 0.58, 0.92, 0.9) if morphed else (Color(0.76, 0.72, 1.0, 0.9) if is_im else Color(0.55, 1.0, 0.45, 0.85)), 46.0, 0.26)
 	if gm.hud:
-		var cd: = clampf(StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp) * float(eff.get("cd_mult", 1.0)), 1.5, 60.0) if is_im else StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp)
-		if bool(ea_res.get("halve_card_cd", false)): cd = maxf(1.5, cd * 0.5)
-		gm.hud.start_card_cooldown(slot_idx, cd)
+		gm.hud.start_card_cooldown(slot_idx, final_cd)
 		gm.hud.clear_selection()

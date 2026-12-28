@@ -67,10 +67,12 @@ func _attack_process(delta: float) -> void:
 				armor_mult = 1.65 if star_level >= 4 else 1.35
 			var final_dmg := base_dmg * armor_mult * (BrainTraitService.get_crit_dmg_mult(is_crit) + ((EcoAuraCombatHelper.get_carrier_crit_dmg_bonus(self) + MinimalistCombatHelper.get_plant_stack_crit_dmg_bonus(self)) if is_crit else 0.0))
 			var zb_r := zombie as ZombieBase
-			var had_roller_armor := zb_r != null and ZombieFrostRoller.is_roller(zb_r) and zb_r.current_armor_health > 0.0
-			zombie.take_damage(final_dmg, "spike" if EarlyBossCombat.id(zombie) == "frost_ice_roller" else "trap")
-			if had_roller_armor: ZombieFrostRoller.on_spike_hit(zb_r)
+			if zb_r != null and ZombieFrostRoller.consume_spike_on_hit(zb_r, self, final_dmg):
+				_spawn_damage_popup(zombie.position + Vector2(0, -40), int(round(final_dmg)), is_crit)
+				return
+			zombie.take_damage(final_dmg, "trap")
 			if is_crit: BrainTraitService.on_crit_hit(self, zombie)
+			BrainTraitModifiers.apply_bipolar_blue_slow(zombie)
 			if is_instance_valid(zombie) and zombie.is_active and star_level >= 3 and zombie.has_method("apply_slow"):
 				zombie.apply_slow(0.35 if star_level >= 4 else 0.25, 2.0 if star_level >= 4 else 1.5)
 			_spawn_damage_popup(zombie.position + Vector2(0, -40), int(round(final_dmg)), is_crit)

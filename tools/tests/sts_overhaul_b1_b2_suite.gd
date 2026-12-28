@@ -218,6 +218,18 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	# Clear & place specific rage potion at (6, 2)
 	LawnPotionService.reset_battle()
 	LawnPotionService._place_entry(gm.grid_manager, Vector2i(6, 2), IZombiePotionCatalog.RAGE, false, 0.0)
+	var textures_ok := true
+	var paths: Dictionary = {}
+	for pid: String in LawnPotionService.POTION_IDS:
+		var tex: Texture2D = LawnPotionVisual.get_bottle_texture(pid)
+		textures_ok = textures_ok and tex != null
+		if tex != null:
+			textures_ok = textures_ok and tex.get_width() >= 64 and tex.get_height() >= 80 and not paths.has(tex.resource_path)
+			paths[tex.resource_path] = true
+	var rage_visual: Node = LawnPotionService.get_entry(Vector2i(6, 2)).get("node") as Node
+	textures_ok = textures_ok and is_instance_valid(rage_visual) and rage_visual.get("bottle_texture") == LawnPotionVisual.get_bottle_texture(IZombiePotionCatalog.RAGE)
+	_ok(r, textures_ok and paths.size() == 4, "B2-1V: 四类草坪药瓶独立透明贴图加载，真实瓶节点使用对应资源")
+
 	var puff_ps: PackedScene = load("res://scenes/plants/puff_shroom.tscn") as PackedScene
 	var puff: PlantBase = puff_ps.instantiate() as PlantBase
 	puff.setup(dr.call("get_plant", "puff_shroom") as PlantData, 1, 0, 0)
@@ -242,6 +254,25 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	# Ash & row flame destroy potions
 	LawnPotionService._place_entry(gm.grid_manager, Vector2i(6, 0), IZombiePotionCatalog.CLOAK, false, 0.0)
 	var row_hit: int = LawnPotionService.destroy_in_row(gm.grid_manager, 0)
+	LawnPotionService.reset_battle()
+	var ice_gp := Vector2i(5, 2)
+	var puddle_gp := Vector2i(6, 2)
+	var dry_gp := Vector2i(8, 0)
+	var ice_cell: Cell = gm.grid_manager.get_cell(ice_gp.y, ice_gp.x)
+	var puddle_cell: Cell = gm.grid_manager.get_cell(puddle_gp.y, puddle_gp.x)
+	ice_cell.set_terrain_type(TerrainRule.TerrainType.ICE)
+	puddle_cell.set_terrain_type(TerrainRule.TerrainType.ICE)
+	var ice_ok := LawnPotionService._place_entry(gm.grid_manager, ice_gp, IZombiePotionCatalog.RAGE, false, 0.0)
+	var puddle_spawn_ok := LawnPotionService._place_entry(gm.grid_manager, puddle_gp, IZombiePotionCatalog.GEL, true, 11.0)
+	var dry_ok := LawnPotionService._place_entry(gm.grid_manager, dry_gp, IZombiePotionCatalog.CLOAK, false, 0.0)
+	var ice_vis: CanvasItem = LawnPotionService.get_entry(ice_gp).get("node") as CanvasItem
+	var puddle_vis: CanvasItem = LawnPotionService.get_entry(puddle_gp).get("node") as CanvasItem
+	ice_cell.set_terrain_type(TerrainRule.TerrainType.WATER)
+	puddle_cell.set_terrain_type(TerrainRule.TerrainType.WATER)
+	var sunk_ok := LawnPotionService.get_entry(ice_gp).is_empty() and LawnPotionService.get_entry(puddle_gp).is_empty() and not ice_vis.visible and not puddle_vis.visible
+	var wet_rejected := not LawnPotionService._place_entry(gm.grid_manager, ice_gp, IZombiePotionCatalog.RAGE, false, 0.0) and not LawnPotionService._place_entry(gm.grid_manager, puddle_gp, IZombiePotionCatalog.GEL, true, 11.0)
+	var neighbor_ok := not LawnPotionService.get_entry(dry_gp).is_empty()
+	_ok(r, ice_ok and puddle_spawn_ok and dry_ok and sunk_ok and wet_rejected and neighbor_ok, "B2-1W: 冰格破裂变水立即移除瓶/药渍，水格拒绝新药剂，邻格保留")
 	await r.call("_free_game", gm)
 	LawnPotionService.reset_battle()
 	_ok(r, cap_ok and puddle_ok and gel_ok and row_hit == 1,

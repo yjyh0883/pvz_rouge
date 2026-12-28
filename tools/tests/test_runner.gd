@@ -227,6 +227,7 @@ func _ready() -> void:
 	await _run_suite("ui_copy_lock", ["ui"], Callable(UiCopyLockSuite, "run").bind(self))
 	await _run_suite("power_curse_items", ["data", "combat", "roguelike", "ui"], Callable(PowerCurseItemsSuite, "run").bind(self))
 	await _run_suite("tactician_rework", ["combat", "roguelike", "ui"], Callable(TacticianReworkSuite, "run").bind(self))
+	await _run_suite("brain_buff_round1", ["combat", "roguelike", "balance", "ui"], Callable(preload("res://tools/tests/brain_buff_round1_suite.gd"), "run").bind(self))
 	await _run_suite("heavy_ordnance", ["data", "combat", "roguelike"], Callable(preload("res://tools/tests/heavy_ordnance_suite.gd"), "run").bind(self))
 	await _run_suite("sts_overhaul_b1_b2", ["data", "combat", "roguelike", "shop"], Callable(preload("res://tools/tests/sts_overhaul_b1_b2_suite.gd"), "run").bind(self))
 	await _run_suite("sts_overhaul_b3", ["data", "combat", "roguelike", "balance", "ui"], Callable(preload("res://tools/tests/sts_overhaul_b3_suite.gd"), "run").bind(self))
@@ -2667,7 +2668,7 @@ func _suite_brain_traits() -> void:
 		var pea_i := _deck_index("peashooter")
 		gm_ocd.try_place_selected_at(Vector2i(1, 0), pea_i)
 		await get_tree().process_frame
-		_ok(rt_ocd.ocd_grace.has(Vector2i(1, 0)), "强迫症非中轴单边放置进入 8s 配对宽限")
+		_ok(rt_ocd.ocd_grace.has(Vector2i(1, 0)), "强迫症非中轴单边放置进入动态配对宽限")
 		if hud_ocd and pea_i < hud_ocd.plant_cards.size(): hud_ocd.plant_cards[pea_i].cooldown_remaining = 0.0; hud_ocd.plant_cards[pea_i].is_on_cooldown = false
 		gm_ocd.try_place_selected_at(Vector2i(1, 4), pea_i)
 		await get_tree().process_frame
@@ -2685,7 +2686,7 @@ func _suite_brain_traits() -> void:
 		_ok(int(RunData.brain_state.get("ocd_perm", 0)) == 1, "强迫症无伤无阵亡过波永久秩序层 +1")
 		RunData.brain_state["ocd_perm"] = 3
 		rt_ocd.on_life_lost()
-		_ok(int(RunData.brain_state.get("ocd_perm", 0)) == 1, "强迫症大脑掉血扣减 2 层永久秩序")
+		_ok(int(RunData.brain_state.get("ocd_perm", 0)) == 2, "强迫症大脑掉血扣减 1 层永久秩序")
 		await _free_game(gm_ocd)
 
 	# 4. 极简主义 / 守财奴 / 偏执赌徒 / 以战养战
@@ -2705,8 +2706,8 @@ func _suite_brain_traits() -> void:
 	var gm_mis := await _spawn_game()
 	if gm_mis != null:
 		gm_mis.lives = 99; gm_mis.current_sun = 500
-		_ok(is_equal_approx(BrainTraitService.get_global_damage_mult(RunData), 1.225) and BrainTraitService.get_carryover_sun_cap(RunData) == 125 and EconomyService.get_plant_offer_price(DataRegistry.get_plant("peashooter"), 1, 1) > 22,
-			"守财奴 500☀ +22.5%伤、125☀结转上限与物价 +10% 生效")
+		_ok(is_equal_approx(BrainTraitService.get_global_damage_mult(RunData), 1.27) and BrainTraitService.get_carryover_sun_cap(RunData) == 125 and EconomyService.get_plant_offer_price(DataRegistry.get_plant("peashooter"), 1, 1) > 22,
+			"守财奴 500☀ +27%伤、125☀结转上限与物价 +5% 生效")
 		await _free_game(gm_mis)
 
 	RunData.start_brain_run("gambler", ["repeater", "spikeweed", "sunflower"], "day_frontyard")
@@ -2743,12 +2744,12 @@ func _suite_brain_traits() -> void:
 			if c is Sun and bool(c.get_meta("warlord_loot", false)):
 				war_sun = c as Sun
 				break
-		var before_hover_ok: bool = int(gm_war.current_sun) == sun_w0 + 6 and war_sun != null and not war_sun.collected and int(war_sun.sun_amount) == 10 and war_sun.position.distance_to(Vector2(700, 300)) < 140.0
+		var before_hover_ok: bool = int(gm_war.current_sun) == sun_w0 + 6 and war_sun != null and not war_sun.collected and int(war_sun.sun_amount) == 13 and war_sun.position.distance_to(Vector2(700, 300)) < 140.0
 		if war_sun != null:
 			war_sun.collect()
 		await get_tree().process_frame
-		_ok(cap_ok and hit1_ok and icd_ok and hit2_ok and before_hover_ok and int(gm_war.current_sun) == sun_w0 + 16,
-			"以战养战双轨产阳: 上限999/开局150、攻击汲阳+2(0.35s冷却)与击杀实体球+10☀悬停收集",
+		_ok(cap_ok and hit1_ok and icd_ok and hit2_ok and before_hover_ok and int(gm_war.current_sun) == sun_w0 + 19,
+			"以战养战双轨产阳: 上限999/开局150、攻击汲阳+2(0.35s冷却)与击杀实体球+13☀(含速杀返还3☀)悬停收集",
 			"cap=%s h1=%s icd=%s h2=%s before=%s sun=%d->%d" % [str(cap_ok), str(hit1_ok), str(icd_ok), str(hit2_ok), str(before_hover_ok), sun_w0, int(gm_war.current_sun)])
 
 		# 安全阀②：单僵尸榨干上限 (basic threat=10 -> 14☀)

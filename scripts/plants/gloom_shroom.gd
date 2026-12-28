@@ -106,6 +106,7 @@ func _pulse_hit(is_final: bool = true) -> void:
 		z.call("take_damage", dmg, "fume")
 		if is_crit:
 			BrainTraitService.on_crit_hit(self, z)
+		BrainTraitModifiers.apply_bipolar_blue_slow(z)
 		if star_level >= 3 and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
 			z.call("apply_slow", 0.25, 1.6)
 		if is_final:

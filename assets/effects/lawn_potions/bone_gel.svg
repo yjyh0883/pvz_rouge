@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="116" viewBox="0 0 96 116">
+<defs>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#ffffff"/><stop offset=".58" stop-color="#d3fff1"/><stop offset="1" stop-color="#42bca5"/></linearGradient>
+<linearGradient id="fluid" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#baf7bc"/><stop offset=".42" stop-color="#42bca5"/><stop offset="1" stop-color="#24796e"/></linearGradient>
+<linearGradient id="cork" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#e1a665"/><stop offset="1" stop-color="#835126"/></linearGradient>
+</defs>
+<path d="M35 23H61V42L76 50Q82 53 82 64V91Q82 104 68 104H28Q14 104 14 91V64Q14 53 20 50L35 42Z" fill="url(#glass)" stroke="#21493d" stroke-width="4.6" stroke-linejoin="round"/>
+<path d="M19 66Q32 62 48 67T77 66V91Q77 99 67 99H29Q19 99 19 91Z" fill="url(#fluid)" stroke="#21493d" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M35 19H61L59 35H37Z" fill="url(#cork)" stroke="#4f3523" stroke-width="3.8" stroke-linejoin="round"/>
+<rect x="30" y="13" width="36" height="13" rx="4.5" fill="url(#cork)" stroke="#4f3523" stroke-width="3.5"/>
+<path d="M35 17H59" stroke="#f1c489" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="32" y="34" width="32" height="9" rx="3.5" fill="#d3fff1" stroke="#21493d" stroke-width="3.1"/>
+<path d="M37 47C29 52 24 57 23 64" stroke="#ffffff" stroke-opacity=".9" stroke-width="4.8" stroke-linecap="round" fill="none"/>
+<path d="M72 82Q70 91 63 95" stroke="#baf7bc" stroke-opacity=".9" stroke-width="2.7" stroke-linecap="round" fill="none"/>
+<circle cx="27" cy="85" r="3.3" fill="#fff" fill-opacity=".42"/><circle cx="69" cy="58" r="2.6" fill="#fff" fill-opacity=".72"/>
+<path d='M48 59L65 66V77Q65 89 48 96Q31 89 31 77V66Z' fill='#dbfff0' stroke='#1e655b' stroke-width='3' stroke-linejoin='round'/><path d='M42 76L46 82L55 70' fill='none' stroke='#1e655b' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round'/>
+<path d="M33 103Q48 107 63 103" stroke="#21493d" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>
