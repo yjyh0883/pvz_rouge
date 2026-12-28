@@ -23,6 +23,7 @@ static func run(r: Node) -> void:
 	await _test_am21_touch_release_back_and_hover(r)
 	await _test_am22_mobile_font_and_split_layout(r)
 	await _test_am24_mobile_difficulty_overlay(r)
+	await _test_am25_battle_extension(r)
 	await preload("res://tools/tests/mobile_reading_suite.gd").run(r)
 	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
 	PlatformProfile.reset_override()
@@ -630,3 +631,83 @@ static func _test_am24_mobile_difficulty_overlay(r: Node) -> void:
 	_ok(r, entry_ok and no_coach and rows_ok and min_fsz >= 17 and no_preview_spam and outline_clean and back_ok,
 		"AM-24: 移动端 PvZ 羊皮纸难度页大字(>=17px)/无描边糊字/去冗余文案/同帧返回键防穿透",
 		"entry=%s nocoach=%s rows=%s fsz=%d nospam=%s clean=%s back=%s" % [str(entry_ok), str(no_coach), str(rows_ok), min_fsz, str(no_preview_spam), str(outline_clean), str(back_ok)])
+
+
+static func _test_am25_battle_extension(r: Node) -> void:
+	PlatformProfile.set_mobile_preview(true)
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("start_brain_run", "bipolar", ["peashooter", "sunflower", "wallnut"], "day_frontyard", "normal", 4115)
+	for item: String in ["gold_watering_can", "zen_fertilizer", "zen_bug_spray", "folding_planter"]:
+		if item not in rd.owned_items: rd.owned_items.append(item)
+	var gm := await r.call("_spawn_game") as GameManager
+	if gm == null:
+		_ok(r, false, "AM-25: mobile fifth-row and four-digit sun")
+		return
+	var hud := gm.hud as HUD
+	gm.current_sun = 9990
+	hud._on_sun_changed(9990, 0)
+	var frames_ok := true
+	var texture_ok := true
+	var bg := gm.background
+	var orig: Rect2 = bg.get_meta("_mobile_original_rect")
+	var original_texture := bg.texture
+	var original_tint := bg.modulate
+	var paths := ResourceLoader.list_directory("res://assets/backgrounds")
+	var found := 0
+	for path in paths:
+		if not path.begins_with("lawn_") or not path.ends_with(".jpg"): continue
+		var tex := VisualAssets.get_texture("res://assets/backgrounds/" + path)
+		bg.texture = tex
+		found += 1
+		MobileBattleFraming.sync_background(bg, true)
+		texture_ok = texture_ok and tex != null and bg.texture == tex and bg.material is ShaderMaterial and bg.get_rect().encloses(orig)
+	bg.texture = original_texture
+	bg.modulate = original_tint
+	for dims: Vector2 in [Vector2(1280, 720), Vector2(1584, 720), Vector2(1280, 800)]:
+		for safe: Dictionary in [{"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}, {"left": 96.0, "right": 96.0, "top": 24.0, "bottom": 40.0}]:
+			for roof: bool in [false, true]:
+				var px := MobileBattleFraming.tool_size(dims.x, safe["left"], safe["right"], 129.0, 76.0)
+				var f := MobileBattleFraming.frame(dims, safe, roof, px)
+				var z: float = f["zoom"]
+				var center: Vector2 = f["center"]
+				var bottom := 755.0 if roof else 674.0
+				var bottom_px: float = (bottom - center.y) * z + dims.y * 0.5
+				frames_ok = frames_ok and bottom_px <= float(f["tool_y"]) - 16.0 and z > 0.6
+				frames_ok = frames_ok and (9.0 * px + 210.0 + 129.0 + float(safe["left"]) + float(safe["right"])) <= dims.x + 1.0
+	for roof: bool in [false, true]:
+		gm.grid_manager.is_roof_layout = roof
+		RoofLayoutHelper.sync_grid_cells(gm.grid_manager)
+		HudLayoutHelper.apply_top_bar_layout(hud)
+		await r.get_tree().process_frame
+		gm.battle_camera.force_update_scroll()
+		var xform := gm.get_canvas_transform()
+		for c in range(9):
+			var world := gm.grid_manager.grid_to_world(4, c) + Vector2(0, 57)
+			var screen := xform * world
+			frames_ok = frames_ok and screen.y < hud.shovel_button.offset_top - 12.0
+			var cell_center := gm.grid_manager.grid_to_world(4, c)
+			frames_ok = frames_ok and gm.grid_manager.world_to_grid(xform.affine_inverse() * (xform * cell_center)) == Vector2i(c, 4)
+	PlatformProfile.set_safe_margins_override(96.0, 24.0, 96.0, 40.0)
+	DisplayAdaptService.save_and_apply({"hud_scale": 1.15, "font_preset": "xl"}, r.get_tree(), true)
+	HudLayoutHelper.apply_top_bar_layout(hud)
+	await r.get_tree().process_frame
+	var left_dock := hud.get_node("MobileToolDockLeft") as Control
+	var right_dock := hud.get_node("MobileToolDockRight") as Control
+	var cancel := hud.get_node("MobileCancelBtn") as Control
+	var tools_ok := left_dock.visible and right_dock.visible and left_dock.get_global_rect().end.x <= cancel.global_position.x and cancel.get_global_rect().end.x <= right_dock.global_position.x
+	_ok(r, tools_ok, "AM-25E: maximum owned tools, cancel, and two wood docks fit with large HUD and safe margins")
+	var label := hud.sun_label
+	var font := label.get_theme_font("font")
+	var text_width := font.get_string_size("9999", HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+	var plate := hud.get_node("MobileSunPill/SunPlate") as Control
+	var sun_ok := text_width + 1.0 <= label.size.x and plate.get_global_rect().encloses(Rect2(label.global_position + Vector2(0, 4), Vector2(label.size.x, label.size.y - 8)))
+	_ok(r, frames_ok, "AM-25A: fifth row is outside tool dock for lawn/roof, wide screens, safe margins; hit coordinates roundtrip")
+	_ok(r, texture_ok and found >= 20, "AM-25B: every lawn texture shares non-destructive mobile scenery extension", str(found))
+	_ok(r, sun_ok, "AM-25C: four digit sun fits within sun plate", "text=%s label=%s" % [text_width, label.size.x])
+	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
+	PlatformProfile.set_safe_margins_override(0, 0, 0, 0)
+	PlatformProfile.set_mobile_preview(false)
+	HudLayoutHelper.apply_top_bar_layout(hud)
+	_ok(r, bg.get_rect().is_equal_approx(orig) and bg.material == null and gm.battle_camera.zoom == Vector2.ONE, "AM-25D: desktop camera and background restored")
+	await r.call("_free_game", gm)
+	PlatformProfile.reset_override()

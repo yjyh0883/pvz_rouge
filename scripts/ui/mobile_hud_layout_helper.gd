@@ -10,14 +10,14 @@ const TOOL_SZ: = 66.0
 const SUN_H: = 46.0
 
 
-static func _apply_camera_framing(hud: HUD) -> void :
+static func _apply_camera_framing(hud: HUD, tool_px: float = TOOL_SZ) -> void :
 	var cam: Node = null
 	if hud.game_manager != null and hud.game_manager.battle_camera != null:
 		cam = hud.game_manager.battle_camera
 	elif hud.get_tree() != null:
 		cam = hud.get_tree().get_first_node_in_group("battle_camera")
 	if cam != null and is_instance_valid(cam) and cam.has_method("apply_mobile_framing"):
-		cam.call("apply_mobile_framing", hud.get_viewport())
+		cam.call("apply_mobile_framing", hud.get_viewport(), tool_px)
 
 
 static func apply_mobile_layout(hud: HUD) -> void :
@@ -40,14 +40,15 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		var count := float(hud.plant_cards.size())
 		var usable_h := vh - st - sb - SUN_H * sc - 26.0 - (count - 1.0) * 5.0
 		card_h = minf(card_h, maxf(58.0, floorf(usable_h / count)))
-	var tool_sz: = roundf(TOOL_SZ * sc)
+	var tool_sz: = MobileBattleFraming.tool_size(vw, sl, sr, dock_w, roundf(TOOL_SZ * sc))
 	var sun_h: = roundf(SUN_H * sc)
 
-	_apply_camera_framing(hud)
+	_apply_camera_framing(hud, tool_sz)
 
 
 	var is_conv: = hud.is_conveyor_active()
-	MobileHudStyleHelper.ensure_sun_pill(hud, Vector2(sl + 8.0, st + 6.0), maxf(102.0, dock_w), sun_h, not is_conv)
+	var sun_w := maxf(142.0, dock_w)
+	MobileHudStyleHelper.ensure_sun_pill(hud, Vector2(sl + 8.0, st + 6.0), sun_w, sun_h, not is_conv)
 	if hud.plant_cards_container:
 		hud.plant_cards_container.visible = false
 	if hud.conveyor_bar != null:
@@ -128,7 +129,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.brain_hud_panel.visible = false
 	if hud.wave_meter:
 		hud.wave_meter.set_mobile_top_mode(true)
-		var min_mx: = sl + maxf(94.0, dock_w) + 12.0
+		var min_mx: = sl + sun_w + 12.0
 		var max_mx: = maxf(min_mx, rx - 380.0)
 		hud.wave_meter.position = Vector2(clampf((vw - 376.0) * 0.5, min_mx, max_mx), st + 8.0)
 	if hud.weather_pill:

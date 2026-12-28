@@ -7,6 +7,7 @@ class_name BattleCamera
 const DEFAULT_CENTER: = Vector2(640.0, 360.0)
 
 var _base_center: Vector2 = DEFAULT_CENTER
+var _base_zoom: Vector2 = Vector2.ONE
 var _base_offset: Vector2 = Vector2.ZERO
 var _amplitude: Vector2 = Vector2.ZERO
 var _duration: float = 0.0
@@ -41,6 +42,7 @@ func shake(amplitude: Vector2, duration: float = 0.22, frequency: float = 22.0) 
 	or not is_finite(duration) or duration <= 0.0\
 	or not is_finite(frequency) or frequency <= 0.0:
 		return
+	if PlatformProfile.is_mobile(): amplitude = amplitude.limit_length(12.0)
 	if _duration <= 0.0:
 		_base_offset = offset
 		_amplitude = amplitude.abs()
@@ -76,7 +78,7 @@ func shake_heavy(intensity: float, duration: float = 0.30, dir: Vector2 = Vector
 func punch_zoom(focus_world_pos: Vector2, zoom_peak: float = 1.06, hold_sec: float = 0.09, recover_sec: float = 0.24) -> void :
 	var peak := clampf(zoom_peak, 1.0, 1.12)
 	last_zoom_peak = peak
-	if peak <= 1.001 or not is_inside_tree():
+	if peak <= 1.001 or not is_inside_tree() or PlatformProfile.is_mobile():
 		return
 	var pull := (focus_world_pos - _base_center) * 0.22
 	pull.x = clampf(pull.x, -64.0, 64.0)
@@ -127,15 +129,28 @@ func pan_to(target_pos: Vector2, duration: float = 0.6) -> Signal:
 	return _pan_tween.finished
 
 
-func apply_mobile_framing(vp: Viewport) -> void :
-	if PlatformProfile.is_mobile() and vp != null:
-		var vw: = maxf(1280.0, vp.get_visible_rect().size.x)
-		var shift_x: = clampf((1440.0 - vw) * 0.3, 0.0, 48.0)
-		_base_center = Vector2(DEFAULT_CENTER.x - shift_x, DEFAULT_CENTER.y)
+func apply_mobile_framing(vp: Viewport, tool_px: float = 66.0) -> void :
+	var gm := get_parent() as GameManager
+	var mobile := PlatformProfile.is_mobile() and vp != null
+	if mobile:
+		var roof := gm != null and gm.grid_manager != null and gm.grid_manager.is_roof_layout
+		var f := MobileBattleFraming.frame(vp.get_visible_rect().size, PlatformProfile.get_safe_margins_viewport(vp), roof, tool_px)
+		_base_center = f["center"]
+		_base_zoom = Vector2.ONE * float(f["zoom"])
 	else:
 		_base_center = DEFAULT_CENTER
+		_base_zoom = Vector2.ONE
+	if _zoom_tween != null and _zoom_tween.is_valid(): _zoom_tween.kill()
+	zoom = _base_zoom
+	if gm != null:
+		var visible_world := Rect2()
+		if mobile:
+			var world_size := vp.get_visible_rect().size / _base_zoom
+			visible_world = Rect2(_base_center - world_size * 0.5, world_size)
+		MobileBattleFraming.sync_background(gm.background, mobile, visible_world)
 	if _pan_tween == null or not _pan_tween.is_valid():
 		position = _base_center
+	force_update_scroll()
 
 
 func reset_view() -> void :
@@ -143,7 +158,7 @@ func reset_view() -> void :
 		_pan_tween.kill()
 	if _zoom_tween != null and _zoom_tween.is_valid():
 		_zoom_tween.kill()
-	zoom = Vector2.ONE
+	zoom = _base_zoom
 	last_zoom_peak = 1.0
 	position = _base_center
 	stop_shake()

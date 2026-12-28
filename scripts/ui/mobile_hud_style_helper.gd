@@ -86,11 +86,24 @@ static func ensure_sun_pill(hud: HUD, pos: Vector2, w: float, h: float, visible_
 	if hud.sun_label != null:
 		if hud.sun_label.get_parent() != pill:
 			hud.sun_label.reparent(pill, false)
-		hud.sun_label.position = Vector2(px, 2.0)
-		hud.sun_label.size = Vector2(pw, h - 4.0)
+		# The sun icon overlaps the left edge of the plate; reserve its
+		# visible portion and measure the widest four-digit value.
+		var label_x := maxf(px + 5.0, h - 1.0)
+		var label_w := w - label_x - 9.0
+		hud.sun_label.position = Vector2(label_x, 2.0)
+		hud.sun_label.size = Vector2(label_w, h - 4.0)
 		hud.sun_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hud.sun_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		hud.sun_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.59)), 24, 30), 24, 30))
+		var font_sz := clampi(FontStyles.sz(int(round(h * 0.59)), 24, 30), 24, 30)
+		var font := hud.sun_label.get_theme_font("font")
+		for i in range(9):
+			var widest := 0.0
+			for digit in range(10):
+				widest = maxf(widest, font.get_string_size(str(digit).repeat(4), HORIZONTAL_ALIGNMENT_LEFT, -1, font_sz).x)
+			if widest <= label_w - 2.0: break
+			font_sz -= 1
+		hud.sun_label.add_theme_font_size_override("font_size", font_sz)
+		hud.sun_label.size = Vector2(label_w, h - 4.0)
 		hud.sun_label.add_theme_color_override("font_color", Color(0.12, 0.06, 0.02, 1.0))
 		hud.sun_label.add_theme_constant_override("outline_size", 0)
 	if hud.seed_bank_panel != null:
