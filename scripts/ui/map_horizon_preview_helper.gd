@@ -60,7 +60,9 @@ static func build_masked_horizon(node: MapNode, steps_ahead: int, deck: Array = 
 		for i in range(deck.size()):
 			var eff: Dictionary = PlantGrowthService.resolve_slot_effective(deck, i)
 			owned_ids[str(eff.get("plant_id", ""))] = true
-		if node.terrain_preset in ["roof", "scorch_roof"] and not owned_ids.has("flower_pot"):
+		if WaterMapIntelHelper.get_water_label(node) != "":
+			out["tip_text"] = "前瞻：" + WaterMapIntelHelper.get_node_alert(node)
+		elif node.terrain_preset in ["roof", "scorch_roof"] and not owned_ids.has("flower_pot"):
 			out["tip_text"] = "前瞻预警：前方2步为屋顶，建议提前购入花盆"
 		elif node.terrain_preset in ["pool", "pool_canal"] and not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom")):
 			out["tip_text"] = "前瞻预警：前方2步为泳池，建议提前补充睡莲/水生"

@@ -163,6 +163,7 @@ func _refresh_gold_balance_line() -> void :
 	var gs: Dictionary = _last_st.get("gold_settlement", {})
 	var cor: Dictionary = _last_st.get("coronation", {}) as Dictionary
 	_gold_detail_lbl.text = SettlementStyleHelper.format_gold_breakdown(gs, cor, int(_last_st.get("curse_tax_gold", 0)), RunData.gold)
+	if int(_last_st.get("waterpark_fallback_gold", 0)) > 0: _gold_detail_lbl.text += "\n乐园额外 +%dG" % int(_last_st["waterpark_fallback_gold"])
 	if _sub_lbl != null:
 		var act_n: = str(_last_st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"]))
 		var gr: = str(gs.get("grade", "S" if bool(_last_st.get("is_perfect", false)) else "B"))
@@ -171,7 +172,7 @@ func _refresh_gold_balance_line() -> void :
 
 
 func _populate_bottom_section(st: Dictionary) -> void :
-	for c in _bottom_row.get_children(): c.queue_free()
+	for c in _bottom_row.get_children(): _bottom_row.remove_child(c); c.queue_free()
 	SettlementLootHelper.clear_plant_reroll_button(_bottom_row)
 	if is_act_boss_mode:
 		var next_name: = str(st.get("next_act_name", "下一幕"))
@@ -183,7 +184,7 @@ func _populate_bottom_section(st: Dictionary) -> void :
 		for rc in choices:
 			_bottom_row.add_child(_build_relic_choice_card(rc, next_name))
 	elif not RunData.current_map.is_empty():
-		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE or str(st.get("early_reward_stage",""))=="item"
+		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE or str(st.get("early_reward_stage",""))=="item" or str(st.get("waterpark_reward_stage", "")) == "item"
 		_is_elite_loot = is_elite
 		if is_elite: SettlementLootHelper.populate_elite_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn)
 		else: SettlementLootHelper.populate_plant_loot(self, _bottom_row, _bottom_title_lbl, _continue_btn, false)
@@ -199,7 +200,9 @@ func _populate_bottom_section(st: Dictionary) -> void :
 
 
 func _get_map_continue_text(picked: bool) -> String:
-	var skip_suf: = ("(+%dG)" % PostBattleLootHelper.ELITE_SKIP_GOLD) if (_is_elite_loot and not picked) else ""
+	var water_stage := str(RunData.last_wave_settlement.get("waterpark_reward_stage", ""))
+	if water_stage == "plant": return "领取额外水系奖励 →" if picked else "跳过植物，领取水系奖励 →"
+	var skip_suf: = ("(+%dG)" % PostBattleLootHelper.ELITE_SKIP_GOLD) if (_is_elite_loot and not picked and water_stage != "item") else ""
 	var skip_lbl: = ("跳过饰品%s" % skip_suf) if _is_elite_loot else "跳过战利品"
 	if RunData.pending_level_ups > 0:
 		return "领取大脑芯片 →" if picked else ("%s，领取大脑芯片 →" % skip_lbl)
@@ -259,14 +262,19 @@ func _play_entrance_rhythm(target_g: int, target_exp: int) -> void :
 
 func _on_continue_pressed() -> void :
 	if EarlyBossRewards.move_to_item(RunData): _picked_loot_pid="";_loot_buttons.clear();_populate_bottom_section(RunData.last_wave_settlement);return
+	if WaterparkRewardService.move_to_item(RunData):
+		if _picked_loot_pid == "": RunTelemetryService.choose(RunData, "plant_loot", "skip")
+		_picked_loot_pid = ""; _loot_buttons.clear(); _populate_bottom_section(RunData.last_wave_settlement); return
+	var is_water_bonus := str(RunData.last_wave_settlement.get("waterpark_reward_stage", "")) == "item"
 	if not is_act_boss_mode and _picked_loot_pid == "" and not RunData.current_map.is_empty():
-		RunTelemetryService.choose(RunData, "elite_loot" if _is_elite_loot else "plant_loot", "skip")
-	if not is_act_boss_mode and _is_elite_loot and _picked_loot_pid == "":
+		RunTelemetryService.choose(RunData, "waterpark_loot" if is_water_bonus else ("elite_loot" if _is_elite_loot else "plant_loot"), "skip")
+	if not is_act_boss_mode and _is_elite_loot and not is_water_bonus and _picked_loot_pid == "":
 		_picked_loot_pid = "_skipped"
 		RunData.add_gold(PostBattleLootHelper.ELITE_SKIP_GOLD)
 	if not RunData.last_wave_settlement.is_empty():
 		RunData.last_wave_settlement["overlay_dismissed"] = true
 		if RunData.last_wave_settlement.has("early_boss_tier"): RunData.last_wave_settlement["early_reward_stage"]="done";RunSaveService.save_run(RunData,"res://scenes/level_select.tscn")
+	WaterparkRewardService.finish(RunData)
 	visible = false
 	if is_act_boss_mode:
 		act_advance_requested.emit()

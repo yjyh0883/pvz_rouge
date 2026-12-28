@@ -126,8 +126,9 @@ static func get_key_label(keycode: int) -> String:
 
 
 static func record_run(victory: bool) -> void :
-	if SecretSeedService.is_active(RunData):
-		SecretSeedMetaService.record_run_end(victory, RunData); return
+	# Retired runs cannot award normal progression or rewrite the legacy sticker section.
+	if LegacyRunCompatService.is_legacy_data({"run_modifiers": RunModifierHelper.get_mods(RunData)}):
+		return
 	var cfg: = _load_cfg()
 	var in_map: = not RunData.current_map.is_empty()
 	var total_floors: = maxi(RunData.max_waves, RunData.get_total_floors())

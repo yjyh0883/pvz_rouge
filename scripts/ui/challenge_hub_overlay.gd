@@ -268,6 +268,7 @@ func _render_challenges() -> void:
 
 
 func _launch_daily() -> void:
+	if LegacyRunNotice.show_if_legacy(self, _launch_daily): return
 	Sfx.play("ui_click", 0.04)
 	ChallengeCatalog.start_daily_run(RunData, {}, DataRegistry)
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
@@ -275,6 +276,7 @@ func _launch_daily() -> void:
 
 
 func _launch_challenge(cid: String) -> void:
+	if LegacyRunNotice.show_if_legacy(self, _launch_challenge.bind(cid)): return
 	if not MetaProgressionService.is_challenge_unlocked(cid):
 		Sfx.play("ui_error", 0.04)
 		return

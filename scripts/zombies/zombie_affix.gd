@@ -6,6 +6,7 @@ class_name ZombieAffix
 
 const AFFIX_Y_OFFSET := {
 	"gargantuar": -136.0,
+	"giga_gargantuar": -136.0,
 	"pansidong_queen": -116.0,
 	"balloon": -112.0,
 	"night_sprinter": -110.0,

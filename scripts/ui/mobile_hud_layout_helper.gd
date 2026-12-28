@@ -133,7 +133,10 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.wave_meter.position = Vector2(clampf((vw - 376.0) * 0.5, min_mx, max_mx), st + 8.0)
 	if hud.weather_pill:
 		hud.weather_pill.apply_mobile_layout(true)
-		hud.weather_pill.position = Vector2(vw - sr - hud.weather_pill.size.x - 8.0, st + 64.0)
+		if hud.wave_meter:
+			hud.weather_pill.position = Vector2(hud.wave_meter.position.x + 192.0 - hud.weather_pill.size.x - 8.0, hud.wave_meter.position.y - 1.0)
+		else:
+			hud.weather_pill.position = Vector2(vw - sr - hud.weather_pill.size.x - 8.0, st + 64.0)
 	if hud._minimalist_pill:
 		HudWidgetHelper.apply_mobile_counter_layout(hud)
 
@@ -169,6 +172,8 @@ static func apply_mobile_layout(hud: HUD) -> void :
 	cancel_btn.position = Vector2(cancel_left, ty + (tool_sz - 48.0) * 0.5)
 	cancel_btn.size = Vector2(104.0, 48.0)
 	MobileTouchHelper.sync_mobile_cancel_btn(hud)
+	hud.set_meta("_mobile_tool_layout_ready", true)
+	ToolTrayStyleHelper.sync_mobile_docks(hud)
 
 
 	if hud.terrain_hint_panel:
@@ -185,6 +190,7 @@ static func apply_mobile_layout(hud: HUD) -> void :
 static func ensure_desktop_cards_restored(hud: HUD) -> void :
 	if hud == null:
 		return
+	ToolTrayStyleHelper.hide_mobile_docks(hud)
 	MobileHudStyleHelper.restore_desktop_sun(hud)
 	MobileHudStyleHelper.restore_desktop_shovel_style(hud)
 	if hud.menu_button: hud.menu_button.add_theme_font_size_override("font_size", 18)

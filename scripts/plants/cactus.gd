@@ -4,13 +4,20 @@ class_name Cactus
 ## 仙人掌：穿透尖刺（1阶穿1敌50%衰减，3阶穿2敌65%衰减）、破甲+25%、防空命中气球、被啃反伤18
 
 const THORN_REFLECT_DMG: float = 18.0
+const BASE_THORN_ICD_MS: int = 450
+
+var _thorn_icd_ms: Dictionary = {}
 
 
 func take_damage(amount: float, source_zombie: Node = null) -> void:
 	super.take_damage(amount, source_zombie)
 	if source_zombie != null and is_instance_valid(source_zombie) and bool(source_zombie.get("is_active")) and source_zombie.has_method("take_damage"):
-		var refl: float = THORN_REFLECT_DMG * (1.45 if star_level >= 3 else 1.0)
-		source_zombie.call("take_damage", refl, "trap")
+		var aid: int = source_zombie.get_instance_id()
+		var now_ms: int = BattleClock.now_ms()
+		if now_ms - int(_thorn_icd_ms.get(aid, -99999)) >= BASE_THORN_ICD_MS:
+			_thorn_icd_ms[aid] = now_ms
+			var refl: float = THORN_REFLECT_DMG * (1.45 if star_level >= 3 else 1.0)
+			source_zombie.call("take_damage", refl, "trap")
 
 
 func _shoot() -> void:

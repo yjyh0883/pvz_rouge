@@ -10,7 +10,7 @@ const BASE_THREAT_COSTS := {
 	"bucket": 40, "screendoor": 40, "pogo": 40, "bobsled": 40, "digger": 40, "ladder": 40,
 	"dancing": 50, "catapult": 50,
 	"football": 70, "zomboni": 70, "newspaper": 60,
-	"gargantuar": 100, "disco_dancing": 100,
+	"gargantuar": 100, "giga_gargantuar": 180, "disco_dancing": 100,
 	"frontyard_bucket_breaker": 80, "frontyard_tackle_captain": 90, "frost_rime_guard": 95, "frost_ice_roller": 100,
 	"baiguling_skull": 24, "baiguling_banner": 45, "baiguling_acolyte": 42, "baiguling_lord": 100,
 	"canal_diver": 25, "canal_lifeguard": 30, "canal_harpooner": 35, "canal_sailor": 50,
@@ -24,7 +24,7 @@ const BASE_WEIGHTS := {
 	"bucket": 34.0, "screendoor": 28.0, "dolphin_rider": 28.0, "pogo": 18.0, "bobsled": 16.0,
 	"balloon": 22.0, "ladder": 20.0, "jackinthebox": 18.0, "digger": 18.0,
 	"dancing": 14.0, "catapult": 12.0,
-	"football": 12.0, "zomboni": 10.0, "gargantuar": 7.0, "disco_dancing": 7.0,
+	"football": 12.0, "zomboni": 10.0, "gargantuar": 7.0, "giga_gargantuar": 3.2, "disco_dancing": 7.0,
 	"frontyard_bucket_breaker": 9.0, "frontyard_tackle_captain": 8.0, "frost_rime_guard": 7.5, "frost_ice_roller": 7.0,
 	"baiguling_skull": 24.0, "baiguling_banner": 16.0, "baiguling_acolyte": 16.0, "baiguling_lord": 8.0,
 	"canal_diver": 26.0, "canal_lifeguard": 22.0, "canal_harpooner": 20.0, "canal_sailor": 14.0,
@@ -93,6 +93,9 @@ static func get_classic_level_cap(zid: String, act: int, col: int, is_elite: boo
 		return CombatPoolHelper.get_demoted_elite_cap(zid, act, col, is_elite, is_boss)
 	var high := is_elite or is_boss
 	match zid:
+		"giga_gargantuar":
+			if act <= 2: return 0
+			return (1 if high else 0) if col <= 5 else (2 if high else 1)
 		"gargantuar", "disco_dancing", "baiguling_lord":
 			if act <= 1: return 0
 			if act == 2: return 0 if col <= 3 else (2 if high else 1)

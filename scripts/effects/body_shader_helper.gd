@@ -125,7 +125,22 @@ static func _get_ripple_frames() -> SpriteFrames:
 	return _ripple_frames
 
 
-static func _sync_water_ripple(host: Node2D, show: bool, bob_y: float, offset_x: float) -> void:
+static func get_water_profile(zombie_id: String) -> Dictionary:
+	match zombie_id:
+		"zomboni":
+			return {"water_y": 22.0, "sink_y": 8.0, "fade_w": 8.0, "rim_w": 12.0, "rip_x": -18.0, "rip_scale": Vector2(2.05, 1.25), "tilt": -0.055, "bob_amp": 2.0, "bob_spd": 2.6, "wake_x": 38.0}
+		"catapult":
+			return {"water_y": 20.0, "sink_y": 7.0, "fade_w": 7.0, "rim_w": 11.0, "rip_x": 24.0, "rip_scale": Vector2(1.95, 1.20), "tilt": -0.045, "bob_amp": 1.8, "bob_spd": 2.4, "wake_x": 44.0}
+		"frost_ice_roller":
+			return {"water_y": 20.0, "sink_y": 7.0, "fade_w": 7.0, "rim_w": 11.0, "rip_x": 8.0, "rip_scale": Vector2(1.95, 1.20), "tilt": -0.045, "bob_amp": 1.8, "bob_spd": 2.4, "wake_x": 40.0}
+		"gargantuar", "giga_gargantuar", "red_eye_tyrant":
+			return {"water_y": 18.0, "sink_y": 6.0, "fade_w": 6.0, "rim_w": 10.0, "rip_x": -18.0, "rip_scale": Vector2(1.65, 1.15), "tilt": 0.0, "bob_amp": 1.8, "bob_spd": 2.5, "wake_x": 20.0}
+		_:
+			var rx := -6.0 if zombie_id in ["basic", "cone", "bucket", "flag", "screendoor", "newspaper"] else 0.0
+			return {"water_y": WATER_LINE_OFFSET_Y, "sink_y": get_water_sink_y(zombie_id), "fade_w": 3.0, "rim_w": 7.0, "rip_x": rx, "rip_scale": Vector2(1.06, 1.0), "tilt": 0.0, "bob_amp": 1.6, "bob_spd": 3.0, "wake_x": 10.0}
+
+
+static func _sync_water_ripple(host: Node2D, show: bool, bob_y: float, offset_x: float, water_y: float = WATER_LINE_OFFSET_Y, rip_scale: Vector2 = Vector2(1.06, 1.0)) -> void:
 	var rip := host.get_node_or_null("WaterRipple") as AnimatedSprite2D
 	if not show:
 		if rip != null:
@@ -139,16 +154,18 @@ static func _sync_water_ripple(host: Node2D, show: bool, bob_y: float, offset_x:
 		rip.name = "WaterRipple"
 		rip.sprite_frames = rf
 		rip.z_index = 1
-		rip.scale = Vector2(1.06, 1.0)
 		rip.modulate = Color(1.0, 1.0, 1.0, 0.90)
 		host.add_child(rip)
 		rip.play("ripple")
 	rip.visible = true
-	rip.position = Vector2(offset_x, WATER_LINE_OFFSET_Y + bob_y * 0.35)
+	rip.scale = rip_scale
+	rip.position = Vector2(offset_x, water_y + bob_y * 0.35)
 
 
 static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) -> void:
 	if zb == null or not is_instance_valid(zb):
+		return
+	if bool(zb.get_meta("_fl_sinking", false)):
 		return
 	var anim := zb.get("anim_sprite") as CanvasItem
 	var shadow := zb.get("shadow_sprite") as CanvasItem
@@ -167,6 +184,7 @@ static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) ->
 			var base_p: Variant = zb.get("_base_sprite_pos")
 			if base_p is Vector2:
 				anim.set("position", base_p as Vector2)
+			anim.set("rotation", 0.0)
 		return
 	if bool(zb.get_meta("_ground_rising", false)):
 		return
@@ -196,13 +214,22 @@ static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) ->
 		if base_rp is Vector2:
 			anim.set("position", base_rp as Vector2)
 		return
-	var bob_t := float(zb.get_meta("_water_bob_t", 0.0)) + delta * 3.0
+	var prof := get_water_profile(zid)
+	var water_y: float = float(prof["water_y"])
+	var rip_x: float = float(prof["rip_x"])
+	var rip_sc: Vector2 = prof["rip_scale"] as Vector2
+	var tilt: float = float(prof["tilt"])
+	var bob_t := float(zb.get_meta("_water_bob_t", 0.0)) + delta * float(prof["bob_spd"])
 	zb.set_meta("_water_bob_t", bob_t)
-	var bob_y := sin(bob_t) * 1.6
-	var sink_y := get_water_sink_y(zid) + bob_y
+	var bob_y := sin(bob_t) * float(prof["bob_amp"])
+	var sink_y := float(prof["sink_y"]) + bob_y
 	zb.set_meta("_water_sink_offset", sink_y)
+	zb.set_meta("_water_line_y", water_y)
+	zb.set_meta("_water_wake_x", float(prof["wake_x"]))
+	if not was_sub and DisplayServer.get_name() != "headless" and zb.get_parent() != null:
+		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(rip_x, water_y), Color(0.75, 0.94, 1.0, 0.85), 34.0 * rip_sc.x * 0.65, 0.38)
 	if not is_vault:
-		apply_body_clip(anim, zb.position.y + WATER_LINE_OFFSET_Y, 3.0, false, 7.0)
+		apply_body_clip(anim, zb.position.y + water_y, float(prof["fade_w"]), false, float(prof["rim_w"]))
 		var base_wp: Variant = zb.get("_base_sprite_pos")
 		if base_wp is Vector2 and not (zid in ["canal_diver", "canal_harpooner", "canal_lifeguard", "canal_netter", "canal_sailor"]):
 			var bp := base_wp as Vector2
@@ -210,7 +237,9 @@ static func sync_zombie_water(zb: Node2D, in_water: bool, delta: float = 0.0) ->
 		elif base_wp is Vector2 and is_eating:
 			var bp2 := base_wp as Vector2
 			anim.set("position", Vector2(bp2.x, bp2.y + sink_y))
+		if tilt != 0.0:
+			anim.set("rotation", tilt + sin(bob_t) * 0.025)
 	else:
 		clear_body_clip(anim)
-	var rip_x := -6.0 if zid in ["basic", "cone", "bucket", "flag", "screendoor", "newspaper"] else 0.0
-	_sync_water_ripple(zb, not is_vault, bob_y, rip_x)
+		anim.set("rotation", 0.0)
+	_sync_water_ripple(zb, not is_vault, bob_y, rip_x, water_y, rip_sc)

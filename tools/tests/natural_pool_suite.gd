@@ -4,7 +4,7 @@ extends RefCounted
 static func run(r: Node) -> void:
 	var dr := DataRegistry
 	ZombieNaturalPool.set_test_override(0)
-	r.call("_ok", not ZombieNaturalPool.expanded() and ZombieNaturalPool.ORIGINAL_IDS.size() == 24, "POOL-1: classic regular PvZ1 allowlist")
+	r.call("_ok", not ZombieNaturalPool.expanded() and ZombieNaturalPool.ORIGINAL_IDS.size() == 25 and ("giga_gargantuar" in ZombieNaturalPool.ORIGINAL_IDS), "POOL-1: classic regular PvZ1 allowlist")
 	var legal := true
 	for data in dr.query_zombies_by_tags(["common", "aquatic", "mist_night", "frostbite_cave", "pansidong", "rainforest", "chinese_garden"], 999):
 		legal = legal and (ZombieNaturalPool.is_original(data.zombie_id) or (data.zombie_id in ZombieNaturalPool.EXTRA_DEFAULT_IDS))
@@ -154,7 +154,7 @@ static func _test_classic_variety_and_ui(r: Node, dr: Node) -> void:
 						if preset == "roof" and zid == "digger":
 							variety_ok = false
 							if first_err == "": first_err = "A%dC%d roof digger" % [act, col]
-						if preset != "pool_canal" and zid == "dolphin_rider":
+						if preset != "pool_canal" and zid == "dolphin_rider" and not WaterTestFixture.is_planned_water_row(n,e):
 							variety_ok = false
 							if first_err == "": first_err = "A%dC%d dry dolphin" % [act, col]
 						if bool(e.get("boss", false)) or not e.has("spawn_rank"):
@@ -173,12 +173,12 @@ static func _test_classic_variety_and_ui(r: Node, dr: Node) -> void:
 						if first_err == "": first_err = "preview mismatch A%dC%d" % [act, col]
 					if act == 1 and col <= 2:
 						max_a1_early = maxi(max_a1_early, seen.size())
-					if act == 2:
+					if act == 2 and preset != "flooded_yard":
 						min_a2 = mini(min_a2, seen.size())
 						if seen.size() < 10:
 							variety_ok = false
 							if first_err == "": first_err = "A2C%d %s/%s only %d kinds: %s" % [col, preset, diff, seen.size(), str(seen.keys())]
-					if act == 3:
+					if act == 3 and preset != "flooded_yard":
 						min_a3 = mini(min_a3, seen.size())
 						if seen.size() < 20:
 							variety_ok = false
@@ -397,3 +397,33 @@ static func _test_act1_pacing_and_garden_gate(r: Node, _dr: Node) -> void:
 	r.call("_ok", terrain_ok and species_ok and budget_ok,
 		"POOL-14: Act1 terrain gate (cg>=7, pool/roof>=4), smooth species cap & budget/wave ramp across 20 maps",
 		"ter=%s sp=%s bud=%s %s" % [str(terrain_ok), str(species_ok), str(budget_ok), detail])
+
+	var gzd: ZombieData = DataRegistry.get_zombie("giga_gargantuar")
+	var bzd: ZombieData = DataRegistry.get_zombie("basic")
+	var gdata_ok := gzd != null and is_equal_approx(gzd.max_health, 6000.0) and is_equal_approx(gzd.speed, 20.0) and gzd.threat_cost == 180 and gzd.trait_id == "gargantuar_smash"
+	var gsf := ZombieVisualAssets.get_zombie_frames("giga_gargantuar")
+	var ganim_ok := gsf != null and gsf.get_frame_count("walk") == 10 and gsf.get_frame_count("walk_alt") == 10 and gsf.get_frame_count("eat") == 9 and gsf.get_frame_count("smash") == 9 and gsf.get_frame_count("smash_alt") == 9 and gsf.get_frame_count("throw") == 9 and gsf.get_frame_count("die") == 10
+	var gdf := ZombieVisualAssets.get_death_frames("giga_gargantuar")
+	var gdie_ok := gdf != null and gdf.has_animation("die") and not gdf.has_animation("lost_head_walk") and not gdf.has_animation("head_drop")
+	var ggate_ok := EncounterSquadCatalog.get_zombie_level_cap("giga_gargantuar", 1, true) == 0 and EncounterSquadCatalog.get_zombie_level_cap("giga_gargantuar", 2, true) == 0 and EncounterSquadCatalog.get_zombie_level_cap("giga_gargantuar", 3, false) == 1 and EncounterSquadCatalog.get_zombie_level_cap("giga_gargantuar", 3, true) == 2
+	var g_act2_pool := TowerActConfig.filter_act_zombie_pool([bzd, gzd], 2, 6, "day", false)
+	var g_act3_pool := TowerActConfig.filter_act_zombie_pool([bzd, gzd], 3, 6, "day", false)
+	var gpool_ok := (not (gzd in g_act2_pool)) and (gzd in g_act3_pool) and not EncounterSquadCatalog._is_zombie_legal(gzd, 2, 6, "day", false) and EncounterSquadCatalog._is_zombie_legal(gzd, 3, 6, "day", false)
+	var gimp_ok := false
+	var gps := load("res://scenes/zombies/giga_gargantuar.tscn") as PackedScene
+	if gps != null and gzd != null:
+		var gnode := gps.instantiate() as ZombieBase
+		gnode.setup(gzd)
+		gnode.position = Vector2(700.0, 300.0)
+		var heavy_ok := ZombieControlHelper.is_heavy_or_vehicle(gnode)
+		gnode.current_health = 4000.0
+		ZombieSiegeTraits.on_damaged(gnode, "gargantuar_smash", "normal")
+		var no_early_throw := not bool(gnode.trait_state.get("imp_thrown", false))
+		gnode.current_health = 3000.0
+		ZombieSiegeTraits.on_damaged(gnode, "gargantuar_smash", "normal")
+		var half_throw := bool(gnode.trait_state.get("imp_thrown", false))
+		gimp_ok = heavy_ok and no_early_throw and half_throw
+		gnode.free()
+	r.call("_ok", gdata_ok and ganim_ok and gdie_ok and ggate_ok and gpool_ok and gimp_ok,
+		"POOL-15: PvZ1 giga_gargantuar (6000 HP, 7 anims, Act3 gate, 50% HP imp throw)",
+		"data=%s anim=%s die=%s gate=%s pool=%s imp=%s" % [str(gdata_ok), str(ganim_ok), str(gdie_ok), str(ggate_ok), str(gpool_ok), str(gimp_ok)])

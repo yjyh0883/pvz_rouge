@@ -71,7 +71,7 @@ static func get_hazard_template(hazard_id: String) -> Dictionary:
 	if HAZARDS.has(hazard_id):
 		var d: Dictionary = HAZARDS[hazard_id]
 		return WeatherCatalog.normalize_hazard(d.duplicate(true))
-	if WeatherCatalog.PRIMARY_DEFS.has(hazard_id):
+	if WeatherCatalog.PRIMARY_DEFS.has(hazard_id) or hazard_id == FloodWeatherService.ID:
 		return WeatherCatalog.normalize_hazard({"id": hazard_id})
 	var dr := _get_data_registry()
 	if dr != null and dr.has_method("get_custom_env_hazards"):

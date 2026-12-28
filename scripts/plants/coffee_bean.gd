@@ -8,6 +8,7 @@ const MUSHROOM_DURATION: float = 14.0
 const SPEED_BONUS: float = 0.35
 const DMG_BONUS: float = 0.15
 const NEIGHBOR_RATIO: float = 0.55
+const NEIGHBOR_RATIO_T4: float = 0.75
 const META_UNTIL_MS: StringName = &"coffee_buff_until_ms"
 const META_DMG_BONUS: StringName = &"coffee_dmg_bonus"
 const META_SPD_BONUS: StringName = &"coffee_spd_bonus"
@@ -29,7 +30,15 @@ func _activate_buff() -> void:
 			for p: Node in [cell.current_plant, cell.shell_plant]:
 				if p != null and is_instance_valid(p) and p != self:
 					_apply_to_plant(p, 1.0)
-			if star_level >= 3:
+			if star_level >= 4:
+				for dr: int in [-1, 0, 1]:
+					for dc: int in [-1, 0, 1]:
+						if dr == 0 and dc == 0:
+							continue
+						var nc4: Cell = grid.get_cell(grid_pos.y + dr, grid_pos.x + dc)
+						if nc4 != null and nc4.is_occupied and is_instance_valid(nc4.current_plant):
+							_apply_to_plant(nc4.current_plant, NEIGHBOR_RATIO_T4)
+			elif star_level >= 3:
 				for off: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					var nc: Cell = grid.get_cell(grid_pos.y + off.y, grid_pos.x + off.x)
 					if nc != null and nc.is_occupied and is_instance_valid(nc.current_plant):

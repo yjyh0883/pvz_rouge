@@ -175,7 +175,8 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 
 	var adv: = DeckAdvisor.analyze_node_warnings(RunData.deck, node, RunData.owned_items)
 	var has_warn: = bool(adv.get("has_warning", false))
-	if has_warn and (adv.get("warnings", []) as Array).size() > 0:
+	if WaterMapIntelHelper.get_node_alert(node) != "": _tip_label.text = WaterMapIntelHelper.get_node_alert(node)
+	elif has_warn and (adv.get("warnings", []) as Array).size() > 0:
 		_tip_label.text = "⚠ " + str((adv["warnings"] as Array)[0])
 	elif str(node.wave_mod.get("elite_tip", "")) != "":
 		_tip_label.text = str(node.wave_mod["elite_tip"])
@@ -212,6 +213,7 @@ func _render_masked_info(node: MapNode, is_reachable: bool) -> void :
 	_zombie_scroll.visible = false;_zombie_grid.visible = false;_non_combat_desc.visible = true;BattleZombieIntelRenderer.sync_intel_button(_intel_btn, null, false)
 	_non_combat_desc.text = ("%s\n%s" % [b_name, str(b_info.get("boss_tip", _generic_type_summary(node)))]) if is_boss_preview else _generic_type_summary(node)
 	_tip_label.text = str(b_info.get("boss_tip", "提前筹备防线")) if is_boss_preview else str(horizon.get("tip_text", ""))
+	if is_reachable and node.terrain_preset in ["flooded_yard", "roof_waterpark", "frozen_lake"]: _tip_label.text = WaterMapIntelHelper.get_node_alert(node)
 	_tip_strip.visible = (_tip_label.text != "")
 	_tip_label.add_theme_color_override("font_color", Color(0.76, 0.88, 0.92) if is_reachable else Color(0.72, 0.68, 0.62))
 	_tip_strip.add_theme_stylebox_override("panel", MapInspectorChipsHelper._chip_style(Color(0.11, 0.09, 0.06, 0.65), Color(0.42, 0.3, 0.16, 0.4), 6))

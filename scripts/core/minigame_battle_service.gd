@@ -10,7 +10,7 @@ const CONSOLATION_GOLD: = 20
 
 
 static func is_active(rd: Node) -> bool:
-	return MinigameCatalog.is_battle_minigame_active(rd)
+	return MinigameCatalog.is_battle_minigame_active(rd) or FrozenLakeDirector.is_event_battle_active(rd)
 
 
 static func build_minigame_node(mg_id: String, rd: Node, dr: Node) -> MapNode:
@@ -48,9 +48,14 @@ static func build_minigame_node(mg_id: String, rd: Node, dr: Node) -> MapNode:
 static func setup_battle_if_active(gm: GameManager, rd: Node) -> Dictionary:
 	if gm == null or not is_active(rd):
 		return {}
+	var dr: = gm.get_tree().root.get_node_or_null("DataRegistry") if gm.get_tree() else null
+	if FrozenLakeDirector.is_event_battle_active(rd):
+		var fl_node: = FrozenLakeDirector.build_event_battle_node(rd, dr)
+		gm.set_meta("is_minigame_battle", true)
+		gm.lives = MINIGAME_LIVES
+		return {"active_node": fl_node, "wave_mod": fl_node.wave_mod, "env_hazard": fl_node.env_hazard, "use_normal_deck": true}
 	var act: = MinigameCatalog.get_active_minigame(rd)
 	var mg_id: = str(act.get("id", "conveyor"))
-	var dr: = gm.get_tree().root.get_node_or_null("DataRegistry") if gm.get_tree() else null
 	var node: = build_minigame_node(mg_id, rd, dr)
 	gm.set_meta("is_minigame_battle", true)
 	gm.lives = MINIGAME_LIVES
@@ -82,6 +87,9 @@ static func handle_victory(gm: GameManager, rd: Node) -> void :
 
 
 static func _finish_and_return(gm: GameManager, rd: Node, won: bool) -> void :
+	if FrozenLakeDirector.is_event_battle_active(rd):
+		FrozenLakeDirector.finish_event_battle(gm, rd, won)
+		return
 	if gm.game_state == GameManager.GameState.GAME_OVER:
 		return
 	gm.game_state = GameManager.GameState.GAME_OVER

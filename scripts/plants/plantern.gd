@@ -4,7 +4,6 @@ class_name Plantern
 ## 路灯花（照明增幅塔）：恒定破雾、3×3产阳+25%；2阶暴击/攻速+8%，3阶易伤+15%，4阶15s产阳+耀光闪
 
 var _sun_timer: float = 15.0
-var _holy_timer: float = 0.25
 var _sun_scene: PackedScene = null
 
 
@@ -14,10 +13,6 @@ func _ready() -> void:
 
 
 func _attack_process(delta: float) -> void:
-	_holy_timer -= delta
-	if _holy_timer <= 0.0:
-		_holy_timer = 0.25
-		SecretSeedVampire.tick_plantern_holy_light(self, 0.25)
 	if star_level < 4:
 		return
 	var gm := get_tree().get_first_node_in_group("game_manager")

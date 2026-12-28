@@ -49,8 +49,8 @@ const MAP_BAGS: Dictionary = {
 		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "guest", "weight": 15.0, "strong": "pool", "min_layer": 1}, 
 	], 
 	3: [
-		{"map_id": "pool_canal_5row", "preset": "pool_canal", "tier": "home", "weight": 24.0, "strong": "pool", "min_layer": 1}, 
-		{"map_id": "frontyard_standard", "preset": "standard", "tier": "home", "weight": 12.0, "strong": "", "min_layer": 1}, 
+		{"map_id": "frontyard_standard", "preset": "standard", "tier": "home", "weight": 20.0, "strong": "", "min_layer": 1}, 
+		{"map_id": "frontyard_standard", "preset": "power_tiles", "tier": "home", "weight": 16.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "chinese_garden", "preset": "chinese_garden", "tier": "home", "weight": 14.0, "strong": "", "min_layer": 2}, 
 		{"map_id": "night_graveyard", "preset": "graves", "tier": "variant", "weight": 18.0, "strong": "", "min_layer": 1}, 
 		{"map_id": "roof_standard", "preset": "roof", "tier": "variant", "weight": 17.0, "strong": "roof", "min_layer": 1}, 
@@ -92,22 +92,22 @@ static func get_season_weather_profile(season_idx: int) -> Dictionary:
 
 
 static func is_strong_mechanic_terrain(preset: String) -> bool:
-	return preset in ["pool", "pool_canal", "roof", "scorch_roof"]
+	return preset in ["pool", "pool_canal", "roof", "scorch_roof", "flooded_yard", "roof_waterpark"]
 
 
 static func get_terrain_counter_tag(preset: String) -> String:
-	if preset in ["pool", "pool_canal"]:
+	if preset in ["pool", "pool_canal", "flooded_yard"]:
 		return "pool"
-	if preset in ["roof", "scorch_roof"]:
+	if preset in ["roof", "scorch_roof", "roof_waterpark"]:
 		return "roof"
 	return ""
 
 
 static func has_carrier_for_terrain(rd_or_deck: Variant, terrain: String) -> bool:
 	var req: = ""
-	if terrain in ["pool", "pool_canal"]:
+	if terrain in ["pool", "pool_canal", "flooded_yard"]:
 		req = "lily_pad"
-	elif terrain in ["roof", "scorch_roof"]:
+	elif terrain in ["roof", "scorch_roof", "roof_waterpark"]:
 		req = "flower_pot"
 	else:
 		return true

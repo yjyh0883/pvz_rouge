@@ -25,10 +25,6 @@ static func shovel_plant_at(gm: GameManager, grid_pos: Vector2i) -> void :
 		if gm.is_shovel_mode and gm.hud and gm.hud.has_method("show_toast"):
 			gm.hud.show_toast("该格没有植物", Color(0.95, 0.85, 0.55))
 		return
-	if SecretSeedParty.is_party_marigold(plant):
-		if gm.hud and gm.hud.has_method("show_toast"):
-			gm.hud.show_toast("礼仪金盏花不可铲除", Color(1.0, 0.88, 0.30))
-		return
 	var refund: = 0
 	var is_chaos_morphed: = false
 	var show_bet_toast: bool = false
@@ -128,10 +124,6 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 	if not gm.spend_sun(eff_cost):
 		gm.call("_reject_feedback", slot_idx, "阳光不足（需要 %d）" % eff_cost)
 		return
-	if SecretSeedBowling.try_intercept_placement(gm, selected_id, anchor):
-		if gm.hud and gm.hud.has_method("start_card_cooldown"):
-			gm.hud.start_card_cooldown(slot_idx, StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp))
-		gm.cancel_active_tool(); return
 	if can_stack:
 		PlantStackService.apply_stack_merge(gm, cell, slot_idx, eff_cost, RunData)
 		return

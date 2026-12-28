@@ -212,7 +212,7 @@ static func build_node_card(node: MapNode, center: Vector2, ctx: Dictionary) -> 
 	icon.modulate = Color.WHITE if can_view else Color(0.90, 0.88, 0.82, 0.94)
 	btn.add_child(icon)
 
-	if can_view and node.is_combat_node():
+	if (can_view or node.terrain_preset in ["flooded_yard", "roof_waterpark", "frozen_lake"]) and node.is_combat_node():
 		var sym := _get_env_symbol(node)
 		if sym != "":
 			var mb := Panel.new(); mb.position = Vector2(sz.x - 16.0, sz.y - 16.0); mb.size = Vector2(18, 18)
@@ -244,6 +244,10 @@ static func _apply_node_modulate(btn: Control, node: MapNode, ctx: Dictionary) -
 	btn.modulate = Color.WHITE if (reach.has(node) or node == cur) else (Color(0.92, 0.94, 0.90, 0.88) if node.is_visited else Color(0.58, 0.55, 0.50, 0.48))
 
 static func _get_env_symbol(node: MapNode) -> String:
+	if node.terrain_preset == "flooded_yard": return "水"
+	if node.terrain_preset == "roof_waterpark": return "滑"
+	if node.terrain_preset == "frozen_lake": return "冰"
+	if FloodWeatherService.is_flood_hazard(node.env_hazard): return "涝"
 	var hid := str(node.env_hazard.get("id", "clear"))
 	if hid in ["lightning_blackout", "fog_lightning"]: return "雷"
 	if hid in ["blizzard", "snow", "hail"] or node.terrain_preset == "ice_lanes": return "雪"
@@ -266,6 +270,8 @@ static func get_type_icon(node_type: int) -> Texture2D:
 
 static func get_node_icon(node: MapNode, can_view: bool = true) -> Texture2D:
 	if node == null: return get_type_icon(MapNode.NodeType.BATTLE)
+	var water_icon := WaterMapIntelHelper.get_node_icon(node)
+	if water_icon != null: return water_icon
 	if node.node_type == MapNode.NodeType.EVENT and can_view:
 		if node.event_id == "dave_slot_machine": return VisualAssets.get_texture("res://assets/ui/events/slot_machine_overlay.png")
 		if node.event_id == "vase_breaker": return VisualAssets.get_texture("res://assets/ui/events/vase_mystery.png")

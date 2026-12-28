@@ -1,0 +1,270 @@
+[
+  {
+    "name": "REST",
+    "torso_deg": 0,
+    "pelvis_shift_px": [
+      0,
+      0
+    ],
+    "head_relative_deg": 0,
+    "plate_relative_deg": 0,
+    "cape_relative_deg": 0,
+    "crest_relative_deg": 0,
+    "feet_ground": [
+      557,
+      557
+    ],
+    "far_grip": [
+      278.0,
+      443.0
+    ],
+    "near_grip": [
+      511.4385292576494,
+      424.26574855369046
+    ],
+    "far_mace_bbox": [
+      116,
+      401,
+      335,
+      505
+    ],
+    "near_mace_bbox": [
+      481,
+      257,
+      604,
+      480
+    ],
+    "far_arm_angle_deg": 0.27850329162554033,
+    "near_arm_angle_deg": 7.20000000000001,
+    "far_arm_scale": 0.21885625332596212,
+    "near_arm_scale": 0.23526203692563072,
+    "bounds": [
+      116,
+      194,
+      604,
+      557
+    ]
+  },
+  {
+    "name": "FAR ARM RAISE",
+    "torso_deg": 10,
+    "pelvis_shift_px": [
+      4,
+      4
+    ],
+    "head_relative_deg": 5,
+    "plate_relative_deg": -6,
+    "cape_relative_deg": -15,
+    "crest_relative_deg": -8,
+    "feet_ground": [
+      557,
+      557
+    ],
+    "far_grip": [
+      241.9568493233693,
+      308.55836089163785
+    ],
+    "near_grip": [
+      530.081494518852,
+      436.8958897506272
+    ],
+    "far_mace_bbox": [
+      146,
+      155,
+      270,
+      364
+    ],
+    "near_mace_bbox": [
+      499,
+      270,
+      622,
+      494
+    ],
+    "far_arm_angle_deg": -287.7214967083745,
+    "near_arm_angle_deg": 7.20000000000001,
+    "far_arm_scale": 0.2188562533259621,
+    "near_arm_scale": 0.23526203692563072,
+    "bounds": [
+      146,
+      155,
+      622,
+      557
+    ]
+  },
+  {
+    "name": "FAR ARM STRIKE",
+    "torso_deg": -15,
+    "pelvis_shift_px": [
+      -14,
+      5
+    ],
+    "head_relative_deg": -5,
+    "plate_relative_deg": 7,
+    "cape_relative_deg": -19,
+    "crest_relative_deg": 9,
+    "feet_ground": [
+      557,
+      557
+    ],
+    "far_grip": [
+      264.45937271242053,
+      474.6029877845355
+    ],
+    "near_grip": [
+      473.23133799276843,
+      421.3938759459466
+    ],
+    "far_mace_bbox": [
+      106,
+      452,
+      321,
+      557
+    ],
+    "near_mace_bbox": [
+      442,
+      254,
+      565,
+      478
+    ],
+    "far_arm_angle_deg": -10.22149670837446,
+    "near_arm_angle_deg": 7.20000000000001,
+    "far_arm_scale": 0.21885625332596212,
+    "near_arm_scale": 0.23526203692563072,
+    "bounds": [
+      106,
+      212,
+      565,
+      557
+    ]
+  },
+  {
+    "name": "NEAR ARM RAISE",
+    "torso_deg": 11,
+    "pelvis_shift_px": [
+      5,
+      4
+    ],
+    "head_relative_deg": 5,
+    "plate_relative_deg": -26,
+    "cape_relative_deg": -20,
+    "crest_relative_deg": 5,
+    "feet_ground": [
+      557,
+      557
+    ],
+    "far_grip": [
+      306.992788210791,
+      442.0860747604793
+    ],
+    "near_grip": [
+      611.5823500482429,
+      340.79030285666727
+    ],
+    "far_mace_bbox": [
+      146,
+      407,
+      364,
+      512
+    ],
+    "near_mace_bbox": [
+      497,
+      183,
+      647,
+      396
+    ],
+    "far_arm_angle_deg": -3.7214967083744597,
+    "near_arm_angle_deg": -40.79999999999999,
+    "far_arm_scale": 0.21885625332596215,
+    "near_arm_scale": 0.2855317029353808,
+    "bounds": [
+      146,
+      183,
+      648,
+      557
+    ]
+  },
+  {
+    "name": "NEAR ARM STRIKE",
+    "torso_deg": -17,
+    "pelvis_shift_px": [
+      -17,
+      5
+    ],
+    "head_relative_deg": -6,
+    "plate_relative_deg": 8,
+    "cape_relative_deg": -22,
+    "crest_relative_deg": 12,
+    "feet_ground": [
+      557,
+      557
+    ],
+    "far_grip": [
+      439.3380040563105,
+      374.41704425126295
+    ],
+    "near_grip": [
+      308.4218175296934,
+      434.3145557314036
+    ],
+    "far_mace_bbox": [
+      404,
+      322,
+      551,
+      521
+    ],
+    "near_mace_bbox": [
+      157,
+      395,
+      362,
+      557
+    ],
+    "far_arm_angle_deg": -116.72149670837446,
+    "near_arm_angle_deg": -9.27403250360382,
+    "far_arm_scale": 0.2516846913248565,
+    "near_arm_scale": 0.13648758571684208,
+    "bounds": [
+      157,
+      217,
+      551,
+      557
+    ]
+  },
+  {
+    "name": "ARM LOSS",
+    "torso_deg": -8,
+    "pelvis_shift_px": [
+      -6,
+      5
+    ],
+    "head_relative_deg": -8,
+    "plate_relative_deg": 5,
+    "cape_relative_deg": -6,
+    "crest_relative_deg": 5,
+    "feet_ground": [
+      557,
+      557
+    ],
+    "far_grip": [
+      279.9507435534252,
+      465.65392449160197
+    ],
+    "near_grip": null,
+    "far_mace_bbox": [
+      121,
+      442,
+      336,
+      547
+    ],
+    "near_mace_bbox": null,
+    "far_arm_angle_deg": -9.721496708374445,
+    "near_arm_angle_deg": 0,
+    "far_arm_scale": 0.21885625332596212,
+    "near_arm_scale": 0,
+    "bounds": [
+      121,
+      201,
+      504,
+      557
+    ]
+  }
+]

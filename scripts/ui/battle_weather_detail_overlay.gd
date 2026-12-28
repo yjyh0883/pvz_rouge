@@ -142,6 +142,7 @@ func _build_weather_card(wid: String, card_w: float) -> Panel:
 	var pal := (WeatherAlmanacOverlay.CAT_BACKDROPS.get(str(meta["cat"]), WeatherAlmanacOverlay.CAT_BACKDROPS["storm"]) as Dictionary)
 
 	var card_h := 348.0 if mob else (334.0 if _weather_ids.size() == 1 else 318.0)
+	if wid == "flood_rain": card_h += 130.0
 	var grid_h := 104.0 if mob else 88.0
 	var rtl_y := 228.0 if mob else 212.0
 	var card := Panel.new()
@@ -205,6 +206,15 @@ func _build_weather_card(wid: String, card_w: float) -> Panel:
 				{"label": "经验加成", "value": "?", "color": AlmanacBookHelper.INK_PAPER_MUTED},
 			]
 		body_txt = "[color=#7A3F00]【机制描述】[/color]\n?\n\n[color=#1B5E7A]【应对建议】[/color]\n遭遇该天气并解锁天气图鉴后显示详情。"
+	elif wid == "flood_rain":
+		var plan := FloodWeatherService.get_plan(_node.env_hazard)
+		metrics = [
+			{"label": "深水道", "value": "%d行" % (plan.get("deep_rows", []) as Array).size(), "color": Color(0.18, 0.42, 0.62)},
+			{"label": "浅水坑", "value": "%d格" % (plan.get("shallow_cells", []) as Array).size(), "color": Color(0.18, 0.42, 0.62)},
+			{"label": "水路怪比率", "value": "%d%%" % (roundi(float(plan.get("spawn_rate", 0.0)) * 100.0) if not (plan.get("deep_rows", []) as Array).is_empty() else 0), "color": AlmanacBookHelper.INK_PAPER},
+			{"label": "水生攻速", "value": "+%d%%" % roundi((float(plan.get("aquatic_speed_mult", 1.0)) - 1.0) * 100.0), "color": Color(0.16, 0.48, 0.18)},
+		]
+		body_txt = "[color=#7A3F00]【本关预告】[/color]\n%s\n深水道战前确定并预铺睡莲，无睡莲卡时自动补木筏；浅水坑先预警后形成。" % FloodWeatherService.describe_plan(_node.env_hazard)
 	elif kind == "overlay":
 		var exp_pct := int(round(float(def.get("exp_bonus", 0.0)) * 100.0))
 		var d_s := int(round(float(def.get("d_start", 0.2)) * 100.0))

@@ -32,6 +32,7 @@ var shop_mode: String = "fixed"
 var brain_mode: String = "neutral"
 var diff_mode: String = "normal"
 var bot_strategy: String = "strategic"
+var asc_lv: int = 0
 var zero_plant_anomalies: int = 0
 var purchases: Array[String] = []
 var placements: Dictionary = {}
@@ -60,6 +61,7 @@ func _run() -> void:
 	brain_mode = str(args[4]) if args.size() > 4 else "neutral"
 	diff_mode = str(args[5]) if args.size() > 5 else "normal"
 	bot_strategy = str(args[6]) if args.size() > 6 else "strategic"
+	asc_lv = int(args[7]) if args.size() > 7 else 0
 	for s: int in range(start_seed, start_seed + count):
 		route_seed = s
 		var status: String = await campaign()
@@ -94,6 +96,7 @@ func _run() -> void:
 			"brain_mode": brain_mode,
 			"difficulty": diff_mode,
 			"bot_strategy": bot_strategy,
+			"ascension": asc_lv,
 			"zero_plant_anomalies": zero_plant_anomalies,
 		}
 		print("RESULT ", JSON.stringify(res))
@@ -115,6 +118,8 @@ func campaign() -> String:
 	if not StarterShopService.evaluate_starter_readiness(init_brain, picks, diff_mode, DataRegistry)["can_start"]:
 		return "invalid_deck"
 	RunData.start_brain_run(init_brain, picks, "day_frontyard", diff_mode, route_seed)
+	if asc_lv > 0:
+		AscensionConfig.apply_run_start(RunData, asc_lv)
 	if brain_mode == "neutral":
 		RunData.selected_brain_id = ""
 		RunData.selected_hero_id = ""
@@ -497,6 +502,16 @@ func _spend_strategic_sinks() -> void:
 					break
 				var ewant: String = "vanguard" if (epid in ["wallnut", "tall_nut", "explode_o_nut", "giant_wallnut", "pumpkin", "puff_shroom", "fume_shroom", "gloom_shroom", "garlic"]) else "sniper"
 				CardInscriptionService.apply_to_slot(RunData, eidx, ewant, eins_cost, ItemRelicBonusHelper.get_free_inscriptions(RunData) > 0)
+	if RunData.gold >= 110 and str(ShopPromoHelper.get_active_promo(RunData).get("id", "")) == "mystery_box":
+		ShopPromoHelper.buy_mystery_box(RunData)
+	if RunData.current_act >= 2:
+		for tid: String in ["shovel", "mower", "chrono"]:
+			if ToolUpgradeService.can_upgrade(tid, RunData) and ToolUpgradeService.get_level(tid, RunData) == 1:
+				var tinfo: Dictionary = ToolUpgradeService.get_next_upgrade(tid, RunData)
+				var tcost: int = int(tinfo.get("cost", 999))
+				if RunData.gold >= tcost + 140 and RunData.spend_gold(tcost):
+					ToolUpgradeService.upgrade_tool(RunData, tid)
+					break
 	if RunData.gold >= 220 and ShopSpecialServices.can_swap_item(RunData):
 		var worst_id: String = ""
 		var worst_sc: float = 42.0
@@ -550,6 +565,7 @@ func _shop_random() -> void:
 	var reserve: int = 150 if build == 6 else 60
 	var offers: Array[Dictionary] = ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, 4, RunData.shop_discount_mult)
 	PostBattleLootHelper.apply_on_sale_tag(offers)
+	ShopPromoHelper.roll_and_apply(RunData, offers)
 	var max_buys: int = 2 if bot_strategy == "basic" else 4
 	var max_rerolls: int = 1 if bot_strategy == "basic" else 3
 	var targeted_done: int = 0
@@ -584,6 +600,7 @@ func _shop_random() -> void:
 					rerolls += 1
 					offers = ShopService.roll_shop_offers(RunData.current_wave, RunData.selected_theme_id, 4, RunData.shop_discount_mult)
 					PostBattleLootHelper.apply_on_sale_tag(offers)
+					ShopPromoHelper.apply_on_reroll(RunData, offers)
 					continue
 			break
 		var pick: Dictionary = offers[best_idx]
@@ -598,6 +615,7 @@ func _shop_random() -> void:
 		else:
 			var pid: String = str(pick.get("plant_id", ""))
 			RunData.add_plant_card(pid, int(pick.get("star", 1)), true)
+			ShopPromoHelper.apply_bogo_if_needed(RunData, pick)
 			purchases.append(pid)
 		pick["sold"] = true
 		bought += 1
@@ -678,7 +696,9 @@ func act(gm: GameManager) -> void:
 		"lily_pad", "flower_pot", "garlic", "torchwood", "potato_mine",
 		"grave_buster", "coffee_bean", "plantern", "marigold", "blover",
 		"magnet_shroom", "ice_shroom", "cherry_bomb", "jalapeno", "squash",
+		"gold_magnet", "hypno_shroom", "tangle_kelp", "doom_shroom",
 	]
+	var gold_magnets: int = 0
 	var row_garlic: Array[bool] = [false, false, false, false, false]
 	var row_torch: Array[bool] = [false, false, false, false, false]
 	var row_walls: Array[int] = [0, 0, 0, 0, 0]
@@ -704,6 +724,8 @@ func act(gm: GameManager) -> void:
 			producers += 1
 		elif pid == "magnet_shroom":
 			magnets += 1
+		elif pid == "gold_magnet":
+			gold_magnets += 1
 		elif pid == "threepeater":
 			var t_rng: float = HeavyOrdnanceService.adjust_effective_range(p, p.plant_data.attack_range if p.plant_data.attack_range > 0.0 else 900.0)
 			for j: int in range(maxi(0, p.grid_pos.y - 1), mini(5, p.grid_pos.y + 2)):
@@ -805,6 +827,48 @@ func act(gm: GameManager) -> void:
 					cols = [4, 5, 3]
 				"grave_buster", "coffee_bean", "plantern", "marigold":
 					continue
+				"gold_magnet":
+					if magnets <= 0 or gold_magnets >= 1:
+						continue
+					score = 9.0
+					cols = [2, 3, 1]
+				"twin_sunflower":
+					if elapsed > 120.0:
+						continue
+					score = 13.0 - threat[row]
+					cols = [0, 1]
+				"gatling_pea":
+					score = threat[row] * 4.5 + 10.0 - power[row] * 2.0
+					cols = [1, 2, 3, 4, 0]
+				"spikerock":
+					if threat[row] == 0.0:
+						continue
+					score = 12.0 + threat[row] * 2.5
+					cols = [5, 6, 4]
+				"hypno_shroom":
+					if front[row] > 600.0 or threat[row] < 2.0:
+						continue
+					score = 11.0 + threat[row]
+					cols = [5, 4, 6, 3]
+				"tangle_kelp":
+					if grid.get_terrain_at(row, 4) != TerrainRule.TerrainType.WATER or threat[row] < 1.0:
+						continue
+					score = 22.0 + threat[row] * 2.0
+					cols = [5, 6, 4, 3, 2]
+				"doom_shroom":
+					if threat[0] + threat[1] + threat[2] + threat[3] + threat[4] < 10.0 and front[row] > 420.0:
+						continue
+					score = 48.0 + threat[row]
+					var dfc: int = clampi(RoofLayoutHelper.world_col(grid, front[row]), 0, 7)
+					var d_cols: Array = []
+					for dcc in [dfc, maxi(0, dfc - 1), mini(7, dfc + 1), 6, 5, 4, 3, 2, 1, 0]:
+						if not (dcc in d_cols):
+							d_cols.append(dcc)
+					cols = d_cols
+				"scaredy_shroom":
+					cols = [0, 1, 2]
+				"cactus":
+					score += 12.0 if has_flying else 1.0
 				"pumpkin":
 					if threat[row] == 0.0:
 						continue
@@ -869,7 +933,9 @@ func act(gm: GameManager) -> void:
 			if score <= best:
 				continue
 			for col: int in cols:
-				if grid.can_place_at(row, col, pd) and (id in ["jalapeno", "cherry_bomb", "ice_shroom", "lily_pad", "flower_pot"] or grid.grid_to_world(row, col).x < front[row]):
+				if bot_strategy == "strategic" and not (id in ["jalapeno", "cherry_bomb", "doom_shroom", "ice_shroom"]) and not LawnPotionService.get_entry(Vector2i(col, row)).is_empty():
+					continue
+				if grid.can_place_at(row, col, pd) and (id in ["jalapeno", "cherry_bomb", "doom_shroom", "ice_shroom", "lily_pad", "flower_pot", "tangle_kelp"] or grid.grid_to_world(row, col).x < front[row]):
 					best = score
 					target = Vector2i(col, row)
 					chosen = card.slot_index

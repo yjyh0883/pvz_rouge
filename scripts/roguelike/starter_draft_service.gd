@@ -150,8 +150,8 @@ static func sync_hero_select_draft(ui: Control, dr: Node, reset_picks: bool) -> 
 	if not bool(ui.get("draft_mode")):
 		ui.set("_draft_pool", [] as Array[String])
 		ui.set("selected_plants", StarterShopService.sanitize_picks(bid, did, picks, dr)); return
-	var parsed := SecretSeedPopoverHelper.resolve_for_ui(ui)
-	var sv := int(parsed.get("map_seed", 0))
+	var seed_input: LineEdit = ui.get("_seed_input") as LineEdit
+	var sv: int = RunRngService.parse_seed(seed_input.text if seed_input != null else "")
 	var rr_n := int(ui.get("_draft_reroll_n"))
 	var rng: RandomNumberGenerator = RunRngService.derive_rng(sv, "starter_draft_" + bid, rr_n) if sv != 0 else null
 	var pool := build_draft_pool(bid, did, dr, rng)

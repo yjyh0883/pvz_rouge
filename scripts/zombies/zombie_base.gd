@@ -116,7 +116,7 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 	if not is_active: return
 	var boss_cap:=float(get_meta("early_boss_damage_cap",0.0));set_meta("early_boss_damage_cap",null)
 	_last_damage_type = damage_type; amount = EarlyBossCombat.adjust_incoming(self,amount)
-	amount *= SecretSeedPainful.clamp_total_vuln_mult(self, ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self))
+	amount *= ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res: = ZombieTraits.modify_incoming_damage(self, IZombiePotionCombat.absorb(self, amount), damage_type)
 	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0)) * ElementStatusHelper.armor_mult(self, damage_type) * TacticianCommandHelper.get_focus_armor_mult(self, damage_type)

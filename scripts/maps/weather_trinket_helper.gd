@@ -168,7 +168,7 @@ static func get_zombie_vuln_mult(zombie: Node) -> float:
 	if env == null or grid == null or not env.has_method("get_weather_state"):
 		return mult
 	var ws := env.call("get_weather_state") as Dictionary
-	if not (str(ws.get("primary", "clear")) in ["rain", "thunderstorm"]):
+	if not (str(ws.get("primary", "clear")) in ["rain", "thunderstorm", "flood_rain"]):
 		return mult
 	if not grid.has_method("world_to_grid") or not grid.has_method("get_terrain_at"):
 		return mult

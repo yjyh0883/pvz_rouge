@@ -131,9 +131,11 @@ func get_row_segments(row: int) -> Array[Vector2]:
 	if grid_ref != null:
 		var seg_start := -1.0
 		var seg_end := -1.0
+		var is_lake := FrozenLakeService.is_active(grid_ref)
 		for c in range(GridManager.COLS):
 			var cell := grid_ref.get_cell(row, c)
-			if cell != null and cell.terrain_type == TerrainRule.TerrainType.ICE:
+			var skip_lake := is_lake and FrozenLakeService.is_lake_coord(row, c)
+			if cell != null and cell.terrain_type == TerrainRule.TerrainType.ICE and not skip_lake:
 				var cl := GridManager.GRID_START_X + float(c) * GridManager.CELL_SIZE.x
 				var cr := cl + GridManager.CELL_SIZE.x
 				if seg_start < 0.0:

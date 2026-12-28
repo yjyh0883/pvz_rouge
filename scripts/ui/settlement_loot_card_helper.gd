@@ -122,7 +122,9 @@ static func build_elite_item_card(owner_ov: Control, item: Dictionary) -> Button
 	var rar := str(item.get("rarity", "rare"))
 	var ac := Color(0.84, 0.56, 0.10) if rar == "epic" else (Color(0.20, 0.52, 0.78) if rar == "rare" else Color(0.24, 0.58, 0.24))
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(440, 148)
+	var water_bonus := str(RunData.last_wave_settlement.get("waterpark_reward_stage", "")) == "item"
+	var card_w := 304.0 if water_bonus else 440.0
+	btn.custom_minimum_size = Vector2(card_w, 148)
 	btn.flat = false
 	var card_sb := Pvz1UiStyle.make_paper_card(ac.darkened(0.08), 0, 0, Color(0.96, 0.91, 0.79, 0.99))
 	card_sb.set_border_width_all(3); card_sb.border_width_bottom = 5
@@ -143,16 +145,16 @@ static func build_elite_item_card(owner_ov: Control, item: Dictionary) -> Button
 
 	var r_txt := "史诗饰品" if rar == "epic" else ("稀有饰品" if rar == "rare" else "精英饰品")
 	var tag := Pvz1UiStyle.make_ink_label("【%s】" % r_txt, 13, 18, ac.darkened(0.24), true, false, HORIZONTAL_ALIGNMENT_LEFT)
-	tag.position = Vector2(92, 10); tag.size = Vector2(334, 22)
+	tag.position = Vector2(92, 10); tag.size = Vector2(card_w - 106.0, 22)
 	btn.add_child(tag)
 
 	var name_l := Pvz1UiStyle.make_ink_label(str(item.get("name", "")), 19, 20, Pvz1UiStyle.INK_DARK, true, false, HORIZONTAL_ALIGNMENT_LEFT)
-	name_l.position = Vector2(92, 33); name_l.size = Vector2(334, 28)
+	name_l.position = Vector2(92, 33); name_l.size = Vector2(card_w - 106.0, 28)
 	name_l.clip_text = true; name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	btn.add_child(name_l)
 
 	var desc_l := Pvz1UiStyle.make_ink_label(str(item.get("desc", "")), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_LEFT)
-	FontStyles.reading_scroll(btn, desc_l, Vector2(92, 65), Vector2(334, 73))
+	FontStyles.reading_scroll(btn, desc_l, Vector2(92, 65), Vector2(card_w - 106.0, 73))
 
 	btn.pressed.connect(func() -> void: SettlementLootHelper.pick_elite_item(owner_ov, item, btn))
 	var loot_btns := owner_ov.get("_loot_buttons") as Array

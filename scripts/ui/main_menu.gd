@@ -65,6 +65,7 @@ func _ready() -> void :
 	MobileViewportHelper.attach_centered_layout(self)
 	_play_intro_animation()
 	Sfx.bgm("menu")
+	LegacyRunNotice.show_if_legacy(self, _on_start_pressed)
 
 
 func _setup_carved_version_label() -> void :
@@ -169,7 +170,7 @@ func _refresh_save_state() -> void :
 	if has_save:
 		var sm: = RunSaveService.get_saved_summary()
 		continue_button.tooltip_text = ""
-		var adv_badge: = "第%d幕 %d/%d" % [int(sm.get("current_act", 1)), int(sm.get("global_floor", 0)), int(sm.get("total_floors", 36))]
+		var adv_badge: = "旧档已退役" if bool(RunSaveService.get_legacy_status().get("legacy", false)) else "第%d幕 %d/%d" % [int(sm.get("current_act", 1)), int(sm.get("global_floor", 0)), int(sm.get("total_floors", 36))]
 		_place_and_style(continue_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "继续爬塔", 7.4, 46, 12.0, adv_badge, Vector2(164, 22))
 		if side_lbl != null: side_lbl.text = "新的冒险"
 		if _side_action_btn != null: _side_action_btn.tooltip_text = ""
@@ -223,12 +224,14 @@ func _on_side_action_pressed() -> void :
 
 
 func _on_continue_pressed() -> void :
+	if LegacyRunNotice.show_if_legacy(self, _on_start_pressed): return
 	Sfx.play("grave_button", 0.04)
 	var target: = RunSaveService.load_into_run_data(RunData)
-	get_tree().change_scene_to_file(target if target != "" else "res://scenes/level_select.tscn")
+	if target != "": get_tree().change_scene_to_file(target)
 
 
 func _on_start_pressed() -> void :
+	if LegacyRunNotice.show_if_legacy(self, _on_start_pressed): return
 	Sfx.play("grave_button", 0.04)
 	RunData.reset_run()
 	get_tree().change_scene_to_file("res://scenes/hero_select.tscn")

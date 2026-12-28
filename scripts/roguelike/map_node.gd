@@ -37,6 +37,7 @@ var risk_level: int = 1
 
 
 func get_type_name() -> String:
+	if terrain_preset == "roof_waterpark": return "特殊战斗"
 	if is_early_boss(): return "中段首领"
 	if is_hard_battle(): return "困难战"
 	match node_type:
@@ -100,6 +101,8 @@ func get_time_label() -> String:
 
 func get_terrain_label() -> String:
 	match terrain_preset:
+		"flooded_yard": return "洪水后院"
+		"roof_waterpark": return "屋顶水上乐园"
 		"power_tiles": return "能量丰沛"
 		"sun_ruins": return "失落金砖"
 		"lava_rift": return "熔岩裂谷"
@@ -107,6 +110,7 @@ func get_terrain_label() -> String:
 		"cursed_crypt": return "诅咒墓阵"
 		"graves": return "墓碑荒地"
 		"ice_lanes": return "寒霜滑道"
+		"frozen_lake": return "冰封湖面"
 		"roof": return "屋顶瓦坡"
 		"sod_3row": return "三行草坪"
 		"sod_1row": return "单行草坪"
@@ -121,9 +125,13 @@ func get_terrain_label() -> String:
 
 func get_brief_env_key() -> String:
 	var pts: Array[String] = []
+	if terrain_preset == "flooded_yard": pts.append("五路全水 · 每路预置免费睡莲")
+	if terrain_preset == "roof_waterpark": pts.append("第2/4行流水滑道 · 其余为屋顶陆地")
+	if env_hazard.has("flood_plan"): pts.append(FloodWeatherService.describe_plan(env_hazard))
 	if time_of_day == "night": pts.append("黑夜少阳光(脑细胞+15%)")
 	elif time_of_day == "dusk": pts.append("黄昏降阳偏慢")
 	if terrain_preset == "ice_lanes": pts.append("2/4行冰面提速")
+	elif terrain_preset == "frozen_lake": pts.append("冰湖易裂变水")
 	elif terrain_preset == "frost_basin": pts.append("边路冰道+中路岩浆")
 	elif terrain_preset == "cursed_crypt": pts.append("重墓碑阵+岩浆阻击")
 	elif terrain_preset == "graves": pts.append("右侧墓碑禁种")
@@ -145,6 +153,9 @@ func get_brief_env_key() -> String:
 func get_short_env_tag() -> String:
 	if not is_combat_node():
 		return get_type_name()
+	if terrain_preset == "flooded_yard": return "洪水后院"
+	if terrain_preset == "roof_waterpark": return "水上乐园"
+	if env_hazard.has("flood_plan"): return "洪涝"
 	if terrain_preset == "pansidong_cavern": return "盘丝"
 	if terrain_preset == "baiguling_ridge": return "骨冢"
 	if terrain_preset == "scorch_roof": return "终顶"
@@ -173,6 +184,8 @@ func get_short_env_tag() -> String:
 		return "墓阵"
 	if terrain_preset == "ice_lanes":
 		return "冰道"
+	if terrain_preset == "frozen_lake":
+		return "冰湖"
 	if terrain_preset == "graves":
 		return "墓碑"
 	if terrain_preset == "power_tiles":

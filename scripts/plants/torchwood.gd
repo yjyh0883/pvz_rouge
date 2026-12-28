@@ -69,6 +69,8 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 
 func die() -> void:
 	if is_active and is_inside_tree():
+		var fl_g := _get_grid_manager()
+		if fl_g != null: FrozenLakeService.on_area_flame(fl_g, grid_pos.y, grid_pos.x, 1, 45.0)
 		var burst_dmg := 120.0 * float(star_level)
 		for z_v in get_tree().get_nodes_in_group("zombies"):
 			var z := z_v as Node2D

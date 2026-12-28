@@ -216,30 +216,9 @@ static func restore_portrait_card(card: PlantCard) -> void :
 		card.cost_label.add_theme_constant_override("outline_size", 0)
 
 
-static func apply_mobile_shovel_style(hud: HUD, tool_sz: float) -> void :
-	if hud == null or hud.shovel_button == null:
-		return
-	hud.shovel_button.flat = false
-	var r: = int(round(tool_sz * 0.5))
-	var bg: = hud.shovel_button.get_node_or_null("ShovelBg") as Control
-	if bg != null: bg.visible = false
-	var ico: = hud.shovel_button.get_node_or_null("ShovelIcon") as Control
-	if ico != null:
-		var pad: = roundf(tool_sz * 0.10)
-		ico.offset_left = pad;ico.offset_top = pad;ico.offset_right = - pad;ico.offset_bottom = - pad
-	var slbl: = hud.shovel_button.get_node_or_null("MobileShovelLabel") as Control
-	if slbl != null: slbl.visible = false
-	var n_sb: = make_round_tool_style(Color(0.1, 0.34, 0.32, 0.94), Color(0.42, 0.92, 0.78, 1.0), r, 3)
-	var p_sb: = make_round_tool_style(Color(0.16, 0.48, 0.44, 0.98), Color(1.0, 0.92, 0.44, 1.0), r, 3)
-	hud.shovel_button.add_theme_stylebox_override("normal", n_sb)
-	hud.shovel_button.add_theme_stylebox_override("hover", n_sb)
-	hud.shovel_button.add_theme_stylebox_override("pressed", p_sb)
-	hud.shovel_button.add_theme_stylebox_override("focus", n_sb)
-	if hud.shovel_border != null:
-		var sel_sb: = StyleBoxFlat.new()
-		sel_sb.bg_color = Color(1.0, 0.52, 0.16, 0.22);sel_sb.border_color = Color(1.0, 0.86, 0.26, 1.0)
-		sel_sb.set_border_width_all(4);sel_sb.set_corner_radius_all(r)
-		hud.shovel_border.add_theme_stylebox_override("panel", sel_sb)
+static func apply_mobile_shovel_style(hud: HUD, _tool_sz: float) -> void:
+	# Mobile keeps its larger touch rectangle but uses the very same wooden shovel slot.
+	restore_desktop_shovel_style(hud)
 
 
 static func restore_desktop_shovel_style(hud: HUD) -> void :

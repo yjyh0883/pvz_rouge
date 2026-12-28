@@ -227,7 +227,10 @@ func _shoot() -> void :
 		_play_shoot_mouth_fx(muzzle, Vector2.RIGHT, i == 0)
 
 		if not is_lob and target_row != grid_pos.y:
-			var target_y: = GridManager.GRID_START_Y + target_row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5 - 10.0
+			var g_ref := _get_grid_manager()
+			var target_y: float = (RoofLayoutHelper.get_entity_ground_y(g_ref, target_row, muzzle.x) - 10.0) if RoofLayoutHelper.is_roof_active(g_ref) else (GridManager.GRID_START_Y + target_row * GridManager.CELL_SIZE.y + GridManager.CELL_SIZE.y * 0.5 - 10.0)
+			pea.set_meta("_roof_launch_x", muzzle.x)
+			if RoofLayoutHelper.is_roof_active(g_ref): pea.set_meta("_roof_lane_shift_until_ms", BattleClock.now_ms() + 185)
 			var tw: = pea.create_tween()
 			tw.tween_property(pea, "position:y", target_y, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -253,6 +256,9 @@ func _apply_tier_projectile_traits(pea: ProjectileBase) -> void :
 		"peashooter":
 			pea.pierce_remaining = 2 if star_level >= 4 else 1
 			pea.pierce_damage_mult = 0.8
+		"gatling_pea":
+			pea.pierce_remaining = 1
+			pea.pierce_damage_mult = 0.75 if star_level >= 4 else 0.65
 		"puff_shroom":
 			pea.pierce_remaining = 2 if star_level >= 4 else 1
 		"threepeater":

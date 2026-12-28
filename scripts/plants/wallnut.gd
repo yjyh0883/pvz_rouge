@@ -91,15 +91,13 @@ func _tick_rolling(delta: float) -> void :
 			continue
 		if absf(z.position.x - position.x) <= BOWL_HIT_X and absf(z.position.y - position.y) <= 52.0:
 			_hit_ids[zid] = true
-			var b_mult: float = SecretSeedBowling.on_nut_hit(self, z)
-			z.call("take_damage", BOWL_DMG * b_mult, "normal")
+			z.call("take_damage", BOWL_DMG, "normal")
 			if is_instance_valid(z) and bool(z.get("is_active")) and not bool(z.get("is_boss")):
 				z.position.x = minf(1220.0, z.position.x + 28.0)
 			Sfx.play("bowling_impact", 0.08, -2.0)
 			_bounce_lane()
 			break
 	if position.x >= BOWL_EXIT_X:
-		SecretSeedBowling.on_nut_finish(self)
 		is_active = false
 		queue_free()
 

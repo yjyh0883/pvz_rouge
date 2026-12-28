@@ -19,6 +19,7 @@ var _ground_y: float = 630.0
 
 func _ready() -> void:
 	z_index = 45
+	add_to_group("suns")
 	if collision_shape == null:
 		var shape := CircleShape2D.new()
 		shape.radius = 48.0

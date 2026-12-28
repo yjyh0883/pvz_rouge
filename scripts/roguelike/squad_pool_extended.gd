@@ -11,7 +11,7 @@ const ACT1_COL2_ALLOW_IDS := [
 const BOSS_ONLY_IDS := ["pansidong_queen", "red_eye_tyrant", "dr_zomboss"]
 
 const LIGHT_EXPLICIT := ["basic", "cone", "frost_cone", "imp", "pansidong_spiderling", "rainforest_scout", "pansidong_scout", "baiguling_banner", "night_sprinter", "backup_dancer", "disco_backup_dancer"]
-const HEAVY_EXPLICIT := ["newspaper", "football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
+const HEAVY_EXPLICIT := ["newspaper", "football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "giga_gargantuar", "baiguling_lord", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "catapult", "ladder", "frost_bucket", "bobsled", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "canal_sailor", "garden_lantern"]
 
 const HARD_MECHANIC_EXT := {
 	"canal_sailor": "aquatic",

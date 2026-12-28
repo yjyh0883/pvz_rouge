@@ -1,7 +1,7 @@
 extends Panel
 class_name WeatherHudPill
 
-## 战斗气象徽章：桌面端为旗帜进度条左侧的大图标框（悬停查看详情），移动端保留右上角胶囊
+## 战斗气象徽章：桌面端与移动端统一为波次进度条左侧的图标框（悬停查看详情）
 
 var _env_ctrl: Node = null
 var _icon: TextureRect = null
@@ -16,7 +16,7 @@ var _fest_lbl: Label = null
 func _init() -> void:
 	name = "WeatherHudPill"
 	position = Vector2(1018.0, 662.0)
-	size = Vector2(216.0, 30.0) if PlatformProfile.is_mobile() else Vector2(52.0, 52.0)
+	size = Vector2(52.0, 52.0)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -71,23 +71,17 @@ func _ready() -> void:
 func apply_mobile_layout(mobile: bool) -> void:
 	if _icon == null or _title_lbl == null:
 		return
-	if not mobile and ResourceLoader.exists("res://assets/ui/hud_weather_frame.png"):
+	if ResourceLoader.exists("res://assets/ui/hud_weather_frame.png"):
 		add_theme_stylebox_override("panel", VisualAssets.make_style_texture("res://assets/ui/hud_weather_frame.png", 0, 0, 0, 0, 0, 0, 0, 0))
 	else:
 		add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
-	size = Vector2(300.0, 38.0) if mobile else Vector2(52.0, 52.0)
-	_icon.position = Vector2(6.0, 3.0) if mobile else Vector2(10.0, 10.0)
-	_icon.size = Vector2(32.0, 32.0) if mobile else Vector2(32.0, 32.0)
-	_title_lbl.visible = mobile
-	_title_lbl.position = Vector2(44.0, 1.0) if mobile else Vector2(28.0, 2.0)
-	_title_lbl.size = Vector2(150.0 if _next_lbl.visible else 250.0, 36.0) if mobile else Vector2(100.0, 22.0)
-	_title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24) if mobile else 14)
-	_next_lbl.visible = mobile and _next_lbl.visible
-	_next_lbl.position = Vector2(196.0, 1.0) if mobile else Vector2(130.0, 2.0)
-	_next_lbl.size = Vector2(98.0, 36.0) if mobile else Vector2(66.0, 22.0)
-	_next_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 21) if mobile else 13)
-	_fest_panel.position = Vector2(0.0, 41.0) if mobile else Vector2(-150.0, -30.0)
-	_fest_panel.size = Vector2(300.0, 34.0) if mobile else Vector2(202.0, 24.0)
+	size = Vector2(52.0, 52.0)
+	_icon.position = Vector2(10.0, 10.0)
+	_icon.size = Vector2(32.0, 32.0)
+	_title_lbl.visible = false
+	_next_lbl.visible = false
+	_fest_panel.position = Vector2(-150.0, 56.0) if mobile else Vector2(-150.0, -30.0)
+	_fest_panel.size = Vector2(202.0, 26.0) if mobile else Vector2(202.0, 24.0)
 	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 22) if mobile else 13)
 	_fest_lbl.clip_text = true
 	_fest_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -117,26 +111,25 @@ func _sync() -> void:
 	var sec := float(st.get("seconds_to_next", -1.0))
 	var next_t := str(st.get("next_title", ""))
 	var show_next := sec > 0.0 and sec <= 5.5 and next_t != ""
-	var sig := "%s|%s|%s|%s|%d" % [primary, overlay, tod, next_t if show_next else "", int(ceilf(sec)) if show_next else -1]
+	var scene_override := _get_water_domain_scene_label(primary, tod)
+	var flood_plan: Dictionary = st.get("flood_plan", {})
+	var sig := "%s|%s|%s|%s|%d|%s" % [primary, overlay, tod, next_t if show_next else "", int(ceilf(sec)) if show_next else -1, scene_override]
 	if sig == _last_sig:
 		return
 	_last_sig = sig
 
 	var tod_tag := "夜·" if tod == "night" else ("暮·" if tod == "dusk" else "")
 	var disp_title := "%s%s" % [tod_tag, title]
-	var scene_override := _get_waterworld_scene_label(primary, tod)
 	if scene_override != "":
 		disp_title = scene_override
 		tod_tag = ""
-	var is_mob := PlatformProfile.is_mobile()
-	_title_lbl.visible = is_mob
+	if primary == "flood_rain":
+		disp_title = "暴雨内涝 · 深水%d行" % (flood_plan.get("deep_rows", []) as Array).size()
+	_title_lbl.visible = false
 	_title_lbl.text = disp_title
-	_next_lbl.visible = is_mob and show_next
+	_next_lbl.visible = false
 	if show_next:
 		_next_lbl.text = "→%s%ds" % [next_t.left(2), maxi(1, int(ceilf(sec)))]
-		_title_lbl.size.x = 150.0 if is_mob else 100.0
-	else:
-		_title_lbl.size.x = 250.0 if is_mob else 166.0
 
 	var def := WeatherCatalog.get_primary_def(primary)
 	var ipath := str(def.get("icon", ""))
@@ -152,6 +145,7 @@ func _sync() -> void:
 	var ov_txt := (" · 附加：%s" % str(WeatherCatalog.get_overlay_def(overlay).get("name", ""))) if overlay != "none" else ""
 	var nxt_txt := ("\n即将转变为：%s（约 %d 秒）" % [next_t, maxi(1, int(ceilf(sec)))]) if (sec > 0.0 and next_t != "") else ""
 	tooltip_text = "【%s%s】气温 %d°C%s\n%s%s" % [tod_tag, title if scene_override == "" else scene_override, temp, ov_txt, str(def.get("desc", "")), nxt_txt]
+	if primary == "flood_rain": tooltip_text += "\n" + FloodWeatherService.describe_plan({"id": primary, "flood_plan": flood_plan})
 	if _fest_panel != null and _fest_lbl != null:
 		var bi := BiomeEnvRuntime.get_banner_info(self)
 		_fest_panel.visible = bool(bi.get("visible", false))
@@ -161,8 +155,8 @@ func _sync() -> void:
 			_fest_panel.tooltip_text = str(bi.get("tooltip", ""))
 
 
-func _get_waterworld_scene_label(primary: String, tod: String) -> String:
-	if primary != "clear" or not SecretSeedService.has_rule("waterworld") or not is_inside_tree():
+func _get_water_domain_scene_label(primary: String, tod: String) -> String:
+	if primary != "clear" or not is_inside_tree():
 		return ""
 	var grid := get_tree().get_first_node_in_group("grid_manager") as GridManager
 	if grid == null:
@@ -170,6 +164,6 @@ func _get_waterworld_scene_label(primary: String, tod: String) -> String:
 	var is_n := (tod == "night") or WaterUnitVisualHelper.is_night_scene(self)
 	if WaterUnitVisualHelper.is_waterpark_roof(grid):
 		return "月夜水上乐园" if is_n else "屋顶水上乐园"
-	if bool(grid.get_meta("waterworld_full_pool", false)):
+	if FloodTerrainService.is_full_pool(grid):
 		return "月光水庭" if is_n else "洪水后院"
 	return ""

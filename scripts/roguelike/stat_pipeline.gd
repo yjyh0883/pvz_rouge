@@ -219,6 +219,13 @@ static func get_total_stats() -> Dictionary:
 	}
 
 
+static func _has_flood_lily_support(rd: Node) -> bool:
+	var current: MapNode = rd.call("get_current_map_node") as MapNode if rd != null and rd.has_method("get_current_map_node") else null
+	var pending: MapNode = rd.call("get_pending_map_node") as MapNode if rd != null and rd.has_method("get_pending_map_node") else null
+	var active: MapNode = pending if pending != null else current
+	return active != null and FloodTerrainService.is_flood_preset(active.terrain_preset)
+
+
 static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: int = 0, exp: int = 0) -> float:
 	if pd == null:
 		return 0.0
@@ -252,11 +259,10 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var flat_delta: float = float(rd.call("get_flat_plant_bonus", pd.plant_id, "sun_cost")) if rd else 0.0
 			var disc: = PlantGrowthService.get_tier_sun_discount(pd.sun_cost, s, pd.plant_id)
 			var min_sun: float = 0.0 if pd.sun_cost <= 0 else 25.0
-			var sc_m: float = SecretSeedService.get_card_sun_cost_mult(pd)
-			var ww_lily: bool = pd.plant_id == "lily_pad" and SecretSeedService.has_rule("waterworld")
-			var base_sc: float = float(pd.sun_cost - disc) * sc_m
-			var eff_min: float = 0.0 if pd.sun_cost <= 0 else (15.0 if (sc_m < 0.99 or ww_lily) else min_sun)
-			return clampf((SecretSeedWaterworld.get_lily_cost() if ww_lily else base_sc) + flat_delta + PowerCurseItemEffects.get_card_sun_cost_delta(rd), eff_min, 999.0)
+			var flood_lily: bool = pd.plant_id == "lily_pad" and _has_flood_lily_support(rd)
+			var base_sc: float = 15.0 if flood_lily else float(pd.sun_cost - disc)
+			var eff_min: float = 15.0 if flood_lily else min_sun
+			return clampf(base_sc + flat_delta + PowerCurseItemEffects.get_card_sun_cost_delta(rd), eff_min, 999.0)
 		"sun_production":
 			var eff: = (1.0 + float(totals["sun_efficiency"])) * TerrainRule.get_sun_production_mult(terrain) * BrainTraitService.get_sun_production_mult(null)
 			return maxf(10.0, float(pd.sun_production) * eff * tier_m)
@@ -268,7 +274,8 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var min_cd: = 4.0 if ("bomber" in pd.tags) else 1.5
 			var ext_cd: = ExtendedSynergyHelper.get_card_cooldown_mult(pd) * RunModifierHelper.get_card_cd_mult(rd) * (1.0 - cdr_stat)
 			if LastStandService.is_battle_active(rd): ext_cd *= LastStandService.COOLDOWN_MULT
-			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd * SecretSeedService.get_card_cd_mult(pd), min_cd * minf(1.0, SecretSeedService.get_card_cd_mult(pd)), 60.0)
+			var flood_cd: float = 0.60 if pd.plant_id == "lily_pad" and _has_flood_lily_support(rd) else 1.0
+			return clampf(float(pd.cooldown_time) * float(PlantGrowthService.TIER_CD_MULT.get(s, 1.0)) * ash_m * BrainTraitService.get_cooldown_mult(null) * WeatherAdaptability.get_card_cooldown_mult(pd) * ext_cd * flood_cd, min_cd * minf(1.0, flood_cd), 60.0)
 		_:
 			return float(pd.get(stat))
 

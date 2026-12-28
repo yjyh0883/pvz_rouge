@@ -62,6 +62,8 @@ func show_first_time_hints(grid_manager: GridManager) -> Array[String]:
 	for t in DISPLAY_ORDER:
 		if not (t in present_types):
 			continue
+		if t == TerrainRule.TerrainType.ICE and FrozenLakeService.is_active(grid_manager):
+			continue
 		var meta := TerrainRule.get_terrain_meta(t)
 		if meta.is_empty():
 			continue

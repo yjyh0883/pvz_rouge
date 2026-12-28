@@ -8,6 +8,7 @@ const ZOMBIE_TIPS: = {
 	"digger": {"title": "初次遭遇 · 矿工僵尸", "body": "地底潜行绕后啃食防线后排！可用双发往后攻击、忧郁菇或磁力菇吸走铁镐。"}, 
 	"zomboni": {"title": "初次遭遇 · 冰车僵尸", "body": "碾压前方植物并留下滑行冰道！推荐用地刺直接扎爆车胎或火爆辣椒融化冰道。"}, 
 	"gargantuar": {"title": "初次遭遇 · 巨人僵尸", "body": "血量极高且一击砸扁植物，半血会投掷小鬼！可用樱桃/辣椒等灰烬卡或寒冰控场。"}, 
+	"giga_gargantuar": {"title": "初次遭遇 · 红眼巨人", "body": "原版双倍血量（6000 HP）巨型僵尸！一击砸扁植物且半血抛小鬼，需四发灰烬或强控集火。"}, 
 	"frontyard_bucket_breaker": {"title": "初次遭遇 · 铁桶破阵手", "body": "T3 精英铁甲重锤手，重击前有预警！用冰控或磁力拆甲可打断蓄力。"}, 
 	"frontyard_tackle_captain": {"title": "初次遭遇 · 橄榄球冲阵队长", "body": "T3 精英冲锋队长，蓄力冲锋前有预警！硬控打断可触发易伤窗口。"}, 
 	"frost_rime_guard": {"title": "初次遭遇 · 冰甲守卫", "body": "T3 精英霜息重甲，释放前方三行霜息！用火焰高效破甲可永久停霜息。"}, 
@@ -45,6 +46,7 @@ const WEATHER_TIPS: = {
 	"thunderstorm": {"title": "首次气象 · 雷暴强袭", "body": "黑夜降暗并高频落雷！落雷优先劈金属甲，可用路灯花照明、磁力菇引雷吸能。", "icon": "res://assets/weather/icon_thunder.png"}, 
 	"hail": {"title": "首次气象 · 冰雹突袭", "body": "天降冰雹砸伤植物并压制僵尸！可用叶子保护伞3×3挡雹或花盆增强耐候。", "icon": "res://assets/weather/icon_hail.png"}, 
 	"rain": {"title": "首次气象 · 狂风暴雨", "body": "地面渐生水洼可感电传导，深水格会沤根！可用睡莲/花盆承托或火焰蒸发。", "icon": "res://assets/weather/icon_rain.png"}, 
+	"flood_rain": {"title": "首次气象 · 暴雨内涝", "body": "深水行战前预告并预铺睡莲；未带睡莲自动补临时木筏。浅水坑先预警2秒，不淹已种植植物。", "icon": "res://assets/weather/icon_rain.png"},
 	"snow": {"title": "首次气象 · 纷飞降雪", "body": "冰系伤+15%，常规植物略减速，火炬可回暖。", "icon": "res://assets/weather/icon_snow.png"}, 
 	"blizzard": {"title": "首次气象 · 极寒暴雪", "body": "极寒冻伤普通植物并加速风雪！建议搭配火炬树桩取暖或上阵寒冰植物增伤。", "icon": "res://assets/weather/icon_blizzard.png"}, 
 	"haze_fog": {"title": "首次气象 · 轻度雾霾", "body": "右侧视野变薄，路灯花/火炬/三叶草可驱雾。", "icon": "res://assets/weather/icon_haze_fog.png"}, 
@@ -81,14 +83,7 @@ func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, a
 	var card: = PanelContainer.new()
 	card.custom_minimum_size = Vector2(246.0 if PlatformProfile.is_mobile() else 252.0, 0.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb: = StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.07, 0.09, 0.88)
-	sb.border_color = Color(accent.r, accent.g, accent.b, 0.85)
-	sb.border_width_left = 4; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 10.0; sb.content_margin_right = 10.0
-	sb.content_margin_top = 7.0; sb.content_margin_bottom = 7.0
-	card.add_theme_stylebox_override("panel", sb)
+	card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(accent.darkened(0.28), 10, 7, Pvz1UiStyle.PAPER_BG))
 
 	var row: = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,8 +110,8 @@ func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, a
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	FontStyles.apply_title(tl)
 	tl.add_theme_font_size_override("font_size", FontStyles.sz(15, 20, 22))
-	tl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.94))
-	tl.add_theme_constant_override("outline_size", 2)
+	tl.add_theme_color_override("font_color", Pvz1UiStyle.INK_DARK)
+	tl.add_theme_constant_override("outline_size", 0)
 	if PlatformProfile.is_mobile():
 		tl.clip_text = true
 		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -128,8 +123,8 @@ func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, a
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sl.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 19))
-		sl.add_theme_color_override("font_color", Color(0.90, 0.92, 0.95, 0.96))
-		sl.add_theme_constant_override("outline_size", 1)
+		sl.add_theme_color_override("font_color", Pvz1UiStyle.INK_MUTED)
+		sl.add_theme_constant_override("outline_size", 0)
 		col.add_child(sl)
 
 	card.modulate.a = 0.0
@@ -152,6 +147,10 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 		var info: Dictionary = ZOMBIE_TIPS[zombie_id] as Dictionary
 		title_txt = str(info["title"])
 		body_txt = str(info["body"])
+		if zombie_id == "zomboni" and is_inside_tree():
+			var grid_n := get_tree().get_first_node_in_group("grid_manager")
+			if FrozenLakeService.is_active(grid_n):
+				body_txt = "重型冰车会压裂冰湖！可提前融开明水格令其直接沉没。"
 	else:
 		var zd: = DataRegistry.get_zombie(zombie_id)
 		if zd == null:
@@ -168,6 +167,10 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 
 
 func notify_weather_seen(weather_id: String) -> bool:
+	# 内涝规则在战前与天气图鉴可读，战中不弹说明卡；仍正常解锁图鉴。
+	if weather_id == "flood_rain":
+		if SaveService.has_seen_hint("weather_flood_rain"): return false
+		SaveService.mark_hint_seen("weather_flood_rain");return true
 	if not WEATHER_TIPS.has(weather_id):
 		return false
 	var info: Dictionary = WEATHER_TIPS[weather_id] as Dictionary

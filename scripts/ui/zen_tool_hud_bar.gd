@@ -43,6 +43,9 @@ func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 	var sz: = Vector2(px, px) if enabled else Vector2(dsz, dsz)
 	for k in _slots:
 		var s: Dictionary = _slots[k]
+		if enabled:
+			ToolTrayStyleHelper.apply_mobile_tool_contents(s, px)
+			continue
 		var btn: Button = s["btn"]
 		btn.custom_minimum_size = sz; btn.size = sz
 		var ico: TextureRect = s["icon"]
@@ -57,7 +60,9 @@ func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20) if enabled else FontStyles.sz(13, 14, 15))
 		if not enabled: FontStyles.apply_title(lbl)
 		if enabled: ToolTrayStyleHelper.sync_hotkey_chip(btn, "", false)
-		(s["cd_lbl"] as Label).add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26) if enabled else FontStyles.sz(15, 16, 18))
+		var cd_label := s["cd_lbl"] as Label
+		cd_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cd_label.add_theme_font_size_override("font_size", FontStyles.sz(15, 16, 18))
 		var cm := s["cd_mask"] as ColorRect
 		cm.position = Vector2.ZERO if enabled else Vector2(6.0, 6.0)
 		cm.size = sz if enabled else Vector2(sz.x - 12.0, sz.y - 12.0)
@@ -79,8 +84,9 @@ func _sync_visibility() -> void :
 	if mask != _last_vis_mask:
 		_last_vis_mask = mask
 		reset_size()
-		if not PlatformProfile.is_mobile() and get_parent() is HUD:
-			HudLayoutHelper.sync_desktop_tool_dock(get_parent() as HUD)
+		if get_parent() is HUD:
+			if PlatformProfile.is_mobile(): ToolTrayStyleHelper.sync_mobile_docks(get_parent() as HUD)
+			else: HudLayoutHelper.sync_desktop_tool_dock(get_parent() as HUD)
 
 
 func refresh_hotkey_labels() -> void :
@@ -177,7 +183,7 @@ func _process(_delta: float) -> void :
 		var max_cd: = float(zen_ctrl.max_cds.get(k, 10.0))
 		var is_mob: = _mobile_mode or PlatformProfile.is_mobile()
 		ToolTrayStyleHelper.apply_slot_style(btn, is_on, is_mob, acc)
-		var max_h: float = btn.size.y if is_mob else maxf(10.0, btn.size.y - 12.0)
+		var max_h: float = maxf(10.0, btn.size.y - 12.0)
 		if k_str == "planter":
 			var rem: = EnvAdaptItemEffects.get_planter_remaining()
 			var gm_cur: Node = zen_ctrl.game_manager

@@ -40,7 +40,7 @@ func _ready() -> void :
 	pause_button.tooltip_text = ""
 	menu_button.tooltip_text = ""
 	VisualAssets.apply_button_icon(pause_button, "res://assets/ui/ui_pause.png", 28)
-	HudWidgetHelper.ensure_feedback_widgets(self);SecretSeedBattleHooks.ensure_tray(self)
+	HudWidgetHelper.ensure_feedback_widgets(self)
 	_create_plant_cards()
 	_refresh_brain_hud()
 	GameSpeedHelper.apply_preferred()
@@ -245,8 +245,6 @@ func clear_selection() -> void :
 	selected_slot = -1
 	_update_card_highlights()
 	if conveyor_bar: conveyor_bar.clear_selection()
-	SecretSeedBattleHooks.clear_tray_selection(self)
-
 
 func _toggle_speed() -> void : GameSpeedHelper.toggle_speed(self)
 

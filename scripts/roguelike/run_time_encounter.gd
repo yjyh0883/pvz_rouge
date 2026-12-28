@@ -36,8 +36,10 @@ static func at_arrival(rd: Node, blueprint: MapNode) -> MapNode:
 	if node.terrain_preset == "pansidong_cavern" or RunModifierHelper.is_forced_night(rd):
 		node.set_meta("clock_night_visual", true)
 	var first_floor: bool = node.act_index == 1 and node.col == 1 and int(RunTimeService.get_state(rd).get("total_hours", 0)) == RunTimeService.START_HOUR
-	node.env_hazard = _retime_weather({} if first_floor else blueprint.env_hazard, node.time_of_day, node.act_index == 2)
-	_patch_night_roster(node, blueprint)
+	node.env_hazard = WaterWeatherPolicy.sanitize(_retime_weather({} if first_floor else blueprint.env_hazard, node.time_of_day, node.act_index == 2), WaterWeatherPolicy.has_liquid_preset(node.terrain_preset) or WaterWeatherPolicy.has_water_plan(blueprint.env_hazard), node.time_of_day)
+	if WaterMapDirector.has_water_spawn_plan(blueprint):
+		node.spawn_entries.assign(blueprint.spawn_entries.duplicate(true)); node.zombie_preview.assign(blueprint.zombie_preview.duplicate(true))
+	else: _patch_night_roster(node, blueprint)
 	ZombieNaturalPool.sanitize_node(node)
 	node.tactical_tip = MapEncounterTextHelper.build_tactical_tip(node)
 	return node
@@ -71,7 +73,7 @@ static func _retime_weather(source: Dictionary, tod: String, cold: bool) -> Dict
 	weather["name"] = weather["forecast_short"]
 	weather["fog_cols"] = 4 if overlay == "dense_fog" else (3 if overlay == "haze_fog" else 0)
 	var primary_def: Dictionary = WeatherCatalog.get_primary_def(current)
-	weather["desc"] = primary_def.get("desc", "")
+	weather["desc"] = FloodWeatherService.describe_plan(weather) if weather.has("flood_plan") else primary_def.get("desc", "")
 	weather["exp_mult"] = 1.0 + clampf(float(primary_def.get("exp_bonus", 0.0)) + float(WeatherCatalog.get_overlay_def(overlay).get("exp_bonus", 0.0)), 0.0, 0.35)
 	return weather
 

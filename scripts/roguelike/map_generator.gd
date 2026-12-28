@@ -12,8 +12,6 @@ const MID_TREASURE_LAYER: = 6
 static func _get_data_registry() -> Node:
 	var loop: = Engine.get_main_loop() as SceneTree
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
-
-
 static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int = 0, difficulty_id: String = "normal", act_index: int = 1, opts: Dictionary = {}) -> Array:
 	var rng: = RandomNumberGenerator.new()
 	if seed_val != 0:
@@ -88,6 +86,7 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 		"boss_variant": end_bv if not end_bv.is_empty() else BossRosterCatalog.roll_boss_for_act(act_index, boss_rng, opts.get("seen_bosses", []) as Array), 
 		"used_events": (opts.get("seen_events", []) as Array).duplicate(), 
 		"event_chains": (opts.get("event_chains", {}) as Dictionary).duplicate(true), 
+		"water_event_eligible": bool(opts.get("water_event_eligible", false)),
 		"event_rng": ev_rng, 
 		"seen_elites": [],
 	}
@@ -95,13 +94,14 @@ static func generate_run_map(theme_id: String = "day_frontyard", seed_val: int =
 		var s_idx: = int(opts.get("season_index", SeasonMapDirector.resolve_season_for_act(act_index)))
 		var map_rng: = RunRngService.derive_rng(seed_val, "season_maps", act_index) if seed_val != 0 else rng
 		SeasonMapDirector.assign_layer_maps(map, s_idx, map_rng, opts)
+	var water_rng: RandomNumberGenerator = RunRngService.derive_rng(rng.seed, "water_special_maps", act_index)
+	bp_opts["water_seed"] = rng.seed
+	if WaterMapDirector.assign_special_presets(map, act_index, water_rng, opts.get("deck", [])) > 0: bp_opts["water_event_eligible"] = true
+	FrozenLakeDirector.assign_hard_battle_nodes(map, act_index, RunRngService.derive_rng(rng.seed, "frozen_lake_maps", act_index), opts.get("deck", []))
 	for layer in range(1, map.size()):
 		for node in map[layer]:
 			MapEncounterBuilder.populate_node_blueprint(node, theme, rng, difficulty_id, act_index, used_squads, bp_opts)
-
 	return map
-
-
 static func _assign_compact_act_nodes(map: Array) -> void :
 	for n in map[1]: (n as MapNode).node_type = MapNode.NodeType.BATTLE
 	if map.size() > 2:
@@ -138,9 +138,7 @@ static func _assign_node_types(map: Array, rng: RandomNumberGenerator, act_index
 				if roll < 0.78: n.node_type = MapNode.NodeType.EVENT
 				elif roll < 0.88 and not avoid_t: n.node_type = MapNode.NodeType.TREASURE
 				else: n.node_type = MapNode.NodeType.EVENT if avoid_r else MapNode.NodeType.REST
-			elif roll < 0.44 and not SecretSeedService.has_rule("party_time"):
-				n.node_type = MapNode.NodeType.BATTLE
-			elif roll < 0.28 and SecretSeedService.has_rule("party_time"):
+			elif roll < 0.44:
 				n.node_type = MapNode.NodeType.BATTLE
 			elif roll < elite_thr and not avoid_e and not avoid_cb:
 				n.node_type = MapNode.NodeType.ELITE;elite_count += 1
@@ -249,11 +247,19 @@ static func get_upcoming_counter_tags(from_node: MapNode, max_depth: int = 3) ->
 			var hid: = str(cur.env_hazard.get("id", "clear"))
 			var fc: = str(cur.env_hazard.get("forecast_short", ""))
 			if (hid in ["fog", "light_fog", "fog_lightning", "haze_fog", "dense_fog"] or "雾" in fc) and not ("fog" in tags): tags.append("fog")
-			if (hid in ["rain", "thunderstorm"] or "雨" in fc or "雷" in fc) and not ("rain" in tags): tags.append("rain")
+			if (hid in ["rain", "thunderstorm", "flood_rain"] or "雨" in fc or "雷" in fc) and not ("rain" in tags): tags.append("rain")
 			if (hid == "thunderstorm" or "雷" in fc) and not ("thunder" in tags): tags.append("thunder")
 			if (hid == "hail" or "雹" in fc) and not ("hail" in tags): tags.append("hail")
 			if (hid == "heatwave" or "酷暑" in fc) and not ("heat" in tags): tags.append("heat")
-			if cur.terrain_preset == "ice_lanes" and not ("ice" in tags): tags.append("ice")
+			if cur.terrain_preset in ["ice_lanes", "frozen_lake"] and not ("ice" in tags): tags.append("ice")
+			if cur.terrain_preset == "frozen_lake" and not ("frozen_lake" in tags): tags.append("frozen_lake")
+			if cur.terrain_preset == "flooded_yard" and not "full_water" in tags: tags.append("full_water")
+			if cur.terrain_preset == "roof_waterpark":
+				for wt: String in ["pool", "waterpark"]:
+					if not wt in tags: tags.append(wt)
+			if cur.env_hazard.has("flood_plan"):
+				if not "flood" in tags: tags.append("flood")
+				if not (FloodWeatherService.get_plan(cur.env_hazard).get("deep_rows", []) as Array).is_empty() and not "pool" in tags: tags.append("pool")
 			var terrain_tag: = SeasonMapDirector.get_terrain_counter_tag(cur.terrain_preset)
 			if terrain_tag != "" and not (terrain_tag in tags): tags.append(terrain_tag)
 			var biome_tag: = BiomeEnvCatalog.get_node_counter_tag(cur)

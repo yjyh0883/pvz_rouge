@@ -167,6 +167,11 @@ func _on_choice_picked(idx: int) -> void :
 			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 			get_tree().change_scene_to_file("res://scenes/game.tscn")
 			return
+		if etype == "launch_frozen_lake":
+			FrozenLakeDirector.start_event_battle(RunData, RunData.current_act)
+			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+			get_tree().change_scene_to_file("res://scenes/game.tscn")
+			return
 		var is_tiered: = bool(ch.get("tiered_cost", false))
 		var g_cost: = EventPlantPickerHelper.get_min_pod_upgrade_cost(RunData.deck) if is_tiered else int(ch.get("gold_cost", 0))
 		if etype == "buy_tier2_card_pick" and RunData.can_afford_gold(g_cost):

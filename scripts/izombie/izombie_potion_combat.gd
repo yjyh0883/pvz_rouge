@@ -89,10 +89,7 @@ static func bite_plant(zombie: Node, plant: Node, damage: float) -> void :
 		zombie.remove_meta("_is_real_bite")
 	else:
 		zombie.set_meta("_is_real_bite", true)
-	var hp_before: float = float(plant.get("current_health"))
 	plant.call("take_damage", damage, zombie)
-	var actual_loss: float = maxf(0.0, hp_before - (maxf(0.0, float(plant.get("current_health"))) if is_instance_valid(plant) else 0.0))
-	SecretSeedVampire.on_bite_dealt(zombie, plant, actual_loss)
 	if is_instance_valid(zombie):
 		zombie.remove_meta("_is_real_bite")
 		if zombie.has_meta(BITING):

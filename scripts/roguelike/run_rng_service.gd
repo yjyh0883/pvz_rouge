@@ -26,7 +26,10 @@ static func normalize_seed(seed_val: int) -> int:
 
 
 static func parse_seed(raw: String) -> int:
-	var s := raw.strip_edges()
+	var s: String = raw.strip_edges()
+	var colon: int = s.replace("：", ":").find(":")
+	if colon >= 0 and s.substr(0, colon).strip_edges().to_upper() == "SEED":
+		s = s.substr(colon + 1).strip_edges()
 	if s.is_empty():
 		return 0
 	if s.is_valid_int():

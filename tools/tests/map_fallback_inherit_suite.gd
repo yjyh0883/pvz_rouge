@@ -51,16 +51,21 @@ static func run(r: Node) -> void:
 		for p in gm.grid_manager.get_all_plants():
 			if bool(p.get_meta("map_fallback_raft", false)) and p.is_active: live += 1
 		r.call("_ok", live == 2 and (top == null or not top.is_active), "P3 carrier death removes top, flag replenishes once")
-	var shelter_count := 0
-	for cell in gm.grid_manager.cells:
-		if cell.has_meta("map_fallback_shelter"): shelter_count += 1
-	r.call("_ok", shelter_count == 2, "P3 cold no counter two shelters")
-	gm.environment_controller.force_transition_to("clear","none",true)
-	var clear_count := 0
-	for cell in gm.grid_manager.cells:
-		if cell.has_meta("map_fallback_shelter"): clear_count += 1
-	r.call("_ok", clear_count == 0, "P3 shelter clears at climate transition")
+	# The old fixture deliberately paired a blizzard with liquid water; that pairing is now illegal.
+	r.call("_ok",gm.environment_controller.current_primary=="overcast" and _count_shelters(gm)==0,"P3 pool old blizzard becomes overcast without cold shelters")
 	gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	rd.call("reset_run")
+	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower"], "day_frontyard", "normal", 10226)
+	var cold_node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act":1,"terrain_preset":"power_tiles","time_of_day":"day","weather":"blizzard"})
+	rd.call("select_pending_node",cold_node)
+	var cold_gm := (load("res://scenes/game.tscn") as PackedScene).instantiate() as GameManager
+	r.add_child(cold_gm)
+	cold_gm.zombie_spawner.debug_pause_spawning=true
+	await r.get_tree().process_frame
+	r.call("_ok",cold_gm.environment_controller.current_primary=="blizzard" and _count_shelters(cold_gm)==2,"P3 cold no counter two shelters")
+	cold_gm.environment_controller.force_transition_to("clear","none",true)
+	r.call("_ok",_count_shelters(cold_gm)==0,"P3 shelter clears at climate transition")
+	cold_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
 	rd.call("reset_run")
 	rd.call("start_brain_run", "ocd", ["peashooter", "lily_pad", "torchwood"], "day_frontyard", "normal", 10227)
 	var counter_node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act":1,"terrain_preset":"pool","time_of_day":"day","weather":"blizzard"})
@@ -76,6 +81,16 @@ static func run(r: Node) -> void:
 		if c.has_meta("map_fallback_shelter"): counter_shelters += 1
 	r.call("_ok", counter_rafts == 0 and counter_shelters == 0, "P3 equipped counters do not get free fallback")
 	counter_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
+	rd.call("reset_run")
+	rd.call("start_brain_run", "ocd", ["peashooter", "torchwood"], "day_frontyard", "normal", 10228)
+	var warm_node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act":1,"terrain_preset":"power_tiles","time_of_day":"day","weather":"blizzard"})
+	rd.call("select_pending_node",warm_node)
+	var warm_gm := (load("res://scenes/game.tscn") as PackedScene).instantiate() as GameManager
+	r.add_child(warm_gm)
+	warm_gm.zombie_spawner.debug_pause_spawning=true
+	await r.get_tree().process_frame
+	r.call("_ok",warm_gm.environment_controller.current_primary=="blizzard" and _count_shelters(warm_gm)==0,"P3 equipped fire counter on actual cold land does not get shelters")
+	warm_gm.queue_free();await r.get_tree().process_frame;await r.get_tree().process_frame
 	# R6-P0: roof without flower_pot gets 6 emergency pots (all 5 rows covered, no pot synergy), equipped pot gets 0
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower"], "day_frontyard", "normal", 10601)
 	var roof_node := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act": 1, "terrain_preset": "roof", "time_of_day": "day"})
@@ -92,6 +107,10 @@ static func run(r: Node) -> void:
 			pots.append(p)
 			pot_rows[(p as PlantBase).grid_pos.y] = true
 	var roof_pots_ok: bool = pots.size() == MapFallbackHelper.POT_LIMIT and pot_rows.size() == 5
+	for pv in pots:
+		var pp := pv as PlantBase
+		if pp.anim_sprite == null or not pp.anim_sprite.visible: roof_pots_ok = false
+		if not pp.tint_comp.has_factor("temp_carrier"): roof_pots_ok = false
 	var roof_place_ok := false
 	var roof_replenish_ok := false
 	if pots.size() >= 1:
@@ -139,3 +158,9 @@ static func run(r: Node) -> void:
 					if all_roof: safe_exit_ok = false
 	r.call("_ok", safe_exit_ok, "R6-P0 20 maps without flower_pot have zero all-roof dead-end branches")
 	rd.call("reset_run")
+
+static func _count_shelters(gm: GameManager) -> int:
+	var count := 0
+	for cell: Node in gm.grid_manager.cells:
+		if cell.has_meta("map_fallback_shelter"): count += 1
+	return count

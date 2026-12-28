@@ -21,8 +21,8 @@ static func get_all_events() -> Array:
 
 
 static func get_event(event_id: String) -> Dictionary:
-	if event_id == SecretSeedWaterworld.DRIFT_EVENT_ID:
-		return SecretSeedWaterworld.get_drift_merchant_event()
+	if event_id in [WaterEventService.DRIFT_EVENT_ID, "waterworld_drift_merchant"]:
+		return WaterEventService.get_drift_merchant_event(event_id)
 	for ev_v in get_all_events():
 		var ev: = ev_v as Dictionary
 		if str(ev.get("id", "")) == event_id:
@@ -36,7 +36,7 @@ static func _matches_act(ev: Dictionary, act_index: int) -> bool:
 	return act_index >= min_a and act_index <= max_a
 
 
-static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1, seen_ids: Array = [], chains: Dictionary = {}) -> String:
+static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1, seen_ids: Array = [], chains: Dictionary = {}, water_event_eligible: bool = false) -> String:
 	var all_evs: = get_all_events()
 	var chain_pool: Array[String] = []
 	var fresh_pool: Array[String] = []
@@ -59,8 +59,8 @@ static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1,
 
 	if not chain_pool.is_empty():
 		return chain_pool[(rng.randi() % chain_pool.size()) if rng != null else 0]
-	if SecretSeedService.has_rule("waterworld") and rng != null and rng.randf() < 0.28 and not (SecretSeedWaterworld.DRIFT_EVENT_ID in seen_ids):
-		return SecretSeedWaterworld.DRIFT_EVENT_ID
+	if water_event_eligible and rng != null and rng.randf() < 0.28 and not (WaterEventService.DRIFT_EVENT_ID in seen_ids):
+		return WaterEventService.DRIFT_EVENT_ID
 	var pool: Array[String] = fresh_pool if not fresh_pool.is_empty() else fallback_pool
 	if pool.is_empty():
 		return str((MapEventCatalog.EVENTS[0] as Dictionary).get("id", "dave_pod"))
@@ -74,7 +74,7 @@ static func pick_event_for_map_node(rng: RandomNumberGenerator, act_index: int, 
 		opts["used_events"] = used
 	var chains_v: Variant = opts.get("event_chains", {})
 	var chains: Dictionary = chains_v as Dictionary if chains_v is Dictionary else {}
-	var eid: = pick_random_event_id(rng, act_index, used, chains)
+	var eid: = pick_random_event_id(rng, act_index, used, chains, bool(opts.get("water_event_eligible", false)))
 	if eid != "" and not (eid in used):
 		used.append(eid)
 	return eid

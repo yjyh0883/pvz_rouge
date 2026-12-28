@@ -1,0 +1,110 @@
+{
+  "version": "v2.4",
+  "helmet": {
+    "pivot_src": [
+      72.0,
+      145.0
+    ],
+    "pivot_dst": [
+      216.0,
+      205.0
+    ],
+    "scale_xy": [
+      0.64,
+      0.55
+    ],
+    "angle_deg": -5.5,
+    "layers": [
+      "helmet_back (behind head)",
+      "head_armored_v24",
+      "helmet_front (in front of head)"
+    ]
+  },
+  "rear_arm_grip": {
+    "source_crop": [
+      276,
+      143,
+      801,
+      824
+    ],
+    "shoulder": [
+      438,
+      87
+    ],
+    "grip": [
+      157,
+      559
+    ],
+    "weapon_grip": [
+      300,
+      77
+    ],
+    "corrected_pose_shoulder": [
+      240,
+      270
+    ],
+    "corrected_pose_grip": [
+      178,
+      373
+    ]
+  },
+  "front_arm_grip": {
+    "source_crop": [
+      964,
+      146,
+      1579,
+      711
+    ],
+    "shoulder": [
+      131,
+      77
+    ],
+    "grip": [
+      493,
+      418
+    ],
+    "weapon_grip": [
+      302,
+      77
+    ],
+    "corrected_pose_shoulder": [
+      337,
+      264
+    ],
+    "corrected_pose_grip": [
+      428,
+      337
+    ]
+  },
+  "front_arm_strike": {
+    "parts": [
+      "front_arm_strike_back",
+      "weapon",
+      "front_arm_strike_fingers"
+    ],
+    "shoulder_src": [
+      1170,
+      195
+    ],
+    "grip_src": [
+      499.0,
+      865.7
+    ],
+    "shoulder_dst": [
+      337.0,
+      264.0
+    ],
+    "grip_dst": [
+      250.0,
+      362.0
+    ],
+    "weapon_angle_rel_to_strike": -348.0,
+    "hand_graft_scale": 1.38,
+    "hand_graft_angle": 12.0
+  },
+  "qa_metrics": {
+    "helmet_left_gap_pixels": 4,
+    "right_eye_preserved_pct": 100.0,
+    "pommel_below_bracer_dy_px": 0.2
+  }
+}

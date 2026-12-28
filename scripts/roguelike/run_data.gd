@@ -206,7 +206,6 @@ func advance_to_next_act() -> bool:
 	heal_run_lives(1);repair_all_mowers()
 	current_map.clear();visited_nodes.clear();path_history.clear()
 	BossCurseService.apply_post_boss_transition(self, RunMetaHelper.get_act_boss_id(self))
-	SecretSeedService.on_act_advance(self, current_act)
 	ensure_map_initialized()
 	return true
 

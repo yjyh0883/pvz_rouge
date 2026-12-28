@@ -70,11 +70,8 @@ func world_to_grid(world_pos: Vector2) -> Vector2i:
 
 
 func get_cell(row: int, col: int) -> Cell:
-	if row < 0 or row >= ROWS or col < 0 or col >= COLS:
-		return null
+	if row < 0 or row >= ROWS or col < 0 or col >= COLS: return null
 	return cells[_idx(row, col)]
-
-
 func get_cell_at_world(world_pos: Vector2) -> Cell:
 	var grid: = world_to_grid(world_pos)
 	return get_cell(grid.y, grid.x)
@@ -99,6 +96,7 @@ func get_terrain_at(row: int, col: int) -> int:
 
 
 func melt_ice_in_row(row: int) -> void :
+	if FrozenLakeService.is_active(self): FrozenLakeService.on_row_flame(self, row); return
 	for c in range(COLS):
 		var cell: = get_cell(row, c)
 		if cell != null and cell.has_meta("early_ice_until"):
@@ -111,6 +109,7 @@ func melt_ice_in_row(row: int) -> void :
 
 
 func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
+	FloodTerrainService.reset_grid(self); FrozenLakeService.reset_grid(self)
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
 	is_roof_layout = RoofLayoutHelper.is_roof_map(map_data)
 	RoofLayoutHelper.sync_grid_cells(self)
@@ -126,7 +125,7 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 	var mod_id: = str(wave_mod.get("id", ""))
 	if mod_id in ["conveyor", "wallnut_bowling"]:
 		_clear_terrain_type(TerrainRule.TerrainType.SUN_TILE)
-	elif mod_id == "energy_surge":
+	elif mod_id == "energy_surge" and not is_roof_layout:
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
@@ -136,8 +135,9 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 
 
 func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
+	FloodTerrainService.reset_grid(self); FrozenLakeService.reset_grid(self)
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
-	is_roof_layout = RoofLayoutHelper.is_roof_preset(preset)
+	is_roof_layout = RoofLayoutHelper.is_roof_preset(preset) or preset == "roof_waterpark"
 	RoofLayoutHelper.sync_grid_cells(self)
 	for c_cell in cells:
 		(c_cell as Cell).set_terrain_type(TerrainRule.TerrainType.GRASS)
@@ -180,15 +180,17 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 			for r in [1, 3]:
 				for c in range(3, 8):
 					get_cell(r, c).set_terrain_type(TerrainRule.TerrainType.ICE)
-		"pool", "pool_canal":
+		"pool", "pool_canal", "flooded_yard":
 			for c in range(COLS):
 				get_cell(2, c).set_terrain_type(TerrainRule.TerrainType.WATER)
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
-		"roof", "chinese_garden":
+		"chinese_garden":
 			get_cell(1, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(3, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			get_cell(2, 1).set_terrain_type(TerrainRule.TerrainType.SUN_TILE)
+		"roof", "roof_waterpark": pass
+		"frozen_lake": FrozenLakeService.apply_terrain(self, wave_mod)
 		"sod_3row", "sod_1row", "unsodded":
 			get_cell(2, 2).set_terrain_type(TerrainRule.TerrainType.POWER_TILE)
 			if preset != "unsodded":
@@ -203,14 +205,14 @@ func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 	var mod_id: = str(wave_mod.get("id", ""))
 	if mod_id in ["conveyor", "wallnut_bowling"]:
 		_clear_terrain_type(TerrainRule.TerrainType.SUN_TILE)
-	elif mod_id == "energy_surge":
+	elif mod_id == "energy_surge" and not is_roof_layout:
 		_scatter_temp_terrain(TerrainRule.TerrainType.POWER_TILE, 2, 1, 5)
 	elif mod_id == "grave_ambush":
 		_scatter_temp_terrain(TerrainRule.TerrainType.GRAVE, 2, 6, 8)
 		Sfx.play("grave_rumble", 0.04, -3.0)
 	elif preset in ["graves", "cursed_crypt", "baiguling_ridge"]:
 		Sfx.play("grave_rumble", 0.04, -4.0)
-	SecretSeedWaterworld.apply_water_terrain(self, preset, wave_mod)
+	if FloodTerrainService.is_flood_preset(preset): FloodTerrainService.apply_water_terrain(self, preset, wave_mod)
 
 
 func _has_grave_cells() -> bool:
@@ -282,7 +284,7 @@ func is_row_blocked(row: int, from_col: int) -> bool:
 
 func clear_all() -> void :
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
-	CraterService.clear_all(self)
+	CraterService.clear_all(self); FrozenLakeService.reset_grid(self)
 	for cell in cells:
 		if cell.is_occupied:
 			if is_instance_valid(cell.current_plant) and not cell.current_plant.is_queued_for_deletion(): cell.current_plant.queue_free()

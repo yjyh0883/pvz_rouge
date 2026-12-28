@@ -79,6 +79,7 @@ const VALID_TRANSITIONS: = {
 
 
 static func get_primary_def(primary: String) -> Dictionary:
+	if primary == FloodWeatherService.ID: return FloodWeatherService.get_weather_def()
 	return (PRIMARY_DEFS[primary] as Dictionary) if PRIMARY_DEFS.has(primary) else (BiomeEnvCatalog.get_weather_def(primary) if BiomeEnvCatalog.is_biome_weather(primary) else (PRIMARY_DEFS["clear"] as Dictionary))
 
 
@@ -110,7 +111,7 @@ static func resolve_overlay_for_primary(primary: String, overlay: String, time_o
 		return "none"
 	if primary in ["clear", "heatwave"]:
 		return "haze_fog" if time_of_day != "day" else "none"
-	if primary in ["rain", "thunderstorm", "snow", "hail"]:
+	if primary in ["rain", "flood_rain", "thunderstorm", "snow", "hail"]:
 		return "haze_fog" if overlay == "dense_fog" else overlay
 	return overlay
 
@@ -154,7 +155,7 @@ static func normalize_hazard(hazard: Dictionary, time_of_day: String = "day", is
 	match hid:
 		"clear":
 			primary = "clear"
-		"overcast", "heatwave", "rain", "thunderstorm", "snow", "blizzard", "hail", "silk_miasma", "bone_gale", "osmanthus_mist":
+		"overcast", "heatwave", "rain", "flood_rain", "thunderstorm", "snow", "blizzard", "hail", "silk_miasma", "bone_gale", "osmanthus_mist":
 			primary = hid
 		"light_fog":
 			primary = "overcast" if time_of_day == "day" else "clear"
@@ -194,7 +195,7 @@ static func normalize_hazard(hazard: Dictionary, time_of_day: String = "day", is
 
 
 static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain_preset: String, time_of_day: String, rng: RandomNumberGenerator, difficulty_id: String = "normal", season_index: int = -1) -> Dictionary:
-	var is_cold: = (act_index == 2) or (season_index == 3) or (terrain_preset in ["ice_lanes", "frost_basin"])
+	var is_cold: = (act_index == 2) or (season_index == 3) or (terrain_preset in ["ice_lanes", "frost_basin", "frozen_lake"])
 	var is_elite: = ntype == 1
 	var is_boss: = ntype == 4
 	var raw_phases: Array = SeasonWeatherHelper.pick_raw_timeline(act_index, lv, is_elite, is_boss, is_cold, time_of_day, season_index, rng, difficulty_id) if season_index >= 0 else _pick_raw_timeline(act_index, lv, is_elite, is_boss, is_cold, time_of_day, rng, difficulty_id)
@@ -210,7 +211,7 @@ static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain
 	var night_b: = 0.15 if time_of_day == "night" else 0.0
 	var exp_mult: = clampf(1.0 + max_bonus + night_b, 1.0, 1.45)
 	var title: = format_weather_title(primary0, overlay0)
-	return {
+	return WaterWeatherPolicy.sanitize({
 		"id": _compat_hazard_id(primary0, overlay0), 
 		"name": title, 
 		"primary": primary0, 
@@ -225,7 +226,7 @@ static func build_node_weather_plan(act_index: int, lv: int, ntype: int, terrain
 		"fog_cols": 4 if overlay0 == "dense_fog" else (3 if overlay0 == "haze_fog" else 0), 
 		"exp_mult": exp_mult, 
 		"desc": str(get_primary_def(primary0).get("desc", "")), 
-	}
+	}, WaterWeatherPolicy.has_liquid_preset(terrain_preset), time_of_day)
 
 
 static func _pick_raw_timeline(act_index: int, lv: int, is_elite: bool, is_boss: bool, is_cold: bool, time_of_day: String, rng: RandomNumberGenerator, difficulty_id: String = "normal") -> Array:

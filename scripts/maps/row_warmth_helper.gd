@@ -29,21 +29,27 @@ static func apply_row_flame_effects(soil: SoilEcologyService, row: int, grid: No
 		st["temp_ice_timer"] = 0.0
 
 	if grid != null:
-		if grid.has_method("melt_ice_in_row"):
-			grid.call("melt_ice_in_row", row)
-		if col >= 0 and grid.has_method("get_cell"):
-			for dr: int in [-1, 0, 1]:
-				var rr := row + dr
-				if rr < 0 or rr >= SoilEcologyService.ROWS:
-					continue
-				for dc: int in [-1, 0, 1]:
-					var cc := col + dc
-					if cc < 0 or cc >= SoilEcologyService.COLS:
+		if FrozenLakeService.is_active(grid):
+			if grid.has_method("melt_ice_in_row"):
+				grid.call("melt_ice_in_row", row)
+			if col >= 0:
+				FrozenLakeService.on_area_flame(grid, row, col, 1, 50.0)
+		else:
+			if grid.has_method("melt_ice_in_row"):
+				grid.call("melt_ice_in_row", row)
+			if col >= 0 and grid.has_method("get_cell"):
+				for dr: int in [-1, 0, 1]:
+					var rr := row + dr
+					if rr < 0 or rr >= SoilEcologyService.ROWS:
 						continue
-					soil.get_cell_state(rr, cc)["temp_ice_timer"] = 0.0
-					var nb := grid.call("get_cell", rr, cc) as Node
-					if nb != null and int(nb.get("terrain_type")) == TerrainRule.TerrainType.ICE:
-						nb.call("set_terrain_type", TerrainRule.TerrainType.GRASS)
+					for dc: int in [-1, 0, 1]:
+						var cc := col + dc
+						if cc < 0 or cc >= SoilEcologyService.COLS:
+							continue
+						soil.get_cell_state(rr, cc)["temp_ice_timer"] = 0.0
+						var nb := grid.call("get_cell", rr, cc) as Node
+						if nb != null and int(nb.get("terrain_type")) == TerrainRule.TerrainType.ICE:
+							nb.call("set_terrain_type", TerrainRule.TerrainType.GRASS)
 
 	soil.refresh_temperature(grid, primary, time_of_day)
 

@@ -1,0 +1,179 @@
+{
+  "id": "red_eye_ironbreaker",
+  "version": "v1_review",
+  "status": "art-review-only",
+  "source_size": [
+    1536,
+    1024
+  ],
+  "parts": [
+    {
+      "name": "head_red_eyes",
+      "file": "parts/head_red_eyes.png",
+      "crop_box": [
+        40,
+        2,
+        329,
+        343
+      ],
+      "size": [
+        289,
+        341
+      ]
+    },
+    {
+      "name": "torso",
+      "file": "parts/torso.png",
+      "crop_box": [
+        406,
+        13,
+        737,
+        356
+      ],
+      "size": [
+        331,
+        343
+      ]
+    },
+    {
+      "name": "grip_arm",
+      "file": "parts/grip_arm.png",
+      "crop_box": [
+        814,
+        28,
+        1109,
+        351
+      ],
+      "size": [
+        295,
+        323
+      ]
+    },
+    {
+      "name": "free_arm",
+      "file": "parts/free_arm.png",
+      "crop_box": [
+        1221,
+        5,
+        1455,
+        353
+      ],
+      "size": [
+        234,
+        348
+      ]
+    },
+    {
+      "name": "hips",
+      "file": "parts/hips.png",
+      "crop_box": [
+        11,
+        399,
+        369,
+        650
+      ],
+      "size": [
+        358,
+        251
+      ]
+    },
+    {
+      "name": "near_leg_boot",
+      "file": "parts/near_leg_boot.png",
+      "crop_box": [
+        419,
+        374,
+        672,
+        678
+      ],
+      "size": [
+        253,
+        304
+      ]
+    },
+    {
+      "name": "far_leg_boot",
+      "file": "parts/far_leg_boot.png",
+      "crop_box": [
+        815,
+        373,
+        1027,
+        680
+      ],
+      "size": [
+        212,
+        307
+      ]
+    },
+    {
+      "name": "concrete_hammer",
+      "file": "parts/concrete_hammer.png",
+      "crop_box": [
+        1116,
+        385,
+        1532,
+        671
+      ],
+      "size": [
+        416,
+        286
+      ]
+    },
+    {
+      "name": "shoulder_armor",
+      "file": "parts/shoulder_armor.png",
+      "crop_box": [
+        20,
+        714,
+        364,
+        1002
+      ],
+      "size": [
+        344,
+        288
+      ]
+    },
+    {
+      "name": "back_harness",
+      "file": "parts/back_harness.png",
+      "crop_box": [
+        407,
+        711,
+        715,
+        1000
+      ],
+      "size": [
+        308,
+        289
+      ]
+    },
+    {
+      "name": "armless_stump",
+      "file": "parts/armless_stump.png",
+      "crop_box": [
+        821,
+        755,
+        1080,
+        990
+      ],
+      "size": [
+        259,
+        235
+      ]
+    },
+    {
+      "name": "imp",
+      "file": "parts/imp.png",
+      "crop_box": [
+        1191,
+        701,
+        1501,
+        1001
+      ],
+      "size": [
+        310,
+        300
+      ]
+    }
+  ]
+}

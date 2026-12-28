@@ -119,19 +119,22 @@ static func run(r: Node) -> void:
 		var cone_first: bool = lht != null and lht.notify_zombie_seen("cone")
 		var cone_second: bool = lht != null and lht.notify_zombie_seen("cone")
 		var w_all_covered := true
-		for wid in ["heatwave", "overcast", "rain", "thunderstorm", "snow", "blizzard", "hail", "haze_fog", "dense_fog"]:
+		for wid in ["heatwave", "overcast", "rain", "flood_rain", "thunderstorm", "snow", "blizzard", "hail", "haze_fog", "dense_fog"]:
 			if not LeftHintToast.WEATHER_TIPS.has(wid): w_all_covered = false
 		var w_pre := WeatherAlmanacOverlay.is_weather_unlocked("heatwave")
 		var w_first: bool = lht != null and lht.notify_weather_seen("heatwave")
 		var w_second: bool = lht != null and lht.notify_weather_seen("heatwave")
 		var w_post := WeatherAlmanacOverlay.is_weather_unlocked("heatwave")
+		var flood_first := lht != null and lht.notify_weather_seen("flood_rain")
+		var flood_second := lht != null and lht.notify_weather_seen("flood_rain")
+		var flood_unlock := WeatherAlmanacOverlay.is_weather_unlocked("flood_rain")
 		var w_ov := WeatherAlmanacOverlay.open(r, 90)
 		await r.get_tree().process_frame
 		var w_cnt := w_ov.get_filtered_ids().size()
 		w_ov.queue_free()
 		await r.get_tree().process_frame
-		_ok(r, first_pop and (not second_pop) and cone_first and (not cone_second) and w_all_covered and (not w_pre) and w_first and (not w_second) and w_post and w_cnt == 10,
-			"Fix#8: 初见僵尸/天气/雾霾首次提示录入图鉴、二次自动去重，天气图鉴收录10项且同步解锁态")
+		_ok(r, first_pop and (not second_pop) and cone_first and (not cone_second) and w_all_covered and (not w_pre) and w_first and (not w_second) and w_post and w_cnt == 11 and flood_first and not flood_second and flood_unlock,
+			"Fix#8: 初见僵尸/天气/雾霾首次提示录入图鉴、二次自动去重，天气图鉴收录11项（新增内涝）且同步解锁态")
 
 		await r.call("_free_game", gm)
 

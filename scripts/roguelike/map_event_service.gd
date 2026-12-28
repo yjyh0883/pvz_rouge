@@ -10,8 +10,8 @@ static func _get_data_registry() -> Node:
 	return loop.root.get_node_or_null("DataRegistry") if loop else null
 
 
-static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1, seen_ids: Array = [], chains: Dictionary = {}) -> String:
-	return MapEventChainHelper.pick_random_event_id(rng, act_index, seen_ids, chains)
+static func pick_random_event_id(rng: RandomNumberGenerator, act_index: int = 1, seen_ids: Array = [], chains: Dictionary = {}, water_event_eligible: bool = false) -> String:
+	return MapEventChainHelper.pick_random_event_id(rng, act_index, seen_ids, chains, water_event_eligible)
 
 static func get_event(event_id: String) -> Dictionary: return MapEventChainHelper.get_event(event_id)
 static func get_event_for_run(event_id: String, run_data: Node) -> Dictionary:
@@ -189,7 +189,7 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 		"debt_reward":
 			var dr_res: = BattleDebtService.apply_event_choice(run_data, ch, ev_rng)
 			summary = str(dr_res.get("summary", ""));gained_levels = int(dr_res.get("gained_levels", 0))
-		"waterworld_repair_all":
+		"water_repair_all", "waterworld_repair_all":
 			var rep_n := int(run_data.call("repair_all_mowers"))
 			var heal_n := int(run_data.call("heal_run_lives", 1))
 			summary = "漂流商船整修完毕！修复清洁船 %d 艘，恢复生命 +%d。" % [rep_n, heal_n]

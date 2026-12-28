@@ -168,22 +168,23 @@ static func tick(grid: GridManager, delta: float) -> void:
 	for gp_v: Variant in _active.keys():
 		var gp: Vector2i = gp_v as Vector2i
 		var entry: Dictionary = _active[gp] as Dictionary
-		var cell: Cell = entry.get("cell", null) as Cell
-		if cell == null or not is_instance_valid(cell):
+		var cell_raw: Variant = entry.get("cell", null)
+		if cell_raw == null or not is_instance_valid(cell_raw) or not (cell_raw is Cell):
 			expired.append(gp)
 			continue
 		var rem: float = float(entry.get("remaining", 0.0)) - delta
 		var dur: float = maxf(1.0, float(entry.get("duration", DEFAULT_DURATION)))
 		entry["remaining"] = rem
-		var sprite: Sprite2D = entry.get("sprite", null) as Sprite2D
+		var spr_raw: Variant = entry.get("sprite", null)
+		var sprite: Sprite2D = (spr_raw as Sprite2D) if (spr_raw != null and is_instance_valid(spr_raw) and spr_raw is Sprite2D) else null
 		if rem <= 0.0:
 			expired.append(gp)
 			continue
 		if not bool(entry.get("fading", false)) and rem <= dur * FADE_SWITCH_RATIO:
 			entry["fading"] = true
-			if sprite != null and is_instance_valid(sprite):
+			if sprite != null:
 				sprite.texture = _get_texture(str(entry.get("variant", "day")), true)
-		if sprite != null and is_instance_valid(sprite):
+		if sprite != null:
 			sprite.modulate.a = clampf(rem / FINAL_FADE_SEC, 0.0, 1.0) if rem <= FINAL_FADE_SEC else 1.0
 	for gp: Vector2i in expired:
 		clear_crater(grid, gp.y, gp.x)
@@ -192,8 +193,9 @@ static func tick(grid: GridManager, delta: float) -> void:
 static func clear_crater(grid: GridManager, row: int, col: int) -> void:
 	var gp: Vector2i = Vector2i(col, row)
 	var entry: Dictionary = _active.get(gp, {}) as Dictionary
-	var cell: Cell = entry.get("cell", null) as Cell
-	if (cell == null or not is_instance_valid(cell)) and grid != null and is_instance_valid(grid):
+	var cell_raw: Variant = entry.get("cell", null)
+	var cell: Cell = (cell_raw as Cell) if (cell_raw != null and is_instance_valid(cell_raw) and cell_raw is Cell) else null
+	if cell == null and grid != null and is_instance_valid(grid):
 		cell = grid.get_cell(row, col)
 	if cell != null and is_instance_valid(cell):
 		cell.remove_meta(META_HAS_CRATER)
@@ -207,8 +209,9 @@ static func clear_crater(grid: GridManager, row: int, col: int) -> void:
 static func clear_all(grid: GridManager = null) -> void:
 	for gp_v: Variant in _active.keys():
 		var entry: Dictionary = _active[gp_v] as Dictionary
-		var cell: Cell = entry.get("cell", null) as Cell
-		if cell != null and is_instance_valid(cell):
+		var cell_raw: Variant = entry.get("cell", null)
+		var cell: Cell = (cell_raw as Cell) if (cell_raw != null and is_instance_valid(cell_raw) and cell_raw is Cell) else null
+		if cell != null:
 			cell.remove_meta(META_HAS_CRATER)
 			var ov: Node = cell.get_node_or_null(OVERLAY_NAME)
 			if ov != null and is_instance_valid(ov):
@@ -217,11 +220,12 @@ static func clear_all(grid: GridManager = null) -> void:
 	_active.clear()
 	if grid != null and is_instance_valid(grid):
 		for c_v: Variant in grid.cells:
+			if c_v == null or not is_instance_valid(c_v) or not (c_v is Cell):
+				continue
 			var cell: Cell = c_v as Cell
-			if cell != null and is_instance_valid(cell):
-				if cell.has_meta(META_HAS_CRATER):
-					cell.remove_meta(META_HAS_CRATER)
-				var ov: Node = cell.get_node_or_null(OVERLAY_NAME)
-				if ov != null and is_instance_valid(ov):
-					cell.remove_child(ov)
-					ov.queue_free()
+			if cell.has_meta(META_HAS_CRATER):
+				cell.remove_meta(META_HAS_CRATER)
+			var ov: Node = cell.get_node_or_null(OVERLAY_NAME)
+			if ov != null and is_instance_valid(ov):
+				cell.remove_child(ov)
+				ov.queue_free()

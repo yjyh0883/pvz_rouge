@@ -194,7 +194,7 @@ static func on_battle_start(gm: Node, rd: Node = null) -> bool:
 static func is_offensive_plant(pd: PlantData) -> bool:
 	if pd == null:
 		return false
-	if pd.plant_id in ["blover", "ice_shroom", "torchwood", "plantern", "umbrella_leaf", "magnet_shroom", "garlic"]:
+	if pd.plant_id in ["blover", "ice_shroom", "torchwood", "plantern", "umbrella_leaf", "magnet_shroom", "garlic", "tangle_kelp"]:
 		return false
 	if pd.plant_type == "attacker" or pd.plant_type == "trap":
 		return true

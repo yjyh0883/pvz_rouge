@@ -23,7 +23,7 @@ var _tint_rect: ColorRect = null
 var _fx: WeatherFxHelper = WeatherFxHelper.new(); var _audio: WeatherAudioHelper = WeatherAudioHelper.new()
 var _bolt_segments: Array[Array] = []
 var _cached_lights: Array[Vector3] = []
-var _is_frost_theme: bool = false
+var _is_frost_theme: bool = false; var _liquid_water_battle: bool = false
 var _timeline: Array = []
 var _phase_idx: int = 0
 var _phase_timer: float = 0.0
@@ -60,9 +60,10 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void :
 	game_manager = gm
 	var node: MapNode = RunData.get_pending_map_node()
 	var tod: = node.time_of_day if node != null else ("night" if RunData.selected_theme_id == "mist_night" else "day")
-	_is_frost_theme = (RunData.selected_theme_id == "frostbite_cave")
-	var cold_flag: = _is_frost_theme or (node != null and (node.act_index == 2 or node.terrain_preset in ["ice_lanes", "frost_basin"]))
-	var norm: = WeatherCatalog.normalize_hazard(hazard, tod, cold_flag)
+	_liquid_water_battle = WaterWeatherPolicy.has_liquid_grid(gm.grid_manager if gm else null) or WaterWeatherPolicy.has_water_plan(hazard)
+	_is_frost_theme = (RunData.selected_theme_id == "frostbite_cave") and not _liquid_water_battle
+	var cold_flag: = _is_frost_theme or (node != null and (node.act_index == 2 or node.terrain_preset in ["ice_lanes", "frost_basin", "frozen_lake"]))
+	var norm: = WaterWeatherPolicy.sanitize(WeatherCatalog.normalize_hazard(hazard, tod, cold_flag), _liquid_water_battle, tod)
 	active_hazard = norm;hazard_id = str(norm.get("id", "clear"))
 	intensity = clampf(float(norm.get("intensity", 1.0)), 0.0, 1.6)
 	time_of_day = str(norm.get("time_of_day", tod));is_cold_region = bool(norm.get("is_cold", cold_flag))
@@ -71,19 +72,20 @@ func apply_hazard(hazard: Dictionary, gm: GameManager) -> void :
 	_fog_dispel_timer = 0.0;_fog_alpha_mult = 1.0;_flash_alpha = 0.0;_lightning_count = 0;_hail_timer = 2.2
 	tailwind_timer = 0.0;tailwind_crit_bonus = false;tailwind_speed_bonus = false;_chain_arcs.clear()
 	WeatherTrinketHelper.reset_wave_state()
-	soil.season_index = int(active_hazard.get("season_index", -1));soil.is_ice_map = (node != null and node.terrain_preset in ["ice_lanes", "frost_basin"]);soil.reset(gm.grid_manager if gm else null)
+	if FloodWeatherService.is_flood_hazard(active_hazard): FloodWeatherService.apply_battle_plan(gm, active_hazard)
+	soil.season_index = int(active_hazard.get("season_index", -1));soil.is_ice_map = (node != null and node.terrain_preset in ["ice_lanes", "frost_basin", "frozen_lake"]);soil.reset(gm.grid_manager if gm else null)
 	_enter_phase(0, true)
 
 func _enter_phase(idx: int, instant: bool) -> void :
 	var ph: Dictionary = _timeline[idx] if idx < _timeline.size() else {"primary": "clear", "overlay": "none", "duration": 36.0}
-	current_primary = str(ph.get("primary", "clear"))
+	current_primary = WaterWeatherPolicy.compatible_primary(str(ph.get("primary", "clear")), _liquid_water_battle)
 	current_overlay = WeatherCatalog.resolve_overlay_for_primary(current_primary, str(ph.get("overlay", "none")), time_of_day)
 	_phase_timer = maxf(18.0, float(ph.get("duration", 26.0)));_warned_next = false
 	_apply_weather_state(instant)
 
 func force_transition_to(primary: String, overlay: String = "none", instant: bool = false) -> void :
-	current_primary = primary
-	current_overlay = WeatherCatalog.resolve_overlay_for_primary(primary, overlay, time_of_day)
+	current_primary = WaterWeatherPolicy.compatible_primary(primary, _liquid_water_battle)
+	current_overlay = WeatherCatalog.resolve_overlay_for_primary(current_primary, overlay, time_of_day)
 	_apply_weather_state(instant)
 
 func _apply_weather_state(instant: bool) -> void :
@@ -101,8 +103,8 @@ func _apply_weather_state(instant: bool) -> void :
 		if current_overlay != "none": _fog_renderer.configure_gradient(current_overlay, intensity, 4, instant)
 		elif instant: _fog_renderer.clear_fog()
 		else: _fog_renderer.configure_gradient("none", intensity, 0, false)
-	_fx.configure(current_primary, intensity, _is_frost_theme, game_manager.grid_manager if game_manager else null, instant)
-	_audio.apply(self, current_primary, current_overlay, time_of_day, 0.65)
+	_fx.configure(FloodWeatherService.visual_primary(current_primary), intensity, _is_frost_theme, game_manager.grid_manager if game_manager else null, instant)
+	_audio.apply(self, FloodWeatherService.visual_primary(current_primary), current_overlay, time_of_day, 0.65)
 	if game_manager != null: MapFallbackHelper.refresh_shelters(game_manager)
 	soil.refresh_temperature(game_manager.grid_manager if game_manager else null, current_primary, time_of_day, int(active_hazard.get("season_index", -1)))
 	if game_manager != null and game_manager.hud != null and game_manager.hud.get("left_hint_toast") != null:
@@ -129,7 +131,7 @@ func has_tailwind_speed() -> bool: return tailwind_timer > 0.0 and tailwind_spee
 func add_chain_arc(pts: Array) -> void : _chain_arcs.append({"pts": pts, "timer": 0.38})
 func get_sky_sun_interval_mult() -> float: return float(WeatherCatalog.get_primary_def(current_primary).get("sky_sun_mult", 1.0))
 func shorten_phase_timer(ratio: float) -> void : _phase_timer *= clampf(ratio, 0.1, 1.0)
-func get_zombie_speed_mult() -> float: return 1.12 if (current_primary == "rain" and _fx.is_gust_active()) else (1.06 if current_primary == "blizzard" else 1.0)
+func get_zombie_speed_mult() -> float: return 1.12 if (FloodWeatherService.visual_primary(current_primary) == "rain" and _fx.is_gust_active()) else (1.06 if current_primary == "blizzard" else 1.0)
 func get_projectile_wind_mult(is_heavy: bool = false) -> float:
 	if tailwind_timer > 0.0: return 1.25
 	var w: = float(WeatherCatalog.get_primary_def(current_primary).get("wind", 0.0))
@@ -142,7 +144,7 @@ func get_weather_state() -> Dictionary:
 	var next_p: = str(nxt.get("primary", "")); var next_o: = str(nxt.get("overlay", "none"))
 	return {
 		"primary": current_primary, "overlay": current_overlay, "time_of_day": time_of_day, 
-		"title": WeatherCatalog.format_weather_title(current_primary, current_overlay), 
+		"title": WeatherCatalog.format_weather_title(current_primary, current_overlay), "flood_plan": FloodWeatherService.get_plan(active_hazard),
 		"wind": float(WeatherCatalog.get_primary_def(current_primary).get("wind", 0.0)), 
 		"next_primary": next_p, "next_title": WeatherCatalog.format_weather_title(next_p, next_o) if has_next else "", 
 		"seconds_to_next": _phase_timer if has_next else -1.0, 
@@ -151,7 +153,7 @@ func get_weather_state() -> Dictionary:
 
 func dispel_fog(duration: float = 3.5, ignore_rain_penalty: bool = false) -> void :
 	if not has_active_fog(): return
-	var dur: = duration if (ignore_rain_penalty or not (current_primary in ["rain", "thunderstorm"])) else duration * 0.8
+	var dur: = duration if (ignore_rain_penalty or not (current_primary in ["rain", "flood_rain", "thunderstorm"])) else duration * 0.8
 	_fog_dispel_timer = maxf(_fog_dispel_timer, dur)
 	if game_manager: FeedbackFX.spawn_floating_text(game_manager, Vector2(820, 150), "迷雾已驱散！", Color(0.55, 0.95, 1.0), 19, 60)
 
@@ -217,9 +219,10 @@ func _process(delta: float) -> void :
 		arc["timer"] = float(arc["timer"]) - delta
 		if float(arc["timer"]) <= 0.0: _chain_arcs.remove_at(i)
 	if game_manager != null and game_manager.game_state == GameManager.GameState.PLAYING and game_manager.grid_manager:
+		FloodWeatherService.tick_shallow_puddles(game_manager, soil, delta, current_primary)
 		soil.tick(delta, current_primary, current_overlay, time_of_day, game_manager.grid_manager, game_manager, tailwind_timer > 0.0)
 		_fx.update_ground_snapshot(soil.get_render_snapshot(game_manager.grid_manager, current_primary, time_of_day), delta)
-	_audio.tick(delta);_fx.tick(delta, current_primary, intensity, _is_frost_theme);queue_redraw()
+	_audio.tick(delta);_fx.tick(delta, FloodWeatherService.visual_primary(current_primary), intensity, _is_frost_theme);queue_redraw()
 
 func _tick_phase_timeline(delta: float) -> void :
 	if _phase_idx + 1 >= _timeline.size() or game_manager == null or game_manager.game_state != GameManager.GameState.PLAYING: return
@@ -273,7 +276,7 @@ static func _pack_light_vec4(x: float, y: float, r_in: float, r_out: float) -> V
 	return Vector4(x, y, r_in_sq, 1.0 / span_sq)
 
 func _draw() -> void :
-	_fx.draw_weather(self, current_primary, _flash_alpha, _bolt_segments, _cached_lights)
+	_fx.draw_weather(self, FloodWeatherService.visual_primary(current_primary), _flash_alpha, _bolt_segments, _cached_lights)
 	EcoAuraHelper.draw_eco_fx(self, game_manager.grid_manager if game_manager else null, tailwind_timer, _chain_arcs)
 	if not _pending_strike.is_empty():
 		var spos: = _pending_strike["pos"] as Vector2

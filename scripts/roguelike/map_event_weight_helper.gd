@@ -24,6 +24,7 @@ const EVENT_CATEGORIES: = {
 	"mech_wreckage": "condition", 
 	"moonlit_greenhouse": "condition", 
 	"dave_minigame": "interactive", 
+	"frozen_lake_expedition": "interactive", 
 	"dave_slot_machine": "interactive", 
 	"vase_breaker": "interactive", 
 	"mystery_seed_1": "chain_start", 

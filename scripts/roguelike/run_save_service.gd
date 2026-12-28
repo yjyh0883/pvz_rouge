@@ -1,23 +1,30 @@
 extends RefCounted
 class_name RunSaveService
 
-
-
-
 const SAVE_FILE: = "user://pvz_active_run.json"
-
-
+static var active_save_path: String = SAVE_FILE
+static var legacy_backup_path: String = LegacyRunCompatService.BACKUP_PATH
 static func _is_valid_run_json(txt: String) -> bool:
 	var p: Variant = JSON.parse_string(txt)
 	return p is Dictionary and int((p as Dictionary).get("version", 0)) == 1
 
-
 static func has_saved_run() -> bool:
-	return SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_run_json) != ""
+	return SaveStorageHelper.read_text_with_backup(active_save_path, _is_valid_run_json) != ""
+
+static func get_legacy_status() -> Dictionary:
+	var raw := SaveStorageHelper.read_text_with_backup(active_save_path, _is_valid_run_json)
+	var legacy := LegacyRunCompatService.is_legacy_text(raw)
+	return {"legacy": legacy, "backed_up": LegacyRunCompatService.backup_legacy(raw, legacy_backup_path) if legacy else false}
+
+static func discard_legacy_run() -> bool:
+	var status := get_legacy_status()
+	if not bool(status.get("legacy", false)) or not bool(status.get("backed_up", false)): return false
+	SaveStorageHelper.remove_with_backup(active_save_path)
+	return not has_saved_run()
 
 
 static func get_saved_summary() -> Dictionary:
-	var raw: = SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_run_json)
+	var raw: = SaveStorageHelper.read_text_with_backup(active_save_path, _is_valid_run_json)
 	var parsed: Variant = JSON.parse_string(raw) if raw != "" else null
 	if not (parsed is Dictionary):
 		return {}
@@ -41,11 +48,11 @@ static func get_saved_summary() -> Dictionary:
 
 
 static func clear_save() -> void :
-	SaveStorageHelper.remove_with_backup(SAVE_FILE)
+	if not bool(get_legacy_status().get("legacy", false)): SaveStorageHelper.remove_with_backup(active_save_path)
 
 
 static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = []) -> bool:
-	if run_data == null:
+	if run_data == null or bool(get_legacy_status().get("legacy", false)):
 		return false
 	var cmap: Dictionary = run_data.get("current_map") if run_data.get("current_map") is Dictionary else {}
 	if cmap.is_empty():
@@ -118,7 +125,7 @@ static func save_run(run_data: Node, resume_scene: String, shop_offers: Array = 
 		"shop_offers": serialized_offers, 
 		"map": _serialize_map(cmap, run_data.get("path_history") as Array), 
 	}
-	return SaveStorageHelper.write_text_atomic(SAVE_FILE, JSON.stringify(data), true)
+	return SaveStorageHelper.write_text_atomic(active_save_path, JSON.stringify(data), true)
 
 
 static func _serialize_map(cmap: Dictionary, history: Array) -> Dictionary:
@@ -160,15 +167,16 @@ static func _serialize_node(n: MapNode) -> Dictionary:
 
 
 static func load_into_run_data(run_data: Node) -> String:
-	var raw: = SaveStorageHelper.read_text_with_backup(SAVE_FILE, _is_valid_run_json)
+	var raw: = SaveStorageHelper.read_text_with_backup(active_save_path, _is_valid_run_json)
 	if raw == "" or run_data == null:
 		return ""
 	var parsed: Variant = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
 		return ""
 	var d: = parsed as Dictionary
-	if int(d.get("version", 0)) != 1:
-		return ""
+	if int(d.get("version", 0)) != 1: return ""
+	if LegacyRunCompatService.is_legacy_data(d):
+		LegacyRunCompatService.backup_legacy(raw, legacy_backup_path); return ""
 
 	for k in ["selected_hero_id", "selected_brain_id", "selected_theme_id", "difficulty_id", "run_seed", "current_act", "max_acts", "act_boss_pending_advance", 
 		"current_wave", "max_waves", "run_lives", "wave_start_lives", "carryover_sun", "brain_cells", "player_level", 
@@ -229,7 +237,6 @@ static func load_into_run_data(run_data: Node) -> String:
 			run_data.set(k, (d[k] as Dictionary).duplicate(true))
 	if int(run_data.get("run_seed")) <= 0:
 		RunRngService.reset_run_rng(run_data, 0)
-	SecretSeedService.ensure_state_compat(run_data)
 
 	var offers_typed: Array[Dictionary] = []
 	for o in d.get("shop_offers", []):

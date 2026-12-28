@@ -116,6 +116,8 @@ static func _process_gargantuar(zb: ZombieBase, delta: float) -> Variant:
 
 static func _execute_smash(zb: ZombieBase) -> void :
 	Sfx.play("gargantuar_thump", 0.06, -1.0)
+	var fl_g := zb._get_grid_manager()
+	if fl_g != null: FrozenLakeService.on_heavy_impact(fl_g, zb.row, clampi(int((zb.position.x - 24.0 - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1), 65.0)
 	if zb.get_parent() != null:
 		FeedbackFX.shake_node(zb.get_parent(), 5.0, 0.22)
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position + Vector2(-24, 16), Color(0.85, 0.65, 0.35, 0.8), 64.0, 0.22)

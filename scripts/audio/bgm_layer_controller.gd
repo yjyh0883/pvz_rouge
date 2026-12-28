@@ -28,6 +28,7 @@ const SPECIAL_PRESET_BGM := {
 	"chinese_garden": "world_chinese_garden",
 	"ice_lanes": "frostbite_cave",
 	"frost_basin": "frostbite_cave",
+	"frozen_lake": "frostbite_cave",
 	"pool": "world_great_wall_pool",
 	"pool_canal": "world_great_wall_pool",
 	"lava_rift": "world_huoyanshan",

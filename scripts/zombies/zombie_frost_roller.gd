@@ -18,7 +18,7 @@ static func tick_trail(z: ZombieBase, delta: float = 0.0) -> void:
 	if grid.get_terrain_at(z.row, col) == TerrainRule.TerrainType.WATER: return
 	var trail_x := z.position.x + TRAIL_OFFSET_X * z.scale.x
 	var lawn_right := GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
-	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0:
+	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0 and not FrozenLakeService.is_active(grid):
 		grid.ice_trail_layer.extend_row_heavy_trail(z.row, trail_x, lawn_right)
 	_tick_frost_spray(z, delta)
 	var last_col := int(z.trait_state.get("last_ice_col", -1))
@@ -93,6 +93,7 @@ static func on_roll_impact(z: ZombieBase) -> float:
 	var grid := z._get_grid_manager()
 	var stalled := false; var hit_any := false
 	if grid != null:
+		FrozenLakeService.on_heavy_impact(grid, z.row, clampi(int((z.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1), 60.0)
 		for c in range(GridManager.COLS):
 			var p := grid.get_bite_target_at(z.row, c) as PlantBase
 			if not is_instance_valid(p) or not p.is_active or p.plant_data == null or p.plant_data.plant_type == "trap": continue

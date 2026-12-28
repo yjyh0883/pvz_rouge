@@ -48,7 +48,7 @@ func _ready() -> void :
 	RunData.shop_reroll_count = 0; var fresh_entry: = RunData.saved_shop_offers.is_empty()
 	EconomyService.begin_shop_visit(RunData)
 	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true);RunData.saved_shop_offers.clear()
-	else: RunData.free_rerolls += SecretSeedService.get_shop_free_reroll_bonus(RunData);_init_shop_offers()
+	else: _init_shop_offers()
 	if fresh_entry: ShopThemeHelper.apply_enter_shop_relics(self)
 	RunTelemetryService.present(RunData, "shop", current_offers, {"resumed": not fresh_entry})
 	_refresh_all(); var st: = RunData.last_wave_settlement
@@ -57,7 +57,7 @@ func _ready() -> void :
 
 
 func _init_shop_offers() -> void :
-	var target_n: = SecretSeedService.get_shop_offer_count(RunData, clampi(RunData.shop_offer_count, 4, 5))
+	var target_n: = clampi(RunData.shop_offer_count, 4, 5)
 	var locked_keep: Array[Dictionary] = []
 	for lo in RunData.locked_shop_offers:
 		if not bool(lo.get("sold", false)):
@@ -128,6 +128,7 @@ func _refresh_all() -> void :
 	_render_offers();_render_deck()
 	ShopServicesPanelHelper.render_camp_services(self, _logistics_box, RunData)
 	ShopThemeHelper.update_shop_visuals(self, current_offers)
+	WaterMapIntelHelper.sync_shop_forecast(self, RunData)
 	if not RunData.current_map.is_empty(): RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 	else: TravelBattleBridge.handle_shop_autosave(RunData, current_offers)
 
@@ -169,10 +170,9 @@ func _on_toggle_lock_offer(idx: int) -> void :
 func _on_pick_offer(idx: int) -> void :
 	if idx < 0 or idx >= current_offers.size(): return
 	var offer: Dictionary = current_offers[idx]
-	var price: = 0 if SecretSeedParty.is_dave_treat_ready(RunData) else int(offer.get("price", 25))
+	var price: = int(offer.get("price", 25))
 	if bool(offer.get("sold", false)) or not RunData.can_afford_gold(price):
 		Sfx.play("ui_error", 0.03);return
-	if price == 0: SecretSeedParty.consume_dave_treat(RunData)
 	_pending_decompose_slot = -1
 	if str(offer["kind"]) == "plant":
 		var pid: = str(offer["plant_id"]); var star: = int(offer["star"])

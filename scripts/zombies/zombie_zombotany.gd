@@ -42,8 +42,6 @@ class _EnemyPeaNode extends Node2D:
 		add_child(sprite)
 
 	func _process(delta: float) -> void:
-		if SecretSeedMirror.tick_reflected_pea(self, row, delta, PEA_SPEED):
-			return
 		var grid := board_ref.get_ref() as GridManager if board_ref != null else null
 		if grid == null:
 			queue_free()
@@ -59,13 +57,11 @@ class _EnemyPeaNode extends Node2D:
 			var center := grid.grid_to_world(row, col).x
 			if from_x < center - 30.0 or to_x > center + 30.0:
 				continue
-			if SecretSeedMirror.try_umbrella_reflect(self, grid, row, col):
-				return
 			var target := grid.get_bite_target_at(row, col) as PlantBase
 			if not _can_shoot(target):
 				continue
 			var attacker := caster_ref.get_ref() as Node if caster_ref != null else null
-			target.take_damage(SecretSeedMirror.adjust_enemy_pea_damage(target, damage, self), attacker)
+			target.take_damage(damage, attacker)
 			if get_parent() != null and DisplayServer.get_name() != "headless":
 				Sfx.play("splat", 0.10, -5.0)
 				FeedbackFX.spawn_hit_spark(get_parent(), position, Color(0.45, 0.96, 0.32))

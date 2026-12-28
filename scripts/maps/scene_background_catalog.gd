@@ -36,6 +36,10 @@ static func resolve_background(base_bg_path: String, time_of_day: String, terrai
 		day_path = _first_existing(["res://assets/backgrounds/lawn_sod_1row.jpg", day_path])
 	elif terrain_preset == "unsodded":
 		day_path = _first_existing(["res://assets/backgrounds/lawn_unsodded.jpg", day_path])
+	elif terrain_preset == "frozen_lake":
+		day_path = _first_existing(["res://assets/backgrounds/lawn_frozen_lake.jpg", "res://assets/backgrounds/lawn_frostbite.jpg", day_path])
+		night_path = day_path
+		night_tint = Color(0.64, 0.74, 0.94, 1.0)
 	elif "frostbite" in day_path or terrain_preset in ["ice_lanes", "frost_basin"]:
 		day_path = _first_existing(["res://assets/backgrounds/lawn_frostbite.jpg", day_path])
 		night_path = day_path

@@ -30,6 +30,22 @@ var _dirty: bool = true
 var _anim_phase: float = 0.0
 var _anim_acc: float = 0.0
 var _needs_anim: bool = false
+var _is_roof_waterpark: bool = false
+var _duck_state: Dictionary = WaterRoofCascadeHelper.init_duck_state()
+var _slide_state: Dictionary = WaterSlideConveyorHelper.init_state()
+var _gate_state: Dictionary = WaterparkLeftEdgeHelper.init_gate_state()
+
+
+func reset_slide_conveyor() -> void:
+	WaterSlideConveyorHelper.reset_conveyor_state(_slide_state)
+	WaterparkLeftEdgeHelper.reset_gate_state(_gate_state)
+	queue_redraw()
+
+
+func trigger_left_gate(row: int) -> void:
+	if WaterparkLeftEdgeHelper.trigger_gate(_gate_state, row):
+		set_process(true)
+		queue_redraw()
 
 
 func _ready() -> void:
@@ -42,13 +58,23 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var gate_dirty := WaterparkLeftEdgeHelper.tick_gates(_gate_state, delta) if _is_roof_waterpark else false
 	if not _needs_anim:
-		set_process(false)
+		if gate_dirty:
+			queue_redraw()
+		else:
+			set_process(false)
 		return
+	var slide_dirty := false
+	if _is_roof_waterpark and grid_ref != null:
+		slide_dirty = WaterSlideConveyorHelper.tick(grid_ref, _slide_state, delta)
 	_anim_acc += delta
 	if _anim_acc >= ANIM_STEP:
+		WaterRoofCascadeHelper.tick_duck(_duck_state, _anim_acc, _is_roof_waterpark)
 		_anim_phase += _anim_acc
 		_anim_acc = 0.0
+		queue_redraw()
+	elif slide_dirty or gate_dirty:
 		queue_redraw()
 
 
@@ -174,14 +200,24 @@ func _draw() -> void:
 	self_modulate = ctx["tint"] as Color
 	_apply_shader_ctx(ctx)
 
+	var is_frozen_lake := FrozenLakeService.is_active(grid_ref)
+	if is_frozen_lake:
+		_needs_anim = false
+		_is_roof_waterpark = false
+		if is_inside_tree():
+			set_process(false)
+		return
 	_needs_anim = style in [WaterLaneStyleHelper.RenderStyle.FLOODED_YARD, WaterLaneStyleHelper.RenderStyle.ROOF_CASCADE]
+	_is_roof_waterpark = (style == WaterLaneStyleHelper.RenderStyle.ROOF_CASCADE) and bool(ctx["use_roof_waterpark_bg"])
 	if is_inside_tree():
 		set_process(_needs_anim)
 
 	var surf := _get_tex(TEX_SURFACE)
+	if _is_roof_waterpark:
+		WaterparkLeftEdgeHelper.draw_left_margin_structure(self, _anim_phase, is_night)
 	for b in blocks:
 		if style == WaterLaneStyleHelper.RenderStyle.ROOF_CASCADE:
-			WaterRoofCascadeHelper.draw_roof_block(self, b, surf, _anim_phase, is_night, bool(ctx["use_roof_waterpark_bg"]))
+			WaterRoofCascadeHelper.draw_roof_block(self, b, surf, _anim_phase, is_night, _is_roof_waterpark)
 		elif style == WaterLaneStyleHelper.RenderStyle.FLOODED_YARD:
 			var rect := Rect2(
 				GridManager.GRID_START_X,
@@ -192,6 +228,12 @@ func _draw() -> void:
 			WaterLaneStyleHelper.draw_flooded_yard_overlay(self, surf, rect, _anim_phase, is_night, bool(ctx["use_flooded_bg"]), grid_ref)
 		else:
 			_draw_flat_block(b, is_night)
+	if _is_roof_waterpark:
+		WaterparkOutletHelper.draw_outlets(self, _anim_phase, is_night)
+		WaterparkLeftEdgeHelper.draw_filter_gates(self, _gate_state, _anim_phase, is_night)
+		WaterparkLeftEdgeHelper.draw_anchor_markers(self, grid_ref, _anim_phase, is_night)
+		WaterSlideConveyorHelper.draw_slide_fx(self, _slide_state, _anim_phase, is_night)
+		WaterRoofCascadeHelper.draw_duck(self, _duck_state, _get_tex(WaterRoofCascadeHelper.TEX_RUBBER_DUCK), is_night)
 
 
 func _draw_flat_block(b: Dictionary, is_night: bool) -> void:

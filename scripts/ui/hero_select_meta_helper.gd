@@ -11,21 +11,23 @@ static func setup(ui: HeroSelectUI) -> void :
 	var seed_btn: = _make_top_icon_btn("SeedToggleButton", Vector2(1038.0, 9.0), "res://assets/ui/ui_challenge.png", "")
 	ui.add_child(seed_btn)
 
+	var mob := PlatformProfile.is_mobile()
+	var btn_h := 42.0 if mob else 36.0
 	var pop: = Panel.new()
 	pop.name = "SeedPopover"
-	pop.position = Vector2(968.0, 58.0);pop.size = Vector2(282.0, 108.0)
+	pop.position = Vector2(912.0, 58.0);pop.size = Vector2(338.0, 160.0 if mob else 154.0)
 	pop.visible = false;pop.z_index = 40
 	pop.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_oak_panel_style())
 	ui.add_child(pop)
 
-	var pl: = PvzSeedPacketHelper.make_ink_lbl("本局种子码", FontStyles.sz(13, 15), Color(1.0, 0.94, 0.72))
-	pl.position = Vector2(14, 8);pl.size = Vector2(254, 22);pop.add_child(pl)
+	var pl: = PvzSeedPacketHelper.make_ink_lbl("本局种子码", FontStyles.sz(15, 18, 20), Color(1.0, 0.94, 0.72))
+	pl.position = Vector2(14, 8);pl.size = Vector2(310, 22);pop.add_child(pl)
 
 	var si: = LineEdit.new()
 	si.name = "SeedInput"
-	si.position = Vector2(14, 32);si.size = Vector2(254, 36)
-	si.placeholder_text = "留空随机";si.max_length = 16;si.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	si.add_theme_font_size_override("font_size", FontStyles.sz(14, 16))
+	si.position = Vector2(14, 32);si.size = Vector2(310, 40 if mob else 36)
+	si.placeholder_text = "留空随机";si.max_length = 32;si.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	si.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
 	si.add_theme_color_override("font_color", Color(0.23, 0.14, 0.07))
 	si.add_theme_color_override("font_placeholder_color", Color(0.48, 0.38, 0.28, 0.85))
 	si.add_theme_stylebox_override("normal", PvzSeedPacketHelper.make_frame_style(PvzSeedPacketHelper.PARCHMENT_BG, Color(0.56, 0.42, 0.24), 1, 5))
@@ -37,15 +39,26 @@ static func setup(ui: HeroSelectUI) -> void :
 	pop.add_child(si)
 	ui._seed_input = si
 
+	var status := PvzSeedPacketHelper.make_ink_lbl("支持数字、文本种子", FontStyles.sz(13, 18, 19), Color(0.92, 0.86, 0.72))
+	status.name = "SeedStatus"
+	status.position = Vector2(14, 72); status.size = Vector2(310, 26)
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pop.add_child(status)
+	var update_seed_status := func(_t: String) -> void:
+		var parsed := RunRngService.parse_seed(si.text)
+		status.text = "留空随机 · 数字/文本" if parsed == 0 else "地图种子：%d" % parsed
+		seed_btn.modulate = Color.WHITE if parsed == 0 else Color(1.0, 0.92, 0.45)
+	si.text_changed.connect(update_seed_status)
+
 	var clr_btn: = Button.new()
-	clr_btn.position = Vector2(14, 72);clr_btn.size = Vector2(118, 28);clr_btn.text = "清空"
-	clr_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14));VisualAssets.apply_stone_button_style(clr_btn)
-	clr_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);si.text = "")
+	clr_btn.position = Vector2(14, 102);clr_btn.size = Vector2(145, btn_h);clr_btn.text = "清空"
+	clr_btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19));VisualAssets.apply_stone_button_style(clr_btn)
+	clr_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);si.text = "";si.text_changed.emit(""))
 	pop.add_child(clr_btn)
 
 	var ok_btn: = Button.new()
-	ok_btn.position = Vector2(150, 72);ok_btn.size = Vector2(118, 28);ok_btn.text = "完成"
-	ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(12, 14));VisualAssets.apply_small_button_style(ok_btn)
+	ok_btn.position = Vector2(179, 102);ok_btn.size = Vector2(145, btn_h);ok_btn.text = "完成"
+	ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19));VisualAssets.apply_small_button_style(ok_btn)
 	ok_btn.pressed.connect( func() -> void : Sfx.play("ui_click", 0.04);pop.visible = false)
 	pop.add_child(ok_btn)
 
@@ -57,7 +70,7 @@ static func setup(ui: HeroSelectUI) -> void :
 	ui.selected_ascension = 0
 	ui.diff_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_apply_pending_replay(ui, si, seed_btn)
-	SecretSeedPopoverHelper.enhance_popover(ui, pop, si, seed_btn)
+	update_seed_status.call(si.text)
 
 
 static func _apply_pending_replay(ui: HeroSelectUI, si: LineEdit, seed_btn: Button) -> void:

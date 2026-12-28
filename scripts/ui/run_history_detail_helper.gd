@@ -46,7 +46,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 	FontStyles.apply_title(h_title); info.add_child(h_title)
 	var asc: int = int(rec.get("ascension", 0))
 	var arch_n: String = str(rec.get("archetype_name", ""))
-	info.add_child(_lbl("%s · %s · %s%s%s" % [str(rec.get("brain_name", "")), str(rec.get("mode_label", "")), str(rec.get("difficulty_name", "")), (" · A%d" % asc) if asc > 0 else "", (" · " + arch_n) if arch_n != "" else ""], 14, Pvz1UiStyle.INK_DARK))
+	info.add_child(_lbl("%s · %s · %s%s%s" % [str(rec.get("brain_name", "")), LegacyRunCompatService.history_label(rec), str(rec.get("difficulty_name", "")), (" · A%d" % asc) if asc > 0 else "", (" · " + arch_n) if arch_n != "" else ""], 14, Pvz1UiStyle.INK_DARK))
 	var dur: float = float(rec.get("total_duration_sec", 0.0))
 	info.add_child(_lbl("%s%s" % [str(rec.get("date_str", "")), (" · 耗时 %s" % RunHistoryService.format_duration(dur)) if dur > 0.0 else ""], 13, Pvz1UiStyle.INK_MUTED))
 
@@ -74,7 +74,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 			if cb is Callable and (cb as Callable).is_valid(): (cb as Callable).call(seed_str)
 		)
 		actions.add_child(copy_btn)
-		if mode != "izombie":
+		if mode != "izombie" and not LegacyRunCompatService.is_legacy_record(rec):
 			var replay_btn: Button = _small_btn("ReplaySeedButton", "用此种子开局", true)
 			replay_btn.pressed.connect(func() -> void:
 				var cb: Variant = callbacks.get("on_replay_seed")

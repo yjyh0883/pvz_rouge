@@ -13,6 +13,7 @@ const HARD_MECHANIC_OF := {
 	"dancing": "summon",
 	"disco_dancing": "summon",
 	"gargantuar": "giant_siege",
+	"giga_gargantuar": "giant_siege",
 	"screendoor": "metal",
 	"ladder": "metal",
 	"polevault": "rush",
@@ -89,6 +90,8 @@ static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, al
 		return false
 	if act == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]:
 		return false
+	if act <= 2 and zd.zombie_id == "giga_gargantuar":
+		return false
 	if act == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing", "baiguling_lord"]:
 		return false
 	if act == 2 and col <= 2 and zd.zombie_id == "catapult":
@@ -113,6 +116,7 @@ static func get_zombie_level_cap(zid: String, act: int, is_elite: bool, is_boss:
 	if CombatPoolHelper.is_demoted_elite(zid):
 		return CombatPoolHelper.get_demoted_elite_cap(zid, act, 6, is_elite, is_boss)
 	match zid:
+		"giga_gargantuar": return 0 if act <= 2 else (2 if (is_elite or is_boss) else 1)
 		"gargantuar", "disco_dancing", "baiguling_lord": return 0 if act <= 1 else ((2 if (is_elite or is_boss) else 1) if act == 2 else (4 if (is_elite or is_boss) else 3))
 		"zomboni", "catapult": return 4 if (is_elite or is_boss) else 3
 		"jackinthebox": return 999 if is_boss else (4 if is_elite else 3)

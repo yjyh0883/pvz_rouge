@@ -99,7 +99,7 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 		elif pd.plant_id == "spikeweed" and tzone == SoilEcologyService.TempZone.EXTREME_COLD: spd *= 0.9
 		if is_mush:
 			if tod == "night": spd *= 1.12
-			elif primary in ["overcast", "rain"] or overlay in ["haze_fog", "dense_fog"]: spd *= 1.08
+			elif primary in ["overcast", "rain", "flood_rain"] or overlay in ["haze_fog", "dense_fog"]: spd *= 1.08
 			elif tod == "day" and primary in ["clear", "heatwave"] and overlay == "none": spd *= 0.9
 		if eff_plv >= 1 and not is_aquatic and not is_mush: spd *= EnvAdaptItemEffects.adjust_penalty_mult(plant, 0.75 if eff_plv >= 2 else 0.88, "puddle")
 		elif plv >= 1 and is_aquatic: spd *= (1.2 if plv >= 2 else 1.1)
@@ -143,7 +143,7 @@ static func get_sun_interval_mult(plant: Node) -> float:
 		if primary == "heatwave": m *= 0.85
 		elif primary == "clear" and tod == "day": m *= 0.88
 		elif primary == "overcast": m *= 1.12
-		elif primary in ["rain", "thunderstorm", "hail"]: m *= 1.22
+		elif primary in ["rain", "flood_rain", "thunderstorm", "hail"]: m *= 1.22
 		if tod == "night": m *= 1.15
 		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.22, "cold")
 		elif tzone == SoilEcologyService.TempZone.CHILLY: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.12, "cold")
@@ -151,7 +151,7 @@ static func get_sun_interval_mult(plant: Node) -> float:
 			m = lerpf(1.0, m, 0.5)
 	elif pd.plant_id == "sun_shroom":
 		if tod == "night": m *= 0.9
-		elif primary in ["overcast", "rain"]: m *= 0.95
+		elif primary in ["overcast", "rain", "flood_rain"]: m *= 0.95
 		if tzone == SoilEcologyService.TempZone.EXTREME_COLD: m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.15, "cold")
 	if eff_plv >= 1:
 		m *= EnvAdaptItemEffects.adjust_interval_penalty(plant, 1.25 if eff_plv >= 2 else 1.12, "puddle")
@@ -171,7 +171,7 @@ static func get_grow_speed_mult(plant: Node) -> float:
 	var m: = 1.0
 	if tod == "night":
 		m *= 1.43
-	elif primary in ["overcast", "rain"] or overlay in ["haze_fog", "dense_fog"]:
+	elif primary in ["overcast", "rain", "flood_rain"] or overlay in ["haze_fog", "dense_fog"]:
 		m *= 1.18
 	elif tod == "day" and primary in ["clear", "heatwave"] and overlay == "none":
 		m *= 0.87
@@ -206,7 +206,7 @@ static func get_torch_fire_mult(plant: Node) -> float:
 	var primary: = str(ws.get("primary", "clear"))
 	var plv: = int(get_cell_eco_for_plant(plant, _get_env(plant)).get("puddle_level", 0))
 	if plv >= 2 and not WeatherTrinketHelper.is_torch_waterproof(): return 0.6
-	if primary in ["rain", "thunderstorm"]: return 0.88 * BiomeEnvCombatHooks.get_torch_fire_mult(plant)
+	if primary in ["rain", "flood_rain", "thunderstorm"]: return 0.88 * BiomeEnvCombatHooks.get_torch_fire_mult(plant)
 	return 1.0 * BiomeEnvCombatHooks.get_torch_fire_mult(plant)
 
 
@@ -265,6 +265,8 @@ static func evaluate_plant_eco(plant: Node, primary: String, _overlay: String, t
 	var is_solar: = "solar" in gs
 	var on_sun_tile: = int(plant.get("cell_terrain")) == TerrainRule.TerrainType.SUN_TILE
 
+	var fl_soak: = FrozenLakeService.evaluate_water_soak(plant, gs, cid)
+	if not fl_soak.is_empty(): return fl_soak
 	if eff_plv >= 2 and ("underground" in gs):
 		return {"status": "submerged", "dps_ratio": 0.0, "dmg_kind": "water", "heal_ratio": 0.0, "submerged": true}
 	if eff_plv >= 2 and not is_aquatic and not ("carrier" in gs):
@@ -287,7 +289,7 @@ static func evaluate_plant_eco(plant: Node, primary: String, _overlay: String, t
 		plant.set("eco_cold_exposure", maxf(0.0, cold_exp - dt * 2.0))
 
 	var sh_heal: = WeatherTrinketHelper.get_shallow_puddle_heal_ratio(plv)
-	if primary == "rain" and eff_plv == 0 and ("herb" in gs):
+	if primary in ["rain", "flood_rain"] and eff_plv == 0 and ("herb" in gs):
 		return {"status": "nourished", "dps_ratio": 0.0, "dmg_kind": "", "heal_ratio": 0.015 + sh_heal, "submerged": false}
 	if eff_plv == 1 and not is_aquatic and not is_mush and not ("carrier" in gs):
 		return {"status": "wet_mild", "dps_ratio": 0.0, "dmg_kind": "", "heal_ratio": sh_heal, "submerged": false}

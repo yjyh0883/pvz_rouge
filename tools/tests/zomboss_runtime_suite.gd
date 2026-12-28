@@ -394,9 +394,178 @@ static func run(r: Node) -> void:
 		r.call("_ok", bare_blocked and ("花盆" in reject_msg) and pot_allows,
 			"ROOF-POT: 屋顶裸瓦禁种常规/瞬发/南瓜壳/睡莲，放置花盆后全部可种且提示正确",
 			"blk=%s msg=%s allow=%s" % [str(bare_blocked), reject_msg, str(pot_allows)])
+		await _run_roof_slope_tests(r, gm_r)
 		await r.call("_free_game", gm_r)
 	else:
 		r.call("_ok", false, "ROOF-LAYOUT: 战斗场景创建失败")
 
 	RunData.reset_run()
 	ZombieNaturalPool.set_test_override(1)
+
+
+static func _tick_proj_until_done(p: ProjectileBase, max_steps: int = 240) -> float:
+	var last_x := p.position.x
+	for _i in range(max_steps):
+		if not is_instance_valid(p) or p.is_queued_for_deletion():
+			break
+		last_x = p.position.x
+		p._process(1.0 / 60.0)
+	return last_x
+
+
+static func _spawn_test_zombie(gm: GameManager, row: int, x: float) -> ZombieBase:
+	var zd := DataRegistry.get_zombie("basic")
+	var sc := gm.zombie_spawner.zombie_scenes.get("basic") as PackedScene
+	var z := sc.instantiate() as ZombieBase
+	z.setup(zd)
+	z.row = row
+	z.position = Vector2(x, RoofLayoutHelper.get_entity_ground_y(gm.grid_manager, row, x))
+	z.set_process(false)
+	gm.add_child(z)
+	ZombieSpatialCache.invalidate()
+	return z
+
+
+static func _clear_test_row_entities(gm: GameManager, row: int, col: int) -> void:
+	var cell := gm.grid_manager.get_cell(row, col)
+	if cell == null:
+		return
+	for prop in ["current_plant", "shell_plant", "carrier_plant"]:
+		var n := cell.get(prop) as Node
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	cell.current_plant = null
+	cell.shell_plant = null
+	cell.carrier_plant = null
+	cell.is_occupied = false
+
+
+static func _place_potted(gm: GameManager, pid: String, row: int, col: int) -> PlantBase:
+	var cell := gm.grid_manager.get_cell(row, col)
+	if cell != null and not cell.has_carrier():
+		_place(gm, "flower_pot", row, col)
+	return _place(gm, pid, row, col)
+
+
+static func _run_roof_slope_tests(r: Node, gm: GameManager) -> void:
+	# Regular roof: low shooter (col 2) blocked before flat top (col 7), close slope zombie hit,
+	# crest (col 4) & flat (col 5) shooters hit flat top, lobbed pult on slope hits flat top,
+	# FocusFire respects slope, and flat-top PuffShroom does not self-collide.
+	_clear_test_row_entities(gm, 2, 3)
+	var low_pea := _place_potted(gm, "peashooter", 2, 2) as Peashooter
+	low_pea.set_process(false)
+	var high_z := _spawn_test_zombie(gm, 2, 890.0)
+	var hp0 := high_z.current_health
+	var low_pea_focus_ok := not FocusFireHelper.can_plant_support_focus(low_pea, high_z.position, 2)
+	low_pea._shoot()
+	var low_proj: ProjectileBase = null
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		low_proj = p as ProjectileBase
+	var low_end_x := _tick_proj_until_done(low_proj) if low_proj != null else -1.0
+	var low_blocked := (low_proj != null) and high_z.current_health == hp0 and low_end_x < 640.0
+
+	var close_z := _spawn_test_zombie(gm, 2, 460.0)
+	var close_hp0 := close_z.current_health
+	low_pea._shoot()
+	var close_proj: ProjectileBase = null
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			close_proj = p as ProjectileBase
+	if close_proj != null:
+		_tick_proj_until_done(close_proj, 120)
+	var close_hit := close_z.current_health < close_hp0
+	close_z.is_active = false
+	close_z.free()
+	ZombieSpatialCache.invalidate()
+
+	var crest_pea := _place_potted(gm, "peashooter", 2, 4) as Peashooter
+	crest_pea.set_process(false)
+	var flat_pea := _place_potted(gm, "peashooter", 2, 5) as Peashooter
+	flat_pea.set_process(false)
+	var flat_focus_ok := FocusFireHelper.can_plant_support_focus(flat_pea, high_z.position, 2)
+	var hp_before_crest := high_z.current_health
+	crest_pea._shoot()
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			_tick_proj_until_done(p as ProjectileBase, 240)
+	var crest_hit := high_z.current_health < hp_before_crest
+
+	var hp_before_flat := high_z.current_health
+	flat_pea._shoot()
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			_tick_proj_until_done(p as ProjectileBase, 240)
+	var flat_hit := high_z.current_health < hp_before_flat
+
+	var low_pult := _place_potted(gm, "kernel_pult", 2, 1) as LobPult
+	low_pult.set_process(false)
+	var pult_focus_ok := FocusFireHelper.can_plant_support_focus(low_pult, high_z.position, 2)
+	var hp_before_pult := high_z.current_health
+	low_pult._spawn_single_lob(true)
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			_tick_proj_until_done(p as ProjectileBase, 300)
+	var pult_hit := high_z.current_health < hp_before_pult
+
+	_clear_test_row_entities(gm, 2, 5)
+	var puff_flat := _place_potted(gm, "puff_shroom", 2, 5) as Peashooter
+	puff_flat.set_process(false)
+	var puff_z := _spawn_test_zombie(gm, 2, 790.0)
+	var puff_hp0 := puff_z.current_health
+	puff_flat._shoot()
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			_tick_proj_until_done(p as ProjectileBase, 120)
+	var puff_hit := puff_z.current_health < puff_hp0
+	puff_z.is_active = false
+	puff_z.free()
+	high_z.is_active = false
+	high_z.free()
+	ZombieSpatialCache.invalidate()
+
+	r.call("_ok", low_blocked and low_pea_focus_ok and close_hit and crest_hit and flat_hit and flat_focus_ok and pult_focus_ok and pult_hit and puff_hit,
+		"ROOF-SLOPE: 低处射手撞坡无法打高处僵尸/近坡可打/顶台与投手可打/集火同步校验/平顶小喷菇不自撞",
+		"blk=%s(x=%.1f) foc=%s close=%s crest=%s flat=%s ffoc=%s pfoc=%s pult=%s puff=%s" % [
+			str(low_blocked), low_end_x, str(low_pea_focus_ok), str(close_hit), str(crest_hit),
+			str(flat_hit), str(flat_focus_ok), str(pult_focus_ok), str(pult_hit), str(puff_hit)])
+
+	# Waterpark roof: exact cells from screenshot (row 2 col 2 & row 4 col 1)
+	gm.grid_manager.set_meta(WaterUnitVisualHelper.WATERPARK_META, true)
+	RoofLayoutHelper.sync_grid_cells(gm.grid_manager)
+	var wp_high2 := _spawn_test_zombie(gm, 2, 890.0)
+	var wp_hp2 := wp_high2.current_health
+	low_pea.position = RoofLayoutHelper.cell_center_for(gm.grid_manager, 2, 2)
+	low_pea._shoot()
+	var wp_p2: ProjectileBase = null
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			wp_p2 = p as ProjectileBase
+	var wp_end2 := _tick_proj_until_done(wp_p2) if wp_p2 != null else -1.0
+	var wp_blk2 := (wp_p2 != null) and wp_high2.current_health == wp_hp2 and wp_end2 < 640.0
+	var wp_foc2 := not FocusFireHelper.can_plant_support_focus(low_pea, wp_high2.position, 2)
+	var wp_pult_hp := wp_high2.current_health
+	low_pult.position = RoofLayoutHelper.cell_center_for(gm.grid_manager, 2, 1)
+	low_pult._spawn_single_lob(true)
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			_tick_proj_until_done(p as ProjectileBase, 300)
+	var wp_pult_ok := wp_high2.current_health < wp_pult_hp
+
+	var wp_pea4 := _place_potted(gm, "peashooter", 4, 1) as Peashooter
+	wp_pea4.set_process(false)
+	var wp_high4 := _spawn_test_zombie(gm, 4, 890.0)
+	var wp_hp4 := wp_high4.current_health
+	wp_pea4._shoot()
+	var wp_p4: ProjectileBase = null
+	for p in gm.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			wp_p4 = p as ProjectileBase
+	var wp_end4 := _tick_proj_until_done(wp_p4) if wp_p4 != null else -1.0
+	var wp_blk4 := (wp_p4 != null) and wp_high4.current_health == wp_hp4 and wp_end4 < 640.0
+	wp_high2.queue_free()
+	wp_high4.queue_free()
+	r.call("_ok", wp_blk2 and wp_foc2 and wp_pult_ok and wp_blk4,
+		"ROOF-WATERPARK-SLOPE: 水上乐园屋顶低处(r2c2/r4c1)射手撞坡/投手可打/集火禁穿坡",
+		"blk2=%s(x=%.1f) foc2=%s pult=%s blk4=%s(x=%.1f)" % [str(wp_blk2), wp_end2, str(wp_foc2), str(wp_pult_ok), str(wp_blk4), wp_end4])
+	gm.grid_manager.set_meta(WaterUnitVisualHelper.WATERPARK_META, false)
+	RoofLayoutHelper.sync_grid_cells(gm.grid_manager)

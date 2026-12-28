@@ -158,7 +158,6 @@ static func pick_weighted_plant(cands: Array[PlantData], owned_tiers: Dictionary
 			w = 1.45 if (pd.plant_id in core_plants) else (1.75 if (pd.upgrade_from != "" and owned_tiers.has(pd.upgrade_from)) else (1.25 if owned_tiers.has(pd.plant_id) else 1.0))
 		if not upcoming_tags.is_empty():
 			w *= SeasonMapDirector.get_upcoming_carrier_boost_mult(pd.plant_id, upcoming_tags)
-		w *= SecretSeedService.get_plant_weight_mult(rd, pd.plant_id)
 		if not buckets.has(r):
 			buckets[r] = []
 		(buckets[r] as Array).append({"item": pd, "w": w})
@@ -172,7 +171,7 @@ static func pick_weighted_item(cands: Array[ItemData], owned_items: Array, core_
 			continue
 		var r: = it.rarity if (it.rarity in ITEM_TIERS) else "common"
 		var owned: = it.item_id in owned_items
-		var w: = ShopWeightHelper.get_item_weight(it, owned, it.item_id in core_items, owned_mult, upcoming_tags, near_synergy_tags) * SecretSeedService.get_item_weight_mult(null, it)
+		var w: = ShopWeightHelper.get_item_weight(it, owned, it.item_id in core_items, owned_mult, upcoming_tags, near_synergy_tags)
 		if not buckets.has(r):
 			buckets[r] = []
 		(buckets[r] as Array).append({"item": it, "w": w})

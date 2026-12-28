@@ -285,11 +285,8 @@ func _launch_run() -> void :
 	if not bool(readiness["can_start"]):
 		Sfx.play("ui_error", 0.04);return
 	Sfx.play("ui_click", 0.04)
-	var parsed: Dictionary = SecretSeedPopoverHelper.resolve_for_ui(self)
-	if bool(parsed.get("locked", false)):
-		Sfx.play("ui_error", 0.04); return
-	RunData.start_brain_run(selected_brain_id, selected_plants, selected_theme_id, selected_difficulty_id, int(parsed.get("map_seed", 0)))
-	if bool(parsed.get("is_secret", false)): SecretSeedService.apply_run_start(RunData, parsed)
+	var map_seed := RunRngService.parse_seed(_seed_input.text if _seed_input != null else "")
+	RunData.start_brain_run(selected_brain_id, selected_plants, selected_theme_id, selected_difficulty_id, map_seed)
 	AscensionConfig.apply_run_start(RunData, selected_ascension)
 	RunData.ensure_map_initialized()
 	RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")

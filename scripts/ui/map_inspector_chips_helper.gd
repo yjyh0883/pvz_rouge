@@ -27,7 +27,9 @@ static func populate_env_chips(flow: HFlowContainer, node: MapNode, on_weather_c
 	if node.terrain_preset != "" and node.terrain_preset != "standard":
 		var t_lbl := node.get_terrain_label()
 		var short_key := t_lbl.right(2) if t_lbl.length() >= 2 else t_lbl
-		if not (short_key in node.node_name):
+		if node.terrain_preset == "flooded_yard" or node.terrain_preset == "roof_waterpark":
+			_add_chip(flow, WaterMapIntelHelper.get_water_label(node), Color(0.30, 0.75, 0.96), WaterMapIntelHelper.get_node_alert(node))
+		elif not (short_key in node.node_name):
 			_add_chip(flow, t_lbl, Color(0.42, 0.76, 0.54), node.get_brief_env_key())
 	if flow.get_child_count() == 0:
 		var time_col: = Color(0.45, 0.58, 0.88) if node.time_of_day == "night" else (Color(0.86, 0.58, 0.34) if node.time_of_day == "dusk" else Color(0.86, 0.72, 0.28))

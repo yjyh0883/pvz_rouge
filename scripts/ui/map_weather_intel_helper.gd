@@ -48,7 +48,7 @@ static func is_in_almanac(wid: String) -> bool:
 
 
 static func is_weather_detail_unlocked(wid: String) -> bool:
-	if wid == "clear" or not is_in_almanac(wid):
+	if wid in ["clear", "flood_rain"] or not is_in_almanac(wid):
 		return true
 	return WeatherAlmanacOverlay.is_weather_unlocked(wid)
 
@@ -123,6 +123,9 @@ static func add_weather_chip_with_magnifier(flow: HFlowContainer, node: MapNode,
 	var hid := str(node.env_hazard.get("id", "clear"))
 	var is_special := hid != "" and hid != "clear"
 	var chip_txt := str(node.env_hazard.get("name", "特殊气候")) if is_special else "晴朗"
+	if FloodWeatherService.is_flood_hazard(node.env_hazard):
+		var plan := FloodWeatherService.get_plan(node.env_hazard)
+		chip_txt = "暴雨内涝 · 深水%d行" % (plan.get("deep_rows", []) as Array).size()
 	var col := Color(0.4, 0.74, 0.92) if is_special else Color(0.88, 0.74, 0.28)
 	var group := HBoxContainer.new()
 	group.name = "WeatherChipGroup"
@@ -130,7 +133,7 @@ static func add_weather_chip_with_magnifier(flow: HFlowContainer, node: MapNode,
 	group.add_theme_constant_override("separation", 4)
 
 	var pc := PanelContainer.new()
-	pc.tooltip_text = "查看本关天气详情"
+	pc.tooltip_text = WaterMapIntelHelper.get_node_alert(node) if FloodWeatherService.is_flood_hazard(node.env_hazard) else "查看本关天气详情"
 	pc.mouse_filter = Control.MOUSE_FILTER_STOP
 	pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var sb := StyleBoxFlat.new()

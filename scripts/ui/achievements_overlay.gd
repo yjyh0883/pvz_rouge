@@ -69,12 +69,11 @@ func _build_ui() -> void:
 		["achievements", "成就 (%d/%d)" % [unl.size(), AchievementCatalog.ACHIEVEMENTS.size()]],
 		["stamps", "大脑便利贴 (%d/60)" % total_st],
 		["records", "每日与挑战战绩"],
-		["stickers", "彩蛋贴纸 (%d/6)" % SecretSeedMetaService.get_core_clear_count()],
 	]:
 		var tb := tb_v as Array
 		var tid := str(tb[0])
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(246, tab_h)
+		b.custom_minimum_size = Vector2(330, tab_h)
 		b.text = str(tb[1])
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
@@ -110,8 +109,6 @@ func _render_tab() -> void:
 		_render_achievements()
 	elif _active_tab == "stamps":
 		_render_stamps()
-	elif _active_tab == "stickers":
-		SecretSeedStickerTab.render(_body)
 	else:
 		_render_records()
 

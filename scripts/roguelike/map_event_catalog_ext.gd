@@ -261,4 +261,14 @@ const EVENTS: = [
 			{"label": "拒绝交易", "risk_tag": "零风险", "effect_type": "add_gold", "amount": 25, "effect_desc": "不沾染诅咒，顺手收下 +25G。"}, 
 		], 
 	}, 
+	{
+		"id": "frozen_lake_expedition", "title": "冰封湖面奇遇", "min_act": 2, "max_act": 3, 
+		"teaser": "【特殊挑战】厚冰覆盖的湖面下暗流涌动，可踏冰迎战赢取重赏，或沿湖岸采集冰晶。", 
+		"desc": "冰层下暗流涌动，重击与火焰会令冰面开裂变水：", 
+		"icon_path": "res://assets/ui/icon_trophy.png", 
+		"choices": [
+			{"label": "踏冰迎战（冰封湖面）", "risk_tag": "特殊战斗", "effect_type": "launch_frozen_lake", "effect_desc": "进入 2 波【冰封湖面】特殊战斗；通关获 +85G 与圣物/脑细胞（失败仅 +25G）。"}, 
+			{"label": "沿湖岸采集冰晶", "risk_tag": "稳健绕行", "effect_type": "cells_and_gold", "gold": 30, "cells": 60, "effect_desc": "不进入湖面战斗，获得 +30G 与 +60 脑细胞经验。"}, 
+		], 
+	}, 
 ]

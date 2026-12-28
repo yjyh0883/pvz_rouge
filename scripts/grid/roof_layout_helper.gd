@@ -13,6 +13,7 @@ const RIGHT_RIDGE_X: float = 1040.0
 const RIGHT_CLAMP_X: float = 1260.0
 const LEFT_SLOPE: float = 0.285
 const RIGHT_SLOPE: float = 0.25
+const ROOF_FLOOR_OFFSET: float = 22.0
 const BASE_CELL_H: float = 114.0
 const MOWER_REST_X: float = 128.0
 const MOWER_TRIGGER_X: float = 152.0
@@ -28,7 +29,7 @@ static func is_roof_map(map_data: BattleMapData) -> bool:
 
 
 static func is_roof_active(grid: Node) -> bool:
-	return grid != null and is_instance_valid(grid) and bool(grid.get("is_roof_layout"))
+	return grid != null and is_instance_valid(grid) and grid.get("is_roof_layout") == true
 
 
 static func get_slope_y(world_x: float) -> float:
@@ -153,6 +154,42 @@ static func sync_entity_y(entity: Node2D, grid: Node, row: int) -> void:
 static func sync_straight_projectile_y(proj: Node2D, grid: Node, prev_x: float) -> void:
 	if proj != null and is_roof_active(grid):
 		proj.position.y += get_slope_y(proj.position.x) - get_slope_y(prev_x)
+
+
+static func is_straight_proj_blocked_by_roof(grid: Node, row: int, launch_x: float, curr_x: float, proj_y: float) -> bool:
+	if not is_roof_active(grid) or curr_x <= launch_x:
+		return false
+	var launch_gy: float = get_entity_ground_y(grid, row, launch_x)
+	var curr_gy: float = get_entity_ground_y(grid, row, curr_x)
+	if curr_gy >= launch_gy - 1.0:
+		return false
+	return proj_y >= curr_gy + ROOF_FLOOR_OFFSET
+
+
+static func find_roof_block_x(grid: Node, row: int, from_x: float, to_x: float, proj_y: float, launch_x: float) -> float:
+	if not is_straight_proj_blocked_by_roof(grid, row, launch_x, to_x, proj_y):
+		return INF
+	if is_straight_proj_blocked_by_roof(grid, row, launch_x, from_x, proj_y):
+		return from_x
+	var lo: float = from_x
+	var hi: float = to_x
+	for _i in range(6):
+		var mid: float = (lo + hi) * 0.5
+		if is_straight_proj_blocked_by_roof(grid, row, launch_x, mid, proj_y):
+			hi = mid
+		else:
+			lo = mid
+	return hi
+
+
+static func is_straight_shot_blocked_to_pos(grid: Node, row: int, muzzle_pos: Vector2, target_x: float) -> bool:
+	if not is_roof_active(grid) or target_x <= muzzle_pos.x:
+		return false
+	var samples: Array[float] = [RIDGE_X, ROOF_START_X + 5.5 * ROOF_CELL_W, target_x]
+	for sx: float in samples:
+		if sx > muzzle_pos.x and sx <= target_x and is_straight_proj_blocked_by_roof(grid, row, muzzle_pos.x, sx, muzzle_pos.y):
+			return true
+	return false
 
 
 static func sync_grid_cells(grid: GridManager) -> void:

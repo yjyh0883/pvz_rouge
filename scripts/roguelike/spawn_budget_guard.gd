@@ -181,6 +181,8 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 static func _type_cap(id: String, node: MapNode, travel: bool) -> int:
 	var a := clampi(node.act_index, 1, 3)
 	var el := node.node_type == MapNode.NodeType.ELITE
+	if travel and id == "giga_gargantuar":
+		return 3 if (el or node.node_type == MapNode.NodeType.BOSS) else 2
 	if travel and id in ["gargantuar", "disco_dancing", "football", "jackinthebox", "zomboni", "catapult"]:
 		return (5 if id != "football" else 6)
 	if id in ["zomboni", "catapult"] and a == 2: return 3

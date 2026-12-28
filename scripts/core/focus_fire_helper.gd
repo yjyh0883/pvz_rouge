@@ -37,10 +37,25 @@ static func can_plant_support_focus(plant: Node, focus_pos: Vector2, target_row:
 	if pd.plant_id == "starfruit" or ("homing" in pd.tags) or ("lobbed" in pd.tags) or pd.lobbed_projectile:
 		return p2d.position.distance_to(focus_pos) <= (minf(1100.0, eff_range) if (eff_range > 0.0 and eff_range < 900.0) else 1100.0)
 	if pd.plant_id == "fume_shroom":
-		return gp.y == target_row and focus_pos.x >= p2d.position.x - 10.0 and (focus_pos.x - p2d.position.x) <= eff_range
+		if gp.y != target_row or focus_pos.x < p2d.position.x - 10.0 or (focus_pos.x - p2d.position.x) > eff_range:
+			return false
+		return not _is_roof_blocked_for_plant(plant, gp.y, focus_pos.x)
 	if eff_range > 0.0 and eff_range < 900.0:
-		return focus_pos.x >= p2d.position.x - 10.0 and absi(target_row - gp.y) <= 1 and p2d.position.distance_to(focus_pos) <= eff_range
-	return focus_pos.x >= p2d.position.x - 10.0 and absi(target_row - gp.y) <= 1
+		if focus_pos.x < p2d.position.x - 10.0 or absi(target_row - gp.y) > 1 or p2d.position.distance_to(focus_pos) > eff_range:
+			return false
+		return not _is_roof_blocked_for_plant(plant, gp.y, focus_pos.x)
+	if focus_pos.x < p2d.position.x - 10.0 or absi(target_row - gp.y) > 1:
+		return false
+	return not _is_roof_blocked_for_plant(plant, gp.y, focus_pos.x)
+
+
+static func _is_roof_blocked_for_plant(plant: Node, row: int, target_x: float) -> bool:
+	var tree := plant.get_tree() if plant.is_inside_tree() else null
+	var grid := tree.get_first_node_in_group("grid_manager") if tree != null else null
+	if not RoofLayoutHelper.is_roof_active(grid):
+		return false
+	var muzzle: Vector2 = plant.call("get_muzzle_world_pos", 0) if plant.has_method("get_muzzle_world_pos") else ((plant as Node2D).position + Vector2(26.0, -10.0))
+	return RoofLayoutHelper.is_straight_shot_blocked_to_pos(grid, row, muzzle, target_x)
 
 
 static func get_supporting_plants(tree: SceneTree, focus_pos: Vector2, target_row: int) -> Array:

@@ -403,7 +403,23 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var dock_n := hud.get_node_or_null("MobileSeedDock") as Control
 		var no_dup := vbox != null and vbox.get_child_count() == hud.plant_cards.size() and hud.plant_cards.size() == 4
 		var snug_dock := dock_n != null and dock_n.size.y < 300.0
-		var round_shovel := hud.shovel_button != null and not hud.shovel_button.flat
+		var wood_shovel: bool = hud.shovel_button != null and hud.shovel_button.flat and (hud.shovel_button.get_node("ShovelBg") as Control).visible and (hud.shovel_button.get_node("ShovelHotkeyLabel") as Control).visible
+		var wood_slots := true
+		for slot in hud.tactical_bar._slots.values():
+			var b := slot["btn"] as Button
+			var bg := b.get_node_or_null("SlotBg") as TextureRect
+			wood_slots = wood_slots and bg != null and bg.visible and bg.texture != null and bg.texture.resource_path == ToolTrayStyleHelper.SLOT_TEX_PATH and bg.mouse_filter == Control.MOUSE_FILTER_IGNORE and (slot["title"] as Label).visible and b.custom_minimum_size.x >= 64.0
+		for slot in hud.zen_bar._slots.values():
+			var bg := (slot["btn"] as Button).get_node_or_null("SlotBg") as TextureRect
+			wood_slots = wood_slots and bg != null and bg.visible and (slot["title"] as Label).visible
+		var glove := hud.tactical_bar._slots["glove"]["btn"] as Button
+		ToolTrayStyleHelper.apply_slot_style(glove, true, true, Color.WHITE)
+		var active := glove.get_node_or_null("ActiveBorder") as Panel
+		wood_slots = wood_slots and active != null and active.visible and active.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		ToolTrayStyleHelper.apply_slot_style(glove, false, true, Color.WHITE)
+		var mob_dock := hud.get_node_or_null("MobileToolDockRight") as Panel
+		var wood_dock := mob_dock != null and mob_dock.visible and mob_dock.mouse_filter == Control.MOUSE_FILTER_IGNORE and mob_dock.size.x >= 200.0
+		_ok(r, wood_shovel and wood_slots and wood_dock, "AM-20W: 移动端木质工具格、标题、选中反馈及触控穿透与桌面样式一致")
 		var sun_pill := hud.get_node_or_null("MobileSunPill") as Panel
 		var sun_ok := sun_pill != null and sun_pill.visible and (not hud.seed_bank_panel.visible)
 		var wave_top := hud.wave_meter != null and hud.wave_meter.position.y < 40.0
@@ -421,7 +437,7 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var read_ok := hud.sun_label.get_theme_font_size("font_size") >= 24 and hud._gold_label != null and hud._gold_label.get_theme_font_size("font_size") >= 25
 		read_ok = read_ok and hud.lives_label.get_theme_font_size("font_size") >= 25 and hud.menu_button.get_theme_font_size("font_size") >= 23
 		read_ok = read_ok and card0 != null and card0.size.x >= 106.0 and card0.cost_label.get_theme_font_size("font_size") >= 22 and heart != null and heart.size.x >= 36.0
-		read_ok = read_ok and hud.weather_pill != null and hud.weather_pill._title_lbl.get_theme_font_size("font_size") >= 20
+		read_ok = read_ok and hud.weather_pill != null and (not hud.weather_pill._title_lbl.visible) and (not hud.weather_pill._next_lbl.visible) and hud.weather_pill._icon.size.x >= 32.0 and hud.wave_meter != null and hud.weather_pill.position.x < hud.wave_meter.position.x + 192.0
 		_ok(r, read_ok, "Mobile battle card, resources, tool and weather text/icon readability floors")
 		PlatformProfile.set_mobile_preview(false)
 		HudLayoutHelper.apply_top_bar_layout(hud)
@@ -430,12 +446,12 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 			and hud.shovel_button.offset_left < 80.0 and hud.shovel_button.offset_top >= hud.seed_bank_panel.offset_bottom \
 			and hud.top_tools_bar.vertical and hud.zen_bar.vertical and hud.tactical_bar.vertical \
 			and hud.zen_bar.position.x < 80.0 and hud.tactical_bar.position.x < 80.0 \
-			and desk_dock != null and desk_dock.visible and hud.conveyor_bar.size.x > 400.0
-		ok_all = no_dup and snug_dock and round_shovel and sun_ok and wave_top and shovel_low and toasts_right and cam_ok and tools_ok and desk_restored
-		dbg = "dup=%s snug=%s shf=%s sun=%s wave=%s sh=%s toast=%s cam=%s tools=%s desk=%s" % [str(no_dup), str(snug_dock), str(round_shovel), str(sun_ok), str(wave_top), str(shovel_low), str(toasts_right), str(cam_ok), str(tools_ok), str(desk_restored)]
+			and desk_dock != null and desk_dock.visible and hud.conveyor_bar.size.x > 400.0 and (mob_dock == null or not mob_dock.visible)
+		ok_all = no_dup and snug_dock and wood_shovel and wood_slots and wood_dock and sun_ok and wave_top and shovel_low and toasts_right and cam_ok and tools_ok and desk_restored
+		dbg = "dup=%s snug=%s shf=%s sun=%s wave=%s sh=%s toast=%s cam=%s tools=%s desk=%s" % [str(no_dup), str(snug_dock), str(wood_shovel), str(sun_ok), str(wave_top), str(shovel_low), str(toasts_right), str(cam_ok), str(tools_ok), str(desk_restored)]
 		await r.call("_free_game", gm)
 	PlatformProfile.reset_override()
-	_ok(r, ok_all, "AM-20: PvZ2 移动端布局（无重复卡/阳光胶囊/顶置波次/贴底圆工具/右侧提示/16:9左移镜头）", dbg)
+	_ok(r, ok_all, "AM-20: PvZ2 移动端布局（无重复卡/阳光胶囊/顶置波次/贴底木框工具/右侧提示/16:9左移镜头）", dbg)
 
 
 static func _test_am21_touch_release_back_and_hover(r: Node) -> void:

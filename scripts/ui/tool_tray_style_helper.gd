@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ToolTrayStyleHelper
 
-## 战术工具栏 PvZ 木质泥土单格框样式辅助（桌面端直接复用 shovel_bank.png 一工具一框，移动端保持圆形拇指键）
+## 战术工具栏 PvZ 木质泥土单格框样式辅助（桌面与移动端共用 shovel_bank.png 一工具一框，布局及触控尺寸独立）
 
 const SLOT_TEX_PATH: String = "res://assets/ui/shovel_bank.png"
 
@@ -58,43 +58,39 @@ static func ensure_active_border(btn: Button) -> Panel:
 	return border
 
 
-static func apply_slot_style(btn: Button, is_on: bool, is_mob: bool, accent: Color) -> void:
-	if btn == null or not is_instance_valid(btn):
-		return
+static var _empty_style: StyleBoxEmpty
+static var _hover_style: StyleBoxFlat
+
+
+static func apply_slot_style(btn: Button, is_on: bool, _is_mob: bool, _accent: Color) -> void:
+	if btn == null or not is_instance_valid(btn): return
 	var slot_bg := ensure_slot_bg(btn)
 	var border := ensure_active_border(btn)
-	if is_mob:
-		slot_bg.visible = false
-		border.visible = false
-		var bg_col := Color(0.20, 0.24, 0.34, 0.96) if is_on else Color(0.12, 0.14, 0.12, 0.90)
-		var bd_col := Color(1.0, 0.92, 0.32, 1.0) if is_on else (accent * Color(0.85, 0.85, 0.85, 0.95))
-		var sb := MobileHudStyleHelper.make_round_tool_style(bg_col, bd_col, int(round(btn.size.x * 0.5)), 3)
-		btn.add_theme_stylebox_override("normal", sb)
-		btn.add_theme_stylebox_override("hover", sb)
-		btn.add_theme_stylebox_override("pressed", sb)
-		btn.add_theme_stylebox_override("focus", sb)
-		return
 	slot_bg.visible = true
 	border.visible = is_on
-	border.offset_left = 0.0
-	border.offset_top = 0.0
-	border.offset_right = 0.0
-	border.offset_bottom = 0.0
-	var empty_sb := _make_empty_sb()
-	var hover_sb := _make_hover_sb()
-	btn.add_theme_stylebox_override("normal", empty_sb)
-	btn.add_theme_stylebox_override("hover", hover_sb)
-	btn.add_theme_stylebox_override("pressed", empty_sb)
-	btn.add_theme_stylebox_override("focus", empty_sb)
+	border.offset_left = 0.0; border.offset_top = 0.0
+	border.offset_right = 0.0; border.offset_bottom = 0.0
+	if _empty_style == null: _empty_style = _make_empty_sb()
+	if _hover_style == null: _hover_style = _make_hover_sb()
+	btn.flat = false
+	btn.add_theme_stylebox_override("normal", _empty_style)
+	btn.add_theme_stylebox_override("hover", _hover_style)
+	btn.add_theme_stylebox_override("pressed", _empty_style)
+	btn.add_theme_stylebox_override("focus", _empty_style)
 
 
 static func sync_desktop_dock_bg(hud: HUD, rect: Rect2, show_tray: bool) -> Panel:
+	return _sync_dock_bg(hud, "DesktopToolDockBg", rect, show_tray)
+
+
+static func _sync_dock_bg(hud: HUD, dock_name: String, rect: Rect2, show_tray: bool) -> Panel:
 	if hud == null or not is_instance_valid(hud):
 		return null
-	var bg := hud.get_node_or_null("DesktopToolDockBg") as Panel
+	var bg := hud.get_node_or_null(dock_name) as Panel
 	if bg == null:
 		bg = Panel.new()
-		bg.name = "DesktopToolDockBg"
+		bg.name = dock_name
+		if dock_name != "DesktopToolDockBg": bg.z_index = -1
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.24, 0.14, 0.07, 0.90)
@@ -128,6 +124,38 @@ static func sync_desktop_dock_bg(hud: HUD, rect: Rect2, show_tray: bool) -> Pane
 		if trim_n != null:
 			trim_n.size = Vector2(maxf(8.0, rect.size.x - 16.0), 2.0)
 	return bg
+
+
+static func _tool_count(box: Container) -> int:
+	if box == null or not box.visible: return 0
+	var count := 0
+	for ch in box.get_children():
+		if ch is Button and ch.visible: count += 1
+	return count
+
+
+static func sync_mobile_docks(hud: HUD) -> void:
+	if hud == null or not PlatformProfile.is_mobile() or not hud.has_meta("_mobile_tool_layout_ready") or hud.shovel_button == null: return
+	var shovel := hud.shovel_button
+	var px := shovel.offset_right - shovel.offset_left
+	var ty := shovel.offset_top
+	var right_x := hud.top_tools_bar.offset_left if hud.top_tools_bar != null else shovel.offset_left
+	_sync_dock_bg(hud, "MobileToolDockRight", Rect2(right_x - 4, ty - 4, shovel.offset_right - right_x + 8, px + 8), true)
+	var zcnt := _tool_count(hud.zen_bar)
+	var tcnt := _tool_count(hud.tactical_bar)
+	var left_x := hud.zen_bar.position.x if hud.zen_bar != null else (hud.tactical_bar.position.x if hud.tactical_bar != null else 128.0)
+	var zw := float(zcnt) * px + float(maxi(0, zcnt - 1)) * 8.0
+	var tw := float(tcnt) * px + float(maxi(0, tcnt - 1)) * 8.0
+	var between := 10.0 if zcnt > 0 and tcnt > 0 else 0.0
+	if hud.tactical_bar != null: hud.tactical_bar.position = Vector2(left_x + zw + (10.0 if zcnt > 0 else 0.0), ty)
+	_sync_dock_bg(hud, "MobileToolDockLeft", Rect2(left_x - 4, ty - 4, zw + between + tw + 8, px + 8), zcnt + tcnt > 0)
+
+
+static func hide_mobile_docks(hud: HUD) -> void:
+	hud.remove_meta("_mobile_tool_layout_ready")
+	for n in ["MobileToolDockRight", "MobileToolDockLeft"]:
+		var bg := hud.get_node_or_null(n) as Panel
+		if bg != null: bg.visible = false
 
 
 static func sync_hotkey_chip(btn: Button, key_txt: String, show_chip: bool) -> void:
@@ -176,16 +204,12 @@ static func sync_shovel_label(hud: HUD, compact: bool, is_mob: bool) -> void:
 		lbl.add_theme_constant_override("outline_size", 2)
 		lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 		btn.add_child(lbl)
-	if is_mob:
-		lbl.visible = false
-		sync_hotkey_chip(btn, "", false)
-		return
-	var show_hk := PlatformProfile.should_show_hotkeys()
+	var show_hk := not is_mob and PlatformProfile.should_show_hotkeys()
 	var kl := SaveService.get_key_label(SaveService.get_action_keycode("shovel"))
 	sync_hotkey_chip(btn, kl, show_hk)
 	var sz_x := maxf(46.0, btn.offset_right - btn.offset_left)
-	var sz_y := maxf(56.0, btn.offset_bottom - btn.offset_top)
-	var is_tall := sz_y >= 80.0
+	var sz_y := maxf(44.0 if is_mob else 56.0, btn.offset_bottom - btn.offset_top)
+	var is_tall := not is_mob and sz_y >= 80.0
 	var bg := btn.get_node_or_null("ShovelBg") as TextureRect
 	if bg != null:
 		bg.stretch_mode = TextureRect.STRETCH_SCALE if (is_tall and compact) else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -193,16 +217,35 @@ static func sync_shovel_label(hud: HUD, compact: bool, is_mob: bool) -> void:
 	lbl.text = "铲子"
 	lbl.position = Vector2(4.0, sz_y - 34.0) if is_tall else Vector2(2.0, sz_y - 23.0)
 	lbl.size = Vector2(sz_x - 8.0, 20.0) if is_tall else Vector2(sz_x - 4.0, 19.0)
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 19) if is_mob else FontStyles.sz(13, 14, 15))
 	FontStyles.apply_title(lbl)
 	var ico := btn.get_node_or_null("ShovelIcon") as Control
 	if ico != null:
-		var ico_d := (34.0 if compact else 42.0) if is_tall else 32.0
+		var ico_d := minf(42.0, roundf(sz_y * 0.57)) if is_mob else ((34.0 if compact else 42.0) if is_tall else 32.0)
 		var ix := (sz_x - ico_d) * 0.5
 		var iy := (16.0 if compact else 14.0) if is_tall else 5.0
 		ico.anchor_left = 0.0; ico.anchor_top = 0.0; ico.anchor_right = 0.0; ico.anchor_bottom = 0.0
 		ico.offset_left = ix; ico.offset_top = iy
 		ico.offset_right = ix + ico_d; ico.offset_bottom = iy + ico_d
+
+
+static func apply_mobile_tool_contents(s: Dictionary, px: float) -> void:
+	var btn := s["btn"] as Button
+	var icon := s["icon"] as TextureRect
+	var title := s["title"] as Label
+	btn.custom_minimum_size = Vector2(px, px); btn.size = Vector2(px, px)
+	var ico_d := minf(44.0, roundf(px * 0.57))
+	icon.position = Vector2((px - ico_d) * 0.5, 4.0); icon.size = Vector2(ico_d, ico_d)
+	title.visible = true; title.position = Vector2(2.0, px - 23.0); title.size = Vector2(px - 4.0, 19.0)
+	title.add_theme_font_size_override("font_size", mini(FontStyles.sz(13, 18, 20), maxi(15, floori(px * 0.27))))
+	FontStyles.apply_title(title)
+	var mask := s["cd_mask"] as ColorRect
+	mask.position = Vector2(6.0, 6.0); mask.size = Vector2(px - 12.0, px - 12.0)
+	var cd := s["cd_lbl"] as Label
+	cd.set_anchors_preset(Control.PRESET_TOP_LEFT); cd.position = Vector2(4.0, 6.0); cd.size = Vector2(px - 8.0, px - 24.0)
+	cd.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
+	sync_hotkey_chip(btn, "", false)
+	apply_slot_style(btn, false, true, Color.WHITE)
 
 
 static func apply_tactical_slot_layout(s: Dictionary, sz: Vector2, is_top: bool, compact: bool) -> void:

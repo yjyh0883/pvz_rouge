@@ -36,7 +36,7 @@ static func resolve_render_context(layer: Node, grid: GridManager, blocks: Array
 	if blocks.size() == 1:
 		var b := blocks[0]
 		is_full_pool = int(b["r0"]) == 0 and int(b["r1"]) == GridManager.ROWS - 1 and int(b["c0"]) == 0 and int(b["c1"]) == GridManager.COLS - 1
-	var meta_full := grid != null and bool(grid.get_meta("waterworld_full_pool", false))
+	var meta_full := grid != null and bool(grid.get_meta("flood_full_pool", false))
 
 	var style := RenderStyle.GRASS_CANAL
 	var tint := Color(0.95, 0.98, 1.0)
@@ -198,3 +198,47 @@ static func _draw_ambient_ripples(
 		var r_p := 26.0 + p_cyc * 18.0
 		var a_p := (1.0 - p_cyc) * 0.20
 		canvas.draw_arc(cell.position + Vector2(0.0, 12.0), r_p, 0.0, TAU, 18, Color(rip_base.r, rip_base.g, rip_base.b, a_p), 1.4, true)
+
+
+static func draw_frozen_lake_water_block(canvas: CanvasItem, b: Dictionary, surf_tex: Texture2D, phase: float, is_night: bool) -> void:
+	var r0 := int(b["r0"])
+	var r1 := int(b["r1"])
+	var c0 := int(b["c0"])
+	var c1 := int(b["c1"])
+	var pad_l := 4.0 if c0 == FrozenLakeService.LAKE_COL_MIN else 8.0
+	var pad_r := 4.0 if c1 == FrozenLakeService.LAKE_COL_MAX else 8.0
+	var pad_t := 4.0 if r0 == FrozenLakeService.LAKE_ROWS[0] else 10.0
+	var pad_b := 4.0 if r1 == FrozenLakeService.LAKE_ROWS[FrozenLakeService.LAKE_ROWS.size() - 1] else 7.0
+	var rect := Rect2(
+		GridManager.GRID_START_X + float(c0) * GridManager.CELL_SIZE.x + pad_l,
+		GridManager.GRID_START_Y + float(r0) * GridManager.CELL_SIZE.y + pad_t,
+		float(c1 - c0 + 1) * GridManager.CELL_SIZE.x - pad_l - pad_r,
+		float(r1 - r0 + 1) * GridManager.CELL_SIZE.y - pad_t - pad_b
+	)
+	var base_col := Color(0.070, 0.235, 0.455, 0.97) if is_night else Color(0.106, 0.424, 0.659, 0.97)
+	var inner_col := Color(0.118, 0.360, 0.620, 0.48) if is_night else Color(0.180, 0.659, 0.863, 0.56)
+	canvas.draw_rect(rect, base_col, true)
+	var inset := Rect2(rect.position + Vector2(6.0, 10.0), Vector2(maxf(4.0, rect.size.x - 12.0), maxf(4.0, rect.size.y - 14.0)))
+	canvas.draw_rect(inset, inner_col, true)
+	if surf_tex != null:
+		# 世界坐标连续 UV 偏移：相邻/L 型多格冰窟共享无缝流动焦散
+		var ox := fposmod(rect.position.x + phase * 10.0, float(surf_tex.get_width()))
+		var oy := fposmod(rect.position.y + phase * 4.5, float(surf_tex.get_height()))
+		var surf_col := Color(0.55, 0.78, 1.0, 0.22) if is_night else Color(0.76, 0.95, 1.0, 0.24)
+		canvas.draw_texture_rect_region(surf_tex, rect, Rect2(ox, oy, rect.size.x, rect.size.y), surf_col)
+	# 65° 斜俯视落影：仅北侧厚冰崖投下深藏蓝宽影，南侧无上向暗影
+	var north_sh := Color(0.025, 0.110, 0.240, 0.52) if is_night else Color(0.051, 0.231, 0.400, 0.46)
+	var side_sh := Color(0.025, 0.110, 0.240, 0.22) if is_night else Color(0.051, 0.231, 0.400, 0.20)
+	canvas.draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, minf(11.0, rect.size.y * 0.24)), north_sh, true)
+	canvas.draw_rect(Rect2(rect.position.x, rect.position.y, 3.5, rect.size.y), side_sh, true)
+	canvas.draw_rect(Rect2(rect.end.x - 3.5, rect.position.y, 3.5, rect.size.y), side_sh, true)
+	var sp_col := Color(0.82, 0.94, 1.0, 0.40) if is_night else Color(0.92, 0.99, 1.0, 0.58)
+	var rip_col := Color(0.78, 0.92, 1.0, 0.20) if is_night else Color(0.88, 0.98, 1.0, 0.26)
+	var cyc := fmod(phase * 0.36 + float(r0 * 3 + c0 * 5) * 0.19, 1.0)
+	var center := rect.position + rect.size * Vector2(0.5, 0.56)
+	canvas.draw_arc(center, 10.0 + cyc * minf(rect.size.x, rect.size.y) * 0.32, 0.2, TAU - 0.2, 20, Color(rip_col.r, rip_col.g, rip_col.b, (1.0 - cyc) * rip_col.a), 1.5, true)
+	for i: int in range(3):
+		var sx := rect.position.x + rect.size.x * fposmod(0.24 + float(i) * 0.29 + phase * 0.02, 0.86) + rect.size.x * 0.07
+		var sy := rect.position.y + rect.size.y * (0.34 + float((i * 2) % 3) * 0.22)
+		var pulse := 0.35 + 0.65 * maxf(0.0, sin(phase * 2.1 + float(i) * 2.3 + float(c0)))
+		canvas.draw_circle(Vector2(sx, sy), 1.6 + pulse * 0.9, Color(sp_col.r, sp_col.g, sp_col.b, sp_col.a * pulse))

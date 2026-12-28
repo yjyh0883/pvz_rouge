@@ -51,7 +51,6 @@ func _connect_signals() -> void :
 	EventBus.zombie_reached_house.connect(_on_zombie_reached_house);EventBus.all_zombies_defeated.connect(_on_all_zombies_defeated)
 	EventBus.plant_placed.connect( func(p: Node, gp: Vector2i) -> void : UnlockHooks.on_plant_placed(p); if ending_fx: ending_fx.on_plant_placed(p, gp))
 
-
 func _start_wave_battle() -> void :
 	game_state = GameState.PLAYING;FactorComposer.set_pause_factor(get_tree(), "pause_menu", false);FactorComposer.set_pause_factor(get_tree(), "game_over", false)
 	lives = clampi(RunData.run_lives, 1, RunModifierHelper.get_max_lives(RunData))
@@ -63,6 +62,7 @@ func _start_wave_battle() -> void :
 
 	var theme: = DataRegistry.get_theme(RunData.selected_theme_id)
 	var mg_ctx: = MinigameBattleService.setup_battle_if_active(self, RunData)
+	var is_conveyor_mg: = not mg_ctx.is_empty() and not bool(mg_ctx.get("use_normal_deck", false))
 	var active_node: MapNode = (mg_ctx["active_node"] as MapNode) if not mg_ctx.is_empty() else (TravelRunService.get_active_battle_node(RunData) if TravelRunService.is_active(RunData) else RunData.get_pending_map_node())
 	active_node = RunTimeEncounter.begin_battle(self, RunData, active_node)
 	var wave_mod: Dictionary = (mg_ctx["wave_mod"] as Dictionary) if not mg_ctx.is_empty() else (active_node.wave_mod if (active_node != null and not active_node.wave_mod.is_empty()) else RunData.next_wave_mod)
@@ -81,23 +81,30 @@ func _start_wave_battle() -> void :
 		grid_manager.apply_battle_map(map_data, wave_mod)
 		sky_sun_interval = map_data.sky_sun_interval if map_data else (theme.sky_sun_interval if theme else 10.0)
 	if mg_ctx.is_empty(): BattleDebtService.apply_pending_battle_effects(self, RunData, active_node, wave_mod, env_hazard)
+	env_hazard = WaterWeatherPolicy.sanitize(env_hazard, WaterWeatherPolicy.has_liquid_grid(grid_manager) or WaterWeatherPolicy.has_water_plan(env_hazard), str(env_hazard.get("time_of_day", "day")))
+	if mg_ctx.is_empty(): RunData.next_env_hazard = env_hazard
 	environment_controller.apply_hazard(env_hazard, self)
 	RunModifierHelper.apply_battle_start_modifiers(self, RunData, active_node != null and bool(active_node.get_meta("clock_arrival", false)))
 	EndingRouteService.apply_battle_start(self, RunData)
 	if ending_fx: ending_fx.setup_for_battle(self, RunData)
 	if biome_env: biome_env.setup_for_battle(self, active_node, wave_mod, env_hazard)
-	SecretSeedBattleHooks.on_battle_start(self, RunData, active_node)
+	WaterEventService.reset_wave_counters()
+	if FloodTerrainService.is_active(grid_manager):
+		FloodTerrainService.sync_water_background(self)
+		FloodTerrainService.spawn_opening_lilies(self)
+		FloodTerrainService.tint_pool_cleaners(self)
+		WaterparkMapService.reset_slide_conveyor(self)
 	if mg_ctx.is_empty(): ItemPoolPolicy.on_battle_start(self, RunData)
 	sky_sun_timer = 4.25
 	if brain_runtime: brain_runtime.on_battle_start()
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
 	TravelBattleBridge.on_battle_start(self, RunData)
-	if mg_ctx.is_empty(): MapFallbackHelper.begin(self, wave_mod)
+	if not is_conveyor_mg: MapFallbackHelper.begin(self, wave_mod)
 
-	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if not mg_ctx.is_empty() else RunData.consume_carryover_sun()
+	var totals: = StatPipeline.get_total_stats(); var carry: = 0 if is_conveyor_mg else RunData.consume_carryover_sun()
 	var diff_sun: = int(DifficultyConfig.get_tier(RunData.difficulty_id)["sun_bonus"])
-	current_sun = 0 if not mg_ctx.is_empty() else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + AscensionConfig.get_start_sun_delta(RunData) + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + ItemPoolPolicy.get_start_sun_bonus(RunData) + SecretSeedBattleHooks.get_opening_sun_bonus(RunData) + TriggerItemEffects.consume_wisdom_start_sun(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
-	if mg_ctx.is_empty() and PowerCurseItemEffects.get_start_sun_penalty(RunData) > 0: current_sun = maxi(50, current_sun)
+	current_sun = 0 if is_conveyor_mg else mini(max_sun, maxi(50, int(round(50.0 * (1.0 + float(totals["sun_efficiency"])))) + RunData.starting_sun_bonus + carry + CampRestService.consume_sun(RunData) + diff_sun + AscensionConfig.get_start_sun_delta(RunData) + ItemRelicBonusHelper.get_night_dew_start_sun(environment_controller, RunData) + ItemPoolPolicy.get_start_sun_bonus(RunData) + TriggerItemEffects.consume_wisdom_start_sun(RunData) - PowerCurseItemEffects.get_start_sun_penalty(RunData)))
+	if not is_conveyor_mg and PowerCurseItemEffects.get_start_sun_penalty(RunData) > 0: current_sun = maxi(50, current_sun)
 	if carry > 0 and hud and hud.has_method("show_toast"):
 		hud.show_toast("结转上关余阳 +%d☀" % carry, Color(1.0, 0.92, 0.38))
 
@@ -136,7 +143,6 @@ func on_major_wave_banner(is_final: bool) -> void :
 func _node_wave_count(active_node: MapNode) -> int:
 	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
 
-
 func cancel_active_tool() -> void :
 	is_shovel_mode = false
 	if tactical_controller: tactical_controller.cancel_modes()
@@ -152,7 +158,7 @@ func _process(delta: float) -> void :
 	var env_mult: = environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
 	if env_mult <= 0.0: return
 	sky_sun_timer -= delta
-	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval * env_mult * SecretSeedBattleHooks.get_sky_sun_interval_mult(RunData);_spawn_sky_sun()
+	if sky_sun_timer <= 0.0: sky_sun_timer = sky_sun_interval * env_mult;_spawn_sky_sun()
 
 func _spawn_sky_sun() -> void : BattlePlacementHelper.spawn_sky_sun(self)
 
@@ -179,7 +185,7 @@ func _on_zombie_died(zombie: Node) -> void :
 	PowerCurseItemEffects.on_zombie_killed(self, zombie, RunData)
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
 	if biome_env and zombie is Node2D: biome_env.festival.on_zombie_died(zombie as Node2D)
-	SecretSeedBattleHooks.on_zombie_died(self, zombie)
+	if FloodTerrainService.is_full_pool(grid_manager): WaterEventService.on_zombie_died(self, zombie)
 
 func _on_zombie_reached_house(_zombie: Node) -> void :
 	if bool(get_meta("debug_god_mode", false)):
@@ -228,7 +234,7 @@ func _finish_wave_and_transition() -> void :
 	for child in get_children():
 		if (child is Sun or child is GoldCoin) and is_instance_valid(child): child.collect()
 
-	RunData.record_battle_outcome(lives, current_sun);BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used);PlantUsageTracker.finish_battle(grid_manager, RunData);UnlockHooks.on_battle_victory(self, RunData, lives);SecretSeedBattleHooks.on_battle_victory(self, RunData)
+	RunData.record_battle_outcome(lives, current_sun);BattleMetricsService.finish_battle(true, lives, RunData.wave_mowers_used);PlantUsageTracker.finish_battle(grid_manager, RunData);UnlockHooks.on_battle_victory(self, RunData, lives)
 	RunData.shop_discount_mult = 1.0;RunData.shop_offer_count = 4;RunData.shop_heal_used = false
 	RunData.free_rerolls = (RunData.free_rerolls + 1) if str(RunData.next_wave_mod.get("id", "")) == "grave_ambush" else (0 if RunData.current_map.is_empty() else RunData.free_rerolls)
 	await VictoryPrizeFX.play_and_await(self, _last_zombie_death_pos, is_boss_battle, will_final)

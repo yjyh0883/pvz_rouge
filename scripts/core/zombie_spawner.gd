@@ -86,7 +86,7 @@ func start_node_wave(wave: int, theme: ThemeData, wave_mod: Dictionary, preset_e
 	var gf: = (BalanceCurveService.get_progress_floor(g) - 1.0) if not RunData.current_map.is_empty() else float(g - 1)
 	var node_hp_m: = (1.2 * float(wave_mod.get("elite_hp_mult", 1.0))) if is_elite else 1.0
 	speed_mult = minf(MAX_ZOMBIE_SPEED_MULT, float(wave_mod.get("speed_mult", 1.0)) * act_spd * (1.00 + gf * 0.012) * float(d_cfg["speed_mult"]) * AscensionConfig.get_enemy_speed_mult(RunData))
-	hp_mult = diff * act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0038) * node_hp_m * float(d_cfg["hp_mult"]) * AscensionConfig.get_enemy_hp_mult(RunData, is_elite, is_boss_mod) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData) * BossCurseService.get_overflow_enemy_hp_mult(RunData) * SecretSeedService.get_enemy_hp_mult(RunData)
+	hp_mult = diff * act_hp * (1.0 + gf * 0.085 + gf * gf * 0.0038) * node_hp_m * float(d_cfg["hp_mult"]) * AscensionConfig.get_enemy_hp_mult(RunData, is_elite, is_boss_mod) * _hp_boost * EndingRouteService.get_enemy_hp_mult(RunData) * BossCurseService.get_overflow_enemy_hp_mult(RunData)
 	spawn_interval = maxf(0.48, (2.55 - gf * 0.105) * float(d_cfg["interval_mult"]) * AscensionConfig.get_spawn_interval_mult(RunData))
 	if bool(wave_mod.get("travel_mode", false)):
 		hp_mult = float(wave_mod.get("travel_hp_mult", hp_mult)) * _hp_boost
@@ -158,7 +158,9 @@ func _process(delta: float) -> void :
 	_check_wave_cleared()
 
 func _spawn_from_entry(entry: Dictionary) -> void :
-	entry = ZombieDuckTube.prepare_spawn_entry(get_parent().get("grid_manager") as Node, SecretSeedWaterworld.sanitize_spawn_entry(get_parent().get("grid_manager") as Node, entry))
+	var grid := get_parent().get("grid_manager") as Node
+	if FloodTerrainService.is_active(grid): entry = FloodSpawnHelper.sanitize_spawn_entry(grid, entry)
+	entry = ZombieDuckTube.prepare_spawn_entry(grid, entry)
 	if entry.is_empty(): return
 	var type_id: = str(entry.get("id", "basic"))
 	var scene: PackedScene = zombie_scenes.get(type_id, zombie_scenes.get("basic"))

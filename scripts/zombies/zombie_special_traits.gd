@@ -146,7 +146,7 @@ static func _process_zomboni(zb: ZombieBase, delta: float = 0.0) -> bool:
 		return false
 	var trail_x: = zb.position.x + 30.0 * zb.scale.x
 	var lawn_right: = GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x
-	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0:
+	if grid.ice_trail_layer != null and trail_x < lawn_right - 1.0 and not FrozenLakeService.is_active(grid):
 		grid.ice_trail_layer.extend_row_trail(zb.row, trail_x, lawn_right)
 	var col: = clampi(int((zb.position.x - GridManager.GRID_START_X) / GridManager.CELL_SIZE.x), 0, GridManager.COLS - 1)
 	var last_col: = int(zb.trait_state.get("last_ice_col", -1))

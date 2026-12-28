@@ -3,6 +3,9 @@ class_name MapFallbackHelper
 
 const RAFT_HP := 300.0
 const RAFT_LIMIT := 2
+const FULL_POOL_RAFT_LIMIT := 8
+const FULL_POOL_OPENING_RAFTS := 5
+const FULL_POOL_FLAG_RAFTS := 3
 const POT_HP := 300.0
 const POT_LIMIT := 6
 const POT_SLOTS: Array[Vector2i] = [
@@ -10,35 +13,21 @@ const POT_SLOTS: Array[Vector2i] = [
 ]
 const SHELTER_LIMIT := 2
 
+const TEMP_LILY_TINT := Color(0.74, 0.95, 1.14, 0.92)
+const TEMP_POT_TINT := Color(0.76, 0.93, 1.12, 0.92)
+
 class FallbackMarker extends Node2D:
-	var raft := false
-	var pot := false
 	var hot := false
 	func _draw() -> void:
-		if raft:
-			draw_rect(Rect2(-41, 14, 82, 27), Color(0.27, 0.16, 0.08))
-			for i in range(5):
-				draw_rect(Rect2(-39 + i * 16, 16, 14, 23), Color(0.65, 0.40, 0.19))
-				draw_line(Vector2(-37 + i * 16, 20), Vector2(-28 + i * 16, 32), Color(0.40, 0.22, 0.1), 1.4)
-			for y in [19, 34]: draw_line(Vector2(-40, y), Vector2(40, y), Color(0.86, 0.70, 0.38), 3.0)
-		elif pot:
-			var body := PackedVector2Array([Vector2(-24, 12), Vector2(24, 12), Vector2(18, 36), Vector2(-18, 36)])
-			draw_colored_polygon(body, Color(0.72, 0.39, 0.21))
-			draw_polyline(PackedVector2Array([Vector2(-24, 12), Vector2(24, 12), Vector2(18, 36), Vector2(-18, 36), Vector2(-24, 12)]), Color(0.38, 0.18, 0.08), 2.0)
-			draw_rect(Rect2(-28, 6, 56, 9), Color(0.82, 0.47, 0.26))
-			draw_rect(Rect2(-28, 6, 56, 9), Color(0.38, 0.18, 0.08), false, 2.0)
-			draw_rect(Rect2(-22, 8, 44, 5), Color(0.32, 0.22, 0.13))
-		else:
-			var col := Color(0.25, 0.85, 1.0, 0.42) if hot else Color(1.0, 0.77, 0.24, 0.42)
-			draw_rect(Rect2(-44, -48, 88, 96), col, false, 3)
-			draw_arc(Vector2(0, 27), 23, 0, TAU, 24, col, 3)
-			for i in [-1, 0, 1]: draw_line(Vector2(i * 10, 18), Vector2(i * 10 + 3, 4), col, 2)
+		var col := Color(0.25, 0.85, 1.0, 0.42) if hot else Color(1.0, 0.77, 0.24, 0.42)
+		draw_rect(Rect2(-44, -48, 88, 96), col, false, 3)
+		draw_arc(Vector2(0, 27), 23, 0, TAU, 24, col, 3)
+		for i in [-1, 0, 1]: draw_line(Vector2(i * 10, 18), Vector2(i * 10 + 3, 4), col, 2)
 
 static func _rd(gm: Node) -> Node:
 	return gm.get_tree().root.get_node_or_null("RunData") if gm != null and gm.is_inside_tree() else null
 
 static func _has_counter(gm: Node, kind: String) -> bool:
-	if kind == "water" and SecretSeedService.has_rule("waterworld"): return true
 	var rd := _rd(gm)
 	if rd == null: return true
 	for slot in rd.call("get_battle_deck"):
@@ -65,9 +54,8 @@ static func _deploy(gm: Node, cell: Node) -> bool:
 	cell.call("place_carrier", p)
 	gm.add_child(p)
 	p.set("max_effective_health", RAFT_HP); p.set("current_health", RAFT_HP)
-	var sp := p.get("anim_sprite") as CanvasItem
-	if sp != null: sp.hide()
-	var marker := FallbackMarker.new(); marker.raft = true; p.add_child(marker)
+	if p.has_method("set_tint_factor"):
+		p.call("set_tint_factor", "temp_carrier", TEMP_LILY_TINT)
 	p.call("_update_health_bar")
 	return true
 
@@ -85,9 +73,8 @@ static func _deploy_pot(gm: Node, cell: Node) -> bool:
 	cell.call("place_carrier", p)
 	gm.add_child(p)
 	p.set("max_effective_health", POT_HP); p.set("current_health", POT_HP)
-	var sp := p.get("anim_sprite") as CanvasItem
-	if sp != null: sp.hide()
-	var marker := FallbackMarker.new(); marker.pot = true; p.add_child(marker)
+	if p.has_method("set_tint_factor"):
+		p.call("set_tint_factor", "temp_carrier", TEMP_POT_TINT)
 	p.call("_update_health_bar")
 	return true
 
@@ -97,7 +84,8 @@ static func begin(gm: Node, wave_mod: Dictionary) -> void:
 	gm.set_meta("map_fallback_enabled", not disabled)
 	gm.set_meta("map_fallback_wave", -1)
 	if disabled: return
-	_spawn_rafts(gm, RAFT_LIMIT)
+	var grid := gm.get("grid_manager") as Node
+	_spawn_rafts(gm, FULL_POOL_OPENING_RAFTS if FloodTerrainService.is_full_pool(grid) else RAFT_LIMIT)
 	_spawn_pots(gm, POT_LIMIT)
 	refresh_shelters(gm)
 	var env := gm.get("environment_controller") as Node
@@ -124,6 +112,9 @@ static func _spawn_pots(gm: Node, count: int) -> int:
 				if _deploy_pot(gm, cell): remaining -= 1; placed += 1
 	return placed
 
+static func _raft_limit(grid: Node) -> int:
+	return FULL_POOL_RAFT_LIMIT if FloodTerrainService.is_full_pool(grid) else RAFT_LIMIT
+
 static func _spawn_rafts(gm: Node, count: int) -> int:
 	if _has_counter(gm, "water"): return 0
 	var grid := gm.get("grid_manager") as Node
@@ -131,7 +122,7 @@ static func _spawn_rafts(gm: Node, count: int) -> int:
 	var live := 0
 	for p in grid.call("get_all_plants"):
 		if bool(p.get_meta("map_fallback_raft", false)) and bool(p.get("is_active")) and not p.is_queued_for_deletion(): live += 1
-	var remaining := mini(count, RAFT_LIMIT - live)
+	var remaining := mini(count, _raft_limit(grid) - live)
 	var placed := 0
 	# Spread across water lanes first, then use the next rearward column.
 	for col in [2, 3, 1, 4, 0, 5, 6, 7, 8]:
@@ -150,7 +141,8 @@ static func on_flag(gm: Node) -> void:
 	gm.set_meta("map_fallback_wave", wave)
 	# At most one replacement per flag wave, and never more than two live.
 	if wave > 0:
-		_spawn_rafts(gm, 1)
+		var grid := gm.get("grid_manager") as Node
+		_spawn_rafts(gm, FULL_POOL_FLAG_RAFTS if FloodTerrainService.is_full_pool(grid) else 1)
 		_spawn_pots(gm, 2)
 	refresh_shelters(gm)
 

@@ -41,6 +41,7 @@ static func build_round_node(rd: Node, dr: Node) -> MapNode:
 	var season_idx: = posmod((r - 1) / 6, 4)
 	node.set_meta(SeasonMapDirector.META_SEASON_INDEX, season_idx)
 	node.env_hazard = WeatherCatalog.normalize_hazard(raw_hz, tod, scene_id == "frost_tundra" or season_idx == SeasonMapDirector.SEASON_WINTER)
+	node.env_hazard = WaterWeatherPolicy.sanitize(node.env_hazard, WaterWeatherPolicy.has_liquid_preset(node.terrain_preset), tod)
 	node.env_hazard["season_index"] = season_idx
 	node.env_hazard["temp_offset"] = SeasonWeatherHelper.get_temp_offset(season_idx)
 

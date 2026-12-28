@@ -1,0 +1,59 @@
+{
+  "rear_arm_grip": {
+    "source_crop": [
+      276,
+      143,
+      801,
+      824
+    ],
+    "shoulder": [
+      438,
+      87
+    ],
+    "grip": [
+      157,
+      559
+    ],
+    "weapon_grip": [
+      300,
+      77
+    ],
+    "corrected_pose_shoulder": [
+      240,
+      270
+    ],
+    "corrected_pose_grip": [
+      178,
+      373
+    ]
+  },
+  "front_arm_grip": {
+    "source_crop": [
+      964,
+      146,
+      1579,
+      711
+    ],
+    "shoulder": [
+      131,
+      77
+    ],
+    "grip": [
+      493,
+      418
+    ],
+    "weapon_grip": [
+      302,
+      77
+    ],
+    "corrected_pose_shoulder": [
+      337,
+      264
+    ],
+    "corrected_pose_grip": [
+      428,
+      337
+    ]
+  },
+  "notes": "Grip maps to existing weapon shaft; weapon and arm rotate together around shoulder. Near-arm loss removes front arm and mace. Static rig and joint tests only; no game integration."
+}

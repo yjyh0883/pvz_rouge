@@ -129,7 +129,7 @@ func _detonate() -> void :
 	var base_r: = plant_data.explosion_range if plant_data != null else 165.0
 	var charge_r_mult: = 1.0 + 0.1 * float(_charge_stacks)
 	var charge_d_mult: = 1.0 + 0.12 * float(_charge_stacks)
-	var dmg_range: = base_r * charge_r_mult * (1.35 if star_level >= 4 else (1.2 if star_level >= 3 else 1.0)) * SecretSeedBowling.get_explode_radius_mult()
+	var dmg_range: = base_r * charge_r_mult * (1.35 if star_level >= 4 else (1.2 if star_level >= 3 else 1.0))
 	var dmg: = get_effective_stat("explosion_damage") * charge_d_mult
 	var killed: = 0
 	var hit_boss: = false
@@ -144,7 +144,6 @@ func _detonate() -> void :
 			var pct_bonus: = minf(2000.0, ehp * 0.05) if is_boss else (ehp * 0.14)
 			var armor_mult: = 1.35 if (star_level >= 4 and float(z.get("current_armor_health")) > 0.0) else 1.0
 			EarlyBossCombat.capped_hit(z, (dmg + pct_bonus) * armor_mult, "burn", EarlyBossCombat.ASH_CAP)
-			if bool(get_meta("bowling_mode", false)): SecretSeedBowling.on_nut_hit(self, z)
 			hit_boss = AshBossRefundService.was_hit(z, boss_before) or hit_boss
 			if not is_instance_valid(z) or not bool(z.get("is_active")):
 				killed += 1
@@ -161,8 +160,9 @@ func _detonate() -> void :
 		_spawn_ember_zone(get_parent(), position)
 
 	_show_explosion_fx(dmg_range)
+	var fl_g := _get_grid_manager()
+	if fl_g != null: FrozenLakeService.on_area_flame(fl_g, _roll_row if is_rolling else grid_pos.y, RoofLayoutHelper.world_col(fl_g, position.x) if is_rolling else grid_pos.x, 1, 70.0)
 	LawnPotionService.destroy_by_ash(_get_grid_manager(), position, dmg_range)
-	if bool(get_meta("bowling_mode", false)): SecretSeedBowling.on_nut_finish(self)
 	var gm: = get_tree().get_first_node_in_group("game_manager") as Node2D
 	if not IZombieMode.is_active() and not bool(get_meta("bowling_mode", false)):
 		BuildCombatEngine.on_ash_detonate(self, gm, killed, "area", dmg, dmg_range, hit_boss)

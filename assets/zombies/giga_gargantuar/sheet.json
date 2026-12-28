@@ -1,0 +1,64 @@
+{
+	"animations": [
+		{
+			"count": 10,
+			"fps": 9.0,
+			"loop": true,
+			"name": "walk",
+			"row": 0
+		},
+		{
+			"count": 10,
+			"fps": 9.0,
+			"loop": true,
+			"name": "walk_alt",
+			"row": 1
+		},
+		{
+			"count": 9,
+			"fps": 11.0,
+			"loop": true,
+			"name": "eat",
+			"row": 2
+		},
+		{
+			"count": 9,
+			"fps": 12.0,
+			"loop": false,
+			"name": "smash",
+			"row": 3
+		},
+		{
+			"count": 9,
+			"fps": 12.0,
+			"loop": false,
+			"name": "smash_alt",
+			"row": 4
+		},
+		{
+			"count": 9,
+			"fps": 12.0,
+			"loop": false,
+			"name": "throw",
+			"row": 5
+		},
+		{
+			"count": 10,
+			"fps": 10.0,
+			"loop": false,
+			"name": "die",
+			"row": 6
+		}
+	],
+	"cell_h": 321,
+	"cell_w": 358,
+	"pos": [
+		-25.1,
+		-40.9
+	],
+	"scale": [
+		0.68,
+		0.68
+	],
+	"zombie_id": "giga_gargantuar"
+}

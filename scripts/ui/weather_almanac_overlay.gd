@@ -17,6 +17,7 @@ const WEATHER_ORDER: Array[Dictionary] = [
 	{"id": "heatwave", "kind": "primary", "cat": "warm", "always_unlocked": false, "tips": "向日葵/金盏花产阳+20%、间隔×0.85；非火/日耀植物会触发烧根(-2.5%/s)，可用花盆、保护伞遮阴或种在阳光砖上免疫。"},
 	{"id": "overcast", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "天阳略慢、菌菇成长加快；通常是降雨、雷暴或降雪的前兆，提前备好防潮或防寒植物。"},
 	{"id": "rain", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "持续降雨产生水坑(浅水减速、深水沤根)；可用睡莲/花盆承托，水生植物加速，阵风会偏转直线弹道。"},
+	{"id": "flood_rain", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "一幕F7+：深水0~1行/浅水2~3格，水怪10%，水生攻速+10%。二幕F13+：1行/3~5格，15%，+10%。三幕F25+：1~2行/4~6格，20%，+15%。深水战前确定，每行预铺睡莲；战中将先预警浅水坑。未带睡莲卡时自动补临时木筏，不强制买卡。"},
 	{"id": "thunderstorm", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "停天阳并大幅降暗；落雷优先劈向金属甲僵尸(水坑内 1.5× 感电)。推荐路灯花照明、磁力菇引雷吸能。"},
 	{"id": "snow", "kind": "primary", "cat": "cold", "always_unlocked": false, "tips": "冰系伤害+15%且减速延长；常规植物攻速-10%，可用火炬树桩或火爆辣椒行暖抵消。"},
 	{"id": "blizzard", "kind": "primary", "cat": "cold", "always_unlocked": false, "tips": "极寒冻伤无热源常规植物并概率结冰；推荐火炬树桩供暖，或利用寒冰射手/冰瓜打爆发增伤。"},

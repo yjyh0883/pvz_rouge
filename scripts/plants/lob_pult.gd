@@ -98,6 +98,13 @@ func _fire_lob_volley() -> void:
 				if is_instance_valid(self) and is_active and is_inside_tree(): _spawn_single_lob(false)
 			)
 			fired_idx += 1
+		elif pid == "cabbage_pult" and star_level >= 4 and randf() < 0.30:
+			var tw_c := create_tween()
+			tw_c.tween_interval(0.18)
+			tw_c.tween_callback(func() -> void:
+				if is_instance_valid(self) and is_active and is_inside_tree(): _spawn_single_lob(false)
+			)
+			fired_idx += 1
 		for _i in range(extra):
 			if randf() < 0.50:
 				var tw_a := create_tween()
@@ -148,6 +155,13 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 		proj.splash_damage_ratio = 0.60 if star_level >= 4 else (0.50 if star_level >= 3 else 0.325)
 		if star_level >= 3:
 			proj.armor_damage_mult = 1.25
+	elif pid == "cabbage_pult" and star_level >= 3:
+		proj.armor_damage_mult = 1.25
+		var c_grid: GridManager = _get_grid_manager()
+		if c_grid != null:
+			var c_cell: Cell = c_grid.get_cell(grid_pos.y, grid_pos.x)
+			if RoofLayoutHelper.is_roof_active(c_grid) or (c_cell != null and c_cell.terrain_type == TerrainRule.TerrainType.POWER_TILE):
+				dmg *= 1.15
 	elif pid == "winter_melon":
 		proj.set_meta("element_frost", true)
 		proj.splash_radius = 145.0 if star_level >= 3 else 125.0

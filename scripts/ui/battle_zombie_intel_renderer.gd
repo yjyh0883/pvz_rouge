@@ -10,7 +10,7 @@ const METAL_IDS := ["bucket", "duck_bucket", "frost_bucket", "screendoor", "foot
 const SHIELD_IDS := ["screendoor", "mirror_magician", "pansidong_guard", "garden_face_changer", "garden_lantern"]
 const VEHICLE_IDS := ["zomboni", "bobsled", "catapult", "frost_ice_roller"]
 const FAST_JUMP_IDS := ["polevault", "pogo", "dolphin_rider", "garden_stilt_walker", "night_sprinter", "imp", "pansidong_scout", "pansidong_spiderling"]
-const HEAVY_IDS := ["gargantuar", "disco_dancing", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "pansidong_queen", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
+const HEAVY_IDS := ["gargantuar", "giga_gargantuar", "disco_dancing", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "pansidong_queen", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
 
 
 static func _get_autoload(name_str: String) -> Node:

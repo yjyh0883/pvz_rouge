@@ -201,6 +201,8 @@ func _explode() -> void:
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
 			_show_explosion_effect(dmg_range)
+			var fl_g := _get_grid_manager()
+			if fl_g != null: FrozenLakeService.on_area_flame(fl_g, grid_pos.y, grid_pos.x, 1, 75.0)
 			GraveCombatHelper.damage_graves_in_radius(_get_grid_manager(), position, dmg_range, explosion_damage)
 			LawnPotionService.destroy_by_ash(_get_grid_manager(), position, dmg_range)
 

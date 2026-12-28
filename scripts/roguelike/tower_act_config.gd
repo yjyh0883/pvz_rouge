@@ -2,7 +2,6 @@ extends RefCounted
 class_name TowerActConfig
 
 
-
 const TOTAL_ACTS: = 3
 const LAYERS_PER_ACT: = BalanceCurveService.LAYERS_PER_ACT
 
@@ -167,6 +166,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		if act_index == 1 and zd.zombie_id in ["frost_bucket", "zomboni", "backup_dancer", "disco_backup_dancer", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "bobsled", "pansidong_cocoon", "pansidong_guard", "pansidong_shaman", "baiguling_banner"]: continue
 		if act_index == 1 and col <= 2 and zd.zombie_id in ["dolphin_rider"]: continue
 		if act_index == 2 and col <= 3 and zd.zombie_id in ["gargantuar", "disco_dancing", "baiguling_lord"]: continue
+		if act_index <= 2 and zd.zombie_id == "giga_gargantuar": continue
 		if act_index == 2 and col <= 2 and zd.zombie_id == "catapult": continue
 		if act_index <= 2 and zd.zombie_id == "night_sprinter" and time_of_day != "night": continue
 		out.append(zd)
@@ -273,6 +273,7 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	settle["node_type"] = int(pending.node_type) if pending != null else 0
 	settle["overlay_dismissed"] = false;settle["lives_left"] = lives;settle["mowers_used"] = mow_u
 	if early: EarlyBossRewards.grant(rd,pending,settle,lives,start_l,mow_u)
+	WaterparkRewardService.grant(rd,pending,settle)
 	rd.call("complete_pending_node")
 	settle["global_floor"] = int(rd.call("get_global_floor"))
 	settle["total_floors"] = int(rd.call("get_total_floors"))

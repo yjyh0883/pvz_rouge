@@ -42,6 +42,8 @@ static func has_grave_ahead(plant: Node2D, rows: Array[int], max_range: float) -
 				continue
 			var dx := cell.position.x - plant.position.x
 			if dx > 8.0 and (max_range <= 0.0 or dx <= max_range + GRAVE_HALF_W):
+				if RoofLayoutHelper.is_roof_active(grid) and RoofLayoutHelper.is_straight_shot_blocked_to_pos(grid, r, plant.position + Vector2(26.0, -10.0), cell.position.x):
+					continue
 				return true
 	return false
 

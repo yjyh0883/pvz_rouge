@@ -120,6 +120,8 @@ static func format_exp_text(tier: int, exp: int, plant_id: String = "") -> Strin
 static func get_tier_trait(plant_id: String, tier: int) -> Dictionary:
 	var ut: Dictionary = UtilityGrowthHelper.get_tier_trait(plant_id, tier)
 	if not ut.is_empty(): return ut
+	var et: Dictionary = ExtendedPlantTraitsHelper.get_tier_trait(plant_id, tier)
+	if not et.is_empty(): return et
 	var t: = clampi(tier, 1, MAX_TIER)
 	var entry: Dictionary = TIER_TRAITS.get(plant_id, {})
 	if entry.has(t):

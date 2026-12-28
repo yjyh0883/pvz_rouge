@@ -2,7 +2,7 @@ extends RefCounted
 class_name ZombieNaturalPool
 
 ## Original PvZ1 regular roster. Zombotany minigame variants are console-only too.
-const ORIGINAL_IDS := ["basic", "flag", "cone", "bucket", "polevault", "newspaper", "screendoor", "football", "dancing", "backup_dancer", "disco_dancing", "disco_backup_dancer", "dolphin_rider", "balloon", "digger", "pogo", "bobsled", "zomboni", "ladder", "catapult", "gargantuar", "imp", "jackinthebox", "yeti_treasure"]
+const ORIGINAL_IDS := ["basic", "flag", "cone", "bucket", "polevault", "newspaper", "screendoor", "football", "dancing", "backup_dancer", "disco_dancing", "disco_backup_dancer", "dolphin_rider", "balloon", "digger", "pogo", "bobsled", "zomboni", "ladder", "catapult", "gargantuar", "giga_gargantuar", "imp", "jackinthebox", "yeti_treasure"]
 const EXTRA_DEFAULT_IDS := ["baiguling_skull", "baiguling_banner", "baiguling_acolyte", "baiguling_lord", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "canal_diver", "canal_lifeguard", "canal_harpooner", "canal_sailor", "garden_official", "garden_lantern", "garden_fire_breather", "garden_face_changer", "garden_stilt_walker", "garden_tanghulu", "garden_taiji"]
 const AUTHORED_BOSS_IDS := ["pansidong_queen", "baiguling_banner", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"]
 const CONFIG_PATH := "user://zombie_natural_pool.cfg"
@@ -50,7 +50,7 @@ static func set_test_override(value: int) -> void:
 
 
 static func allows(id: String) -> bool:
-	return expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS) or SecretSeedService.allows_zombie_id(id)
+	return expanded() or is_original(id) or (id in EXTRA_DEFAULT_IDS)
 
 
 static func _registry() -> Node:
@@ -84,7 +84,7 @@ static func resolve_id(id: String, boss: bool = false) -> String:
 static func sanitize_entry(entry: Dictionary, boss_id: String = "") -> Dictionary:
 	var id := str(entry.get("id", "basic"))
 	var is_boss := bool(entry.get("boss", false))
-	if allows_boss(id) if is_boss else allows(id):
+	if allows_boss(id) if is_boss else (allows(id) or FloodSpawnHelper.is_planned_aquatic(entry)):
 		return entry
 	var chosen := boss_id if is_boss and allows_boss(boss_id) else resolve_id(id, is_boss)
 	var copy := entry.duplicate(true)
@@ -139,7 +139,7 @@ static func sanitize_node(node: MapNode) -> void:
 		node.spawn_entries = entries
 		for preview in node.zombie_preview:
 			var pid := str(preview.get("id", ""))
-			if not (allows_boss(pid) if bool(preview.get("is_boss", false)) else allows(pid)):
+			if not (allows_boss(pid) if bool(preview.get("is_boss", false)) else (allows(pid) or node.spawn_entries.any(func(e: Dictionary) -> bool: return str(e.get("id", "")) == pid and FloodSpawnHelper.is_planned_aquatic(e)))):
 				changed = true
 	elif changed:
 		for i in range(node.spawn_entries.size()):

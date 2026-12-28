@@ -60,26 +60,10 @@ func set_mobile_thumb_size(px: float) -> void :
 	var sz: = Vector2(px, px)
 	custom_minimum_size = sz;size = sz
 	for key in _slots:
-		var s: Dictionary = _slots[key]
-		var btn: Button = s["btn"]
-		btn.custom_minimum_size = sz;btn.size = sz
-		var is_stance: = (str(key) == "stance")
-		var tl: Label = s["title"]
-		tl.visible = is_stance
-		tl.position = Vector2(1.0, px - 25.0)
-		tl.size = Vector2(px - 2.0, 23.0)
-		tl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
-		var mob_cd_lbl := s["cd_lbl"] as Label
-		mob_cd_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-		mob_cd_lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
-		(s["cd_mask"] as ColorRect).size = sz
-		(s["active_bar"] as ColorRect).position = Vector2(3.0, px - 5.0)
-		(s["active_bar"] as ColorRect).size = Vector2(px - 6.0, 4.0)
-		var ico: = s.get("icon") as TextureRect
-		if ico != null:
-			var id: = (px - 28.0) if is_stance else roundf(px * 0.84)
-			ico.position = Vector2((px - id) * 0.5, 4.0 if is_stance else (px - id) * 0.5)
-			ico.size = Vector2(id, id)
+		var slot: Dictionary = _slots[key]
+		ToolTrayStyleHelper.apply_mobile_tool_contents(slot, px)
+		var active_bar := slot["active_bar"] as ColorRect
+		active_bar.position = Vector2(6.0, px - 8.0); active_bar.size = Vector2(px - 12.0, 4.0)
 	reset_size()
 	if _top_bar != null: _top_bar.reset_size()
 
@@ -94,8 +78,9 @@ func _sync_visibility() -> void :
 	if mask != _last_vis_mask:
 		_last_vis_mask = mask
 		reset_size()
-		if not PlatformProfile.is_mobile() and get_parent() is HUD:
-			HudLayoutHelper.sync_desktop_tool_dock(get_parent() as HUD)
+		if get_parent() is HUD:
+			if PlatformProfile.is_mobile(): ToolTrayStyleHelper.sync_mobile_docks(get_parent() as HUD)
+			else: HudLayoutHelper.sync_desktop_tool_dock(get_parent() as HUD)
 
 
 func refresh_hotkey_labels() -> void :
@@ -265,8 +250,8 @@ func _sync_slot(key: String, is_on: bool, dur: float, max_dur: float, cd: float,
 	var accent: Color = s["accent"]
 
 	var is_mob: = PlatformProfile.is_mobile()
-	active_bar.visible = is_on and not is_mob
-	if is_on and max_dur > 0.0 and not is_mob:
+	active_bar.visible = is_on
+	if is_on and max_dur > 0.0:
 		active_bar.size.x = maxf(6.0, btn.size.x - 12.0) * clampf(dur / max_dur, 0.0, 1.0)
 	ToolTrayStyleHelper.apply_slot_style(btn, is_on, is_mob, accent)
 
@@ -274,6 +259,6 @@ func _sync_slot(key: String, is_on: bool, dur: float, max_dur: float, cd: float,
 	cd_mask.visible = on_cd
 	cd_lbl.visible = on_cd
 	if on_cd:
-		var max_h: float = btn.size.y if is_mob else maxf(10.0, btn.size.y - 12.0)
+		var max_h: float = maxf(10.0, btn.size.y - 12.0)
 		cd_mask.size.y = max_h * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
 		cd_lbl.text = "%.0fs" % ceilf(cd)

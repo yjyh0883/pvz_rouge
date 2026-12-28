@@ -242,7 +242,4 @@ func _render_detail(pid: String) -> void:
 			txt += "[color=#6A2696]【3阶特性 · %s】[/color]\n%s\n\n" % [str(t3["title"]), str(t3["desc"])]
 		if not t4.is_empty():
 			txt += "[color=#9A5200]【4阶特性 · %s】[/color]\n%s" % [str(t4["title"]), str(t4["desc"])]
-		var s_clue := SecretSeedCatalog.get_almanac_clue(pid)
-		if s_clue != "":
-			txt += "\n\n[i][color=#7A5B32]%s[/color][/i]" % s_clue
 	_detail_eco.text = txt

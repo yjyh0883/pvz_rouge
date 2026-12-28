@@ -84,6 +84,8 @@ static func auto_fill_recommended(deck: Array, loadout: Array, card_slots: int, 
 			prio.append_array(["cherry_bomb", "jalapeno", "ice_shroom"])
 		if node.terrain_preset in ["ice_lanes", "frost_basin"]:
 			prio.append_array(["jalapeno", "snow_pea", "spikeweed"])
+		elif node.terrain_preset == "frozen_lake":
+			prio.append_array(["lily_pad", "snow_pea", "spikeweed"])
 	else:
 		prio.append_array(["sunflower", "peashooter", "wallnut"])
 

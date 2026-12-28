@@ -28,16 +28,18 @@ static func populate_node_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	node.wave_mod["combat_tier"] = combat_tier
 	if combat_tier == "hard": node.wave_mod["hard_pool"] = true
 	var season_preset: = str(node.get_meta(SeasonMapDirector.META_TERRAIN_PRESET, ""))
-	node.terrain_preset = "standard" if (SecretSeedService.has_rule("bowling_nuts") and SecretSeedService.get_id() != "dave_chaos") else (season_preset if season_preset != "" else TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng))
+	node.terrain_preset = season_preset if season_preset != "" else TowerActConfig.pick_node_terrain_preset(act_index, lv, node.node_type, node.time_of_day, rng)
 	node.env_hazard = TowerActConfig.pick_node_hazard(act_index, lv, node.node_type, node.terrain_preset, node.time_of_day, rng, difficulty_id, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)))
 	if act_index == 2 and node.node_type == MapNode.NodeType.BOSS and node.terrain_preset in ["ice_lanes", "frost_basin"] and str(node.env_hazard.get("primary", "")) == "blizzard":
 		node.env_hazard = _downgrade_f14_blizzard(node.env_hazard)
+	WaterMapDirector.apply_blueprint_weather(node, opts, rng)
 	_build_zombie_blueprint(node, theme, rng, difficulty_id, act_index, act_cfg, used_squad_ids, asc)
 	BiomeEnvCatalog.roll_node_biome_env(node, rng, int(node.get_meta(SeasonMapDirector.META_SEASON_INDEX, -1)), false, 0)
 
 	var tier_rew: = ("终极凯旋结算！迎战%s" % str(act_cfg["boss_name"])) if (node.node_type == MapNode.NodeType.BOSS and act_index >= EndingRouteService.compute_effective_max_acts()) else (("击败阶段首领【%s】→ 3选1传奇圣物+晋升下一幕" % str(act_cfg["boss_name"])) if node.node_type == MapNode.NodeType.BOSS else ("高额金币、脑细胞与饰品 2 选 1（可跳过换 35G）" if node.node_type == MapNode.NodeType.ELITE else ("进阶金币与脑细胞(+12%)、免费植物3选1" if combat_tier == "hard" else "战后金币、脑细胞与免费植物3选1")))
 	var yeti_tag: = EconomyService.format_yeti_preview_suffix(node.zombie_preview, act_index)
 	node.reward_preview = "预期收益：%s%s" % [tier_rew, yeti_tag]
+	if node.terrain_preset == WaterMapDirector.WATERPARK: node.reward_preview += " ｜ 额外水系饰品三选一"
 	node.tactical_tip = MapEncounterTextHelper.build_tactical_tip(node)
 	node.node_name = MapEncounterTextHelper.build_node_title(node, act_cfg)
 
@@ -71,7 +73,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var dr: = _get_data_registry()
 	var d_cfg: = DifficultyConfig.get_tier(difficulty_id)
 	var diff: = float(act_cfg.get("budget_mult", 1.0))
-	var count_mult: = float(node.wave_mod.get("count_mult", 1.0)) * SecretSeedService.get_enemy_count_mult(null)
+	var count_mult: = float(node.wave_mod.get("count_mult", 1.0))
 	var base_b: = BalanceCurveService.get_node_base_budget(act_index, node.col, gf)
 	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"]) * AscensionConfig.get_budget_mult_for_level(asc, difficulty_id) * CombatPoolHelper.get_hard_pool_budget_mult(act_index, node.col, node.node_type)))
 	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
@@ -90,7 +92,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 		for ct in ["common", "mist_night", "frostbite_cave"]:
 			if not (ct in pool_tags):
 				pool_tags.append(ct)
-	var allow_water: = (theme != null and ("aquatic" in theme.zombie_pool_tags)) or (node.terrain_preset in ["pool", "pool_canal"]) or SecretSeedService.has_rule("waterworld")
+	var allow_water: bool = not WaterMapDirector.has_water_spawn_plan(node) and ((theme != null and ("aquatic" in theme.zombie_pool_tags)) or (node.terrain_preset in ["pool", "pool_canal"]))
 	if allow_water and not ("aquatic" in pool_tags):
 		pool_tags.append("aquatic")
 	if node.terrain_preset == "chinese_garden" and not ("chinese_garden" in pool_tags):
@@ -140,8 +142,6 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 			node.spawn_entries.append({"id": "bobsled", "golden": false, "boss_escort": fixed_ice_sled})
 	if node.node_type == MapNode.NodeType.ELITE:
 		BossRosterCatalog.append_elite_entries(node, act_index)
-	SecretSeedMirror.transform_encounter_entries(node, rng, act_index, dr)
-	SecretSeedParty.inject_disco_guest(node, rng, act_index)
 	if str(node.wave_mod.get("id", "")) == "treasure":
 		node.spawn_entries.append({"id": "bucket" if (act_index >= 2 or node.col >= 3) else "cone", "golden": true})
 	var yeti_n: = EconomyService.should_inject_yeti(node.col, node.node_type, str(node.wave_mod.get("id", "")), rng)
@@ -156,6 +156,8 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	for _fi in range(flag_count):
 		node.spawn_entries.append({"id": "flag", "golden": false, "wave_lead": true})
 
+	WaterMapDirector.finalize_spawn_plan(node, rng)
+	FrozenLakeDirector.apply_blueprint_flavor(node, rng)
 	var counts: Dictionary = {}
 	var boss_flags: Dictionary = {}
 	var ranks: Dictionary = {}

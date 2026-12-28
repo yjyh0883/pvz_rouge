@@ -67,15 +67,6 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 		int(opts.get("pending_level_ups", 0))
 	)
 	out.append(exp_pill)
-	if SecretSeedService.is_active():
-		var ss_id := SecretSeedService.get_id()
-		var ss_pill := Panel.new(); ss_pill.name = "SecretSeedBadge"
-		ss_pill.position = Vector2(398.0 if act_count < 4 else 410.0, 12.0); ss_pill.size = Vector2(126.0, 32.0)
-		ss_pill.add_theme_stylebox_override("panel", _pill_style(Color(0.18, 0.11, 0.22, 0.94), SecretSeedCatalog.get_color(ss_id), 12))
-		var ss_l := Label.new(); ss_l.set_anchors_preset(Control.PRESET_FULL_RECT); ss_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ss_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		ss_l.clip_text = true; ss_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		ss_l.text = "★ " + SecretSeedCatalog.get_display_name(ss_id).left(4); ss_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20)); ss_l.add_theme_color_override("font_color", SecretSeedCatalog.get_color(ss_id))
-		ss_pill.tooltip_text = "彩蛋种子：" + SecretSeedService.get_display_seed(); ss_pill.add_child(ss_l); header.add_child(ss_pill); out.append(ss_pill)
 	return out
 
 

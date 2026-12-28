@@ -150,9 +150,9 @@ def run_task(task, args, slot_pool, prepared_slots):
             os.getenv("GODOT_BIN") or DEFAULT_GODOT, "--headless", "--path", str(project),
             "--fixed-fps", "12", "--max-fps", "0", "res://tools/campaign_bot.tscn", "--",
             str(index), str(seed_start), str(chunk_cnt), args.shop_mode, args.brain,
-            args.difficulty, args.bot_strategy,
+            args.difficulty, args.bot_strategy, str(args.ascension),
         ]
-        with tempfile.TemporaryDirectory(prefix="pvz-campaign-profile-") as profile:
+        with tempfile.TemporaryDirectory(prefix="pvz-campaign-profile-", ignore_cleanup_errors=True) as profile:
             env = dict(os.environ, APPDATA=profile, XDG_DATA_HOME=profile)
             with log.open("w", encoding="utf8") as output:
                 subprocess.run(command, cwd=project, env=env, stdout=output,
@@ -177,6 +177,7 @@ def main():
     parser.add_argument("--brain", default="neutral")
     parser.add_argument("--difficulty", choices=["casual", "normal", "hard", "nightmare"], default="normal")
     parser.add_argument("--bot-strategy", choices=["basic", "strategic"], default="strategic")
+    parser.add_argument("--ascension", type=int, default=0, help="Ascension level 0..15")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--chunk-size", type=int, default=2)
     parser.add_argument("--workspace-offset", type=int, default=10, help="Separate shadow workspace range for concurrent batches")

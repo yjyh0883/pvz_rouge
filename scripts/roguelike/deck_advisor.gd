@@ -61,6 +61,9 @@ static func analyze_node_warnings(deck: Array, node: MapNode, owned_items: Array
 	if node.terrain_preset == "ice_lanes":
 		if not (owned_ids.has("jalapeno") or owned_tags.has("frost") or owned_ids.has("spikeweed")):
 			warnings.append("冰道：缺辣椒/减速/地刺")
+	elif node.terrain_preset == "frozen_lake":
+		if not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom")):
+			warnings.append("冰湖：可备睡莲")
 
 	var has_heavy := (node.node_type == MapNode.NodeType.ELITE or node.node_type == MapNode.NodeType.BOSS)
 	var has_balloon := false; var has_catapult := false; var has_digger := false
@@ -159,6 +162,7 @@ static func _get_weakness_hint(zid: String) -> String:
 		"disco_backup_dancer": return "高血伴舞·亡语小闪光 · 弱：点杀舞王断电"
 		"imp": return "疾速抗寒 · 弱：高坚果/大嘴花/控场"
 		"gargantuar": return "重砸+半血抛小鬼 · 弱：双爆破/玉米黄油/冰瓜"
+		"giga_gargantuar": return "双倍血重砸+半血抛小鬼 · 弱：四发爆破/冰瓜黄油控杀"
 		"frontyard_bucket_breaker": return "T3精英·重击蓄力 · 弱：冰控打断/磁力拆甲"
 		"frontyard_tackle_captain": return "T3精英·蓄力冲锋 · 弱：硬控打断/磁力吸盔"
 		"frost_rime_guard": return "T3精英·三行霜息 · 弱：火焰破甲/高爆发"

@@ -1,0 +1,182 @@
+{
+  "version": "v2.5",
+  "ground_y_base": 488.0,
+  "ground_y_joint_canvas": 518.0,
+  "helmet": {
+    "pivot_src": [
+      72.0,
+      145.0
+    ],
+    "pivot_dst": [
+      221.0,
+      204.0
+    ],
+    "scale_xy": [
+      0.7,
+      0.61
+    ],
+    "angle_deg": -5.0,
+    "head_part": "head_armored_v25.png"
+  },
+  "boots": {
+    "rear_leg_grounded": {
+      "width": 174,
+      "height": 241,
+      "scale": 0.52,
+      "rot_deg": 3.4,
+      "leveled_slope_deg": -0.53
+    },
+    "front_leg_grounded": {
+      "width": 212,
+      "height": 234,
+      "scale": 0.53,
+      "rot_deg": 5.0,
+      "leveled_slope_deg": 0.0
+    }
+  },
+  "rear_arm_grip": {
+    "source_crop": [
+      276,
+      143,
+      801,
+      824
+    ],
+    "shoulder": [
+      438,
+      87
+    ],
+    "grip": [
+      157,
+      559
+    ],
+    "weapon_grip": [
+      300,
+      77
+    ],
+    "corrected_pose_shoulder": [
+      240,
+      270
+    ],
+    "corrected_pose_grip": [
+      178,
+      373
+    ]
+  },
+  "front_arm_grip": {
+    "source_crop": [
+      964,
+      146,
+      1579,
+      711
+    ],
+    "shoulder": [
+      131,
+      77
+    ],
+    "grip": [
+      493,
+      418
+    ],
+    "weapon_grip": [
+      302,
+      77
+    ],
+    "corrected_pose_shoulder": [
+      337,
+      264
+    ],
+    "corrected_pose_grip": [
+      428,
+      337
+    ]
+  },
+  "front_arm_strike": {
+    "parts": [
+      "front_arm_strike_back",
+      "weapon",
+      "front_arm_strike_fingers"
+    ],
+    "shoulder_src": [
+      1170,
+      195
+    ],
+    "grip_src": [
+      465.5,
+      868.4
+    ],
+    "shoulder_dst": [
+      337.0,
+      264.0
+    ],
+    "grip_dst": [
+      224.0,
+      372.0
+    ],
+    "weapon_angle_rel_to_strike": -342.0,
+    "hand_graft_scale": 1.52,
+    "hand_graft_angle": 18.0
+  },
+  "qa_metrics": {
+    "helmet_left_gap_pixels": 0,
+    "right_eye_preserved_pct": 100.0,
+    "pommel_below_bracer_dy_px": 8.6,
+    "pommel_below_belt_dy_px": 28.0,
+    "ball_sep_px": 180.9,
+    "boot_checks": [
+      {
+        "pose": "REST",
+        "left_sole_y": 516,
+        "left_toe_y": 516,
+        "left_heel_y": 516,
+        "right_sole_y": 516,
+        "right_toe_y": 516,
+        "right_heel_y": 514
+      },
+      {
+        "pose": "FAR ARM RAISE",
+        "left_sole_y": 516,
+        "left_toe_y": 516,
+        "left_heel_y": 516,
+        "right_sole_y": 516,
+        "right_toe_y": 516,
+        "right_heel_y": 514
+      },
+      {
+        "pose": "FAR ARM STRIKE",
+        "left_sole_y": 516,
+        "left_toe_y": 516,
+        "left_heel_y": 516,
+        "right_sole_y": 516,
+        "right_toe_y": 516,
+        "right_heel_y": 514
+      },
+      {
+        "pose": "NEAR ARM RAISE",
+        "left_sole_y": 516,
+        "left_toe_y": 516,
+        "left_heel_y": 516,
+        "right_sole_y": 516,
+        "right_toe_y": 516,
+        "right_heel_y": 514
+      },
+      {
+        "pose": "NEAR ARM STRIKE",
+        "left_sole_y": 516,
+        "left_toe_y": 516,
+        "left_heel_y": 516,
+        "right_sole_y": 516,
+        "right_toe_y": 516,
+        "right_heel_y": 514
+      },
+      {
+        "pose": "ARM LOSS",
+        "left_sole_y": 516,
+        "left_toe_y": 516,
+        "left_heel_y": 516,
+        "right_sole_y": 516,
+        "right_toe_y": 516,
+        "right_heel_y": 514
+      }
+    ]
+  }
+}

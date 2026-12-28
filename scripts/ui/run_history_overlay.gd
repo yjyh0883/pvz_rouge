@@ -3,7 +3,7 @@ class_name RunHistoryOverlay
 
 ## 对局记录全屏浮层（生涯总览、筛选搜索、左侧记录列表、右侧详情面板与种子复刻）
 
-const MODE_TABS: Array = [["all", "全部"], ["main", "爬塔"], ["travel", "旅行"], ["challenge", "挑战"], ["secret_seed", "彩蛋"], ["izombie", "我是僵尸"]]
+const MODE_TABS: Array = [["all", "全部"], ["main", "爬塔"], ["travel", "旅行"], ["challenge", "挑战"], [LegacyRunCompatService.LEGACY_MODE, "旧彩蛋"], ["izombie", "我是僵尸"]]
 const OUTCOME_TABS: Array = [["all", "全结果"], ["victory", "仅胜"], ["defeat", "仅负"]]
 
 var _mode_filter: String = "all"; var _outcome_filter: String = "all"; var _query: String = ""; var _selected_id: String = ""
@@ -177,7 +177,7 @@ func _render_list() -> void:
 	for rec: Dictionary in _filtered:
 		var rid: String = str(rec.get("id", "")); var selected: bool = (rid == _selected_id)
 		var won: bool = bool(rec.get("victory", false)); var mode: String = str(rec.get("mode", "main"))
-		var accent: Color = Pvz1UiStyle.INK_GREEN if won else (Color(0.46, 0.16, 0.48) if mode == "secret_seed" else (Pvz1UiStyle.INK_BLUE if mode == "travel" else Pvz1UiStyle.INK_RED))
+		var accent: Color = Pvz1UiStyle.INK_GREEN if won else (Color(0.46, 0.16, 0.48) if mode == LegacyRunCompatService.LEGACY_MODE else (Pvz1UiStyle.INK_BLUE if mode == "travel" else Pvz1UiStyle.INK_RED))
 		var btn: Button = Button.new(); btn.name = "RecordCard_" + rid; btn.custom_minimum_size = Vector2(388, 106 if mobile else 82)
 		var sb: StyleBoxFlat = Pvz1UiStyle.make_paper_card(Color(0.95, 0.72, 0.14) if selected else accent.darkened(0.08), 4, 4, Pvz1UiStyle.PAPER_BG if selected else Pvz1UiStyle.CARD_BG)
 		sb.set_border_width_all(3 if selected else 2)
@@ -191,7 +191,7 @@ func _render_list() -> void:
 		var tag: Label = _lbl("胜" if won else ("终" if mode == "travel" else "败"), 13, accent, HORIZONTAL_ALIGNMENT_RIGHT)
 		tag.position = Vector2(332, 6); tag.size = Vector2(44, 26 if mobile else 22); btn.add_child(tag)
 		var prog: String = ("R%d" % int(rec.get("travel_round", 1))) if mode == "travel" else (("第%d关" % int(rec.get("izombie_stage", 1))) if mode == "izombie" else ("%d/%d层" % [int(rec.get("global_floor", 1)), int(rec.get("total_floors", 36))]))
-		var l2: Label = _lbl("%s · %s · %s" % [str(rec.get("mode_label", "")), str(rec.get("difficulty_name", "")), prog], 13, Pvz1UiStyle.INK_MUTED)
+		var l2: Label = _lbl("%s · %s · %s" % [LegacyRunCompatService.history_label(rec), str(rec.get("difficulty_name", "")), prog], 13, Pvz1UiStyle.INK_MUTED)
 		l2.position = Vector2(74, 36) if mobile else Vector2(62, 30); l2.size = Vector2(302, 26) if mobile else Vector2(314, 22); btn.add_child(l2)
 		var arch_s: String = str(rec.get("archetype_short", ""))
 		var l3: Label = _lbl("%s%s" % [str(rec.get("date_str", "")), (" · " + arch_s) if arch_s != "" else ""], 13, Pvz1UiStyle.INK_MUTED)
@@ -209,6 +209,8 @@ func _render_selected_detail() -> void:
 
 
 func _on_replay_seed(rec: Dictionary) -> void:
+	if LegacyRunCompatService.is_legacy_record(rec): return
+	if LegacyRunNotice.show_if_legacy(self, _on_replay_seed.bind(rec)): return
 	Sfx.play("ui_click", 0.04)
 	RunHistoryService.queue_replay(str(rec.get("seed_str", "")), str(rec.get("brain_id", "")), str(rec.get("difficulty_id", "normal")))
 	RunData.reset_run(); get_tree().change_scene_to_file("res://scenes/hero_select.tscn"); queue_free()

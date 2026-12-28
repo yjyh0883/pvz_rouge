@@ -39,7 +39,7 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var allowed_plants: Array[PlantData] = []
 	for pv in plants:
 		var pd: = pv as PlantData
-		if pd != null and not BrainTraitService.is_plant_banned(rd, pd) and UnlockService.is_plant_unlocked(pd.plant_id) and (pd.plant_id != "sea_shroom" or sea_ok):
+		if pd != null and not BrainTraitService.is_plant_banned(rd, pd) and UnlockService.is_plant_unlocked(pd.plant_id) and ((pd.plant_id != "sea_shroom" and pd.plant_id != "tangle_kelp") or sea_ok):
 			allowed_plants.append(pd)
 	if allowed_plants.is_empty():
 		for pv_f in DataRegistry.query_plants_by_tags(["common"]):
@@ -200,14 +200,14 @@ static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dic
 	if tags.is_empty():
 		return {}
 	var pref: Dictionary = {
-		"fog": ["plantern", "blover", "torchwood", "fume_shroom", "gloom_shroom"], 
+		"fog": ["plantern", "blover", "torchwood", "fume_shroom", "gloom_shroom", "cactus"], 
 		"rain": ["lily_pad", "cattail", "sea_shroom", "umbrella_leaf"], 
 		"thunder": ["magnet_shroom", "plantern", "lily_pad"], 
 		"hail": ["umbrella_leaf", "flower_pot", "pumpkin", "wallnut"], 
 		"heat": ["umbrella_leaf", "flower_pot", "sunflower"], 
 		"ice": ["jalapeno", "flower_pot", "torchwood", "snow_pea", "winter_melon"], 
-		"pool": ["lily_pad", "cattail", "sea_shroom", "threepeater"], 
-		"roof": ["flower_pot", "kernel_pult", "melon_pult", "winter_melon"], 
+		"pool": ["lily_pad", "cattail", "sea_shroom", "threepeater", "tangle_kelp"], 
+		"roof": ["flower_pot", "cabbage_pult", "kernel_pult", "melon_pult", "winter_melon"], 
 		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern", "gloom_shroom"], 
 	}
 	for bk in BiomeEnvCatalog.COUNTER_PREF: pref[bk] = BiomeEnvCatalog.COUNTER_PREF[bk]

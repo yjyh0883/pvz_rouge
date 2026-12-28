@@ -153,8 +153,6 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	panel.add_child(desc_bg)
 
 	var desc_txt: = pd.description
-	var s_clue: = SecretSeedCatalog.get_almanac_clue(pid)
-	if s_clue != "": desc_txt += "\n" + s_clue
 	if pd.upgrade_from != "":
 		var base_pd: PlantData = dr.call("get_plant", pd.upgrade_from) as PlantData if (dr != null and dr.has_method("get_plant")) else null
 		desc_txt += "\n↑ 升级前置：需先购 %s" % (base_pd.plant_name if base_pd != null else pd.upgrade_from)

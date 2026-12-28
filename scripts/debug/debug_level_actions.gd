@@ -16,7 +16,7 @@ static func build_custom_battle_node(tree: SceneTree, opts: Dictionary) -> MapNo
 	var rd := _rd(tree)
 	var dr := _dr(tree)
 	var act := clampi(int(opts.get("act", 1)), 1, 3)
-	var is_ice := str(opts.get("terrain_preset", "")) in ["ice_lanes", "frost_basin"]
+	var is_ice := str(opts.get("terrain_preset", "")) in ["ice_lanes", "frost_basin", "frozen_lake"]
 	var theme_id := "frostbite_cave" if is_ice else ("mist_night" if act == 3 else "day_frontyard")
 	var theme := dr.call("get_theme", theme_id) as ThemeData if dr != null else null
 	var nt_key := str(opts.get("node_type", "battle"))
@@ -40,7 +40,8 @@ static func build_custom_battle_node(tree: SceneTree, opts: Dictionary) -> MapNo
 		node.time_of_day = tod
 	var weather := str(opts.get("weather", ""))
 	if weather != "":
-		node.env_hazard = WeatherCatalog.normalize_hazard({"id": weather, "primary": weather, "overlay": "none", "intensity": 1.0}, node.time_of_day, act == 2 or node.terrain_preset in ["ice_lanes", "frost_basin"])
+		node.env_hazard = WeatherCatalog.normalize_hazard({"id": weather, "primary": weather, "overlay": "none", "intensity": 1.0}, node.time_of_day, act == 2 or node.terrain_preset in ["ice_lanes", "frost_basin", "frozen_lake"])
+	node.env_hazard = WaterWeatherPolicy.sanitize(node.env_hazard, WaterWeatherPolicy.has_liquid_preset(node.terrain_preset) or WaterWeatherPolicy.has_water_plan(node.env_hazard), node.time_of_day)
 	node.node_name = "[调试] 第%d幕 · %s" % [act, node.get_type_name()]
 	return node
 
@@ -53,7 +54,7 @@ static func jump_to_custom_battle(tree: SceneTree, opts: Dictionary) -> bool:
 		rd.call("reset_run")
 	var act := clampi(int(opts.get("act", 1)), 1, 3)
 	rd.set("current_act", act)
-	var is_ice := str(opts.get("terrain_preset", "")) in ["ice_lanes", "frost_basin"]
+	var is_ice := str(opts.get("terrain_preset", "")) in ["ice_lanes", "frost_basin", "frozen_lake"]
 	rd.set("selected_theme_id", "frostbite_cave" if is_ice else ("mist_night" if act == 3 else "day_frontyard"))
 	rd.call("ensure_map_initialized")
 	var node := build_custom_battle_node(tree, opts)

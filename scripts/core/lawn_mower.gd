@@ -87,16 +87,41 @@ func _ready() -> void:
 	_anim.scale = Vector2(1.16, 1.16)
 	_anim.play("idle")
 	add_child(_anim)
+	if get_tree() != null:
+		sync_roof_posture(get_tree().get_first_node_in_group("grid_manager"))
+
+
+func sync_roof_posture(grid: Node) -> void:
+	if not RoofLayoutHelper.is_roof_active(grid):
+		return
+	var rot := WaterUnitVisualHelper.get_roof_mower_slope_rot(grid, position.x)
+	if _anim != null:
+		_anim.rotation = rot
+	if _shadow != null:
+		_shadow.rotation = rot
+		if not is_running:
+			_shadow.position = Vector2(2.0, 19.0)
+			_shadow.scale = Vector2(0.80, 0.54)
 
 
 func _process(delta: float) -> void:
 	if not is_running:
+		if DisplayServer.get_name() != "headless":
+			var ring := get_node_or_null("CleanerWaterRing") as WaterUnitVisualHelper.WaterContactRing
+			if ring != null and ring.visible:
+				ring.phase += delta * 2.2
+				ring.queue_redraw()
 		_check_trigger()
 		return
 	position.x += DRIVE_SPEED * delta
 	var grid: Node = get_tree().get_first_node_in_group("grid_manager") if get_tree() != null else null
 	if RoofLayoutHelper.is_roof_active(grid):
 		position.y = RoofLayoutHelper.get_entity_ground_y(grid, row, position.x) + 4.0
+		var target_rot := WaterUnitVisualHelper.get_roof_mower_slope_rot(grid, position.x)
+		if _anim != null:
+			_anim.rotation = move_toward(_anim.rotation, target_rot, delta * 2.8)
+		if _shadow != null:
+			_shadow.rotation = move_toward(_shadow.rotation, target_rot, delta * 2.8)
 	_smoke_offset += delta * 28.0
 	if _anim != null:
 		_anim.position.y = sin(_smoke_offset) * 1.3
@@ -128,8 +153,19 @@ func _activate() -> void:
 	is_running = true
 	if _anim != null:
 		_anim.play("run")
+	var ring := get_node_or_null("CleanerWaterRing") as CanvasItem
+	if ring != null:
+		ring.visible = false
 	var grid: Node = get_tree().get_first_node_in_group("grid_manager") if get_tree() != null else null
 	var is_water_row: bool = grid != null and grid.has_method("get_terrain_at") and int(grid.call("get_terrain_at", row, 4)) == TerrainRule.TerrainType.WATER
+	if is_water_row and grid != null and WaterUnitVisualHelper.is_waterpark_roof(grid):
+		var wl: Variant = grid.get("water_lane_layer")
+		if wl != null and is_instance_valid(wl) and wl.has_method("trigger_left_gate"):
+			wl.call("trigger_left_gate", row)
+		if DisplayServer.get_name() != "headless" and get_parent() != null:
+			var gp := Vector2(WaterparkLeftEdgeHelper.BUMPER_X + 6.0, position.y)
+			FeedbackFX.spawn_ring_burst(get_parent(), gp, Color(0.86, 0.98, 1.0, 0.85), 34.0, 0.28)
+			FeedbackFX.spawn_ring_burst(get_parent(), gp + Vector2(10.0, -4.0), Color(0.72, 0.94, 1.0, 0.70), 22.0, 0.22)
 	Sfx.play("pool_cleaner" if is_water_row else "mower_start", 0.03)
 	mower_triggered.emit(row)
 	FeedbackFX.shake_node(get_parent() as Node2D, 5.5, 0.24)

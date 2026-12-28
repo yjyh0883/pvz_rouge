@@ -123,6 +123,7 @@ func _tick_temp_ice(delta: float, primary: String, grid: Node, _gm: Node) -> voi
 					if cell != null and int(cell.get("terrain_type")) == TerrainRule.TerrainType.ICE: cell.call("set_terrain_type", TerrainRule.TerrainType.GRASS)
 				else: active_ice += 1
 	if primary != "blizzard": _blizzard_ice_timer = 9.0;return
+	if FrozenLakeService.is_active(grid): return
 	_blizzard_ice_timer -= delta
 	if _blizzard_ice_timer > 0.0 or active_ice >= 2: return
 	_blizzard_ice_timer = 14.0

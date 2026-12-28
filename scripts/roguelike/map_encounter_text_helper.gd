@@ -29,6 +29,7 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 		"disco_backup_dancer": return "高血伴舞·亡语闪光"
 		"imp": return "疾速突袭"
 		"gargantuar": return "巨力砸扁+抛小鬼"
+		"giga_gargantuar": return "双倍血·巨力砸扁+抛小鬼"
 		"balloon": return "高空飞行"
 		"ladder": return "搭梯越障"
 		"pogo": return "撑杆连跳"
@@ -56,6 +57,9 @@ static func get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 
 
 static func build_tactical_tip(node: MapNode) -> String:
+	if node.terrain_preset == "flooded_yard": return "五条深水泳道，每路预置1片免费睡莲；支援托盘可补充睡莲。水生植物攻速+15%，击杀水路僵尸可能掉落漂流瓶。"
+	if node.terrain_preset == "roof_waterpark": return "屋顶水上乐园：第2/4行流水滑道会使植物渐进漂移，布置睡莲并利用水闸稳定水上防线；其余为屋顶陆地。"
+	if node.env_hazard.has("flood_plan"): return FloodWeatherService.describe_plan(node.env_hazard)
 	if str(node.wave_mod.get("id", "")) == "conveyor":
 		return "建议：传送带按幕推送匹配植物，无需产阳，及时部署防卡带！"
 	var hid := str(node.env_hazard.get("id", "clear"))
@@ -78,6 +82,8 @@ static func build_tactical_tip(node: MapNode) -> String:
 		return "建议：暴雨生水坑令陆生植物沤根，注意睡莲/保护伞"
 	if node.terrain_preset == "ice_lanes":
 		return "建议：2/4行冰面加速僵尸，推荐辣椒融冰或地刺/寒冰"
+	if node.terrain_preset == "frozen_lake":
+		return "冰封湖面：重击与火焰会裂冰变水"
 	if node.time_of_day == "night":
 		return "建议：黑夜天阳慢且菌菇增强，推荐阳光菇/小喷菇/大喷菇"
 	if node.terrain_preset == "graves":
@@ -93,6 +99,9 @@ static func build_tactical_tip(node: MapNode) -> String:
 
 
 static func build_node_title(node: MapNode, act_cfg: Dictionary = {}) -> String:
+	if node.terrain_preset == "flooded_yard": return "洪水后院"
+	if node.terrain_preset == "roof_waterpark": return "屋顶水上乐园"
+	if node.terrain_preset == "frozen_lake": return "冰封湖面 · 精英战" if node.node_type == MapNode.NodeType.ELITE else "冰封湖面 · 困难战"
 	if node.node_type == MapNode.NodeType.BOSS:
 		var b_name := str(act_cfg.get("boss_name", "终极首领"))
 		return ("%s · 终极决战" if int(node.act_index) >= EndingRouteService.compute_effective_max_acts() else "%s · 首领战") % b_name

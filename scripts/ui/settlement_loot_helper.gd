@@ -19,6 +19,17 @@ static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	owner_ov.set_meta("plant_loot_rerolls", 0)
 	var picks: Array[Dictionary] = []
 	var st := RunData.last_wave_settlement
+	if int(st.get("waterpark_fallback_gold", 0)) > 0: title_lbl.text += "｜乐园额外 +%dG" % int(st["waterpark_fallback_gold"])
+	var water_pick := str(st.get("waterpark_plant_pick", ""))
+	if water_pick != "":
+		owner_ov.set("_picked_loot_pid", water_pick)
+		var pd := DataRegistry.get_plant(water_pick)
+		title_lbl.text = "植物奖励已领取"
+		var received := Pvz1UiStyle.make_wood_label("已获得：%s" % (pd.plant_name if pd != null else water_pick), 17, 22, Pvz1UiStyle.GOLD_TEXT, true, false, HORIZONTAL_ALIGNMENT_CENTER)
+		row.add_child(received)
+		clear_plant_reroll_button(row)
+		cont_btn.text = owner_ov.call("_get_map_continue_text", true)
+		return
 	if not st.has("early_plants") and bool(RunModifierHelper.get_mods(RunData).get("no_battle_plant_draft", false)):
 		for c in row.get_children(): c.queue_free()
 		title_lbl.text = "【精兵简政】生效：战后不提供免费植物3选1"
@@ -37,6 +48,8 @@ static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 			title_lbl.text = "第二层奖励 1/2：植物三选一"
 	else:
 		picks = PostBattleLootHelper.roll_battle_plant_rewards(RunData, is_elite, 3)
+	if str(st.get("waterpark_reward_stage", "")) == "plant":
+		title_lbl.text = "水上乐园 1/2：植物三选一"
 	_render_plant_choices(owner_ov, row, picks)
 	if not st.has("early_plants"):
 		SettlementLootCardHelper.sync_plant_reroll_button(owner_ov, row, is_elite)
@@ -98,6 +111,7 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 	owner_ov.set("_picked_loot_pid", pid)
 	RunData.add_plant_card(pid, int(item.get("star", 1)), true)
 	EarlyBossRewards.save_pick(RunData, "plant", pid)
+	WaterparkRewardService.save_plant_pick(RunData, pid)
 	RunTelemetryService.choose(RunData, "plant_loot", "pick", item)
 	var loot_btns := owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
@@ -122,21 +136,25 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	cont_btn.disabled = false
 	SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, false, true, owner_ov.call("_get_map_continue_text", false))
 	var picks: Array[Dictionary] = []
-	if RunData.last_wave_settlement.has("early_items"):
+	var water_bonus := str(RunData.last_wave_settlement.get("waterpark_reward_stage", "")) == "item"
+	if water_bonus:
+		picks.assign(RunData.last_wave_settlement.get("waterpark_items", []))
+		title_lbl.text = "水上乐园 2/2：额外水系饰品三选一"
+	elif RunData.last_wave_settlement.has("early_items"):
 		picks.assign(RunData.last_wave_settlement["early_items"])
 		title_lbl.text = "中段首领奖励 2/2：稀有饰品二选一" if str(RunData.last_wave_settlement.get("early_boss_tier", "")) == "early_boss_mid" else "第二层奖励 2/2：稀有饰品二选一"
 		if bool(RunData.last_wave_settlement.get("early_curse_exempt", false)): title_lbl.text += " · 无损豁免诅咒"
 		elif str(RunData.last_wave_settlement.get("early_curse_granted", "")) != "": title_lbl.text += " · 已获得诅咒"
 	else:
 		picks = PostBattleLootHelper.roll_elite_item_rewards(RunData, 2)
-	RunTelemetryService.present(RunData, "elite_loot", picks)
+	RunTelemetryService.present(RunData, "waterpark_loot" if water_bonus else "elite_loot", picks)
 	if picks.is_empty():
-		var empty_l := Pvz1UiStyle.make_wood_label("跳过 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD, 16, 18, Pvz1UiStyle.GOLD_TEXT, true, false, HORIZONTAL_ALIGNMENT_CENTER)
+		var empty_l := Pvz1UiStyle.make_wood_label("无额外饰品" if water_bonus else "跳过 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD, 16, 18, Pvz1UiStyle.GOLD_TEXT, true, false, HORIZONTAL_ALIGNMENT_CENTER)
 		row.add_child(empty_l)
 		return
 	for item: Dictionary in picks:
 		row.add_child(build_elite_item_card(owner_ov, item))
-	var picked := str(RunData.last_wave_settlement.get("early_item_pick", ""))
+	var picked := str(RunData.last_wave_settlement.get("waterpark_item_pick" if water_bonus else "early_item_pick", ""))
 	if picked != "":
 		owner_ov.set("_picked_loot_pid", picked)
 		for child in row.get_children():
@@ -152,12 +170,15 @@ static func pick_elite_item(owner_ov: Control, item: Dictionary, picked_btn: But
 	if str(owner_ov.get("_picked_loot_pid")) != "":
 		return
 	var iid := str(item.get("item_id", ""))
+	var water_bonus := str(RunData.last_wave_settlement.get("waterpark_reward_stage", "")) == "item"
+	if water_bonus:
+		if not WaterparkRewardService.save_pick(RunData, iid): Sfx.play("ui_error", 0.04); return
+	else:
+		var it := DataRegistry.get_item(iid)
+		if it != null: RunData.acquire_item(it)
+		EarlyBossRewards.save_pick(RunData, "item", iid)
 	owner_ov.set("_picked_loot_pid", iid)
-	var it := DataRegistry.get_item(iid)
-	if it != null:
-		RunData.acquire_item(it)
-	EarlyBossRewards.save_pick(RunData, "item", iid)
-	RunTelemetryService.choose(RunData, "elite_loot", "pick", item)
+	RunTelemetryService.choose(RunData, "waterpark_loot" if water_bonus else "elite_loot", "pick", item)
 	var loot_btns := owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
 		for b_v in loot_btns:

@@ -407,18 +407,10 @@ static func _test_pvz1_ui_gates(r: Node, rd: Node) -> void:
 	var ov_guide: CoreGuideOverlay = CoreGuideOverlay.open(tree.root)
 	var ov_hist: RunHistoryOverlay = RunHistoryOverlay.open(tree.root)
 	var ov_disp: DisplayAdaptOverlay = DisplayAdaptOverlay.open(tree.root)
-	var ov_ss: SecretSeedChoiceOverlay = SecretSeedChoiceOverlay._create(
-		tree.root, "测试标题", "测试副标题",
-		[
-			{"id": "a", "title": "选项A", "badge": "测试", "desc": "说明文案", "pid": "garlic"},
-			{"id": "b", "title": "选项B", "badge": "测试", "desc": "说明文案", "pid": "plantern"},
-		],
-		Color(0.9, 0.35, 0.35)
-	)
 	var ov_pick: Control = Pvz1ChoiceModal.open(host, "选择测试", [{"id": "x", "label": "项目一"}, {"id": "y", "label": "项目二"}], func(_v: Variant) -> void: pass)
 	await tree.process_frame
 	var bad_fonts: Array[String] = []
-	for root_n: Node in [ov_guide, ov_hist, ov_disp, ov_ss, ov_pick]:
+	for root_n: Node in [ov_guide, ov_hist, ov_disp, ov_pick]:
 		if root_n == null: continue
 		for c_n: Node in root_n.find_children("*", "Control", true, false):
 			if not (c_n is Label or c_n is Button): continue
@@ -430,7 +422,7 @@ static func _test_pvz1_ui_gates(r: Node, rd: Node) -> void:
 			var min_req: int = 13 if (txt.length() <= 2 and (txt in micro_wl)) else 18
 			if fsz < min_req:
 				bad_fonts.append("%s:%s=%d<%d" % [root_n.name, txt.left(8), fsz, min_req])
-	for root_n: Node in [ov_guide, ov_hist, ov_disp, ov_ss, host]:
+	for root_n: Node in [ov_guide, ov_hist, ov_disp, host]:
 		if root_n != null and is_instance_valid(root_n): root_n.queue_free()
 	await tree.process_frame
 
@@ -465,11 +457,6 @@ static func _test_pvz1_ui_gates(r: Node, rd: Node) -> void:
 	var ov_targets: Array[Node] = [
 		CoreGuideOverlay.open(tree.root),
 		DisplayAdaptOverlay.open(tree.root),
-		SecretSeedChoiceOverlay._create(
-			tree.root, "标题", "副标题",
-			[{"id": "a", "title": "甲", "badge": "徽章", "desc": "说明文本", "pid": "garlic"}],
-			Color(0.9, 0.35, 0.35)
-		),
 		(load("res://scenes/ui/settings_menu.tscn") as PackedScene).instantiate(),
 		(load("res://scenes/ui/shop_ui.tscn") as PackedScene).instantiate(),
 	]

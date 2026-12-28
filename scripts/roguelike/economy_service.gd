@@ -27,7 +27,7 @@ static func get_item_discount_mult(run_data: Node = null) -> float:
 	if rd == null:
 		var loop: = Engine.get_main_loop() as SceneTree
 		rd = loop.root.get_node_or_null("RunData") if loop else null
-	var extra: = RunModifierHelper.get_shop_price_mult(rd) * PowerCurseItemEffects.get_shop_price_mult(rd) * SecretSeedParty.get_shop_discount_mult(rd) * AscensionConfig.get_shop_price_mult(rd)
+	var extra: = RunModifierHelper.get_shop_price_mult(rd) * PowerCurseItemEffects.get_shop_price_mult(rd) * AscensionConfig.get_shop_price_mult(rd)
 	var items: Variant = rd.get("owned_items") if rd else null
 	if items is Array and "dave_taco" in items:
 		return 0.88 * extra
@@ -184,13 +184,12 @@ static func format_yeti_preview_suffix(zombie_preview: Array, act_index: int) ->
 static func should_inject_yeti(col: int, node_type: int, wave_mod_id: String, rng: RandomNumberGenerator) -> int:
 	if col <= 1:
 		return 0
-	var ym: float = SecretSeedService.get_yeti_chance_mult(null)
 	if wave_mod_id == "treasure":
 		return 2 if (node_type == MapNode.NodeType.ELITE or col >= 4) else 1
 	if node_type == MapNode.NodeType.ELITE:
-		return 1 if rng.randf() < minf(0.95, 0.6 * ym) else 0
+		return 1 if rng.randf() < 0.6 else 0
 	if node_type == MapNode.NodeType.BATTLE:
-		return 1 if rng.randf() < minf(0.90, 0.25 * ym) else 0
+		return 1 if rng.randf() < 0.25 else 0
 	return 0
 
 

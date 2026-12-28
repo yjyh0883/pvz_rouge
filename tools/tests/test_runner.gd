@@ -231,7 +231,11 @@ func _ready() -> void:
 	await _run_suite("sts_overhaul_b1_b2", ["data", "combat", "roguelike", "shop"], Callable(preload("res://tools/tests/sts_overhaul_b1_b2_suite.gd"), "run").bind(self))
 	await _run_suite("sts_overhaul_b3", ["data", "combat", "roguelike", "balance", "ui"], Callable(preload("res://tools/tests/sts_overhaul_b3_suite.gd"), "run").bind(self))
 	await _run_suite("sts_overhaul_b4", ["data", "combat", "roguelike", "balance"], Callable(preload("res://tools/tests/sts_overhaul_b4_suite.gd"), "run").bind(self))
-	await _run_suite("secret_seeds", ["data", "combat", "roguelike", "ui", "map"], Callable(preload("res://tools/tests/secret_seeds_suite.gd"), "run").bind(self))
+	await _run_suite("legacy_run_compat", ["data", "roguelike", "ui"], Callable(preload("res://tools/tests/legacy_run_compat_suite.gd"), "run").bind(self))
+	await _run_suite("water_terrain", ["data", "combat", "map", "ui"], Callable(preload("res://tools/tests/water_terrain_suite.gd"), "run").bind(self))
+	await _run_suite("waterpark_conveyor", ["combat", "map"], Callable(preload("res://tools/tests/waterpark_conveyor_suite.gd"), "run").bind(self))
+	await _run_suite("flood_weather", ["combat", "map", "ui"], Callable(preload("res://tools/tests/flood_weather_suite.gd"), "run").bind(self))
+	await _run_suite("frozen_lake", ["combat", "map", "ui"], Callable(preload("res://tools/tests/frozen_lake_suite.gd"), "run").bind(self))
 	await _run_suite("dlc_items_batch", ["data"], Callable(self, "_suite_dlc_items_batch"))
 	await _run_suite("plants", ["combat"], Callable(self, "_suite_plants"))
 	await _run_suite("save", ["data", "roguelike"], Callable(self, "_suite_save"))
@@ -6388,7 +6392,7 @@ func _suite_five_bugfixes_verify() -> void:
 					if mn == null: continue
 					for e in mn.spawn_entries:
 						var ezid := str(e.get("id", ""))
-						if ezid == "dolphin_rider" and not (mn.terrain_preset in ["pool", "pool_canal"]): land_has_dol = true
+						if ezid == "dolphin_rider" and not (mn.terrain_preset in ["pool", "pool_canal"]) and not WaterTestFixture.is_planned_water_row(mn,e): land_has_dol = true
 						var is_dlc := ezid.begins_with("pansidong_") or ezid.begins_with("baiguling_") or ezid.begins_with("garden_") or ezid.begins_with("rainforest_")
 						if act_i == 1 and mn.node_type != MapNode.NodeType.BOSS and is_dlc:
 							a1_has_dlc = "%s/A%d/C%d:%s" % [theme_id, act_i, mn.col, ezid]

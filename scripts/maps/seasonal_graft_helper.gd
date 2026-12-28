@@ -12,7 +12,7 @@ const GRAFT_HEAT_DELAY := 10.0
 const GRAFT_MOD_KEY := "seasonal_graft_plant_id"
 const GRAFT_NEIGHBOR_IDS: Array[String] = ["torchwood", "snow_pea", "winter_melon", "ice_shroom", "umbrella_leaf", "plantern"]
 const ADVERSE_PRESETS: Array[String] = [
-	"pool", "pool_canal", "roof", "scorch_roof", "ice_lanes", "frost_basin",
+	"pool", "pool_canal", "roof", "scorch_roof", "ice_lanes", "frost_basin", "frozen_lake",
 	"lava_rift", "graves", "cursed_crypt", "pansidong_cavern", "baiguling_ridge",
 ]
 

@@ -13,6 +13,7 @@ static func run(r: Node) -> void:
 	await _test_wallnut_base_thorns_and_icd(r)
 	_test_elite_and_f12_core_guarantee(r)
 	_test_f1_calm_opening(r)
+	await _test_pvz12_p0_fixes(r)
 	RunData.reset_run()
 	await r.get_tree().process_frame
 
@@ -107,3 +108,93 @@ static func _test_f1_calm_opening(r: Node) -> void:
 	_ok(r, mod_id == "calm" and budget <= 140 and cones <= 1,
 		"R6-P1-3: 普通难度F1固定常规词条、预算<=140且路障<=1",
 		"mod=%s budget=%d cones=%d" % [mod_id, budget, cones])
+
+
+static func _test_pvz12_p0_fixes(r: Node) -> void:
+	# (a) Sun enters "suns" group & GoldMagnet collects both Sun and GoldCoin with bonus
+	RunData.start_brain_run("ocd", ["gold_magnet", "peashooter", "sunflower"], "day_frontyard", "normal", 66104)
+	var gm := await r.call("_spawn_game") as GameManager
+	var gm_ok := false
+	var gm_detail := ""
+	if gm != null:
+		gm.zombie_spawner.set_process(false)
+		gm.wave_director.set_process(false)
+		gm.current_sun = 100
+		var g0: int = RunData.gold
+		var s0: int = gm.current_sun
+		var gmag_ps := load("res://scenes/plants/gold_magnet.tscn") as PackedScene
+		var gmag := gmag_ps.instantiate() as GoldMagnet
+		gmag.setup(DataRegistry.get_plant("gold_magnet"), 1, 0, 0)
+		gm.grid_manager.place_plant(gmag, 2, 2)
+		gm.add_child(gmag)
+		gmag.set_process(false)
+		var sun_ps := load("res://scenes/effects/sun.tscn") as PackedScene
+		var sun := sun_ps.instantiate() as Sun
+		sun.sun_amount = 25
+		gm.add_child(sun)
+		sun.set_process(false)
+		var coin := GoldCoin.new()
+		coin.gold_amount = 20
+		gm.add_child(coin)
+		coin.set_process(false)
+		await r.get_tree().process_frame
+		var in_suns: bool = sun.is_in_group("suns")
+		var in_coins: bool = coin.is_in_group("gold_coins")
+		gmag._attack_process(1.0)
+		gmag._attack_process(1.0)
+		await r.get_tree().process_frame
+		var ds: int = gm.current_sun - s0
+		var dg: int = RunData.gold - g0
+		gm_ok = in_suns and in_coins and ds == 29 and dg == 23
+		gm_detail = "grp=%s/%s ds=%d dg=%d" % [str(in_suns), str(in_coins), ds, dg]
+		# (d) Cactus bite thorns enforce 450ms per-attacker ICD
+		BattleClock.reset()
+		var cac_ps := load("res://scenes/plants/cactus.tscn") as PackedScene
+		var cac := cac_ps.instantiate() as Cactus
+		cac.setup(DataRegistry.get_plant("cactus"), 1, 0, 0)
+		gm.grid_manager.place_plant(cac, 3, 2)
+		gm.add_child(cac)
+		cac.set_process(false)
+		var z_ps := load("res://scenes/zombies/basic.tscn") as PackedScene
+		var zb := z_ps.instantiate() as ZombieBase
+		zb.setup(DataRegistry.get_zombie("basic"))
+		gm.add_child(zb)
+		zb.set_process(false)
+		zb.current_armor_health = 0.0
+		zb.current_health = 200.0
+		var h0: float = zb.current_health
+		cac.take_damage(20.0, zb)
+		var cd1: float = h0 - zb.current_health
+		cac.take_damage(20.0, zb)
+		var cd2: float = (h0 - cd1) - zb.current_health
+		BattleClock.tick(0.50)
+		cac.take_damage(20.0, zb)
+		var cd3: float = (h0 - cd1 - cd2) - zb.current_health
+		var cac_ok: bool = is_equal_approx(cd1, 18.0) and is_equal_approx(cd2, 0.0) and is_equal_approx(cd3, 18.0)
+		gm_detail += " cac=%.0f/%.0f/%.0f" % [cd1, cd2, cd3]
+		gm_ok = gm_ok and cac_ok
+		await r.call("_free_game", gm)
+
+	# (b) All 6 fixed plant tags are valid keys in StatPipeline.TAG_NAMES
+	var tags_ok := true
+	var bad_tags: Array[String] = []
+	for pid: String in ["gatling_pea", "split_pea", "cabbage_pult", "cactus", "scaredy_shroom", "spikerock"]:
+		var pd: PlantData = DataRegistry.get_plant(pid)
+		if pd == null or pd.tags.is_empty():
+			tags_ok = false; bad_tags.append(pid + ":empty"); continue
+		for tg in pd.tags:
+			if not StatPipeline.TAG_NAMES.has(tg):
+				tags_ok = false; bad_tags.append("%s:%s" % [pid, tg])
+
+	# (c) All 10 new plants have non-empty T3/T4 traits
+	var traits_ok := true
+	var bad_tr: Array[String] = []
+	for pid: String in ["cabbage_pult", "cactus", "doom_shroom", "gatling_pea", "hypno_shroom", "scaredy_shroom", "spikerock", "split_pea", "tangle_kelp", "twin_sunflower"]:
+		if PlantGrowthService.get_tier_trait(pid, 3).is_empty() or PlantGrowthService.get_tier_trait(pid, 4).is_empty():
+			traits_ok = false; bad_tr.append(pid)
+
+	# (e) tangle_kelp excluded from dry-lawn offensive pity
+	var kelp_ok: bool = not ItemPoolPolicy.is_offensive_plant(DataRegistry.get_plant("tangle_kelp"))
+	_ok(r, gm_ok and tags_ok and traits_ok and kelp_ok,
+		"R6-P1-4: 吸金磁双组加成/仙人掌ICD/6株合法羁绊/10株高阶文案/海草防错发保底",
+		"%s tags=%s(%s) tr=%s(%s) kelp=%s" % [gm_detail, str(tags_ok), ",".join(bad_tags), str(traits_ok), ",".join(bad_tr), str(kelp_ok)])

@@ -21,7 +21,7 @@ func _attack_process(delta: float) -> void:
 	attack_timer = COLLECT_INTERVAL
 	var bonus_ratio: float = 0.25 if star_level >= 4 else (0.20 if star_level >= 3 else BONUS_MULT)
 	for node in get_tree().get_nodes_in_group("suns"):
-		if not is_instance_valid(node) or node.is_queued_for_deletion():
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or bool(node.get("collected")):
 			continue
 		if node.has_method("collect"):
 			var amt: int = int(node.get("sun_amount")) if node.get("sun_amount") != null else 0
@@ -31,10 +31,15 @@ func _attack_process(delta: float) -> void:
 				EventBus.sun_collected.emit(extra)
 			Sfx.play("gold_magnet_coin", 0.08, -7.0)
 			return
-	for node in get_tree().get_nodes_in_group("coins"):
-		if not is_instance_valid(node) or node.is_queued_for_deletion():
+	for node in get_tree().get_nodes_in_group("gold_coins"):
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or bool(node.get("collected")):
 			continue
 		if node.has_method("collect"):
+			var g_amt: int = int(node.get("gold_amount")) if node.get("gold_amount") != null else 0
 			node.call("collect")
+			if g_amt > 0:
+				var rd: Node = get_tree().root.get_node_or_null("RunData")
+				if rd != null and rd.has_method("add_gold"):
+					rd.call("add_gold", maxi(1, int(round(float(g_amt) * bonus_ratio))))
 			Sfx.play("gold_magnet_coin", 0.08, -5.0)
 			return

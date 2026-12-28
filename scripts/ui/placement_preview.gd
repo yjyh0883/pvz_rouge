@@ -105,7 +105,6 @@ func _unhandled_input(event: InputEvent) -> void :
 		elif game_manager.is_shovel_mode:
 			PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.shovel_plant_at(gpos);get_viewport().set_input_as_handled()
 		elif game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection")): PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.get_node("RelocationTray").call("try_place_selected", game_manager, gpos);get_viewport().set_input_as_handled()
-		elif hud != null and hud.has_node("SecretSeedBattleTray") and bool(hud.get_node("SecretSeedBattleTray").call("has_selection")): PreviewDrawHelper.cancel_long_press(_lp, game_manager);hud.get_node("SecretSeedBattleTray").call("try_handle_cell_click", game_manager, gpos);get_viewport().set_input_as_handled()
 		elif is_conv and conv_sel >= 0:
 			PreviewDrawHelper.cancel_long_press(_lp, game_manager);hud.conveyor_bar.try_place_selected(game_manager, gpos);get_viewport().set_input_as_handled()
 		elif slot_idx >= 0:

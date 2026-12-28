@@ -55,9 +55,6 @@ static func apply_terrain_preset(grid: Node, preset: String) -> bool:
 				grid.call("_scatter_temp_terrain", TerrainRule.TerrainType.GRAVE, 6, 5, 8)
 			return true
 		"scorch_roof":
-			_set_t(grid, 1, 2, TerrainRule.TerrainType.POWER_TILE)
-			_set_t(grid, 3, 2, TerrainRule.TerrainType.POWER_TILE)
-			_set_t(grid, 2, 1, TerrainRule.TerrainType.SUN_TILE)
 			_set_t(grid, 1, 5, TerrainRule.TerrainType.LAVA_TILE)
 			_set_t(grid, 2, 6, TerrainRule.TerrainType.LAVA_TILE)
 			_set_t(grid, 3, 5, TerrainRule.TerrainType.LAVA_TILE)

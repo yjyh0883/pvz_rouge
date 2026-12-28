@@ -13,7 +13,7 @@ const WEATHER_OPTIONS := [
 const TERRAIN_OPTIONS := [
 	["standard", "标准草坪"], ["pool_canal", "运河泳池"], ["power_tiles", "能量丰沛"],
 	["sun_ruins", "失落金砖"], ["lava_rift", "熔岩裂谷"], ["ice_lanes", "寒霜滑道"],
-	["frost_basin", "冰火盆地"], ["graves", "墓碑荒地"], ["cursed_crypt", "诅咒墓阵"],
+	["frost_basin", "冰火盆地"], ["frozen_lake", "冰封湖面"], ["graves", "墓碑荒地"], ["cursed_crypt", "诅咒墓阵"],
 	["roof", "屋顶瓦坡"], ["baiguling_ridge", "白骨岭荒冢"], ["pansidong_cavern", "盘丝洞幽谷"],
 	["chinese_garden", "中式园林"], ["scorch_roof", "月夜终顶"],
 ]

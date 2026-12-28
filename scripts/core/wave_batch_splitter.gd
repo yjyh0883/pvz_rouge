@@ -4,7 +4,7 @@ class_name WaveBatchSplitter
 ## 单关多小波切批器（第 1 波轻怪热身 -> 中段逐级加压 -> 大波次固定 1 只旗帜领衔主力，零 Autoload 静态引用）
 
 const _LIGHT_IDS := ["basic", "cone", "frost_cone", "imp"]
-const _HEAVY_IDS := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "catapult", "ladder", "frost_bucket", "bobsled"]
+const _HEAVY_IDS := ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "giga_gargantuar", "catapult", "ladder", "frost_bucket", "bobsled"]
 
 
 static func _dr() -> Node:

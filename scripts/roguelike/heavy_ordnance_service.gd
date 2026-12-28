@@ -19,6 +19,7 @@ const EXCLUDED_SPECIAL_IDS: Array[String] = [
 	"starfruit",
 	"cattail",
 	"cob_cannon",
+	"scaredy_shroom", "split_pea",
 ]
 const CRUSHER_IDS: Array[String] = ["squash", "potato_mine"]
 const MAX_WEIGHT_PCT: float = 1.80

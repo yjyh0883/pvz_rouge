@@ -127,11 +127,10 @@ static func _test_unique_items_and_shop_roof(r: Node) -> void:
 			bad_id = iid
 			break
 	var heavy_ok: bool = PostBattleLootHelper.can_offer_item(DataRegistry.get_item("heavy_pea"), ["heavy_pea"])
-	var shop_src := FileAccess.get_file_as_string("res://scripts/roguelike/shop_service.gd")
-	var no_cabbage: bool = not ("cabbage_pult" in shop_src)
-	_ok(r, all_unique and heavy_ok and no_cabbage,
-		"R4-P0-3: 14件机制饰品全部唯一禁重刷、heavy_pea保留可叠2件且商店移除cabbage_pult",
-		"uniq=%s(bad=%s) heavy=%s no_cab=%s" % [str(all_unique), bad_id, str(heavy_ok), str(no_cabbage)])
+	var cab_ok: bool = DataRegistry.get_plant("cabbage_pult") != null
+	_ok(r, all_unique and heavy_ok and cab_ok,
+		"R4-P0-3: 14件机制饰品全部唯一禁重刷、heavy_pea保留可叠2件且卷心菜投手已实装",
+		"uniq=%s(bad=%s) heavy=%s cab=%s" % [str(all_unique), bad_id, str(heavy_ok), str(cab_ok)])
 
 
 static func _test_pricing_multipliers(r: Node) -> void:
