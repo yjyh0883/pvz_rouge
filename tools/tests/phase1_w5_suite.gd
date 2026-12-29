@@ -92,7 +92,7 @@ static func _test_core_guide_and_pause_menu(r: Node) -> void:
 	pm.hide_menu()
 	_ok(
 		r,
-		pm.is_draggable and moved_pos.is_equal_approx(start_pos + Vector2(140.0, -50.0)) and clamped_pos.x <= 1280.0 - pm.panel.size.x + 0.1 and reset_pos.is_equal_approx(PauseMenu.DEFAULT_PANEL_POS),
+		pm.is_draggable and moved_pos.is_equal_approx(start_pos + Vector2(140.0, -50.0)) and clamped_pos.x <= pm.get_viewport().get_visible_rect().size.x - pm.panel.size.x + 0.1 and reset_pos.is_equal_approx(PauseMenu.DEFAULT_PANEL_POS + MobileViewportHelper.compute_centered_stage_offset(pm.get_viewport())),
 		"W5 暂停弹窗支持拖动、边界夹紧与重开居中",
 		"moved=%s clamped=%s reset=%s" % [str(moved_pos), str(clamped_pos), str(reset_pos)]
 	)

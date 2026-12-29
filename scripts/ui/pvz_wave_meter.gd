@@ -154,6 +154,7 @@ func set_mobile_top_mode(enabled: bool) -> void :
 	if _bar_holder != null:
 		_bar_holder.position = Vector2(192.0, 12.0) if enabled else Vector2(170.0, 8.0)
 		_bar_holder.scale = Vector2(1.12, 1.12) if enabled else Vector2(1.16, 1.16)
+		PvzWaveCountHelper.apply_layout(_bar_holder, enabled)
 
 
 func get_progress_ratio() -> float:

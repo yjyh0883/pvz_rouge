@@ -14,7 +14,6 @@ var _panel: Panel
 var _stamp_lbl: Label
 var _title_lbl: Label
 var _sub_lbl: Label
-var _spire_host: Control
 var _gold_total_lbl: Label
 var _gold_detail_lbl: Label
 var _exp_total_lbl: Label
@@ -44,7 +43,7 @@ func _ensure_ui() -> void :
 	add_child(dim)
 
 	_panel = Panel.new()
-	_panel.position = Vector2(120, 34);_panel.size = Vector2(1040, 652)
+	_panel.position = Vector2(120, 74);_panel.size = Vector2(1040, 572)
 	_panel.pivot_offset = _panel.size * 0.5
 	_panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	add_child(_panel)
@@ -68,11 +67,7 @@ func _ensure_ui() -> void :
 	_sub_lbl.position = Vector2(122, 56);_sub_lbl.size = Vector2(886, 28)
 	_panel.add_child(_sub_lbl)
 
-	_spire_host = Control.new()
-	_spire_host.position = Vector2(26, 102);_spire_host.size = Vector2(988, 70)
-	_panel.add_child(_spire_host)
-
-	var gold_card: = _make_card_box(Vector2(26, 182), Vector2(484, 178), "💰 金币结算", Color(0.92, 0.72, 0.16))
+	var gold_card: = _make_card_box(Vector2(26, 102), Vector2(484, 178), "💰 金币结算", Color(0.92, 0.72, 0.16))
 	_gold_total_lbl = _make_lbl("+0 G", 32, Color(0.68, 0.42, 0.04))
 	_gold_total_lbl.position = Vector2(14, 34);_gold_total_lbl.size = Vector2(456, 42)
 	gold_card.add_child(_gold_total_lbl)
@@ -81,7 +76,7 @@ func _ensure_ui() -> void :
 	FontStyles.reading_scroll(gold_card, _gold_detail_lbl, Vector2(14, 78), Vector2(456, 92))
 	SettlementStyleHelper.style_summary_box(gold_card, gold_card.get_node("Heading") as Label, _gold_total_lbl, _gold_detail_lbl, Color(0.86, 0.62, 0.12))
 
-	var exp_card: = _make_card_box(Vector2(530, 182), Vector2(484, 178), "🧠 脑细胞与防线", Color(0.82, 0.42, 0.66))
+	var exp_card: = _make_card_box(Vector2(530, 102), Vector2(484, 178), "🧠 脑细胞与防线", Color(0.82, 0.42, 0.66))
 	_exp_total_lbl = _make_lbl("+0 脑细胞", 30, Color(0.62, 0.20, 0.44))
 	_exp_total_lbl.position = Vector2(14, 34);_exp_total_lbl.size = Vector2(456, 42)
 	exp_card.add_child(_exp_total_lbl)
@@ -90,7 +85,7 @@ func _ensure_ui() -> void :
 	FontStyles.reading_scroll(exp_card, _exp_detail_lbl, Vector2(14, 78), Vector2(456, 92))
 	SettlementStyleHelper.style_summary_box(exp_card, exp_card.get_node("Heading") as Label, _exp_total_lbl, _exp_detail_lbl, Color(0.76, 0.34, 0.58))
 
-	var bottom_box: = _make_card_box(Vector2(26, 370), Vector2(988, 200), "圣物 / 饰品 / 羁绊", Color(0.45, 0.88, 1.0))
+	var bottom_box: = _make_card_box(Vector2(26, 290), Vector2(988, 200), "圣物 / 饰品 / 羁绊", Color(0.45, 0.88, 1.0))
 	_bottom_title_lbl = bottom_box.get_node("Heading") as Label
 	_bottom_row = HBoxContainer.new()
 	_bottom_row.position = Vector2(14, 34);_bottom_row.size = Vector2(960, 156)
@@ -99,7 +94,7 @@ func _ensure_ui() -> void :
 	bottom_box.add_child(_bottom_row)
 
 	_continue_btn = Button.new()
-	_continue_btn.position = Vector2(360, 584);_continue_btn.size = Vector2(320, 52)
+	_continue_btn.position = Vector2(360, 504);_continue_btn.size = Vector2(320, 52)
 	_continue_btn.text = "前往整备 →"
 	_continue_btn.add_theme_font_size_override("font_size", FontStyles.sz(20, 22))
 	VisualAssets.apply_cta_button_style(_continue_btn)
@@ -126,16 +121,6 @@ func open_settlement(st: Dictionary) -> void :
 	_title_lbl.text = ("首领逃生 %s" if is_esc else ("首领击破 %s" if is_act_boss_mode else "战斗胜利 %s")) % node_name
 	var voucher_txt: = " 5折券" if (not is_esc and bool(gs.get("recovery_voucher", false))) else ""
 	_sub_lbl.text = "%s  %s  ♥%d/%d  ☀+%d%s" % [act_name, grade, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun, voucher_txt]
-
-	for c in _spire_host.get_children(): c.queue_free()
-	TowerProgressBar.build_spire_progress(_spire_host, {
-		"compact": false, "position": Vector2.ZERO, "size": Vector2(988, 68), 
-		"current_act": int(st.get("act_index", RunData.current_act)), 
-		"current_layer": RunData.get_current_layer() if not RunData.current_map.is_empty() else int(st.get("wave", 1)), 
-		"cleared_acts": RunData.cleared_acts, 
-		"global_floor": int(st.get("global_floor", RunData.get_global_floor())), 
-		"total_floors": int(st.get("total_floors", RunData.get_total_floors())), 
-	})
 
 	var total_g: = int(gs.get("total_gold", 0))
 	var cor: Dictionary = st.get("coronation", {}) as Dictionary

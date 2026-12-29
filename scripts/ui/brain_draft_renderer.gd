@@ -116,7 +116,8 @@ static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_
 		var tabs: = [["all", "全部", Color(0.92, 0.86, 0.62)], ["common", "绿卡", Color(0.42, 0.92, 0.45)], ["rare", "蓝卡", Color(0.4, 0.82, 1.0)], ["epic", "紫卡", Color(0.8, 0.48, 1.0)], ["legend", "传奇", Color(1.0, 0.8, 0.24)]]
 		for tb in tabs:
 			var fid: = str(tb[0]); var col: Color = tb[2] as Color; var active: = (current_filter == fid)
-			var btn: = Button.new();btn.custom_minimum_size = Vector2(78 if PlatformProfile.is_mobile() else 72, 38 if PlatformProfile.is_mobile() else 32);btn.text = str(tb[1])
+			var btn: = Button.new();btn.custom_minimum_size = Vector2(78 if PlatformProfile.is_touch_ui() else 72, 38 if PlatformProfile.is_touch_ui() else 32);btn.text = str(tb[1])
+			if PlatformProfile.is_touch_ui(): btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));btn.focus_mode = Control.FOCUS_NONE
 			var sb: = PvzSeedPacketHelper.make_frame_style(col.darkened(0.62) if active else Color(0.22, 0.14, 0.08, 0.92), GOLD_SEL if active else SUBTLE_BORDER, 2 if active else 1, 6)
 			for st in ["normal", "hover", "pressed", "focus"]: btn.add_theme_stylebox_override(st, sb)
@@ -124,9 +125,10 @@ static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_
 			btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
 			btn.add_theme_constant_override("outline_size", 2)
 			btn.pressed.connect(on_filter.bind(fid));bar.add_child(btn)
-		var spacer: = Control.new();spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL;bar.add_child(spacer)
+		if not PlatformProfile.is_touch_ui():
+			var spacer: = Control.new();spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL;bar.add_child(spacer)
 
-	if on_toggle_draft.is_valid():
+	if not PlatformProfile.is_touch_ui() and on_toggle_draft.is_valid():
 		if draft_mode and on_reroll_draft.is_valid():
 			var rr: = Button.new();rr.custom_minimum_size = Vector2(100 if PlatformProfile.is_mobile() else 96, 38 if PlatformProfile.is_mobile() else 32);rr.text = "🎲 重抽"
 			rr.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));rr.focus_mode = Control.FOCUS_NONE
@@ -144,7 +146,12 @@ static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_
 
 
 static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_id: String, selected: Array[String], rarity_filter: String, on_add: Callable, allowed_pool_ids: Array[String] = [], on_hover: Callable = Callable()) -> void :
-	_clear_children(pool_grid)
+	var scroll := pool_grid.get_parent() as ScrollContainer
+	var previous_scroll := scroll.scroll_vertical
+	var existing := {}
+	for child in pool_grid.get_children():
+		existing[str(child.get_meta("starter_pid", ""))] = child
+	var pos := 0
 	var dr: = _dr()
 	for pid in StarterShopService.get_sorted_pool_ids(rarity_filter, dr):
 		if not allowed_pool_ids.is_empty() and not (pid in allowed_pool_ids):
@@ -160,4 +167,18 @@ static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_i
 		var picked_cnt: = selected.count(pid)
 		var upg_tip: = ("\n↑ 需先购前置底卡：%s" % (DataRegistry.get_plant(pd.upgrade_from).plant_name if DataRegistry.get_plant(pd.upgrade_from) else pd.upgrade_from)) if pd.upgrade_from != "" else ""
 		var tip: = "%s [%s · %dG · %d☀]%s\n%s%s" % [pd.plant_name, str(r_meta["label"]), price, pd.sun_cost, upg_tip, pd.description, ("\n" + str(check["reason"])) if not bool(check["ok"]) else ""]
-		pool_grid.add_child(PvzSeedPacketHelper.build_vertical_pool_packet(pd, price, r_col, bool(check["ok"]), banned, picked_cnt, tip, on_add.bind(pid), on_hover))
+		var signature := [price, r_col, bool(check["ok"]), banned, picked_cnt, PlatformProfile.is_touch_ui()]
+		var card: Button = existing.get(pid) as Button
+		existing.erase(pid)
+		if card == null or card.get_meta("starter_signature", []) != signature:
+			if card != null:
+				pool_grid.remove_child(card); card.queue_free()
+			card = PvzSeedPacketHelper.build_vertical_pool_packet(pd, price, r_col, bool(check["ok"]), banned, picked_cnt, tip, on_add.bind(pid), on_hover)
+			card.set_meta("starter_signature", signature)
+			pool_grid.add_child(card)
+		pool_grid.move_child(card, pos)
+		pos += 1
+	for old in existing.values():
+		pool_grid.remove_child(old); old.queue_free()
+	if PlatformProfile.is_touch_ui():
+		scroll.set_deferred("scroll_vertical", previous_scroll)

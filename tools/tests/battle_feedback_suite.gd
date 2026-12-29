@@ -368,6 +368,13 @@ static func run(runner: Node) -> void:
 		var active_coords: Array[Vector2i] = LawnPotionService.get_active_coords()
 		potion_warn_multi_ok = short_warns_ok and non_anchor_hits.size() == 1 and str(non_anchor_hits[0]["id"]) == IZombiePotionCatalog.CATALYST \
 			and order_hits.size() == 2 and str(order_hits[0]["id"]) == IZombiePotionCatalog.RAGE and active_coords.size() == 2
+		var pea_pd: PlantData = DataRegistry.get_plant("peashooter")
+		var single_rage := LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(5, 1), pea_pd)
+		var single_catalyst := LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(6, 1), pea_pd)
+		var single_empty := LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(4, 1), pea_pd)
+		LawnPotionService.remove_at(Vector2i(6, 1))
+		var cleared := LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(6, 1), pea_pd)
+		ok.call(single_rage.size() == 1 and str(single_rage[0]["id"]) == IZombiePotionCatalog.RAGE and single_catalyst.size() == 1 and str(single_catalyst[0]["id"]) == IZombiePotionCatalog.CATALYST and single_empty.is_empty() and cleared.is_empty(), "Potion hover: single-cell warning follows hovered potion and clears when removed")
 		LawnPotionService.reset_battle()
 		gm.game_state = prev_state
 

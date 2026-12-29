@@ -143,6 +143,8 @@ static func apply_top_bar_layout(hud: HUD) -> void :
 	if hud.lives_panel:
 		hud.lives_panel.offset_left = rx - 122.0;hud.lives_panel.offset_right = rx
 		hud.lives_panel.offset_top = 10.0 + st;hud.lives_panel.offset_bottom = 72.0 + st
+		var heart_d := hud.lives_panel.get_node_or_null("HeartIcon") as Control
+		if heart_d != null: heart_d.position = Vector2(14.0, 17.0);heart_d.size = Vector2(28.0, 28.0)
 		if hud.lives_label:
 			hud.lives_label.anchor_left = 0.0;hud.lives_label.anchor_top = 0.0
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
@@ -151,6 +153,8 @@ static func apply_top_bar_layout(hud: HUD) -> void :
 		var bt_d: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
 		if bt_d != null:
 			bt_d.position = Vector2(36.0, 38.0);bt_d.size = Vector2(82.0, 18.0)
+			bt_d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			bt_d.add_theme_font_size_override("font_size", FontStyles.sz(10, 11, 12))
 	rx -= 130.0
 	if hud.weather_pill:
 		hud.weather_pill.apply_mobile_layout(false)

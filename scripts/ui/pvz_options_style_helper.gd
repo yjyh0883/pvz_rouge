@@ -216,27 +216,21 @@ static func layout_side_buttons_for_mode(side_buttons: GridContainer, in_battle:
 	if dbg != null:
 		dbg.visible = not mob
 	var compact := not in_battle
-	if compact:
-		side_buttons.columns = 2
-		side_buttons.offset_left = 442.0
-		side_buttons.offset_right = 838.0
-		side_buttons.offset_top = 362.0
-		side_buttons.offset_bottom = 508.0
-		side_buttons.add_theme_constant_override("h_separation", 10)
-		side_buttons.add_theme_constant_override("v_separation", 8)
-	else:
-		side_buttons.columns = 1
-		side_buttons.offset_left = 916.0
-		side_buttons.offset_right = 1114.0
-		side_buttons.offset_top = 228.0
-		side_buttons.offset_bottom = 540.0
-		side_buttons.add_theme_constant_override("h_separation", 0)
-		side_buttons.add_theme_constant_override("v_separation", 8)
+	var compact_w := 340.0 if mob else 396.0
+	var base_pos := Vector2(640.0 - compact_w * 0.5, 362.0) if compact else Vector2(916.0, 228.0)
+	side_buttons.columns = 2 if compact else 1
+	side_buttons.add_theme_constant_override("h_separation", 8 if compact and mob else (10 if compact else 0))
+	side_buttons.add_theme_constant_override("v_separation", 8)
 	for ch in side_buttons.get_children():
 		if ch is Button:
 			var b := ch as Button
-			b.custom_minimum_size = Vector2(193.0, 42.0) if compact else Vector2(198.0, 44.0)
+			b.custom_minimum_size = Vector2(166.0 if mob else 193.0, 42.0) if compact else Vector2(198.0, 44.0)
 			b.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20) if compact else FontStyles.sz(17, 19, 21))
+	# Mode changes happen after the centered layout is attached. Update its design-space
+	# cache and apply the current safe-area offset exactly once, including after resize.
+	side_buttons.set_meta("_mvh_base_pos", base_pos)
+	side_buttons.position = base_pos + MobileViewportHelper.compute_centered_stage_offset(side_buttons.get_viewport())
+	side_buttons.size = Vector2(compact_w, 146.0) if compact else Vector2(198.0, 312.0)
 
 
 static func ensure_debug_panel_button(side_buttons: Container, on_pressed: Callable) -> Button:

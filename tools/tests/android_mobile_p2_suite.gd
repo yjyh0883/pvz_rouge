@@ -222,17 +222,95 @@ static func _test_am14_hero_tap_inspect_confirm(r: Node) -> void:
 	var hs := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
 	r.get_tree().root.add_child(hs)
 	await r.get_tree().process_frame
+	hs.set_step(2)
+	await r.get_tree().process_frame
+	var sc_initial := hs._pool_grid.get_parent() as ScrollContainer
+	var filter_count := 0
+	for child in hs._rarity_bar.get_children():
+		if child is Button: filter_count += 1
+	var summary_buttons := 0
+	var budget_inside := true
+	for child in hs._step2_bar.get_children():
+		if child is Button: summary_buttons += 1
+		if child is Control: budget_inside = budget_inside and hs._step2_bar.get_global_rect().encloses(child.get_global_rect())
+	var pool_ok := not hs.draft_mode and hs._pool_grid.get_child_count() >= 35 and filter_count == 5 and summary_buttons == 0
+	var aligned := is_equal_approx(hs.start_run_button.position.x, hs._almanac_panel.position.x) and is_equal_approx(hs.start_run_button.size.x, hs._almanac_panel.size.x)
+	var separated := sc_initial.position.y >= hs._rarity_bar.position.y + hs._rarity_bar.size.y + 4
+	_ok(r, pool_ok and aligned and separated and budget_inside, "AM-14c: simplified mobile full pool, five filters, no shortcut rows, aligned start and card gutter")
 	hs.set_draft_mode(false)
 	hs.selected_plants = []
 	hs._preview_plant_id = ""
 	hs.set_step(2)
 	hs._on_add_plant("peashooter")
 	var first_preview_only := hs.selected_plants.is_empty() and hs._preview_plant_id == "peashooter"
+	hs._on_add_plant("peashooter")
+	var repeat_preview := hs.selected_plants.is_empty()
 	var confirm_btn := hs._almanac_panel.get_node_or_null("MobileAddConfirmBtn") as Button
 	var has_confirm := confirm_btn != null
 	if confirm_btn != null:
 		confirm_btn.pressed.emit()
 	var added_by_confirm := ("peashooter" in hs.selected_plants)
+	# Exercise the real controller over card geometry. Returning to the starting position must not select.
+	await r.get_tree().process_frame
+	await r.get_tree().process_frame
+	var controller := hs.get_node("StarterPoolGesture") as StarterPoolGestureController
+	var sc := hs._pool_grid.get_parent() as ScrollContainer
+	var pos := sc.get_global_rect().position + Vector2(25, 25)
+	var before_pick := hs.selected_plants.duplicate()
+	var before_preview := hs._preview_plant_id
+	controller._begin(0, pos)
+	controller._move(0, pos - Vector2(0, 160))
+	var moved := sc.scroll_vertical > 0
+	controller._move(0, pos)
+	controller._end(0, pos)
+	controller.cancel()
+	var no_false_tap := hs.selected_plants == before_pick and hs._preview_plant_id == before_preview
+	controller._begin(0, pos)
+	controller._move(0, pos - Vector2(0, 150))
+	controller._end(0, pos - Vector2(0, 150))
+	controller.cancel()
+	var saved_scroll := sc.scroll_vertical
+	hs._on_add_plant("sunflower")
+	var sun_confirm := hs._almanac_panel.get_node_or_null("MobileAddConfirmBtn") as Button
+	var boundary_ok := false
+	if sun_confirm != null:
+		await r.get_tree().process_frame
+		var add_pos := sun_confirm.get_global_rect().get_center()
+		var count := [0]
+		sun_confirm.pressed.connect(func(): count[0] += 1)
+		var vp := hs.get_viewport()
+		_push_starter_touch(vp, 0, pos, true)
+		_push_starter_drag(vp, 0, pos - Vector2(0, 70))
+		_push_starter_touch(vp, 1, add_pos, true)
+		var owns_second := controller._ignored_contacts.has(1)
+		_push_starter_mouse(vp, add_pos, true)
+		_push_starter_drag(vp, 1, add_pos + Vector2(0, 2))
+		_push_starter_drag(vp, 0, add_pos)
+		_push_starter_touch(vp, 0, add_pos, false)
+		var no_inertia := controller._inertia_left == 0.0 and controller._ignored_contacts.has(1)
+		_push_starter_touch(vp, 1, add_pos, false)
+		_push_starter_mouse(vp, add_pos, false)
+		_push_starter_touch(vp, 0, pos, true)
+		_push_starter_drag(vp, 0, add_pos)
+		_push_starter_touch(vp, 1, add_pos, true)
+		_push_starter_touch(vp, 0, add_pos, false, true)
+		_push_starter_touch(vp, 1, add_pos, false)
+		var no_buy: bool = not ("sunflower" in hs.selected_plants) and count[0] == 0
+		# Restore a non-zero offset before testing the intentional purchase.
+		sc.scroll_vertical = saved_scroll
+		# Godot's Android GUI receives an emulated mouse click for the next clean touch.
+		_push_starter_touch(vp, 0, add_pos, true)
+		_push_starter_mouse(vp, add_pos, true)
+		_push_starter_touch(vp, 0, add_pos, false)
+		_push_starter_mouse(vp, add_pos, false)
+		boundary_ok = owns_second and no_inertia and no_buy and controller._ignored_contacts.is_empty() and count[0] == 1 and "sunflower" in hs.selected_plants
+	_ok(r, boundary_ok, "AM-14b: multitouch/cancel/over-button release cannot buy; next clean confirm buys once")
+	await r.get_tree().process_frame
+	await r.get_tree().process_frame
+	var scroll_preserved := sc.scroll_vertical == saved_scroll and saved_scroll > 0
+	hs._on_pick_rarity_filter("common")
+	await r.get_tree().process_frame
+	var filter_top := sc.scroll_vertical == 0
 
 	PlatformProfile.set_mobile_preview(false)
 	hs.selected_plants = []
@@ -242,9 +320,35 @@ static func _test_am14_hero_tap_inspect_confirm(r: Node) -> void:
 	hs.queue_free()
 	await r.get_tree().process_frame
 	PlatformProfile.reset_override()
-	_ok(r, first_preview_only and has_confirm and added_by_confirm and desk_instant,
+	_ok(r, first_preview_only and repeat_preview and has_confirm and added_by_confirm and desk_instant and moved and no_false_tap and scroll_preserved and filter_top,
 		"AM-14: 选卡 Step 2 移动端单击看图鉴+确认加入，桌面端保持单击直入槽",
 		"prev=%s btn=%s add=%s desk=%s" % [str(first_preview_only), str(has_confirm), str(added_by_confirm), str(desk_instant)])
+
+
+static func _push_starter_touch(vp: Viewport, index: int, pos: Vector2, pressed: bool, canceled: bool = false) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = index
+	ev.position = pos
+	ev.pressed = pressed
+	ev.canceled = canceled
+	vp.push_input(ev, true)
+
+
+static func _push_starter_drag(vp: Viewport, index: int, pos: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = index
+	ev.position = pos
+	vp.push_input(ev, true)
+
+
+static func _push_starter_mouse(vp: Viewport, pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.device = -1
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.position = pos
+	ev.global_position = pos
+	ev.pressed = pressed
+	vp.push_input(ev, true)
 
 
 static func _test_am15_shop_detail_and_map_settings(r: Node) -> void:

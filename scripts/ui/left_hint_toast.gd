@@ -213,6 +213,13 @@ func _show_next() -> void :
 func notify_zombie_seen(zombie_id: String) -> bool:
 	if zombie_id == "" or (zombie_id in SKIP_AUTO_ZOMBIES):
 		return false
+	var zd: ZombieData = DataRegistry.get_zombie(zombie_id)
+	if zd == null:
+		return false
+	# Original low-threat units still unlock their almanac entry on encounter, without an auto toast.
+	if ZombieNaturalPool.is_original(zombie_id) and ZombieSpawnRanks.classify(zd) < ZombieSpawnRanks.Rank.T3:
+		SaveService.mark_hint_seen("zombie_" + zombie_id)
+		return false
 	var title_txt: String = ""
 	var body_txt: String = ""
 	if ZOMBIE_TIPS.has(zombie_id):
@@ -224,9 +231,6 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 			if FrozenLakeService.is_active(grid_n):
 				body_txt = "重型冰车会压裂冰湖！可提前融开明水格令其直接沉没。"
 	else:
-		var zd: ZombieData = DataRegistry.get_zombie(zombie_id)
-		if zd == null:
-			return false
 		title_txt = "初次遭遇 · " + zd.zombie_name
 		var dlc_tip: String = ZombieDlcCatalog.get_trait_label(zombie_id)
 		if dlc_tip != "":
@@ -234,6 +238,11 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 		else:
 			var weak_tip: String = DeckAdvisor.get_weakness_hint(zombie_id)
 			body_txt = weak_tip if (weak_tip != "" and weak_tip != "基础僵尸") else ""
+	# Reuse the almanac and encounter labels when a new unit has no dedicated tutorial body.
+	if body_txt.is_empty():
+		body_txt = str(ZombiePortraitCropHelper.EXTRA_HINTS.get(zombie_id, ""))
+	if body_txt.is_empty():
+		body_txt = MapEncounterTextHelper.get_zombie_trait_label(zombie_id, ZombieNaturalPool.allows_boss(zombie_id))
 	var tex: Texture2D = ZombieVisualAssets.get_zombie_portrait(zombie_id) if DisplayServer.get_name() != "headless" else null
 	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex, 1)
 

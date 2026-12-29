@@ -85,6 +85,11 @@ static func _test_vhp3_tool_docks_and_mobile_bank(r: Node) -> void:
 		var seed_dock: Panel = hud.get_node_or_null("MobileSeedDock") as Panel
 		var sb: StyleBoxFlat = seed_dock.get_theme_stylebox("panel") as StyleBoxFlat if seed_dock != null else null
 		bank_oak_ok = seed_dock != null and seed_dock.size.y < 300.0 and sb != null and sb.border_width_left >= 4
+		var heart := hud.lives_panel.get_node_or_null("HeartIcon") as Control
+		var threshold := hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
+		var panel_rect := hud.lives_panel.get_global_rect()
+		var life_ok := heart != null and threshold != null and heart.size.x >= 36.0 and panel_rect.encloses(heart.get_global_rect()) and panel_rect.encloses(threshold.get_global_rect()) and not heart.get_global_rect().intersects(threshold.get_global_rect()) and not hud.lives_label.get_global_rect().intersects(threshold.get_global_rect())
+		_ok(r, life_ok, "VHP-3B: mobile life icon and threshold readable in disjoint row bounds")
 		PlatformProfile.set_mobile_preview(false)
 		HudLayoutHelper.apply_top_bar_layout(hud)
 		await tree.process_frame
@@ -144,6 +149,20 @@ static func _test_vhp6_wave_counter_and_focus_icon(r: Node) -> void:
 	wm.set_wave_info(2, 5)
 	var badge: Label = wm.find_child(PvzWaveCountHelper.BADGE_NAME, true, false) as Label
 	var wm_ok: bool = (not wm._wave_label.visible) and badge != null and badge.visible and badge.text == "2/5波"
+	wm.set_wave_info(12, 12)
+	await tree.process_frame
+	var desktop_before := badge.size
+	PlatformProfile.set_mobile_preview(true)
+	wm.set_mobile_top_mode(true); wm.set_wave_info(12, 12)
+	await tree.process_frame
+	var mobile_ok := not badge.visible and wm._bar_holder.visible and wm._progress_bar.visible and wm._zombie_head.visible
+	PlatformProfile.set_mobile_preview(false)
+	wm.set_mobile_top_mode(false)
+	await tree.process_frame
+	await tree.process_frame
+	var desktop_ok := badge.visible and badge.get_theme_font_size("font_size") == 11 and badge.size == desktop_before
+	_ok(r, mobile_ok and desktop_ok, "VHP-6B: mobile redundant wave badge hidden; track visible and desktop restored", "mobile=%s desktop=%s size=%s" % [str(mobile_ok), str(desktop_ok), str(badge.size)])
+	PlatformProfile.reset_override()
 	wm.queue_free()
 	await tree.process_frame
 	var focus_tex: Texture2D = VisualAssets.get_texture(TacticalHudBar.FOCUS_ICON_PATH)

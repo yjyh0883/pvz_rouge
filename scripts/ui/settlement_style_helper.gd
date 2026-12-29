@@ -95,7 +95,7 @@ static func sync_bottom_action_layout(panel: Panel, cont_btn: Button, picked: bo
 	var old_hint := panel.get_node_or_null("LootPickHintLabel") as Control
 	if old_hint != null:
 		old_hint.visible = false
-	cont_btn.position = Vector2(340, 584)
+	cont_btn.position = Vector2(340, panel.size.y - 68.0)
 	cont_btn.size = Vector2(360, 52)
 	cont_btn.text = continue_text
 	if is_loot_phase and not picked:

@@ -98,6 +98,16 @@ static func run(r: Node) -> void:
 	await tree.process_frame
 	var loot_scroll := loot.get_node_or_null("ReadingScroll") as ScrollContainer
 	r.call("_ok",loot_scroll != null and loot_scroll.get_v_scroll_bar().max_value > loot_scroll.get_v_scroll_bar().page,"AM-23H: settlement loot long description scroll")
+	var settle_panel := settlement._panel
+	var gold_box := settlement._gold_total_lbl.get_parent() as Control
+	var exp_box := settlement._exp_total_lbl.get_parent() as Control
+	var box_bottom := settlement._bottom_row.get_parent() as Control
+	var continue_btn := settlement._continue_btn
+	var span_ok := settle_panel.size.y == 572 and gold_box.position.y == 102 and exp_box.position.y == 102
+	span_ok = span_ok and box_bottom.position.y == 290 and continue_btn.position.y >= box_bottom.position.y + box_bottom.size.y
+	span_ok = span_ok and continue_btn.position.y + continue_btn.size.y < settle_panel.size.y
+	var overlay_source := FileAccess.get_file_as_string("res://scripts/ui/battle_settlement_overlay.gd")
+	r.call("_ok", span_ok and not overlay_source.contains("build_spire_progress"), "Settlement hides duplicate map progress, retains summaries, loot and continue layout")
 	settlement.queue_free()
 	await tree.process_frame
 	await _test_map_inspector(r)

@@ -61,7 +61,7 @@ static func tick_bar_fade(unit: Node, delta: float) -> void:
 		return
 	var idle_t: float = float(unit.get_meta("_hp_bar_idle_t", 0.0)) + delta
 	unit.set_meta("_hp_bar_idle_t", idle_t)
-	var target_a: float = BAR_IDLE_ALPHA if idle_t >= BAR_IDLE_FADE_DELAY else 1.0
+	var target_a: float = (0.70 if PlatformProfile.is_mobile() else BAR_IDLE_ALPHA) if idle_t >= BAR_IDLE_FADE_DELAY else 1.0
 	if absf(hb.modulate.a - target_a) > 0.005:
 		hb.modulate.a = move_toward(hb.modulate.a, target_a, delta * 2.2)
 
@@ -95,8 +95,8 @@ static func sync_plant_plate(plant: Node, show_bar: bool, show_crest: bool) -> v
 		var max_hp := maxf(1.0, float(plant.get("max_effective_health")))
 		var cur_hp := clampf(float(plant.get("current_health")), 0.0, max_hp)
 		var is_low := (cur_hp / max_hp) <= (1.0 / 3.0 + 0.001)
-		hb.position = PLANT_BAR_POS
-		hb.size = PLANT_BAR_SIZE
+		hb.position = Vector2(-34.0, 32.0) if PlatformProfile.is_mobile() else PLANT_BAR_POS
+		hb.size = Vector2(68.0, 8.0) if PlatformProfile.is_mobile() else PLANT_BAR_SIZE
 		hb.max_value = max_hp
 		hb.value = cur_hp
 		hb.add_theme_stylebox_override("background", _plant_bg_sb)
@@ -107,8 +107,9 @@ static func sync_plant_plate(plant: Node, show_bar: bool, show_crest: bool) -> v
 			hb.modulate.a = 1.0
 	var crest := ensure_plant_crest(plant as Node2D)
 	if crest != null:
-		crest.size = PLANT_CREST_SIZE
-		crest.position = PLANT_CREST_BAR_POS
+		crest.size = Vector2(25.0, 26.0) if PlatformProfile.is_mobile() else PLANT_CREST_SIZE
+		crest.position = Vector2(-12.5, -58.0) if PlatformProfile.is_mobile() else PLANT_CREST_BAR_POS
+		crest.queue_redraw()
 		crest.call("setup_level", tier, StatPipeline.get_star_color(tier), tier >= 4, false)
 		crest.visible = show_crest
 
@@ -131,8 +132,8 @@ static func sync_zombie_plate(zb: ZombieBase, show_bar: bool, total_cur: float, 
 	var bar_vis := show_bar and allow_z
 	if hb != null:
 		var extra_y := -24.0 if (zb.zombie_data != null and zb.zombie_data.zombie_id in ["frontyard_tackle_captain", "frontyard_bucket_breaker", "frost_rime_guard"]) else 0.0
-		hb.position = ZOMBIE_BAR_POS + Vector2(0.0, float(zb.get_meta("_duck_render_y", 0.0)) + extra_y)
-		hb.size = ZOMBIE_BAR_SIZE
+		hb.position = (Vector2(-30.0, -71.0) if PlatformProfile.is_mobile() else ZOMBIE_BAR_POS) + Vector2(0.0, float(zb.get_meta("_duck_render_y", 0.0)) + extra_y)
+		hb.size = Vector2(60.0, 8.0) if PlatformProfile.is_mobile() else ZOMBIE_BAR_SIZE
 		hb.max_value = maxf(1.0, total_max)
 		hb.value = clampf(total_cur, 0.0, hb.max_value)
 		hb.visible = bar_vis
@@ -188,7 +189,7 @@ class LevelCrest extends Control:
 		var font := ThemeDB.fallback_font
 		if font == null:
 			return
-		var fs := 12 if is_boss_style else (10 if level_num < 10 else 8)
+		var fs := (18 if level_num < 10 else 15) if PlatformProfile.is_mobile() else (12 if is_boss_style else (10 if level_num < 10 else 8))
 		var txt := str(level_num)
 		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var tx := (w - tw) * 0.5

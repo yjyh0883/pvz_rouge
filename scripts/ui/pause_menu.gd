@@ -92,7 +92,8 @@ func _refresh_status_summary() -> void :
 
 func reset_dialog_position() -> void :
 	if panel != null:
-		panel.position = DEFAULT_PANEL_POS
+		panel.set_meta("_mvh_base_pos", DEFAULT_PANEL_POS)
+		panel.position = DEFAULT_PANEL_POS + MobileViewportHelper.compute_centered_stage_offset(get_viewport())
 
 
 func drag_by(delta: Vector2) -> void :

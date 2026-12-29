@@ -147,8 +147,11 @@ static func build_vertical_pool_packet(
 	btn.add_theme_stylebox_override("disabled", empty_sb)
 	btn.add_theme_stylebox_override("hover", make_frame_style(Color(1.0, 0.94, 0.62, 0.14), GOLD_RIM, 3, 7))
 	btn.add_theme_stylebox_override("pressed", make_frame_style(Color(0.0, 0.0, 0.0, 0.16), GOLD_RIM, 2, 7))
-	if can_buy:
+	if can_buy and not PlatformProfile.is_touch_ui():
 		VisualAssets.add_hover_pop(btn, 1.05)
+	if PlatformProfile.is_touch_ui():
+		btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.set_meta("starter_pid", pd.plant_id)
 
 	btn.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(4, 4), Vector2(120, 82)))
 
@@ -191,7 +194,7 @@ static func build_vertical_pool_packet(
 		ml.set_anchors_preset(Control.PRESET_FULL_RECT)
 		btn.add_child(mark)
 
-	if on_hover.is_valid():
+	if on_hover.is_valid() and not PlatformProfile.is_touch_ui():
 		btn.mouse_entered.connect(on_hover.bind(pd.plant_id))
 	btn.pressed.connect(on_click)
 	return btn

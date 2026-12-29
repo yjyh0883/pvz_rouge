@@ -108,17 +108,26 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.lives_panel.offset_top = bar_top;hud.lives_panel.offset_bottom = bar_bot
 		var h_ico: = hud.lives_panel.get_node_or_null("HeartIcon") as Control
 		if h_ico != null:
-			h_ico.position = Vector2(6.0, 9.0);h_ico.size = Vector2(36.0, 36.0)
+			h_ico.position = Vector2(5.0, 8.0);h_ico.size = Vector2(36.0, 36.0)
+		var lives_w := 128.0; var row_h := 35.0
 		if hud.lives_label:
+			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
+			row_h = maxf(row_h, hud.lives_label.get_combined_minimum_size().y)
 			hud.lives_label.anchor_left = 0.0;hud.lives_label.anchor_top = 0.0
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
 			hud.lives_label.offset_left = 42.0;hud.lives_label.offset_top = 1.0
-			hud.lives_label.offset_right = 124.0;hud.lives_label.offset_bottom = bar_h - 17.0
-			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
+			hud.lives_label.offset_right = 124.0;hud.lives_label.offset_bottom = 1.0 + row_h
 		var bt_m: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
 		if bt_m != null:
-			bt_m.position = Vector2(40.0, bar_h - 19.0);bt_m.size = Vector2(84.0, 17.0)
-		rx -= 134.0
+			bt_m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			bt_m.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 16))
+			var bt_min := bt_m.get_combined_minimum_size()
+			bt_m.position = Vector2(42.0, row_h + 3.0)
+			bt_m.size = Vector2(maxf(82.0, bt_min.x), maxf(20.0, bt_min.y))
+			lives_w = maxf(lives_w, bt_m.position.x + bt_m.size.x + 3.0)
+			hud.lives_panel.offset_bottom = bar_top + maxf(bar_h, bt_m.position.y + bt_m.size.y + 3.0)
+			hud.lives_panel.offset_left = rx - lives_w
+		rx -= lives_w + 6.0
 	if hud.weather_pill:
 		hud.weather_pill.apply_mobile_layout(true)
 		hud.weather_pill.position = Vector2((hud.lives_panel.offset_left if hud.lives_panel else rx) - hud.weather_pill.size.x - 8.0, bar_top + (bar_h - hud.weather_pill.size.y) * 0.5)

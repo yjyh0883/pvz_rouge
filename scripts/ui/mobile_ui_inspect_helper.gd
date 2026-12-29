@@ -36,13 +36,12 @@ static func apply_main_menu_mobile(mm: MainMenu) -> void :
 static func handle_hero_pool_tap(ui: HeroSelectUI, pid: String) -> bool:
 	if not PlatformProfile.is_touch_ui() or ui == null:
 		return false
-	if ui._preview_plant_id != pid:
-		ui._preview_plant_id = pid
-		Sfx.play("ui_click", 0.04)
-		StarterAlmanacPanel.render_plant_almanac(ui._almanac_panel, pid, ui.selected_brain_id, ui.selected_difficulty_id, ui.selected_plants, DataRegistry)
-		attach_hero_confirm_button(ui, pid)
-		return true
-	return false
+	ui._preview_plant_id = pid
+	Sfx.play("ui_click", 0.04)
+	StarterAlmanacPanel.render_plant_almanac(ui._almanac_panel, pid, ui.selected_brain_id, ui.selected_difficulty_id, ui.selected_plants, DataRegistry)
+	attach_hero_confirm_button(ui, pid)
+	StarterPoolGestureController.set_selection(ui._pool_grid, pid)
+	return true
 
 
 static func attach_hero_confirm_button(ui: HeroSelectUI, pid: String) -> void :
@@ -50,14 +49,14 @@ static func attach_hero_confirm_button(ui: HeroSelectUI, pid: String) -> void :
 		return
 	var old: = ui._almanac_panel.get_node_or_null("MobileAddConfirmBtn")
 	if old != null:
-		old.queue_free()
+		ui._almanac_panel.remove_child(old); old.queue_free()
 	if not PlatformProfile.is_touch_ui():
 		return
 	var pd: = DataRegistry.get_plant(pid)
 	if pd == null:
 		return
 	var check: = StarterShopService.can_buy_starter_plant(ui.selected_brain_id, ui.selected_difficulty_id, ui.selected_plants, pid, pd, DataRegistry)
-	if not bool(check["ok"]):
+	if not bool(check["ok"]) or (ui.draft_mode and not ui._draft_pool.is_empty() and not (pid in ui._draft_pool)):
 		return
 	for ch in ui._almanac_panel.get_children():
 		if ch is Label and (ch as Control).position.y >= 355.0:
@@ -73,7 +72,7 @@ static func attach_hero_confirm_button(ui: HeroSelectUI, pid: String) -> void :
 	VisualAssets.apply_cta_button_style(btn)
 	btn.pressed.connect( func() -> void :
 		ui._preview_plant_id = pid
-		ui._on_add_plant(pid)
+		ui._confirm_add_plant(pid)
 	)
 	ui._almanac_panel.add_child(btn)
 

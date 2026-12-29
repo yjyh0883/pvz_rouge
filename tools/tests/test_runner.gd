@@ -7820,6 +7820,46 @@ func _suite_map_ui_overhaul() -> void:
 	_ok(unlocked_chips_ok and masked_ok and closed_ok2, "点击节点展开详情卡，迷雾态隐藏剧透，点击空白处收起并恢复全宽地图",
 		"unl=%s mask=%s close=%s" % [str(unlocked_chips_ok), str(masked_ok), str(closed_ok2)])
 
+	# Mobile icons, actual buttons, connected path scale and settings mode geometry.
+	var prior_mobile := PlatformProfile.is_mobile()
+	PlatformProfile.set_mobile_preview(true)
+	ls._render_map()
+	await get_tree().process_frame
+	var mobile_node_ok := MapPathRenderer.get_node_size(nb) == Vector2(64, 64) and MapPathRenderer.get_node_size(ne) == Vector2(76, 76) and MapPathRenderer.get_node_size(nbo) == Vector2(86, 86)
+	var map_canvas := MapPathRenderer.compute_canvas_size(ls.map_data, ls.map_container.size)
+	for node_v in ls.node_buttons:
+		var mn := node_v as MapNode
+		var mb := ls.node_buttons[mn] as Button
+		var expected_size := MapPathRenderer.get_node_size(mn)
+		mobile_node_ok = mobile_node_ok and mb.size.is_equal_approx(expected_size) and Rect2(Vector2.ZERO, map_canvas).encloses(Rect2(mb.position, mb.size))
+		var icon := mb.get_child(0) as TextureRect
+		mobile_node_ok = mobile_node_ok and icon != null and icon.size.x >= 53.0
+	_ok(mobile_node_ok, "Mobile map: enlarged icons and hit areas remain inside scroll canvas")
+	MobileUiInspectHelper.open_map_settings(ls)
+	var settings := ls.get_node_or_null("MapSettingsMenu") as SettingsMenu
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var compact_ok := settings != null and settings.panel.get_global_rect().encloses(settings.side_buttons.get_global_rect()) and absf(settings.panel.get_global_rect().get_center().x - settings.side_buttons.get_global_rect().get_center().x) <= 8.0
+	if settings != null:
+		settings.show_menu(true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		MobileViewportHelper.apply_centered_layout(settings)
+		await get_tree().process_frame
+		var battle_ok := settings.side_buttons.get_global_rect().position.x >= settings.panel.get_global_rect().end.x + 8.0
+		settings.hide_menu()
+		_ok(compact_ok and battle_ok, "Mobile settings: map grid centered, battle controls beyond tombstone after relayout")
+	else:
+		_ok(false, "Mobile settings: map settings present")
+	var pause_menu := (load("res://scenes/ui/pause_menu.tscn") as PackedScene).instantiate() as PauseMenu
+	ls.add_child(pause_menu)
+	await get_tree().process_frame
+	pause_menu.show_menu()
+	await get_tree().process_frame
+	var pause_expected := PauseMenu.DEFAULT_PANEL_POS + MobileViewportHelper.compute_centered_stage_offset(pause_menu.get_viewport())
+	_ok(pause_menu.panel.position.is_equal_approx(pause_expected), "Mobile pause menu: open resets to centered design coordinates")
+	pause_menu.hide_menu()
+	PlatformProfile.set_mobile_preview(prior_mobile)
 	ls.queue_free(); await get_tree().process_frame
 	RunSaveService.clear_save()
 	RunData.reset_run()

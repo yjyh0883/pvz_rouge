@@ -13,7 +13,7 @@ const GOLD_SEL := Color(1.0, 0.86, 0.28, 1.0)
 
 static func compute_canvas_size(map_data: Array, viewport_size: Vector2) -> Vector2:
 	var cols := maxi(1, map_data.size() - 1)
-	var min_w := 148.0 + float(cols) * MIN_COL_STEP
+	var min_w := (168.0 if PlatformProfile.is_mobile() else 148.0) + float(cols) * (136.0 if PlatformProfile.is_mobile() else MIN_COL_STEP)
 	return Vector2(maxf(viewport_size.x, min_w), maxf(viewport_size.y, 440.0))
 
 
@@ -109,10 +109,11 @@ class _StsPathCanvas extends Control:
 
 
 static func get_node_size(node: MapNode) -> Vector2:
-	if node == null: return SMALL_SIZE
-	if node.node_type == MapNode.NodeType.BOSS or node.node_type == MapNode.NodeType.START: return MAJOR_SIZE
-	if node.node_type == MapNode.NodeType.ELITE: return ELITE_SIZE
-	return SMALL_SIZE
+	var mobile := PlatformProfile.is_mobile()
+	if node == null: return Vector2(64, 64) if mobile else SMALL_SIZE
+	if node.node_type == MapNode.NodeType.BOSS or node.node_type == MapNode.NodeType.START: return Vector2(86, 86) if mobile else MAJOR_SIZE
+	if node.node_type == MapNode.NodeType.ELITE: return Vector2(76, 76) if mobile else ELITE_SIZE
+	return Vector2(64, 64) if mobile else SMALL_SIZE
 
 
 static func compute_node_centers(map_data: Array, canvas_size: Vector2) -> Dictionary:
@@ -127,7 +128,7 @@ static func compute_node_centers(map_data: Array, canvas_size: Vector2) -> Dicti
 			if n != null: min_row = mini(min_row, n.row); max_row = maxi(max_row, n.row)
 	if min_row > max_row: min_row = 0; max_row = maxi(1, MapGenerator.NUM_LANES - 1)
 	var row_span := maxf(1.0, float(max_row - min_row))
-	var pad_x_l := 66.0; var pad_x_r := 74.0; var pad_y := 62.0
+	var pad_x_l := 84.0 if PlatformProfile.is_mobile() else 66.0; var pad_x_r := 84.0 if PlatformProfile.is_mobile() else 74.0; var pad_y := 68.0 if PlatformProfile.is_mobile() else 62.0
 	var step_x := (cw - pad_x_l - pad_x_r) / float(maxi(1, total_layers - 1))
 	var usable_h := ch - pad_y * 2.0
 	for layer in range(total_layers):
@@ -204,24 +205,25 @@ static func build_node_card(node: MapNode, center: Vector2, ctx: Dictionary) -> 
 	for st in ["normal", "pressed", "focus"]: btn.add_theme_stylebox_override(st, sb)
 	btn.add_theme_stylebox_override("hover", _circle_sb(bg.lightened(0.12), GOLD_SEL, int(sz.x * 0.5), 3))
 
-	var ico_sz := sz.x * 0.74
+	var ico_sz := sz.x * (0.84 if PlatformProfile.is_mobile() else 0.74)
 	var icon := TextureRect.new()
 	icon.position = (sz - Vector2(ico_sz, ico_sz)) * 0.5; icon.size = Vector2(ico_sz, ico_sz)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE; icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; icon.texture = get_node_icon(node, can_view)
 	icon.modulate = Color.WHITE if can_view else Color(0.90, 0.88, 0.82, 0.94)
 	btn.add_child(icon)
+	var badge_sz := 24.0 if PlatformProfile.is_mobile() else 18.0
 
 	if (can_view or node.terrain_preset in ["flooded_yard", "roof_waterpark", "frozen_lake"]) and node.is_combat_node():
 		var sym := _get_env_symbol(node)
 		if sym != "":
-			var mb := Panel.new(); mb.position = Vector2(sz.x - 16.0, sz.y - 16.0); mb.size = Vector2(18, 18)
-			mb.mouse_filter = Control.MOUSE_FILTER_IGNORE; mb.add_theme_stylebox_override("panel", _circle_sb(Color(0.12, 0.10, 0.06, 0.94), GOLD_SEL * Color(0.9, 0.9, 0.9, 0.8), 9, 1))
-			mb.add_child(_make_lbl(sym, Vector2.ZERO, Vector2(18, 18), 10, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.94, 0.68))); btn.add_child(mb)
+			var mb := Panel.new(); mb.position = sz - Vector2.ONE * (badge_sz - 2.0); mb.size = Vector2.ONE * badge_sz
+			mb.mouse_filter = Control.MOUSE_FILTER_IGNORE; mb.add_theme_stylebox_override("panel", _circle_sb(Color(0.12, 0.10, 0.06, 0.94), GOLD_SEL * Color(0.9, 0.9, 0.9, 0.8), int(badge_sz * 0.5), 1))
+			mb.add_child(_make_lbl(sym, Vector2.ZERO, Vector2.ONE * badge_sz, 14 if PlatformProfile.is_mobile() else 10, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.94, 0.68))); btn.add_child(mb)
 	if node.is_visited and not is_cur:
-		var ck := Panel.new(); ck.position = Vector2(sz.x - 16.0, -2.0); ck.size = Vector2(18, 18)
-		ck.mouse_filter = Control.MOUSE_FILTER_IGNORE; ck.add_theme_stylebox_override("panel", _circle_sb(Color(0.16, 0.52, 0.18, 0.95), Color(0.58, 0.98, 0.56), 9, 1))
-		ck.add_child(_make_lbl("✓", Vector2.ZERO, Vector2(18, 18), 11, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.98, 0.90))); btn.add_child(ck)
+		var ck := Panel.new(); ck.position = Vector2(sz.x - badge_sz + 2.0, -2.0); ck.size = Vector2.ONE * badge_sz
+		ck.mouse_filter = Control.MOUSE_FILTER_IGNORE; ck.add_theme_stylebox_override("panel", _circle_sb(Color(0.16, 0.52, 0.18, 0.95), Color(0.58, 0.98, 0.56), int(badge_sz * 0.5), 1))
+		ck.add_child(_make_lbl("✓", Vector2.ZERO, Vector2.ONE * badge_sz, 14 if PlatformProfile.is_mobile() else 11, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.98, 0.90))); btn.add_child(ck)
 
 	btn.tooltip_text = ""
 	_apply_node_modulate(btn, node, ctx)

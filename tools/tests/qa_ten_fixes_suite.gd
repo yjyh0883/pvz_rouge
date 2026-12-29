@@ -116,8 +116,17 @@ static func run(r: Node) -> void:
 		var lht: LeftHintToast = hud.left_hint_toast
 		var first_pop: bool = lht != null and lht.notify_zombie_seen("digger")
 		var second_pop: bool = lht != null and lht.notify_zombie_seen("digger")
+		var cone_locked := not ZombieAlmanacOverlay.is_zombie_unlocked("cone")
 		var cone_first: bool = lht != null and lht.notify_zombie_seen("cone")
 		var cone_second: bool = lht != null and lht.notify_zombie_seen("cone")
+		var ordinary_ok := cone_locked and not cone_first and not cone_second and ZombieAlmanacOverlay.is_zombie_unlocked("cone")
+		for zid: String in ["bucket", "polevault", "screendoor", "imp", "pogo", "dolphin_rider", "bobsled"]:
+			ordinary_ok = ordinary_ok and not lht.notify_zombie_seen(zid) and ZombieAlmanacOverlay.is_zombie_unlocked(zid)
+		_ok(r, ordinary_ok, "First encounter: original T0-T2 units silently unlock the almanac")
+		var high_new_ok := true
+		for zid: String in ["football", "zomboni", "gargantuar", "balloon", "garden_official", "duck_tube", "frontyard_bucket_breaker", "pansidong_queen"]:
+			high_new_ok = high_new_ok and lht.notify_zombie_seen(zid) and not lht.notify_zombie_seen(zid) and ZombieAlmanacOverlay.is_zombie_unlocked(zid)
+		_ok(r, high_new_ok and not lht.notify_zombie_seen("nonexistent_test_zombie") and not SaveService.has_seen_hint("zombie_nonexistent_test_zombie"), "First encounter: new units and original T3+ each trigger exactly once")
 		var w_all_covered := true
 		for wid in ["heatwave", "overcast", "rain", "flood_rain", "thunderstorm", "snow", "blizzard", "hail", "haze_fog", "dense_fog"]:
 			if not LeftHintToast.WEATHER_TIPS.has(wid): w_all_covered = false
@@ -133,7 +142,7 @@ static func run(r: Node) -> void:
 		var w_cnt := w_ov.get_filtered_ids().size()
 		w_ov.queue_free()
 		await r.get_tree().process_frame
-		_ok(r, first_pop and (not second_pop) and cone_first and (not cone_second) and w_all_covered and (not w_pre) and w_first and (not w_second) and w_post and w_cnt == 11 and flood_first and not flood_second and flood_unlock,
+		_ok(r, first_pop and (not second_pop) and ordinary_ok and w_all_covered and (not w_pre) and w_first and (not w_second) and w_post and w_cnt == 11 and flood_first and not flood_second and flood_unlock,
 			"Fix#8: 初见僵尸/天气/雾霾首次提示录入图鉴、二次自动去重，天气图鉴收录11项（新增内涝）且同步解锁态")
 
 		await r.call("_free_game", gm)

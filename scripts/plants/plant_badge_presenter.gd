@@ -141,6 +141,12 @@ static func _sync_hover_info(plant: PlantBase) -> void:
 	var text_lbl := panel.get_node_or_null("Text") as Label
 	if text_lbl != null:
 		text_lbl.text = " · ".join(parts)
+		text_lbl.add_theme_font_size_override("font_size", 17 if PlatformProfile.is_mobile() else 11)
 	panel.reset_size()
-	panel.position = Vector2(-panel.size.x * 0.5, -80.0)
+	panel.position = Vector2(-panel.size.x * 0.5, -65.0 - panel.size.y if PlatformProfile.is_mobile() else -80.0)
+	if PlatformProfile.is_mobile():
+		var screen_pos := plant.get_global_transform_with_canvas() * panel.position
+		# First row: keep the temporary strip below the top HUD instead of clipping it.
+		if screen_pos.y < 70.0:
+			panel.position.y = 42.0
 	panel.visible = true

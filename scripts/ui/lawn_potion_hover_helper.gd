@@ -15,7 +15,9 @@ static func find_footprint_potion_hits(grid: GridManager, anchor: Vector2i, pd: 
 	var hits: Array[Dictionary] = []
 	if grid == null:
 		return hits
-	var coords: Array[Vector2i] = MultiCellHelper.get_occupied_coords(anchor, pd) if (pd != null and MultiCellHelper.is_multi_cell(pd)) else [anchor]
+	var coords: Array[Vector2i] = [anchor]
+	if pd != null and MultiCellHelper.is_multi_cell(pd):
+		coords = MultiCellHelper.get_occupied_coords(anchor, pd)
 	for gp: Vector2i in coords:
 		var entry: Dictionary = LawnPotionService.get_entry(gp)
 		if entry.is_empty():
