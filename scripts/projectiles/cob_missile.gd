@@ -133,7 +133,7 @@ func _deal_aoe_damage() -> void:
 				var armor_m := (1.40 if src_star >= 4 else (1.25 if src_star >= 3 else 1.0)) if float(z.get("current_armor_health")) > 0.0 else 1.0
 				EarlyBossCombat.capped_hit(z, damage * armor_m, "burn", EarlyBossCombat.COB_CAP)
 			if is_instance_valid(z) and bool(z.get("is_active")):
-				z.position.x = minf(1220.0, z.position.x + (10.0 if is_boss else 28.0))
+				ZombieCCResistanceService.apply_knockback(z, 28.0, "regular", 1220.0)
 				if src_star >= 4:
 					BuildCombatEngine.apply_stun_to_zombie(z, 1.4, "cob_cannon")
 	GraveCombatHelper.damage_graves_in_radius(tree.get_first_node_in_group("grid_manager") as GridManager, target_pos, radius, damage)

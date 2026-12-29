@@ -196,6 +196,8 @@ static func on_gold_bullet_hit(zombie: Node, rd: Node = null) -> int:
 
 
 static func on_zombie_killed(gm: Node, _zombie: Node, rd: Node = null) -> bool:
+	if _zombie != null and bool(_zombie.get_meta("boss_summon_no_farm", false)):
+		return false
 	var r: = _rd(rd)
 	if r == null or not _has("reaper_sickle", r):
 		return false

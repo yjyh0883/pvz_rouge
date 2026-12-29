@@ -43,7 +43,7 @@ static func apply_hit_controls(proj: Node, zombie: Node, fx: Dictionary) -> void
 	if in_close:
 		var b_slow: float = float(fx.get("brake_slow", 0.0))
 		if b_slow > 0.0 and zombie.has_method("apply_slow"):
-			zombie.call("apply_slow", b_slow, float(fx.get("brake_slow_dur", 1.5)))
+			zombie.call("apply_slow", b_slow, float(fx.get("brake_slow_dur", 1.5)), "tactical")
 		var kb_px: float = float(fx.get("brake_kb_px", 0.0))
 		if kb_px > 0.0 and now_ms >= int(zombie.get_meta("heavy_kb_icd_until_ms", 0)):
 			zombie.set_meta("heavy_kb_icd_until_ms", now_ms + KB_ICD_MS)

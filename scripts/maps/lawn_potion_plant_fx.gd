@@ -8,6 +8,7 @@ const META_RAGE_UNTIL_MS: StringName = &"lawn_potion_rage_until_ms"
 const META_CLOAK_UNTIL_MS: StringName = &"lawn_potion_cloak_until_ms"
 const META_BONE_SHIELD: StringName = &"lawn_potion_bone_shield"
 const META_DOT_ACCUM: StringName = &"lawn_potion_dot_accum"
+const META_CATALYST_END_MS: StringName = &"lawn_potion_catalyst_end_ms"
 
 const RAGE_BOOST_MS: int = 4000
 const CLOAK_IMMUNE_MS: int = 4000
@@ -19,12 +20,6 @@ static func apply_absorbed_effect(plant: Node, pid: String) -> void:
 	if plant == null or not is_instance_valid(plant):
 		return
 	var now_ms: int = BattleClock.now_ms()
-	var tc: TintCompositor = plant.get("tint_comp") as TintCompositor
-	var sp: CanvasItem = plant.get("anim_sprite") as CanvasItem
-	if tc != null and sp != null:
-		var offer: Dictionary = IZombiePotionCatalog.get_offer(pid)
-		var c: Color = offer.get("color", Color(0.84, 0.56, 1.0)) as Color
-		tc.set_factor("lawn_potion", Color(lerpf(1.0, c.r, 0.45), lerpf(1.0, c.g, 0.45), lerpf(1.0, c.b, 0.45)), sp)
 	match pid:
 		IZombiePotionCatalog.RAGE:
 			plant.set_meta(META_RAGE_UNTIL_MS, now_ms + RAGE_BOOST_MS)
@@ -34,6 +29,7 @@ static func apply_absorbed_effect(plant: Node, pid: String) -> void:
 		IZombiePotionCatalog.CLOAK:
 			plant.set_meta(META_CLOAK_UNTIL_MS, now_ms + CLOAK_IMMUNE_MS)
 		IZombiePotionCatalog.CATALYST:
+			plant.set_meta(META_CATALYST_END_MS, now_ms + int(CATALYST_BACKFIRE_SEC * 1000.0))
 			if plant.is_inside_tree():
 				EventBus_emit_sun(plant, 15)
 				var tw: Tween = plant.create_tween()
@@ -42,6 +38,45 @@ static func apply_absorbed_effect(plant: Node, pid: String) -> void:
 					if is_instance_valid(plant) and bool(plant.get("is_active")):
 						trigger_catalyst_backfire(plant)
 				)
+	refresh_absorbed_tint(plant)
+
+
+# Restore the same subtle sickly factor + layered hazard FX after growth or
+# sprite reinitialization, without granting another dose.
+static func refresh_absorbed_tint(plant: Node) -> void:
+	if not is_instance_valid(plant) or not plant.has_meta(META_POISONED):
+		return
+	var tc: TintCompositor = plant.get("tint_comp") as TintCompositor
+	var sp: CanvasItem = plant.get("anim_sprite") as CanvasItem
+	var pid: String = str(plant.get_meta(META_POISONED, ""))
+	if tc != null and sp != null:
+		var colors := {
+			IZombiePotionCatalog.RAGE: Color(1.12, 0.86, 0.82, 1.0),
+			IZombiePotionCatalog.GEL: Color(0.86, 0.98, 0.95, 1.0),
+			IZombiePotionCatalog.CLOAK: Color(0.92, 0.84, 1.06, 1.0),
+			IZombiePotionCatalog.CATALYST: Color(1.06, 0.96, 0.78, 1.0),
+		}
+		tc.set_factor("lawn_potion", colors.get(pid, Color.WHITE), sp)
+	LawnPotionPlantVisual.attach_or_sync(plant)
+
+
+static func get_plant_potion_status_text(plant: Node) -> String:
+	if plant == null or not is_instance_valid(plant) or not plant.has_meta(META_POISONED):
+		return ""
+	var pid: String = str(plant.get_meta(META_POISONED, ""))
+	var now_ms: int = BattleClock.now_ms()
+	match pid:
+		IZombiePotionCatalog.RAGE:
+			return "肾上腺·狂热" if now_ms < int(plant.get_meta(META_RAGE_UNTIL_MS, 0)) else "肾上腺·流血"
+		IZombiePotionCatalog.GEL:
+			var sh: float = float(plant.get_meta(META_BONE_SHIELD, 0.0))
+			return "骨胶盾 %d" % int(ceilf(sh)) if sh > 0.0 else "骨胶·禁移"
+		IZombiePotionCatalog.CLOAK:
+			return "隐雾·免远程" if now_ms < int(plant.get_meta(META_CLOAK_UNTIL_MS, 0)) else "隐雾·短射程"
+		IZombiePotionCatalog.CATALYST:
+			var rem: float = maxf(0.0, float(int(plant.get_meta(META_CATALYST_END_MS, 0)) - now_ms) / 1000.0)
+			return "催化 %.1fs自爆" % rem
+	return ""
 
 
 static func EventBus_emit_sun(node: Node, amount: int) -> void:

@@ -11,7 +11,7 @@ const TRINKET_SOURCES: Array[String] = ["emp_shock", "mower_backfire", "mower_ro
 
 
 static func is_ice_source(source: String) -> bool:
-	return source.begins_with("ice")
+	return source.begins_with("ice") or source == "winter_melon_freeze" or source == "boss_heavy_freeze"
 
 
 static func is_trinket_source(source: String) -> bool:

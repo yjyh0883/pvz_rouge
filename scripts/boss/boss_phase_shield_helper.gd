@@ -99,9 +99,11 @@ static func modify_damage(zb: ZombieBase, amount: float, damage_type: String) ->
 		var stg: int = int(pair[0])
 		var rat: float = float(pair[1])
 		if not (stg in triggered) and cur_ehp > max_ehp * rat and (cur_ehp - amount) <= max_ehp * rat:
-			hit_stage = stg
-			hit_ratio = rat
-			break
+			if hit_stage == 0:
+				hit_stage = stg
+				hit_ratio = rat
+			else:
+				triggered.append(stg)
 	if hit_stage == 0:
 		return amount
 
@@ -127,6 +129,7 @@ static func _activate_shield(zb: ZombieBase, ctrl: BossFsmController, ps: Dictio
 	zb.tint_comp.set_factor(TINT_KEY, Color(0.72, 0.92, 1.35, 1.0), zb.anim_sprite)
 	_spawn_escorts(zb, ps, stage)
 	_guarantee_core_skill(zb, ctrl)
+	BossPatrolHelper.queue_phase_retreat(zb, stage); BossControlService.on_phase_break(zb, "phase_shield", stage)
 	if zb.get_parent() != null and not zb.is_hidden_in_fog() and DisplayServer.get_name() != "headless":
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position, Color(0.55, 0.88, 1.0, 0.90), 120.0, 0.35)
 		FeedbackFX.spawn_floating_text(zb.get_parent(), zb.position + Vector2(0, -86), "转阶段护盾!", Color(0.68, 0.94, 1.0), 17)
@@ -166,6 +169,7 @@ static func _spawn_escorts(zb: ZombieBase, ps: Dictionary, stage: int) -> void:
 		esc.position = Vector2(clampf(zb.position.x - 40.0 + float(i * 36), 420.0, 1180.0), GridManager.GRID_START_Y + (float(row_i) + 0.5) * GridManager.CELL_SIZE.y)
 		esc.set_meta("phase_escort_owner", zb.get_instance_id())
 		esc.set_meta("phase_escort_stage", stage)
+		esc.set_meta("boss_summon_no_farm", true)
 		parent.add_child(esc)
 		escort_ids.append(esc.get_instance_id())
 		if spawner != null and spawner.get("total_spawn_count") != null:
@@ -223,6 +227,7 @@ static func on_boss_interrupted(boss: ZombieBase) -> void:
 
 
 static func _break_shield(zb: ZombieBase, label: String, apply_stun_fx: bool) -> void:
+	BossControlService.clear_phase_unstoppable(zb)
 	_clear_shield(zb, apply_stun_fx)
 	if zb.get_parent() != null and not zb.is_hidden_in_fog() and DisplayServer.get_name() != "headless":
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position, Color(1.0, 0.88, 0.32, 0.92), 140.0, 0.30)

@@ -83,7 +83,8 @@ static func ensure_speed_button(hud: HUD) -> Button:
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_theme_font_size_override("font_size", FontStyles.sz(16, 22, 25))
 	badge.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.98))
-	badge.add_theme_constant_override("outline_size", 3)
+	badge.add_theme_constant_override("outline_size", 4)
+	FontStyles.apply_title(badge)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(badge)
 

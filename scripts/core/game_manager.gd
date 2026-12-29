@@ -53,7 +53,7 @@ func _connect_signals() -> void :
 
 func _start_wave_battle() -> void :
 	game_state = GameState.PLAYING;FactorComposer.set_pause_factor(get_tree(), "pause_menu", false);FactorComposer.set_pause_factor(get_tree(), "game_over", false)
-	lives = clampi(RunData.run_lives, 1, RunModifierHelper.get_max_lives(RunData))
+	lives = clampi(RunData.run_lives, 1, RunModifierHelper.get_max_lives(RunData)); BossEscapeService.reset_battle(self)
 	RunData.wave_start_lives = lives
 	RunData.wave_mowers_used = 0
 	RunData.wave_yeti_gold = 0
@@ -97,6 +97,7 @@ func _start_wave_battle() -> void :
 	if mg_ctx.is_empty(): ItemPoolPolicy.on_battle_start(self, RunData)
 	sky_sun_timer = 4.25
 	if brain_runtime: brain_runtime.on_battle_start()
+	VitalityCombatEffects.on_battle_start(self, RunData); lives = int(self.lives)
 	max_sun = WarlordEconomyHelper.get_max_sun_cap(RunData)
 	TravelBattleBridge.on_battle_start(self, RunData)
 	if not is_conveyor_mg: MapFallbackHelper.begin(self, wave_mod)
@@ -120,6 +121,7 @@ func _start_wave_battle() -> void :
 	set_meta("lawn_potions_enabled", active_node != null and LawnPotionService.should_spawn_for_node(active_node, AscensionConfig.get_level(RunData)))
 	if bool(get_meta("lawn_potions_enabled", false)):
 		for _pi: int in range(1 + (1 if active_node.node_type == MapNode.NodeType.ELITE else 0) + (1 if AscensionConfig.get_level(RunData) >= 11 and active_node.act_index >= 2 else 0)): LawnPotionService.spawn_random_potion(grid_manager)
+	InspectGuideHelper.try_show_once(hud, grid_manager)
 	zombie_spawner.level_manager = level_manager;BattleMetricsService.begin_battle(RunData, active_node, wave_mod, _node_wave_count(active_node))
 	if active_node != null and not active_node.spawn_entries.is_empty():
 		wave_director.begin(self, active_node.spawn_entries, _node_wave_count(active_node), theme, wave_mod)
@@ -138,7 +140,7 @@ func on_major_wave_banner(is_final: bool) -> void :
 	if ending_fx: ending_fx.on_major_wave_banner(is_final)
 	if biome_env: biome_env.festival.on_major_wave_banner(self, is_final)
 	TacticalItemEffects.on_major_wave_banner(self, is_final); TriggerItemCombat.on_major_wave_banner(self, is_final); MapFallbackHelper.on_flag(self)
-	if bool(get_meta("lawn_potions_enabled", false)): LawnPotionService.spawn_random_potion(grid_manager)
+	if bool(get_meta("lawn_potions_enabled", false)) and LawnPotionService.spawn_random_potion(grid_manager): InspectGuideHelper.try_show_once(hud, grid_manager)
 func _node_wave_count(active_node: MapNode) -> int:
 	return maxi(1, active_node.sub_waves) if active_node != null else maxi(1, RunData.max_waves)
 
@@ -153,6 +155,7 @@ func cancel_active_tool() -> void :
 func _process(delta: float) -> void :
 	if game_state != GameState.PLAYING: return
 	BattleClock.tick(delta);BattleMetricsService.tick(delta);PlantUsageTracker.tick(delta, grid_manager);LawnPotionService.tick(grid_manager, delta);CraterService.tick(grid_manager, delta)
+	if BossEscapeService.flush_pending_escapes(self) and game_state != GameState.PLAYING: return
 	if sky_sun_interval <= 0.0: return
 	var env_mult: = environment_controller.get_sky_sun_interval_mult() if environment_controller != null else 1.0
 	if env_mult <= 0.0: return
@@ -177,9 +180,11 @@ func _on_sun_collected(amount: int) -> void :
 func _on_zombie_died(zombie: Node) -> void :
 	if zombie is Node2D and is_instance_valid(zombie):
 		_last_zombie_death_pos = (zombie as Node2D).position
+	BossEscapeService.on_boss_killed(self, zombie)
 	var zd_id: = str(zombie.get("zombie_data").get("zombie_id")) if (zombie != null and zombie.get("zombie_data") != null) else ""
 	BattleEventRing.push("zombie_died", {"id": zd_id, "boss": bool(zombie.get("is_boss")) if zombie != null else false})
-	RunData.total_zombies_killed += 1;BattleMetricsService.record_zombie_died(zombie);UnlockHooks.on_zombie_died(zombie)
+	if not BossControlService.is_non_farm_summon(zombie): RunData.total_zombies_killed += 1;UnlockHooks.on_zombie_died(zombie)
+	BattleMetricsService.record_zombie_died(zombie)
 	EndingRouteService.on_zombie_killed(self, zombie, RunData)
 	PowerCurseItemEffects.on_zombie_killed(self, zombie, RunData)
 	if brain_runtime: brain_runtime.on_zombie_killed(zombie)
@@ -213,6 +218,7 @@ func _on_mower_triggered(row: int) -> void :
 	if brain_runtime: brain_runtime.on_mower_triggered()
 
 func _on_all_zombies_defeated() -> void :
+	BossEscapeService.flush_pending_escapes(self)
 	if game_state != GameState.PLAYING: return
 	if wave_director != null and wave_director.on_cleared(): return
 	game_state = GameState.WAVE_CLEAR
@@ -222,6 +228,7 @@ func _on_all_zombies_defeated() -> void :
 	_finish_wave_and_transition()
 
 func _finish_wave_and_transition() -> void :
+	if BossEscapeService.try_handle_escape_transition(self): return
 	GameSpeedHelper.clear_active_scale();FactorComposer.clear_time_scale_factor("boss_impact")
 	if MinigameBattleService.is_active(RunData): await MinigameBattleService.handle_victory(self, RunData);return
 	if TravelRunService.is_active(RunData): await TravelBattleBridge.on_battle_victory(self, RunData, lives, current_sun);return

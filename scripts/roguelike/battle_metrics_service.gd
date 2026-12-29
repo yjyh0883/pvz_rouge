@@ -129,10 +129,10 @@ static func record_mower() -> void:
 	_active["mowers_used"] = int(_active.get("mowers_used", 0)) + 1
 
 
-static func record_life_lost() -> void:
+static func record_life_lost(amount: int = 1) -> void:
 	if _active.is_empty() or bool(_active.get("finished", false)):
 		return
-	_active["lives_lost"] = int(_active.get("lives_lost", 0)) + 1
+	_active["lives_lost"] = int(_active.get("lives_lost", 0)) + maxi(0, amount)
 
 
 static func record_wait_skipped(saved_sec: float) -> void:

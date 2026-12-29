@@ -81,8 +81,9 @@ func _on_act_advance_requested() -> void :
 		if chosen != "":
 			EndingRouteService.set_chosen_route(RunData, slot, chosen)
 	var next_act: = mini(RunData.max_acts, prev_act + 1)
+	var skip_recovery: bool = bool(RunData.last_wave_settlement.get("act_boss_escaped", false))
 	await ActTransitionOverlay.play_transition(_owner_ui, prev_act, next_act, func() -> void :
-		if RunData.advance_to_next_act():
+		if RunData.advance_to_next_act(skip_recovery):
 			RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 		if _owner_ui != null and is_instance_valid(_owner_ui):
 			_owner_ui._reload_map_and_ui()

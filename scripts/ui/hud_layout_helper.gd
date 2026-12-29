@@ -141,14 +141,23 @@ static func apply_top_bar_layout(hud: HUD) -> void :
 		hud.speed_button.offset_top = 14.0 + st; hud.speed_button.offset_bottom = 68.0 + st
 	rx -= 76.0
 	if hud.lives_panel:
-		hud.lives_panel.offset_left = rx - 94.0;hud.lives_panel.offset_right = rx
+		hud.lives_panel.offset_left = rx - 122.0;hud.lives_panel.offset_right = rx
 		hud.lives_panel.offset_top = 10.0 + st;hud.lives_panel.offset_bottom = 72.0 + st
 		if hud.lives_label:
 			hud.lives_label.anchor_left = 0.0;hud.lives_label.anchor_top = 0.0
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
-			hud.lives_label.offset_left = 40.0;hud.lives_label.offset_top = 12.0
-			hud.lives_label.offset_right = 88.0;hud.lives_label.offset_bottom = 50.0
-	rx -= 102.0
+			hud.lives_label.offset_left = 36.0;hud.lives_label.offset_top = 8.0
+			hud.lives_label.offset_right = 118.0;hud.lives_label.offset_bottom = 39.0
+		var bt_d: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
+		if bt_d != null:
+			bt_d.position = Vector2(36.0, 38.0);bt_d.size = Vector2(82.0, 18.0)
+	rx -= 130.0
+	if hud.weather_pill:
+		hud.weather_pill.apply_mobile_layout(false)
+		var lh: float = (hud.lives_panel.offset_bottom - hud.lives_panel.offset_top) if hud.lives_panel != null else 62.0
+		var wp_x: float = (hud.lives_panel.offset_left - hud.weather_pill.size.x - 8.0) if hud.lives_panel != null else (vw - sr - 400.0)
+		var wp_y: float = (hud.lives_panel.offset_top + (lh - hud.weather_pill.size.y) * 0.5) if hud.lives_panel != null else (15.0 + st)
+		hud.weather_pill.position = Vector2(wp_x, wp_y)
 	HudWidgetHelper.place_minimalist_pill(hud)
 	if hud.brain_hud_panel:
 		hud.brain_hud_panel.visible = false
@@ -159,7 +168,6 @@ static func apply_top_bar_layout(hud: HUD) -> void :
 			hud._gold_label.position = Vector2(36, 12);hud._gold_label.size = Vector2(56, 38)
 	if hud.wave_meter:
 		hud.wave_meter.position = Vector2(vw - sr - 372.0, vh - sb - 58.0)
-	if hud.weather_pill and hud.wave_meter:
-		hud.weather_pill.apply_mobile_layout(false)
-		hud.weather_pill.position = Vector2(hud.wave_meter.position.x + 170.0 - hud.weather_pill.size.x - 8.0, hud.wave_meter.position.y)
 	sync_desktop_tool_dock(hud)
+	BattleHintLaneHelper.layout(hud)
+	BattleHintLaneHelper.sync(hud)

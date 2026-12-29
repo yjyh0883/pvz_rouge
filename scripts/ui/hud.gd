@@ -124,7 +124,7 @@ func initialize(gm: GameManager) -> void :
 	if weather_pill and gm and gm.environment_controller: weather_pill.bind_env(gm.environment_controller)
 	if zen_bar and gm and gm.zen_tool_controller: zen_bar.bind_zen(gm.zen_tool_controller)
 	HudLayoutHelper.sync_desktop_tool_dock(self)
-	_refresh_brain_hud();HudWidgetHelper.refresh_minimalist_counter(self);show_new_terrain_hints(gm.grid_manager if gm else null)
+	_refresh_brain_hud();HudWidgetHelper.refresh_minimalist_counter(self)
 	if left_hint_toast and gm and gm.environment_controller:
 		left_hint_toast.notify_weather_seen(gm.environment_controller.current_primary)
 		if gm.environment_controller.current_overlay != "none":
@@ -132,7 +132,7 @@ func initialize(gm: GameManager) -> void :
 func show_new_terrain_hints(gm_grid: GridManager) -> Array[String]: return terrain_hint_panel.show_first_time_hints(gm_grid) if (terrain_hint_panel and gm_grid) else []
 func show_terrain_brief_info(terrain_type: int) -> bool: return terrain_hint_panel.show_inspect_card(terrain_type) if terrain_hint_panel else false
 func release_terrain_brief_info() -> void :
-	if terrain_hint_panel: terrain_hint_panel.release_inspect_card(2.8)
+	if terrain_hint_panel: terrain_hint_panel.release_inspect_card(3.0)
 
 
 func is_conveyor_active() -> bool:
@@ -239,7 +239,7 @@ func _on_wave_started(wave_index: int) -> void :
 	if wave_meter: wave_meter.set_wave_info(wave_index, total_waves_count)
 func _on_wave_cleared(wave_index: int) -> void :
 	if wave_meter: wave_meter.mark_wave_cleared(wave_index, total_waves_count)
-func update_lives(lives: int) -> void : lives_label.text = str(lives);FeedbackFX.pulse_control(lives_panel, 1.12)
+func update_lives(lives: int) -> void : HudWidgetHelper.update_lives_display(self, lives);FeedbackFX.pulse_control(lives_panel, 1.12)
 func get_selected_slot() -> int: return selected_slot
 func clear_selection() -> void :
 	selected_slot = -1
@@ -269,6 +269,7 @@ func _toggle_settings() -> void :
 	else: settings_menu.show_menu(true)
 
 func _process(delta: float) -> void :
+	BattleHintLaneHelper.sync(self)
 	if PlatformProfile.is_mobile(): MobileTouchHelper.sync_mobile_cancel_btn(self)
 	if _minimalist_pill != null and _minimalist_pill.visible:
 		_mini_tick += delta

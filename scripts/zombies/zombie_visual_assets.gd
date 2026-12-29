@@ -86,9 +86,9 @@ static func get_sprite_layout(zombie_id: String) -> Dictionary:
 		"yeti_treasure":
 			layout = {"pos": Vector2(4.4, -26.6), "scale": Vector2(0.76, 0.76), "head_offset": Vector2(36.0, 10.0), "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -18.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "yeti_head.png"}
 		"gargantuar":
-			layout = {"pos": Vector2(-25.1, -40.9), "scale": Vector2(0.68, 0.68), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-12.0, -34.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "gargantuar_head.png"}
+			layout = {"pos": Vector2(-25.1, -40.9), "scale": Vector2(0.68, 0.68), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-12.0, -34.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": ""}
 		"giga_gargantuar":
-			layout = {"pos": Vector2(-25.1, -40.9), "scale": Vector2(0.68, 0.68), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-12.0, -34.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "giga_gargantuar_head.png"}
+			layout = {"pos": Vector2(-25.1, -40.9), "scale": Vector2(0.68, 0.68), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-12.0, -34.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": ""}
 		"balloon":
 			layout = {"pos": Vector2(22.0, -35.2), "scale": Vector2(0.76, 0.76), "head_offset": Vector2.ZERO, "die_offset": Vector2.ZERO, "arm_offset": Vector2(-6.0, -14.0), "armor_offset": Vector2.ZERO, "arm_part": "zombie_arm.png", "head_part": "balloon_head.png"}
 		"ladder":

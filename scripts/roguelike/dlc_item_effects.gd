@@ -256,7 +256,7 @@ static func on_plant_damaged(plant: Node, amount: float) -> bool:
 	if best.has_method("take_damage"):
 		best.call("take_damage", 35.0, "ice")
 	if is_instance_valid(best) and bool(best.get("is_active")) and best.has_method("apply_slow"):
-		best.call("apply_slow", 0.35, 1.5)
+		best.call("apply_slow", 0.35, 1.5, "tactical")
 	var env := tree.get_first_node_in_group("environment_controller")
 	if env != null and is_instance_valid(env):
 		var fx: Variant = env.get("_fx")

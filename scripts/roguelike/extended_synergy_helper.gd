@@ -138,7 +138,6 @@ static func on_plant_died(plant: Node, by_combat: bool) -> void:
 			var z := zv as Node2D
 			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(p2d.position) <= 100.0:
 				BuildCombatEngine.apply_stun_to_zombie(z, 0.70, "carrier_burst")
-				if not bool(z.get("is_boss")):
-					z.position.x = minf(1240.0, z.position.x + 28.0)
+				ZombieCCResistanceService.apply_knockback(z, 28.0, "regular", 1240.0)
 		if pnode != null:
 			FeedbackFX.spawn_ring_burst(pnode, p2d.position, Color(0.45, 0.92, 0.72, 0.85), 96.0, 0.25)

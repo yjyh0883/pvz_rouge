@@ -170,6 +170,7 @@ func tick(delta: float) -> void:
 			_driver_dmg_t -= delta
 			if _driver_dmg_t <= 0.0: driver.play_anim("anim_drive", true, 1.0)
 	state_t += delta
+	if state != "enter" and boss != null and BossEscapeService.tick_boss_timer(boss, delta): return
 	var prog := rig.get_anim_progress() if rig != null else 1.0
 	var done := rig.is_anim_finished() if rig != null else true
 	match state:
@@ -284,6 +285,10 @@ static func on_death(zb: ZombieBase) -> void:
 		var live_rig := c.rig; var withdraw := c.head_exposed or c.state == "head_leave"
 		c.rig = null; c.driver = null; c._forced_queue.clear()
 		ZombossDefeatFX.spawn_defeat(zb.get_parent(), MECH_ORIGIN, live_rig, withdraw)
+func cancel_for_escape() -> void:
+	_clear_attack_telegraphs(); _clear_all_orbs(); _forced_queue.clear()
+	if boss != null: ZombossHazards.cancel_for(boss)
+	if rig != null: rig.playing = false
 
 
 func _clear_all_orbs() -> void:

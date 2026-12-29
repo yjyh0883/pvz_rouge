@@ -93,7 +93,7 @@ func _build_ui() -> void :
 	_zombie_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if parts_tex:
 		_zombie_head.texture = _make_atlas(parts_tex, Rect2(0, 0, 25, 25))
-	_bar_holder.add_child(_zombie_head)
+	_bar_holder.add_child(_zombie_head); PvzWaveCountHelper.ensure_badge(_bar_holder)
 
 	_skip_wait_btn = Button.new()
 	_skip_wait_btn.name = "SkipWaitButton"
@@ -127,7 +127,7 @@ func bind_spawner(spawner: ZombieSpawner, director: NodeWaveDirector = null) -> 
 func set_wave_info(wave_num: int, max_waves: int) -> void :
 	_forced_clear = false
 	if _wave_label:
-		_wave_label.text = "第 %d / %d 波" % [wave_num, maxi(1, max_waves)]
+		_wave_label.text = "第 %d / %d 波" % [wave_num, maxi(1, max_waves)]; PvzWaveCountHelper.set_count(_bar_holder, wave_num, max_waves, false)
 
 
 func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void :
@@ -136,7 +136,7 @@ func mark_wave_cleared(wave_num: int, max_waves: int = 1) -> void :
 	if _skip_wait_btn:
 		_skip_wait_btn.visible = false
 	if _wave_label:
-		_wave_label.text = "第 %d / %d 波 击退!" % [wave_num, maxi(1, max_waves)]
+		_wave_label.text = "第 %d / %d 波 击退!" % [wave_num, maxi(1, max_waves)]; PvzWaveCountHelper.set_count(_bar_holder, wave_num, max_waves, true)
 	_apply_visual_progress(1.0)
 
 

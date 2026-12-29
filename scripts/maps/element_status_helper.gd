@@ -18,8 +18,17 @@ static func vulnerability_mult(z: Node) -> float:
 static func is_frost_projectile(p: Node) -> bool:
 	return not bool(p.get_meta("element_steam", false)) and bool(p.get_meta("element_frost", false)) and float(p.get("slow_effect")) > 0.0
 
+static func apply_projectile_slow(p: Node, z: Node, amt: float, dur: float, is_splash: bool) -> void:
+	if amt <= 0.0 or not is_instance_valid(z) or not bool(z.get("is_active")) or not z.has_method("apply_slow"):
+		return
+	var is_frost: bool = is_frost_projectile(p)
+	var src: String = ("frost_lob" if bool(p.get("is_lobbed")) else ("frost_splash" if is_splash else "frost_direct")) if is_frost else (str(p.get("damage_type_override")) if str(p.get("damage_type_override")) != "" else "proj_slow")
+	if bool(z.call("apply_slow", amt, dur, src)) and is_frost:
+		mark_cold(z)
+
+
 static func mark_cold(z: Node) -> void:
-	if not is_instance_valid(z) or not bool(z.get("is_active")) or not bool(z.get("is_slowed")): return
+	if not is_instance_valid(z) or not bool(z.get("is_active")) or not ZombieSlowSlotsHelper.has_active_frost_slow(z): return
 	var now := BattleClock.now_ms()
 	var count := 1 if now > int(z.get_meta("element_frost_chain_until", 0)) else int(z.get_meta("element_frost_hits", 0)) + 1
 	z.set_meta("element_frost_hits", mini(count, 3))
@@ -31,7 +40,7 @@ static func tick(z: Node, _delta: float) -> void:
 	var now := BattleClock.now_ms()
 	HeavyOrdnanceService.tick_zombie_gravity(z, _delta)
 	if z.has_meta("element_frost_since"):
-		if not bool(z.get("is_slowed")):
+		if not ZombieSlowSlotsHelper.has_active_frost_slow(z):
 			z.remove_meta("element_frost_since")
 			z.remove_meta("element_frost_hits")
 		elif now - int(z.get_meta("element_frost_since")) >= 2000:

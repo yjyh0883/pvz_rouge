@@ -94,7 +94,8 @@ static func on_projectile_hit_check(proj: Node, zb: Node) -> bool:
 				ZombieNewMechVisuals.play_skill(zb_m, "reflect", 0.58)
 			ZombieMechanicFx.spawn_reflect_bolt(proj.get_parent(), z2d.position + Vector2(-18, -8), best_p.position)
 			if best_p.has_method("take_damage"):
-				best_p.call("take_damage", clampf(float(proj.get("damage")) * 0.8, 20.0, 120.0), zb)
+				zb.set_meta("_is_ranged_attack", true); best_p.call("take_damage", clampf(float(proj.get("damage")) * 0.8, 20.0, 120.0), zb)
+				if is_instance_valid(zb): zb.remove_meta("_is_ranged_attack")
 	proj.queue_free()
 	return true
 

@@ -191,6 +191,17 @@ func _on_choice_picked(idx: int) -> void :
 				_custom_host.visible = false;_choices_box.visible = true
 			)
 			return
+		if etype == "blood_evolve_plant" and EventPlantPickerHelper.has_non_max_plant(RunData.deck) and RunData.run_lives >= int(ch.get("life_cost", 4)) + 1:
+			_choices_box.visible = false;_custom_host.visible = true
+			EventPlantPickerHelper.show_plant_picker(_custom_host, "血契进化 · 消耗 %d♥ 选择升 1 阶植物" % int(ch.get("life_cost", 4)), "upgrade_plant_tier_pick", 1, func(slot_idx: int) -> void :
+				_custom_host.visible = false
+				var b_res: Dictionary = BloodEventHelper.apply_choice(RunData, ch, null, slot_idx)
+				Sfx.play("plant_grow", 0.04, -2.0)
+				_show_outcome_summary(str(b_res.get("summary", "血契进化完成。")))
+			, func() -> void :
+				_custom_host.visible = false;_choices_box.visible = true
+			)
+			return
 		if etype == "chain_seed_bloom" and EventPlantPickerHelper.has_non_max_plant(RunData.deck):
 			_choices_box.visible = false;_custom_host.visible = true
 			EventPlantPickerHelper.show_plant_picker(_custom_host, "传奇古种盛放 · 选择 +2 经验植物：", "grant_plant_exp_pick", 2, func(slot_idx: int) -> void :

@@ -106,16 +106,16 @@ static func _test_vit2_acquire_and_full_hp_buff(r: Node) -> void:
 		and is_equal_approx(BrainTraitService.get_focus_cd(rd), 12.0 * 0.95)
 	)
 
-	# 向日葵蜂蜜罐：+1 上限 +1 回复；每 2 场战斗回 1♥（满血触发满血盈能）
+	# 向日葵蜂蜜罐：+2 上限 +1 回复；每 2 场战斗回 1♥（满血触发满血盈能）
 	rd.call("acquire_item", dr.call("get_item", "sunflower_honey_jar"))
-	var honey_acq_ok: bool = RunModifierHelper.get_max_lives(rd) == base_max + 1 and int(rd.get("run_lives")) == base_max + 1
+	var honey_acq_ok: bool = RunModifierHelper.get_max_lives(rd) == base_max + 2 and int(rd.get("run_lives")) == base_max + 1
 	rd.set("run_lives", base_max)
 	VitalityItemEffects.on_battle_victory(rd, "A")
 	var honey_w1_no: bool = int(rd.get("run_lives")) == base_max
 	VitalityItemEffects.on_battle_victory(rd, "A")
 	var honey_w2_ok: bool = int(rd.get("run_lives")) == base_max + 1
 
-	# 铁艺大门门闩：+2 上限（不直接回血）+ 修 1 辆推车
+	# 铁艺大门门闩：+3 上限（不直接回血）+ 修 1 辆推车
 	var d_rows: Array = rd.get("damaged_mower_rows") as Array
 	d_rows.clear()
 	d_rows.append(1)
@@ -124,28 +124,28 @@ static func _test_vit2_acquire_and_full_hp_buff(r: Node) -> void:
 	var max_pre_l: int = RunModifierHelper.get_max_lives(rd)
 	rd.call("acquire_item", dr.call("get_item", "iron_door_latch"))
 	var latch_ok: bool = (
-		RunModifierHelper.get_max_lives(rd) == max_pre_l + 2
+		RunModifierHelper.get_max_lives(rd) == max_pre_l + 3
 		and int(rd.get("run_lives")) == hp_pre_l
 		and d_rows.size() == 1
 	)
 
-	# 智慧树露水瓶：+1 上限 +3 回复，溢奶触发满血盈能；S 评价额外回 1♥
+	# 智慧树露水瓶：+4 上限 +3 回复，溢奶触发满血盈能；S 评价额外回 1♥
 	rd.call("acquire_item", dr.call("get_item", "wisdom_dew_flask"))
 	var dew_acq_ok: bool = (
-		RunModifierHelper.get_max_lives(rd) == max_pre_l + 3
-		and int(rd.get("run_lives")) == mini(max_pre_l + 3, hp_pre_l + 3)
+		RunModifierHelper.get_max_lives(rd) == max_pre_l + 7
+		and int(rd.get("run_lives")) == mini(max_pre_l + 7, hp_pre_l + 3)
 	)
 	rd.set("run_lives", max_pre_l + 1)
 	VitalityItemEffects.on_battle_victory(rd, "S")
 	var dew_s_ok: bool = int(rd.get("run_lives")) == max_pre_l + 2
 
-	# 不朽金脑护符：+3 上限 + 回满 + 1 次复活
+	# 不朽金脑护符：+5 上限 + 最多回复 12♥ + 1 次复活
 	rd.set("run_lives", 2)
 	var max_pre_c: int = RunModifierHelper.get_max_lives(rd)
 	rd.call("acquire_item", dr.call("get_item", "immortal_brain_charm"))
 	var charm_ok: bool = (
-		RunModifierHelper.get_max_lives(rd) == max_pre_c + 3
-		and int(rd.get("run_lives")) == max_pre_c + 3
+		RunModifierHelper.get_max_lives(rd) == max_pre_c + 5
+		and int(rd.get("run_lives")) == mini(max_pre_c + 5, 14)
 		and VitalityItemEffects.get_immortal_revive_charges(rd) == 1
 	)
 
@@ -250,16 +250,16 @@ static func _test_vit5_repeatable_fallback_and_cap(r: Node) -> void:
 		var br: Dictionary = ShopPromoHelper.open_mystery_box(rd)
 		if str(br.get("kind", "")) == "empty":
 			box_ok = false
-	# 生命上限硬顶 30♥
+	# 取消 60♥ 硬上限：25 枚金脑护符突破 120♥
 	for _k in range(25):
 		VitalityItemEffects.apply_on_acquire(rd, "immortal_brain_charm")
-	var cap_ok: bool = RunModifierHelper.get_max_lives(rd) == VitalityItemEffects.MAX_LIVES_HARD_CAP
+	var cap_ok: bool = RunModifierHelper.get_max_lives(rd) >= 120
 	# MapRunInfoRenderer 合并同名计数 ×N
 	var agg: Array[Dictionary] = MapRunInfoRenderer.collect_entries([], ["dave_mint_tea", "dave_mint_tea", "dave_mint_tea"])
 	var badge_ok: bool = agg.size() == 1 and str(agg[0].get("badge", "")) == "×3"
 
 	_ok(r, shop_ok and elite_ok and ev_ok and box_ok and cap_ok and badge_ok,
-		"VIT-5: 满池后商店/精英/事件/盲盒解锁6件生命饰品无限重复，上限封顶30♥且背包合并×N",
+		"VIT-5: 满池后商店/精英/事件/盲盒解锁6件生命饰品无限重复，上限已取消且背包合并×N",
 		"shop=%s elite=%s ev=%s box=%s cap=%s(max=%d) bdg=%s" % [str(shop_ok), str(elite_ok), str(ev_ok), str(box_ok), str(cap_ok), RunModifierHelper.get_max_lives(rd), str(badge_ok)])
 	rd.call("reset_run")
 	await r.get_tree().process_frame

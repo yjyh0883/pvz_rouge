@@ -44,14 +44,15 @@ static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rati
 	var d_name := DifficultyConfig.get_tier_name(str(run_data.get("difficulty_id")))
 	var h_name := BrainTraitCatalog.resolve_display_name(str(run_data.get("selected_brain_id")), str(run_data.get("selected_hero_id")), dr)
 	var defeat: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
+	var surv_info: Dictionary = run_data.get_meta("_ui_survival_ending_info", {}) as Dictionary if (not victory and run_data.has_meta("_ui_survival_ending_info")) else {}
 	var end_info := EndingRouteService.resolve_victory_ending(run_data) if victory else {}
 	var win_line := ("%s！已征服 %d 个终局印记" % [str(end_info.get("title", "异界远征全破")), (end_info.get("owned_routes", []) as Array).size()]) if bool(end_info.get("is_special", false)) else "三幕远征全破！完美守护家园防线"
-	var status_line := win_line if victory else ("止步于【%s】· 第 %d/%d 层（%s · %s）" % [
+	var status_line := win_line if victory else (("付 %d♥ 逃离【%s】· 幸存结局（无真胜利与结局解锁）" % [int(surv_info.get("escape_penalty", 0)), str(surv_info.get("boss_name", "终局首领"))]) if not surv_info.is_empty() else ("止步于【%s】· 第 %d/%d 层（%s · %s）" % [
 		str(defeat.get("act_name", TowerActConfig.get_act(int(run_data.get("current_act")))["name"])),
 		int(defeat.get("global_floor", run_data.call("get_global_floor"))),
 		int(defeat.get("total_floors", run_data.call("get_total_floors"))),
 		str(defeat.get("node_name", "防线失守")), str(defeat.get("hazard_name", "晴朗草坪"))
-	])
+	]))
 
 	var seed_val := int(run_data.get("run_seed"))
 	var seed_str := RunRngService.format_seed(seed_val)

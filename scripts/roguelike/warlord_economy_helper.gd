@@ -95,7 +95,7 @@ static func get_zombie_siphon_cap(zombie: Node, run_data: Node = null) -> int:
 
 
 static func calc_kill_drop_sun(zombie: Node, run_data: Node = null) -> int:
-	if zombie == null or zombie.get("zombie_data") == null:
+	if zombie == null or zombie.get("zombie_data") == null or BossControlService.is_non_farm_summon(zombie):
 		return 0
 	var rd := _rd(run_data)
 	var threat := int((zombie.get("zombie_data") as ZombieData).threat_cost)
@@ -117,7 +117,7 @@ static func calc_kill_drop_sun(zombie: Node, run_data: Node = null) -> int:
 static func on_zombie_damaged(zombie: Node, dealt_dmg: float, damage_type: String = "normal") -> int:
 	if dealt_dmg <= 0.0 or zombie == null or IZombieMode.is_active():
 		return 0
-	if (damage_type in EXCLUDED_DMG_TYPES) or bool(zombie.get_meta("_skip_warlord_siphon", false)):
+	if (damage_type in EXCLUDED_DMG_TYPES) or bool(zombie.get_meta("_skip_warlord_siphon", false)) or bool(zombie.get_meta("boss_summon_no_farm", false)):
 		return 0
 	var rd := _rd()
 	if BrainTraitService.get_active_brain_id(rd) != "warlord":

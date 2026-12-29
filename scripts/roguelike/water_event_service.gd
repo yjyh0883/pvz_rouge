@@ -54,7 +54,7 @@ static func on_zombie_died(
 		sun_probability: float = 0.50, gold_probability: float = 0.30,
 		gold_amount: int = 5, deliver_lily: Callable = Callable(),
 		rng: RandomNumberGenerator = null) -> Dictionary:
-	if not is_instance_valid(gm) or not is_instance_valid(zb) or _wave_bottles >= cap:
+	if not is_instance_valid(gm) or not is_instance_valid(zb) or BossControlService.is_non_farm_summon(zb) or _wave_bottles >= cap:
 		return {}
 	var grid: GridManager = gm.get("grid_manager") as GridManager
 	var zombie: Node2D = zb as Node2D

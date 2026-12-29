@@ -17,14 +17,7 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
 	if zb == null or zb.zombie_data == null:
 		return null
-	var tr := zb.zombie_data.trait_id
-	if tr == "bronze_guard" and zb.current_armor_health > 0.0:
-		return amount * 0.35
-	if tr == "brass_deep":
-		return amount * 0.50
-	if tr in ["jungle_agile", "soul_haste"]:
-		return amount * 0.50
-	return ZombiePansidongTraits.adjust_slow_amount(zb, amount)
+	return ZombieCCResistanceService.adjust_slow_amount(zb, amount)
 
 
 static func on_spawn(zb: ZombieBase) -> void:

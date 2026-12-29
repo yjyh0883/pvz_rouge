@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "blood_converter"
+item_name = "鲜血转化器"
+description = "开战时若当前生命 ≥15♥，消耗 2♥ 换取本场全队伤害 +18%、攻速 +10%（M大脑联动：额外叠加 4 层血怒战意）"
+price = 64
+rarity = "epic"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["shooter"])
+icon_path = "res://assets/items/generated/blood_petal_brooch.png"

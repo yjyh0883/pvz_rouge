@@ -132,7 +132,7 @@ static func populate_non_combat(node: MapNode, rng: RandomNumberGenerator, opts:
 		node.tactical_tip = "每幕中后段固定刷新2座商店，攒足金币后集中补强或修车"
 		node.risk_level = 0
 	elif node.node_type == MapNode.NodeType.REST:
-		var rest_hp := BalanceCurveService.get_rest_heal(node.act_index, RunModifierHelper.MAX_BASE_LIVES, int(opts.get("ascension", 0)))
+		var rest_hp := BalanceCurveService.get_rest_heal(node.act_index, int(opts.get("max_lives", RunModifierHelper.MAX_BASE_LIVES)), int(opts.get("ascension", 0)))
 		node.node_name = "花园休整营"
 		node.wave_summary = "三选一休整节点"
 		node.reward_preview = "可选：回血+%d修满车 / +%d脑细胞 / 指定绿蓝+2(紫传+1)经验" % [rest_hp, BalanceCurveService.get_rest_cells(node.act_index)]
@@ -144,3 +144,13 @@ static func populate_non_combat(node: MapNode, rng: RandomNumberGenerator, opts:
 		var tr := BalanceCurveService.get_treasure_rewards(node.act_index); node.reward_preview = "免费三选一：+%dG / 未拥有饰品 / +%d脑细胞" % [int(tr["gold"]), int(tr["cells"])]
 		node.tactical_tip = "免费领取金币、饰品或脑细胞"
 		node.risk_level = 0
+
+
+static func resolve_preview(node: MapNode, rd: Node) -> String:
+	if node == null:
+		return ""
+	if node.node_type == MapNode.NodeType.REST and rd != null:
+		var max_hp: int = RunModifierHelper.get_max_lives(rd)
+		var rest_hp: int = mini(max_hp, BalanceCurveService.get_rest_heal(node.act_index, max_hp, AscensionConfig.get_level(rd)) + VitalityItemEffects.get_camp_rest_heal_bonus(rd))
+		return "可选：回血+%d修车 / +%d脑细胞 / 指定绿蓝+2(紫传+1)经验" % [rest_hp, BalanceCurveService.get_rest_cells(node.act_index)]
+	return node.reward_preview

@@ -427,7 +427,7 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var vp_h := maxf(720.0, hud.get_viewport().get_visible_rect().size.y)
 		var shovel_low := hud.shovel_button != null and hud.shovel_button.offset_top >= vp_h - 80.0
 		var vp_w := maxf(1280.0, hud.get_viewport().get_visible_rect().size.x)
-		var toasts_right := hud.terrain_hint_panel != null and hud.terrain_hint_panel.position.x > vp_w - 220.0 and hud.left_hint_toast != null and hud.left_hint_toast.position.x > vp_w - 260.0
+		var toasts_right := hud.terrain_hint_panel != null and hud.terrain_hint_panel.position.x > vp_w - 260.0 and hud.left_hint_toast != null and hud.left_hint_toast.position.x > vp_w - 260.0 and hud.terrain_hint_panel.position.is_equal_approx(hud.left_hint_toast.position)
 		var cam_ok := gm.battle_camera != null and (vp_w >= 1440.0 or gm.battle_camera.position.x < 610.0)
 		var tools_ok := (hud.zen_bar != null and not hud.zen_bar.vertical and hud.zen_bar.position.y >= vp_h - 80.0) \
 			and (hud.tactical_bar != null and not hud.tactical_bar.vertical) \
@@ -438,12 +438,17 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var read_ok := hud.sun_label.get_theme_font_size("font_size") >= 24 and hud._gold_label != null and hud._gold_label.get_theme_font_size("font_size") >= 25
 		read_ok = read_ok and hud.lives_label.get_theme_font_size("font_size") >= 25 and hud.menu_button.get_theme_font_size("font_size") >= 23
 		read_ok = read_ok and card0 != null and card0.size.x >= 106.0 and card0.cost_label.get_theme_font_size("font_size") >= 22 and heart != null and heart.size.x >= 36.0
-		read_ok = read_ok and hud.weather_pill != null and (not hud.weather_pill._title_lbl.visible) and (not hud.weather_pill._next_lbl.visible) and hud.weather_pill._icon.size.x >= 32.0 and hud.wave_meter != null and hud.weather_pill.position.x < hud.wave_meter.position.x + 192.0
+		var mob_wp_ok := hud.weather_pill != null and (not hud.weather_pill._title_lbl.visible) and (not hud.weather_pill._next_lbl.visible) and hud.weather_pill._icon.size.x >= 32.0 \
+			and hud.weather_pill.position.y < 40.0 and hud.weather_pill.position.x + hud.weather_pill.size.x <= hud.lives_panel.offset_left + 1.0 \
+			and hud.weather_pill.position.x >= hud.lives_panel.offset_left - hud.weather_pill.size.x - 16.0 \
+			and hud.wave_meter != null and hud.wave_meter.position.x + 368.0 <= hud.weather_pill.position.x + 2.0
+		read_ok = read_ok and mob_wp_ok
 		_ok(r, read_ok, "Mobile battle card, resources, tool and weather text/icon readability floors")
 		PlatformProfile.set_mobile_preview(false)
 		HudLayoutHelper.apply_top_bar_layout(hud)
 		var desk_dock := hud.get_node_or_null("DesktopToolDockBg") as Control
-		var desk_restored := hud.seed_bank_panel.visible and (sun_pill == null or not sun_pill.visible) and hud.wave_meter.position.y >= 640.0 and hud.shovel_button.flat \
+		var desk_wp_ok := hud.weather_pill != null and hud.weather_pill.position.y < 40.0 and hud.weather_pill.position.x + hud.weather_pill.size.x <= hud.lives_panel.offset_left + 1.0
+		var desk_restored := desk_wp_ok and hud.seed_bank_panel.visible and (sun_pill == null or not sun_pill.visible) and hud.wave_meter.position.y >= 640.0 and hud.shovel_button.flat \
 			and hud.shovel_button.offset_left < 80.0 and hud.shovel_button.offset_top >= hud.seed_bank_panel.offset_bottom \
 			and hud.top_tools_bar.vertical and hud.zen_bar.vertical and hud.tactical_bar.vertical \
 			and hud.zen_bar.position.x < 80.0 and hud.tactical_bar.position.x < 80.0 \

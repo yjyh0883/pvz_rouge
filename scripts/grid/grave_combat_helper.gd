@@ -13,12 +13,21 @@ const GRAVE_BOTTOM := 30.0
 const EXEMPT_DAMAGE := ["lob", "blast", "explosion", "splash", "trap", "melee"]
 
 
+static func get_damage_stage(ratio: float) -> int:
+	if ratio < 0.34: return 2
+	if ratio < 0.67: return 1
+	return 0
+
+
 static func sync_cell_reset(cell: Node, terrain_type: int) -> void:
 	if cell == null:
 		return
 	if terrain_type != TerrainRule.TerrainType.GRAVE:
-		if cell.has_meta("grave_hp"): cell.remove_meta("grave_hp")
-		if cell.has_meta("grave_max_hp"): cell.remove_meta("grave_max_hp")
+		if cell.has_meta("_grave_flash_tw"):
+			var old_tw: Variant = cell.get_meta("_grave_flash_tw")
+			if old_tw is Tween and (old_tw as Tween).is_valid(): (old_tw as Tween).kill()
+		for key: String in ["grave_hp", "grave_max_hp", "grave_stage", "_grave_flash_tw"]:
+			if cell.has_meta(key): cell.remove_meta(key)
 		var bar := cell.get_node_or_null("GraveHpBar")
 		if bar != null:
 			cell.remove_child(bar)
@@ -173,87 +182,101 @@ static func _destroy_grave(cell: Cell, parent: Node) -> void:
 	cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
 	Sfx.play("armor_break", 0.08, -2.0)
 	if parent != null:
-		_spawn_chips(parent, pos, 7)
+		_spawn_rubble_fade(parent, pos)
+		_spawn_chips(parent, pos, 8)
 		FeedbackFX.spawn_ring_burst(parent, pos, Color(0.72, 0.72, 0.76, 0.78), 52.0, 0.28)
 
 
 static func _update_grave_visual(cell: Cell, ratio: float) -> void:
-	var icon := cell.get("terrain_icon") as CanvasItem
+	var stage: int = get_damage_stage(ratio)
+	var prev_stage: int = int(cell.get_meta("grave_stage", 0))
+	var icon := cell.get("terrain_icon") as TextureRect
 	if icon != null:
-		var shade := 0.70 if ratio < 0.34 else (0.86 if ratio < 0.67 else 1.0)
-		icon.modulate = Color(shade, shade, shade * 1.02, 1.0)
+		var tex: Texture2D = TerrainTileVisuals.get_grave_texture(cell.grid_pos, stage)
+		if tex != null: icon.texture = tex
+		icon.modulate = Color.WHITE
+		if DisplayServer.get_name() != "headless" and cell.is_inside_tree():
+			if cell.has_meta("_grave_flash_tw"):
+				var old_tw: Variant = cell.get_meta("_grave_flash_tw")
+				if old_tw is Tween and (old_tw as Tween).is_valid(): (old_tw as Tween).kill()
+			icon.modulate = Color(1.22, 1.22, 1.22, 1.0)
+			var ftw: Tween = icon.create_tween()
+			ftw.tween_property(icon, "modulate", Color.WHITE, 0.09)
+			cell.set_meta("_grave_flash_tw", ftw)
+	if stage != prev_stage:
+		cell.set_meta("grave_stage", stage)
+		if stage > prev_stage:
+			_spawn_chips(cell.get_parent(), cell.global_position, 4)
+			Sfx.play("armor_break", 0.14, -6.0)
 	var bar_root := cell.get_node_or_null("GraveHpBar") as Node2D
 	if bar_root == null:
-		bar_root = Node2D.new()
-		bar_root.name = "GraveHpBar"
-		bar_root.z_index = 4
-		var bg := ColorRect.new()
-		bg.position = Vector2(-28.0, 30.0)
-		bg.size = Vector2(56.0, 5.0)
-		bg.color = Color(0.10, 0.10, 0.12, 0.78)
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar_root.add_child(bg)
-		var fill := ColorRect.new()
-		fill.name = "Fill"
-		fill.position = Vector2(-27.0, 31.0)
-		fill.size = Vector2(54.0, 3.0)
-		fill.color = Color(0.84, 0.80, 0.68, 0.95)
-		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bar_root.add_child(fill)
+		bar_root = Node2D.new(); bar_root.name = "GraveHpBar"; bar_root.z_index = 4
+		var bg := ColorRect.new(); bg.position = Vector2(-28.0, 30.0); bg.size = Vector2(56.0, 5.0)
+		bg.color = Color(0.10, 0.10, 0.12, 0.78); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; bar_root.add_child(bg)
+		var fill := ColorRect.new(); fill.name = "Fill"; fill.position = Vector2(-27.0, 31.0); fill.size = Vector2(54.0, 3.0)
+		fill.color = Color(0.84, 0.80, 0.68, 0.95); fill.mouse_filter = Control.MOUSE_FILTER_IGNORE; bar_root.add_child(fill)
 		cell.add_child(bar_root)
 	var fill_n := bar_root.get_node_or_null("Fill") as ColorRect
-	if fill_n != null:
-		fill_n.size.x = maxf(2.0, 54.0 * clampf(ratio, 0.0, 1.0))
+	if fill_n != null: fill_n.size.x = maxf(2.0, 54.0 * clampf(ratio, 0.0, 1.0))
+
+
+static func _spawn_rubble_fade(parent: Node, world_pos: Vector2) -> void:
+	if DisplayServer.get_name() == "headless" or parent == null or not (parent is Node2D): return
+	var tex: Texture2D = TerrainTileVisuals.get_grave_rubble_texture()
+	if tex == null: return
+	var rub := Sprite2D.new()
+	rub.texture = tex; rub.z_index = 2
+	rub.position = (parent as Node2D).to_local(world_pos)
+	var s: float = minf(72.0 / maxf(1.0, float(tex.get_width())), 84.0 / maxf(1.0, float(tex.get_height())))
+	rub.scale = Vector2(s, s)
+	parent.add_child(rub)
+	var tw: Tween = rub.create_tween()
+	tw.tween_interval(0.45)
+	tw.tween_property(rub, "modulate:a", 0.0, 0.60)
+	tw.tween_callback(rub.queue_free)
 
 
 static func _spawn_chips(parent: Node, world_pos: Vector2, count: int) -> void:
-	if parent == null or not (parent is Node2D):
-		return
-	var local_p := (parent as Node2D).to_local(world_pos)
+	if DisplayServer.get_name() == "headless" or parent == null or not (parent is Node2D): return
+	var local_p: Vector2 = (parent as Node2D).to_local(world_pos)
+	var chip_texs: Array[Texture2D] = TerrainTileVisuals.get_grave_chip_textures()
 	for i in range(count):
-		var chip := ColorRect.new()
-		var s := randf_range(4.0, 8.0)
-		chip.size = Vector2(s, s * 0.8)
-		chip.position = local_p + Vector2(randf_range(-16.0, 16.0), randf_range(-20.0, 8.0))
-		var g := randf_range(0.40, 0.64)
-		chip.color = Color(g, g, g * 1.04, 0.95)
-		chip.z_index = 6
-		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		parent.add_child(chip)
+		var chip: CanvasItem
+		if not chip_texs.is_empty():
+			var spr := Sprite2D.new()
+			spr.texture = chip_texs[i % chip_texs.size()]
+			var sc: float = randf_range(0.65, 1.05)
+			spr.scale = Vector2(sc, sc); spr.rotation = randf_range(0.0, TAU); chip = spr
+		else:
+			var rect := ColorRect.new(); var s := randf_range(4.0, 8.0); var g := randf_range(0.40, 0.64)
+			rect.size = Vector2(s, s * 0.8); rect.color = Color(g, g, g * 1.04, 0.95); rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; chip = rect
+		chip.set("position", local_p + Vector2(randf_range(-16.0, 16.0), randf_range(-20.0, 8.0)))
+		chip.z_index = 6; parent.add_child(chip)
+		var start_p: Vector2 = chip.get("position") as Vector2
 		var tw := chip.create_tween().set_parallel(true)
-		tw.tween_property(chip, "position", chip.position + Vector2(randf_range(-28.0, 28.0), randf_range(-34.0, 10.0)), 0.32)
-		tw.tween_property(chip, "modulate:a", 0.0, 0.32)
+		tw.tween_property(chip, "position", start_p + Vector2(randf_range(-34.0, 34.0), randf_range(-38.0, 12.0)), 0.36)
+		if chip is Sprite2D: tw.tween_property(chip, "rotation", (chip as Sprite2D).rotation + randf_range(-4.5, 4.5), 0.36)
+		tw.tween_property(chip, "modulate:a", 0.0, 0.36)
 		tw.chain().tween_callback(chip.queue_free)
 
 
 static func _entry(from: Vector2, to: Vector2, low: Vector2, high: Vector2) -> float:
-	var dx := to.x - from.x
-	var dy := to.y - from.y
-	if dx <= 0.0 or from.x > high.x or to.x < low.x:
-		return INF
-	var enter := maxf(0.0, (low.x - from.x) / dx)
-	var leave := minf(1.0, (high.x - from.x) / dx)
+	var dx := to.x - from.x; var dy := to.y - from.y
+	if dx <= 0.0 or from.x > high.x or to.x < low.x: return INF
+	var enter := maxf(0.0, (low.x - from.x) / dx); var leave := minf(1.0, (high.x - from.x) / dx)
 	if is_zero_approx(dy):
-		if from.y < low.y or from.y > high.y:
-			return INF
+		if from.y < low.y or from.y > high.y: return INF
 	else:
-		var a := (low.y - from.y) / dy
-		var b := (high.y - from.y) / dy
-		enter = maxf(enter, minf(a, b))
-		leave = minf(leave, maxf(a, b))
+		var a := (low.y - from.y) / dy; var b := (high.y - from.y) / dy
+		enter = maxf(enter, minf(a, b)); leave = minf(leave, maxf(a, b))
 	return enter if enter <= leave else INF
 
 
 static func _circle_entry(from: Vector2, to: Vector2, center: Vector2, radius: float) -> float:
-	var offset := from - center
-	var direction := to - from
+	var offset := from - center; var direction := to - from
 	var c := offset.length_squared() - radius * radius
-	if c <= 0.0:
-		return 0.0
-	var a := direction.length_squared()
-	var b := direction.dot(offset)
-	var disc := b * b - a * c
-	if a <= 0.0 or disc < 0.0:
-		return INF
+	if c <= 0.0: return 0.0
+	var a := direction.length_squared(); var b := direction.dot(offset); var disc := b * b - a * c
+	if a <= 0.0 or disc < 0.0: return INF
 	var hit := (-b - sqrt(disc)) / a
 	return hit if hit >= 0.0 and hit <= 1.0 else INF

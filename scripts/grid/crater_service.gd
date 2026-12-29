@@ -106,6 +106,7 @@ static func spawn_crater(
 	var cell: Cell = grid.get_cell(row, col)
 	if cell == null or not is_instance_valid(cell):
 		return false
+	BossCrackTileService.clear_cell(grid, row, col)
 	if clear_occupants:
 		_clear_cell_occupants(cell)
 	var gp: Vector2i = Vector2i(col, row)
@@ -162,6 +163,7 @@ static func _clear_cell_occupants(cell: Cell) -> void:
 
 
 static func tick(grid: GridManager, delta: float) -> void:
+	BossCrackTileService.tick(grid, delta)
 	if _active.is_empty() or delta <= 0.0:
 		return
 	var expired: Array[Vector2i] = []
@@ -229,3 +231,4 @@ static func clear_all(grid: GridManager = null) -> void:
 			if ov != null and is_instance_valid(ov):
 				cell.remove_child(ov)
 				ov.queue_free()
+	BossCrackTileService.clear_all(grid)

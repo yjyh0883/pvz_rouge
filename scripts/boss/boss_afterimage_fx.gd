@@ -57,7 +57,6 @@ func spawn_ghost(zb: Node2D, tint: Color, dur: float = 0.28, alpha: float = 0.62
 		off = sp.offset
 		if sp.flip_h:
 			sc.x = -absf(sc.x)
-			sp_pos.x = -sp_pos.x
 	var base_pos: Vector2 = pos_override if pos_override.is_finite() else zb.position
 	var eff_alpha: float = alpha * (0.55 if BossCinematicDirector.reduced_motion else 1.0)
 	if _ghosts.size() >= MAX_GHOSTS:

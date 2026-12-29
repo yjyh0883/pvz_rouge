@@ -78,6 +78,7 @@ static func ensure_sun_pill(hud: HUD, pos: Vector2, w: float, h: float, visible_
 	if plate_n != null:
 		plate_n.position = Vector2(px, 4.0)
 		plate_n.size = Vector2(pw, maxf(20.0, h - 8.0))
+	PvzMobileBankStyle.style_sun_header(pill, plate_n, w, h, true)
 	var ico_r: = pill.get_node_or_null("SunIcon") as TextureRect
 	if ico_r != null:
 		var id: = h + 4.0
@@ -183,7 +184,15 @@ static func apply_landscape_card(card: PlantCard, w: float, h: float) -> void :
 static func sync_landscape_affordability(card: PlantCard) -> void:
 	if card == null or card.cost_label == null or card.size.x <= card.size.y:
 		return
-	card.cost_label.add_theme_color_override("font_color", Color(0.10, 0.06, 0.02, 1.0) if card.is_affordable else Color(0.76, 0.08, 0.06, 1.0))
+	card.cost_label.add_theme_color_override("font_color", Color(0.10, 0.06, 0.02, 1.0) if card.is_affordable else Color(0.90, 0.18, 0.15, 1.0))
+	var dimmed: bool = not card.is_plantable()
+	var por := card.get_node_or_null("MobilePortrait") as TextureRect
+	if por != null:
+		por.modulate = Color(0.56, 0.56, 0.62, 0.92) if dimmed else Color.WHITE
+	var bg := card.get_node_or_null("MobileCardBg") as Pvz2CardBackdrop
+	if bg != null and bg.is_dimmed != dimmed:
+		bg.is_dimmed = dimmed
+		bg.queue_redraw()
 
 
 static func refresh_landscape_card_visual(card: PlantCard) -> void :
@@ -201,7 +210,7 @@ static func refresh_landscape_card_visual(card: PlantCard) -> void :
 			tex = card.card_texture.texture
 		por.texture = tex
 		por.material = _get_imitater_mat() if card.is_imitater else null
-		por.modulate = Color.WHITE
+		sync_landscape_affordability(card)
 
 
 static func restore_portrait_card(card: PlantCard) -> void :
@@ -239,7 +248,9 @@ static func restore_desktop_shovel_style(hud: HUD) -> void :
 		return
 	hud.shovel_button.flat = true
 	var bg: = hud.shovel_button.get_node_or_null("ShovelBg") as Control
-	if bg != null: bg.visible = true
+	if bg != null:
+		bg.visible = true
+		bg.self_modulate = Color(1.16, 1.12, 1.05, 1.0)
 	var ico: = hud.shovel_button.get_node_or_null("ShovelIcon") as Control
 	if ico != null:
 		ico.offset_left = 8.0;ico.offset_top = 8.0;ico.offset_right = -8.0;ico.offset_bottom = -8.0

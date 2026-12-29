@@ -1,7 +1,7 @@
 extends Panel
 class_name WeatherHudPill
 
-## 战斗气象徽章：桌面端与移动端统一为波次进度条左侧的图标框（悬停查看详情）
+## 战斗气象徽章：桌面端与移动端统一停靠生命框左侧（悬停查看详情）
 
 var _env_ctrl: Node = null
 var _icon: TextureRect = null
@@ -15,7 +15,7 @@ var _fest_lbl: Label = null
 
 func _init() -> void:
 	name = "WeatherHudPill"
-	position = Vector2(1018.0, 662.0)
+	position = Vector2(882.0, 15.0)
 	size = Vector2(52.0, 52.0)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -80,7 +80,7 @@ func apply_mobile_layout(mobile: bool) -> void:
 	_icon.size = Vector2(32.0, 32.0)
 	_title_lbl.visible = false
 	_next_lbl.visible = false
-	_fest_panel.position = Vector2(-150.0, 56.0) if mobile else Vector2(-150.0, -30.0)
+	_fest_panel.position = Vector2(-150.0, 56.0)
 	_fest_panel.size = Vector2(202.0, 26.0) if mobile else Vector2(202.0, 24.0)
 	_fest_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 19, 22) if mobile else 13)
 	_fest_lbl.clip_text = true
@@ -140,6 +140,7 @@ func _sync() -> void:
 	var tx := VisualAssets.get_texture(ipath)
 	_icon.texture = tx
 	_icon.visible = tx != null
+	_icon.modulate = Color(1.14, 1.02, 0.68, 1.0) if (primary == "clear" and tod == "day") else Color.WHITE
 
 	var temp := int(round(float(st.get("ambient_temp", 22.0))))
 	var ov_txt := (" · 附加：%s" % str(WeatherCatalog.get_overlay_def(overlay).get("name", ""))) if overlay != "none" else ""

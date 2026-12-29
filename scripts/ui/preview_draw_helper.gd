@@ -7,40 +7,75 @@ class_name PreviewDrawHelper
 static func begin_long_press(lp: Dictionary, gm: GameManager, gpos: Vector2i, mouse_pos: Vector2) -> void :
 	if gm == null or gm.grid_manager == null:
 		return
-	var cell: = gm.grid_manager.get_cell(gpos.y, gpos.x)
-	if cell == null or cell.terrain_type == TerrainRule.TerrainType.GRASS:
+	var p_entry: Dictionary = LawnPotionService.get_entry(gpos)
+	var cell: Cell = gm.grid_manager.get_cell(gpos.y, gpos.x)
+	var terrain_t: int = cell.terrain_type if cell != null else TerrainRule.TerrainType.GRASS
+	if p_entry.is_empty() and terrain_t == TerrainRule.TerrainType.GRASS:
+		if gm.hud != null:
+			LawnPotionUiHelper.dismiss_potion_note(gm.hud)
+			if gm.hud.terrain_hint_panel != null and gm.hud.terrain_hint_panel.has_inspect_card():
+				gm.hud.terrain_hint_panel.hide_inspect_card()
 		return
 	lp["active"] = true
 	lp["triggered"] = false
 	lp["timer"] = 0.0
-	lp["terrain"] = cell.terrain_type
+	lp["grid_pos"] = gpos
+	lp["terrain"] = terrain_t
+	lp["potion_id"] = str(p_entry.get("id", ""))
+	lp["potion_puddle"] = bool(p_entry.get("is_puddle", false))
 	lp["world"] = gm.grid_manager.grid_to_world(gpos.y, gpos.x)
 	lp["press_px"] = mouse_pos
 
 
 static func cancel_long_press(lp: Dictionary, gm: GameManager) -> void :
-	if bool(lp.get("triggered", false)) and gm and gm.hud and gm.hud.has_method("release_terrain_brief_info"):
-		gm.hud.release_terrain_brief_info()
+	if bool(lp.get("triggered", false)) and gm != null and gm.hud != null:
+		if str(lp.get("potion_id", "")) != "":
+			LawnPotionUiHelper.release_potion_note(gm.hud, LawnPotionUiHelper.NOTE_RELEASE_DISMISS_SEC)
+		elif gm.hud.has_method("release_terrain_brief_info"):
+			gm.hud.release_terrain_brief_info()
 	lp["active"] = false
 	lp["triggered"] = false
 	lp["timer"] = 0.0
+	lp["grid_pos"] = Vector2i(-1, -1)
+	lp["potion_id"] = ""
+	lp["potion_puddle"] = false
+	lp["terrain"] = TerrainRule.TerrainType.GRASS
 
 
-static func tick_long_press(lp: Dictionary, gm: GameManager, real_dt: float, cur_mouse: Vector2, hold_dur: float) -> void :
+static func _is_menu_blocking(gm: GameManager) -> bool:
+	if gm == null or gm.game_state != GameManager.GameState.PLAYING:
+		return true
+	if gm.get_tree() != null and gm.get_tree().paused:
+		return true
+	if gm.hud != null:
+		if gm.hud.pause_menu != null and is_instance_valid(gm.hud.pause_menu) and gm.hud.pause_menu.visible:
+			return true
+		if gm.hud.settings_menu != null and is_instance_valid(gm.hud.settings_menu) and gm.hud.settings_menu.visible:
+			return true
+	return false
+
+
+static func tick_long_press(lp: Dictionary, gm: GameManager, real_dt: float, cur_mouse: Vector2, hold_dur: float, pressed_override: int = -1) -> void :
 	if not bool(lp.get("active", false)):
 		return
 	var press_px: Vector2 = lp.get("press_px", Vector2.ZERO)
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or cur_mouse.distance_to(press_px) > 46.0:
+	var is_held: bool = (pressed_override == 1) if pressed_override >= 0 else Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var left_cell: bool = gm == null or gm.grid_manager == null or (not RoofLayoutHelper.is_in_lawn_for(gm.grid_manager, cur_mouse)) or (gm.grid_manager.world_to_grid(cur_mouse) != (lp.get("grid_pos", Vector2i(-1, -1)) as Vector2i))
+	if _is_menu_blocking(gm) or (not is_held) or cur_mouse.distance_to(press_px) > 46.0 or left_cell:
 		cancel_long_press(lp, gm)
 		return
 	if bool(lp.get("triggered", false)):
 		return
-	var t: = float(lp.get("timer", 0.0)) + real_dt
+	var t: float = float(lp.get("timer", 0.0)) + real_dt
 	lp["timer"] = t
 	if t >= hold_dur:
 		lp["triggered"] = true
-		if gm and gm.hud and gm.hud.has_method("show_terrain_brief_info"):
-			gm.hud.show_terrain_brief_info(int(lp.get("terrain", 0)))
+		var pid: String = str(lp.get("potion_id", ""))
+		var terr: int = int(lp.get("terrain", TerrainRule.TerrainType.GRASS))
+		if pid != "" and gm.hud != null:
+			LawnPotionUiHelper.show_potion_note(gm.hud, pid, bool(lp.get("potion_puddle", false)), terr, true)
+		elif gm.hud != null and gm.hud.has_method("show_terrain_brief_info"):
+			gm.hud.show_terrain_brief_info(terr)
 
 
 static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
@@ -77,6 +112,15 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 	var is_shovel: bool = bool(state.get("is_shovel", false))
 	var active_plant: PlantData = state.get("active_plant", null) as PlantData
 	var gm_ref: Node = state.get("gm", null) as Node
+	var grid_pre: GridManager = (gm_ref.get("grid_manager") as GridManager) if gm_ref != null else null
+	var has_picked_mob: bool = is_glove and bool(state.get("has_picked_plant", false))
+	if PlatformProfile.is_mobile() and grid_pre != null and (active_plant != null or has_picked_mob):
+		var hover_pd: PlantData = (state.get("picked_pd", null) as PlantData) if has_picked_mob else active_plant
+		var hovered_hits: Array[Vector2i] = []
+		if hover_in_grid:
+			for h: Dictionary in LawnPotionHoverHelper.find_footprint_potion_hits(grid_pre, hover_grid, hover_pd):
+				hovered_hits.append(h["gp"] as Vector2i)
+		LawnPotionHoverHelper.draw_mobile_potion_pre_highlights(canvas, grid_pre, float(state.get("pulse_time", 0.0)), hovered_hits)
 	if not hover_in_grid or (active_plant == null and not is_shovel and not is_glove):
 		if gm_ref != null and not is_shovel and not is_glove and active_plant == null and BrainTraitService.get_active_brain_id() == "monochrome":
 			_draw_family_hover_inspect(canvas, gm_ref)
@@ -92,11 +136,14 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 			canvas.draw_rect(cell_rect, Color(0.28, 0.95, 0.9, 0.24) if hover_valid else Color(1.0, 0.32, 0.32, 0.2))
 			canvas.draw_rect(cell_rect, Color(0.35, 1.0, 0.96, 0.95) if hover_valid else Color(1.0, 0.38, 0.32, 0.85), false, 2.5)
 		var picked_pd: = state.get("picked_pd", null) as PlantData
+		var g_info: Dictionary = {}
 		if hover_valid and picked_pd != null and gm_ref != null:
 			if bool(state.get("has_picked_plant", false)) and BrainTraitService.get_active_brain_id() == "tactician":
 				GloveSwapHelper.draw_tactician_glove_preview(canvas, gm_ref, hover_grid, hover_world, state.get("picked_origin_grid", Vector2i(-1, -1)) as Vector2i, state.get("picked_origin_world", Vector2.ZERO) as Vector2, bool(state.get("is_swap_hover", false)), float(state.get("pulse_time", 0.0)))
-			var g_info: = FamilySynergyFx.draw_placement_preview(canvas, gm_ref, picked_pd, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
+			g_info = FamilySynergyFx.draw_placement_preview(canvas, gm_ref, picked_pd, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
 			_draw_family_pill(canvas, hover_world, hover_grid.y, g_info)
+		if bool(state.get("has_picked_plant", false)) and grid_n is GridManager:
+			LawnPotionHoverHelper.draw_potion_hover_warning(canvas, grid_n as GridManager, hover_grid, hover_world, float(state.get("pulse_time", 0.0)), picked_pd)
 		return
 	if is_shovel:
 		if roof: _draw_quad(canvas, RoofLayoutHelper.get_cell_quad(hover_grid.y, hover_grid.x, 2.0), Color(1.0, 0.35, 0.25, 0.32) if hover_valid else Color(0.6, 0.6, 0.6, 0.14), Color(1.0, 0.38, 0.25, 0.92) if hover_valid else Color(0.7, 0.7, 0.7, 0.45), 2.5)
@@ -158,9 +205,12 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 				canvas.draw_rect(Rect2(hover_world.x, GridManager.GRID_START_Y + float(r) * GridManager.CELL_SIZE.y + 18.0, 1080.0 - hover_world.x, GridManager.CELL_SIZE.y - 36.0), Color(0.45, 1.0, 0.45, 0.1))
 	elif active_plant.attack_range > 0.0 and active_plant.attack_range < 900.0 and active_plant.plant_type == "attacker":
 		canvas.draw_rect(Rect2(hover_world.x, hover_world.y - 14.0, active_plant.attack_range, 28.0), Color(0.75, 0.45, 1.0, 0.14))
+	var f_info: Dictionary = {}
 	if hover_valid and gm_ref != null and BrainTraitService.get_active_brain_id() == "monochrome":
-		var f_info: = FamilySynergyFx.draw_placement_preview(canvas, gm_ref, active_plant, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
+		f_info = FamilySynergyFx.draw_placement_preview(canvas, gm_ref, active_plant, hover_grid, hover_world, float(state.get("pulse_time", 0.0)))
 		_draw_family_pill(canvas, hover_world, hover_grid.y, f_info)
+	if grid_n is GridManager:
+		LawnPotionHoverHelper.draw_potion_hover_warning(canvas, grid_n as GridManager, hover_grid, hover_world, float(state.get("pulse_time", 0.0)), active_plant)
 
 
 static func _draw_family_hover_inspect(canvas: CanvasItem, gm: Node) -> void :

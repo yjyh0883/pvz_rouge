@@ -154,7 +154,9 @@ static func get_performance_exp(base_exp: int, env_bonus: int, grade: String) ->
 
 
 static func get_rest_heal(_act: int, max_lives: int, ascension_level: int = 0) -> int:
-	return mini(max_lives, 1 if ascension_level >= 5 else 2)
+	var cap: int = maxi(1, max_lives)
+	var raw: int = maxi(1, int(floor(float(cap) * 0.10))) if ascension_level >= 5 else maxi(2, int(floor(float(cap) * 0.15)))
+	return mini(cap, raw)
 
 
 static func get_rest_cells(act: int) -> int:

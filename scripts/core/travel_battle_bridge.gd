@@ -92,3 +92,48 @@ static func handle_shop_exit(rd: Node, current_offers: Array, go_menu: bool) -> 
 	if ml != null:
 		ml.change_scene_to_file("res://scenes/ui/travel_hub.tscn")
 	return true
+
+
+static func on_battle_escape(gm: Node, rd: Node, lives: int, record: Dictionary) -> bool:
+	if rd == null or not TravelRunService.is_active(rd):
+		return false
+	var st: Dictionary = TravelRunService.get_state(rd)
+	var r: int = maxi(1, int(st.get("round", 1)))
+	if gm != null and gm.get("grid_manager") != null:
+		st["board_snapshot"] = TravelBoardSnapshot.capture(gm.get("grid_manager") as Node)
+	st["pending_relocation"] = []
+	st["ocd_relocate_grace"] = false
+	rd.set("run_lives", clampi(lives, 1, RunModifierHelper.get_max_lives(rd)))
+	rd.set("carryover_sun", 0)
+	rd.set("shop_discount_mult", 1.0)
+	rd.set("shop_offer_count", 5)
+	rd.set("shop_heal_used", false)
+	var pen: int = int(record.get("penalty", VitalityEconomyService.get_next_boss_penalty(rd)))
+	var settle: Dictionary = {
+		"outcome": "escaped",
+		"travel_round": r,
+		"travel_boss_escaped": true,
+		"boss_name": str(record.get("boss_name", "首领")),
+		"escape_penalty": pen,
+		"escape_reason": str(record.get("reason", "timeout")),
+		"lives_left": clampi(lives, 1, RunModifierHelper.get_max_lives(rd)),
+		"total_exp": 0,
+		"gold_settlement": {"total_gold": 0, "grade": "逃", "grade_label": "重罚逃生"},
+		"overlay_dismissed": true,
+	}
+	rd.set("last_wave_settlement", settle)
+	st["round"] = r + 1
+	rd.set("current_wave", 21 + r + 1)
+	st["pending_contract"] = (r % 3 == 0)
+	st["pending_migration"] = (r % 3 == 0)
+	st["pending_boss_relic"] = false
+	st["shop_open"] = (r % 3 == 0)
+	st["shop_visited_round"] = 0
+	TravelRunService.set_state(rd, st)
+	RunTimeService.advance_hours(rd, 1)
+	TravelRunService.clear_active_battle_node()
+	TravelSaveService.save_travel(rd)
+	var tree: SceneTree = gm.get_tree() if (gm != null and gm.is_inside_tree()) else (Engine.get_main_loop() as SceneTree)
+	if tree != null and tree.current_scene != null:
+		tree.change_scene_to_file("res://scenes/ui/travel_hub.tscn")
+	return true

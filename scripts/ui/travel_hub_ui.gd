@@ -116,8 +116,9 @@ func _refresh_ui() -> void :
 	var max_hp: = RunModifierHelper.get_max_lives(RunData)
 	var h_name: = BrainTraitCatalog.resolve_display_name(RunData.selected_brain_id, RunData.selected_hero_id, DataRegistry)
 	var best_r: = maxi(int(st.get("max_cleared_round", 0)), TravelRecordService.get_best_round())
-	_top_lbl.text = "R%d/%d  %s  %s  ♥%d/%d  %dG  Lv.%d  %d株" % [
-		r, best_r, str(scene.get("name", "")), h_name, RunData.run_lives, max_hp, RunData.gold, RunData.player_level, snap.size()
+	var boss_pen: int = VitalityEconomyService.get_next_boss_penalty(RunData)
+	_top_lbl.text = "R%d/%d  %s  %s  ♥%d/%d  首领-%d♥  %dG  Lv.%d  %d株" % [
+		r, best_r, str(scene.get("name", "")), h_name, RunData.run_lives, max_hp, boss_pen, RunData.gold, RunData.player_level, snap.size()
 	]
 	_next_node = TravelRoundDirector.build_round_node(RunData, DataRegistry)
 	_next_title_lbl.text = _next_node.node_name
@@ -192,7 +193,13 @@ func _render_board_preview(snap: Array) -> void :
 func _render_actions(st: Dictionary) -> void :
 	for c in _actions_box.get_children(): c.queue_free()
 	var pend_mig: = bool(st.get("pending_migration", false)) and TravelSceneCatalog.SCENES.size() >= 2
-	_hint_lbl.text = "请先选择下一站" if pend_mig else ""
+	var last_st: Dictionary = RunData.last_wave_settlement
+	var hints: Array[String] = []
+	if bool(last_st.get("travel_boss_escaped", false)):
+		hints.append("上轮首领重罚逃生（-%d♥，当轮金币/经验/圣物已没收）" % int(last_st.get("escape_penalty", 0)))
+	if pend_mig:
+		hints.append("请先选择下一站")
+	_hint_lbl.text = " · ".join(hints)
 	if int(RunData.pending_level_ups) > 0:
 		_add_btn("大脑进化(%d)" % int(RunData.pending_level_ups), false, func() -> void : TravelHubOverlays.open_chip_modal(self, RunData, _refresh_ui))
 	if bool(st.get("pending_boss_relic", false)):

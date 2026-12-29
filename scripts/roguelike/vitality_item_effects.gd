@@ -14,7 +14,9 @@ const IMMORTAL_CHARM_ID: String = "immortal_brain_charm"
 const NEW_VITALITY_IDS: Array[String] = [MINT_TEA_ID, HONEY_JAR_ID, DOOR_LATCH_ID, DEW_FLASK_ID, IMMORTAL_CHARM_ID]
 const REPEATABLE_FALLBACK_IDS: Array[String] = [SPARE_SOD_ID, MINT_TEA_ID, HONEY_JAR_ID, DOOR_LATCH_ID, DEW_FLASK_ID, IMMORTAL_CHARM_ID]
 
-const MAX_LIVES_HARD_CAP: int = 30
+const MAX_LIVES_HARD_CAP: int = 0
+const NORMAL_REPEAT_CAPS: Dictionary = {SPARE_SOD_ID: -1, MINT_TEA_ID: 4, HONEY_JAR_ID: 4, DOOR_LATCH_ID: 3, DEW_FLASK_ID: 3, IMMORTAL_CHARM_ID: 2}
+const SWAP_LIFE_BONUS: Dictionary = VitalityEconomyService.EXPANSION_ITEM_BONUS
 const FULL_HP_CD_BATTLES: int = 3
 const FULL_HP_CD_MULT: float = 0.95
 
@@ -38,6 +40,13 @@ static func _has(rd: Node, item_id: String) -> bool:
 
 static func is_vitality_item(item_id: String) -> bool: return item_id in NEW_VITALITY_IDS
 static func is_repeatable_fallback_item(item_id: String) -> bool: return item_id in REPEATABLE_FALLBACK_IDS
+static func get_normal_repeat_cap(item_id: String) -> int: return int(NORMAL_REPEAT_CAPS.get(item_id, 0))
+static func revoke_on_swap(rd: Node, item_id: String) -> void:
+	var d: int = int(SWAP_LIFE_BONUS.get(item_id, 0))
+	if rd == null or d <= 0: return
+	var cur: int = maxi(0, int(RunModifierHelper.get_mods(rd).get("max_lives_bonus", 0)))
+	RunModifierHelper.set_mod(rd, "max_lives_bonus", maxi(0, cur - d))
+	rd.set("run_lives", clampi(int(rd.get("run_lives")), 1, RunModifierHelper.get_max_lives(rd)))
 static func get_cd_mult(rd: Node = null) -> float: return FULL_HP_CD_MULT if get_full_hp_cd_remaining(rd) > 0 else 1.0
 static func get_camp_rest_heal_bonus(rd: Node = null) -> int: return 1 if _has(rd, MINT_TEA_ID) else 0
 
@@ -78,14 +87,8 @@ static func consume_battle_cd_charge(rd: Node) -> int:
 static func _grant_max_lives(rd: Node, delta: int, also_heal: bool) -> Dictionary:
 	if rd == null or delta <= 0:
 		return {"added": 0, "cap_overflow": 0}
-	var before_max: int = RunModifierHelper.get_max_lives(rd)
-	var allowed: int = maxi(0, MAX_LIVES_HARD_CAP - before_max)
-	var added: int = mini(delta, allowed)
-	if added > 0:
-		RunModifierHelper.add_max_lives_bonus(rd, added, also_heal)
-	elif also_heal:
-		_heal_with_overflow(rd, delta)
-	return {"added": added, "cap_overflow": maxi(0, delta - added)}
+	RunModifierHelper.add_max_lives_bonus(rd, delta, also_heal)
+	return {"added": delta, "cap_overflow": 0}
 
 
 static func _heal_with_overflow(rd: Node, amount: int) -> Dictionary:
@@ -112,14 +115,12 @@ static func apply_on_acquire(rd: Node, item_id: String) -> Dictionary:
 		MINT_TEA_ID:
 			return _heal_with_overflow(r, 2)
 		HONEY_JAR_ID:
-			var h_res: Dictionary = _grant_max_lives(r, 1, true)
-			if int(h_res["cap_overflow"]) > 0:
-				_heal_with_overflow(r, 1)
+			var h_res: Dictionary = _grant_max_lives(r, 2, false)
+			var heal_h: Dictionary = _heal_with_overflow(r, 1)
+			h_res["healed"] = heal_h["healed"]
 			return h_res
 		DOOR_LATCH_ID:
-			var l_res: Dictionary = _grant_max_lives(r, 2, false)
-			if int(l_res["cap_overflow"]) > 0:
-				_heal_with_overflow(r, 1)
+			var l_res: Dictionary = _grant_max_lives(r, 3, false)
 			var rep: int = 0
 			var dmg_rows: Variant = r.get("damaged_mower_rows")
 			if dmg_rows is Array and not (dmg_rows as Array).is_empty():
@@ -128,18 +129,21 @@ static func apply_on_acquire(rd: Node, item_id: String) -> Dictionary:
 			l_res["repaired_mower"] = rep
 			return l_res
 		DEW_FLASK_ID:
-			var d_res: Dictionary = _grant_max_lives(r, 1, false)
+			var d_res: Dictionary = _grant_max_lives(r, 4, false)
 			var heal_d: Dictionary = _heal_with_overflow(r, 3)
 			d_res["healed"] = heal_d["healed"]
 			d_res["overflow"] = heal_d["overflow"]
 			d_res["buff_triggered"] = heal_d["buff_triggered"]
 			return d_res
 		IMMORTAL_CHARM_ID:
-			var c_res: Dictionary = _grant_max_lives(r, 3, false)
-			r.set("run_lives", RunModifierHelper.get_max_lives(r))
+			var c_res: Dictionary = _grant_max_lives(r, 5, false)
+			var heal_c: Dictionary = _heal_with_overflow(r, 12)
 			RunModifierHelper.set_mod(r, MOD_IMMORTAL_CHARGES, 1)
+			c_res["healed"] = heal_c["healed"]
 			c_res["revive_charges"] = 1
 			return c_res
+	if VitalityCombatEffects.apply_on_acquire(r, item_id):
+		return {"added": VitalityEconomyService.get_expansion_bonus(item_id), "cap_overflow": 0}
 	return {}
 
 
@@ -224,6 +228,7 @@ static func on_battle_victory(rd: Node, grade: String) -> Dictionary:
 	if r == null:
 		return out
 	consume_battle_cd_charge(r)
+	out["life_vault_gold"] = VitalityCombatEffects.grant_life_vault_gold(r, int(r.get("run_lives")), int(r.get("wave_start_lives")))
 	if _has(r, HONEY_JAR_ID):
 		var cnt: int = int(RunModifierHelper.get_mods(r).get(MOD_HONEY_COUNTER, 0)) + 1
 		if cnt >= 2:

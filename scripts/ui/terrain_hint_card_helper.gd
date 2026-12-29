@@ -1,92 +1,153 @@
 extends RefCounted
 class_name TerrainHintCardHelper
 
-## 特殊地形提示卡片羊皮纸构建器（零 Autoload 静态引用）
+## Builds unified dark-oak single terrain cards and multi-terrain digest cards (zero Autoload static refs).
 
 
 static func build_card(terrain_type: int, meta: Dictionary, is_inspect: bool, pane_w: float, on_dismiss: Callable) -> PanelContainer:
 	var mobile: bool = PlatformProfile.is_mobile()
 	var accent: Color = meta.get("accent", Color(0.85, 0.72, 0.36)) as Color
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(pane_w, 0.0)
-	card.size_flags_horizontal = Control.SIZE_FILL
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE if is_inspect else Control.MOUSE_FILTER_STOP
-	card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(accent.darkened(0.22), 9, 8, Pvz1UiStyle.PAPER_BG))
+	var card: PanelContainer = BattleHintCardStyle.make_card_shell(accent, pane_w)
 
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	card.add_child(vbox)
+	var wrap_v := VBoxContainer.new()
+	wrap_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap_v.add_theme_constant_override("separation", 5)
+	card.add_child(wrap_v)
 
-	var top_tag: Label = Pvz1UiStyle.make_ink_label(
-		"地形速览" if is_inspect else "首次发现地形",
-		13, 18,
-		Pvz1UiStyle.INK_BLUE if is_inspect else Color(0.58, 0.34, 0.04)
-	)
-	vbox.add_child(top_tag)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 9)
+	wrap_v.add_child(row)
 
-	var header: HBoxContainer = HBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
-	vbox.add_child(header)
+	var icon_sz := Vector2(36.0, 36.0) if mobile else Vector2(32.0, 32.0)
+	var brick_tex: Texture2D = _get_hint_icon(terrain_type)
+	var fallback_col: Color = meta.get("swatch", accent) as Color
+	row.add_child(BattleHintCardStyle.make_icon_well(brick_tex, fallback_col, icon_sz, accent))
 
-	var brick_tex: Texture2D = TerrainTileVisuals.get_tile_texture(terrain_type)
-	if brick_tex != null:
-		var icon: TextureRect = TextureRect.new()
-		icon.custom_minimum_size = Vector2(38.0, 40.0) if mobile else Vector2(28.0, 30.0)
-		icon.texture = brick_tex
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		header.add_child(icon)
-	else:
-		var swatch: Panel = Panel.new()
-		swatch.custom_minimum_size = Vector2(28.0, 28.0) if mobile else Vector2(20.0, 20.0)
-		var sw_sb: StyleBoxFlat = StyleBoxFlat.new()
-		sw_sb.bg_color = meta.get("swatch", accent) as Color
-		sw_sb.border_color = accent.darkened(0.25)
-		sw_sb.set_border_width_all(1)
-		sw_sb.set_corner_radius_all(3)
-		swatch.add_theme_stylebox_override("panel", sw_sb)
-		header.add_child(swatch)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 3)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
 
-	var title_box: VBoxContainer = VBoxContainer.new()
-	title_box.add_theme_constant_override("separation", 0)
-	header.add_child(title_box)
+	var tag_txt: String = "地形速览" if is_inspect else str(meta.get("tag", ""))
+	var tag_col: Color = Color(0.74, 0.92, 1.0) if is_inspect else accent.lightened(0.25)
+	var close_cb: Callable = func() -> void:
+		if on_dismiss.is_valid():
+			on_dismiss.call(card)
+	col.add_child(BattleHintCardStyle.make_header_row(
+		str(meta.get("name", "")),
+		BattleHintCardStyle.TITLE_COLOR,
+		not is_inspect,
+		close_cb,
+		tag_txt,
+		tag_col
+	))
 
-	var title_lbl: Label = Pvz1UiStyle.make_ink_label(str(meta.get("name", "")), 15, 20, Pvz1UiStyle.INK_DARK, true)
-	title_box.add_child(title_lbl)
-
-	var sub_lbl: Label = Pvz1UiStyle.make_ink_label(str(meta.get("tag", "")), 13, 18, Pvz1UiStyle.INK_MUTED)
-	title_box.add_child(sub_lbl)
-
-	var desc_lbl: Label = Pvz1UiStyle.make_ink_label(str(meta.get("brief", meta.get("desc", ""))), 13, 19, Pvz1UiStyle.INK_DARK, false, true)
-	desc_lbl.custom_minimum_size = Vector2(186.0 if mobile else 126.0, 0.0)
-	vbox.add_child(desc_lbl)
+	var clean_brief: String = _clean_brief(str(meta.get("brief", meta.get("desc", ""))))
+	if clean_brief != "":
+		col.add_child(BattleHintCardStyle.make_body_label(clean_brief, BattleHintCardStyle.BODY_COLOR, 12, 16))
 
 	if not is_inspect:
-		var ok_btn: Button = Button.new()
-		ok_btn.text = "×"
-		ok_btn.custom_minimum_size = Vector2(186.0, 38.0) if mobile else Vector2(126.0, 26.0)
-		ok_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 22))
-		_style_dismiss_button(ok_btn)
-		ok_btn.pressed.connect(func() -> void:
-			if on_dismiss.is_valid():
-				on_dismiss.call(card)
-		)
-		vbox.add_child(ok_btn)
+		wrap_v.add_child(BattleHintCardStyle.make_progress_bar(accent))
 	return card
 
 
-static func _style_dismiss_button(btn: Button) -> void:
-	var n_sb: StyleBoxFlat = StyleBoxFlat.new()
-	n_sb.bg_color = Color(0.76, 0.16, 0.13, 0.96)
-	n_sb.border_color = Color(1.0, 0.88, 0.42, 0.92)
-	n_sb.set_border_width_all(1)
-	n_sb.set_corner_radius_all(5)
-	var h_sb: StyleBoxFlat = n_sb.duplicate() as StyleBoxFlat
-	h_sb.bg_color = Color(0.88, 0.24, 0.18, 1.0)
-	btn.add_theme_stylebox_override("normal", n_sb)
-	btn.add_theme_stylebox_override("hover", h_sb)
-	btn.add_theme_stylebox_override("pressed", n_sb)
-	btn.add_theme_stylebox_override("focus", h_sb)
-	btn.add_theme_color_override("font_color", Color.WHITE)
-	btn.add_theme_color_override("font_outline_color", Color(0.18, 0.04, 0.02, 0.95))
-	btn.add_theme_constant_override("outline_size", 2)
+static func build_digest_card(entries: Array[Dictionary], pane_w: float, on_dismiss: Callable) -> PanelContainer:
+	var mobile: bool = PlatformProfile.is_mobile()
+	var gold := Color(1.0, 0.84, 0.28, 0.96)
+	var card: PanelContainer = BattleHintCardStyle.make_card_shell(gold, pane_w)
+
+	var wrap_v := VBoxContainer.new()
+	wrap_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap_v.add_theme_constant_override("separation", 5)
+	card.add_child(wrap_v)
+
+	var close_cb: Callable = func() -> void:
+		if on_dismiss.is_valid():
+			on_dismiss.call(card)
+	wrap_v.add_child(BattleHintCardStyle.make_header_row(
+		"本关新地形（%d种）" % entries.size(),
+		BattleHintCardStyle.TITLE_COLOR,
+		true,
+		close_cb
+	))
+
+	var list_v := VBoxContainer.new()
+	list_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list_v.add_theme_constant_override("separation", 4)
+	wrap_v.add_child(list_v)
+
+	var icon_sz := Vector2(28.0, 28.0) if mobile else Vector2(24.0, 24.0)
+	for entry: Dictionary in entries:
+		var t_type: int = int(entry.get("type", 0))
+		var meta: Dictionary = entry.get("meta", {}) as Dictionary
+		if meta.is_empty():
+			continue
+		list_v.add_child(_build_digest_row(t_type, meta, icon_sz))
+
+	var footer := BattleHintCardStyle.make_body_label("点特殊地块可随时查看", BattleHintCardStyle.MUTED_COLOR, 11, 14)
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wrap_v.add_child(footer)
+
+	wrap_v.add_child(BattleHintCardStyle.make_progress_bar(gold))
+	return card
+
+
+static func _build_digest_row(terrain_type: int, meta: Dictionary, icon_sz: Vector2) -> PanelContainer:
+	var accent: Color = meta.get("accent", Color(0.85, 0.72, 0.36)) as Color
+	var row_panel := PanelContainer.new()
+	row_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rsb := StyleBoxFlat.new()
+	rsb.bg_color = BattleHintCardStyle.ROW_BG
+	rsb.border_color = accent.lightened(0.12)
+	rsb.set_border_width_all(0)
+	rsb.border_width_left = 3
+	rsb.set_corner_radius_all(5)
+	rsb.content_margin_left = 6.0
+	rsb.content_margin_right = 6.0
+	rsb.content_margin_top = 4.0
+	rsb.content_margin_bottom = 4.0
+	row_panel.add_theme_stylebox_override("panel", rsb)
+
+	var hbox := HBoxContainer.new()
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_theme_constant_override("separation", 7)
+	row_panel.add_child(hbox)
+
+	var tex: Texture2D = _get_hint_icon(terrain_type)
+	var fallback_col: Color = meta.get("swatch", accent) as Color
+	hbox.add_child(BattleHintCardStyle.make_icon_well(tex, fallback_col, icon_sz, accent))
+
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 1)
+	hbox.add_child(col)
+
+	var name_lbl := BattleHintCardStyle.make_body_label(str(meta.get("name", "")), accent.lightened(0.25), 13, 16)
+	FontStyles.apply_title(name_lbl)
+	name_lbl.add_theme_constant_override("outline_size", 1)
+	col.add_child(name_lbl)
+
+	var compact_txt: String = str(meta.get("compact", _clean_brief(str(meta.get("brief", "")))))
+	if compact_txt != "":
+		col.add_child(BattleHintCardStyle.make_body_label(compact_txt, BattleHintCardStyle.BODY_COLOR, 12, 15))
+	return row_panel
+
+
+static func _get_hint_icon(terrain_type: int) -> Texture2D:
+	if terrain_type == TerrainRule.TerrainType.GRAVE:
+		var grave_tex: Texture2D = TerrainTileVisuals.get_grave_texture(Vector2i.ZERO)
+		if grave_tex != null:
+			return grave_tex
+	return TerrainTileVisuals.get_tile_texture(terrain_type)
+
+
+static func _clean_brief(raw_brief: String) -> String:
+	var lines: Array[String] = []
+	for line_v: String in raw_brief.split("\n", false):
+		var clean: String = line_v.strip_edges().trim_prefix("·").strip_edges()
+		if clean != "":
+			lines.append(clean)
+	return "\n".join(lines)

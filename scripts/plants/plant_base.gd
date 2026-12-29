@@ -66,6 +66,7 @@ func _setup_visuals() -> void :
 			BodyShaderHelper.apply_imitater_shader(anim_sprite)
 		tint_comp.reset()
 		tint_comp.set_base(Color.WHITE, anim_sprite)
+		LawnPotionPlantFx.refresh_absorbed_tint(self)
 		if anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("idle"):
 			anim_sprite.play("idle")
 		_play_plant_pop()
@@ -182,7 +183,7 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 	refresh_damage_visuals(true)
 	PlantDamageVisuals.spawn_bite_debris(self)
 	_hit_flash()
-	_update_health_bar()
+	UnitLevelPlate.mark_damaged(self); _update_health_bar()
 	PlantNeedBubble.sync_bubble(self)
 	if current_health <= 0:
 		if IZombieMode.is_active(): IZombieCombatHooks.on_lethal_bite(self, attacker)
@@ -236,7 +237,7 @@ func take_eco_damage(amount: float, kind: String) -> void :
 		return
 	current_health -= eff_eco
 	refresh_damage_visuals(true)
-	_update_health_bar()
+	UnitLevelPlate.mark_damaged(self); _update_health_bar()
 	if current_health <= 0.0:
 		_suppress_combat_death = true
 		die()
@@ -247,7 +248,7 @@ func take_eco_damage(amount: float, kind: String) -> void :
 func take_biome_wind_damage(amount: float) -> void :
 	if not is_active or amount <= 0.0 or current_health <= 1.0: return
 	var applied: = minf(amount, current_health - 1.0)
-	current_health -= applied;refresh_damage_visuals(true);_update_health_bar()
+	current_health -= applied;refresh_damage_visuals(true);UnitLevelPlate.mark_damaged(self);_update_health_bar()
 	var gm_r: = get_tree().get_first_node_in_group("game_manager") if is_inside_tree() else null
 	if gm_r != null and gm_r.get("brain_runtime") != null and str((gm_r.get("brain_runtime") as Node).get("brain_id")) == "masochist":
 		BrainTraitRuntimeFx.handle_masochist_eco_wind(gm_r.get("brain_runtime") as Node, gm_r, self, applied)

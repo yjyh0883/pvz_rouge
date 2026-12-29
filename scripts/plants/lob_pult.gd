@@ -173,6 +173,7 @@ func _spawn_single_lob(force_kernel: bool) -> void:
 			(proj as LobProjectile).bonus_vs_slowed_mult = 1.20
 		if star_level >= 4 and randf() < 0.30:
 			proj.stun_duration = 1.4
+			proj.set_meta("stun_source", "winter_melon_freeze")
 	proj.damage = dmg
 	proj.damage_type_override = "lob"
 	proj.set_lobbed_target(target_z, target_pos, 155.0)

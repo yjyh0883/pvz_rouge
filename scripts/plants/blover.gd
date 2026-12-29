@@ -40,7 +40,7 @@ func _trigger_wind_gust() -> void:
 			elif z.has_method("apply_wind_pushback"):
 				z.call("apply_wind_pushback", randf_range(120.0, 180.0) * mult, stagger)
 				if star_level >= 3 and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
-					z.call("apply_slow", 0.35, 2.0)
+					z.call("apply_slow", 0.35, 2.0, "wind")
 	var reduced_cd := EcoAuraCombatHelper.reduce_other_cards_cooldown(get_tree(), 2.0) if star_level >= 4 else 0
 	var parent_node := get_parent()
 	if parent_node != null:

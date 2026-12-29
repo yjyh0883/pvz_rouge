@@ -125,7 +125,10 @@ static func apply_extra_boss_relic_effects(rd: Node, relic: Dictionary, slot_gai
 	var max_lb: = int(relic.get("max_lives_bonus", 0))
 	if max_lb > 0:
 		RunModifierHelper.add_max_lives_bonus(rd, max_lb, false)
-	if bool(relic.get("heal_full", false)):
+	var heal_cap: int = int(relic.get("heal_cap", 0))
+	if heal_cap > 0 and rd.has_method("heal_run_lives"):
+		rd.call("heal_run_lives", heal_cap)
+	elif bool(relic.get("heal_full", false)):
 		rd.set("run_lives", RunModifierHelper.get_max_lives(rd))
 	if bool(relic.get("repair_all_mowers", false)) and rd.has_method("repair_all_mowers"):
 		rd.call("repair_all_mowers")

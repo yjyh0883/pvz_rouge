@@ -34,29 +34,39 @@ static func reset_wave_counters() -> void :
 	TacticalItemCombat.reset_wave_counters()
 	HeavyOrdnanceService.reset_wave_counters()
 	TriggerItemEffects.reset_wave_counters()
+	VitalityCombatEffects.reset_wave_counters()
 
 
 static func apply_stun_to_zombie(zb: Node, duration: float, source: String = "butter") -> bool:
 	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")):
 		return false
-	if float(zb.get("stun_immune_timer")) > 0.0:
+	if BossControlService.is_mainline_control_boss(zb):
+		return BossControlService.apply_boss_stun(zb as ZombieBase, duration, source)
+	var is_mech: bool = ZombieCCResistanceService.is_mechanic_stun(source)
+	if not is_mech and float(zb.get("stun_immune_timer")) > 0.0:
 		return false
-	if ZombieControlHelper.try_consume_cc_shield(zb):
+	if not is_mech and ZombieControlHelper.try_consume_cc_shield(zb):
 		return false
 	var boss: = bool(zb.get("is_boss"))
+	var was_stunned: bool = bool(zb.get("is_stunned"))
 	var st_v: Variant = zb.get("trait_state")
 	var cc_mult: float = float((st_v as Dictionary).get("affix_cc_dur_mult", 1.0)) if st_v is Dictionary else 1.0
-	var eff_dur: = duration * (0.45 if boss else 1.0) * BrainTraitService.get_zombie_cc_dur_mult() * cc_mult
+	var eff_dur: float = duration if is_mech else (duration * 0.45 * BrainTraitService.get_zombie_cc_dur_mult() * cc_mult if boss else ZombieCCResistanceService.resolve_non_boss_stun_duration(zb, duration, source, not was_stunned))
 	zb.set("is_stunned", true)
 	zb.set_meta("stun_source", source)
 	zb.set("stun_timer", maxf(float(zb.get("stun_timer")), eff_dur))
-	zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))
-	var zch: Script = load("res://scripts/zombies/zombie_control_helper.gd") as Script
-	if zch != null: zch.call("stamp_global_stun_lock", zb, eff_dur)
+	if not is_mech:
+		zb.set("stun_immune_timer", eff_dur + (3.2 if boss else 0.85))
+		var zch: Script = load("res://scripts/zombies/zombie_control_helper.gd") as Script
+		if zch != null: zch.call("stamp_global_stun_lock", zb, eff_dur)
+		if not was_stunned and not boss:
+			ZombieCCResistanceService.record_elite_dr_hit(zb, source)
 	ZombieCCVisuals.sync_stun_visual(zb)
 	(load("res://scripts/zombies/zombie_acrobat_traits.gd") as Script).call("on_stun", zb, source)
-	wave_cc_procs += 1
+	if not is_mech:
+		wave_cc_procs += 1
 	var is_ice_cc: = ZombieCCVisuals.is_ice_source(source)
+	if zb is ZombieBase: BossPatrolInterruptHelper.on_stunned(zb as ZombieBase)
 	if not is_ice_cc:
 		Sfx.play("butter_stun", 0.08, -3.0)
 	elif source != "ice_shroom":
@@ -100,7 +110,7 @@ static func try_proc_butter(zb: Node, boost_if_slowed: bool, _parent: Node) -> b
 		return false
 	if boost_if_slowed or bool(zb.get("is_slowed")):
 		chance = minf(0.75, chance * 1.35)
-	return apply_stun_to_zombie(zb, 1.75, "butter") if randf() < chance else false
+	return apply_stun_to_zombie(zb, 1.75, "butter_passive") if randf() < chance else false
 
 
 static func on_zombie_died(zb: Node, parent: Node) -> void :
@@ -124,23 +134,25 @@ static func on_zombie_died(zb: Node, parent: Node) -> void :
 			other.set_meta("shatter_icd_ms", now_ms)
 			other.call("take_damage", final_s, "ice")
 			if is_instance_valid(other) and bool(other.get("is_active")) and other.has_method("apply_slow"):
-				other.call("apply_slow", 0.45, 2.5)
+				if bool(other.call("apply_slow", 0.45, 2.5, "frost_shatter")):
+					ElementStatusHelper.mark_cold(other)
 	if not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
 		FeedbackFX.spawn_ring_burst(parent, z2d.position, Color(0.45, 0.9, 1.0, 0.88), 96.0, 0.28)
 		Sfx.play("ice_freeze", 0.12, -5.0)
 
 
-static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float, hit_boss: bool = false) -> void :
+static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: String, base_dmg: float, base_range: float, hit_boss: bool = false, rewardable_killed_count: int = -1) -> void :
 	if IZombieMode.is_active(): return
 	DuoSynergyService.on_ash_detonate(plant, gm, mode, base_range)
 	var prof: = BuildArchetypeService.get_active_profile(_rd())
-	wave_ash_kills += killed_count
+	var eff_reward_kills: int = killed_count if rewardable_killed_count < 0 else rewardable_killed_count
+	wave_ash_kills += eff_reward_kills
 	var sun_per: = float(prof["ash_kill_sun"])
-	AshBossRefundService.try_refund(gm, _rd(), killed_count, hit_boss, sun_per > 0.0)
+	AshBossRefundService.try_refund(gm, _rd(), eff_reward_kills, hit_boss, sun_per > 0.0)
 	var p2d: = plant as Node2D
 	var pnode: = plant.get_parent() if plant != null else gm
-	if sun_per > 0.0 and killed_count > 0:
-		var refund: = mini(200, int(round(float(killed_count) * sun_per)))
+	if sun_per > 0.0 and eff_reward_kills > 0:
+		var refund: = mini(200, int(round(float(eff_reward_kills) * sun_per)))
 		var eb: = _tree().root.get_node_or_null("EventBus") if _tree() else null
 		if eb != null:
 			eb.sun_collected.emit(refund)
@@ -148,8 +160,8 @@ static func on_ash_detonate(plant: Node, gm: Node, killed_count: int, mode: Stri
 			FeedbackFX.spawn_floating_text(pnode, p2d.position + Vector2(0, -44), "+%d☀" % refund, Color(1.0, 0.9, 0.3), 15)
 
 	var cd_per: = float(prof["ash_kill_cd"])
-	if cd_per > 0.0 and killed_count > 0 and gm != null and gm.get("hud") != null:
-		reduce_bomber_cooldowns(gm.get("hud") as Node, minf(6.0, float(killed_count) * cd_per))
+	if cd_per > 0.0 and eff_reward_kills > 0 and gm != null and gm.get("hud") != null:
+		reduce_bomber_cooldowns(gm.get("hud") as Node, minf(6.0, float(eff_reward_kills) * cd_per))
 
 	var aftershock: = float(prof["ash_aftershock"])
 	if aftershock > 0.0 and gm != null and is_instance_valid(gm) and p2d != null:
@@ -206,6 +218,7 @@ static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void 
 	var is_def: = pd != null and ("defender" in (pd.get("tags") as Array))
 	var max_hp: = float(plant.get("max_effective_health"))
 	var thorns_pct: = float(prof["thorns_hp_pct"])
+	if thorns_pct <= 0.0: thorns_pct = VitalityCombatEffects.get_vine_base_thorns_pct(is_def)
 	if thorns_pct > 0.0 and attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")):
 		var icd_map: Dictionary = plant.get_meta("def_thorn_icd", {}) as Dictionary
 		var aid: int = attacker.get_instance_id()
@@ -214,7 +227,7 @@ static func on_plant_bitten(plant: Node, amount: float, attacker: Node) -> void 
 			icd_map[aid] = now_t
 			plant.set_meta("def_thorn_icd", icd_map)
 			var min_t: float = 12.0 if is_def else 6.0
-			var t_dmg: = clampf(max_hp * thorns_pct * BuildArchetypeService.THORNS_SCALE * (1.0 if is_def else 0.45), min_t, 120.0)
+			var t_dmg: = clampf(max_hp * thorns_pct * BuildArchetypeService.THORNS_SCALE * VitalityCombatEffects.get_thorns_damage_mult() * (1.0 if is_def else 0.45), min_t, 180.0)
 			attacker.call("take_damage", t_dmg, "normal")
 
 	var thresh: = float(prof["fortress_wave_thresh"])
@@ -239,7 +252,7 @@ static func _trigger_bastion_shockwave(plant: Node2D, max_hp: float, heal_pct: f
 	for z_v in _tree().get_nodes_in_group("zombies"):
 		var z: = z_v as Node2D
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(plant.position) <= 140.0:
-			z.position.x = minf(1220.0, z.position.x + 28.0)
+			ZombieCCResistanceService.apply_knockback(z, 28.0, "regular", 1220.0)
 			z.call("take_damage", clampf(max_hp * 0.03, 45.0, 320.0), "normal")
 	if plant.get_parent():
 		FeedbackFX.spawn_ring_burst(plant.get_parent(), plant.position, Color(1.0, 0.8, 0.25, 0.92), 125.0, 0.3)

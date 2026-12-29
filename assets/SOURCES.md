@@ -242,10 +242,10 @@
 - `assets/zombies/canal_diver/{sheet.png, sheet.json, die/}`（铜盔深潜僵尸：老式黄铜球形潜水头盔 + 圆窗发光绿脸 + 波纹软管 + 黄铜气瓶；2 行）
 - `assets/zombies/canal_harpooner/{sheet.png, sheet.json, die/}`（鱼叉手僵尸：深青针织渔夫帽 + 橄榄绿旧毛衣 + 棕色背带裤胶靴 + 带倒刺长木鱼叉；2 行）
 - `assets/zombies/parts/canal_{netter,sailor,lifeguard,diver,harpooner}_{head,arm}.png`（专属落头 / 断臂飞落部件）与 `assets/zombies/parts/canal_{sailor,lifeguard}_{dmg1,dmg2,broken}.png`（护甲受损 / 破碎部件），均裁剪自同一张白底立绘并经着色生成。
-- 设计说明见 `docs/CANAL_ZOMBIES_V1.md`，阵容图见 `docs/images/canal_zombies_lineup.png`。
+- 设计说明见 `docs/specs/CUSTOM_ZOMBIES_CATALOG.md`，阵容图见 `docs/images/canal_zombies_lineup.png`。
 
 ## 16. 盘丝洞 DLC（`pansidong`）背景、僵尸与部件
-- 生成方式：豆包 `seedream_5.5`（`image_edit`）按 `docs/DOUBAO_ART_PROMPTS.md` 批次 2 生成实底原图（原件归档于 `assets/generated_raw/gemini_batches/{themes_dlc,dlc_props_pansidong,zombies_custom_pansidong}/`，不入 Git 追踪），经本地批处理完成背景压图、白底/蛛网纯白内孔清理、`.reanim` 混合骨骼烘焙与路线 B 拆件排版。
+- 生成方式：豆包 `seedream_5.5`（`image_edit`）按 `docs/archive/art_and_animation/DOUBAO_ART_PROMPTS.md` 批次 2 生成实底原图（原件归档于 `assets/generated_raw/gemini_batches/{themes_dlc,dlc_props_pansidong,zombies_custom_pansidong}/`，不入 Git 追踪），经本地批处理完成背景压图、白底/蛛网纯白内孔清理、`.reanim` 混合骨骼烘焙与路线 B 拆件排版。
 - `assets/backgrounds/lawn_pansidong.jpg`（`1400×600`，锁定 `lawn_day.jpg` 5×9 石砖棋盘透视）。
 - `assets/zombies/pansidong_webber/{sheet.png, sheet.json, lost_head_walk/, lost_head_eat/, die/}`（蛛笠行者：12 行全态，豆包原生 `dmg1/dmg2` 破笠 + `.reanim` 混合烘焙）。
 - `assets/zombies/pansidong_scout/{sheet.png, sheet.json, lost_head_walk/, lost_head_eat/, die/}`（盘丝斥候：4 行，盘丝战旗 + `.reanim` 混合烘焙）。
@@ -261,10 +261,10 @@
 
 
 ## 17. 天气 HUD 图标与气候特效贴图（21 张）
-- 生成方式：豆包 / Seedream `image_edit` 按 `docs/DOUBAO_TEXTURE_PROMPT_GUIDE.md` 第 4 章规范生成均匀四色实底原图（原件归档 `assets/generated_raw/weather_batch/`，不入 Git），再由 `tools/process_weather_assets.py` 统一批处理为标准尺寸 RGBA PNG：
+- 生成方式：豆包 / Seedream `image_edit` 按 `docs/guides/DOUBAO_TEXTURE_PROMPT_GUIDE.md` 第 4 章规范生成均匀四色实底原图（原件归档 `assets/generated_raw/weather_batch/`，不入 Git），再由 `tools/process_weather_assets.py` 统一批处理为标准尺寸 RGBA PNG：
   - 11 张 `64×64` HUD 图标（其中 `icon_rain` / `icon_thunder` / `icon_snow` / `icon_wind` 为统一画风的高清重绘替换，补全 `icon_clear` / `icon_heatwave` / `icon_overcast` / `icon_blizzard` / `icon_hail` / `icon_haze_fog` / `icon_dense_fog`）；
   - 10 张天空云层、地面覆层与粒子特效（`cloud_overcast.png`、`cloud_storm.png`、`puddle_var.png`、`frost_patch.png`、`wind_leaf.png`；品红 `#FF00FF` / 纯青 `#00E5FF` 色键去底 `hailstone.png`、`petal_flake.png`；纯黑 `#000000` 去黑电平转 Alpha `fog_puff.png`、`hail_impact.png`、`lightning_bolt.png`）。
-- 提示词文档：`docs/DOUBAO_TEXTURE_PROMPT_GUIDE.md`、`docs/DOUBAO_ART_PROMPTS.md`。
+- 提示词文档：`docs/guides/DOUBAO_TEXTURE_PROMPT_GUIDE.md`、`docs/archive/art_and_animation/DOUBAO_ART_PROMPTS.md`。
 
 ## 18. 新增 6 件高协同 DLC 饰品图标
 - 生成方式：豆包 / Seedream 生成白底原图（原件归档于 `assets/generated_raw/items_dlc_batch/`，不入 Git 追踪），再由 `tools/process_items_dlc.py` 复用 `remove_white_background()` 批处理为 `128×128` RGBA PNG（`pad=8`；其中 `anchor_amulet` 与 `amber_lure` 开启 `punch_ring_holes=True` 抠透吊环与缠绳白洞，其余 4 件 `spore_bell` / `lotus_cradle` / `lucky_dice` / `hail_anvil` 为封闭实体无贯穿环孔，关闭 `punch_ring_holes=False` 以保护内部高光与浅色骰面）。
@@ -274,7 +274,7 @@
 - `assets/items/generated/amber_lure.png`（琥珀诱蜂哨）
 - `assets/items/generated/lucky_dice.png`（戴夫的灌铅骰子）
 - `assets/items/generated/hail_anvil.png`（寒霜锻铁砧）
-- 数值机制、标签分布与全部 6 件内孔说明见 `docs/DLC_ITEMS_V1.md`。
+- 数值机制、标签分布与全部 6 件内孔说明见 `docs/specs/ITEMS_AND_CURSES_SPEC.md`。
 
 ## 19. 舞王僵尸与小丑僵尸原版死亡/掉头补齐 (素材/pvz1.0汉化/reanim)
 - `assets/zombies/parts/jackson_head.png` <- `素材/pvz1.0汉化/reanim/Zombie_jackson_head.png`
@@ -318,7 +318,7 @@
   - `assets/backgrounds/lawn_sod_3row.jpg`（`1400×600`，`(235, 149)` 对齐叠合至 `lawn_unsodded.jpg`）
 - 既有用例补全实装：`lawn_roof_day.jpg`（`background5.jpg`）、`lawn_roof_night.jpg`（`background6boss.jpg`）、`lawn_pool_5row_night.jpg`（`background4.jpg` 适配 5 行）已接入 `SceneBackgroundCatalog`、`GridManager`、`TowerActConfig`（第 I / III 幕）与 `TravelSceneCatalog`（新增 `pioneer_lawn`、`sunny_roof`、`moonlit_roof`、`moonlit_pool`），并新增 `resources/maps/roof_standard.tres` 与 `resources/maps/frontyard_sod3row.tres`。
 
-## 25. 加载界面卷草皮进度条与主菜单石刻/图鉴/奖杯贴图（Clean-room 原创）
+## 25.1 加载界面卷草皮进度条与主菜单石刻/图鉴/奖杯贴图（Clean-room 原创）
 - 生成方式：内置 `image-generator` 按与第 24 节一致的 PvZ1 手绘卡通 cel-shaded 风格在纯白底原创生成（无文字），经四边泛洪去背（`selector_trophy_pedestal.png` 同步清理双耳镂空内孔）并等比缩放至目标尺寸：
   - `assets/ui/loadbar_dirt.png`（`540×76` RGBA）：泥土进度条底槽（含顶部碎石与底部根须）。
   - `assets/ui/loadbar_grass.png`（`540×54` RGBA）：水平裁切生长草皮带。
@@ -418,14 +418,14 @@
   - 砸车/爆炸/烟尘：`Zomboss_particles.png` → `zomboss_debris.png`、`BossExplosion{1,2,3}.png` → `boss_explosion_{1,2,3}.png`、`BlastMark.png` → `blast_mark.png`、`Dust_puffs.png` → `dust_puffs.png`、`ExplosionCloud.png` → `explosion_cloud.png`、`ZamboniSmoke.png` → `zamboni_smoke.png`。
 
 
-## Frost Ice Roller V2 (2026-12-24)
+## 37.1 Frost Ice Roller V2 (2026-12-24)
 
 - Original AI-generated illustration and transparent components, approved by the user before implementation. No original Zomboni sprite pixels or externally downloaded textures were used in this independent art.
 - Source: `tools/art_source/frost_ice_roller/parts/` (12 RGBA pieces), reproducible bake: `bake_runtime.py`. Runtime: `assets/zombies/frost_ice_roller/{sheet.png,action_sheet.png,sheet.json}` (122 frames, 11 action groups, 270x200 cells).
 - Retains game mechanic identity and original classic Zomboni assets unchanged.
 
 
-## Frontyard tackle captain state binding (2026-12-24)
+## 37.2 Frontyard tackle captain state binding (2026-12-24)
 
 - Uses pre-existing local standalone captain art (original generation method not independently established). Binding uses the local sheet/action atlas and separated arm/helmet textures, not the classic football sprite.
 - Derived state atlases and front-fall death strip: `assets/zombies/frontyard_tackle_captain/`; reproducible generation: `tools/art_source/frontyard_tackle_captain/bind_variants.py`. 302 active frames / 42 actions; all active cells have transparent margins.
@@ -443,3 +443,17 @@
 - `weather_wind_loop.ogg`（14.8s, 44.1kHz stereo, CC0 1.0）<- felix.blume, [Freesound 217506](https://freesound.org/people/felix.blume/sounds/217506/)（经 `rafaelmardojai/blanket` `wind.ogg`，阴天/降雪/冰雹/暴雨叠风）
 - `weather_night_loop.ogg`（49.3s, 24kHz mono, Public Domain）<- Lisa Redfern, [Crickets Chirping At Night](https://soundbible.com/2083-Crickets-Chirping-At-Night.html)（经 `rafaelmardojai/blanket` `summer-night.ogg` 经 ffmpeg 重编码为 24kHz mono q3，晴夜/热夜虫鸣）
 - `weather_thunder_rumble_1..3.ogg`（各 20.0s, 24kHz mono, CC BY 4.0）<- Gregor Quendel, [Thunder / Lightning Ambience – Field Recording](https://opengameart.org/content/thunder-lightning-ambience-field-recording)（经 `HimioneGranger/Lightweight-Weather-and-Skies` `thunder_var1..3.ogg` 截取、35Hz 高通与淡入淡出）
+
+## 39. 草坪毒药瓶 PvZ1 风格重绘 (`assets/effects/lawn_potions/*.png`, 2026-12-29)
+- 基于项目内原版参考图（`bug_spray.png`、`sprayer.png`、`grave.png`、`03_item_taco.png`）通过内置 `image-generator` 生成统一 2×2 白底手绘卡通原稿，再经纯 Pillow 脚本 `tools/process_lawn_potions.py` 执行四边泛洪去背、外缘 1..3px 去白边与底部基线对齐导出 `128×152` RGBA PNG（替代原手写 SVG 占位）：
+  - `assets/effects/lawn_potions/rage_serum.png`（狂热肾上腺）
+  - `assets/effects/lawn_potions/bone_gel.png`（防腐骨胶）
+  - `assets/effects/lawn_potions/mist_cloak.png`（隐雾潜行瓶）
+  - `assets/effects/lawn_potions/catalyst_vial.png`（过载催化液）
+
+## 40. 墓碑多阶段破损、坍塌废墟与碎石贴图 (`assets/tiles/grave_*`, 2026-12-29)
+- 基于既有 6 款原生墓碑 `assets/tiles/grave_var_{0..5}.png`（未改动），通过内置 `image-generator` 生成风格完全一致的中破（`dmg1`）、重破断桩（`dmg2`）、坍塌废墟土堆与 3 款卡通碎石原稿，再经纯 Pillow 脚本 `tools/process_grave_damage.py` 执行四边泛洪去背（保留土堆小白花）、外缘去白边并按原土堆宽度与底边基线锁定对齐导出：
+  - `assets/tiles/grave_var_{0..5}_dmg1.png`（`96×104` RGBA，HP < 67% 中破裂痕/缺角）
+  - `assets/tiles/grave_var_{0..5}_dmg2.png`（`96×104` RGBA，HP < 34% 重破低矮断桩）
+  - `assets/tiles/grave_rubble.png`（`96×104` RGBA，摧毁后渐隐废墟土堆）
+  - `assets/tiles/grave_chip_{0..2}.png`（`24×24` RGBA，受击/裂解/摧毁飞溅石块）

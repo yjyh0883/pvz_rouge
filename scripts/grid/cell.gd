@@ -6,9 +6,9 @@ class_name Cell
 const SUN_TILE_INTERVAL: = 18.0
 const TILE_BLEND_SHADER_PATH: = "res://assets/shaders/terrain_tile_blend.gdshader"
 const TILE_BLEND_PROFILES: = {
-	TerrainRule.TerrainType.POWER_TILE: [0.55, 0.02, 1.0, 0.92, 0.98, 0.08, 0.08], 
+	TerrainRule.TerrainType.POWER_TILE: [0.80, 0.02, 1.04, 0.96, 1.0, 0.02, 0.20], 
 	TerrainRule.TerrainType.SUN_TILE: [0.78, 0.05, 0.94, 0.94, 0.96, 0.08, 0.1], 
-	TerrainRule.TerrainType.LAVA_TILE: [0.8, 0.03, 0.95, 0.96, 0.96, 0.06, 0.16], 
+	TerrainRule.TerrainType.LAVA_TILE: [0.92, 0.02, 1.08, 1.18, 1.12, 0.0, 0.34], 
 	TerrainRule.TerrainType.ICE: [0.86, 0.03, 0.96, 0.98, 0.96, 0.03, 0.08], 
 	TerrainRule.TerrainType.WATER: [0.92, 0.04, 0.95, 0.98, 0.96, 0.03, 0.08], 
 	TerrainRule.TerrainType.GRAVE: [0.84, 0.05, 0.94, 0.94, 0.96, 0.06, 0.0], 
@@ -79,7 +79,7 @@ func _ensure_tile_sprite() -> void :
 func _refresh_terrain_visual() -> void :
 	if background:
 		background.color = TerrainRule.get_terrain_tint(terrain_type)
-		background.visible = terrain_type == TerrainRule.TerrainType.GRASS
+		background.visible = terrain_type in [TerrainRule.TerrainType.GRASS, TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.LAVA_TILE]
 	if terrain_icon:
 		if terrain_type == TerrainRule.TerrainType.GRAVE:
 			terrain_icon.texture = TerrainTileVisuals.get_grave_texture(grid_pos)
@@ -208,12 +208,14 @@ func place_plant(plant: Node) -> void :
 	is_occupied = true
 	plant.grid_pos = grid_pos
 	_sync_slot_layout()
+	LawnPotionService.on_cell_plant_entered(self, plant)
 
 
 func place_shell(plant: Node) -> void :
 	shell_plant = plant
 	plant.grid_pos = grid_pos
 	_sync_slot_layout()
+	LawnPotionService.on_cell_plant_entered(self, plant)
 
 
 func place_carrier(plant: Node) -> void :
@@ -221,6 +223,7 @@ func place_carrier(plant: Node) -> void :
 	plant.grid_pos = grid_pos
 	plant.set("carrier_id", "")
 	_sync_slot_layout()
+	LawnPotionService.on_cell_plant_entered(self, plant)
 
 
 func _clear_ladder_if_empty(removed_plant: Node = null) -> void :

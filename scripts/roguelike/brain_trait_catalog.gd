@@ -82,7 +82,7 @@ const TRAITS: Array[Dictionary] = [
 		"icon_path": "res://assets/ui/brains/brain_masochist.png", 
 		"accent": Color(0.95, 0.52, 0.34, 1.0), 
 		"recommended": ["wallnut", "spikeweed", "sun_shroom"], 
-		"pros": "生命+40%，被啃反伤1.2%最大生命(10~140)；累计承伤300或防御株阵亡触发铁头震击并叠战意(+6%伤/层，上限6层)", 
+		"pros": "生命+40%，被啃反伤1.2%最大生命(10~140)；承伤300/防御株阵亡叠战意(+6%伤/层，上限6层)；扣血/血祭可充入血怒过载(上限+4层，每层+6%伤/+3%速)", 
 		"cons": "全队攻速-8%", 
 		"summary": "厚血荆棘反伤 · 承伤震击叠战意", 
 		"stat_mods": {"plant_hp_pct": 0.4, "attack_speed_pct": -0.08}, "xp_mult": 1.0, 

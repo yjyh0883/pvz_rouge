@@ -16,20 +16,27 @@ static func sync_targeted_reroll_button(shop_ui: ShopUI, rd: Node) -> void:
 		btn.size = Vector2(146, 40)
 		btn.clip_text = true
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		btn.tooltip_text = "按当前流派定向刷新，首位必出核心"
+		btn.tooltip_text = "按流派核心或生命扩容定向刷新，首位必出目标"
 		btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 17))
 		VisualAssets.apply_small_button_style(btn)
 		btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
 		btn.add_theme_constant_override("outline_size", 2)
 		btn.pressed.connect(func() -> void:
-			var offers: Array = shop_ui.current_offers
-			var res: Dictionary = ShopSpecialServices.roll_targeted_offers(rd, maxi(4, offers.size()))
-			if bool(res.get("ok", false)):
-				offers.clear()
-				for ov in (res["offers"] as Array):
-					offers.append(ov)
-				Sfx.play("shop_reroll", 0.04)
-				shop_ui._refresh_all()
+			var tr_c: int = ShopSpecialServices.get_targeted_reroll_cost(rd)
+			var mode_opts: Array[Dictionary] = [
+				{"id": "archetype", "label": "流派核心定向", "sub": "首位必出当前流派核心植物或饰品"},
+				{"id": "vitality", "label": "生命扩容定向", "sub": "首位必出生命扩容饰品（保留阶梯溢价）"},
+			]
+			Pvz1ChoiceModal.open(shop_ui, "定向刷新（%dG）" % tr_c, mode_opts, func(id: Variant) -> void:
+				var offers: Array = shop_ui.current_offers
+				var res: Dictionary = ShopSpecialServices.roll_targeted_offers(rd, maxi(4, offers.size()), null, str(id))
+				if bool(res.get("ok", false)):
+					offers.clear()
+					for ov in (res["offers"] as Array):
+						offers.append(ov)
+					Sfx.play("shop_reroll", 0.04)
+					shop_ui._refresh_all()
+			, "TargetedRerollModeModal")
 		)
 		shop_ui.shop_panel.add_child(btn)
 	btn.visible = not reroll_ban

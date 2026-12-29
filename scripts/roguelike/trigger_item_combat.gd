@@ -125,7 +125,7 @@ static func fire_pressure_nozzle_wave(gm: Node, anchor: Vector2i) -> int:
 		z.call("take_damage", dmg, "normal")
 		if is_instance_valid(z) and bool(z.get("is_active")):
 			if z.has_method("apply_slow"):
-				z.call("apply_slow", NOZZLE_SLOW, NOZZLE_SLOW_SEC)
+				z.call("apply_slow", NOZZLE_SLOW, NOZZLE_SLOW_SEC, "tactical")
 			if zch != null:
 				zch.call("apply_controlled_knockback", z, NOZZLE_KB_PX)
 		hits += 1
@@ -208,7 +208,7 @@ static func on_plant_died(plant: Node, by_combat: bool, rd: Node = null) -> int:
 		if z.position.distance_to(p2d.position) <= THORNS_RADIUS:
 			z.call("take_damage", THORNS_DMG, "normal")
 			if is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
-				z.call("apply_slow", THORNS_SLOW, THORNS_SLOW_SEC)
+				z.call("apply_slow", THORNS_SLOW, THORNS_SLOW_SEC, "tactical")
 			hits += 1
 	var pnode: Node = plant.get_parent()
 	if pnode != null:

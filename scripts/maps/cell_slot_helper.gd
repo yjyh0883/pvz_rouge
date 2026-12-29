@@ -53,7 +53,7 @@ static func get_upgrade_target(cell: Node, from_id: String) -> Node:
 
 
 static func can_place_in_cell(cell: Node, pd: PlantData = null) -> bool:
-	if EarlyBossCombat.blocks_plant(cell,pd) or CraterService.has_crater(cell): return false
+	if EarlyBossCombat.blocks_plant(cell,pd) or CraterService.has_crater(cell) or BossCrackTileService.blocks_plant(cell, pd): return false
 	if cell == null:
 		return false
 	var terrain: int = int(cell.get("terrain_type"))
@@ -132,6 +132,7 @@ static func get_shovel_target(cell: Node) -> Node:
 
 static func get_placement_reject_reason(cell: Node, pd: PlantData) -> String:
 	if CraterService.has_crater(cell): return "弹坑尚未恢复！"
+	if BossCrackTileService.blocks_plant(cell, pd): return "地裂尚未平复！"
 	if EarlyBossCombat.blocks_plant(cell,pd): return "冰辙尚未融化"
 	if cell == null or pd == null:
 		return "该地形无法种植！"
@@ -180,6 +181,8 @@ static func get_hover_hint(grid: Node, gpos: Vector2i, pd: PlantData) -> String:
 	var cell: = grid.call("get_cell", gpos.y, gpos.x) as Node
 	if cell == null:
 		return ""
+	if BossCrackTileService.blocks_plant(cell, pd):
+		return BossCrackTileService.get_hover_text(cell, pd)
 	if CarrierHelper.is_under_lift_hover(grid, gpos, pd):
 		return "↑套底托举"
 	if is_upgrade_card(pd) and get_upgrade_target(cell, pd.upgrade_from) != null:

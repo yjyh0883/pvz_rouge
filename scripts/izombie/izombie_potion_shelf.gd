@@ -19,6 +19,28 @@ static func build(parent: Control, offers: Array, refresh: Callable) -> void :
 		var row: = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 18)
 		stack.add_child(row)
+		var bottle_tex: Texture2D = LawnPotionVisual.get_bottle_texture(id)
+		if bottle_tex != null:
+			var ico := TextureRect.new()
+			ico.custom_minimum_size = Vector2(32.0, 38.0)
+			ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ico.texture = bottle_tex
+			row.add_child(ico)
+		else:
+			var spacer := Control.new()
+			spacer.custom_minimum_size = Vector2(32.0, 38.0)
+			spacer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var dot := ColorRect.new()
+			dot.size = Vector2(20.0, 20.0)
+			dot.position = Vector2(6.0, 9.0)
+			dot.color = Color(offer["color"] as Color, 0.72)
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			spacer.add_child(dot)
+			row.add_child(spacer)
 		var info: = VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)

@@ -44,7 +44,7 @@ static func get_global_damage_mult(rd: Node, gm: Node, rt: Node, brain_id: Strin
 					mult -= 0.06 if BrainLevelTraitService.has_special(rd, "hyper_stack_cap") else 0.12
 		"masochist":
 			if rt != null:
-				mult += float(int(rt.get("maso_stacks"))) * 0.06
+				mult += float(int(rt.get("maso_stacks"))) * 0.06 + float(int(rt.get("maso_overdrive_stacks"))) * MasochistBloodHelper.OVERDRIVE_DMG_PER_STACK
 		"bipolar":
 			if rt != null:
 				var ice_pen: = 0.0 if BrainLevelTraitService.has_special(rd, "bipolar_mastery") else -0.15
@@ -80,6 +80,9 @@ static func get_global_speed_mult(rd: Node, rt: Node, brain_id: String, gm: Node
 		"bipolar":
 			if rt != null and str(rt.get("bipolar_stance")) == "red":
 				mult += 0.15
+		"masochist":
+			if rt != null:
+				mult += float(int(rt.get("maso_overdrive_stacks"))) * MasochistBloodHelper.OVERDRIVE_SPD_PER_STACK
 	return maxf(0.45, mult)
 
 
@@ -151,6 +154,6 @@ static func apply_bipolar_blue_slow(zombie: Node) -> void:
 	if brt == null or str(brt.get("bipolar_stance")) != "blue":
 		return
 	if bool(zombie.get("is_slowed")) and float(zombie.get("slow_amount")) > 0.25:
-		zombie.set("slow_timer", maxf(float(zombie.get("slow_timer")), 2.0))
+		ZombieSlowSlotsHelper.extend_active_timer(zombie, 2.0)
 	elif zombie.has_method("apply_slow"):
-		zombie.call("apply_slow", 0.25, 2.0)
+		zombie.call("apply_slow", 0.25, 2.0, "bipolar_blue")

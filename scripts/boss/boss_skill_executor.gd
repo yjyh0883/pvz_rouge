@@ -48,8 +48,13 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 	if parent == null:
 		return
 	var ids := cfg.summon_zombie_ids if (cfg != null and not cfg.summon_zombie_ids.is_empty()) else ["imp", "cone"]
-	var count := 3 if phase >= 3 else 2
+	var count := 3 if (phase >= 3 or BossPatrolHelper.is_strong_push(zb)) else 2
+	var live_sum := BossPatrolHelper.count_owned_summons(zb)
+	count = mini(count, maxi(0, BossPatrolHelper.MAX_SUMMONS_PER_BOSS - live_sum))
+	if count <= 0:
+		return
 	var spawner := zb.get_tree().get_first_node_in_group("zombie_spawner")
+	var sp_hp_cap: float = float(spawner.get("hp_mult")) * 0.85 if (spawner != null and spawner.get("hp_mult") != null) else (zb.custom_hp_mult * 0.45)
 	var spawned := 0
 	var spawned_pos: Array[Vector2] = []
 	var keep_authored := ZombieQueenVisuals.is_queen(zb) or (cfg != null and cfg.profile_id.begins_with("spider_queen"))
@@ -64,9 +69,11 @@ static func _skill_summon_squad(zb: ZombieBase, cfg: BossSkillConfig, phase: int
 		if ps == null:
 			continue
 		var minion := ps.instantiate() as ZombieBase
-		minion.custom_hp_mult = zb.custom_hp_mult * 0.45
+		minion.custom_hp_mult = minf(zb.custom_hp_mult * 0.45, sp_hp_cap)
 		minion.custom_speed_mult = zb.custom_speed_mult
 		minion.custom_dmg_mult = zb.custom_dmg_mult
+		minion.set_meta("boss_summon_owner", zb.get_instance_id())
+		minion.set_meta("boss_summon_no_farm", true)
 		minion.setup(zd)
 		var nr := clampi(zb.row + (i - 1), 0, GridManager.ROWS - 1)
 		var nx := clampf(zb.position.x - 70.0 - float(i) * 42.0, 420.0, 1180.0)
@@ -107,7 +114,8 @@ static func _skill_shockwave_stomp(zb: ZombieBase, cfg: BossSkillConfig, phase: 
 				continue
 			var target := grid.get_bite_target_at(r, c)
 			if target != null and is_instance_valid(target) and bool(target.get("is_active")):
-				target.call("take_damage", dmg, zb)
+				zb.set_meta("_is_ranged_attack", true); target.call("take_damage", dmg, zb)
+				if is_instance_valid(zb): zb.remove_meta("_is_ranged_attack")
 				BossCinematicDirector.on_plant_hit(zb, target as Node2D, not is_instance_valid(target) or not bool(target.get("is_active")), Color(1.0, 0.48, 0.22))
 
 
@@ -146,7 +154,8 @@ static func _skill_elemental_barrage(_ctrl: Node, zb: ZombieBase, cfg: BossSkill
 			continue
 		var target := grid.get_bite_target_at(gpos.y, gpos.x)
 		if target != null and is_instance_valid(target) and bool(target.get("is_active")):
-			target.call("take_damage", 95.0 + float(phase - 1) * 35.0, zb)
+			zb.set_meta("_is_ranged_attack", true); target.call("take_damage", 95.0 + float(phase - 1) * 35.0, zb)
+			if is_instance_valid(zb): zb.remove_meta("_is_ranged_attack")
 			BossCinematicDirector.on_plant_hit(zb, target as Node2D, not is_instance_valid(target) or not bool(target.get("is_active")), col)
 		if parent != null:
 			BossFxChoreographer.on_barrage_strike(zb, wpos, col)

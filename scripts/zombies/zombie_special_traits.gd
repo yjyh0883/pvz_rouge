@@ -57,21 +57,20 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> Variant:
 		if pd2 != null and pd2.plant_id == "spikeweed":
 			_puncture_zomboni(zb, plant)
 			return true
-		if pd2 != null and pd2.plant_id == "garlic" and int(plant.get("star_level")) >= 3:
-			plant.call("take_damage", float(plant.get("max_effective_health")) * 0.55, zb)
-			return true
 		var is_titan: = pd2 != null and pd2.plant_id == "giant_wallnut"
 		if is_titan:
 			var max_hp: = float(plant.get("max_effective_health"))
-			plant.call("take_damage", maxf(350.0, max_hp * 0.5), zb)
+			zb.set_meta("_is_melee_crush", true); plant.call("take_damage", maxf(350.0, max_hp * 0.5), zb)
+			if is_instance_valid(zb): zb.remove_meta("_is_melee_crush")
 			if is_instance_valid(plant) and bool(plant.get("is_active")):
 				zb.trait_state["crush_cd"] = 1.25
-				zb.apply_slow(0.45, 2.0)
+				zb.apply_slow(0.45, 2.0, "wallnut")
 				zb.take_damage(120.0, "normal")
 		else:
 			var max_hp: = float(plant.get("max_effective_health"))
 			var crush_d: float = HeavyOrdnanceService.cap_defender_crush_damage(plant, maxf(9999.0, (max_hp + 1000.0) * 3.0))
-			plant.call("take_damage", crush_d, zb)
+			zb.set_meta("_is_melee_crush", true); plant.call("take_damage", crush_d, zb)
+			if is_instance_valid(zb): zb.remove_meta("_is_melee_crush")
 			if is_instance_valid(plant) and bool(plant.get("is_active")):
 				zb.trait_state["crush_cd"] = 1.0
 		Sfx.play("zomboni_crush", 0.08, -2.0)

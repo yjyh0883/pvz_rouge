@@ -3,6 +3,7 @@ class_name EarlyBossCatalog
 
 const MID_COL: int = 7
 const IDS := ["frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller"]
+const MAINLINE_SPEED_MULT := {"pansidong_queen": 0.85, "baiguling_banner": 0.64, "baiguling_lord": 0.75, "red_eye_tyrant": 0.75}
 const CONFIG := {
 	"frontyard_bucket_breaker": {"variant_id":"a1_l1_bucket_breaker","name":"铁桶破阵手","body":520.0,"armor":580.0,"speed":20.0,"hp":1.05,"spd":0.90,"affix":"armored_plus","guard":["cone"],"escorts":["basic","basic"],"art":"frontyard_bucket_breaker","curse":"","tip":"重击前有预警，冰控或拆甲可以打断。"},
 	"frontyard_tackle_captain": {"variant_id":"a1_l2_tackle_captain","name":"橄榄球冲阵队长","body":650.0,"armor":750.0,"speed":28.0,"hp":1.15,"spd":0.80,"affix":"","guard":["cone"],"escorts":["polevault","basic","basic"],"art":"frontyard_tackle_captain","curse":"curse_tax_collector","tip":"冲锋预警时硬控可打断并制造易伤窗口。"},
@@ -38,7 +39,8 @@ static func get_act_boss_target_ehp(act_index: int, boss_id: String = "") -> flo
 static func absolute_hp_mult(id: String, wm: Dictionary, difficulty: String, asc_lv: int = 0) -> float:
 	return float(config(id).get("hp", wm.get("boss_hp_mult", 1.0))) * float(DifficultyConfig.get_tier(difficulty).get("hp_mult", 1.0)) * AscensionConfig.get_boss_hp_mult_for_level(asc_lv, difficulty)
 static func absolute_speed_mult(id: String, wm: Dictionary, difficulty: String) -> float:
-	return float(config(id).get("spd", wm.get("boss_speed_mult", 1.0))) * float(DifficultyConfig.get_tier(difficulty).get("speed_mult", 1.0))
+	var spd: float = float(MAINLINE_SPEED_MULT[id]) if (not bool(wm.get("travel_mode", false)) and MAINLINE_SPEED_MULT.has(id)) else float(config(id).get("spd", wm.get("boss_speed_mult", 1.0)))
+	return spd * float(DifficultyConfig.get_tier(difficulty).get("speed_mult", 1.0))
 static func select_tiers(_map: Array, _act: int, _steps: int, _rng: RandomNumberGenerator = null) -> void:
 	# 每幕严格仅保留第 12 层幕底 Boss，原中段 4 名首领已削弱降级为 T3 精英怪
 	return
@@ -110,3 +112,5 @@ static func finalize_act_panel(node: MapNode, dr: Node) -> void:
 	if node.act_index in [1, 2]:
 		node.wave_mod["boss_entry_sec"] = 40.0
 	node.wave_mod["boss_hp_mult"] = target_ehp / maxf(1.0, base)
+	if MAINLINE_SPEED_MULT.has(bid):
+		node.wave_mod["boss_speed_mult"] = float(MAINLINE_SPEED_MULT[bid])

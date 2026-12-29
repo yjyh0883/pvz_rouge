@@ -193,6 +193,8 @@ func _ready() -> void:
 	await _run_suite("biome_env", ["biome_env"], Callable(preload("res://tools/tests/biome_env_suite.gd"), "run").bind(self))
 	await _run_suite("tactical_items", ["combat", "roguelike", "data"], Callable(preload("res://tools/tests/tactical_items_suite.gd"), "run").bind(self))
 	await _run_suite("vitality_items", ["combat", "roguelike", "data", "shop", "ui"], Callable(preload("res://tools/tests/vitality_items_suite.gd"), "run").bind(self))
+	await _run_suite("vitality_rework", ["combat", "roguelike", "data", "shop", "ui", "hero"], Callable(preload("res://tools/tests/vitality_rework_suite.gd"), "run").bind(self))
+	await _run_suite("vitality_balance_p2", ["balance", "roguelike", "shop", "ui", "hero"], Callable(preload("res://tools/tests/vitality_balance_p2_suite.gd"), "run").bind(self))
 	await _run_suite("env_adapt_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/env_adapt_items_suite.gd"), "run").bind(self))
 	await _run_suite("zen_garden_items", ["combat", "roguelike", "data", "ui"], Callable(preload("res://tools/tests/zen_garden_items_suite.gd"), "run").bind(self))
 	await _run_suite("map_fallback_inherit", ["combat", "roguelike", "ui"], Callable(preload("res://tools/tests/map_fallback_inherit_suite.gd"), "run").bind(self))
@@ -207,6 +209,11 @@ func _ready() -> void:
 	await _run_suite("early_boss_v2",["early_boss"],Callable(load("res://tools/tests/early_boss_v2_suite.gd"),"run").bind(self))
 	await _run_suite("red_eye_tyrant_runtime", ["red_eye_tyrant_runtime"], Callable(preload("res://tools/tests/red_eye_tyrant_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("zomboss_runtime", ["zomboss_runtime"], Callable(preload("res://tools/tests/zomboss_runtime_suite.gd"), "run").bind(self))
+	await _run_suite("boss_behavior_p0", ["boss_behavior", "combat", "roguelike"], Callable(preload("res://tools/tests/boss_behavior_p0_suite.gd"), "run").bind(self))
+	await _run_suite("boss_behavior_p1", ["boss_behavior", "combat"], Callable(preload("res://tools/tests/boss_behavior_p1_suite.gd"), "run").bind(self))
+	await _run_suite("boss_control_flow", ["boss_behavior", "combat", "control"], Callable(preload("res://tools/tests/boss_control_flow_suite.gd"), "run").bind(self))
+	await _run_suite("cc_resistance", ["combat", "control", "boss_behavior", "ui"], Callable(preload("res://tools/tests/cc_resistance_suite.gd"), "run").bind(self))
+	await _run_suite("boss_patrol_deep", ["boss_behavior", "combat"], Callable(preload("res://tools/tests/boss_patrol_deep_suite.gd"), "run").bind(self))
 	await _run_suite("boss_hp_bar_replace", ["boss_hp_bar_replace", "ui", "combat"], Callable(preload("res://tools/tests/boss_hp_bar_replace_suite.gd"), "run").bind(self))
 	await _run_suite("battle_zombie_intel", ["battle_zombie_intel", "ui", "map", "roguelike"], Callable(preload("res://tools/tests/battle_zombie_intel_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
@@ -228,6 +235,7 @@ func _ready() -> void:
 	await _run_suite("power_curse_items", ["data", "combat", "roguelike", "ui"], Callable(PowerCurseItemsSuite, "run").bind(self))
 	await _run_suite("tactician_rework", ["combat", "roguelike", "ui"], Callable(TacticianReworkSuite, "run").bind(self))
 	await _run_suite("brain_buff_round1", ["combat", "roguelike", "balance", "ui"], Callable(preload("res://tools/tests/brain_buff_round1_suite.gd"), "run").bind(self))
+	await _run_suite("visual_hud_potion_polish", ["ui", "mobile", "combat"], Callable(preload("res://tools/tests/visual_hud_potion_polish_suite.gd"), "run").bind(self))
 	await _run_suite("heavy_ordnance", ["data", "combat", "roguelike"], Callable(preload("res://tools/tests/heavy_ordnance_suite.gd"), "run").bind(self))
 	await _run_suite("sts_overhaul_b1_b2", ["data", "combat", "roguelike", "shop"], Callable(preload("res://tools/tests/sts_overhaul_b1_b2_suite.gd"), "run").bind(self))
 	await _run_suite("sts_overhaul_b3", ["data", "combat", "roguelike", "balance", "ui"], Callable(preload("res://tools/tests/sts_overhaul_b3_suite.gd"), "run").bind(self))
@@ -1271,8 +1279,27 @@ func _suite_edges() -> void:
 		var hp_after_fume := float(g_cell.get_meta("grave_hp", GraveCombatHelper.GRAVE_MAX_HP))
 		_ok(not blocked_fume and not fume_test.is_queued_for_deletion() and is_equal_approx(hp_after_fume, hp_after_pea - 30.0), "穿透弹伤害墓碑后继续穿过")
 		fume_test.queue_free()
+		# 墓碑全阶段破损贴图完整性（6变体x3阶段 + 废墟 + 3碎石）与阈值切换
+		var grave_dmg_ok := true
+		for gi in range(6):
+			var p0 := VisualAssets.get_texture("res://assets/tiles/grave_var_%d.png" % gi)
+			var p1 := VisualAssets.get_texture("res://assets/tiles/grave_var_%d_dmg1.png" % gi)
+			var p2 := VisualAssets.get_texture("res://assets/tiles/grave_var_%d_dmg2.png" % gi)
+			if p0 == null or p1 == null or p2 == null or p0 == p1 or p1 == p2:
+				grave_dmg_ok = false
+			elif p1.get_width() != 96 or p1.get_height() != 104 or p2.get_width() != 96 or p2.get_height() != 104:
+				grave_dmg_ok = false
+		var rub_tex := TerrainTileVisuals.get_grave_rubble_texture()
+		var chip_texs := TerrainTileVisuals.get_grave_chip_textures()
+		grave_dmg_ok = grave_dmg_ok and rub_tex != null and rub_tex.get_width() == 96 and rub_tex.get_height() == 104 and chip_texs.size() == 3
+		_ok(grave_dmg_ok, "墓碑6变体破损3阶段、废墟(96x104)与3款碎石贴图均完整有效")
+		GraveCombatHelper.damage_grave(g_cell, 100.0, "normal")
+		var tex_s1: Texture2D = g_cell.terrain_icon.texture
+		GraveCombatHelper.damage_grave(g_cell, 120.0, "normal")
+		var tex_s2: Texture2D = g_cell.terrain_icon.texture
+		_ok(tex_s1 == TerrainTileVisuals.get_grave_texture(g_cell.grid_pos, 1) and tex_s2 == TerrainTileVisuals.get_grave_texture(g_cell.grid_pos, 2) and int(g_cell.get_meta("grave_stage", -1)) == 2, "墓碑随血量跨阈值自动切换中破/重破贴图")
 		var destroyed := GraveCombatHelper.damage_grave(g_cell, GraveCombatHelper.GRAVE_MAX_HP, "burn")
-		_ok(destroyed and g_cell.terrain_type == TerrainRule.TerrainType.GRASS and not g_cell.has_meta("grave_hp") and g_cell.get_node_or_null("GraveHpBar") == null, "墓碑归零后摧毁并还原草地")
+		_ok(destroyed and g_cell.terrain_type == TerrainRule.TerrainType.GRASS and not g_cell.has_meta("grave_hp") and not g_cell.has_meta("grave_stage") and g_cell.get_node_or_null("GraveHpBar") == null, "墓碑归零后摧毁并还原草地")
 		g_cell.set_terrain_type(TerrainRule.TerrainType.GRAVE)
 
 	# 铲空格
@@ -3097,7 +3124,7 @@ func _suite_community_expansion() -> void:
 	z_zm.setup(DataRegistry.get_zombie("zomboni")); z_zm.row = 3; z_zm.position = grid.grid_to_world(3, 6)
 	g.add_child(z_zm); await get_tree().process_frame
 	z_zm.apply_slow(0.5, 2.0)
-	_ok(not z_zm.is_slowed, "冰车僵尸免疫减速控制")
+	_ok(z_zm.is_slowed and is_equal_approx(z_zm.slow_amount, 0.20), "冰车僵尸取消硬免疫并保留 R3 高寒抗（50%减速→20%）", "slow=%.3f" % z_zm.slow_amount)
 	await _wait(0.15)
 	_ok(grid.get_terrain_at(3, 7) == TerrainRule.TerrainType.ICE, "冰车僵尸移动后方铺设冰道")
 	var spk := (load("res://scenes/plants/spikeweed.tscn") as PackedScene).instantiate() as Spikeweed
@@ -4678,7 +4705,7 @@ func _suite_phase_a_plants() -> void:
 	z_zom.setup(DataRegistry.get_zombie("zomboni")); z_zom.row = 4; z_zom.custom_speed_mult = 0.0
 	z_zom.position = gar.position + Vector2(25, 0); g.add_child(z_zom); await get_tree().process_frame
 	ZombieTraits.on_before_bite(z_zom, gar); await _wait(0.35)
-	_ok(is_instance_valid(gar) and gar.is_active and z_zom.row == 3, "3★ 大蒜遭冰车撞击不被秒杀而是撞偏冰车改道")
+	_ok((not is_instance_valid(gar) or not gar.is_active) and z_zom.row == 4 and is_equal_approx(ZombieCCResistanceService.get_vuln_mult(z_zom), 1.18), "3★ 大蒜遭冰车碾压后被压扁不改道，并留下单体 18% 易伤补偿")
 	z_zom.queue_free()
 
 	# 6. 金盏花产币与单波产金硬上限
@@ -5502,11 +5529,14 @@ func _suite_new_zombies() -> void:
 			and ZombieDeathFX.get_armor_damage_part(pazid, 1) != null \
 			and ZombieDamageVisuals.get_broken_armor_texture(pazid) != null, \
 			"%s 具备无甲图集与原生碎甲部件" % pazid)
-	for przid: String in ["pansidong_scout", "pansidong_queen"]:
-		var z_pr := (load("res://scenes/zombies/%s.tscn" % przid) as PackedScene).instantiate() as ZombieBase
-		z_pr.setup(DataRegistry.get_zombie(przid))
-		_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_pr, 0.5), 0.25), "%s 具备 50%% 减速抗性" % przid)
-		z_pr.queue_free()
+	var z_pscout := (load("res://scenes/zombies/pansidong_scout.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pscout.setup(DataRegistry.get_zombie("pansidong_scout"))
+	_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_pscout, 0.5), 0.25), "pansidong_scout 具备 50% 减速抗性")
+	z_pscout.queue_free()
+	var z_pqueen_sr := (load("res://scenes/zombies/pansidong_queen.tscn") as PackedScene).instantiate() as ZombieBase
+	z_pqueen_sr.is_boss = true; z_pqueen_sr.setup(DataRegistry.get_zombie("pansidong_queen"))
+	_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_pqueen_sr, 0.5), 0.40), "pansidong_queen 具备 R1 寒抗（保留 80% 减速幅度）")
+	z_pqueen_sr.queue_free()
 	var z_spdl := (load("res://scenes/zombies/pansidong_spiderling.tscn") as PackedScene).instantiate() as ZombieBase
 	z_spdl.setup(DataRegistry.get_zombie("pansidong_spiderling"))
 	_ok(is_equal_approx(ZombieTraits.adjust_slow_amount(z_spdl, 0.5), 0.325), "pansidong_spiderling 具备 35%% 减速抗性")
@@ -5649,6 +5679,7 @@ func _suite_new_zombies() -> void:
 	z_psha.trait_state["shaman_cd"] = 0.05
 	await _wait(0.25)
 	var heal_ok := z_ally.current_health > ally_hp0 + 30.0 and float(z_ally.trait_state.get("lantern_buff_t", 0.0)) > 1.0 and is_equal_approx(ZombiePansidongTraits.get_damage_mult(z_ally), 0.75)
+	var lantern_r2_ok := is_equal_approx(ZombieTraits.adjust_slow_amount(z_ally, 0.5), 0.325)
 	z_ally.queue_free(); await get_tree().process_frame
 	z_psha.trait_state["shaman_cd"] = 0.05
 	await _wait(0.25)
@@ -5666,8 +5697,8 @@ func _suite_new_zombies() -> void:
 	if wisp_found != null:
 		wisp_found.call("take_wisp_damage", 999.0, true)
 		wind_cleared = not bool(wisp_found.get("is_active"))
-	_ok(heal_ok and int(z_psha.trait_state.get("shaman_wisps", 0)) >= 1 and wisp_found != null and no_spider_summoned and wind_cleared, \
-		"盘丝灯巫可治疗并赋幽灯护体(25%减伤免减速)，无伤员时放飞引魂幽灯(不再召小鬼)且可被火焰秒净")
+	_ok(heal_ok and lantern_r2_ok and int(z_psha.trait_state.get("shaman_wisps", 0)) >= 1 and wisp_found != null and no_spider_summoned and wind_cleared, \
+		"盘丝灯巫可治疗并赋幽灯护体(25%减伤+临时R2寒抗)，无伤员时放飞引魂幽灯(不再召小鬼)且可被火焰秒净")
 	# Also verify death extinguishes its active lantern wisp
 	var death_wisp := ZombieShamanLantern.spawn_wisp(z_psha)
 	ZombiePansidongTraits.on_death(z_psha, grid)

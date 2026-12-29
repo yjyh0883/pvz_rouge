@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "immortal_brain_charm"
 item_name = "不朽金脑护符"
-description = "拾取生命上限 +3 并回满全部生命；致命破门时自动复活至 2♥ 并击退全场僵尸（每局 1 次，重复获取可刷新次数）；全饰品拿满后可重复获取"
+description = "拾取生命上限 +5 并回复最多 12♥；普通致命破门时自动复活至 2♥ 并击退全场僵尸（每局 1 次，重复获取可刷新次数，无法抵御首领重罚）；全饰品拿满后可重复获取"
 price = 78
 rarity = "legend"
 stat_mods = {}

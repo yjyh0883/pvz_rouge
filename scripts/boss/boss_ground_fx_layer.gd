@@ -9,6 +9,15 @@ const MAX_SHOCKWAVES := 10
 const MAX_ARCS := 6
 const MAX_LANE_ALERTS := 5
 
+const CRACK_RADIAL_A := "res://assets/effects/boss_cracks/boss_crack_radial_a.png"
+const CRACK_RADIAL_B := "res://assets/effects/boss_cracks/boss_crack_radial_b.png"
+const CRACK_SKID := "res://assets/effects/boss_cracks/boss_crack_skid.png"
+const CRACK_SLASH := "res://assets/effects/boss_cracks/boss_crack_slash.png"
+const CRACK_ICE := "res://assets/tiles/frozen_lake_crack_heavy.png"
+
+static var _crack_tex_cache: Dictionary = {}
+static var _crack_seq: int = 0
+
 var _cracks: Array[Dictionary] = []
 var _shockwaves: Array[Dictionary] = []
 var _particles: Array[Dictionary] = []
@@ -53,37 +62,33 @@ func _exit_tree() -> void:
 	_cracks.clear(); _shockwaves.clear(); _particles.clear(); _arcs.clear(); _lanes.clear()
 
 
+static func get_crack_texture(style: String = "radial", variant: int = 0, is_ice: bool = false) -> Texture2D:
+	var v := absi(variant) % 2
+	var path := CRACK_ICE if is_ice else (CRACK_SKID if style == "lane_skid" else (CRACK_SLASH if style == "slash" else (CRACK_RADIAL_A if v == 0 else CRACK_RADIAL_B)))
+	if _crack_tex_cache.has(path):
+		return _crack_tex_cache[path] as Texture2D
+	if not ResourceLoader.exists(path):
+		return null
+	var tex := load(path) as Texture2D
+	if tex != null:
+		_crack_tex_cache[path] = tex
+	return tex
+
+
 func spawn_crack(pos: Vector2, scale_val: float = 1.0, style: String = "radial", tint: Color = Color(0.22, 0.13, 0.07)) -> void:
-	var branches: Array = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(Time.get_ticks_usec() + _cracks.size() * 97)
-	if style == "lane_skid":
-		for dy: float in [-14.0, 14.0]:
-			var pts := PackedVector2Array()
-			for i in range(6):
-				pts.append(Vector2(-float(i) * 42.0 * scale_val, dy + rng.randf_range(-3.0, 3.0)))
-			branches.append(pts)
-	elif style == "slash":
-		var pts := PackedVector2Array()
-		for i in range(7):
-			var a := lerpf(-0.9, 0.9, float(i) / 6.0)
-			pts.append(Vector2(cos(a) * 58.0 * scale_val - 28.0, sin(a) * 76.0 * scale_val))
-		branches.append(pts)
-	else:
-		var count := 6 if scale_val >= 1.15 else 4
-		for i in range(count):
-			var ang := float(i) * (TAU / float(count)) + rng.randf_range(-0.28, 0.28)
-			var pts := PackedVector2Array([Vector2.ZERO])
-			var seg_len := rng.randf_range(20.0, 30.0) * scale_val
-			var p := Vector2.ZERO
-			for s in range(3):
-				ang += rng.randf_range(-0.38, 0.38)
-				p += Vector2(cos(ang), sin(ang) * 0.52) * seg_len * (0.85 if s == 2 else 1.0)
-				pts.append(p)
-			branches.append(pts)
+	_crack_seq += 1
 	if _cracks.size() >= MAX_CRACKS:
 		_cracks.pop_front()
-	_cracks.append({"pos": pos, "branches": branches, "tint": tint, "scale": scale_val, "t": 0.0, "dur": 7.0})
+	_cracks.append({
+		"pos": pos,
+		"style": style,
+		"tint": tint,
+		"scale": scale_val,
+		"variant": _crack_seq % 2,
+		"flip_h": (_crack_seq % 4) >= 2,
+		"t": 0.0,
+		"dur": 3.5,
+	})
 	set_process(true); _refresh_draw()
 
 
@@ -185,18 +190,32 @@ func _draw() -> void:
 		return
 	for d in _cracks:
 		var t := float(d["t"]); var dur := float(d["dur"])
-		var a := clampf((dur - t) / 2.2, 0.0, 1.0)
-		var base := d["pos"] as Vector2
+		var a := clampf((dur - t) / 1.4, 0.0, 1.0)
+		var pop := lerpf(0.72, 1.0, 1.0 - pow(1.0 - clampf(t / 0.09, 0.0, 1.0), 2.5))
+		var style := str(d["style"])
 		var tint := d["tint"] as Color
-		var edge_c := tint.lightened(0.28); edge_c.a = a * 0.65
-		var core_c := tint.darkened(0.35); core_c.a = a * 0.90
-		for br in (d["branches"] as Array):
-			var pts := PackedVector2Array()
-			for pt in (br as PackedVector2Array):
-				pts.append(base + pt)
-			if pts.size() >= 2:
-				draw_polyline(pts, edge_c, 6.0 * float(d["scale"]), true)
-				draw_polyline(pts, core_c, 2.8 * float(d["scale"]), true)
+		var is_ice := tint.b > tint.r + 0.15
+		var tex := get_crack_texture(style, int(d["variant"]), is_ice)
+		if tex == null:
+			continue
+		var mod := Color(0.92, 0.98, 1.0, a * 0.95) if is_ice else (Color(1.12, 0.78, 0.56, a * 0.96) if (tint.r > 0.65 and tint.r > tint.b + 0.25) else Color(1.0, 1.0, 1.0, a * 0.95))
+		var sc_base := float(d["scale"])
+		var sc := sc_base * pop
+		var base := d["pos"] as Vector2
+		var sz := Vector2(156.0, 90.0) * sc
+		var center := base
+		if style == "lane_skid":
+			sz = Vector2(228.0, 84.0) * sc
+			center = base + Vector2(-92.0 * sc_base, 0.0)
+		elif style == "slash":
+			sz = Vector2(128.0, 156.0) * sc
+			center = base + Vector2(-24.0 * sc_base, 0.0)
+		elif is_ice:
+			sz = Vector2(144.0, 88.0) * sc
+		var flip_x := -1.0 if (bool(d["flip_h"]) and style == "radial") else 1.0
+		draw_set_transform(center, 0.0, Vector2(flip_x, 1.0))
+		draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, mod)
+		draw_set_transform(Vector2.ZERO)
 
 
 func _draw_upper(canvas: Node2D) -> void:

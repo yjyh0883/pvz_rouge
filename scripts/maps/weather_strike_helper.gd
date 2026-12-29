@@ -225,13 +225,15 @@ static func drop_hail_impact(tree: SceneTree, gm: GameManager, fx: WeatherFxHelp
 			z.call("take_damage", 35.0, "ice")
 			if WeatherTrinketHelper.has_item("frost_thermos"):
 				if is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
-					z.call("apply_slow", 0.45, 2.5)
+					if bool(z.call("apply_slow", 0.45, 2.5, "frost_hail")):
+						ElementStatusHelper.mark_cold(z)
 				for other_v in tree.get_nodes_in_group("zombies"):
 					var other := other_v as Node2D
 					if other != null and other != z and is_instance_valid(other) and bool(other.get("is_active")) and other.position.distance_to(wpos) <= 90.0:
 						other.call("take_damage", 35.0, "ice")
 						if is_instance_valid(other) and bool(other.get("is_active")) and other.has_method("apply_slow"):
-							other.call("apply_slow", 0.35, 2.5)
+							if bool(other.call("apply_slow", 0.35, 2.5, "frost_hail")):
+								ElementStatusHelper.mark_cold(other)
 				FeedbackFX.spawn_ring_burst(gm, wpos, Color(0.50, 0.92, 1.0, 0.85), 90.0, 0.28)
 			break
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "life_mortgage_pact"
+item_name = "生命抵押契约"
+description = "拾取生命上限 +8 并回复 5♥ ｜ 代价：商店全商品价格永久 +10%（限 1 次）"
+price = 72
+rarity = "legend"
+stat_mods = {}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender"])
+icon_path = "res://assets/items/generated/aegis_resonator.png"

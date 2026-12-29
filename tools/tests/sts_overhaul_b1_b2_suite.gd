@@ -211,6 +211,9 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	var dr: Node = r.get_node("/root/DataRegistry")
 	rd.call("start_brain_run", "ocd", ["peashooter", "sunflower", "puff_shroom"], "day_frontyard", "normal", 8801)
 	var gm: GameManager = await _spawn_gm(r)
+	# Deterministic empty dry fixture: the default node may contain lava.
+	for gp: Vector2i in [Vector2i(6,2), Vector2i(7,2), Vector2i(5,0), Vector2i(6,3), Vector2i(7,3), Vector2i(8,4), Vector2i(6,0), Vector2i(8,0)]:
+		gm.grid_manager.get_cell(gp.y, gp.x).set_terrain_type(TerrainRule.TerrainType.GRASS)
 	LawnPotionService.reset_battle()
 	for _i: int in range(6):
 		LawnPotionService.spawn_random_potion(gm.grid_manager, RunRngService.derive_rng(8800 + _i, "lp", _i), IZombiePotionCatalog.RAGE)
@@ -233,9 +236,13 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	var puff_ps: PackedScene = load("res://scenes/plants/puff_shroom.tscn") as PackedScene
 	var puff: PlantBase = puff_ps.instantiate() as PlantBase
 	puff.setup(dr.call("get_plant", "puff_shroom") as PlantData, 1, 0, 0)
-	gm.grid_manager.place_plant(puff, 2, 6); gm.add_child(puff)
-	var low_res: String = LawnPotionService.on_plant_placed(gm.grid_manager, puff, puff.plant_data, Vector2i(6, 2))
-	var puddle_ok: bool = low_res == "withered_to_puddle" and bool(LawnPotionService.get_entry(Vector2i(6, 2)).get("is_puddle", false))
+	var puff_placed := gm.grid_manager.place_plant(puff, 2, 6)
+	var bottle_gone_now := LawnPotionService.get_entry(Vector2i(6, 2)).is_empty() and is_instance_valid(rage_visual) and not (rage_visual as CanvasItem).visible
+	gm.add_child(puff)
+	var low_ok: bool = puff_placed and bottle_gone_now and puff.is_active and puff.get_meta(LawnPotionService.META_POISONED, "") == IZombiePotionCatalog.RAGE and puff.tint_comp.has_factor("lawn_potion")
+	low_ok = low_ok and is_equal_approx(LawnPotionPlantFx.get_plant_stat_mult(puff, "attack_cooldown"), 0.8)
+	low_ok = low_ok and not LawnPotionService._place_entry(gm.grid_manager, Vector2i(6, 2), IZombiePotionCatalog.GEL, false, 0.0)
+	# The bottle never coexists with a plant, regardless of seed cost.
 	# >=75 sun plant absorbs potion cleanly, locks cell, no refund even with Lv.2 Sun Shovel
 	ToolUpgradeService.set_level(rd, "shovel", 2)
 	LawnPotionService._place_entry(gm.grid_manager, Vector2i(7, 2), IZombiePotionCatalog.GEL, false, 0.0)
@@ -243,20 +250,52 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	var pea: PlantBase = pea_ps.instantiate() as PlantBase
 	pea.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0)
 	gm.grid_manager.place_plant(pea, 2, 7); gm.add_child(pea)
-	var hi_res: String = LawnPotionService.on_plant_placed(gm.grid_manager, pea, pea.plant_data, Vector2i(7, 2))
 	var gel_ok: bool = (
-		hi_res == "absorbed_debuff"
+		LawnPotionService.get_entry(Vector2i(7, 2)).is_empty() and pea.tint_comp.has_factor("lawn_potion")
 		and LawnPotionService.is_cell_locked(gm.grid_manager.get_cell(2, 7))
 		and is_equal_approx(TacticalItemEffects.get_shovel_refund_ratio(pea, rd), 0.0)
 		and not bool(GloveSwapHelper.can_pick_plant(pea)["ok"])
 		and is_equal_approx(LawnPotionPlantFx.absorb_bone_gel_shield(pea, 100.0), 0.0)
 	)
+	# Normal card placement: 50-sun sunflower absorbs a residual puddle.
+	var sun_gp := Vector2i(5, 0)
+	gm.grid_manager.get_cell(sun_gp.y, sun_gp.x).set_terrain_type(TerrainRule.TerrainType.GRASS)
+	var cloak_spawn := LawnPotionService._place_entry(gm.grid_manager, sun_gp, IZombiePotionCatalog.CLOAK, true, 11.0)
+	gm.current_sun = 1000
+	gm.try_place_selected_at(sun_gp, 1)
+	var sf := gm.grid_manager.get_cell(sun_gp.y, sun_gp.x).current_plant as PlantBase
+	var cloak_ok := cloak_spawn and is_instance_valid(sf) and sf.is_active and LawnPotionService.get_entry(sun_gp).is_empty()
+	if cloak_ok:
+		cloak_ok = sf.tint_comp.has_factor("lawn_potion") and LawnPotionPlantFx.is_ranged_immune(sf) and is_equal_approx(LawnPotionPlantFx.get_plant_stat_mult(sf, "attack_damage"), 0.8)
+		var old_tint := sf.tint_comp.get_factor("lawn_potion")
+		LawnPotionPlantFx.refresh_absorbed_tint(sf)
+		cloak_ok = cloak_ok and sf.tint_comp.get_factor("lawn_potion") == old_tint
+	# Existing occupied cells, including carriers, reject direct spawning.
+	# A two-cell unit landing over two bottles clears both; first dose wins.
+	var cob_gp := Vector2i(6, 3)
+	LawnPotionService._place_entry(gm.grid_manager, cob_gp, IZombiePotionCatalog.RAGE, false, 0.0)
+	LawnPotionService._place_entry(gm.grid_manager, cob_gp + Vector2i.RIGHT, IZombiePotionCatalog.GEL, false, 0.0)
+	var cob := (load("res://scenes/plants/cob_cannon.tscn") as PackedScene).instantiate() as PlantBase
+	cob.setup(dr.call("get_plant", "cob_cannon") as PlantData, 1, 0, 0)
+	cob.set_meta("bypass_upgrade_req", true)
+	var cob_placed := gm.grid_manager.place_plant(cob, cob_gp.y, cob_gp.x)
+	gm.add_child(cob)
+	var multi_ok: bool = cob_placed and LawnPotionService.get_entry(cob_gp).is_empty() and LawnPotionService.get_entry(cob_gp + Vector2i.RIGHT).is_empty() and cob.get_meta(LawnPotionService.META_POISONED, "") == IZombiePotionCatalog.RAGE
+	var cat_gp := Vector2i(8, 4)
+	var cat_spawn := LawnPotionService._place_entry(gm.grid_manager, cat_gp, IZombiePotionCatalog.CATALYST, false, 0.0)
+	var cat := pea_ps.instantiate() as PlantBase
+	cat.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0)
+	var before_sun := gm.current_sun
+	var cat_placed := gm.grid_manager.place_plant(cat, cat_gp.y, cat_gp.x)
+	gm.add_child(cat)
+	var cat_ok := cat_spawn and cat_placed and cat.is_active and cat.tint_comp.has_factor("lawn_potion") and LawnPotionService.get_entry(cat_gp).is_empty() and gm.current_sun == before_sun + 15
+	_ok(r, low_ok and gel_ok and cloak_ok and multi_ok and cat_ok, "B2-1A: all costs and all four potion types absorb immediately; multi-cell first dose; real card placement", "low=%s gel=%s cloak=%s cob=%s cat=%s" % [low_ok, gel_ok, cloak_ok, multi_ok, cat_ok])
 	# Ash & row flame destroy potions
 	LawnPotionService._place_entry(gm.grid_manager, Vector2i(6, 0), IZombiePotionCatalog.CLOAK, false, 0.0)
 	var row_hit: int = LawnPotionService.destroy_in_row(gm.grid_manager, 0)
 	LawnPotionService.reset_battle()
 	var ice_gp := Vector2i(5, 2)
-	var puddle_gp := Vector2i(6, 2)
+	var puddle_gp := Vector2i(6, 1)
 	var dry_gp := Vector2i(8, 0)
 	var ice_cell: Cell = gm.grid_manager.get_cell(ice_gp.y, ice_gp.x)
 	var puddle_cell: Cell = gm.grid_manager.get_cell(puddle_gp.y, puddle_gp.x)
@@ -273,11 +312,43 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	var wet_rejected := not LawnPotionService._place_entry(gm.grid_manager, ice_gp, IZombiePotionCatalog.RAGE, false, 0.0) and not LawnPotionService._place_entry(gm.grid_manager, puddle_gp, IZombiePotionCatalog.GEL, true, 11.0)
 	var neighbor_ok := not LawnPotionService.get_entry(dry_gp).is_empty()
 	_ok(r, ice_ok and puddle_spawn_ok and dry_ok and sunk_ok and wet_rejected and neighbor_ok, "B2-1W: 冰格破裂变水立即移除瓶/药渍，水格拒绝新药剂，邻格保留")
+	# Underground digger skips surface potion; surfaced digger drinks it; gargantuar/giga_gargantuar spawn no flying head on death.
+	var dig_gp := Vector2i(8, 3)
+	var dig_cell: Cell = gm.grid_manager.get_cell(dig_gp.y, dig_gp.x)
+	dig_cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
+	if dig_cell.current_plant != null and is_instance_valid(dig_cell.current_plant): dig_cell.current_plant.free()
+	dig_cell.current_plant = null; dig_cell.is_occupied = false; dig_cell.remove_meta(LawnPotionService.META_CELL_LOCK_MS)
+	var dig_placed := LawnPotionService._place_entry(gm.grid_manager, dig_gp, IZombiePotionCatalog.RAGE, false, 0.0)
+	var dig_sc := load("res://scenes/zombies/digger.tscn") as PackedScene
+	var dig_z := dig_sc.instantiate() as ZombieBase
+	dig_z.setup(dr.call("get_zombie", "digger") as ZombieData)
+	dig_z.row = dig_gp.y
+	dig_z.position = gm.grid_manager.grid_to_world(dig_gp.y, dig_gp.x)
+	dig_z.set_process(false)
+	gm.add_child(dig_z)
+	LawnPotionService.tick(gm.grid_manager, 0.05)
+	var dig_skip_ok := dig_placed and ZombieExtendedTraits.is_underground(dig_z) and not LawnPotionService.get_entry(dig_gp).is_empty()
+	dig_z.trait_state["digger_phase"] = "surface_left"
+	LawnPotionService.tick(gm.grid_manager, 0.05)
+	var dig_drink_ok := LawnPotionService.get_entry(dig_gp).is_empty() and dig_z.has_meta(IZombiePotionCombat.RAGE)
+	dig_z.is_active = false
+	dig_z.free()
+	var garg_ok := true
+	for gid: String in ["gargantuar", "giga_gargantuar"]:
+		var gl := ZombieVisualAssets.get_sprite_layout(gid)
+		var gd := ZombieVisualAssets.get_death_frames(gid)
+		var fx_holder := Node2D.new()
+		gm.add_child(fx_holder)
+		ZombieDeathFX.spawn_normal_death(fx_holder, Vector2(600, 300), null, Color.WHITE, Vector2.ONE, false, gid)
+		var no_head_fx := fx_holder.get_child_count() == 1
+		fx_holder.free()
+		garg_ok = garg_ok and str(gl.get("head_part", "")) == "" and (not gd.has_animation("head_drop")) and no_head_fx
+	_ok(r, dig_skip_ok and dig_drink_ok and garg_ok, "B2-1D: 矿工地下钻行不吸地表药水(出土后正常吸收)，巨人/红眼巨人死亡不飞头", "skip=%s drink=%s garg=%s" % [dig_skip_ok, dig_drink_ok, garg_ok])
 	await r.call("_free_game", gm)
 	LawnPotionService.reset_battle()
-	_ok(r, cap_ok and puddle_ok and gel_ok and row_hit == 1,
-		"B2-1: 草坪药水上限4瓶/低费枯萎留渍/高费吸收重弊锁铲锁手套/火爆辣椒清行",
-		"cap=%s pud=%s gel=%s row=%d" % [cap_ok, puddle_ok, gel_ok, row_hit])
+	_ok(r, cap_ok and low_ok and gel_ok and row_hit == 1,
+		"B2-1: potion cap, all-cost absorption, no overlap, no refund, ash removal",
+		"cap=%s low=%s gel=%s row=%d" % [cap_ok, low_ok, gel_ok, row_hit])
 
 
 static func _test_b2_tool_upgrades_and_cob_move(r: Node) -> void:

@@ -19,7 +19,7 @@ class Enemy extends Node2D:
 		current_health -= amount
 		if recurse_projectile != null:
 			DuoSynergyService.on_projectile_hit(recurse_projectile, self, 100.0, true)
-	func apply_slow(_amount: float, duration: float) -> void:
+	func apply_slow(_amount: float, duration: float, _source: String = "") -> void:
 		slow_seconds = duration
 	func get_row() -> int:
 		return row

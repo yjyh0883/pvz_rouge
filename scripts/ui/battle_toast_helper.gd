@@ -68,7 +68,7 @@ static func ensure_hud_toast(hud: Node) -> Label:
 	return lbl
 
 
-static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 0.35)) -> void:
+static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 0.35), hold_sec: float = 1.35) -> void:
 	if hud == null or not is_instance_valid(hud) or msg.strip_edges() == "":
 		return
 	var lbl: = ensure_hud_toast(hud)
@@ -138,7 +138,7 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 			tw.tween_property(capsule, "modulate:a", 1.0, 0.10)
 		else:
 			capsule.modulate.a = 1.0
-		tw.tween_interval(1.35)
+		tw.tween_interval(maxf(0.2, hold_sec))
 		tw.tween_property(capsule, "modulate:a", 0.0, 0.30)
 		tw.tween_callback( func() -> void:
 			if is_instance_valid(capsule):

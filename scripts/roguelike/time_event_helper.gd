@@ -30,7 +30,7 @@ static func apply_choice(run_data: Node, ch: Dictionary) -> Dictionary:
 			var cur: = int(run_data.get("run_lives"))
 			if cur - cost < 1:
 				return {"summary": "生命不足，至少需保留 1 点生命。", "gained_levels": 0}
-			run_data.set("run_lives", cur - cost)
+			run_data.set("run_lives", cur - cost); MasochistBloodHelper.on_non_combat_life_cost(run_data, cost)
 			var st: Dictionary = ch.get("stats", {}) as Dictionary
 			run_data.call("apply_stat_deltas", st)
 			var ls_note: = "，已重伤" if LastStandService.is_active(run_data) else ""
@@ -40,7 +40,7 @@ static func apply_choice(run_data: Node, ch: Dictionary) -> Dictionary:
 			var cur2: = int(run_data.get("run_lives"))
 			if cur2 - cost2 < 1:
 				return {"summary": "生命不足，至少需保留 1 点生命。", "gained_levels": 0}
-			run_data.set("run_lives", cur2 - cost2)
+			run_data.set("run_lives", cur2 - cost2); MasochistBloodHelper.on_non_combat_life_cost(run_data, cost2)
 			var wait_h: = maxi(1, int(ch.get("hours_delta", 6)))
 			RunTimeService.advance_hours(run_data, wait_h)
 			var g: = int(ch.get("gold", 95))

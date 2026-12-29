@@ -194,6 +194,11 @@ static func render_logistics(shop_ui: ShopUI, box: Container) -> void:
 
 static func _get_offer_top_tag(_offer: Dictionary, is_plant: bool, is_owned: bool, cur_tier: int, cur_exp: int, _exp_gain: int, need_replace: bool, replacing_this: bool) -> String:
 	if not is_plant:
+		var iid: String = str(_offer.get("item_id", ""))
+		if VitalityEconomyService.is_expansion_vitality_item(iid):
+			var mult: float = VitalityEconomyService.get_tier_price_mult(VitalityEconomyService.get_pricing_basis_lives(RunData))
+			if mult > 1.01:
+				return "扩容溢价 %.2f×" % mult
 		return ""
 	if is_owned:
 		if cur_tier >= PlantGrowthService.MAX_TIER:

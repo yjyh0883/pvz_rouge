@@ -96,6 +96,9 @@ static func spawn_minions(zb: ZombieBase, ids: Array, count: int, hp_ratio: floa
 	var eb := tree.root.get_node_or_null("EventBus")
 	var spawner := tree.get_first_node_in_group("zombie_spawner")
 	var keep_authored := ZombieQueenVisuals.is_queen(zb)
+	if zb.is_boss:
+		count = mini(count, maxi(0, BossPatrolHelper.MAX_SUMMONS_PER_BOSS - BossPatrolHelper.count_owned_summons(zb)))
+	var sp_hp_cap: float = float(spawner.get("hp_mult")) * 0.85 if (spawner != null and spawner.get("hp_mult") != null) else (zb.custom_hp_mult * hp_ratio)
 	for i: int in range(count):
 		var raw_id := str(ids[i % ids.size()])
 		var zid := raw_id if keep_authored else ZombieNaturalPool.resolve_id(raw_id)
@@ -107,9 +110,12 @@ static func spawn_minions(zb: ZombieBase, ids: Array, count: int, hp_ratio: floa
 		if ps == null:
 			continue
 		var minion := ps.instantiate() as ZombieBase
-		minion.custom_hp_mult = zb.custom_hp_mult * hp_ratio
+		minion.custom_hp_mult = minf(zb.custom_hp_mult * hp_ratio, sp_hp_cap) if zb.is_boss else (zb.custom_hp_mult * hp_ratio)
 		minion.custom_speed_mult = zb.custom_speed_mult
 		minion.custom_dmg_mult = zb.custom_dmg_mult
+		if zb.is_boss:
+			minion.set_meta("boss_summon_owner", zb.get_instance_id())
+			minion.set_meta("boss_summon_no_farm", true)
 		minion.setup(zd)
 		var nr := clampi(zb.row + (i - 1) if count >= 2 else zb.row, 0, GridManager.ROWS - 1)
 		var nx := clampf(zb.position.x + base_dx - float(i) * 38.0, GridManager.GRID_START_X + 70.0, 1180.0)

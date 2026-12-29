@@ -37,7 +37,7 @@ func take_damage(amount: float, attacker: Node = null) -> void:
 		var thorn_dmg := (60.0 if star_level >= 4 else 38.0) * (1.0 + dmg_pct) * (imitater_bonus_mult if is_imitater_copy else 1.0)
 		attacker.take_damage(thorn_dmg)
 		if is_instance_valid(attacker) and attacker.is_active and attacker.has_method("apply_slow"):
-			attacker.apply_slow(0.35, 1.4)
+			attacker.apply_slow(0.35, 1.4, "wallnut")
 	_wave_dmg_acc += amount
 	if _wave_dmg_acc >= 600.0:
 		_wave_dmg_acc -= 600.0
@@ -48,6 +48,6 @@ func _knockback_nearby_zombies() -> void:
 	for z in get_tree().get_nodes_in_group("zombies"):
 		if is_instance_valid(z) and z.is_active and z.has_method("get_row") and z.get_row() == grid_pos.y:
 			if z.position.distance_to(position) <= 115.0:
-				z.position.x = minf(1220.0, z.position.x + 18.0)
+				ZombieCCResistanceService.apply_knockback(z, 18.0, "regular", 1220.0)
 	if get_parent():
 		FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.95, 0.78, 0.28, 0.85), 92.0, 0.24)

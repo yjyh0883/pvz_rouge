@@ -1,8 +1,6 @@
 extends VBoxContainer
 class_name LeftHintToast
 
-
-
 const ZOMBIE_TIPS: = {
 	"yeti_treasure": {"title": "初次遭遇 · 宝藏雪人", "body": "击伤会掉落金币，推进过半或超时后会转身逃跑！优先用高爆发/减速抢杀。"}, 
 	"digger": {"title": "初次遭遇 · 矿工僵尸", "body": "地底潜行绕后啃食防线后排！可用双发往后攻击、忧郁菇或磁力菇吸走铁镐。"}, 
@@ -54,11 +52,11 @@ const WEATHER_TIPS: = {
 }
 
 const SKIP_AUTO_ZOMBIES: Array[String] = ["basic", "flag", "backup_dancer", "disco_backup_dancer"]
-const TOAST_BG := Color(0.14, 0.09, 0.05, 0.96)
-const TOAST_WELL_BG := Color(0.08, 0.05, 0.03, 0.92)
-const TOAST_TITLE_COLOR := Color(1.0, 0.93, 0.48, 1.0)
-const TOAST_BODY_COLOR := Color(0.98, 0.96, 0.90, 1.0)
-const TOAST_OUTLINE := Color(0.05, 0.03, 0.01, 0.95)
+const TOAST_BG := BattleHintCardStyle.CARD_BG
+const TOAST_WELL_BG := BattleHintCardStyle.WELL_BG
+const TOAST_TITLE_COLOR := BattleHintCardStyle.TITLE_COLOR
+const TOAST_BODY_COLOR := BattleHintCardStyle.BODY_COLOR
+const TOAST_OUTLINE := BattleHintCardStyle.OUTLINE_COLOR
 const TOAST_HOLD_SEC := 3.4
 
 var _pending_queue: Array[Dictionary] = []
@@ -68,9 +66,8 @@ var _active_card: PanelContainer = null
 
 func _init() -> void :
 	name = "LeftHintToast"
-	# 移至右上角天气条下方非战斗区域，避免遮挡左侧主战场植物与清洁船
-	position = Vector2(1012.0, 110.0)
-	size = Vector2(252.0, 160.0)
+	position = Vector2(1008.0, 104.0)
+	size = Vector2(264.0, 160.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", 6)
 
@@ -91,46 +88,66 @@ func is_showing_hint() -> bool:
 
 func advance_current_hint_for_test() -> void :
 	if _active_card != null and is_instance_valid(_active_card):
-		var old := _active_card
-		_active_card = null
-		remove_child(old)
-		old.queue_free()
+		_dismiss_active_card(_active_card)
+		return
 	_is_showing = false
 	_show_next()
 
 
-func _make_toast_style(accent: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = TOAST_BG
-	sb.border_color = accent.lightened(0.14)
-	sb.set_border_width_all(2)
-	sb.border_width_bottom = 4
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.60)
-	sb.shadow_size = 7
-	sb.shadow_offset = Vector2(0.0, 3.0)
-	return sb
+func _enqueue_entry(entry: Dictionary, priority: int) -> void:
+	entry["priority"] = priority
+	if priority > 0:
+		for i: int in range(_pending_queue.size()):
+			if int((_pending_queue[i] as Dictionary).get("priority", 0)) < priority:
+				_pending_queue.insert(i, entry)
+				return
+	_pending_queue.append(entry)
 
 
-func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null) -> bool:
+func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null, priority: int = 0) -> bool:
 	if hint_id == "" or SaveService.has_seen_hint(hint_id):
 		return false
 	SaveService.mark_hint_seen(hint_id)
 	if DisplayServer.get_name() == "headless":
 		return true
-	_pending_queue.append({
+	_enqueue_entry({
 		"title": title_txt,
 		"body": (sub_txt if sub_txt != "" else body_txt).strip_edges(),
 		"accent": accent,
 		"icon_tex": icon_tex,
-	})
+	}, priority)
 	if not _is_showing:
 		_show_next()
+	else:
+		BattleHintLaneHelper.sync(get_parent())
 	return true
+
+
+func show_transient_hint(title_txt: String, body_txt: String, accent: Color, icon_tex: Texture2D = null) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_pending_queue.push_front({
+		"title": title_txt,
+		"body": body_txt.strip_edges(),
+		"accent": accent,
+		"icon_tex": icon_tex,
+		"priority": 2,
+	})
+	_show_next()
+
+
+func _dismiss_active_card(card: PanelContainer) -> void:
+	if card != null and is_instance_valid(card):
+		var auto_tw: Variant = card.get_meta("auto_tw") if card.has_meta("auto_tw") else null
+		if auto_tw is Tween and (auto_tw as Tween).is_valid():
+			(auto_tw as Tween).kill()
+		if card.get_parent() == self:
+			remove_child(card)
+		card.queue_free()
+	if card == _active_card:
+		_active_card = null
+		_is_showing = false
+	_show_next()
 
 
 func _show_next() -> void :
@@ -141,137 +158,95 @@ func _show_next() -> void :
 	if _pending_queue.is_empty():
 		_is_showing = false
 		_active_card = null
+		BattleHintLaneHelper.sync(get_parent())
 		return
 	var entry: Dictionary = _pending_queue.pop_front() as Dictionary
-	var title_txt := str(entry.get("title", ""))
-	var desc_txt := str(entry.get("body", ""))
+	var title_txt: String = str(entry.get("title", ""))
+	var desc_txt: String = str(entry.get("body", ""))
 	var accent: Color = entry.get("accent", Color(1.0, 0.8, 0.42)) as Color
 	var icon_tex: Texture2D = entry.get("icon_tex") as Texture2D
 
-	# 确保同一时刻最多只显示 1 张提示卡
-	for child in get_children():
+	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
 
-	var short_title: = title_txt.get_slice("·", title_txt.get_slice_count("·") - 1).strip_edges()
+	var short_title: String = title_txt.get_slice("·", title_txt.get_slice_count("·") - 1).strip_edges()
 	if short_title == "":
 		short_title = title_txt
-	var card: = PanelContainer.new()
-	card.custom_minimum_size = Vector2(246.0 if PlatformProfile.is_mobile() else 256.0, 0.0)
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override("panel", _make_toast_style(accent))
+	var lane_w: float = 248.0 if PlatformProfile.is_mobile() else 264.0
+	var card_ref: Array[PanelContainer] = [null]
+	var card: PanelContainer = BattleHintCardStyle.build_standard_toast_card(
+		short_title,
+		desc_txt,
+		accent,
+		icon_tex,
+		lane_w,
+		func() -> void:
+			if card_ref[0] != null and is_instance_valid(card_ref[0]):
+				_dismiss_active_card(card_ref[0])
+	)
+	card_ref[0] = card
 
-	var row: = HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 9)
-	card.add_child(row)
-
-	var well := PanelContainer.new()
-	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	well.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var wsb := StyleBoxFlat.new()
-	wsb.bg_color = TOAST_WELL_BG
-	wsb.border_color = accent.darkened(0.15)
-	wsb.set_border_width_all(1)
-	wsb.set_corner_radius_all(6)
-	wsb.set_content_margin_all(3.0)
-	well.add_theme_stylebox_override("panel", wsb)
-	row.add_child(well)
-
-	var ico: = TextureRect.new()
-	ico.custom_minimum_size = Vector2(44.0, 44.0) if PlatformProfile.is_mobile() else Vector2(36.0, 36.0)
-	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ico.texture = icon_tex if icon_tex != null else VisualAssets.get_texture("res://assets/ui/ui_alert.png")
-	well.add_child(ico)
-
-	var col: = VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 4)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(col)
-
-	var tl: = Label.new()
-	tl.text = short_title
-	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	FontStyles.apply_title(tl)
-	tl.add_theme_font_size_override("font_size", FontStyles.sz(16, 21, 23))
-	tl.add_theme_color_override("font_color", TOAST_TITLE_COLOR)
-	tl.add_theme_constant_override("outline_size", 2)
-	tl.add_theme_color_override("font_outline_color", TOAST_OUTLINE)
-	if PlatformProfile.is_mobile():
-		tl.clip_text = true
-		tl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	col.add_child(tl)
-
-	if desc_txt != "":
-		var sl: = Label.new()
-		sl.text = desc_txt
-		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sl.add_theme_font_size_override("font_size", FontStyles.sz(13, 17, 19))
-		sl.add_theme_color_override("font_color", TOAST_BODY_COLOR)
-		sl.add_theme_constant_override("outline_size", 1)
-		sl.add_theme_color_override("font_outline_color", TOAST_OUTLINE)
-		col.add_child(sl)
-
+	var bar_fill: ColorRect = card.find_child("AutoDismissBar", true, false) as ColorRect
 	_is_showing = true
 	_active_card = card
 	card.modulate.a = 0.0
 	add_child(card)
-	var tw: = card.create_tween()
+	var tw: Tween = card.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(card, "modulate:a", 1.0, 0.16)
-	tw.tween_interval(TOAST_HOLD_SEC)
+	if bar_fill != null:
+		bar_fill.pivot_offset = Vector2.ZERO
+		bar_fill.scale = Vector2.ONE
+		tw.tween_property(bar_fill, "scale:x", 0.0, TOAST_HOLD_SEC)
+	else:
+		tw.tween_interval(TOAST_HOLD_SEC)
 	tw.tween_property(card, "modulate:a", 0.0, 0.24)
+	card.set_meta("auto_tw", tw)
 	tw.tween_callback(func() -> void :
 		if is_instance_valid(card) and card == _active_card:
-			if card.get_parent() == self:
-				remove_child(card)
-			card.queue_free()
-			_active_card = null
-			_is_showing = false
-			_show_next()
+			_dismiss_active_card(card)
 	)
+	BattleHintLaneHelper.sync(get_parent())
 
 
 func notify_zombie_seen(zombie_id: String) -> bool:
 	if zombie_id == "" or (zombie_id in SKIP_AUTO_ZOMBIES):
 		return false
-	var title_txt: = ""
-	var body_txt: = ""
+	var title_txt: String = ""
+	var body_txt: String = ""
 	if ZOMBIE_TIPS.has(zombie_id):
 		var info: Dictionary = ZOMBIE_TIPS[zombie_id] as Dictionary
 		title_txt = str(info["title"])
 		body_txt = str(info["body"])
 		if zombie_id == "zomboni" and is_inside_tree():
-			var grid_n := get_tree().get_first_node_in_group("grid_manager")
+			var grid_n: Node = get_tree().get_first_node_in_group("grid_manager")
 			if FrozenLakeService.is_active(grid_n):
 				body_txt = "重型冰车会压裂冰湖！可提前融开明水格令其直接沉没。"
 	else:
-		var zd: = DataRegistry.get_zombie(zombie_id)
+		var zd: ZombieData = DataRegistry.get_zombie(zombie_id)
 		if zd == null:
 			return false
 		title_txt = "初次遭遇 · " + zd.zombie_name
-		var dlc_tip: = ZombieDlcCatalog.get_trait_label(zombie_id)
+		var dlc_tip: String = ZombieDlcCatalog.get_trait_label(zombie_id)
 		if dlc_tip != "":
 			body_txt = dlc_tip
 		else:
-			var weak_tip: = DeckAdvisor.get_weakness_hint(zombie_id)
+			var weak_tip: String = DeckAdvisor.get_weakness_hint(zombie_id)
 			body_txt = weak_tip if (weak_tip != "" and weak_tip != "基础僵尸") else ""
 	var tex: Texture2D = ZombieVisualAssets.get_zombie_portrait(zombie_id) if DisplayServer.get_name() != "headless" else null
-	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex)
+	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex, 1)
 
 
 func notify_weather_seen(weather_id: String) -> bool:
-	# 内涝规则在战前与天气图鉴可读，战中不弹说明卡；仍正常解锁图鉴。
 	if weather_id == "flood_rain":
-		if SaveService.has_seen_hint("weather_flood_rain"): return false
-		SaveService.mark_hint_seen("weather_flood_rain");return true
+		if SaveService.has_seen_hint("weather_flood_rain"):
+			return false
+		SaveService.mark_hint_seen("weather_flood_rain")
+		return true
 	if not WEATHER_TIPS.has(weather_id):
 		return false
 	var info: Dictionary = WEATHER_TIPS[weather_id] as Dictionary
-	var ipath: = str(info.get("icon", ""))
+	var ipath: String = str(info.get("icon", ""))
 	var tex: Texture2D = VisualAssets.get_texture(ipath) if (ipath != "" and DisplayServer.get_name() != "headless") else null
-	return try_show_first_hint("weather_" + weather_id, str(info["title"]), str(info["body"]), Color(0.55, 0.9, 1.0), "", tex)
+	return try_show_first_hint("weather_" + weather_id, str(info["title"]), str(info["body"]), Color(0.55, 0.9, 1.0), "", tex, 0)

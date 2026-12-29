@@ -156,10 +156,6 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 		plant.queue_free()
 		return
 	gm.add_child(plant)
-	if LawnPotionService.on_plant_placed(gm.grid_manager, plant, plant_pd, anchor) == "withered_to_puddle":
-		if gm.hud and gm.hud.has_method("start_card_cooldown"):
-			gm.hud.start_card_cooldown(slot_idx, StatPipeline.get_plant_stat(pd, "cooldown_time", star, terrain, exp))
-		gm.cancel_active_tool(); return
 	if fertile_disc > 0: ToolUpgradeService.consume_fertile_discount(anchor)
 	LastStandPlacementFeedback.on_placed(gm, intended_anchor, anchor, pd)
 	if morphed and bool(morph.get("force_grown", false)) and plant.has_method("_grow_up"):

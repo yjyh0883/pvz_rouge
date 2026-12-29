@@ -179,6 +179,7 @@ static func _test_grave_buster_and_potion_exempt(r: Node) -> void:
 	var dr := r.get_node("/root/DataRegistry")
 	var gc := grid.get_cell(2, 6)
 	gc.set_terrain_type(TerrainRule.TerrainType.GRAVE)
+	_ok(r, not LawnPotionService._place_entry(grid, Vector2i(6, 2), IZombiePotionCatalog.RAGE, false, 0.0), "PVZ12-5: grave cannot spawn a potion")
 	var gb_pd := dr.call("get_plant", "grave_buster") as PlantData
 	_ok(r, CellSlotHelper.can_place_in_cell(gc, gb_pd), "PVZ12-5: 吞碑者可种在墓碑格")
 	var gb := _spawn_plant(holder, "grave_buster", 2, 6, grid, 3) as GraveBuster
@@ -186,7 +187,7 @@ static func _test_grave_buster_and_potion_exempt(r: Node) -> void:
 	_ok(r, not GraveCombatHelper.damage_grave(gc, 999.0), "PVZ12-5: 友军子弹伤害被保护跳过")
 	gb._finish_eating()
 	_ok(r, gc.terrain_type == TerrainRule.TerrainType.POWER_TILE, "PVZ12-5: 3阶吞碑转永久能量砖")
-	_ok(r, LawnPotionService.on_plant_placed(grid, gb, gb_pd, Vector2i(0, 0)) != "absorbed_debuff", "PVZ12-5: 吞碑者豁免75☀强吸药水中毒")
+	_ok(r, not gb.has_meta(LawnPotionService.META_POISONED), "PVZ12-5: grave buster remains unaffected on a grave")
 	await _cleanup_sandbox(r, sb)
 
 

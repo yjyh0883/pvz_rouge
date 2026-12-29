@@ -4,6 +4,8 @@ class_name GameOverUI
 
 
 var victory: bool = false
+var survival_ending: bool = false
+var _survival_info: Dictionary = {}
 
 @onready var background: TextureRect = $Background
 @onready var dim_overlay: ColorRect = $DimOverlay
@@ -22,6 +24,12 @@ func _ready() -> void :
 	if RunData.last_run_victory:
 		victory = true
 		RunData.last_run_victory = false
+	if not victory and BossEscapeSettlementHelper.is_survival_ending(RunData):
+		survival_ending = true
+		_survival_info = BossEscapeSettlementHelper.consume_survival_ending(RunData)
+		RunData.set_meta("_ui_survival_ending_info", _survival_info)
+	elif RunData.has_meta("_ui_survival_ending_info"):
+		RunData.remove_meta("_ui_survival_ending_info")
 	RunTelemetryService.finish(RunData, victory)
 	RunHistoryService.record_from_run_data(RunData, victory)
 	stats_panel.visible = false
@@ -62,6 +70,12 @@ func _display_results() -> void :
 		title_label.text = str(end_info.get("title", "胜利"))
 		title_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.3))
 		_maybe_add_continue_travel_button()
+	elif survival_ending:
+		background.texture = VisualAssets.get_texture("res://assets/backgrounds/lawn_night.jpg")
+		dim_overlay.color = Color(0.09, 0.05, 0.02, 0.72)
+		banner_icon.texture = VisualAssets.get_texture("res://assets/ui/grave.png")
+		title_label.text = "幸存结局 · 绝境脱身"
+		title_label.add_theme_color_override("font_color", Color(1.0, 0.74, 0.30))
 	elif TravelRunService.is_active(RunData):
 		var st: = TravelRunService.get_state(RunData)
 		var r: = maxi(1, int(st.get("round", 1)))

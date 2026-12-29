@@ -51,7 +51,7 @@ func _attack_process(delta: float) -> void:
 		BrainTraitModifiers.apply_bipolar_blue_slow(zombie)
 		if is_instance_valid(zombie) and zombie.is_active:
 			if star_level >= 3 and zombie.has_method("apply_slow"):
-				zombie.apply_slow(0.35 if star_level >= 4 else 0.25, 2.0 if star_level >= 4 else 1.5)
+				zombie.apply_slow(0.35 if star_level >= 4 else 0.25, 2.0 if star_level >= 4 else 1.5, "spike")
 			if bool(zombie.get("is_slowed")) or bool(zombie.get("is_stunned")):
 				BuildCombatEngine.try_proc_butter(zombie, true, get_parent())
 		_spawn_damage_popup(zombie.position + Vector2(0, -40), int(round(final_dmg)), is_crit)

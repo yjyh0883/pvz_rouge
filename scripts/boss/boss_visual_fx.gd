@@ -93,9 +93,6 @@ func _draw() -> void:
 	_draw_ground_aura(accent)
 	if is_charging:
 		_draw_charge_ring(accent)
-	if _pulse > 0.01:
-		var pr := 44.0 + (1.0 - _pulse) * 62.0
-		draw_arc(Vector2(0.0, 12.0), pr, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, _pulse * 0.85), 3.5)
 	if suppress_head_overlay(boss): return
 	if style == "iron_red_eye":
 		_draw_red_eyes(bob)
@@ -106,24 +103,36 @@ func _draw() -> void:
 
 func _draw_ground_aura(accent: Color) -> void:
 	var c := Vector2(0.0, 34.0)
-	var rx := 42.0 + float(phase - 1) * 7.0 + sin(_t * 3.0) * 2.0
-	var ry := rx * 0.34
-	var base_a := 0.22 + float(phase - 1) * 0.09
-	_draw_ellipse_fill(c, rx, ry, Color(accent.r, accent.g, accent.b, base_a * 0.55))
-	_draw_ellipse_ring(c, rx, ry, Color(accent.r, accent.g, accent.b, clampf(base_a + 0.38, 0.0, 0.95)), 2.4 + float(phase - 1) * 0.6)
-	if phase >= 2:
-		var rx2 := rx + 11.0
-		_draw_ellipse_ring(c, rx2, rx2 * 0.34, Color(accent.r, accent.g, accent.b, 0.38 + sin(_t * 5.0) * 0.14), 1.6)
-	if phase >= 3:
-		var rx3 := rx + 21.0
-		_draw_ellipse_ring(c, rx3, rx3 * 0.34, Color(1.0, 0.42, 0.30, 0.46 + sin(_t * 8.0) * 0.18), 1.8)
+	var rx := 40.0 + float(phase - 1) * 4.0 + sin(_t * 2.4) * 1.4
+	var ry := rx * 0.32
+	var warn_u: float = 0.0
+	if BossEscapeService.is_timed_boss(boss) and boss.trait_state.has("_boss_timer_start_sec"):
+		var rem: float = BossEscapeService.get_remaining_timeout_sec(boss)
+		if rem <= BossEscapeService.WARN_WINDOW_SEC:
+			warn_u = clampf(1.0 - rem / BossEscapeService.WARN_WINDOW_SEC, 0.0, 1.0)
+	var active_boost := is_charging or _pulse > 0.05
+	if warn_u > 0.0:
+		var w_col := Color(1.0, 0.24, 0.18, 1.0)
+		var ring_a := 0.45 + 0.42 * absf(sin(_t * (4.0 + warn_u * 9.0)))
+		_draw_ellipse_fill(c, rx, ry, Color(w_col.r, w_col.g, w_col.b, ring_a * 0.24))
+		_draw_dashed_ellipse_ring(c, rx, ry, Color(w_col.r, w_col.g, w_col.b, ring_a), 2.4)
+		var p := fmod(_t * (1.2 + warn_u * 1.4), 1.0)
+		var erx := rx + p * 26.0
+		_draw_dashed_ellipse_ring(c, erx, erx * 0.32, Color(w_col.r, w_col.g, w_col.b, (1.0 - p) * (0.45 + warn_u * 0.35)), 1.6)
+		return
+	var sp_push := BossPatrolHelper.is_strong_push(boss)
+	var aura_col := accent.lerp(Color(0.96, 0.28, 0.22), 0.48) if sp_push else accent
+	var idle_a := clampf(0.30 + float(phase - 1) * 0.06 + (0.10 if sp_push else 0.0), 0.30, 0.52)
+	var ring_a := 0.78 if active_boost else idle_a
+	_draw_ellipse_fill(c, rx, ry, Color(aura_col.r, aura_col.g, aura_col.b, ring_a * 0.22))
+	_draw_dashed_ellipse_ring(c, rx, ry, Color(aura_col.r, aura_col.g, aura_col.b, ring_a), 2.2 if active_boost else 1.8)
 
 
 func _draw_charge_ring(accent: Color) -> void:
-	var rr := 50.0 + sin(_t * 14.0) * 6.0
-	_draw_ellipse_ring(Vector2(0.0, 34.0), rr, rr * 0.36, Color(1.0, 0.92, 0.48, 0.92), 3.6)
+	var rr := 46.0 + sin(_t * 14.0) * 4.0
+	_draw_dashed_ellipse_ring(Vector2(0.0, 34.0), rr, rr * 0.34, Color(1.0, 0.90, 0.48, 0.78), 2.6)
 	if not suppress_head_overlay(boss):
-		draw_circle(_crown_offset + Vector2(0.0, -2.0), 16.0 + sin(_t * 16.0) * 3.0, Color(accent.r, accent.g, accent.b, 0.28))
+		draw_circle(_crown_offset + Vector2(0.0, -2.0), 14.0 + sin(_t * 16.0) * 2.5, Color(accent.r, accent.g, accent.b, 0.22))
 
 
 func _draw_red_eyes(bob: float) -> void:
@@ -207,9 +216,16 @@ func _draw_ellipse_fill(center: Vector2, rx: float, ry: float, col: Color) -> vo
 	draw_colored_polygon(pts, col)
 
 
-func _draw_ellipse_ring(center: Vector2, rx: float, ry: float, col: Color, width: float) -> void:
-	var pts := PackedVector2Array()
-	for i: int in range(25):
-		var a := float(i % 24) * (TAU / 24.0)
-		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
-	draw_polyline(pts, col, width)
+func _draw_dashed_ellipse_ring(center: Vector2, rx: float, ry: float, col: Color, width: float) -> void:
+	var segs: int = 16
+	var step: float = TAU / float(segs)
+	for i: int in range(segs):
+		var a0: float = float(i) * step + _t * 0.35
+		var a1: float = a0 + step * 0.58
+		var am: float = (a0 + a1) * 0.5
+		var pts := PackedVector2Array([
+			center + Vector2(cos(a0) * rx, sin(a0) * ry),
+			center + Vector2(cos(am) * rx, sin(am) * ry),
+			center + Vector2(cos(a1) * rx, sin(a1) * ry),
+		])
+		draw_polyline(pts, col, width)

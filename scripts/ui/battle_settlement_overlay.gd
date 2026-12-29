@@ -116,22 +116,16 @@ func open_settlement(st: Dictionary) -> void :
 	_loot_buttons.clear()
 	_picked_loot_pid = ""
 	_is_elite_loot = false
-	is_act_boss_mode = bool(st.get("act_boss_cleared", false)) or RunData.act_boss_pending_advance
-
-	var gs: Dictionary = st.get("gold_settlement", {})
-	var grade: = str(gs.get("grade", "S" if bool(st.get("is_perfect", false)) else "B"))
-	var g_lbl: = str(gs.get("grade_label", "完胜"))
+	var is_esc: bool = bool(st.get("act_boss_escaped", false))
+	is_act_boss_mode = bool(st.get("act_boss_cleared", false)) or is_esc or RunData.act_boss_pending_advance
+	var gs: Dictionary = st.get("gold_settlement", {}); var grade: = str(gs.get("grade", "逃" if is_esc else ("S" if bool(st.get("is_perfect", false)) else "B"))); var g_lbl: = str(gs.get("grade_label", "重罚逃生" if is_esc else "完胜"))
 	_stamp_lbl.text = grade
-	var grade_col: = Color(1.0, 0.88, 0.24) if grade == "S" else (Color(0.48, 0.94, 0.65) if grade == "A" else Color(0.68, 0.82, 0.98))
+	var grade_col: = Color(1.0, 0.42, 0.32) if is_esc else (Color(1.0, 0.88, 0.24) if grade == "S" else (Color(0.48, 0.94, 0.65) if grade == "A" else Color(0.68, 0.82, 0.98)))
 	_stamp_lbl.add_theme_color_override("font_color", grade_col)
-
-	var act_name: = str(st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"]))
-	var node_name: = str(st.get("node_name", "第 %d 波" % int(st.get("wave", 1))))
-	_title_lbl.text = ("首领击破 %s" if is_act_boss_mode else "战斗胜利 %s") % node_name
-	var voucher_txt: = " 5折券" if bool(gs.get("recovery_voucher", false)) else ""
-	_sub_lbl.text = "%s  %s  ♥%d/%d  ☀+%d%s" % [
-		act_name, grade, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun, voucher_txt
-	]
+	var act_name: = str(st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"])); var node_name: = str(st.get("node_name", "第 %d 波" % int(st.get("wave", 1))))
+	_title_lbl.text = ("首领逃生 %s" if is_esc else ("首领击破 %s" if is_act_boss_mode else "战斗胜利 %s")) % node_name
+	var voucher_txt: = " 5折券" if (not is_esc and bool(gs.get("recovery_voucher", false))) else ""
+	_sub_lbl.text = "%s  %s  ♥%d/%d  ☀+%d%s" % [act_name, grade, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun, voucher_txt]
 
 	for c in _spire_host.get_children(): c.queue_free()
 	TowerProgressBar.build_spire_progress(_spire_host, {
@@ -176,13 +170,16 @@ func _populate_bottom_section(st: Dictionary) -> void :
 	SettlementLootHelper.clear_plant_reroll_button(_bottom_row)
 	if is_act_boss_mode:
 		var next_name: = str(st.get("next_act_name", "下一幕"))
-		_bottom_title_lbl.text = "传奇圣物"
-		_continue_btn.disabled = true
-		_continue_btn.text = "选择圣物"
-		var choices: = TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3, RunRngService.next_for_run(RunData, "boss_relic", RunData.current_act))
-		RunTelemetryService.present(RunData, "boss_relic", choices)
-		for rc in choices:
-			_bottom_row.add_child(_build_relic_choice_card(rc, next_name))
+		if bool(st.get("act_boss_escaped", false)):
+			_bottom_title_lbl.text = "重罚逃生（无奖励）"
+			var esc_l: = _make_lbl(BossEscapeSettlementHelper.format_escape_settlement_note(st), 17, Color(1.0, 0.72, 0.62), HORIZONTAL_ALIGNMENT_CENTER, true)
+			esc_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; esc_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _bottom_row.add_child(esc_l)
+			_continue_btn.disabled = false; SettlementStyleHelper.sync_bottom_action_layout(_panel, _continue_btn, true, false, "踏入【%s】→" % next_name)
+		else:
+			_bottom_title_lbl.text = "传奇圣物"; _continue_btn.disabled = true; _continue_btn.text = "选择圣物"
+			var choices: = TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3, RunRngService.next_for_run(RunData, "boss_relic", RunData.current_act))
+			RunTelemetryService.present(RunData, "boss_relic", choices)
+			for rc in choices: _bottom_row.add_child(_build_relic_choice_card(rc, next_name))
 	elif not RunData.current_map.is_empty():
 		var is_elite: bool = int(st.get("node_type", 0)) == MapNode.NodeType.ELITE or str(st.get("early_reward_stage",""))=="item" or str(st.get("waterpark_reward_stage", "")) == "item"
 		_is_elite_loot = is_elite

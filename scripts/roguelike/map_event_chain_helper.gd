@@ -13,10 +13,9 @@ static func _dr() -> Node:
 
 static func get_all_events() -> Array:
 	var out: Array = []
-	for ev in MapEventCatalog.EVENTS:
-		out.append(ev)
-	for ev in MapEventCatalogExt.EVENTS:
-		out.append(ev)
+	for ev in MapEventCatalog.EVENTS: out.append(ev)
+	for ev in MapEventCatalogExt.EVENTS: out.append(ev)
+	for ev in BloodEventHelper.EVENTS: out.append(ev)
 	return out
 
 
@@ -149,7 +148,7 @@ static func get_event_for_run(event_id: String, run_data: Node) -> Dictionary:
 	if event_id == "lost_cart" and run_data != null and int(run_data.get("card_slots")) >= LoadoutService.MAX_CARD_SLOTS:
 		choices = choices.filter( func(ch: Dictionary) -> bool: return str(ch.get("effect_type", "")) != "add_card_slots")
 	ev["choices"] = choices
-	EndingRouteService.decorate_event_for_run(ev, run_data)
+	EndingRouteService.decorate_event_for_run(ev, run_data); BloodEventHelper.decorate_event_for_run(ev, run_data)
 	return ev
 
 
@@ -232,7 +231,7 @@ static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGe
 			var cur_hp: = int(run_data.get("run_lives"))
 			if cur_hp - lc < 1:
 				return {"summary": "生命不足，无法承受拆解反伤。", "gained_levels": 0}
-			run_data.set("run_lives", cur_hp - lc)
+			run_data.set("run_lives", cur_hp - lc); MasochistBloodHelper.on_non_combat_life_cost(run_data, lc)
 			summary = "大脑承受 -%d♥ 震荡伤！%s" % [lc, MapEventService.grant_random_relic(run_data, rng)]
 		"cells_and_stat":
 			var cc: = int(ch.get("cells", 150))
@@ -247,7 +246,7 @@ static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGe
 				var cur_hp2: = int(run_data.get("run_lives"))
 				if cur_hp2 - lc2 < 1:
 					return {"summary": "生命不足，无法灌注精华。", "gained_levels": 0}
-				run_data.set("run_lives", cur_hp2 - lc2)
+				run_data.set("run_lives", cur_hp2 - lc2); MasochistBloodHelper.on_non_combat_life_cost(run_data, lc2)
 			var cid: = str(ch.get("chain_id", "mystery_seed"))
 			var nxt: = int(ch.get("next_stage", 1))
 			var heal: = int(ch.get("heal_lives", 0))
@@ -274,7 +273,7 @@ static func apply_ext_choice(run_data: Node, ch: Dictionary, rng: RandomNumberGe
 				return {"summary": "生命不足，至少需保留 1 点生命。", "gained_levels": 0}
 			var r_gained: = int(run_data.call("add_card_slots", r_amt))
 			if lc_r > 0:
-				run_data.set("run_lives", cur_lr - lc_r)
+				run_data.set("run_lives", cur_lr - lc_r); MasochistBloodHelper.on_non_combat_life_cost(run_data, lc_r)
 			var gb: = int(ch.get("gold_bonus", 0))
 			if r_gained > 0:
 				if gb > 0: run_data.call("add_gold", gb)

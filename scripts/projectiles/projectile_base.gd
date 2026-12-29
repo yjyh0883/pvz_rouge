@@ -258,11 +258,9 @@ func _hit_zombie(zombie: Node) -> void :
 		_spawn_damage_popup(zombie.position + Vector2(0, -45), int(round(final_dmg)), is_crit, is_crit and crit_ov > 0.0)
 		var spark_col: = Color(0.45, 0.85, 1.0) if slow_effect > 0.0 else (Color(0.85, 0.55, 1.0) if (max_travel > 0.0 or dtype == "fume") else Color(0.55, 1.0, 0.45))
 		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.92, 0.25) if is_crit else spark_col)
-	if slow_effect > 0 and is_instance_valid(zombie) and zombie.is_active:
-		zombie.apply_slow(slow_effect, slow_duration)
-		if ElementStatusHelper.is_frost_projectile(self): ElementStatusHelper.mark_cold(zombie)
+	ElementStatusHelper.apply_projectile_slow(self, zombie, slow_effect, slow_duration, false)
 	if stun_duration > 0.0 and is_instance_valid(zombie) and zombie.is_active:
-		zombie.apply_stun(stun_duration, "butter")
+		zombie.apply_stun(stun_duration, str(get_meta("stun_source", "kernel_butter")))
 	BuildCombatEngine.on_projectile_hit(self, zombie, final_dmg, is_crit)
 	if splash_radius > 0.0 and splash_damage_ratio > 0.0:
 		_apply_splash(zombie, dtype)
@@ -280,11 +278,9 @@ func _apply_splash(primary_zombie: Node, dtype: String) -> void :
 		if is_instance_valid(z) and z.is_active and z != primary_zombie:
 			if z.position.distance_to(position) <= splash_radius:
 				ElementStatusHelper.deal_projectile_hit(self, z, s_dmg * ZombieAffix.get_secondary_dmg_mult(z), dtype, false)
-				if splash_slow > 0.0 and is_instance_valid(z) and z.is_active:
-					z.apply_slow(splash_slow, slow_duration)
-					if ElementStatusHelper.is_frost_projectile(self): ElementStatusHelper.mark_cold(z)
+				ElementStatusHelper.apply_projectile_slow(self, z, splash_slow, slow_duration, true)
 				if splash_stun_duration > 0.0 and is_instance_valid(z) and z.is_active:
-					z.apply_stun(splash_stun_duration, "butter")
+					z.apply_stun(splash_stun_duration, "butter_splash")
 	if not _is_pos_hidden_in_fog(position):
 		FeedbackFX.spawn_ring_burst(get_parent(), position, Color(0.45, 0.85, 1.0, 0.75) if splash_slow > 0.0 else Color(0.65, 1.0, 0.45, 0.75), splash_radius * 0.65, 0.2)
 

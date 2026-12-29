@@ -9,7 +9,7 @@ const UNIQUE_UTILITY_ITEMS: Array[String] = ["dave_taco", "garden_rake", "gold_w
 
 
 static func is_unique_item(item_id: String) -> bool:
-	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id) or HeavyOrdnanceService.is_heavy_item(item_id) or ItemPoolPolicy.is_unique_filler(item_id) or VitalityItemEffects.is_vitality_item(item_id)
+	return BuildArchetypeService.ITEM_MECHANICS.has(item_id) or WeatherTrinketHelper.is_weather_trinket(item_id) or EnvAdaptItemEffects.is_env_adapt_item(item_id) or (item_id in UNIQUE_UTILITY_ITEMS) or PowerCurseItemEffects.is_unique_power_or_curse(item_id) or HeavyOrdnanceService.is_heavy_item(item_id) or ItemPoolPolicy.is_unique_filler(item_id) or VitalityItemEffects.is_vitality_item(item_id) or VitalityCombatEffects.is_unique_vitality_combat_item(item_id)
 
 
 static func can_offer_item(it: ItemData, owned_items: Array, allow_vitality_repeat: bool = false) -> bool:
@@ -23,6 +23,12 @@ static func can_offer_item(it: ItemData, owned_items: Array, allow_vitality_repe
 	for ov in owned_items:
 		if str(ov) == it.item_id:
 			cnt += 1
+	if VitalityItemEffects.is_repeatable_fallback_item(it.item_id):
+		var vcap: int = VitalityItemEffects.get_normal_repeat_cap(it.item_id)
+		return true if vcap < 0 else cnt < vcap
+	var ccap: int = VitalityCombatEffects.get_repeat_cap(it.item_id)
+	if ccap > 0:
+		return cnt < ccap
 	return cnt == 0 if is_unique_item(it.item_id) else cnt < 2
 
 

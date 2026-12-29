@@ -37,10 +37,22 @@ static func ensure_slot_bg(btn: Button) -> TextureRect:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.texture = VisualAssets.get_texture(SLOT_TEX_PATH)
+	bg.self_modulate = Color(1.16, 1.12, 1.05, 1.0)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	btn.add_child(bg)
 	btn.move_child(bg, 0)
+	var glow := Panel.new()
+	glow.name = "IconGlow"
+	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	glow.offset_left = 10.0; glow.offset_top = 10.0; glow.offset_right = -10.0; glow.offset_bottom = -10.0
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gsb := StyleBoxFlat.new()
+	gsb.bg_color = Color(1.0, 0.94, 0.78, 0.19)
+	gsb.set_corner_radius_all(28)
+	glow.add_theme_stylebox_override("panel", gsb)
+	btn.add_child(glow)
+	btn.move_child(glow, 1)
 	return bg
 
 
@@ -92,27 +104,7 @@ static func _sync_dock_bg(hud: HUD, dock_name: String, rect: Rect2, show_tray: b
 		bg.name = dock_name
 		if dock_name != "DesktopToolDockBg": bg.z_index = -1
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.24, 0.14, 0.07, 0.90)
-		sb.border_color = Color(0.64, 0.44, 0.22, 0.96)
-		sb.border_width_left = 2
-		sb.border_width_top = 3
-		sb.border_width_right = 3
-		sb.border_width_bottom = 2
-		sb.corner_radius_top_left = 10
-		sb.corner_radius_top_right = 14
-		sb.corner_radius_bottom_left = 8
-		sb.corner_radius_bottom_right = 10
-		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-		sb.shadow_size = 8
-		sb.shadow_offset = Vector2(0.0, 3.0)
-		bg.add_theme_stylebox_override("panel", sb)
-		var trim := ColorRect.new()
-		trim.name = "TopTrim"
-		trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		trim.color = Color(0.95, 0.78, 0.48, 0.30)
-		trim.position = Vector2(8.0, 3.0)
-		bg.add_child(trim)
+		bg.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		hud.add_child(bg)
 	if hud.shovel_button != null and is_instance_valid(hud.shovel_button) and bg.get_index() > hud.shovel_button.get_index():
 		hud.move_child(bg, hud.shovel_button.get_index())
@@ -120,9 +112,6 @@ static func _sync_dock_bg(hud: HUD, dock_name: String, rect: Rect2, show_tray: b
 	if show_tray:
 		bg.position = rect.position
 		bg.size = rect.size
-		var trim_n := bg.get_node_or_null("TopTrim") as ColorRect
-		if trim_n != null:
-			trim_n.size = Vector2(maxf(8.0, rect.size.x - 16.0), 2.0)
 	return bg
 
 

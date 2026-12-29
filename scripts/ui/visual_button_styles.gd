@@ -83,9 +83,9 @@ static func apply_small_button_style(btn: Button) -> void:
 
 static func make_health_bar_styles(fill_color: Color) -> Dictionary:
 	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.08, 0.08, 0.85)
-	bg.border_color = Color(0.02, 0.02, 0.02, 0.95)
-	bg.set_border_width_all(1)
+	bg.bg_color = Color(0.10, 0.06, 0.04, 0.90)
+	bg.border_color = Color(0.12, 0.07, 0.04, 0.98)
+	bg.set_border_width_all(2)
 	bg.set_corner_radius_all(3)
 
 	var fill := StyleBoxFlat.new()

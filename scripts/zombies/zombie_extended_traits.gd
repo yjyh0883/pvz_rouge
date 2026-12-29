@@ -93,6 +93,7 @@ static func on_damaged(zb: ZombieBase, hp_dmg: float, damage_type: String) -> vo
 	else:
 		ZombieSiegeTraits.on_damaged(zb, tr, damage_type)
 	ZombieDlcTraits.on_damaged(zb, hp_dmg, damage_type)
+	if zb.is_boss: BossPatrolInterruptHelper.on_damage_taken(zb, hp_dmg)
 	TacticalItemCombat.on_zombie_hp_damaged(zb)
 
 
@@ -286,9 +287,4 @@ static func process_state(zb: ZombieBase, delta: float) -> Variant:
 
 
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
-	var tr: = zb.zombie_data.trait_id
-	if tr in ["catapult_siege", "dr_zomboss"]: return 0.0
-	if tr == "gargantuar_smash": return amount * 0.5
-	if tr == "ladder_place" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"]): return 0.0
-	if tr == "bobsled_slide" and zb.current_armor_health > 0.0 and ZombieGadgetHelper.is_on_ice(zb): return 0.0
-	return ZombieDlcTraits.adjust_slow_amount(zb, amount)
+	return ZombieCCResistanceService.adjust_slow_amount(zb, amount)

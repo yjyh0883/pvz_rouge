@@ -5,7 +5,7 @@ class_name TacticalHudBar
 
 const BT_ICON_PATH: = "res://assets/ui/icon_bullet_time.png"
 const GLOVE_ICON_PATH: = "res://assets/ui/zen_glove.png"
-const FOCUS_ICON_PATH: = "res://assets/ui/cob_target.png"
+const FOCUS_ICON_PATH: = "res://assets/ui/icon_focus_fire.svg"
 const DOCK_POS: = Vector2(8.0, 104.0)
 
 var tactical: TacticalController = null

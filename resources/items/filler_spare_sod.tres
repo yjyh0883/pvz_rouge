@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "filler_spare_sod"
 item_name = "备用草皮"
-description = "拾取时防线生命上限 +1 并回复 1 点生命（全饰品拿满后可重复获取）"
+description = "拾取时防线生命上限 +1 并回复 1 点生命（可重复获取，无次数上限）"
 price = 28
 rarity = "common"
 stat_mods = {}

@@ -128,7 +128,7 @@ static func apply_cross_overclock(rt: Node, gm: Node, center_plant: Node) -> int
 		for z_v: Variant in tree.get_nodes_in_group("zombies"):
 			var z := z_v as Node2D
 			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(p2d.position) <= KNOCKBACK_RADIUS:
-				z.position.x = minf(1220.0, z.position.x + KNOCKBACK_DX)
+				ZombieCCResistanceService.apply_knockback(z, KNOCKBACK_DX, "regular", 1220.0)
 		if p2d.get_parent() != null:
 			var label_txt := ("十字超频 ×%d" % count) if count > 1 else ("超频 %.0fs" % (float(dur_ms) / 1000.0))
 			FeedbackFX.spawn_floating_text(p2d.get_parent(), p2d.position + Vector2(0.0, -40.0), label_txt, Color(0.32, 0.96, 0.92), 15)

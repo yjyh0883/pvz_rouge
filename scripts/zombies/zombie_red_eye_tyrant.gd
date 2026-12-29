@@ -66,26 +66,42 @@ static func _clear_marks(zb: ZombieBase) -> void:
 	BossCinematicDirector.on_skill_cancel(zb, false)
 
 static func cleanup(zb: ZombieBase) -> void:
-	if is_tyrant(zb): _clear_marks(zb)
+	if is_tyrant(zb):
+		_clear_marks(zb)
+		ZombieRedEyeTyrantGait.reset_walk_fx(zb, true)
 
-static func _walk(zb: ZombieBase) -> void:
+static func _walk(zb: ZombieBase, delta: float = 0.0) -> void:
 	_clear_marks(zb)
+	if zb.trait_state.has("tyrant_settle_t"):
+		ZombieRedEyeTyrantGait.reset_settle(zb)
 	for key: String in ["tyrant_pose", "tyrant_frame", "tyrant_elapsed", "tyrant_duration", "tyrant_target", "tyrant_hit1", "tyrant_hit2", "tyrant_interrupt_damage"]:
 		zb.trait_state.erase(key)
 	zb.is_eating = false; zb.current_target = null
 	var sp := zb.anim_sprite
 	var n := anim_name(zb, "walk")
 	if sp != null and sp.sprite_frames != null and sp.sprite_frames.has_animation(n):
-		if sp.animation != n or not sp.is_playing(): sp.play(n)
-		zb._sync_anim_speed()
+		if str(sp.animation).begins_with("walk"):
+			if sp.animation != n:
+				ZombieDamageVisuals.play_preserve_progress(sp, n)
+			elif not sp.is_playing():
+				sp.play(n)
+		else:
+			sp.play(n)
+			sp.set_frame_and_progress(0, 0.0)
+		ZombieRedEyeTyrantGait.tick_walk(zb, delta)
 
 static func _begin(zb: ZombieBase, pose: String, dur: float, target: Dictionary = {}) -> void:
 	_clear_marks(zb)
+	var from_walk := zb.anim_sprite != null and str(zb.anim_sprite.animation).begins_with("walk")
+	ZombieRedEyeTyrantGait.reset_walk_fx(zb, true)
+	if zb.anim_sprite != null: zb.anim_sprite.speed_scale = 1.0
 	var st := zb.trait_state
 	st["tyrant_pose"] = pose; st["tyrant_elapsed"] = 0.0; st["tyrant_duration"] = dur
 	st["tyrant_hit1"] = false; st["tyrant_hit2"] = false; st["tyrant_target"] = target; st["tyrant_interrupt_damage"] = 0.0
 	zb.is_eating = pose == "eat"; zb.current_target = target.get("plant") if zb.is_eating else null
 	_show(zb, pose, 0)
+	if pose == "eat" and from_walk:
+		ZombieRedEyeTyrantGait.begin_settle(zb)
 
 static func _mark(zb: ZombieBase, cells: Array[Vector2i], pose: String) -> void:
 	zb.trait_state["tyrant_cells"] = cells
@@ -98,16 +114,18 @@ static func interrupt_threshold(zb: ZombieBase) -> float:
 
 static func on_damage(zb: ZombieBase, amount: float) -> void:
 	if not is_tyrant(zb) or not zb.is_active or zb.current_health <= 0.0 or amount <= 0.0: return
+	BossPatrolInterruptHelper.on_damage_taken(zb, amount)
 	var st := zb.trait_state
 	if not (str(st.get("tyrant_pose", "")) in ["dual_slam", "ground_quake"]) or bool(st.get("tyrant_hit1", false)): return
 	st["tyrant_interrupt_damage"] = float(st.get("tyrant_interrupt_damage", 0.0)) + amount
 	if float(st["tyrant_interrupt_damage"]) >= interrupt_threshold(zb):
-		st["tyrant_rage"] = 0
+		st["tyrant_rage"] = 0; BossControlService.clear_phase_unstoppable(zb)
 		BossCinematicDirector.on_skill_cancel(zb, true)
 		_begin(zb, "stance_break", STAGGER)
 
 static func begin_armor_break(zb: ZombieBase, suppress_pop: bool) -> bool:
 	if not is_tyrant(zb): return false
+	BossPatrolInterruptHelper.on_armor_broken(zb)
 	var interrupted := (str(zb.trait_state.get("tyrant_pose", "")) in ["dual_slam", "ground_quake"]) and not bool(zb.trait_state.get("tyrant_hit1", false))
 	zb.trait_state["tyrant_rage"] = 0
 	if suppress_pop: _walk(zb); return true
@@ -150,9 +168,12 @@ static func _resolve_hit(zb: ZombieBase, pose: String, hit_idx: int) -> void:
 	if not p.is_active: return
 	if pose == "eat":
 		if not zb.is_eating: return
-		p.take_damage(zb.zombie_data.attack_damage * zb.custom_dmg_mult * BrainTraitService.get_zombie_bite_mult(), zb)
+		zb.set_meta("_is_real_bite", true); p.take_damage(zb.zombie_data.attack_damage * zb.custom_dmg_mult * BrainTraitService.get_zombie_bite_mult(), zb)
+		if is_instance_valid(zb): zb.remove_meta("_is_real_bite")
 		st["tyrant_rage"] = mini(RAGE_CAP, int(st.get("tyrant_rage", 0)) + 1)
-		if zb.get_parent() != null and not zb.is_hidden_in_fog(): Sfx.play("gargantuar_thump", 0.08, -6.0)
+		if zb.get_parent() != null and not zb.is_hidden_in_fog():
+			Sfx.play("gargantuar_thump", 0.08, -6.0)
+			ZombieRedEyeTyrantGait.spawn_melee_impact_fx(zb, p.position)
 		return
 	p.take_damage((110.0 if hit_idx == 1 else 165.0) * zb.custom_dmg_mult, zb)
 	if zb.get_parent() != null and not zb.is_hidden_in_fog():
@@ -172,6 +193,7 @@ static func process_state(zb: ZombieBase, delta: float) -> bool:
 			return true
 		if pose == "eat" and not zb.is_eating: _walk(zb); return false
 		if pose == "eat":
+			ZombieRedEyeTyrantGait.tick_settle(zb, delta)
 			if not bool(st.get("tyrant_hit1", false)) and t >= dur * 0.5:
 				st["tyrant_hit1"] = true; _show(zb, pose, 5); _resolve_hit(zb, pose, 1)
 			else:
@@ -195,15 +217,16 @@ static func process_state(zb: ZombieBase, delta: float) -> bool:
 				_show(zb, pose, mini(5, int(t / maxf(0.01, WINDUP) * 6.0)) if t < WINDUP else mini(11, 6 + int((t - WINDUP) / maxf(0.01, dur - WINDUP) * 6.0)))
 		if t >= dur: _walk(zb)
 		return true
+	var in_grace: bool = BossPatrolHelper.consume_grace_timer(zb, delta)
 	var target := nearest(zb)
 	if not target.is_empty():
 		var dx := float(target["dx"])
-		if int(st.get("tyrant_rage", 0)) >= RAGE_CAP and dx <= GridManager.CELL_SIZE.x + MELEE:
+		if not in_grace and int(st.get("tyrant_rage", 0)) >= RAGE_CAP and dx <= GridManager.CELL_SIZE.x + MELEE:
 			_select_special(zb, target); return true
 		if dx <= MELEE:
 			_begin(zb, "eat", zb.zombie_data.attack_cooldown * (1.0 if armored(zb) else 0.78) / maxf(0.1, IZombiePotionCombat.bite_speed(zb)), target)
 			return true
-	_walk(zb)
+	_walk(zb, delta)
 	return false
 
 static func _drop_remaining_armor(zb: ZombieBase) -> void:

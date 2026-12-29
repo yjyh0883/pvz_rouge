@@ -115,8 +115,7 @@ static func on_thorn_proc(zb: Node, parent: Node) -> void:
 	if now_ms - int(zb.get_meta("thorn_corridor_icd_ms", -99999)) < 2000:
 		return
 	zb.set_meta("thorn_corridor_icd_ms", now_ms)
-	zb.set_meta("garlic_vuln_until", maxi(int(zb.get_meta("garlic_vuln_until", 0)), now_ms + 2000))
-	zb.set_meta("garlic_vuln_mult", maxf(float(zb.get_meta("garlic_vuln_mult", 1.0)), 1.20))
+	ZombieCCResistanceService.apply_vuln_slot(zb, "thorn_corridor", 1.20, 2000)
 	var dmg := 45.0 * (1.0 + float(StatPipeline.get_total_stats().get("damage_pct", 0.0)))
 	zb.call("take_damage", dmg, "normal")
 	var z2d := zb as Node2D

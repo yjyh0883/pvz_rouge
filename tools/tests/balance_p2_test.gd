@@ -213,7 +213,7 @@ static func _test_p2_2_items_and_relics(r: Node) -> void:
 	rd.set("run_lives", 1)
 	(rd.get("damaged_mower_rows") as Array).append(0)
 	TowerActConfig.apply_boss_relic(rd, "relic_aegis_seed")
-	var aegis_ok := RunModifierHelper.get_max_lives(rd) == 6 and int(rd.get("run_lives")) == 6 and (rd.get("damaged_mower_rows") as Array).is_empty()
+	var aegis_ok := RunModifierHelper.get_max_lives(rd) == 7 and int(rd.get("run_lives")) == 7 and (rd.get("damaged_mower_rows") as Array).is_empty()
 
 	TowerActConfig.apply_boss_relic(rd, "relic_barrage_storm")
 	var storm_prof := BuildArchetypeService.get_active_profile(rd)

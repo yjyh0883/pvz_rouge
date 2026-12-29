@@ -5,6 +5,8 @@ class_name Chomper
 
 var is_chewing: bool = false
 var chew_timer: float = 0.0
+var _last_grant_heal: bool = false
+var _last_grant_sun: bool = false
 
 
 func _setup_visuals() -> void:
@@ -54,16 +56,23 @@ func _chomp(target: Node2D) -> void:
 		anim_sprite.play("attack")
 	var base_cd := get_effective_stat("attack_cooldown")
 	var cd_scale := 0.50 if star_level >= 4 else (0.65 if star_level >= 3 else 1.0)
-	var zd: ZombieData = target.get("zombie_data") as ZombieData
-	var is_huge := bool(target.get("is_boss")) or (zd != null and zd.trait_id in ["ice_crusher", "gargantuar_smash", "catapult_siege"])
+	var is_huge := ZombieCCResistanceCatalog.is_unswallowable(target)
 	if is_huge:
+		var was_boss: bool = bool(target.get("is_boss"))
+		var was_nf: bool = BossControlService.is_non_farm_summon(target)
 		var bite_dmg := get_effective_stat("attack_damage")
 		target.call("take_damage", bite_dmg, "normal")
-		if is_instance_valid(target) and bool(target.get("is_active")) and target.has_method("apply_stun"):
+		var killed: bool = not is_instance_valid(target) or not bool(target.get("is_active"))
+		if not killed and target.has_method("apply_stun"):
 			target.call("apply_stun", 1.2, "chomp")
+		_last_grant_heal = killed and not was_boss
+		_last_grant_sun = killed and not was_boss and not was_nf
 		chew_timer = 1.8 * cd_scale
 	else:
+		var is_nf: bool = BossControlService.is_non_farm_summon(target)
 		_swallow_target(target)
+		_last_grant_heal = true
+		_last_grant_sun = not is_nf
 		chew_timer = maxf(2.5, base_cd * cd_scale)
 		if star_level >= 4:
 			_bite_splash(target)
@@ -142,12 +151,15 @@ func _finish_chewing() -> void:
 	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("idle"):
 		anim_sprite.play("idle")
 	if star_level >= 3:
-		var heal_pct := 0.45 if star_level >= 4 else 0.30
-		current_health = minf(max_effective_health, current_health + max_effective_health * heal_pct)
-		refresh_damage_visuals()
-		_update_health_bar()
-		var sun_gain := 35 if star_level >= 4 else 25
-		if not IZombieMode.is_active():
+		if _last_grant_heal:
+			var heal_pct := 0.45 if star_level >= 4 else 0.30
+			current_health = minf(max_effective_health, current_health + max_effective_health * heal_pct)
+			refresh_damage_visuals()
+			_update_health_bar()
+		if _last_grant_sun and not IZombieMode.is_active():
+			var sun_gain := 35 if star_level >= 4 else 25
 			EventBus.sun_collected.emit(sun_gain)
 			if get_parent():
 				FeedbackFX.spawn_floating_text(get_parent(), position + Vector2(0, -36), "+%d☀" % sun_gain, Color(1.0, 0.92, 0.35), 14)
+	_last_grant_heal = false
+	_last_grant_sun = false

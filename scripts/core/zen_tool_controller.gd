@@ -167,7 +167,7 @@ func _apply_spray_at(grid: GridManager, grid_pos: Vector2i) -> Dictionary:
 			var z := n as ZombieBase
 			if z != null and is_instance_valid(z) and z.is_active and z.position.x >= min_x and z.position.x <= max_x and z.position.y >= min_y and z.position.y <= max_y:
 				if SPRAY_ZOMBIE_DMG > 0.0: z.take_damage(SPRAY_ZOMBIE_DMG, "trap")
-				if is_instance_valid(z) and z.is_active: z.apply_slow(SPRAY_SLOW_AMT, SPRAY_SLOW_DUR)
+				if is_instance_valid(z) and z.is_active: z.apply_slow(SPRAY_SLOW_AMT, SPRAY_SLOW_DUR, "tactical")
 				z_cnt += 1
 	var center := grid.grid_to_world(grid_pos.y, grid_pos.x)
 	FeedbackFX.spawn_ring_burst(game_manager, center, Color(0.42, 1.0, 0.56, 0.90), 96.0, 0.34)

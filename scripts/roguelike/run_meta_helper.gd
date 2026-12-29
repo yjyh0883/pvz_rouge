@@ -120,6 +120,7 @@ static func build_map_gen_opts(rd: Node) -> Dictionary:
 	var asc: = get_ascension(rd)
 	return {
 		"ascension": asc, 
+		"max_lives": RunModifierHelper.get_max_lives(rd),
 		"extra_elites": (1 if asc >= 1 else 0) + get_extra_elites(rd) + PowerCurseItemEffects.get_extra_elites_bonus(rd), 
 		"seen_events": get_seen_events(rd), 
 		"event_chains": get_event_chains(rd), 

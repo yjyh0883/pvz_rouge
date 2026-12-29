@@ -18,7 +18,7 @@
       "row": 0,
       "count": 16,
       "columns": 8,
-      "fps": 11,
+      "fps": 9,
       "loop": true
     },
     {
@@ -26,7 +26,7 @@
       "row": 2,
       "count": 16,
       "columns": 8,
-      "fps": 11,
+      "fps": 9,
       "loop": true
     },
     {
@@ -34,7 +34,7 @@
       "row": 4,
       "count": 16,
       "columns": 8,
-      "fps": 11,
+      "fps": 9,
       "loop": true
     },
     {
@@ -42,7 +42,7 @@
       "row": 6,
       "count": 16,
       "columns": 8,
-      "fps": 11,
+      "fps": 9,
       "loop": true
     },
     {

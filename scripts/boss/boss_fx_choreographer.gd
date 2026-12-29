@@ -137,6 +137,7 @@ static func on_boss_defeat(zb: Node2D, cfg: BossSkillConfig) -> Node:
 	var parent: Node = zb.get_parent(); var bid: String = boss_id_of(zb); var col: Color = accent_for(zb, cfg)
 	var dom: BossDomainOverlay = parent.get_node_or_null("BossDomainOverlay") as BossDomainOverlay
 	if dom != null: dom.release(zb.get_instance_id())
+	if zb is ZombieBase: BossPatrolHelper.cancel_maneuver(zb as ZombieBase)
 	clear_marshal_shatter_mark(zb)
 	var ghost: BossAfterimageFX = BossAfterimageFX.ensure(parent)
 	if ghost != null: ghost.spawn_ghost(zb, col.lightened(0.25), 0.42, 0.72)

@@ -60,17 +60,34 @@ static func collect_near_synergy_tags(deck: Array, owned_items: Array) -> Array[
 	return out
 
 
+static func count_owned_vitality_expansion(owned_items: Array) -> int:
+	var c: int = 0
+	for ov: Variant in owned_items:
+		if VitalityEconomyService.is_expansion_vitality_item(str(ov)):
+			c += 1
+	return c
+
+
+static func is_committed_vitality_build(owned_items: Array) -> bool:
+	return count_owned_vitality_expansion(owned_items) >= 1
+
+
 static func get_item_weight(
 	it: ItemData,
 	owned: bool,
 	is_core: bool,
 	owned_mult: float,
 	upcoming_tags: Array = [],
-	near_synergy_tags: Array = []
+	near_synergy_tags: Array = [],
+	committed_vit: bool = false
 ) -> float:
 	if it == null:
 		return 0.0
-	var w: float = owned_mult if owned else 1.0
+	var is_vit_exp: bool = VitalityEconomyService.is_expansion_vitality_item(it.item_id)
+	var base_owned_mult: float = maxf(owned_mult, 0.95) if (committed_vit and is_vit_exp) else owned_mult
+	var w: float = base_owned_mult if owned else 1.0
+	if committed_vit and is_vit_exp:
+		w *= 1.80
 	if not owned:
 		if is_core:
 			w *= CORE_ITEM_WEIGHT

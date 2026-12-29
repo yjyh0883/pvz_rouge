@@ -36,7 +36,7 @@ Follow these exact resource, scene, and validation workflows when expanding cont
 2. Create `ThemeData` (`resources/themes/<theme_id>.tres` or inside DLC directory) pointing `battle_map_id` to an existing map.
 3. Optional Boss FSM profile: create `BossSkillConfig` `.tres` and set `boss_skill_config_path` on `ThemeData` / `WorldDLCPackage`.
 4. Optional BGM stems: set `bgm_id` / `boss_bgm_id` matching `assets/audio/bgm/<bgm_id>.ogg` (adding `<bgm_id>_bass.ogg` enables automatic flag/final-wave stem layering).
-5. For hot-pluggable worlds, package `WorldDLCPackage` `.tres` in `res://dlc/worlds/` (or `user://dlc/worlds/`), following [docs/WORLD_DLC_INTERFACE.md](../../../docs/WORLD_DLC_INTERFACE.md).
+5. For hot-pluggable worlds, package `WorldDLCPackage` `.tres` in `res://dlc/worlds/` (or `user://dlc/worlds/`), following [docs/specs/WORLD_DLC_INTERFACE.md](../../../docs/specs/WORLD_DLC_INTERFACE.md).
 
 ## 5. Mandatory Verification
 

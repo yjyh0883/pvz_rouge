@@ -103,7 +103,7 @@ static func get_max_lives(rd: Node) -> int:
 	var mods: = get_mods(rd)
 	var bonus: = maxi(0, int(mods.get("max_lives_bonus", 0)))
 	var pen: = maxi(0, int(mods.get("max_lives_penalty", 0)))
-	return clampi(MAX_BASE_LIVES + bonus - pen, 1, VitalityItemEffects.MAX_LIVES_HARD_CAP)
+	return maxi(1, MAX_BASE_LIVES + bonus - pen)
 
 
 static func add_max_lives_penalty(rd: Node, delta: int) -> void :

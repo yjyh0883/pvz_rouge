@@ -171,7 +171,7 @@ func inspect_node(node: MapNode, is_current: bool, is_reachable: bool) -> void :
 	else:
 		_section2_hdr.text = "区域概况"
 		_zombie_scroll.visible = false; _zombie_grid.visible = false; _non_combat_desc.visible = true; BattleZombieIntelRenderer.sync_intel_button(_intel_btn, null, false)
-		_non_combat_desc.text = "%s\n\n%s" % [node.wave_summary, node.reward_preview]
+		_non_combat_desc.text = "%s\n\n%s" % [node.wave_summary, MapEncounterTextHelper.resolve_preview(node, RunData)]
 
 	var adv: = DeckAdvisor.analyze_node_warnings(RunData.deck, node, RunData.owned_items)
 	var has_warn: = bool(adv.get("has_warning", false))

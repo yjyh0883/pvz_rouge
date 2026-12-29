@@ -10,7 +10,7 @@ const GRID_START_Y: float = 104.0
 
 var cells: Array = []
 var water_lane_layer: WaterLaneLayer = null
-var ice_trail_layer: IceTrailLayer = null
+var ice_trail_layer: IceTrailLayer = null; var lawn_calm_layer: LawnCalmOverlay = null
 var is_roof_layout: bool = false
 
 @onready var cell_scene: PackedScene = preload("res://scenes/grid/cell.tscn")
@@ -24,7 +24,7 @@ func _ready() -> void :
 	ice_trail_layer = IceTrailLayer.new()
 	ice_trail_layer.name = "IceTrailLayer"
 	add_child(ice_trail_layer)
-	ice_trail_layer.setup(self)
+	ice_trail_layer.setup(self); lawn_calm_layer = LawnCalmOverlay.new(); add_child(lawn_calm_layer)
 	_create_grid()
 
 
@@ -132,13 +132,14 @@ func apply_battle_map(map_data: BattleMapData, wave_mod: Dictionary) -> void :
 		Sfx.play("grave_rumble", 0.04, -3.0)
 	elif _has_grave_cells():
 		Sfx.play("grave_rumble", 0.04, -5.0)
+	if lawn_calm_layer != null: lawn_calm_layer.sync_for_map(self, map_data)
 
 
 func apply_terrain_preset(preset: String, wave_mod: Dictionary) -> void :
 	FloodTerrainService.reset_grid(self); FrozenLakeService.reset_grid(self)
 	if ice_trail_layer != null: ice_trail_layer.clear_all_trails()
 	is_roof_layout = RoofLayoutHelper.is_roof_preset(preset) or preset == "roof_waterpark"
-	RoofLayoutHelper.sync_grid_cells(self)
+	RoofLayoutHelper.sync_grid_cells(self); if lawn_calm_layer != null: lawn_calm_layer.sync_for_map(self, null)
 	for c_cell in cells:
 		(c_cell as Cell).set_terrain_type(TerrainRule.TerrainType.GRASS)
 	match preset:

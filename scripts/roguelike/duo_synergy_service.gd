@@ -113,8 +113,7 @@ static func on_garlic_divert(zb: Node, parent: Node) -> void:
 	if zb == null or not is_instance_valid(zb) or not RunModifierHelper.has_duo(_rd(), "duo_garlic_vortex"):
 		return
 	BuildCombatEngine.apply_stun_to_zombie(zb, 1.1, "garlic_vortex")
-	zb.set_meta("garlic_vuln_until", maxi(int(zb.get_meta("garlic_vuln_until", 0)), BattleClock.now_ms() + 4500))
-	zb.set_meta("garlic_vuln_mult", 1.25)
+	ZombieCCResistanceService.apply_vuln_slot(zb, "duo_vortex", 1.25, 4500)
 	var z2d := zb as Node2D
 	if parent != null and z2d != null and not (zb.has_method("is_hidden_in_fog") and bool(zb.call("is_hidden_in_fog"))):
 		FeedbackFX.spawn_ring_burst(parent, z2d.position, Color(0.58, 0.96, 0.84, 0.85), 68.0, 0.24)

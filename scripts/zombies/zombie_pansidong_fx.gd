@@ -135,11 +135,23 @@ class SpiderEggNode extends Node2D:
 		if ps == null: return
 		var eb: Node = tree.root.get_node_or_null("EventBus")
 		var spawner: Node = tree.get_first_node_in_group("zombie_spawner")
-		for i in range(hatch_count):
+		var owner_id: int = int(get_meta("boss_egg_owner", 0))
+		var spawn_cnt: int = hatch_count
+		var sp_hp_cap: float = custom_hp_mult * 0.65
+		if owner_id != 0:
+			var live_own: int = 0
+			for zv: Variant in tree.get_nodes_in_group("zombies"):
+				var oz: Node = zv as Node
+				if oz != null and is_instance_valid(oz) and bool(oz.get("is_active")) and int(oz.get_meta("boss_summon_owner", 0)) == owner_id: live_own += 1
+			spawn_cnt = mini(spawn_cnt, maxi(0, BossPatrolHelper.MAX_SUMMONS_PER_BOSS - live_own))
+			if spawner != null and spawner.get("hp_mult") != null: sp_hp_cap = minf(sp_hp_cap, float(spawner.get("hp_mult")) * 0.85)
+		for i in range(spawn_cnt):
 			var m: Node2D = ps.instantiate() as Node2D
-			m.set("custom_hp_mult", custom_hp_mult * 0.65)
+			m.set("custom_hp_mult", sp_hp_cap)
 			m.set("custom_speed_mult", custom_speed_mult)
 			m.set("custom_dmg_mult", custom_dmg_mult)
+			if owner_id != 0:
+				m.set_meta("boss_summon_owner", owner_id); m.set_meta("boss_summon_no_farm", true)
 			m.call("setup", zd)
 			m.set("row", hatch_row)
 			m.position = Vector2(clampf(position.x - 16.0 - float(i) * 26.0, 120.0, 1180.0), position.y)

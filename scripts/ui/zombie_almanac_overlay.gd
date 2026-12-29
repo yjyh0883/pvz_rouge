@@ -215,4 +215,5 @@ func _render_detail(zid: String) -> void:
 	if hint == "基础僵尸" and ZombiePortraitCropHelper.EXTRA_HINTS.has(zid):
 		hint = str(ZombiePortraitCropHelper.EXTRA_HINTS[zid])
 	var armor_tip := ZombiePortraitCropHelper.format_armor_tip(zid, zd, lane_lbl)
-	_detail_body.text = "[color=#7A3F00]【机制特性与弱点对策】[/color]\n%s\n\n[color=#1B5E7A]【出没世界】[/color]\n%s\n\n[color=#9E2216]【防具与行路提示】[/color]\n%s" % [hint, ZombiePortraitCropHelper.format_worlds_label(zd.theme_tags), armor_tip]
+	var cc_bb := ZombieCCResistanceUi.format_intel_bbcode(zid, zid in ["pansidong_queen", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"])
+	_detail_body.text = "[color=#7A3F00]【机制特性与弱点对策】[/color]\n%s%s\n\n[color=#1B5E7A]【出没世界】[/color]\n%s\n\n[color=#9E2216]【防具与行路提示】[/color]\n%s" % [hint, ("\n\n" + cc_bb) if cc_bb != "" else "", ZombiePortraitCropHelper.format_worlds_label(zd.theme_tags), armor_tip]

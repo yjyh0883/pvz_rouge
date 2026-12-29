@@ -15,7 +15,6 @@ const FILLER_ITEM_IDS: Array[String] = [
 ]
 
 const UNIQUE_FILLER_IDS: Array[String] = [
-	"filler_spare_sod",
 	"filler_coin_jar",
 	"filler_toolkit_spare",
 	"filler_piggy_bank",
@@ -100,7 +99,7 @@ static func _count(rd: Node, item_id: String) -> int:
 static func apply_on_acquire(rd: Node, item_id: String) -> void:
 	if rd == null:
 		return
-	if item_id == "filler_spare_sod" or VitalityItemEffects.is_vitality_item(item_id):
+	if item_id == "filler_spare_sod" or VitalityItemEffects.is_vitality_item(item_id) or VitalityEconomyService.is_expansion_vitality_item(item_id):
 		VitalityItemEffects.apply_on_acquire(rd, item_id)
 		return
 	match item_id:

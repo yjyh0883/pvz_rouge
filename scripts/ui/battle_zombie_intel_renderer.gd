@@ -275,4 +275,5 @@ static func render_detail_pane(right_bg: Panel, stage_host: Control, portrait: T
 	var hint := DeckAdvisor.get_weakness_hint(zid)
 	if hint == "基础僵尸" and ZombiePortraitCropHelper.EXTRA_HINTS.has(zid): hint = str(ZombiePortraitCropHelper.EXTRA_HINTS[zid])
 	var c_res := evaluate_deck_counters(zid, zd, deck_ids, owned_items)
-	body_rtl.text = "[color=#7A3F00][b]特性与弱点：[/b][/color]%s\n\n[color=#1B5E7A][b]当前卡组应对评估：[/b][/color]\n%s" % [hint, str(c_res["bbcode"])]
+	var cc_bb := ZombieCCResistanceUi.format_intel_bbcode(zid, is_b)
+	body_rtl.text = "%s[color=#7A3F00][b]特性与弱点：[/b][/color]%s\n\n[color=#1B5E7A][b]当前卡组应对评估：[/b][/color]\n%s" % [(cc_bb + "\n\n") if cc_bb != "" else "", hint, str(c_res["bbcode"])]

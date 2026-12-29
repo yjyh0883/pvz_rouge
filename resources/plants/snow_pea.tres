@@ -6,7 +6,7 @@
 script = ExtResource("1_plant_data")
 plant_id = "snow_pea"
 plant_name = "寒冰射手"
-description = "发射冰豌豆，命中减速50%(3s)"
+description = "发射冰豌豆，命中减速50%(15s)"
 max_health = 300.0
 attack_damage = 20.0
 attack_cooldown = 1.4

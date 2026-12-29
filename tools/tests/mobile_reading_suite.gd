@@ -144,9 +144,9 @@ static func _test_am23n_to_r(r: Node, rd: Node) -> void:
 	var bh := BossHpBar.new()
 	tree.root.add_child(bh)
 	await tree.process_frame
-	var boss_ok := bh._panel != null and bh._panel.size.y >= 78.0 and bh._phase_pill.size.x >= 104.0 and bh._track.size.y >= 26.0
-	boss_ok = boss_ok and bh._name_lbl.get_theme_font_size("font_size") >= 18 and bh._phase_lbl.get_theme_font_size("font_size") >= 18 and bh._hp_lbl.get_theme_font_size("font_size") >= 18
-	r.call("_ok", boss_ok, "AM-23N: mobile BossHpBar enlarged tracks, pill and >=18px labels", "ph=%.0f pw=%.0f th=%.0f" % [bh._panel.size.y if bh._panel else 0.0, bh._phase_pill.size.x if bh._phase_pill else 0.0, bh._track.size.y if bh._track else 0.0])
+	var boss_ok := bh._panel != null and bh._panel.size.y <= 42.0 and bh._phase_pill.size.x <= 26.0 and bh._track.size.y >= 16.0 and bh._portrait_bg.size.x >= 36.0 and bh._panel.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	boss_ok = boss_ok and bh._name_lbl.get_theme_font_size("font_size") >= 16 and bh._phase_lbl.get_theme_font_size("font_size") >= 9 and bh._hp_lbl.get_theme_font_size("font_size") >= 11
+	r.call("_ok", boss_ok, "AM-23N: mobile slim BossHpBar single-track trough, corner pill, headshot medallion and readable labels", "ph=%.0f pw=%.0f th=%.0f" % [bh._panel.size.y if bh._panel else 0.0, bh._phase_pill.size.x if bh._phase_pill else 0.0, bh._track.size.y if bh._track else 0.0])
 	bh.queue_free()
 	await tree.process_frame
 

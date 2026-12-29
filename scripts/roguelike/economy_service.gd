@@ -27,7 +27,7 @@ static func get_item_discount_mult(run_data: Node = null) -> float:
 	if rd == null:
 		var loop: = Engine.get_main_loop() as SceneTree
 		rd = loop.root.get_node_or_null("RunData") if loop else null
-	var extra: = RunModifierHelper.get_shop_price_mult(rd) * PowerCurseItemEffects.get_shop_price_mult(rd) * AscensionConfig.get_shop_price_mult(rd)
+	var extra: = RunModifierHelper.get_shop_price_mult(rd) * PowerCurseItemEffects.get_shop_price_mult(rd) * AscensionConfig.get_shop_price_mult(rd) * VitalityCombatEffects.get_shop_price_mult(rd)
 	var items: Variant = rd.get("owned_items") if rd else null
 	if items is Array and "dave_taco" in items:
 		return 0.88 * extra
@@ -47,7 +47,7 @@ static func get_item_offer_price(it: ItemData, wave: int, discount_mult: float =
 		return 25
 	var r_mult: = 1.40 if it.rarity == "legend" else (1.30 if it.rarity == "epic" else (1.15 if it.rarity == "rare" else 1.0))
 	var wave_mult: = minf(1.85, 1.0 + float(maxi(0, wave - 1)) * 0.04)
-	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult() * get_item_discount_mult()))
+	return maxi(15, round_to_5(float(it.price) * r_mult * wave_mult * discount_mult * BrainTraitService.get_shop_price_mult() * get_item_discount_mult() * VitalityEconomyService.get_vitality_price_mult(it)))
 
 
 static func get_reroll_cost(reroll_count: int) -> int:

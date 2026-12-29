@@ -112,6 +112,7 @@ func _explode() -> void:
 
 	var refund_sun := 0
 	var killed_count := 0
+	var rewardable_killed_count := 0
 	var hit_boss: bool = false
 	var dmg_range := plant_data.explosion_range if plant_data != null else 150.0
 
@@ -127,10 +128,12 @@ func _explode() -> void:
 						if ZombossBattleController.is_zomboss(zombie) and not ZombossBattleController.is_head_exposed(zombie):
 							continue
 						var boss_before: float = AshBossRefundService.boss_hp(zombie)
+						var is_nf: bool = BossControlService.is_non_farm_summon(zombie)
 						EarlyBossCombat.capped_hit(zombie,explosion_damage * flame_mult + _calc_pct_bonus(zombie),"burn",EarlyBossCombat.ASH_CAP)
 						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
+							if not is_nf: rewardable_killed_count += 1
 			ZombossBattleController.on_row_flame(get_tree(), grid_pos.y)
 			var grid_ref := _get_grid_manager()
 			if grid_ref:
@@ -143,7 +146,8 @@ func _explode() -> void:
 			_show_row_flame_effect()
 		"global_freeze":
 			Sfx.play("ice_freeze", 0.04)
-			var stun_dur := 4.0 * WeatherAdaptability.get_slow_dur_mult(self)
+			var base_freeze := 6.2 if star_level >= 4 else (5.2 if star_level >= 3 else 4.0)
+			var stun_dur := base_freeze * WeatherAdaptability.get_slow_dur_mult(self)
 			var slow_dur := (15.0 + float(star_level - 1) * 1.0) * WeatherAdaptability.get_slow_dur_mult(self)
 			var ice_mult := 2.8 if star_level >= 4 else (2.0 if star_level >= 3 else 1.0)
 			var slow_amt := plant_data.slow_effect if plant_data != null else 0.5
@@ -152,16 +156,17 @@ func _explode() -> void:
 					if ZombossBattleController.is_zomboss(zombie) and not ZombossBattleController.is_head_exposed(zombie):
 						continue
 					var boss_before: float = AshBossRefundService.boss_hp(zombie)
+					var is_nf: bool = BossControlService.is_non_farm_summon(zombie)
 					zombie.take_damage(explosion_damage * ice_mult, "ice")
 					hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 					if is_instance_valid(zombie) and zombie.is_active:
 						if zombie.has_method("apply_stun"):
 							zombie.apply_stun(stun_dur, "ice_shroom")
-						if zombie.has_method("apply_slow"):
-							zombie.apply_slow(slow_amt, slow_dur)
+						if zombie.has_method("apply_slow") and bool(zombie.apply_slow(slow_amt, slow_dur, "frost_global")):
 							ElementStatusHelper.mark_cold(zombie)
 					else:
 						killed_count += 1
+						if not is_nf: rewardable_killed_count += 1
 			ZombossBattleController.on_global_freeze(get_tree())
 			_show_freeze_flash_effect()
 		"doom_blast":
@@ -176,10 +181,12 @@ func _explode() -> void:
 						continue
 					if position.distance_to(zombie.position) <= dmg_range + (45.0 if is_zb else 0.0):
 						var boss_before: float = AshBossRefundService.boss_hp(zombie)
+						var is_nf: bool = BossControlService.is_non_farm_summon(zombie)
 						EarlyBossCombat.capped_hit(zombie, explosion_damage * doom_mult + _calc_pct_bonus(zombie), "burn", EarlyBossCombat.ASH_CAP)
 						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
+							if not is_nf: rewardable_killed_count += 1
 			DoomShroomFX.spawn_explosion(get_parent(), position, dmg_range)
 			GraveCombatHelper.damage_graves_in_radius(_get_grid_manager(), position, dmg_range, explosion_damage * doom_mult)
 			LawnPotionService.destroy_by_ash(_get_grid_manager(), position, dmg_range)
@@ -196,10 +203,12 @@ func _explode() -> void:
 						continue
 					if position.distance_to(zombie.position) <= dmg_range + (45.0 if is_zb else 0.0):
 						var boss_before: float = AshBossRefundService.boss_hp(zombie)
+						var is_nf: bool = BossControlService.is_non_farm_summon(zombie)
 						EarlyBossCombat.capped_hit(zombie,explosion_damage + _calc_pct_bonus(zombie),"burn",EarlyBossCombat.ASH_CAP)
 						hit_boss = AshBossRefundService.was_hit(zombie, boss_before) or hit_boss
 						if not is_instance_valid(zombie) or not zombie.is_active:
 							killed_count += 1
+							if not is_nf: rewardable_killed_count += 1
 			_show_explosion_effect(dmg_range)
 			var fl_g := _get_grid_manager()
 			if fl_g != null: FrozenLakeService.on_area_flame(fl_g, grid_pos.y, grid_pos.x, 1, 75.0)
@@ -213,7 +222,7 @@ func _explode() -> void:
 	var env_ctrl := get_tree().get_first_node_in_group("environment_controller")
 	var gm := get_tree().get_first_node_in_group("game_manager") as Node2D
 	if not IZombieMode.is_active():
-		BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss)
+		BuildCombatEngine.on_ash_detonate(self, gm, killed_count, mode, explosion_damage, dmg_range, hit_boss, rewardable_killed_count)
 		BrainTraitService.on_ash_detonate(self)
 		EndingBattleFX.on_ash_exploded(self, mode, dmg_range)
 		BiomeEnvRuntime.on_ash_exploded(self, mode, dmg_range)

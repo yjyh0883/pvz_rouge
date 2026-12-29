@@ -74,7 +74,17 @@ static func on_global_freeze(tree: SceneTree) -> bool:
 	for zv: Variant in tree.get_nodes_in_group("zombies"):
 		var c := get_controller(zv as Node)
 		if c != null and bool(c.get("head_exposed")):
-			c.call("enter_head_stun", 6.5 if extinguished else 4.0, "freeze")
+			if extinguished:
+				c.set_meta("_head_freeze_chain", 1)
+				c.call("enter_head_stun", 6.5, "freeze")
+			elif str(c.get("state")) != "head_stunned":
+				c.set_meta("_head_freeze_chain", 1)
+				c.call("enter_head_stun", 4.0, "freeze")
+			else:
+				var chain: int = int(c.get_meta("_head_freeze_chain", 1)) + 1
+				c.set_meta("_head_freeze_chain", chain)
+				if chain == 2:
+					c.call("enter_head_stun", maxf(float(c.get("stun_rem")), 1.5), "freeze")
 	return extinguished
 
 
@@ -86,8 +96,8 @@ static func format_hp_title(zb: Node, cfg: Resource) -> String:
 		return base
 	var st := str(c.get("state"))
 	var otype := str(c.get("orb_type"))
-	if st == "head_stunned": return "%s · 冻结破防! 集火" % base
-	if otype == "ice" and st in ["head_enter", "head_attack"]: return "%s · 冰球蓄能! 用辣椒" % base
-	if otype == "fire" and st in ["head_enter", "head_attack"]: return "%s · 火球蓄能! 用寒冰菇" % base
-	if bool(c.get("head_exposed")): return "%s · 头舱低垂 (第%d路)" % [base, int(c.get("head_row")) + 1]
-	return "%s · 机甲巡航" % base
+	if st == "head_stunned": return "%s 破防" % base
+	if otype == "ice" and st in ["head_enter", "head_attack"]: return "%s 冰球" % base
+	if otype == "fire" and st in ["head_enter", "head_attack"]: return "%s 火球" % base
+	if bool(c.get("head_exposed")): return "%s 露头%d路" % [base, int(c.get("head_row")) + 1]
+	return base

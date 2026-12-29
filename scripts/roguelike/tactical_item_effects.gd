@@ -219,7 +219,7 @@ static func on_early_call(gm: Node, _spawner: Node, rd: Node = null) -> Dictiona
 			if z == null or not is_instance_valid(z) or not bool(z.get("is_active")):
 				continue
 			if z.has_method("apply_slow"):
-				z.call("apply_slow", WATCH_SLOW_AMOUNT, WATCH_SLOW_SEC)
+				z.call("apply_slow", WATCH_SLOW_AMOUNT, WATCH_SLOW_SEC, "tactical")
 			z.set_meta("bugle_slow_until_ms", slow_until)
 			slowed += 1
 	var reduced_card: Node = _reduce_longest_cooling_card(gm)

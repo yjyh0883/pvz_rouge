@@ -16,7 +16,7 @@ static func frame(vp_size: Vector2, margins: Dictionary, roof: bool, px: float) 
 	var vh := maxf(720.0, vp_size.y)
 	var st := float(margins["top"])
 	var sb := float(margins["bottom"])
-	var ty := vh - sb - px - 6.0
+	var ty := vh - sb - px - 10.0
 	# Include the whole sloped fifth cell at the low left roof eave.
 	var field_top := 58.0
 	var field_bottom := 770.0 if roof else 690.0

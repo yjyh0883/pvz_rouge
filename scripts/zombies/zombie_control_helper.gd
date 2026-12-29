@@ -59,6 +59,8 @@ static func apply_trinket_stun(zb: Node, base_dur: float, source: String, per_so
 		return false
 	if ZombieDiggerTraits.is_underground(zb):
 		return false
+	if zb is ZombieBase and BossControlService.is_unstoppable(zb as ZombieBase):
+		return false
 	if try_consume_cc_shield(zb):
 		return false
 	var now_ms: int = BattleClock.now_ms()
@@ -76,18 +78,22 @@ static func apply_trinket_stun(zb: Node, base_dur: float, source: String, per_so
 	var dur_mult: float = 1.0
 	var min_dur: float = 0.0
 	var imm_sec: float = 4.5
+	var eff_dur: float = base_dur
 	if is_boss:
 		dur_mult = 0.30
 		min_dur = 0.30 if interrupt_action else 0.0
 		imm_sec = 10.0
-	elif is_heavy_or_vehicle(zb):
-		dur_mult = 0.50
-		min_dur = 0.35
-		imm_sec = 5.0
-
-	var st_v: Variant = zb.get("trait_state")
-	var cc_mult: float = float((st_v as Dictionary).get("affix_cc_dur_mult", 1.0)) if st_v is Dictionary else 1.0
-	var eff_dur: float = minf(base_dur, maxf(min_dur, base_dur * dur_mult * cc_mult))
+		var st_v: Variant = zb.get("trait_state")
+		var cc_mult: float = float((st_v as Dictionary).get("affix_cc_dur_mult", 1.0)) if st_v is Dictionary else 1.0
+		var boss_res_m: float = 1.0
+		if BossControlService.is_mainline_control_boss(zb):
+			var b_track: String = "frost" if ZombieCCResistanceService.is_frost_stun(source) else "stun"
+			var b_tier: int = int(ZombieCCResistanceCatalog.get_profile(zb)[b_track])
+			var b_pen: float = ZombieCCResistanceService.get_penetration(b_track)
+			boss_res_m = 1.0 - (1.0 - ZombieCCResistanceCatalog.BOSS_STUN_MOD[b_tier]) * ZombieCCResistanceService.get_resist_scale(zb) * (1.0 - b_pen)
+		eff_dur = minf(base_dur, maxf(min_dur, base_dur * dur_mult * boss_res_m * cc_mult))
+	else:
+		eff_dur = ZombieCCResistanceService.resolve_non_boss_stun_duration(zb, base_dur, source, true)
 
 	zb.set("is_stunned", true)
 	zb.set_meta("stun_source", source)
@@ -96,6 +102,8 @@ static func apply_trinket_stun(zb: Node, base_dur: float, source: String, per_so
 	if per_source_icd_sec > 0.0:
 		zb.set_meta(icd_key, now_ms + int(round(per_source_icd_sec * 1000.0)))
 	stamp_global_stun_lock(zb, eff_dur)
+	if not is_boss:
+		ZombieCCResistanceService.record_elite_dr_hit(zb, source)
 
 	ZombieCCVisuals.sync_stun_visual(zb)
 	var acro_s: Script = load("res://scripts/zombies/zombie_acrobat_traits.gd") as Script
@@ -168,21 +176,4 @@ static func interrupt_zombie_action(zb: Node) -> bool:
 
 
 static func apply_controlled_knockback(zb: Node, dx_px: float, allow_digger: bool = false) -> float:
-	if zb == null or not is_instance_valid(zb) or not bool(zb.get("is_active")) or dx_px <= 0.0:
-		return 0.0
-	if not (zb is Node2D) or ZombieDiggerTraits.is_underground(zb):
-		return 0.0
-	if bool(zb.get("is_boss")) or ZombieAcrobatTraits.is_knockback_immune(zb) or is_vehicle_knockback_immune(zb):
-		return 0.0
-	var tr: String = _trait_id(zb)
-	if tr == "digger_tunnel" and not allow_digger:
-		return 0.0
-	var mult: float = 0.30 if (tr == "gargantuar_smash" or _zombie_id(zb) in ["gargantuar", "giga_gargantuar"]) else 1.0
-	var eff_dx: float = dx_px * mult
-	var z2d: Node2D = zb as Node2D
-	var old_x: float = z2d.position.x
-	var new_x: float = clampf(old_x + eff_dx, MIN_KNOCKBACK_X, MAX_KNOCKBACK_X)
-	z2d.position.x = new_x
-	if eff_dx >= 8.0 and bool(zb.get("is_eating")) and zb.has_method("_stop_eating"):
-		zb.call("_stop_eating")
-	return new_x - old_x
+	return ZombieCCResistanceService.apply_knockback(zb, dx_px, "controlled", MAX_KNOCKBACK_X, allow_digger, 8.0)

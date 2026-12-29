@@ -47,6 +47,8 @@ static func can_host_moved_main_plant(grid: Node, cell: Node, pd: PlantData, env
 		return {"ok": false, "reason": "目标格不可放置该植物！"}
 	if CraterService.has_crater(cell):
 		return {"ok": false, "reason": "弹坑尚未恢复！"}
+	if BossCrackTileService.blocks_plant(cell, pd):
+		return {"ok": false, "reason": "地裂尚未平复！"}
 	if EarlyBossCombat.blocks_plant(cell, pd) or LawnPotionService.is_cell_locked(cell):
 		return {"ok": false, "reason": "该格暂不可放置"}
 	if not bool(cell.get("is_available")):

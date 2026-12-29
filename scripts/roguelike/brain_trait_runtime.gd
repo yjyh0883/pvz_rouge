@@ -23,6 +23,7 @@ var hyper_actions: int = 0
 
 var maso_dmg_acc: float = 0.0
 var maso_stacks: int = 0
+var maso_overdrive_stacks: int = 0
 
 var chaos_morph_count: int = 0
 var chaos_total_placed: int = 0
@@ -57,7 +58,8 @@ func on_battle_start() -> void :
 	ocd_stacks = 0;ocd_tick_timer = 6.0;ocd_tilt_timer = 0.0;ocd_grace.clear();ocd_wave_broken = false;ocd_shield_used = false
 	miser_ache_timer = 0.0
 	hyper_stacks = 0;hyper_decay_timer = 0.0;hyper_idle_timer = 0.0;hyper_actions = 0
-	maso_dmg_acc = 0.0;maso_stacks = 0;warlord_frenzy_timer = 0.0
+	maso_dmg_acc = 0.0;maso_stacks = 0;maso_overdrive_stacks = 0;warlord_frenzy_timer = 0.0
+	MasochistBloodHelper.on_battle_start(self, get_tree().root.get_node_or_null("RunData") if get_tree() else null)
 	WarlordEconomyHelper.reset_battle();TacticianCommandHelper.reset_battle(self)
 	chaos_morph_count = 0;chaos_total_placed = 0
 	if brain_id == "chaos_seed":
@@ -164,7 +166,7 @@ func on_zombie_killed(zombie: Node) -> void :
 	var rd_w: = get_tree().root.get_node_or_null("RunData") if get_tree() else null
 	var amt: = WarlordEconomyHelper.calc_kill_drop_sun(zombie, rd_w)
 	var is_hv: = bool(zombie.get("is_boss")) or str(zombie.get("affix_id")) != ""
-	if is_hv and BrainLevelTraitService.has_special(rd_w, "warlord_elite_bounty") and rd_w != null:
+	if is_hv and not BossControlService.is_non_farm_summon(zombie) and BrainLevelTraitService.has_special(rd_w, "warlord_elite_bounty") and rd_w != null:
 		rd_w.call("add_gold", 6)
 	if BrainLevelTraitService.has_special(rd_w, "warlord_frenzy"):
 		warlord_frenzy_timer = 3.0
@@ -179,10 +181,10 @@ func on_life_lost() -> void :
 	if brain_id == "ocd":
 		BrainTraitOcdHelper.apply_perm_penalty(self, rd, "防线失血！强迫症永久层数 -1")
 	elif brain_id == "masochist":
-		var st_cap: = 10 if BrainLevelTraitService.has_special(rd, "maso_stack_cap") else 6
-		maso_stacks = mini(st_cap, maso_stacks + 2)
+		var m_res: Dictionary = MasochistBloodHelper.on_combat_breach_life_lost(self, rd, 1)
 		BrainTraitRuntimeFx.apply_maso_pulse(get_tree(), 65.0, 60.0)
-		_toast("铁头反震！全屏击退且硬汉战意+2", Color(1.0, 0.48, 0.3))
+		var od_n: int = int(m_res.get("overdrive", 0))
+		_toast(("铁头反震！战意+2（血怒过载 %d/4）" % od_n) if od_n > 0 else "铁头反震！全屏击退且硬汉战意+2", Color(1.0, 0.48, 0.3))
 
 
 func on_mower_triggered() -> void :

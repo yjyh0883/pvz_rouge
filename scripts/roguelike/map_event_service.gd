@@ -141,7 +141,7 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var cur_lives: = int(run_data.get("run_lives"))
 			if cur_lives - life_cost < 1:
 				return {"summary": "生命不足，至少需保留 1 点生命。", "gained_levels": 0}
-			run_data.set("run_lives", cur_lives - life_cost)
+			run_data.set("run_lives", cur_lives - life_cost); MasochistBloodHelper.on_non_combat_life_cost(run_data, life_cost)
 			var gres: Dictionary = run_data.call("add_brain_cells", int(ch.get("cells", 140)))
 			gained_levels = int(gres.get("gained_levels", 0))
 			run_data.call("add_gold", int(ch.get("gold", 95)))
@@ -194,7 +194,10 @@ static func apply_choice(run_data: Node, event_data: Dictionary, choice_idx: int
 			var heal_n := int(run_data.call("heal_run_lives", 1))
 			summary = "漂流商船整修完毕！修复清洁船 %d 艘，恢复生命 +%d。" % [rep_n, heal_n]
 		_:
-			if TimeEventHelper.handles(etype):
+			if BloodEventHelper.handles(etype):
+				var b_res: = BloodEventHelper.apply_choice(run_data, ch, ev_rng)
+				summary = str(b_res.get("summary", ""));gained_levels = int(b_res.get("gained_levels", 0))
+			elif TimeEventHelper.handles(etype):
 				var t_res: = TimeEventHelper.apply_choice(run_data, ch)
 				summary = str(t_res.get("summary", ""));gained_levels = int(t_res.get("gained_levels", 0))
 			else:

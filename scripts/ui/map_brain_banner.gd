@@ -97,6 +97,15 @@ static func _format_persistent_stacks(brain_id: String, bs: Dictionary) -> Strin
 		var perm: = int(bs.get("ocd_perm", 0))
 		if perm > 0:
 			return " [永久 %d/10层]" % perm
+	elif brain_id == "masochist":
+		var ms: Dictionary = MasochistBloodHelper.get_state()
+		var p_st: int = int(ms.get("perm_start_stacks", 0))
+		var pend_st: int = int(ms.get("pending_stacks", 0))
+		var parts: Array[String] = []
+		if p_st > 0: parts.append("永久起手+%d/%d" % [p_st, MasochistBloodHelper.PERM_START_CAP])
+		if pend_st > 0: parts.append("下战血怒+%d" % pend_st)
+		if not parts.is_empty():
+			return " [%s]" % " · ".join(parts)
 	return ""
 
 

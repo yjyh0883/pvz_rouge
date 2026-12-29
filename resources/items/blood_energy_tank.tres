@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources_data/item_data.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+item_id = "blood_energy_tank"
+item_name = "血色储能罐"
+description = "拾取生命上限 +5 并回复 2♥ ｜ 代价：产阳效率 -7%（常规最多重复 2 次）"
+price = 44
+rarity = "rare"
+stat_mods = {"sun_efficiency": -0.07}
+theme_tags = Array[String](["common"])
+synergy_tags = Array[String](["defender"])
+icon_path = "res://assets/items/generated/sun_prism.png"

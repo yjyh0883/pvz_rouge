@@ -39,10 +39,22 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		h_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;h_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hud.lives_panel.add_child(h_ico)
 	if hud.lives_label != null:
-		hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 20, 24))
+		hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(19, 18, 22))
 		hud.lives_label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.72))
 		hud.lives_label.add_theme_color_override("font_outline_color", Color(0.18, 0.04, 0.06))
 		hud.lives_label.add_theme_constant_override("outline_size", 4)
+	if hud.lives_panel != null and hud.lives_panel.get_node_or_null("BossThresholdLabel") == null:
+		var bt_lbl: Label = Label.new()
+		bt_lbl.name = "BossThresholdLabel"
+		bt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		bt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		bt_lbl.position = Vector2(36.0, 38.0)
+		bt_lbl.size = Vector2(82.0, 18.0)
+		bt_lbl.add_theme_font_size_override("font_size", FontStyles.sz(10, 11, 12))
+		bt_lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.04))
+		bt_lbl.add_theme_constant_override("outline_size", 2)
+		hud.lives_panel.add_child(bt_lbl)
 	if hud._brain_exp_bar == null:
 		hud._brain_exp_bar = ProgressBar.new()
 		hud._brain_exp_bar.position = Vector2(10, 44);hud._brain_exp_bar.size = Vector2(138, 13)
@@ -184,13 +196,14 @@ static func place_minimalist_pill(hud: HUD) -> void:
 		apply_mobile_counter_layout(hud)
 		return
 	var pw: float = hud._minimalist_pill.size.x
+	var right_edge: float = hud.weather_pill.position.x - 8.0 if (hud.weather_pill != null and hud.weather_pill.visible) else (hud.lives_panel.offset_left - 10.0 if (hud.lives_panel != null and hud.lives_panel.offset_right > hud.lives_panel.offset_left) else 958.0)
 	if hud.lives_panel != null and hud.lives_panel.offset_right > hud.lives_panel.offset_left:
 		var lh: float = hud.lives_panel.offset_bottom - hud.lives_panel.offset_top
 		hud._minimalist_pill.size.y = lh
-		hud._minimalist_pill.position = Vector2(hud.lives_panel.offset_left - pw - 10.0, hud.lives_panel.offset_top)
+		hud._minimalist_pill.position = Vector2(right_edge - pw, hud.lives_panel.offset_top)
 	else:
 		hud._minimalist_pill.size.y = 62.0
-		hud._minimalist_pill.position = Vector2(968.0 - pw - 10.0, 10.0)
+		hud._minimalist_pill.position = Vector2(right_edge - pw, 10.0)
 
 
 static func apply_mobile_counter_layout(hud: HUD) -> void:
@@ -204,6 +217,7 @@ static func apply_mobile_counter_layout(hud: HUD) -> void:
 	hud._minimalist_pill.position = Vector2(w - float(safe["right"]) - ww - 8.0, float(safe["top"]) + 144.0)
 	hud._minimalist_label.clip_text = true
 	hud._minimalist_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	BattleHintLaneHelper.layout(hud)
 
 
 static func create_plant_cards(hud: HUD, on_card_pressed: Callable) -> void :
@@ -240,3 +254,22 @@ static func create_plant_cards(hud: HUD, on_card_pressed: Callable) -> void :
 		if pd:
 			card.set_plant_data(pd, int(eff.get("star", 1)), i, int(eff.get("exp", 0)), eff)
 	HudLayoutHelper.apply_top_bar_layout(hud)
+
+
+static func update_lives_display(hud: HUD, lives: int) -> void:
+	if hud == null:
+		return
+	var rd: Node = hud.get_tree().root.get_node_or_null("RunData") if (hud.is_inside_tree() and hud.get_tree() != null) else null
+	var max_hp: int = RunModifierHelper.get_max_lives(rd) if rd != null else maxi(lives, RunModifierHelper.MAX_BASE_LIVES)
+	var txt: String = "%d/%d" % [lives, max_hp]
+	if hud.lives_label != null:
+		hud.lives_label.text = txt
+		var fsz: int = FontStyles.sz(14, 16, 18) if txt.length() >= 7 else (FontStyles.sz(16, 19, 21) if txt.length() >= 5 else (FontStyles.sz(22, 25, 28) if PlatformProfile.is_mobile() else FontStyles.sz(19, 18, 22)))
+		hud.lives_label.add_theme_font_size_override("font_size", fsz)
+	var pen: int = VitalityEconomyService.get_next_boss_penalty(rd)
+	var bt_lbl: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label if hud.lives_panel != null else null
+	if bt_lbl != null:
+		bt_lbl.text = ("首领-%d可逃" % pen) if lives > pen else ("首领-%d♥" % pen)
+		bt_lbl.add_theme_color_override("font_color", Color(0.55, 0.96, 0.62) if lives > pen else Color(1.0, 0.48, 0.46))
+	if hud.lives_panel != null:
+		hud.lives_panel.tooltip_text = "防线生命 %d/%d · 首领逃生门槛 >%d♥（扣%d♥）" % [lives, max_hp, pen, pen]

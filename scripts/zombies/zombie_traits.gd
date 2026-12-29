@@ -23,6 +23,9 @@ static func init_zombie(zb: ZombieBase) -> void :
 static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: String) -> Dictionary:
 	if damage_type == "true":
 		return {"armor_dmg": 0.0, "hp_dmg": amount}
+	if damage_type == BossControlService.FROST_FRACTURE_DMG_TYPE:
+		amount = BoneMarshalBattle.absorb(zb, amount, damage_type); amount = BossPhaseShieldHelper.modify_damage(zb, amount, damage_type)
+		return {"armor_dmg": amount, "hp_dmg": 0.0} if (zb != null and zb.current_armor_health > 0.0) else {"armor_dmg": 0.0, "hp_dmg": amount}
 	amount *= TravelEnemyContracts.modify_damage_mult(zb) * ZombiePansidongTraits.get_damage_mult(zb) * ZombieAcrobatTraits.get_damage_mult(zb, damage_type);amount = BoneMarshalBattle.absorb(zb, amount, damage_type);amount = BossPhaseShieldHelper.modify_damage(zb, amount, damage_type);amount = BiomeEnvCombatHooks.modify_zombie_damage(zb, amount, damage_type)
 	if zb == null or zb.zombie_data == null or zb.current_armor_health <= 0.0:
 		return {"armor_dmg": 0.0, "hp_dmg": ZombieNewspaperTraits.modify_post_break_damage(zb, amount, damage_type)}
@@ -121,6 +124,8 @@ static func on_before_bite(zb: ZombieBase, plant: Node) -> bool:
 
 static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 	if EarlyBossCombat.tick(zb,delta): return true
+	if BossMowerGuard.tick_recovery(zb, delta): return true
+	if BossPatrolHelper.tick_retreat(zb, delta): return true
 	if zb == null or zb.zombie_data == null or not zb.is_active:
 		return false
 	if float(zb.trait_state.get("lost_paper_timer", 0.0)) > 0.0:
@@ -154,12 +159,12 @@ static func process_special_state(zb: ZombieBase, delta: float) -> bool:
 	if not zb.is_boss and zb.zombie_data.trait_id == "jack_boom" and not bool(zb.trait_state.get("jack_disarmed", false)):
 		return _process_jack_boom(zb, delta)
 	var ext_p: Variant = ZombieExtendedTraits.process_state(zb, delta)
-	if ext_p != null: return bool(ext_p)
+	if ext_p != null: return bool(ext_p) or BossPatrolHelper.tick_patrol(zb, delta)
 	var mech_p: Variant = ZombieMechanicTraits.process_state(zb, delta)
-	if mech_p != null: return bool(mech_p)
+	if mech_p != null: return bool(mech_p) or BossPatrolHelper.tick_patrol(zb, delta)
 	var sp_res: Variant = ZombieSpecialTraits.process_special_state(zb, delta)
-	if sp_res != null: return bool(sp_res)
-	return false
+	if sp_res != null: return bool(sp_res) or BossPatrolHelper.tick_patrol(zb, delta)
+	return BossPatrolHelper.tick_patrol(zb, delta)
 
 
 static func _process_jack_boom(zb: ZombieBase, delta: float) -> bool:
@@ -206,23 +211,8 @@ static func _detonate_jack_box(zb: ZombieBase) -> void :
 	zb.queue_free()
 
 
-static func adjust_slow_amount(zb: ZombieBase, amount: float) -> float:
-	if zb == null or zb.zombie_data == null:
-		return amount
-	var tr: = zb.zombie_data.trait_id
-	var ext_s: Variant = ZombieExtendedTraits.adjust_slow_amount(zb, amount)
-	if ext_s != null: return float(ext_s) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb)
-	var mech_s: Variant = ZombieMechanicTraits.adjust_slow_amount(zb, amount)
-	if mech_s != null: return float(mech_s) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb)
-	if tr == "ice_crusher" or (ZombieFrostRoller.is_roller(zb) and zb.current_armor_health > 0.0) or (tr == "shield_front" and zb.current_armor_health > 0.0 and not (zb._last_damage_type in ["lob", "fume"])):
-		return 0.0
-	var out: = amount
-	if tr == "agile_imp":
-		out *= 0.7
-	elif tr in ["night_haste", "heavy_charge"]:
-		out *= 0.5
-	var resist: = float(zb.trait_state.get("affix_slow_resist", 0.0)) * ItemRelicBonusHelper.get_slow_resist_mult()
-	return out * maxf(0.0, 1.0 - resist) * ZombieNewspaperTraits.get_slow_mult(zb) * TravelEnemyContracts.adjust_slow_mult(zb) * BiomeEnvCombatHooks.get_zombie_slow_mult(zb) * IZombieRogueRuntime.get_slow_mult(zb)
+static func adjust_slow_amount(zb: ZombieBase, amount: float, source: String = "frost_direct") -> float:
+	return ZombieCCResistanceService.adjust_slow_amount(zb, amount, source)
 
 
 static func get_bite_cooldown(zb: ZombieBase) -> float:

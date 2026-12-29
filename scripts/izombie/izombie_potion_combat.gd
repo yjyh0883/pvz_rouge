@@ -144,18 +144,13 @@ static func _remaining(zombie: Node, key: StringName) -> float:
 	return float(zombie.get_meta(key, 0.0))
 
 
-static func _clear_ice(zombie: Node, speed: FactorComposer) -> void :
-	zombie.set("is_slowed", false)
-	zombie.set("slow_timer", 0.0)
-	zombie.set("slow_amount", 0.0)
-	speed.clear_factor("slow")
-	(zombie.get("tint_comp") as TintCompositor).clear_factor("slow", zombie.get("anim_sprite"))
+static func _clear_ice(zombie: Node, _speed: FactorComposer) -> void :
+	ZombieSlowSlotsHelper.clear_frost(zombie)
 	if str(zombie.get_meta("stun_source", "")).begins_with("ice"):
 		zombie.set("is_stunned", false)
 		zombie.set("stun_timer", 0.0)
 		zombie.remove_meta("stun_source")
 		ZombieCCVisuals.sync_stun_visual(zombie)
-	zombie.call("_sync_anim_speed")
 
 
 static func _zombie_id(zombie: Node) -> String:

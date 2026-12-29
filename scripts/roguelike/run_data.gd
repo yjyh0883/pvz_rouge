@@ -196,14 +196,14 @@ func apply_boss_relic(relic_id: String) -> Dictionary:
 	UnlockService.mark_discovered("relic", relic_id, true, false)
 	return TowerActConfig.apply_boss_relic(self, relic_id)
 
-func advance_to_next_act() -> bool:
+func advance_to_next_act(skip_recovery: bool = false) -> bool:
 	if not (current_act in cleared_acts): cleared_acts.append(current_act)
 	if current_act >= max_acts: return false
 	current_act += 1
 	RunTimeService.advance_to_next_morning(self, current_act)
 	act_boss_pending_advance = false
 	last_wave_settlement = {}
-	heal_run_lives(1);repair_all_mowers()
+	if not skip_recovery: heal_run_lives(1);repair_all_mowers()
 	current_map.clear();visited_nodes.clear();path_history.clear()
 	BossCurseService.apply_post_boss_transition(self, RunMetaHelper.get_act_boss_id(self))
 	ensure_map_initialized()

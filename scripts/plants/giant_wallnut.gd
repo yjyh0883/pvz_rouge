@@ -99,7 +99,7 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 		var dmg_pct: = float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
 		attacker.call("take_damage", 60.0 * (1.0 + dmg_pct), "normal")
 		if is_instance_valid(attacker) and bool(attacker.get("is_active")) and attacker.has_method("apply_slow"):
-			attacker.call("apply_slow", 0.3, 1.4)
+			attacker.call("apply_slow", 0.3, 1.4, "wallnut")
 	while _next_quake_ratio > 0.05 and max_effective_health > 0.0 and current_health <= max_effective_health * _next_quake_ratio:
 		_next_quake_ratio -= 0.25
 		_trigger_titan_quake()
@@ -117,9 +117,8 @@ func _trigger_titan_quake() -> void :
 		if oz == null or not is_instance_valid(oz) or not bool(oz.get("is_active")):
 			continue
 		if oz.position.distance_to(position) <= rad:
-			var is_b: = bool(oz.get("is_boss"))
 			var armor_mult: = 1.4 if (star_level >= 3 and float(oz.get("current_armor_health")) > 0.0) else 1.0
-			oz.position.x = minf(1220.0, oz.position.x + (14.0 if is_b else 38.0))
+			ZombieCCResistanceService.apply_knockback(oz, 38.0, "regular", 1220.0)
 			oz.call("take_damage", base_dmg * armor_mult, "normal")
 			if is_instance_valid(oz) and bool(oz.get("is_active")):
 				BuildCombatEngine.apply_stun_to_zombie(oz, 1.0, "giant_wallnut")
@@ -158,7 +157,7 @@ func _crush_zombie(z: Node2D) -> void :
 	var base_dmg: = BOWL_CRUSH_DMG
 	var is_boss: = bool(z.get("is_boss"))
 	var dmg: = base_dmg * (1.35 if star_level >= 3 else 1.0) * (0.65 if is_boss else 1.0) * (1.4 if (star_level >= 3 and float(z.get("current_armor_health")) > 0.0) else 1.0)
-	z.position.x = minf(1220.0, z.position.x + (18.0 if is_boss else 42.0))
+	ZombieCCResistanceService.apply_knockback(z, 42.0, "regular", 1220.0)
 	z.call("take_damage", dmg, "crush")
 	if is_instance_valid(z) and bool(z.get("is_active")):
 		BuildCombatEngine.apply_stun_to_zombie(z, 1.5 if star_level >= 3 else 0.9, "giant_wallnut")

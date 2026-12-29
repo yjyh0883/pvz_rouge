@@ -65,11 +65,11 @@ static func crush_plant(z: ZombieBase, p: PlantBase) -> bool:
 	var crush_d: float
 	if p.plant_data.plant_id == "giant_wallnut":
 		crush_d = HeavyOrdnanceService.cap_defender_crush_damage(p, maxf(350.0, max_hp * 0.5))
-	elif p.plant_data.plant_id == "garlic" and p.star_level >= 3:
-		crush_d = HeavyOrdnanceService.cap_defender_crush_damage(p, max_hp * 0.55)
 	else:
 		crush_d = HeavyOrdnanceService.cap_defender_crush_damage(p, maxf(9999.0, (max_hp + 1000.0) * 3.0))
+	z.set_meta("_is_melee_crush", true)
 	p.take_damage(crush_d, z)
+	if is_instance_valid(z): z.remove_meta("_is_melee_crush")
 	if z.get_parent() != null and not z.is_hidden_in_fog():
 		FeedbackFX.spawn_ring_burst(z.get_parent(), p.position, Color(0.55, 0.90, 1.0, 0.8), 62.0, 0.35)
 	return true

@@ -64,8 +64,7 @@ func _setup_visuals() -> void :
 		tint_comp.set_base(_get_base_tint(), anim_sprite)
 		anim_sprite.play("walk")
 	if is_boss:
-		var rd: = get_tree().root.get_node_or_null("RunData") if get_tree() != null else null
-		scale = Vector2(1.28, 1.28);set_meta("boss_level", maxi(1, int(rd.get("current_act")) if rd != null else 1))
+		var rd: = get_tree().root.get_node_or_null("RunData") if get_tree() != null else null; scale = Vector2(1.28, 1.28);set_meta("boss_level", maxi(1, int(rd.get("current_act")) if rd != null else 1))
 	if health_bar:
 		if is_boss: UnitLevelPlate.style_boss_health_bar(health_bar)
 		else:
@@ -115,12 +114,11 @@ func _update_health_bar() -> void :
 func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool = false) -> void :
 	if not is_active: return
 	var boss_cap:=float(get_meta("early_boss_damage_cap",0.0));set_meta("early_boss_damage_cap",null)
-	_last_damage_type = damage_type; amount = EarlyBossCombat.adjust_incoming(self,amount)
-	amount *= ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * (float(get_meta("garlic_vuln_mult", 1.18)) if int(get_meta("garlic_vuln_until", 0)) > BattleClock.now_ms() else 1.0) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self)
+	var _is_ff: bool = damage_type == BossControlService.FROST_FRACTURE_DMG_TYPE; _last_damage_type = damage_type; if not _is_ff: amount = EarlyBossCombat.adjust_incoming(self,amount) * ElementStatusHelper.vulnerability_mult(self) * BuildCombatEngine.get_cc_damage_mult(self, damage_type in ["trap", "spike"]) * EcoAuraHelper.get_illuminated_zombie_dmg_mult(self, get_tree()) * WeatherTrinketHelper.get_zombie_vuln_mult(self) * ZombieCCResistanceService.get_vuln_mult(self) * (ItemRelicBonusHelper.get_armor_damage_mult() if (current_armor_health > 0.0 and damage_type != "execute") else 1.0) * TacticalItemCombat.get_emp_vuln_mult(self)
 	Sfx.play(ZombieDamageVisuals.get_hit_sfx_id(self, damage_type), 0.09, -4.0)
 	var dmg_res: = ZombieTraits.modify_incoming_damage(self, IZombiePotionCombat.absorb(self, amount), damage_type)
-	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0)) * ElementStatusHelper.armor_mult(self, damage_type) * TacticianCommandHelper.get_focus_armor_mult(self, damage_type)
-	var hp_dmg: = float(dmg_res.get("hp_dmg", 0.0));var limited := EarlyBossCombat.limit_damage(self,armor_dmg,hp_dmg,boss_cap);armor_dmg=limited.x;hp_dmg=limited.y
+	var armor_dmg: = float(dmg_res.get("armor_dmg", 0.0)) * (1.0 if _is_ff else (ElementStatusHelper.armor_mult(self, damage_type) * TacticianCommandHelper.get_focus_armor_mult(self, damage_type)))
+	var hp_dmg: = float(dmg_res.get("hp_dmg", 0.0));var limited := BossMowerGuard.enforce_hard_cap(self, EarlyBossCombat.limit_damage(self,armor_dmg,hp_dmg,boss_cap));armor_dmg=limited.x;hp_dmg=limited.y
 	var _ab: = current_armor_health; var _hb: = current_health; var _abrk: = armor_broken
 	if current_armor_health > 0.0 and armor_dmg > 0.0:
 		current_armor_health -= armor_dmg
@@ -144,13 +142,13 @@ func take_damage(amount: float, damage_type: String = "normal", direct_hit: bool
 		ZombieExtendedTraits.on_damaged(self, hp_dmg, damage_type)
 	ZombieDamageVisuals.sync_damage_state(self);ZombieQueenVisuals.on_damage(self)
 	if _last_damage_type != "swallow" and not is_hidden_in_fog(): _hit_flash()
-	_update_health_bar()
+	UnitLevelPlate.mark_damaged(self); _update_health_bar()
 	var _da: = maxf(0.0, _ab - current_armor_health); var _dh: = maxf(0.0, _hb - maxf(0.0, current_health))
 	ZombieBoneLord.on_damage(self, _da + _dh);ZombieRedEyeTyrant.on_damage(self, _da + _dh);BattleMetricsService.record_damage(self, _da, _dh, damage_type, armor_broken and not _abrk);WarlordEconomyHelper.on_zombie_damaged(self, _da + _dh, damage_type)
 	TacticianCommandHelper.try_focus_execute(self, damage_type);if current_health <= 0.0: die()
 
 func _on_armor_broken(suppress_pop: bool = false) -> void :
-	ZombieTraits.on_armor_broken(self);EarlyBossCombat.break_armor(self)
+	ZombieTraits.on_armor_broken(self);EarlyBossCombat.break_armor(self);ZombieCCResistanceService.on_armor_broken(self)
 	if not ZombieBoneLord.begin_armor_break(self, suppress_pop) and not ZombieRedEyeTyrant.begin_armor_break(self, suppress_pop) and not ZombieLongneck.begin_helmet_break(self, suppress_pop) and not ZombieCanalCombatVisuals.begin_armor_break(self, suppress_pop) and not ZombieDuckTube.armor_break(self, suppress_pop) and not ZombieFrostRoller.is_roller(self) and not suppress_pop and not is_hidden_in_fog():
 		ZombieDeathFX.spawn_armor_pop(get_parent(), position, zombie_data.zombie_id if zombie_data else "cone", _get_base_tint(), scale)
 
@@ -164,12 +162,11 @@ func _play_sprite_nudge(dx: float, rot: float) -> void :
 		tw.tween_property(anim_sprite, "rotation", rot, 0.04)
 		tw.tween_property(anim_sprite, "rotation", 0.0, 0.08)
 
-func _hit_flash() -> void :
-	if anim_sprite == null: return
-	tint_comp.play_hit_flash(self, anim_sprite, Color(1.7, 1.7, 1.7, 1.0), 0.12)
+func _hit_flash() -> void : if anim_sprite != null: tint_comp.play_hit_flash(self, anim_sprite, Color(1.7, 1.7, 1.7, 1.0), 0.12)
 
 func die() -> void :
 	if not is_active: return
+	if is_boss: set_meta("_boss_killed_normally", true)
 	ZombieGadgetHelper.remove_sled_sprite(self);ZombieQueenVisuals.ensure_armless_death(self);ZombieMarshalVisuals.ensure_armless_death(self);ZombieBannerVisuals.ensure_armless_death(self);ZombieBoneLord.cleanup(self);ZombieRedEyeTyrant.cleanup(self);is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self)
 	if not ZombossBattleController.is_zomboss(self) and _last_damage_type != "swallow" and not is_hidden_in_fog():
 		var frame_tex: Texture2D = null
@@ -188,13 +185,8 @@ func die() -> void :
 	EventBus.zombie_died.emit(self)
 	queue_free()
 
-func apply_slow(amount: float, duration: float) -> void :
-	var eff: = ZombieTraits.adjust_slow_amount(self, amount)
-	if eff <= 0.0: return
-	is_slowed = true;slow_amount = eff;slow_timer = duration * BrainTraitService.get_zombie_cc_dur_mult() * ZombieAffix.get_cc_dur_mult(self);UnlockService.add_stat("total_cc_hits", 1, false)
-	tint_comp.set_factor("slow", Color(0.55, 0.82, 1.0), anim_sprite)
-	speed_factors.set_factor("slow", maxf(0.15, 1.0 - slow_amount))
-	_sync_anim_speed()
+func apply_slow(amount: float, duration: float, source: String = "frost_direct") -> bool:
+	return ZombieSlowSlotsHelper.apply_slow(self, amount, duration, source)
 
 func apply_stun(duration: float, source: String = "butter") -> bool:
 	if not BuildCombatEngine.apply_stun_to_zombie(self, duration, source): return false
@@ -211,14 +203,11 @@ func strip_metal_armor(max_strip: float, suppress_pop: bool = false) -> float:
 
 func apply_wind_pushback(dx: float, stagger_slow: float = 0.0) -> void :
 	if not is_active: return
-	var eff_dx: = dx * (0.0 if ZombieAcrobatTraits.is_knockback_immune(self) else (0.35 if is_boss else (0.5 if (zombie_data != null and zombie_data.trait_id == "ice_crusher") else 1.0)))
-	position.x = minf(1180.0, position.x + eff_dx);ZombieDuckTube.clamp_pushback(self)
-	if is_eating: _stop_eating()
-	if stagger_slow > 0.0: apply_slow(stagger_slow, 1.5)
+	ZombieCCResistanceService.apply_wind_pushback(self, dx, stagger_slow)
 
 func _process(delta: float) -> void :
 	if not is_active: return
-	IZombiePotionCombat.tick(self, delta);_process_slow(delta);ElementStatusHelper.tick(self, delta)
+	IZombiePotionCombat.tick(self, delta);_process_slow(delta);ZombieCCResistanceService.tick_elite_dr(self, delta);ElementStatusHelper.tick(self, delta);UnitLevelPlate.tick_bar_fade(self, delta)
 	if not is_active: return
 	var stunned_now: = BuildCombatEngine.tick_zombie_stun(self, delta)
 	ZombieTraits.process_terrain_hazard(self, _get_grid_manager(), delta)
@@ -237,16 +226,7 @@ func _sync_anim_speed() -> void :
 	anim_sprite.speed_scale = maxf(0.35, sp) if is_slowed else sp
 
 func _process_slow(delta: float) -> void :
-	if not is_slowed: return
-	slow_timer -= delta
-	if slow_timer <= 0:
-		is_slowed = false;slow_amount = 0.0
-		tint_comp.clear_factor("slow", anim_sprite);speed_factors.clear_factor("slow")
-		_sync_anim_speed()
-	else:
-		tint_comp.set_factor("slow", Color(0.55, 0.82, 1.0), anim_sprite)
-		speed_factors.set_factor("slow", maxf(0.15, 1.0 - slow_amount))
-		_sync_anim_speed()
+	ZombieSlowSlotsHelper.tick(self, delta)
 
 func _process_movement(delta: float) -> void :
 	if ZombieDuckTube.guard_water(self): return
@@ -296,4 +276,5 @@ func _stop_eating() -> void :
 	if anim_sprite and anim_sprite.animation != walk_anim and not ZombieQueenVisuals.has_pose(self) and not ZombieMarshalVisuals.has_pose(self): anim_sprite.play(walk_anim)
 
 func _reach_house() -> void :
+	if BossEscapeService.handle_boss_house_breach(self): return
 	is_active = false;ZombieSpatialCache.invalidate();ZombieGardenTaiji.on_departure(self);EventBus.zombie_reached_house.emit(self);queue_free()

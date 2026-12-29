@@ -87,7 +87,7 @@ func die() -> void:
 		for zv in get_tree().get_nodes_in_group("zombies"):
 			var z := zv as Node2D
 			if z != null and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(position) <= 120.0:
-				z.position.x = minf(1180.0, z.position.x + 36.0)
+				ZombieCCResistanceService.apply_knockback(z, 36.0, "regular", 1180.0)
 				if now_ms - int(z.get_meta("pumpkin_stun_icd_ms", -99999)) >= 3000:
 					z.set_meta("pumpkin_stun_icd_ms", now_ms)
 					z.call("apply_stun", 1.0, "pumpkin_burst")

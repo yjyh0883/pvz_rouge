@@ -33,6 +33,8 @@ const EVENT_CATEGORIES: = {
 	"ending_omen_roof": "ending_omen", 
 	"time_sundial": "condition", 
 	"blood_furnace": "risk", 
+	"blood_altar_covenant": "risk", 
+	"crimson_black_market": "risk", 
 	"midnight_pact": "risk", 
 	"black_market_pact": "risk", 
 	"dave_secret_vault": "risk", 

@@ -34,17 +34,15 @@ static func modify_incoming_damage(zb: ZombieBase, amount: float, damage_type: S
 static func _guard_silk_counter(zb: ZombieBase) -> void:
 	var tgt: Node2D = ZombieDlcTraits.find_plant_ahead(zb, 320.0, 8.0)
 	if tgt == null: return
-	if tgt.has_method("take_damage"): tgt.call("take_damage", 20.0 * zb.custom_dmg_mult, zb)
+	if tgt.has_method("take_damage"):
+		zb.set_meta("_is_ranged_attack", true); tgt.call("take_damage", 20.0 * zb.custom_dmg_mult, zb)
+		if is_instance_valid(zb): zb.remove_meta("_is_ranged_attack")
 	if is_instance_valid(tgt) and bool(tgt.get("is_active")): tgt.set("attack_timer", float(tgt.get("attack_timer")) + 0.6)
 	ZombieAttackFX.spawn_silk_shot(zb, tgt, false)
 
 static func adjust_slow_amount(zb: ZombieBase, amount: float) -> Variant:
 	if zb == null or zb.zombie_data == null: return null
-	if float(zb.trait_state.get("lantern_buff_t", 0.0)) > 0.0: return 0.0
-	var tr: String = zb.zombie_data.trait_id
-	if tr in ["silk_stride", "queen_web"]: return amount * 0.5
-	if tr == "spider_dart": return amount * 0.65
-	return null
+	return ZombieCCResistanceService.adjust_slow_amount(zb, amount)
 
 static func on_spawn(zb: ZombieBase) -> void:
 	if zb == null or zb.zombie_data == null: return
@@ -73,7 +71,8 @@ static func on_damaged(zb: ZombieBase, _hp_dmg: float, damage_type: String) -> v
 				var nr: int = zb.row + dr
 				if nr < 0 or nr >= GridManager.ROWS: continue
 				var ey: float = grid.grid_to_world(nr, 4).y if grid != null else zb.position.y + float(dr) * 90.0
-				ZombiePansidongFx.spawn_egg(zb.get_parent(), Vector2(clampf(zb.position.x - 40.0, 200.0, 1100.0), ey), nr, 1, 2.5, zb.custom_hp_mult, zb.custom_speed_mult, zb.custom_dmg_mult)
+				var egg_n: Node2D = ZombiePansidongFx.spawn_egg(zb.get_parent(), Vector2(clampf(zb.position.x - 40.0, 200.0, 1100.0), ey), nr, 1, 2.5, zb.custom_hp_mult, zb.custom_speed_mult, zb.custom_dmg_mult)
+				if egg_n != null and zb.is_boss: egg_n.set_meta("boss_egg_owner", zb.get_instance_id())
 
 static func process_state(zb: ZombieBase, delta: float) -> Variant:
 	if zb == null or zb.zombie_data == null or not zb.is_active: return null
@@ -153,7 +152,9 @@ static func _process_silk_spit(zb: ZombieBase, delta: float) -> bool:
 	var target: Node2D = ZombieDlcTraits.find_plant_ahead(zb, 260.0, 8.0)
 	if target == null: zb.trait_state["spinner_cd"] = 0.8; return false
 	zb.trait_state["spinner_cd"] = 5.5
-	if target.has_method("take_damage"): target.call("take_damage", 35.0 * zb.custom_dmg_mult, zb)
+	if target.has_method("take_damage"):
+		zb.set_meta("_is_ranged_attack", true); target.call("take_damage", 35.0 * zb.custom_dmg_mult, zb)
+		if is_instance_valid(zb): zb.remove_meta("_is_ranged_attack")
 	if is_instance_valid(target) and bool(target.get("is_active")): target.set("attack_timer", float(target.get("attack_timer")) + 1.2)
 	ZombieAttackFX.spawn_silk_shot(zb, target, false)
 	if zb.get_parent() != null: ZombiePansidongFx.spawn_curtain(zb.get_parent(), zb.position + Vector2(-72.0, 0.0), zb.row, 3)

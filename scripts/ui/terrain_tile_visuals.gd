@@ -14,11 +14,43 @@ const TILE_TEXTURE_PATHS := {
 	TerrainRule.TerrainType.GRAVE: "res://assets/tiles/tile_grave_base.png",
 }
 const GRAVE_VARIANT_COUNT := 6
+const GRAVE_DAMAGE_STAGES := 3
+const GRAVE_RUBBLE_PATH := "res://assets/tiles/grave_rubble.png"
+const GRAVE_CHIP_COUNT := 3
 static var _cache: Dictionary = {}
 static var _grave_cache: Array[Texture2D] = []
+static var _grave_damage_cache: Dictionary = {}
+static var _grave_rubble_tex: Texture2D = null
+static var _grave_rubble_loaded: bool = false
+static var _grave_chip_cache: Array[Texture2D] = []
+static var _grave_chips_loaded: bool = false
 
 
-static func get_grave_texture(grid_pos: Vector2i) -> Texture2D:
+static func get_grave_variant_index(grid_pos: Vector2i) -> int:
+	return absi(grid_pos.x * 7 + grid_pos.y * 13) % GRAVE_VARIANT_COUNT
+
+
+static func get_grave_texture(grid_pos: Vector2i, damage_stage: int = 0) -> Texture2D:
+	var variant: int = get_grave_variant_index(grid_pos)
+	var stage: int = clampi(damage_stage, 0, GRAVE_DAMAGE_STAGES - 1)
+	if not _grave_damage_cache.has(variant):
+		var stages: Array[Texture2D] = []
+		var paths: Array[String] = [
+			"res://assets/tiles/grave_var_%d.png" % variant,
+			"res://assets/tiles/grave_var_%d_dmg1.png" % variant,
+			"res://assets/tiles/grave_var_%d_dmg2.png" % variant,
+		]
+		var fallback: Texture2D = load("res://assets/ui/grave.png") as Texture2D if ResourceLoader.exists("res://assets/ui/grave.png") else null
+		var last_ok: Texture2D = fallback
+		for sp: String in paths:
+			var tx: Texture2D = load(sp) as Texture2D if ResourceLoader.exists(sp) else null
+			if tx != null:
+				last_ok = tx
+			stages.append(tx if tx != null else last_ok)
+		_grave_damage_cache[variant] = stages
+	var cached_stages: Array = _grave_damage_cache[variant] as Array
+	if stage < cached_stages.size() and cached_stages[stage] is Texture2D:
+		return cached_stages[stage] as Texture2D
 	if _grave_cache.is_empty():
 		for i in range(GRAVE_VARIANT_COUNT):
 			var gp := "res://assets/tiles/grave_var_%d.png" % i
@@ -30,10 +62,27 @@ static func get_grave_texture(grid_pos: Vector2i) -> Texture2D:
 			var fb := load("res://assets/ui/grave.png") as Texture2D
 			if fb != null:
 				_grave_cache.append(fb)
-	if _grave_cache.is_empty():
-		return null
-	var idx := absi(grid_pos.x * 7 + grid_pos.y * 13) % _grave_cache.size()
-	return _grave_cache[idx]
+	return _grave_cache[variant % _grave_cache.size()] if not _grave_cache.is_empty() else null
+
+
+static func get_grave_rubble_texture() -> Texture2D:
+	if not _grave_rubble_loaded:
+		_grave_rubble_loaded = true
+		if ResourceLoader.exists(GRAVE_RUBBLE_PATH):
+			_grave_rubble_tex = load(GRAVE_RUBBLE_PATH) as Texture2D
+	return _grave_rubble_tex
+
+
+static func get_grave_chip_textures() -> Array[Texture2D]:
+	if not _grave_chips_loaded:
+		_grave_chips_loaded = true
+		for i: int in range(GRAVE_CHIP_COUNT):
+			var cp: String = "res://assets/tiles/grave_chip_%d.png" % i
+			if ResourceLoader.exists(cp):
+				var tx: Texture2D = load(cp) as Texture2D
+				if tx != null:
+					_grave_chip_cache.append(tx)
+	return _grave_chip_cache
 
 
 static func get_tile_texture(terrain_type: int) -> Texture2D:

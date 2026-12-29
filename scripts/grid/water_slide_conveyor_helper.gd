@@ -71,7 +71,7 @@ static func _is_cell_empty(cell: Node) -> bool:
 static func _can_receive_stack(dst: Node) -> bool:
 	if dst == null or not bool(dst.get("is_available")) or int(dst.get("terrain_type")) != TerrainRule.TerrainType.WATER or not _is_cell_empty(dst):
 		return false
-	if bool(dst.get_meta(&"has_crater", false)) or bool(dst.get_meta("pansidong_web_active", false)):
+	if bool(dst.get_meta(&"has_crater", false)) or bool(dst.get_meta("pansidong_web_active", false)) or BossCrackTileService.is_cracked(dst):
 		return false
 	return BattleClock.now_ms() >= int(dst.get_meta(&"lawn_potion_lock_until_ms", 0))
 

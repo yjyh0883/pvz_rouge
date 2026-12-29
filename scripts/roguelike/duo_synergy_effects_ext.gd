@@ -54,7 +54,7 @@ static func on_sun_collected(_gm: Node, amount: int) -> void:
 	_resolving = true
 	target.call("take_damage", 65.0, "burn")
 	if _active(target) and target.has_method("apply_slow"):
-		target.call("apply_slow", 0.50, 1.2)
+		target.call("apply_slow", 0.50, 1.2, "tactical")
 	_resolving = false
 
 

@@ -156,6 +156,29 @@ static func run(runner: Node) -> void:
 		"LeftHintToast 高对比深底亮字、无冗余副标题，且多条提示严格逐条串行显示"
 	)
 
+	# Right-side cards must never occupy the same mobile lane simultaneously.
+	var lane_ok: bool = false
+	if lht_node != null and hud_n.terrain_hint_panel != null:
+		var terrain_panel: TerrainHintPanel = hud_n.terrain_hint_panel
+		terrain_panel.dismiss_all()
+		terrain_panel._add_hint_card(TerrainRule.TerrainType.POWER_TILE, TerrainRule.get_terrain_meta(TerrainRule.TerrainType.POWER_TILE), 4.5)
+		var auto_card: Control = terrain_panel.get_child(0) as Control
+		var auto_tw: Tween = auto_card.get_meta("auto_tw") as Tween
+		lht_node._pending_queue.append({"title": "首领", "body": "遭遇说明", "accent": Color.GOLD, "icon_tex": null})
+		lht_node._show_next()
+		var auto_wait: bool = lht_node.visible and not terrain_panel.visible and not auto_tw.is_running()
+		terrain_panel.show_inspect_card(TerrainRule.TerrainType.SUN_TILE)
+		var toast_tw: Tween = lht_node._active_card.get_meta("auto_tw") as Tween
+		var manual_first: bool = terrain_panel.visible and not lht_node.visible and not toast_tw.is_running()
+		terrain_panel.hide_inspect_card()
+		var resume_toast: bool = lht_node.visible and not terrain_panel.visible and toast_tw.is_running()
+		lht_node.advance_current_hint_for_test()
+		await tree.create_timer(0.25, true, false, true).timeout
+		BattleHintLaneHelper.sync(hud_n)
+		lane_ok = auto_wait and manual_first and resume_toast and terrain_panel.visible and auto_card.visible and auto_tw.is_running()
+		terrain_panel.dismiss_all()
+	ok.call(lane_ok, "移动端首遇提示与地形说明共用单列，手动查看优先且隐藏计时暂停后恢复")
+
 	# 7. 普通小波不再弹出“第X/N波·新威胁：XX僵尸”冗余吐司；大波仅显示原版一大波横幅
 	if gm.wave_director != null:
 		var wd := gm.wave_director
@@ -175,6 +198,211 @@ static func run(runner: Node) -> void:
 				found_major = hud_n.get_node_or_null("PvzWaveBanner") != null
 				break
 		ok.call(no_sub_toast and found_major, "普通小波不弹冗余僵尸播报吐司，大波次显示原版「一大波僵尸即将来袭！」横幅")
+
+	# 8. Plan A: Desktop unified top-right single lane + mutual exclusion + tween pause/resume
+	var thp_plan: TerrainHintPanel = hud_n.terrain_hint_panel
+	var desktop_lane_ok: bool = false
+	var digest_ok: bool = false
+	var single_terrain_ok: bool = false
+	var potion_excl_ok: bool = false
+	var toast_close_badge_ok: bool = false
+	var no_auto_terrain_ok: bool = false
+	var short_tap_blocked_ok: bool = false
+	var long_press_merged_ok: bool = false
+	var potion_warn_multi_ok: bool = false
+	var guide_once_ok: bool = false
+	if thp_plan != null and lht_node != null and gm.grid_manager != null:
+		PlatformProfile.set_mobile_preview(false)
+		HudLayoutHelper.apply_top_bar_layout(hud_n)
+		await tree.process_frame
+		thp_plan.dismiss_all()
+		lht_node._pending_queue.clear()
+		if lht_node._active_card != null and is_instance_valid(lht_node._active_card):
+			lht_node.advance_current_hint_for_test()
+		var pos_match: bool = thp_plan.position.x >= 960.0 and thp_plan.position.is_equal_approx(lht_node.position)
+		thp_plan._add_hint_card(TerrainRule.TerrainType.POWER_TILE, TerrainRule.get_terrain_meta(TerrainRule.TerrainType.POWER_TILE), 4.5)
+		var d_auto: Control = thp_plan.get_child(0) as Control
+		var d_auto_tw: Tween = d_auto.get_meta("auto_tw") as Tween
+		lht_node._pending_queue.append({"title": "桌面首遇", "body": "互斥验证", "accent": Color.GOLD, "icon_tex": null})
+		lht_node._show_next()
+		var d_wait: bool = lht_node.visible and (not thp_plan.visible) and (not d_auto_tw.is_running())
+		thp_plan.show_inspect_card(TerrainRule.TerrainType.SUN_TILE)
+		var d_toast_tw: Tween = lht_node._active_card.get_meta("auto_tw") as Tween
+		var d_insp: bool = thp_plan.visible and (not lht_node.visible) and (not d_toast_tw.is_running())
+		thp_plan.hide_inspect_card()
+		var d_resume: bool = lht_node.visible and (not thp_plan.visible) and d_toast_tw.is_running()
+		lht_node.advance_current_hint_for_test()
+		desktop_lane_ok = pos_match and d_wait and d_insp and d_resume
+		await tree.create_timer(0.25, true, false, true).timeout
+		thp_plan.dismiss_all()
+
+		# 8b. Multi-terrain first-time digest card vs single unseen terrain
+		var saved_terrains: Array[int] = []
+		for c_v: Variant in gm.grid_manager.cells:
+			var cc: Cell = c_v as Cell
+			saved_terrains.append(cc.terrain_type if cc != null else TerrainRule.TerrainType.GRASS)
+			if cc != null:
+				cc.terrain_type = TerrainRule.TerrainType.GRASS
+		(gm.grid_manager.get_cell(0, 0) as Cell).terrain_type = TerrainRule.TerrainType.POWER_TILE
+		(gm.grid_manager.get_cell(0, 1) as Cell).terrain_type = TerrainRule.TerrainType.SUN_TILE
+		(gm.grid_manager.get_cell(0, 2) as Cell).terrain_type = TerrainRule.TerrainType.LAVA_TILE
+		SaveService.reset_seen_terrains()
+		var first_multi: Array[String] = thp_plan.show_first_time_hints(gm.grid_manager)
+		var cnt_digest: int = thp_plan.get_active_card_count()
+		var d_card: PanelContainer = thp_plan.get_child(0) as PanelContainer if thp_plan.get_child_count() > 0 else null
+		var d_has_widgets: bool = d_card != null and d_card.find_child("CloseBtn", true, false) != null and d_card.find_child("AutoDismissBar", true, false) != null
+		var second_multi: Array[String] = thp_plan.show_first_time_hints(gm.grid_manager)
+		digest_ok = first_multi.size() == 3 and cnt_digest == 1 and d_has_widgets and second_multi.is_empty() and thp_plan.get_active_card_count() == 0
+		thp_plan.dismiss_all()
+
+		(gm.grid_manager.get_cell(0, 0) as Cell).terrain_type = TerrainRule.TerrainType.ICE
+		(gm.grid_manager.get_cell(0, 1) as Cell).terrain_type = TerrainRule.TerrainType.GRASS
+		(gm.grid_manager.get_cell(0, 2) as Cell).terrain_type = TerrainRule.TerrainType.GRASS
+		SaveService.reset_seen_terrains()
+		var first_one: Array[String] = thp_plan.show_first_time_hints(gm.grid_manager)
+		single_terrain_ok = first_one == ["ice"] and thp_plan.get_active_card_count() == 1
+		thp_plan.dismiss_all()
+
+		# 8c. Potion note mutual exclusion + resume
+		lht_node._pending_queue.clear()
+		lht_node._pending_queue.append({"title": "毒药互斥", "body": "待恢复", "accent": Color.GOLD, "icon_tex": null})
+		lht_node._show_next()
+		var p_toast_tw: Tween = lht_node._active_card.get_meta("auto_tw") as Tween
+		var p_note: PanelContainer = LawnPotionUiHelper.show_potion_note(hud_n, IZombiePotionCatalog.CATALYST, false)
+		var p_same_lane: bool = p_note != null and p_note.position.is_equal_approx(lht_node.position)
+		var p_hidden: bool = (not lht_node.visible) and (not p_toast_tw.is_running())
+		LawnPotionUiHelper.dismiss_potion_note(hud_n)
+		potion_excl_ok = p_same_lane and p_hidden and lht_node.visible and p_toast_tw.is_running()
+		lht_node.advance_current_hint_for_test()
+
+		# 8d. LeftHintToast clickable CloseBtn + QueueBadge "+1"
+		lht_node._pending_queue.clear()
+		lht_node._pending_queue.append({"title": "卡A", "body": "第一张", "accent": Color.GOLD, "icon_tex": null})
+		lht_node._pending_queue.append({"title": "卡B", "body": "第二张", "accent": Color.AQUA, "icon_tex": null})
+		lht_node._show_next()
+		var c_a: PanelContainer = lht_node._active_card
+		var qb_a: Label = c_a.find_child("QueueBadge", true, false) as Label if c_a != null else null
+		var cb_a: Button = c_a.find_child("CloseBtn", true, false) as Button if c_a != null else null
+		var badge_1: bool = qb_a != null and qb_a.visible and qb_a.text == "+1"
+		if cb_a != null:
+			cb_a.emit_signal("pressed")
+		await tree.process_frame
+		var c_b: PanelContainer = lht_node._active_card
+		var qb_b: Label = c_b.find_child("QueueBadge", true, false) as Label if c_b != null else null
+		toast_close_badge_ok = badge_1 and c_b != null and c_b != c_a and (qb_b == null or not qb_b.visible)
+		lht_node.advance_current_hint_for_test()
+
+		# 8e. Minimalist finalized spec: no auto terrain popup, strict long-press, merged potion+terrain, multi-cell warning, one-time guide
+		# (1) Battle-start initialize does NOT auto-pop terrain cards or bulk-mark seen_terrains
+		for c_v: Variant in gm.grid_manager.cells:
+			var cc: Cell = c_v as Cell
+			if cc != null:
+				cc.terrain_type = TerrainRule.TerrainType.GRASS
+		(gm.grid_manager.get_cell(1, 2) as Cell).terrain_type = TerrainRule.TerrainType.POWER_TILE
+		(gm.grid_manager.get_cell(1, 3) as Cell).terrain_type = TerrainRule.TerrainType.SUN_TILE
+		SaveService.reset_seen_terrains()
+		thp_plan.dismiss_all()
+		hud_n.initialize(gm)
+		no_auto_terrain_ok = thp_plan.get_active_card_count() == 0 and (not SaveService.has_seen_terrain("power_tile")) and (not SaveService.has_seen_terrain("sun_tile"))
+
+		# (2) Short tap on terrain/potion & drag > 46px / leaving cell NEVER pop cards
+		var prev_state: int = gm.game_state
+		gm.game_state = GameManager.GameState.PLAYING
+		var lp: Dictionary = {}
+		var gp_pow := Vector2i(2, 1)
+		var wp_pow: Vector2 = gm.grid_manager.grid_to_world(gp_pow.y, gp_pow.x)
+		PreviewDrawHelper.begin_long_press(lp, gm, gp_pow, wp_pow)
+		PreviewDrawHelper.tick_long_press(lp, gm, 0.15, wp_pow, PlacementPreview.LONG_PRESS_DURATION, 1)
+		PreviewDrawHelper.cancel_long_press(lp, gm)
+		var st_terr_ok: bool = thp_plan.get_active_card_count() == 0
+
+		LawnPotionService.reset_battle()
+		LawnPotionService._place_entry(gm.grid_manager, gp_pow, IZombiePotionCatalog.CATALYST, false, 0.0)
+		PreviewDrawHelper.begin_long_press(lp, gm, gp_pow, wp_pow)
+		PreviewDrawHelper.tick_long_press(lp, gm, 0.15, wp_pow, PlacementPreview.LONG_PRESS_DURATION, 1)
+		PreviewDrawHelper.cancel_long_press(lp, gm)
+		var st_pot_ok: bool = hud_n.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) == null
+
+		PreviewDrawHelper.begin_long_press(lp, gm, gp_pow, wp_pow)
+		PreviewDrawHelper.tick_long_press(lp, gm, 0.40, wp_pow + Vector2(60.0, 0.0), PlacementPreview.LONG_PRESS_DURATION, 1)
+		var drag_cancel_ok: bool = hud_n.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) == null and (not bool(lp.get("active", false)))
+
+		var gp_other := Vector2i(3, 1)
+		var wp_other: Vector2 = gm.grid_manager.grid_to_world(gp_other.y, gp_other.x)
+		PreviewDrawHelper.begin_long_press(lp, gm, gp_pow, wp_pow)
+		PreviewDrawHelper.tick_long_press(lp, gm, 0.40, wp_other, PlacementPreview.LONG_PRESS_DURATION, 1)
+		var leave_cancel_ok: bool = hud_n.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) == null and (not bool(lp.get("active", false)))
+		short_tap_blocked_ok = st_terr_ok and st_pot_ok and drag_cancel_ok and leave_cancel_ok
+
+		# (3) Strict 0.35s real-time long press (independent of Engine.time_scale), merged potion+terrain, hold/release, empty grass closes
+		var prev_ts: float = Engine.time_scale
+		Engine.time_scale = 3.0
+		PreviewDrawHelper.begin_long_press(lp, gm, gp_pow, wp_pow)
+		PreviewDrawHelper.tick_long_press(lp, gm, 0.20, wp_pow, PlacementPreview.LONG_PRESS_DURATION, 1)
+		var not_early: bool = hud_n.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) == null
+		PreviewDrawHelper.tick_long_press(lp, gm, 0.16, wp_pow, PlacementPreview.LONG_PRESS_DURATION, 1)
+		Engine.time_scale = prev_ts
+		var merged_card: PanelContainer = hud_n.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) as PanelContainer
+		var merged_sec: Node = merged_card.find_child("MergedTerrainSection", true, false) if merged_card != null else null
+		var held_ok: bool = merged_card != null and bool(merged_card.get_meta("_hold_open", false)) and merged_sec != null
+		PreviewDrawHelper.cancel_long_press(lp, gm)
+		var rel_tw: Tween = merged_card.get_meta("auto_tw", null) as Tween if merged_card != null else null
+		var rel_ok: bool = merged_card != null and (not bool(merged_card.get_meta("_hold_open", true))) and rel_tw != null and rel_tw.is_running()
+		# Empty grass closes open inspect cards immediately
+		PreviewDrawHelper.begin_long_press(lp, gm, Vector2i(4, 2), gm.grid_manager.grid_to_world(2, 4))
+		var grass_closed_ok: bool = hud_n.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) == null
+		long_press_merged_ok = not_early and held_ok and rel_ok and grass_closed_ok
+		LawnPotionService.reset_battle()
+
+		# (4) Shortened potion warnings + multi-cell footprint non-anchor detection + mobile pre-highlight coords
+		var short_warns_ok: bool = true
+		for pid: String in LawnPotionService.POTION_IDS:
+			var wt: String = str(LawnPotionHoverHelper.HOVER_WARN_TEXT.get(pid, ""))
+			if wt == "" or wt.length() > 14:
+				short_warns_ok = false
+		var cob_pd: PlantData = DataRegistry.get_plant("cob_cannon")
+		LawnPotionService._place_entry(gm.grid_manager, Vector2i(6, 1), IZombiePotionCatalog.CATALYST, false, 0.0)
+		var non_anchor_hits: Array[Dictionary] = LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(5, 1), cob_pd)
+		LawnPotionService._place_entry(gm.grid_manager, Vector2i(5, 1), IZombiePotionCatalog.RAGE, true, 10.0)
+		var order_hits: Array[Dictionary] = LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(5, 1), cob_pd)
+		var active_coords: Array[Vector2i] = LawnPotionService.get_active_coords()
+		potion_warn_multi_ok = short_warns_ok and non_anchor_hits.size() == 1 and str(non_anchor_hits[0]["id"]) == IZombiePotionCatalog.CATALYST \
+			and order_hits.size() == 2 and str(order_hits[0]["id"]) == IZombiePotionCatalog.RAGE and active_coords.size() == 2
+		LawnPotionService.reset_battle()
+		gm.game_state = prev_state
+
+		# (5) One-time save-scoped long-press onboarding toast (independent of seen_terrains)
+		for c_v: Variant in gm.grid_manager.cells:
+			var cc: Cell = c_v as Cell
+			if cc != null:
+				cc.terrain_type = TerrainRule.TerrainType.GRASS
+		SaveService.reset_seen_hints()
+		SaveService.reset_seen_terrains()
+		var grass_skip: bool = not InspectGuideHelper.try_show_once(hud_n, gm.grid_manager)
+		(gm.grid_manager.get_cell(1, 2) as Cell).terrain_type = TerrainRule.TerrainType.POWER_TILE
+		var guide_first: bool = InspectGuideHelper.try_show_once(hud_n, gm.grid_manager)
+		var guide_second: bool = not InspectGuideHelper.try_show_once(hud_n, gm.grid_manager)
+		var terrains_untouched: bool = not SaveService.has_seen_terrain("power_tile")
+		PlatformProfile.set_mobile_preview(false)
+		var desk_txt_ok: bool = "鼠标左键" in InspectGuideHelper.get_guide_text()
+		PlatformProfile.set_mobile_preview(true)
+		var mob_txt_ok: bool = "长按" in InspectGuideHelper.get_guide_text()
+		PlatformProfile.reset_override()
+		guide_once_ok = grass_skip and guide_first and guide_second and terrains_untouched and desk_txt_ok and mob_txt_ok
+
+		for idx: int in range(mini(saved_terrains.size(), gm.grid_manager.cells.size())):
+			var rc: Cell = gm.grid_manager.cells[idx] as Cell
+			if rc != null:
+				rc.terrain_type = saved_terrains[idx]
+	ok.call(desktop_lane_ok, "桌面端地板/首遇统一右上角单一阅读栏，严格互斥且暂停/恢复倒计时")
+	ok.call(digest_ok and single_terrain_ok, "首次遭遇多新地形合并为1张速览卡并全部标记已读，单新地形显示1张卡")
+	ok.call(potion_excl_ok, "毒药便签共用右上角阅读栏，打开时暂停背景提示且关闭后恢复")
+	ok.call(toast_close_badge_ok, "LeftHintToast 支持右上角关闭按钮与队列 +N 角标")
+	ok.call(no_auto_terrain_ok, "开局初始化不再自动弹出特殊地板速览卡且不批量标记已读地形")
+	ok.call(short_tap_blocked_ok, "空手短按地板/魔药、拖拽超46px或移出原格均不误弹详情卡")
+	ok.call(long_press_merged_ok, "长按0.35s不受倍速影响，重叠魔药合并所在地形且松开才开始倒计时、点空地即关")
+	ok.call(potion_warn_multi_ok, "魔药悬停警告精简短文，多格植物非锚点魔药按吸收顺序预警且活跃坐标可预高亮")
+	ok.call(guide_once_ok, "首次长按引导按存档仅触发一次，双端文案区分且不污染 seen_terrains")
 
 	gm.queue_free()
 	await tree.process_frame

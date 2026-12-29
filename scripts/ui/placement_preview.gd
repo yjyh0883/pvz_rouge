@@ -266,7 +266,7 @@ func _update_shovel_preview() -> void :
 		_hover_valid = false
 
 func _hide_all() -> void :
-	_hover_in_grid = false;_active_plant = null;_is_shovel = false;_is_glove = false;_is_focus = false
+	_hover_in_grid = false;_active_plant = null;_is_shovel = false;_is_glove = false;_is_focus = false;if bool(_lp.get("active", false)): PreviewDrawHelper.cancel_long_press(_lp, game_manager)
 	if _ghost_sprite: _ghost_sprite.visible = false
 	if _carried_sprite: _carried_sprite.visible = false
 	if _glove_sprite: _glove_sprite.visible = false

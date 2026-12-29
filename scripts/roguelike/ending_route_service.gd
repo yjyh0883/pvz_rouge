@@ -141,7 +141,7 @@ static func _place_extra_graves(grid: Node, count: int) -> void:
 
 
 static func on_zombie_killed(gm: Node, zombie: Node, rd: Node) -> void:
-	if rd == null or zombie == null or not has_route("bone_banner", rd) or zombie.get("is_boss") == true:
+	if rd == null or zombie == null or BossControlService.is_non_farm_summon(zombie) or not has_route("bone_banner", rd) or zombie.get("is_boss") == true:
 		return
 	if _bone_gold_this_battle >= BONE_KILL_GOLD_CAP:
 		return

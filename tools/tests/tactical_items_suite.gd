@@ -132,7 +132,7 @@ static func _test_ti2_living_trowel(r: Node) -> void:
 
 	_ok(r,
 		absf(ratio_full - 0.50) < 0.01 and marked and absf(ratio_dmg - 0.35) < 0.01
-		and hits1 >= 1 and stunned1 and smashed_cancelled and absf(kb1 - 9.0) < 0.5
+		and hits1 >= 1 and stunned1 and smashed_cancelled and absf(kb1 - 7.5) < 0.5
 		and hits_icd == 0 and hits_tac >= 1 and tac_no_kb,
 		"TI-2: 活土移栽铲返阳/沃土/落根打断巨人/4s全局CD/战术大师不叠击退",
 		"rf=%.2f rd=%.2f h=%d st=%s cancel=%s kb=%.1f icd=%d tac=%s" % [ratio_full, ratio_dmg, hits1, str(stunned1), str(smashed_cancelled), kb1, hits_icd, str(tac_no_kb)])
@@ -351,11 +351,11 @@ static func _test_ti7_global_stun_laws(r: Node) -> void:
 	boss.is_stunned = false
 	var boss_imm_ok: bool = not ZombieControlHelper.apply_trinket_stun(boss, 1.2, "mower_backfire", 5.0, true)
 
-	# 巨人 0.50× 眩晕 + 0.30× 击退
+	# 巨人 R3 位移(0.25×) + R2 晕抗(0.55×)
 	var garg: ZombieBase = _spawn_zombie(gm, "gargantuar", 4, 650.0, false)
 	var garg_kb: float = ZombieControlHelper.apply_controlled_knockback(garg, 100.0)
 	ZombieControlHelper.apply_trinket_stun(garg, 1.2, "emp_shock", 6.0, true)
-	var garg_ok: bool = absf(garg_kb - 30.0) < 0.5 and absf(garg.stun_timer - 0.60) < 0.05
+	var garg_ok: bool = absf(garg_kb - 25.0) < 0.5 and absf(garg.stun_timer - 0.66) < 0.05
 
 	_ok(r,
 		isolated_ok and chain_blocked and grace_blocked and boss_dur_ok and boss_imm_ok and garg_ok,

@@ -188,4 +188,6 @@ func _sweep_row_zombies() -> void:
 					z.set_meta("_skip_warlord_siphon", true)
 					if z is ZombieBase and EarlyBossCombat.has_boss_cap(z):
 						if not z.has_meta("early_mower_%d" % get_instance_id()): z.set_meta("early_mower_%d" % get_instance_id(),true); EarlyBossCombat.mower(z)
+					elif z is ZombieBase and BossMowerGuard.is_mainline_boss(z):
+						BossMowerGuard.apply_mower_hit(z, get_instance_id())
 					else: z.call("take_damage", 99999.0, "normal")

@@ -127,9 +127,9 @@ static func on_boss_enter(zb: Node2D, cfg: BossSkillConfig) -> void:
 	var cam := _cam(zb)
 	if cam != null: cam.shake_heavy(10.5 * _motion_mult(), 0.30, Vector2.DOWN)
 	if gfx != null:
-		gfx.spawn_crack(zb.position + Vector2(0.0, 22.0), 1.05, "radial")
 		gfx.spawn_shockwave(zb.position + Vector2(0.0, 18.0), col, 130.0, 2, false)
 		gfx.spawn_debris(zb.position + Vector2(0.0, 18.0), Color(0.46, 0.32, 0.18), 14, 165.0)
+	BossCrackTileService.on_boss_enter(zb)
 	if dir != null:
 		dir._push_screen_fx(zb.position, 0.32, Color(0.45, 0.08, 0.06), 0.14, col, 1.8, 0.35)
 		dir.last_event = {"kind": "enter", "shake": 10.5 * _motion_mult()}
@@ -188,7 +188,12 @@ static func on_skill_execute(zb: Node2D, skill_id: String, cfg: BossSkillConfig,
 		var c_style: String = "lane_skid" if skill_id == "blitz_charge" else ("slash" if skill_id in ["bone_sweep", "bone_dash_slash"] else "radial")
 		var c_tint: Color = Color(0.32, 0.62, 0.82) if skill_id == "glacial_trail" else Color(0.22, 0.13, 0.07)
 		var p_shape: String = "shard" if skill_id == "glacial_trail" else ("bone" if skill_id.begins_with("bone_") else "chunk")
-		if is_heavy or phase >= 2: gfx.spawn_crack(pos + Vector2(-10.0, 20.0), 0.85 + float(phase - 1) * 0.25, c_style, c_tint)
+		var sealed_tile := false
+		if skill_id in ["shockwave_stomp", "crimson_double_slam", "dual_slam", "ground_quake"]:
+			var zb_grid := (zb as ZombieBase)._get_grid_manager() if zb is ZombieBase else null
+			sealed_tile = BossCrackTileService.spawn_crack_at_world(zb_grid, pos, BossCrackTileService.SKILL_DURATION)
+		if (is_heavy or phase >= 2) and not sealed_tile:
+			gfx.spawn_crack(pos + Vector2(-10.0, 20.0), 0.85 + float(phase - 1) * 0.25, c_style, c_tint)
 		gfx.spawn_shockwave(pos, col, 108.0 + float(phase - 1) * 32.0, rings, is_heavy or phase >= 2)
 		gfx.spawn_debris(pos, col if skill_id in ["glacial_trail", "music_box_pulse"] else Color(0.46, 0.30, 0.18), parts, 175.0 + float(phase) * 28.0, p_shape)
 		if skill_id in ["bone_sweep", "bone_dash_slash"]: gfx.spawn_slash_arc(pos + Vector2(18.0, -10.0), col, 104.0, 3 if skill_id == "bone_sweep" else 1)
@@ -219,8 +224,10 @@ static func on_phase_shift(zb: Node2D, phase: int, cfg: BossSkillConfig) -> void
 	if cam != null:
 		cam.shake_heavy((16.0 if phase >= 3 else 12.0) * _motion_mult(), 0.34, Vector2.UP)
 		if not reduced_motion: cam.punch_zoom(zb.position, z_peak, 0.12, 0.30)
+	var phase_grid := (zb as ZombieBase)._get_grid_manager() if zb is ZombieBase else null
+	if not BossCrackTileService.spawn_crack_at_world(phase_grid, zb.position, BossCrackTileService.DEFAULT_DURATION) and gfx != null:
+		gfx.spawn_crack(zb.position + Vector2(-8.0, 34.0), 1.35 if phase >= 3 else 1.1, "radial")
 	if gfx != null:
-		gfx.spawn_crack(zb.position + Vector2(0.0, 22.0), 1.35 if phase >= 3 else 1.1, "radial")
 		gfx.spawn_shockwave(zb.position, col, 185.0 if phase >= 3 else 148.0, 3, true)
 		gfx.spawn_debris(zb.position, col, 24 if phase >= 3 else 16, 220.0)
 	if dir != null:

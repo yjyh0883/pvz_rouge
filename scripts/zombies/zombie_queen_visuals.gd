@@ -104,8 +104,12 @@ static func tick(zb: ZombieBase, delta: float) -> bool:
 		return false
 	if zb.anim_sprite == null:
 		return true
+	if BossPatrolHelper.is_visual_controlled(zb):
+		return true
 	# Already foot-locked in the atlas, no extra procedural leaning, skew or hop.
 	ZombieMechanicAnimHelper.reset_pose(zb)
+	if zb.anim_sprite.flip_h:
+		zb.anim_sprite.position.x = -zb._base_sprite_pos.x
 	if has_pose(zb):
 		if bool(zb.trait_state.get("queen_fsm_cast", false)):
 			sync_damage_pose(zb)

@@ -56,16 +56,16 @@ godot_console --headless --path . --fixed-fps 60 res://tools/tests/test_runner.t
 
 - `run_telemetry_test.gd` 已注册到全量运行器，覆盖候选关联、实际芯片应用、重复结算、主线与旅行存读档、旧档和路径校验。
 - 测试使用独立的 `user://telemetry_test_*/` 目录，完成后清理。其他全量回归期间关闭对局日志，避免混入试玩数据。
-- 日志字段及分析边界见 [RUN_TELEMETRY.md](../../docs/RUN_TELEMETRY.md)。
+- 日志字段及分析边界见 [RUN_TELEMETRY.md](../../docs/specs/RUN_TELEMETRY.md)。
 
 ## 第三批 P2 构筑与事件
 
 - `balance_v2_p2_test.gd` 已注册到全量运行器，覆盖四用途抽取、通用紫曝光、机制圣物流派分布、返阳与首领追伤、大嘴花及事件结算。
-- 调参口径见 [P2 实施记录](../../docs/BALANCE_V2_P2_IMPLEMENTATION.md)。
+- 调参口径见 [P2 实施记录](../../docs/archive/balance_history/BALANCE_V2_P2_IMPLEMENTATION.md)。
 
-## Phase 2 Batch A / B / C / D
+## Phase 2 专项套件
 
-- `phase2_pacing_events_suite.gd` 验证主线波次啃伤平滑、F17–20 压缩与 10s 威胁峰值护栏、F14/F21 首领安全护栏及三幕事件类别权重（全量 QA **1,479/1,479** 通过）。
-- `phase2_synergy_inscription_suite.gd` 验证 10 组共振、3 条原版铭文序列化与单行弹窗遥测（铭文扩容已取消并于 `d4ac4f2` 退回 3 条，全量 QA **1,492/1,492** 通过）。
-- `phase2_travel_cap_suite.gd` 验证旅行无尽 18 轮纯数值封顶、普补 `2.2×` / Boss 本体 `1.4×` 隔离、`iron_will` 战斗时钟与 R24 存档往返（全量 QA **1,498/1,498** 通过）。
-- `phase2_difficulty_ascension_suite.gd` 验证四档难度单调性与标准档冻结、开局经济无双扣、A0–A5 边界与单源休整回血一致性（最终全量 QA **1,503/1,503** 通过，零失败、零错误与泄漏）。
+- `phase2_pacing_events_suite.gd`：验证主线波次啃伤平滑、F17–20 压缩与 10s 威胁峰值护栏、F14/F21 首领安全护栏及三幕事件类别权重。
+- `phase2_synergy_inscription_suite.gd`：验证 10 组双核共振、3 条原版铭文序列化与单行弹窗遥测。
+- `phase2_travel_cap_suite.gd`：验证旅行无尽 18 轮纯数值封顶、普补 `2.2×` / Boss 本体 `1.4×` 隔离、`iron_will` 战斗时钟与 R24 存档往返。
+- `phase2_difficulty_ascension_suite.gd`：验证四档难度单调性与标准档冻结、开局经济无双扣、A0–A5 边界与单源休整回血一致性。

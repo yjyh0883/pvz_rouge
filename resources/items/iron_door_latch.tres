@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "iron_door_latch"
 item_name = "铁艺大门门闩"
-description = "拾取生命上限 +2 并修好 1 辆损坏推车；每幕限 1 次：僵尸首次破门时震退清掉本路残怪并免除扣命；全饰品拿满后可重复获取"
+description = "拾取生命上限 +3 并修好 1 辆损坏推车；每幕限 1 次：僵尸首次破门时震退清掉本路残怪并免除扣命；全饰品拿满后可重复获取"
 price = 42
 rarity = "rare"
 stat_mods = {}

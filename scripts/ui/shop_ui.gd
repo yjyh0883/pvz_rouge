@@ -47,7 +47,7 @@ func _ready() -> void :
 	reroll_button.pressed.connect(_on_reroll_pressed);save_exit_button.pressed.connect(_on_save_exit_pressed);next_wave_button.pressed.connect(_on_next_wave_pressed)
 	RunData.shop_reroll_count = 0; var fresh_entry: = RunData.saved_shop_offers.is_empty()
 	EconomyService.begin_shop_visit(RunData)
-	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true);RunData.saved_shop_offers.clear()
+	if not fresh_entry: current_offers = RunData.saved_shop_offers.duplicate(true);RunData.saved_shop_offers.clear();VitalityEconomyService.reprice_shop_offers(current_offers, RunData)
 	else: _init_shop_offers()
 	if fresh_entry: ShopThemeHelper.apply_enter_shop_relics(self)
 	RunTelemetryService.present(RunData, "shop", current_offers, {"resumed": not fresh_entry})
@@ -68,7 +68,7 @@ func _init_shop_offers() -> void :
 					copy["price"] = EconomyService.get_plant_offer_price(pd, int(copy.get("star", 1)), RunData.current_wave, RunData.shop_discount_mult)
 			else:
 				var it: = DataRegistry.get_item(str(copy.get("item_id", "")))
-				if it: copy["price"] = EconomyService.get_item_offer_price(it, RunData.current_wave, RunData.shop_discount_mult)
+				if it: copy["orig_price"] = EconomyService.get_item_offer_price(it, RunData.current_wave, 1.0);copy["price"] = EconomyService.get_item_offer_price(it, RunData.current_wave, RunData.shop_discount_mult)
 			if bool(copy.get("on_sale", false)): copy["price"] = maxi(10, EconomyService.round_to_5(float(copy["price"]) * 0.65))
 			locked_keep.append(copy)
 	RunData.locked_shop_offers.clear()
@@ -188,6 +188,7 @@ func _on_pick_offer(idx: int) -> void :
 		var it: = DataRegistry.get_item(str(offer["item_id"]))
 		if it:
 			var gained_slots: = RunData.acquire_item(it)
+			if VitalityEconomyService.is_expansion_vitality_item(it.item_id): VitalityEconomyService.reprice_shop_offers(current_offers, RunData)
 			var extra: = "（卡槽上限 +%d → %d/12）" % [gained_slots, RunData.card_slots] if gained_slots > 0 else ""
 			FeedbackFX.spawn_buff_banner(self, "获得饰品：%s" % it.item_name, it.description + extra, Color(0.45, 0.88, 1.0), VisualAssets.get_texture(it.icon_path))
 	FeedbackFX.pulse_control(stats_panel, 1.03);Sfx.play("shop_buy", 0.04)
@@ -264,7 +265,7 @@ func _on_save_exit_pressed() -> void :
 	Sfx.play("shop_close", 0.02, -3.0);get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 func _on_act_advance_requested() -> void :
 	EconomyService.end_shop_visit(RunData)
-	if RunData.advance_to_next_act(): RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
+	if RunData.advance_to_next_act(bool(RunData.last_wave_settlement.get("act_boss_escaped", false))): RunSaveService.save_run(RunData, "res://scenes/level_select.tscn")
 	Sfx.play("shop_close", 0.02, -3.0);get_tree().change_scene_to_file("res://scenes/level_select.tscn")
 func _on_next_wave_pressed() -> void :
 	RunTelemetryService.choose(RunData, "shop", "leave")

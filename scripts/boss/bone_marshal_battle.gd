@@ -203,7 +203,7 @@ func build(phase: int) -> int:
 		var pos_v: Variant = _placement(r)
 		if pos_v == null: continue
 		var wall := BoneMarshalBarricade.new()
-		wall.row = r;wall.max_health = WALL_HP;wall.current_health = WALL_HP
+		wall.row = r;wall.max_health = WALL_HP;wall.current_health = WALL_HP;wall.owner_boss = boss
 		boss.get_parent().add_child(wall)
 		wall.global_position = pos_v as Vector2
 		walls.append(wall)

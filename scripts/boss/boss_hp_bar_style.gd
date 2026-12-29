@@ -1,36 +1,31 @@
 extends RefCounted
 class_name BossHpBarStyle
 
-## 首领血条样式构建、波次进度条整体替换与首领旗帜徽记辅助器（零 Autoload 静态引用）
+## 首领单轨铁木凹槽样式、波次进度条整体替换与首领旗帜徽记辅助器（零 Autoload 静态引用）
 
 const BAR_GROUP := "boss_hp_bars"
 const CREST_NAME := "BossWaveCrest"
 
 
-static func make_plaque_style(phase_col: Color, theme_id: String = "classic_iron") -> StyleBoxFlat:
-	var th := BossHpBarThemes.get_theme(theme_id)
+static func make_plaque_style(_phase_col: Color, _theme_id: String = "classic_iron", _single_row: bool = false) -> StyleBoxFlat:
+	# 去背板单轨制：外层容器完全透明，无厚矩形背板
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = th["plaque_bg"] as Color
-	sb.border_color = (th["plaque_border"] as Color).lerp(phase_col, 0.24)
-	sb.set_border_width_all(3)
-	sb.border_width_bottom = 5
-	sb.set_corner_radius_all(12)
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.68)
-	sb.shadow_size = 12
-	sb.shadow_offset = Vector2(0.0, 4.0)
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb.set_border_width_all(0)
+	sb.shadow_size = 0
 	return sb
 
 
-static func make_medallion_style(accent: Color, theme_id: String = "classic_iron") -> StyleBoxFlat:
+static func make_medallion_style(accent: Color, theme_id: String = "classic_iron", _single_row: bool = false, radius: int = 19) -> StyleBoxFlat:
 	var th := BossHpBarThemes.get_theme(theme_id)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = th["medallion_bg"] as Color
-	sb.border_color = (th["medallion_border"] as Color).lerp(accent, 0.22)
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(int(th.get("medallion_radius", 40)))
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.62)
-	sb.shadow_size = 8
-	sb.shadow_offset = Vector2(0.0, 3.0)
+	sb.border_color = (th["medallion_border"] as Color).lerp(accent, 0.18)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(radius)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0.0, 1.0)
 	return sb
 
 
@@ -40,8 +35,10 @@ static func make_trough_style(theme_id: String = "classic_iron") -> StyleBoxFlat
 	sb.bg_color = th["trough_bg"] as Color
 	sb.border_color = th["trough_border"] as Color
 	sb.set_border_width_all(2)
-	sb.border_width_top = 3
-	sb.set_corner_radius_all(7)
+	sb.set_corner_radius_all(5)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.48)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0.0, 2.0)
 	return sb
 
 
@@ -49,10 +46,9 @@ static func make_hp_fill_style(phase: int, theme_id: String = "classic_iron") ->
 	var col := get_phase_fill_color(phase, theme_id)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = col
-	sb.border_color = col.darkened(0.42)
-	sb.border_width_bottom = 3
-	sb.border_width_right = 1
-	sb.set_corner_radius_all(4)
+	sb.border_color = col.darkened(0.36)
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(3)
 	return sb
 
 
@@ -64,33 +60,12 @@ static func get_phase_badge_color(phase: int, theme_id: String = "classic_iron")
 	return BossHpBarThemes.get_phase_badge_color(theme_id, phase)
 
 
-static func add_rivets_and_trim(decor_host: Control, panel_w: float, panel_h: float, theme_id: String = "classic_iron", track_left: float = 78.0) -> void:
+static func add_rivets_and_trim(decor_host: Control, panel_w: float, panel_h: float, theme_id: String = "classic_iron", track_left: float = 36.0) -> void:
 	BossHpBarThemes.build_theme_decorations(decor_host, theme_id, panel_w, panel_h, track_left)
 
 
 static func add_phase_dividers(host: Control, bar_w: float, track_h: float, p2_r: float, p3_r: float, theme_id: String = "classic_iron") -> void:
-	BossHpBarThemes.clear_children(host)
-	if host == null or not is_instance_valid(host):
-		return
-	var th := BossHpBarThemes.get_theme(theme_id)
-	var div_col := th.get("divider_color", Color(1.0, 0.86, 0.44, 0.88)) as Color
-	for r_val: float in [p3_r, p2_r]:
-		var nx := 2.0 + bar_w * clampf(r_val, 0.06, 0.94) - 1.0
-		var seam := ColorRect.new()
-		seam.position = Vector2(nx, 1.0)
-		seam.size = Vector2(2.0, track_h - 2.0)
-		seam.color = Color(div_col.r, div_col.g, div_col.b, 0.72)
-		seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		host.add_child(seam)
-		var cap := Polygon2D.new()
-		cap.polygon = PackedVector2Array([
-			Vector2(nx + 1.0, 0.0),
-			Vector2(nx + 5.0, 4.0),
-			Vector2(nx + 1.0, 8.0),
-			Vector2(nx - 3.0, 4.0),
-		])
-		cap.color = div_col
-		host.add_child(cap)
+	BossHpBarMarkers.build_milestone_dividers(host, bar_w, track_h, null, null, theme_id, false)
 
 
 static func find_hud(tree: SceneTree) -> Node:
@@ -116,17 +91,12 @@ static func _find_wave_meter(tree: SceneTree) -> CanvasItem:
 
 
 static func has_active_boss_bar(tree: SceneTree) -> bool:
-	if tree == null:
-		return false
-	for bv: Variant in tree.get_nodes_in_group(BAR_GROUP):
-		var bar := bv as Node
-		if bar == null or not is_instance_valid(bar) or bar.is_queued_for_deletion():
-			continue
-		var zb := bar.get("boss") as Node
-		var panel := bar.get("_panel") as CanvasItem
-		if zb != null and is_instance_valid(zb) and bool(zb.get("is_active")) and panel != null and panel.visible:
-			return true
-	return false
+	return not BossHpBarLayout.get_active_bars(tree).is_empty()
+
+
+static func sync_all_bars(tree: SceneTree) -> void:
+	sync_wave_meter_visibility(tree)
+	refresh_all_bars(tree)
 
 
 static func sync_wave_meter_visibility(tree: SceneTree) -> void:
@@ -195,7 +165,7 @@ static func decorate_boss_meter_flag(bar_holder: Control, flags: Array, director
 	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var outer := Polygon2D.new()
 	outer.polygon = PackedVector2Array([Vector2(8.0, 0.0), Vector2(16.0, 8.0), Vector2(8.0, 16.0), Vector2(0.0, 8.0)])
-	outer.color = Color(0.98, 0.84, 0.34, 0.98)
+	outer.color = Color(0.92, 0.78, 0.38, 0.96)
 	crest.add_child(outer)
 	var core := Polygon2D.new()
 	core.polygon = PackedVector2Array([Vector2(8.0, 2.0), Vector2(14.0, 8.0), Vector2(8.0, 14.0), Vector2(2.0, 8.0)])
@@ -213,52 +183,44 @@ static func decorate_boss_meter_flag(bar_holder: Control, flags: Array, director
 
 
 static func compute_bar_layout(mob: bool, vp: Viewport, tree: SceneTree) -> Dictionary:
-	var panel_w := 604.0; var panel_h := 80.0 if mob else 68.0
-	var top_h := 28.0 if mob else 24.0; var pill_w := 112.0 if mob else 88.0
-	var track_y := 44.0 if mob else 36.0; var track_h := 28.0 if mob else 24.0
-	var med_sz := 68.0 if mob else 66.0; var track_left := 72.0 if mob else 78.0
-	var a_l := 0.5; var a_r := 0.5; var a_t := 1.0; var a_b := 1.0
-	var o_l := -panel_w * 0.5; var o_r := panel_w * 0.5
-	var o_t := -(panel_h + 10.0); var o_b := -10.0
-	var bar_w := panel_w - track_left - 22.0
-	if mob:
-		var vsz := vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
-		var vw := maxf(1280.0, vsz.x); var sm := PlatformProfile.get_safe_margins_viewport(vp)
-		var sl := float(sm["left"]); var st := float(sm["top"]); var sr := float(sm["right"])
-		var hud := find_hud(tree) if tree != null else null
-		if hud != null:
-			var dock := hud.get_node_or_null("MobileSeedDock") as Control
-			var gold := hud.get("_gold_panel") as Control
-			var le := (dock.position.x + dock.size.x + 10.0) if (dock != null and dock.visible) else (sl + 126.0)
-			var re := (gold.position.x - 10.0) if (gold != null and gold.visible and gold.position.x > le + 300.0) else (vw - sr - 462.0)
-			var aw := maxf(420.0, re - le)
-			panel_w = clampf(aw - 8.0, 420.0, 560.0)
-			var xl := le + (aw - panel_w) * 0.5
-			a_l = 0.0; a_r = 0.0; a_t = 0.0; a_b = 0.0
-			o_l = xl; o_r = xl + panel_w; o_t = st + 6.0; o_b = st + 6.0 + panel_h
-		else:
-			panel_w = 540.0; a_l = 0.5; a_r = 0.5; a_t = 0.0; a_b = 0.0
-			o_l = -panel_w * 0.5; o_r = panel_w * 0.5; o_t = st + 6.0; o_b = st + 6.0 + panel_h
-		bar_w = maxf(240.0, panel_w - track_left - 20.0)
-	elif tree != null:
-		var vsz_d := vp.get_visible_rect().size if vp != null else Vector2(1280.0, 720.0)
-		var vw_d := maxf(1280.0, vsz_d.x)
-		var sm_d := PlatformProfile.get_safe_margins_viewport(vp)
-		var sr_d := float(sm_d["right"])
-		var hud_d := find_hud(tree)
-		var dock_bg := hud_d.get_node_or_null("DesktopToolDockBg") as Control if hud_d != null else null
-		if dock_bg != null and dock_bg.visible:
-			var min_left := dock_bg.position.x + dock_bg.size.x + 18.0
-			if vw_d * 0.5 + o_l < min_left:
-				var max_r := vw_d - sr_d - 12.0
-				panel_w = minf(panel_w, maxf(460.0, max_r - min_left))
-				o_l = min_left - vw_d * 0.5
-				o_r = o_l + panel_w
-				bar_w = maxf(240.0, panel_w - track_left - 22.0)
-	return {
-		"panel_w": panel_w, "panel_h": panel_h, "top_h": top_h, "pill_w": pill_w,
-		"track_y": track_y, "track_h": track_h, "med_sz": med_sz, "track_left": track_left,
-		"bar_w": bar_w, "a_l": a_l, "a_r": a_r, "a_t": a_t, "a_b": a_b,
-		"o_l": o_l, "o_r": o_r, "o_t": o_t, "o_b": o_b,
-	}
+	return BossHpBarLayout.compute_bar_layout(null, mob, vp, tree)
 
+
+static func build_bar_widgets(bar: CanvasLayer) -> void:
+	var panel := Panel.new(); panel.name = "BossBarPanel"; panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; bar.add_child(panel)
+	var decor := Control.new(); decor.name = "ThemeDecor"; decor.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(decor)
+	var sh := ColorRect.new(); sh.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(sh)
+	var track := Panel.new(); track.name = "HpTrack"; track.clip_contents = true; track.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(track)
+	var trail := ColorRect.new(); trail.mouse_filter = Control.MOUSE_FILTER_IGNORE; track.add_child(trail)
+	var fill := Panel.new(); fill.mouse_filter = Control.MOUSE_FILTER_IGNORE; track.add_child(fill)
+	var gloss := ColorRect.new(); gloss.color = Color(1.0, 0.96, 0.88, 0.34); gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE; track.add_child(gloss)
+	var flash := ColorRect.new(); flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.color = Color(1.0, 0.92, 0.65, 0.0); flash.mouse_filter = Control.MOUSE_FILTER_IGNORE; track.add_child(flash)
+	var divs := Control.new(); divs.name = "PhaseDividers"; divs.mouse_filter = Control.MOUSE_FILTER_IGNORE; track.add_child(divs)
+	var hp_lbl := Label.new(); hp_lbl.name = "BossHpReadout"; hp_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hp_lbl.offset_right = -5.0; hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; hp_lbl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.90))
+	hp_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05, 0.96))
+	hp_lbl.add_theme_constant_override("outline_size", 2); track.add_child(hp_lbl)
+	var n_lbl := Label.new(); n_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; n_lbl.clip_text = true
+	n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	n_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.98))
+	n_lbl.add_theme_constant_override("outline_size", 3); panel.add_child(n_lbl)
+	var t_lbl := Label.new(); t_lbl.name = "BossTimerLabel"; t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; t_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t_lbl.clip_text = true; t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; t_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.98))
+	t_lbl.add_theme_constant_override("outline_size", 3); panel.add_child(t_lbl)
+	var pbg := Panel.new(); pbg.name = "BossMedallion"; pbg.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(pbg)
+	var port := TextureRect.new(); port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	port.mouse_filter = Control.MOUSE_FILTER_IGNORE; pbg.add_child(port)
+	var pill := Panel.new(); pill.name = "PhaseCornerBadge"; pill.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(pill)
+	var ph_lbl := Label.new(); ph_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ph_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ph_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ph_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; ph_lbl.add_theme_constant_override("outline_size", 2)
+	ph_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.98)); pill.add_child(ph_lbl)
+	var pips := Control.new(); pips.name = "BossEnergyPips"; pips.mouse_filter = Control.MOUSE_FILTER_IGNORE; panel.add_child(pips)
+	bar.set("_panel", panel); bar.set("_decor_host", decor); bar.set("_portrait_bg", pbg); bar.set("_portrait", port)
+	bar.set("_name_lbl", n_lbl); bar.set("_phase_pill", pill); bar.set("_phase_lbl", ph_lbl); bar.set("_timer_lbl", t_lbl)
+	bar.set("_shield_fill", sh); bar.set("_track", track); bar.set("_trail_fill", trail); bar.set("_hp_fill", fill)
+	bar.set("_hp_gloss", gloss); bar.set("_flash_rect", flash); bar.set("_divider_host", divs); bar.set("_hp_lbl", hp_lbl)
+	bar.set("_pip_host", pips)

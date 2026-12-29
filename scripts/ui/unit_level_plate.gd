@@ -1,26 +1,69 @@
 extends RefCounted
 class_name UnitLevelPlate
 
-## 皇室战争风格单位等级牌与血条一体挂件（零 Autoload 静态引用）
-## - Boss（图 1）：大号金冠盾标 + 粗玫红血条 + 血条正上方粗黑描边实时血量数字
-## - 普通植物 / 僵尸（图 2）：满血仅显示精简小号等级牌/词缀标；受伤时右侧展开紧凑细血条（无数字）
+## 三级血条精简挂件（零 Autoload 静态引用）
+## - Boss：取消头顶血条/皇冠盾标/大字数值，统一使用屏幕单轨细血槽（头顶仅留瞬时机制微标）
+## - 普通植物：满血隐形，受伤时在脚底阴影下沿显示 54×5 极细条（#58A642 → <=33.3% #D95A36），停伤 2.8s 淡至 0.28
+## - 常规/精英僵尸：满血隐形，受伤时显示 48×5 极细条，停伤 2.8s 淡至 0.28
 
 const PLANT_CREST_SIZE := Vector2(16.0, 17.0)
-const PLANT_CREST_FULL_POS := Vector2(-8.0, -56.0)
-const PLANT_CREST_BAR_POS := Vector2(-30.0, -55.0)
-const PLANT_BAR_POS := Vector2(-16.0, -49.0)
-const PLANT_BAR_SIZE := Vector2(40.0, 6.0)
+const PLANT_CREST_FULL_POS := Vector2(-8.0, -49.0)
+const PLANT_CREST_BAR_POS := PLANT_CREST_FULL_POS
+const PLANT_BAR_POS := Vector2(-27.0, 34.0)
+const PLANT_BAR_SIZE := Vector2(54.0, 5.0)
 
-const ZOMBIE_BAR_POS := Vector2(-16.0, -68.0)
-const ZOMBIE_BAR_SIZE := Vector2(40.0, 6.0)
+const ZOMBIE_BAR_POS := Vector2(-24.0, -68.0)
+const ZOMBIE_BAR_SIZE := Vector2(48.0, 5.0)
 const ZOMBIE_BADGE_SIZE := 16.0
 const ZOMBIE_BADGE_FULL_POS := Vector2(-8.0, -73.0)
 const ZOMBIE_BADGE_BAR_POS := Vector2(-31.0, -73.0)
 
-const BOSS_BAR_POS := Vector2(-28.0, -82.0)
-const BOSS_BAR_SIZE := Vector2(68.0, 10.0)
-const BOSS_CREST_SIZE := Vector2(22.0, 22.0)
-const BOSS_CREST_POS := Vector2(-49.0, -89.0)
+const BAR_IDLE_FADE_DELAY := 2.8
+const BAR_IDLE_ALPHA := 0.28
+const PLANT_HP_OK_COLOR := Color("#58A642")
+const PLANT_HP_LOW_COLOR := Color("#D95A36")
+
+static var _plant_bg_sb: StyleBoxFlat = null
+static var _plant_ok_sb: StyleBoxFlat = null
+static var _plant_low_sb: StyleBoxFlat = null
+
+
+static func _ensure_plant_styles() -> void:
+	if _plant_bg_sb != null:
+		return
+	_plant_bg_sb = StyleBoxFlat.new()
+	_plant_bg_sb.bg_color = Color(0.10, 0.12, 0.10, 0.80)
+	_plant_bg_sb.border_color = Color(0.05, 0.06, 0.05, 0.92)
+	_plant_bg_sb.set_border_width_all(1)
+	_plant_bg_sb.set_corner_radius_all(2)
+	_plant_ok_sb = StyleBoxFlat.new()
+	_plant_ok_sb.bg_color = PLANT_HP_OK_COLOR
+	_plant_ok_sb.set_corner_radius_all(2)
+	_plant_low_sb = StyleBoxFlat.new()
+	_plant_low_sb.bg_color = PLANT_HP_LOW_COLOR
+	_plant_low_sb.set_corner_radius_all(2)
+
+
+static func mark_damaged(unit: Node) -> void:
+	if unit == null or not is_instance_valid(unit):
+		return
+	unit.set_meta("_hp_bar_idle_t", 0.0)
+	var hb := unit.get("health_bar") as ProgressBar
+	if hb != null and is_instance_valid(hb):
+		hb.modulate.a = 1.0
+
+
+static func tick_bar_fade(unit: Node, delta: float) -> void:
+	if unit == null or not is_instance_valid(unit) or delta <= 0.0:
+		return
+	var hb := unit.get("health_bar") as ProgressBar
+	if hb == null or not is_instance_valid(hb) or not hb.visible:
+		return
+	var idle_t: float = float(unit.get_meta("_hp_bar_idle_t", 0.0)) + delta
+	unit.set_meta("_hp_bar_idle_t", idle_t)
+	var target_a: float = BAR_IDLE_ALPHA if idle_t >= BAR_IDLE_FADE_DELAY else 1.0
+	if absf(hb.modulate.a - target_a) > 0.005:
+		hb.modulate.a = move_toward(hb.modulate.a, target_a, delta * 2.2)
 
 
 static func ensure_plant_crest(plant: Node2D) -> Control:
@@ -48,15 +91,24 @@ static func sync_plant_plate(plant: Node, show_bar: bool, show_crest: bool) -> v
 	var tier := clampi(int(plant.get("star_level")), 1, 9)
 	var bar_vis := show_bar and PvzOptionsStyleHelper.is_plant_hp_bar_visible()
 	if hb != null and pd != null:
+		_ensure_plant_styles()
+		var max_hp := maxf(1.0, float(plant.get("max_effective_health")))
+		var cur_hp := clampf(float(plant.get("current_health")), 0.0, max_hp)
+		var is_low := (cur_hp / max_hp) <= (1.0 / 3.0 + 0.001)
 		hb.position = PLANT_BAR_POS
 		hb.size = PLANT_BAR_SIZE
-		hb.max_value = maxf(1.0, float(plant.get("max_effective_health")))
-		hb.value = clampf(float(plant.get("current_health")), 0.0, hb.max_value)
+		hb.max_value = max_hp
+		hb.value = cur_hp
+		hb.add_theme_stylebox_override("background", _plant_bg_sb)
+		hb.add_theme_stylebox_override("fill", _plant_low_sb if is_low else _plant_ok_sb)
+		hb.z_index = 8
 		hb.visible = bar_vis
+		if bar_vis and float(plant.get_meta("_hp_bar_idle_t", 0.0)) < BAR_IDLE_FADE_DELAY:
+			hb.modulate.a = 1.0
 	var crest := ensure_plant_crest(plant as Node2D)
 	if crest != null:
 		crest.size = PLANT_CREST_SIZE
-		crest.position = PLANT_CREST_BAR_POS if bar_vis else PLANT_CREST_FULL_POS
+		crest.position = PLANT_CREST_BAR_POS
 		crest.call("setup_level", tier, StatPipeline.get_star_color(tier), tier >= 4, false)
 		crest.visible = show_crest
 
@@ -64,86 +116,37 @@ static func sync_plant_plate(plant: Node, show_bar: bool, show_crest: bool) -> v
 static func sync_zombie_plate(zb: ZombieBase, show_bar: bool, total_cur: float, total_max: float) -> void:
 	if zb == null or not is_instance_valid(zb):
 		return
-	var inv_s := clampf(1.0 / maxf(0.1, absf(zb.scale.x)), 0.65, 1.0)
-	var allow_z := PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
 	var hb := zb.health_bar
 	if zb.is_boss:
-		# Independent humanoid early bosses have tall baked helmets above the default plate.
-		var offset:=Vector2(0.0,-43.0) if zb.zombie_data!=null and zb.zombie_data.zombie_id=="frontyard_tackle_captain" else (Vector2(0.0,-44.0) if zb.zombie_data!=null and zb.zombie_data.zombie_id in ZombieEarlyBossVisuals.IDS else Vector2.ZERO)
+		# Boss 单血槽制：隐藏头顶血条、皇冠盾牌与悬浮数值，仅留屏幕单轨细血槽
 		if hb != null:
-			hb.position = BOSS_BAR_POS+offset
-			hb.size = BOSS_BAR_SIZE
-			hb.max_value = maxf(1.0, total_max)
-			hb.value = clampf(total_cur, 0.0, hb.max_value)
-			hb.visible = (not zb._fog_hide_hp_bar) and allow_z
-		_sync_boss_widgets(zb, total_cur, inv_s, allow_z, offset)
-		var old_affix := zb.get_node_or_null("AffixBadge") as Control
-		if old_affix != null:
-			old_affix.visible = false
+			hb.visible = false
+		for old_name: String in ["BossCrest", "BossHpLabel", "AffixBadge"]:
+			var old_n := zb.get_node_or_null(old_name) as Control
+			if old_n != null:
+				old_n.visible = false
 		return
 
+	var allow_z := PvzOptionsStyleHelper.is_zombie_hp_bar_visible()
+	var bar_vis := show_bar and allow_z
 	if hb != null:
 		var extra_y := -24.0 if (zb.zombie_data != null and zb.zombie_data.zombie_id in ["frontyard_tackle_captain", "frontyard_bucket_breaker", "frost_rime_guard"]) else 0.0
 		hb.position = ZOMBIE_BAR_POS + Vector2(0.0, float(zb.get_meta("_duck_render_y", 0.0)) + extra_y)
 		hb.size = ZOMBIE_BAR_SIZE
 		hb.max_value = maxf(1.0, total_max)
 		hb.value = clampf(total_cur, 0.0, hb.max_value)
-		hb.visible = show_bar and allow_z
+		hb.visible = bar_vis
+		if bar_vis and float(zb.get_meta("_hp_bar_idle_t", 0.0)) < BAR_IDLE_FADE_DELAY:
+			hb.modulate.a = 1.0
 	var affix := zb.get_node_or_null("AffixBadge") as Control
 	if affix != null:
 		affix.visible = false
 
 
-static func _sync_boss_widgets(zb: ZombieBase, total_cur: float, _inv_s: float, allow_hp_bar: bool = true, offset: Vector2 = Vector2.ZERO) -> void:
-	var crest := zb.get_node_or_null("BossCrest") as Control
-	if crest == null:
-		crest = LevelCrest.new()
-		crest.name = "BossCrest"
-		crest.position = BOSS_CREST_POS
-		crest.size = BOSS_CREST_SIZE
-		crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		crest.z_index = 12
-		zb.add_child(crest)
-	var act_lv := maxi(1, int(zb.get_meta("boss_level", 1)))
-	crest.position = BOSS_CREST_POS+offset
-	crest.size = BOSS_CREST_SIZE
-	crest.call("setup_level", act_lv, Color(0.96, 0.78, 0.22), true, true)
-	crest.visible = not zb._fog_hide_hp_bar
-
-	var hp_lbl := zb.get_node_or_null("BossHpLabel") as Label
-	if hp_lbl == null:
-		hp_lbl = Label.new()
-		hp_lbl.name = "BossHpLabel"
-		hp_lbl.position = Vector2(BOSS_BAR_POS.x + 1.0, BOSS_BAR_POS.y - 18.0)
-		hp_lbl.size = Vector2(BOSS_BAR_SIZE.x + 12.0, 20.0)
-		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hp_lbl.z_index = 12
-		hp_lbl.add_theme_font_size_override("font_size", 14)
-		hp_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
-		hp_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.05))
-		hp_lbl.add_theme_constant_override("outline_size", 4)
-		FontStyles.apply_title(hp_lbl)
-		zb.add_child(hp_lbl)
-	hp_lbl.position = Vector2(BOSS_BAR_POS.x + 1.0, BOSS_BAR_POS.y - 18.0)+offset
-	hp_lbl.text = str(maxi(0, int(round(total_cur))))
-	hp_lbl.visible = (not zb._fog_hide_hp_bar) and allow_hp_bar
-
-
 static func style_boss_health_bar(hb: ProgressBar) -> void:
 	if hb == null:
 		return
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.18, 0.07, 0.11, 0.92)
-	bg.border_color = Color(0.08, 0.05, 0.05, 1.0)
-	bg.set_border_width_all(2)
-	bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.95, 0.24, 0.44, 1.0)
-	fill.set_corner_radius_all(2)
-	hb.add_theme_stylebox_override("background", bg)
-	hb.add_theme_stylebox_override("fill", fill)
+	hb.visible = false
 
 
 class LevelCrest extends Control:

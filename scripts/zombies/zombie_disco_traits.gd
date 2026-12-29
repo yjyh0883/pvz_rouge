@@ -195,7 +195,7 @@ static func on_death(zb: ZombieBase, grid: GridManager) -> void:
 			if d == null or not is_instance_valid(d) or not d.is_active:
 				continue
 			d.apply_stun(BLACKOUT_STUN, "disco_blackout")
-			d.apply_slow(BLACKOUT_SLOW_AMT, BLACKOUT_SLOW_DUR)
+			d.apply_slow(BLACKOUT_SLOW_AMT, BLACKOUT_SLOW_DUR, "blackout")
 			hit_any = true
 			if not d.is_hidden_in_fog() and d.get_parent() != null:
 				FeedbackFX.spawn_hit_spark(d.get_parent(), d.position + Vector2(0, -18), Color(0.45, 0.90, 1.0))

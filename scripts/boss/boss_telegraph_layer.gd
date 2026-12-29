@@ -162,6 +162,13 @@ func _draw() -> void:
 				var rad := maxf(24.0, float(d.get("radius", 120.0)))
 				draw_circle(ctr, rad, Color(col.r, col.g, col.b, 0.15 * pulse))
 				draw_circle(ctr, rad * maxf(0.10, prog), Color(col.r, col.g, col.b, 0.20 + 0.16 * prog))
+			"target_cell":
+				var gp := d.get("cell", Vector2i(5, 2)) as Vector2i
+				if roof: draw_colored_polygon(RoofLayoutHelper.get_cell_quad(gp.y, gp.x, 3.0), Color(col.r, col.g, col.b, (0.20 + 0.16 * prog) * pulse))
+				else:
+					var r := _cell_rect(gp)
+					draw_rect(r, Color(col.r, col.g, col.b, (0.14 + 0.14 * prog) * pulse))
+					draw_circle(r.get_center(), lerpf(38.0, 14.0, prog), Color(col.r, col.g, col.b, 0.18 + 0.18 * prog))
 			"line":
 				var o := d.get("origin", Vector2.ZERO) as Vector2
 				var dst := d.get("dest", Vector2.ZERO) as Vector2
@@ -220,6 +227,25 @@ func _draw_borders(canvas: Node2D) -> void:
 				canvas.draw_arc(ctr, rad, 0.0, TAU, 40, ink, w + 2.2)
 				canvas.draw_arc(ctr, rad, 0.0, TAU, 40, edge, w)
 				canvas.draw_arc(ctr, rad * maxf(0.15, prog), 0.0, TAU, 36, Color(1.0, 0.96, 0.80, 0.72), 2.0)
+			"target_cell":
+				var gp := d.get("cell", Vector2i(5, 2)) as Vector2i
+				var r := _cell_rect(gp)
+				var ctr := r.get_center()
+				var style := str(d.get("style", "silk"))
+				if roof:
+					var q := RoofLayoutHelper.get_cell_quad(gp.y, gp.x, 3.0); var closed := PackedVector2Array([q[0], q[1], q[2], q[3], q[0]])
+					canvas.draw_polyline(closed, ink, w + 2.0); canvas.draw_polyline(closed, edge, w)
+				else:
+					canvas.draw_rect(r, ink, false, w + 1.5); canvas.draw_rect(r, edge, false, w * 0.85); _draw_corners(canvas, r, edge, 14.0, w)
+				var ring_r := lerpf(42.0, 16.0, prog)
+				canvas.draw_arc(ctr, ring_r, 0.0, TAU, 28, ink, 4.8); canvas.draw_arc(ctr, ring_r, 0.0, TAU, 28, edge, 2.8)
+				if style == "blade":
+					canvas.draw_line(ctr + Vector2(-18.0, -14.0), ctr + Vector2(18.0, 14.0), edge, 3.4, true)
+					canvas.draw_line(ctr + Vector2(18.0, -14.0), ctr + Vector2(-18.0, 14.0), edge, 3.4, true)
+				elif style == "hammer":
+					canvas.draw_arc(ctr, 26.0, 0.0, TAU, 16, Color(1.0, 0.92, 0.70, 0.85), 2.2)
+				else:
+					canvas.draw_circle(ctr, 5.5, edge)
 			"line":
 				var o := d.get("origin", Vector2.ZERO) as Vector2
 				var dst := d.get("dest", Vector2.ZERO) as Vector2

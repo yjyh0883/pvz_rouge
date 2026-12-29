@@ -71,7 +71,7 @@ static func apply_maso_pulse(tree: SceneTree, knock_px: float = 65.0, dmg: float
 	for z_v in tree.get_nodes_in_group("zombies"):
 		var z: = z_v as Node2D
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")):
-			z.position.x = minf(1220.0, z.position.x + knock_px)
+			ZombieCCResistanceService.apply_knockback(z, knock_px, "regular", 1220.0)
 			z.call("take_damage", dmg, "normal")
 
 
@@ -85,7 +85,7 @@ static func trigger_bipolar_melt(tree: SceneTree, enhanced: bool) -> int:
 	for z_v in tree.get_nodes_in_group("zombies"):
 		var z: = z_v as Node2D
 		if z != null and is_instance_valid(z) and bool(z.get("is_active")) and bool(z.get("is_slowed")):
-			if enhanced: z.position.x = minf(1220.0, z.position.x + 35.0)
+			if enhanced: ZombieCCResistanceService.apply_knockback(z, 35.0, "regular", 1220.0)
 			z.call("take_damage", dmg, "normal");hit += 1
 	return hit
 
@@ -98,17 +98,17 @@ static func handle_masochist_bitten(rt: Node, gm: Node, plant: Node, amount: flo
 	if rt == null or plant == null or not is_instance_valid(plant):
 		return
 	var has_slow: = BrainLevelTraitService.has_special(null, "maso_thorns_slow")
-	var thorns: = clampf(float(plant.get("max_effective_health")) * (0.018 if has_slow else 0.012), 10.0, 140.0)
+	var thorns: = clampf(float(plant.get("max_effective_health")) * (0.018 if has_slow else 0.012) * VitalityCombatEffects.get_thorns_damage_mult(), 10.0, 200.0)
 	var p2d: = plant as Node2D
 	if attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")):
 		attacker.call("take_damage", thorns, "normal")
-		if has_slow and attacker.has_method("apply_slow"): attacker.call("apply_slow", 0.3, 1.0)
+		if has_slow and attacker.has_method("apply_slow"): attacker.call("apply_slow", 0.3, 1.0, "wallnut")
 	if p2d != null and rt.get_tree() != null:
 		for z_v in rt.get_tree().get_nodes_in_group("zombies"):
 			var z: = z_v as Node2D
 			if z != null and z != attacker and is_instance_valid(z) and bool(z.get("is_active")) and z.position.distance_to(p2d.position) <= 72.0:
 				z.call("take_damage", thorns, "normal")
-				if has_slow and z.has_method("apply_slow"): z.call("apply_slow", 0.3, 1.0)
+				if has_slow and z.has_method("apply_slow"): z.call("apply_slow", 0.3, 1.0, "wallnut")
 	if BrainLevelTraitService.has_special(null, "maso_def_regen") and not bool(plant.get_meta("maso_bandaid_used", false)):
 		var max_hp: = float(plant.get("max_effective_health"))
 		if max_hp > 0.0 and float(plant.get("current_health")) < max_hp * 0.5:
@@ -244,7 +244,8 @@ static func build_hud_summary(rt: Node) -> Dictionary:
 			status = "多动 %d/%d层 · %s" % [int(rt.get("hyper_stacks")), h_st_cap, "走神中!" if float(rt.get("hyper_idle_timer")) >= 8.0 else "连击蓄能 %d/4" % (int(rt.get("hyper_actions")) % 4)]
 		"masochist":
 			var m_st_cap: = 10 if BrainLevelTraitService.has_special(rd, "maso_stack_cap") else 6
-			status = "战意 %d/%d层 (%d/300)" % [int(rt.get("maso_stacks")), m_st_cap, int(float(rt.get("maso_dmg_acc")))]
+			var m_od: int = int(rt.get("maso_overdrive_stacks"))
+			status = "战意 %d/%d层 (%d/300)%s" % [int(rt.get("maso_stacks")), m_st_cap, int(float(rt.get("maso_dmg_acc"))), (" +血怒%d/4" % m_od) if m_od > 0 else ""]
 		"bipolar":
 			var st: = str(rt.get("bipolar_stance"))
 			status = "【寒冰·控场】" if st == "blue" else "【烈焰·爆发】"

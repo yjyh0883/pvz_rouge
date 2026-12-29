@@ -68,6 +68,7 @@ static func run(r: Node) -> void:
 	await _test_bcfc_8_arcs_and_boss_highlights(r)
 	await _test_bcfc_9_domain_overlay(r)
 	await _test_bcfc_10_defeat_sequence(r)
+	await _test_bcfc_11_boss_crack_tiles(r)
 
 
 static func _test_bcfc_1_layers_shader_audio(r: Node) -> void:
@@ -189,6 +190,11 @@ static func _test_bcfc_4_caps_zoom_reduced_motion(r: Node) -> void:
 		gfx.spawn_debris(Vector2(640.0, 360.0), Color(1.0, 0.4, 0.2), 20, 200.0)
 	var cnts := gfx.get_active_counts()
 	var cap_ok := int(cnts["cracks"]) <= BossGroundFXLayer.MAX_CRACKS and int(cnts["particles"]) <= BossGroundFXLayer.MAX_PARTICLES
+	var tex_ok := true
+	for pair: Array in [["radial", 0, false], ["radial", 1, false], ["lane_skid", 0, false], ["slash", 0, false], ["radial", 0, true]]:
+		var ctex := BossGroundFXLayer.get_crack_texture(str(pair[0]), int(pair[1]), bool(pair[2]))
+		if ctex == null or ctex.get_width() < 64:
+			tex_ok = false
 	gm.battle_camera.punch_zoom(Vector2(100.0, 100.0), 1.50, 0.04, 0.08)
 	var clamp_ok := is_equal_approx(gm.battle_camera.last_zoom_peak, 1.12)
 
@@ -198,9 +204,9 @@ static func _test_bcfc_4_caps_zoom_reduced_motion(r: Node) -> void:
 	BossCinematicDirector.on_skill_execute(z_garg, "crimson_double_slam", null, 3)
 	var rm_ok := int(dir.last_event.get("hitstop_ms", -1)) == 0 and is_equal_approx(FactorComposer.get_effective_time_scale(), 1.0)
 	await _cleanup_gm(r, gm)
-	_ok(r, cap_ok and clamp_ok and rm_ok,
-		"BCFX-4: 地裂<=8/粒子<=80性能硬顶、推镜<=1.12钳位及reduced_motion护眼降级",
-		"cracks=%d parts=%d z=%.2f rm=%s" % [int(cnts["cracks"]), int(cnts["particles"]), gm.battle_camera.last_zoom_peak if is_instance_valid(gm) else 1.12, str(rm_ok)])
+	_ok(r, cap_ok and tex_ok and clamp_ok and rm_ok,
+		"BCFX-4: 地裂<=8(含贴图)/粒子<=80性能硬顶、推镜<=1.12钳位及reduced_motion护眼降级",
+		"cracks=%d tex=%s parts=%d z=%.2f rm=%s" % [int(cnts["cracks"]), str(tex_ok), int(cnts["particles"]), gm.battle_camera.last_zoom_peak if is_instance_valid(gm) else 1.12, str(rm_ok)])
 
 
 static func _test_bcfc_5_hit_parry_penalty(r: Node) -> void:
@@ -390,3 +396,67 @@ static func _test_bcfc_10_defeat_sequence(r: Node) -> void:
 	_ok(r, slow_ok and idempotent_ok and burst_ok and restored_ok and mid_slow and mid_restored,
 		"BCFX-10: 多段终结爆裂(慢动作/领域散去/防重入/5爆+终结脉冲)及中途释放零时间因子泄漏",
 		"slow=%s idem=%s burst=%s res=%s mid=%s/%s" % [str(slow_ok), str(idempotent_ok), str(burst_ok), str(restored_ok), str(mid_slow), str(mid_restored)])
+
+
+static func _test_bcfc_11_boss_crack_tiles(r: Node) -> void:
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("start_brain_run", "ocd", ["peashooter", "wallnut", "cherry_bomb"], "day_frontyard", "normal", 9611)
+	var gm: GameManager = await _spawn_gm(r)
+	var grid := gm.grid_manager
+	CraterService.clear_all(grid)
+	var pea_pd := DataRegistry.get_plant("peashooter")
+	var cherry_pd := DataRegistry.get_plant("cherry_bomb")
+
+	# 1. Offscreen Boss enter defers until crossing onto playable lawn (Col 8)
+	var boss := _spawn_boss(gm, "red_eye_tyrant", 2, 1320.0)
+	BossCrackTileService.on_boss_enter(boss)
+	var deferred_ok := BossCrackTileService.count_active() == 0
+	boss.position.x = 1040.0
+	var triggered := BossCrackTileService.tick_boss_entry(boss, false)
+	var dup_triggered := BossCrackTileService.tick_boss_entry(boss, false)
+	var col8_cell := grid.get_cell(2, 8)
+	var entry_ok := deferred_ok and triggered and not dup_triggered and BossCrackTileService.is_cracked(col8_cell) and col8_cell.get_node_or_null(BossCrackTileService.OVERLAY_NAME) != null
+
+	# 2. Fair blocking: blocks peashooter & glove move; allows instant cherry_bomb; shows hover hint
+	var rej_reason := CellSlotHelper.get_placement_reject_reason(col8_cell, pea_pd)
+	var hov_text := CellSlotHelper.get_hover_hint(grid, Vector2i(8, 2), pea_pd)
+	var glove_res := GloveSwapHelper.can_host_moved_main_plant(grid, col8_cell, pea_pd, gm.environment_controller)
+	var block_ok := (not CellSlotHelper.can_place_in_cell(col8_cell, pea_pd)) and rej_reason == "地裂尚未平复！" and hov_text.contains("地裂") and CellSlotHelper.can_place_in_cell(col8_cell, cherry_pd) and (not bool(glove_res.get("ok", true))) and str(glove_res.get("reason", "")) == "地裂尚未平复！"
+
+	# 3. Occupied cell plant preserved; water & Doom crater cells skipped
+	var w := _spawn_plant(gm, "wallnut", 1, 5)
+	var occ_cell := grid.get_cell(1, 5)
+	var occ_spawn := BossCrackTileService.spawn_crack_tile(grid, 1, 5, 12.0)
+	var occ_ok := occ_spawn and is_instance_valid(w) and w.is_active and occ_cell.current_plant == w
+	var water_cell := grid.get_cell(0, 5)
+	water_cell.set_terrain_type(TerrainRule.TerrainType.WATER)
+	var water_skip := not BossCrackTileService.spawn_crack_tile(grid, 0, 5, 12.0)
+	water_cell.set_terrain_type(TerrainRule.TerrainType.GRASS)
+	CraterService.spawn_crater(grid, 3, 5, gm.environment_controller, 180.0, false)
+	var crater_skip := not BossCrackTileService.spawn_crack_tile(grid, 3, 5, 12.0)
+
+	# 4. 12s auto-heal & fade-out + clear_all
+	CraterService.tick(grid, 7.0)
+	var ov8 := col8_cell.get_node_or_null(BossCrackTileService.OVERLAY_NAME) as Sprite2D
+	var mid_rem := BossCrackTileService.get_remaining(Vector2i(8, 2))
+	var fade_ok := BossCrackTileService.is_cracked(col8_cell) and mid_rem > 4.0 and mid_rem < 6.0 and ov8 != null and ov8.modulate.a < 0.90
+	CraterService.tick(grid, 6.0)
+	var heal_ok := (not BossCrackTileService.is_cracked(col8_cell)) and col8_cell.get_node_or_null(BossCrackTileService.OVERLAY_NAME) == null and CellSlotHelper.can_place_in_cell(col8_cell, pea_pd)
+
+	# 5. Heavy slam seals tile (10s); skid/slash stay cosmetic; clear_all cleans up
+	BossCinematicDirector.on_skill_execute(boss, "ground_quake", null, 2, grid.grid_to_world(2, 6))
+	var slam_ok := BossCrackTileService.is_cracked(grid.get_cell(2, 6)) and BossCrackTileService.get_remaining(Vector2i(6, 2)) <= 10.01
+	var cnt_before_cosmetic := BossCrackTileService.count_active()
+	BossCinematicDirector.on_skill_execute(boss, "blitz_charge", null, 2, grid.grid_to_world(2, 4))
+	BossCinematicDirector.on_skill_execute(boss, "bone_sweep", null, 2, grid.grid_to_world(2, 3))
+	var cosmetic_ok := BossCrackTileService.count_active() == cnt_before_cosmetic
+	var slam_cell := grid.get_cell(2, 6)
+	CraterService.spawn_crater(grid, 2, 6, gm.environment_controller, 180.0, false)
+	var supersede_ok := (not BossCrackTileService.is_cracked(slam_cell)) and slam_cell.get_node_or_null(BossCrackTileService.OVERLAY_NAME) == null and CraterService.has_crater(slam_cell)
+	CraterService.clear_all(grid)
+	var clear_ok := BossCrackTileService.count_active() == 0
+
+	await _cleanup_gm(r, gm)
+	_ok(r, entry_ok and block_ok and occ_ok and water_skip and crater_skip and fade_ok and heal_ok and slam_ok and cosmetic_ok and supersede_ok and clear_ok,
+		"BCFX-11: Boss登场延迟至第9列封格、空格禁常规准救急、不毁已有植物、12s愈合、重锤封格与冲锋/刀痕纯视觉隔离",
+		"ent=%s blk=%s occ=%s skp=%s/%s fade=%s heal=%s slam=%s cos=%s sup=%s clr=%s" % [str(entry_ok), str(block_ok), str(occ_ok), str(water_skip), str(crater_skip), str(fade_ok), str(heal_ok), str(slam_ok), str(cosmetic_ok), str(supersede_ok), str(clear_ok)])

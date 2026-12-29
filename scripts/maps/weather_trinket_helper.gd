@@ -119,7 +119,7 @@ static func get_target_crit_bonus(zombie: Node) -> float:
 
 
 static func claim_fog_kill_gold(zombie: Node, run_data: Node = null) -> int:
-	if zombie == null or not has_item("mist_lantern_charm", run_data) or not bool(zombie.get_meta("was_in_fog", false)):
+	if zombie == null or BossControlService.is_non_farm_summon(zombie) or not has_item("mist_lantern_charm", run_data) or not bool(zombie.get_meta("was_in_fog", false)):
 		return 0
 	if wave_fog_gold >= 16:
 		return 0

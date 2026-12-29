@@ -8,6 +8,7 @@ var max_health: float = 240.0
 var is_active: bool = true
 var remaining: float = 18.0
 var marked_target: Node2D = null
+var owner_boss: ZombieBase = null
 var _pulse: float = 0.0
 
 
@@ -32,6 +33,7 @@ func take_damage(amount: float, _damage_type: String = "normal") -> void:
 		return
 	current_health = maxf(0.0, current_health - amount)
 	if current_health <= 0.0:
+		BossPatrolInterruptHelper.on_marshal_barricade_destroyed(owner_boss)
 		deactivate()
 	else:
 		queue_redraw()

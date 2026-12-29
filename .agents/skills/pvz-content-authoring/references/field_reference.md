@@ -51,3 +51,12 @@ Derived from `scripts/resources_data/*.gd`, `scripts/maps/cell_slot_helper.gd`, 
 | `res://resources/items/*.tres` | `ItemData` | `item_id != ""` AND `price > 0` |
 | `res://resources/themes/*.tres` | `ThemeData` | `theme_id != ""` AND `res://resources/maps/<battle_map_id>.tres` exists |
 | `res://resources/maps/*.tres` | `BattleMapData` | `map_id != ""`; `terrain_grid.size()` should equal `rows * cols` |
+
+## 5. Audio & Damage Visual Asset Conventions
+
+Migrated from the retired `assets/audio/README_ASSETS.md` (the built-in synth BGM fallback is archived in `docs/archive/audio_bgm_synth/`).
+
+- **BGM (`assets/audio/bgm/`)**: Supports `.ogg` (preferred, auto-loop), `.mp3`, `.wav` (`LOOP_FORWARD` enabled automatically for BGM; `victory`/`defeat` jingles do not loop). Core names: `menu`, `map`, `act_1`, `act_2`, `act_3`, `boss`, `shop`, `victory`, `defeat`. Adding `<bgm_id>_bass.ogg` enables flag/final-wave stem layering via `BgmLayerController`.
+- **SFX (`assets/audio/sfx/`)**: Supports `.wav` (preferred), `.ogg`, `.mp3`. Same-ID multi-variant randomization is supported by naming files `<sfx_id>_1.wav`, `<sfx_id>_2.wav`, `<sfx_id>_3.wav` (auto-selected randomly with slight pitch jitter).
+- **Zombie state folders (`assets/zombies/<id>/`)**: Optional frame sequences under `walk/`, `eat/`, `walk_armless/`, `eat_armless/`, `die/`, `boom_die/`. Shared overlay/debris parts live under `assets/zombies/_parts/` (armor cracks `*_dmg1.png`/`*_dmg2.png`, `arm_debris.png`, `head_debris.png`, `arm_wound.png`).
+- **Plant damage visuals (`assets/plants/`)**: Optional multi-stage sequences under `assets/plants/<id>/{idle,cracked1,cracked2}/` (auto-switched at `<66%` / `<33%` HP); shared overlays/debris live under `assets/plants/_damage/` (`bite_light.png`, `bite_heavy.png`, `spike_worn.png`, `leaf_debris.png`, `nut_debris.png`).

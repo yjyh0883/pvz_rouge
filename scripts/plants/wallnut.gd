@@ -92,8 +92,8 @@ func _tick_rolling(delta: float) -> void :
 		if absf(z.position.x - position.x) <= BOWL_HIT_X and absf(z.position.y - position.y) <= 52.0:
 			_hit_ids[zid] = true
 			z.call("take_damage", BOWL_DMG, "normal")
-			if is_instance_valid(z) and bool(z.get("is_active")) and not bool(z.get("is_boss")):
-				z.position.x = minf(1220.0, z.position.x + 28.0)
+			if is_instance_valid(z) and bool(z.get("is_active")):
+				ZombieCCResistanceService.apply_knockback(z, 28.0, "regular", 1220.0)
 			Sfx.play("bowling_impact", 0.08, -2.0)
 			_bounce_lane()
 			break
@@ -143,7 +143,7 @@ func take_damage(amount: float, attacker: Node = null) -> void :
 			var thorn_dmg: float = clampf(thorn_base * (1.0 + dmg_pct) * (imitater_bonus_mult if is_imitater_copy else 1.0), 0.0, 120.0)
 			attacker.take_damage(thorn_dmg, "normal")
 			if star_level >= 3 and is_instance_valid(attacker) and bool(attacker.get("is_active")) and attacker.has_method("apply_slow"):
-				attacker.apply_slow(0.3, 1.2)
+				attacker.apply_slow(0.3, 1.2, "wallnut")
 
 
 func _update_damage_appearance() -> void :

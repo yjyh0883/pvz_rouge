@@ -123,7 +123,7 @@ static func sync_damage_state(zb: Node) -> void:
 		return
 	if not ZombieMechanicAnimHelper.uses_procedural_gait(zb):
 		anim.rotation = 0.0
-	if ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase) or ZombieBoneAcolyte.sync_damage(zb as ZombieBase) or ZombieBoneLord.sync_damage(zb as ZombieBase) or ZombieRedEyeTyrant.sync_damage(zb as ZombieBase): return
+	if BossPatrolAnimHelper.sync_damage_pose(zb as ZombieBase) or ZombieQueenVisuals.sync_damage_pose(zb as ZombieBase) or ZombieMarshalVisuals.sync_damage_pose(zb as ZombieBase) or ZombieLongneck.sync_damage(zb as ZombieBase) or ZombieBoneAcolyte.sync_damage(zb as ZombieBase) or ZombieBoneLord.sync_damage(zb as ZombieBase) or ZombieRedEyeTyrant.sync_damage(zb as ZombieBase): return
 	if ZombieTackleCaptain.is_captain(zb as ZombieBase): ZombieTackleCaptain.sync_damage(zb as ZombieBase); return
 	if ZombieEarlyBossVisuals.is_early_humanoid(zb as ZombieBase): ZombieEarlyBossVisuals.sync_damage(zb as ZombieBase); return
 	if str(anim.animation) in TRANSIENT_ANIMS or ZombieCanalCombatVisuals.is_baked_transient(str(anim.animation)) or ZombieNewMechVisuals.is_transient(str(anim.animation)):

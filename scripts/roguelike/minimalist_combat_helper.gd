@@ -179,7 +179,7 @@ static func on_crit_hit(rt: Node, source: Node, zombie: Node) -> void:
 		z.set_meta("_mini_crit_splash_ms", now_ms + SHOCKWAVE_ICD_MS)
 		z.call("take_damage", splash_dmg, "normal", false)
 		if apply_slow and is_instance_valid(z) and bool(z.get("is_active")) and z.has_method("apply_slow"):
-			z.call("apply_slow", SHOCKWAVE_SLOW_AMT, SHOCKWAVE_SLOW_DUR)
+			z.call("apply_slow", SHOCKWAVE_SLOW_AMT, SHOCKWAVE_SLOW_DUR, "tactical")
 	if now_ms >= int(rt.get_meta("_mini_sw_fx_ms", 0)):
 		rt.set_meta("_mini_sw_fx_ms", now_ms + SHOCKWAVE_FX_ICD_MS)
 		var fx_parent: Node = _gm(null, rt)

@@ -58,8 +58,16 @@ static func run(r: Node) -> void:
 		ZombieNaturalPool.set_test_override(1)
 		return
 	z.set_process(false)
+	preload("res://tools/tests/red_eye_tyrant_gait_suite.gd").run(r, gm, z)
 	z.position = p.position + Vector2(56.0, 0.0)
 	z.speed = 0.0
+	z.trait_state.clear()
+	z.is_eating = false
+	z.current_target = null
+	z.arm_dropped = false
+	z.armor_broken = false
+	z.current_armor_health = 850.0
+	z.speed_factors.reset()
 	var ctrl := z.get_node_or_null("BossFsmController") as BossFsmController
 	r.call("_ok", ctrl != null and ctrl.config.profile_id == ID, "TYRANT-E: bespoke BossSkillConfig attached")
 	if ctrl != null:

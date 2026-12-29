@@ -94,6 +94,7 @@ static func run(r:Node)->void:
 	r.call("_ok",z.anim_sprite.frame==5 and z.position.x<x and x-z.position.x<=GridManager.CELL_SIZE.x+.1 and z.position.x>=p.position.x+49 and is_equal_approx(h0-p.current_health,260*z.custom_dmg_mult) and top.current_health==h1 and bottom.current_health==h2,"LORD-R: F5 limited step never crosses plant, damage only selected lane")
 	z._process(.9)
 	z.position=p.position+Vector2(165,0);z.trait_state["lord_stance"]=3;z._process(.01)
+	BossCrackTileService.clear_all(gm.grid_manager)
 	var blocker:=_wall(gm,2,6)
 	x=z.position.x;h0=p.current_health;var hb:=blocker.current_health
 	z._process(1.52)

@@ -41,9 +41,9 @@ class _AdvanceState extends BossState:
 	func _init(p_ctrl: BossFsmController) -> void: state_id = "advance"; _ctrl = p_ctrl
 	func enter(ctx: Dictionary = {}) -> void:
 		var base_cd := _ctrl.config.skill_cooldown if _ctrl.config != null else 6.5
-		_cd = float(ctx.get("cd", base_cd * (0.78 if _ctrl.phase >= 3 else (0.90 if _ctrl.phase == 2 else 1.0))))
+		_cd = float(ctx.get("cd", base_cd * (0.78 if _ctrl.phase >= 3 else (0.90 if _ctrl.phase == 2 else 1.0)))) * (1.35 if BossPatrolHelper.is_strong_push(boss as ZombieBase) else 1.0)
 	func update(delta: float) -> void:
-		if ZombieBoneLord.is_lord(boss as ZombieBase) or ZombieRedEyeTyrant.is_tyrant(boss as ZombieBase) or ZombossBattleController.is_zomboss(boss as ZombieBase) or EarlyBossCombat.is_sample(boss as ZombieBase): return
+		if BossMowerGuard.is_recovering(boss as ZombieBase) or BossPatrolHelper.is_busy(boss as ZombieBase) or ZombieBoneLord.is_lord(boss as ZombieBase) or ZombieRedEyeTyrant.is_tyrant(boss as ZombieBase) or ZombossBattleController.is_zomboss(boss as ZombieBase) or EarlyBossCombat.is_sample(boss as ZombieBase): return
 		_cd -= delta
 		if _cd <= 0.0: machine.request_state("skill_cast", {"skill_id": _ctrl._consume_next_skill()})
 
@@ -104,6 +104,7 @@ class _RecoverSubState extends BossState:
 class _DefeatedState extends BossState:
 	func _init() -> void: state_id = "defeated"
 	func enter(_ctx: Dictionary = {}) -> void:
+		if boss != null and boss.has_meta("_boss_escaping"): return
 		if not ZombossBattleController.is_zomboss(boss): Sfx.play("boss_explosion", 0.02, -1.0)
 		if boss is ZombieBase:
 			var zb := boss as ZombieBase
@@ -183,15 +184,13 @@ func _process(delta: float) -> void:
 		set_process(false)
 		return
 	if not boss.is_active:
-		if get_state_id() != "defeated":
-			fsm.request_state("defeated")
-			fsm.advance(0.0)
-		set_process(false)
-		return
-	BossPhaseShieldHelper.tick(boss, delta); _update_phase()
-	if _hp_bar != null and is_instance_valid(_hp_bar):
-		_hp_bar.sync_state(phase, _max_total_hp)
-	fsm.advance(delta)
+		if not boss.has_meta("_boss_escaping") and get_state_id() != "defeated": fsm.request_state("defeated"); fsm.advance(0.0)
+		if _hp_bar != null and is_instance_valid(_hp_bar): _hp_bar.begin_exit(boss.has_meta(BossEscapeService.META_ESCAPING))
+		set_process(false); return
+	if BossEscapeService.tick_boss_timer(boss, delta): return
+	BossPhaseShieldHelper.tick(boss, delta); _update_phase(); BossCrackTileService.tick_boss_entry(boss)
+	if _hp_bar != null and is_instance_valid(_hp_bar): _hp_bar.sync_state(phase, _max_total_hp)
+	fsm.advance(BossControlService.tick_fsm_frame(self, boss, delta))
 
 
 func _update_phase() -> void:
@@ -208,7 +207,8 @@ func _update_phase() -> void:
 		return
 	phase = target_phase
 	var mult := config.phase3_speed_mult if phase >= 3 else config.phase2_speed_mult
-	boss.speed_factors.set_factor("boss_phase", mult)
+	if phase >= 3 and boss.zombie_data != null and boss.zombie_data.zombie_id == "baiguling_banner" and not BossControlService.is_travel_boss(boss): mult = minf(mult, 1.25)
+	boss.speed_factors.set_factor("boss_phase", mult); BossControlService.on_phase_break(boss, "fsm_phase", phase)
 	var p_col := config.phase3_color if phase >= 3 else config.phase2_color
 	boss.tint_comp.set_factor("boss_phase", p_col, boss.anim_sprite)
 	if _visual_fx != null and is_instance_valid(_visual_fx):
@@ -266,6 +266,7 @@ func _on_zombie_died(dead_z: Node) -> void:
 	if dead_z == boss and fsm.is_running:
 		fsm.request_state("defeated")
 		fsm.advance(0.0)
+		if _hp_bar != null and is_instance_valid(_hp_bar): _hp_bar.begin_exit(false)
 
 
 func get_phase() -> int:

@@ -166,12 +166,13 @@ static func pick_weighted_plant(cands: Array[PlantData], owned_tiers: Dictionary
 
 static func pick_weighted_item(cands: Array[ItemData], owned_items: Array, core_items: Array, wave: int, is_elite: bool, rng: RandomNumberGenerator, owned_mult: float = 0.35, upcoming_tags: Array = [], near_synergy_tags: Array = []) -> ItemData:
 	var buckets: Dictionary = {}
+	var committed_vit: bool = ShopWeightHelper.is_committed_vitality_build(owned_items)
 	for it in cands:
 		if it == null:
 			continue
 		var r: = it.rarity if (it.rarity in ITEM_TIERS) else "common"
 		var owned: = it.item_id in owned_items
-		var w: = ShopWeightHelper.get_item_weight(it, owned, it.item_id in core_items, owned_mult, upcoming_tags, near_synergy_tags)
+		var w: = ShopWeightHelper.get_item_weight(it, owned, it.item_id in core_items, owned_mult, upcoming_tags, near_synergy_tags, committed_vit)
 		if not buckets.has(r):
 			buckets[r] = []
 		(buckets[r] as Array).append({"item": it, "w": w})

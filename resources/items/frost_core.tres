@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 item_id = "frost_core"
 item_name = "极寒核心"
-description = "伤害+20% / 暴击+12% / 产阳-15% · 穿透30%抗寒减速抗性"
+description = "伤害+20% / 暴击+12% / 产阳-15% · 穿透30%寒霜抗性"
 price = 36
 rarity = "epic"
 stat_mods = {"crit_chance": 0.12, "damage_pct": 0.2, "sun_efficiency": -0.15}

@@ -49,9 +49,6 @@
    - `SaveService` 读写 `user://pvz_brotato_save.cfg`（键位、音量、图鉴/地形记录）；`RunSaveService` 读写 `user://pvz_active_run.json`（`version == 1` 整备存档）。
    - `resources/` 下 `.tres` 运行时严格只读，重构不得引入运行时原地改写。
 
-## 5. 300 行高风险热点脚本（优先拆出 Target）
+## 5. 300 行高风险热点脚本（实时检查）
 
-以下脚本均已接近 300 行硬上限，任何新增或清理重构应先拆出独立的 `RefCounted` Helper/Service：
-
-- **295–300 行**：`hud.gd` (300)、`shop_ui.gd` (299)、`game_manager.gd` (299)、`zombie_traits.gd` (298)、`brain_trait_runtime.gd` (298)、`weather_adaptability.gd` (298)、`tactical_controller.gd` (298)、`run_data.gd` (297)、`weather_fx_helper.gd` (297)、`level_select_ui.gd` (296)、`zombie_spawner.gd` (296)、`zombie_base.gd` (295)、`shop_service.gd` (295)
-- **284–294 行**：`placement_preview.gd` (293)、`zombie_death_fx.gd` (290)、`plant_growth_service.gd` (290)、`soil_ecology_service.gd` (290)、`projectile_base.gd` (289)、`weather_catalog.gd` (288)、`map_generator.gd` (285)、`run_save_service.gd` (284)
+由于代码持续迭代，请勿依赖静态行数快照。修改前直接运行 [checklist.md](./checklist.md) 中的 PowerShell 实时扫描命令列出当前 `>= 280` 行的热点脚本，在新增逻辑前优先抽离为独立的 `RefCounted` Helper/Service。

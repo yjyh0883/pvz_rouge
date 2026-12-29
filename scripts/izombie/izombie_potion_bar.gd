@@ -40,6 +40,7 @@ func _ready() -> void :
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 14)
 		button.toggle_mode = true
+		button.expand_icon = true
 		VisualAssets.apply_stone_button_style(button)
 		button.pressed.connect(_arm.bind(slot))
 		stack.add_child(button)
@@ -79,6 +80,7 @@ func _refresh_slots() -> void :
 		var button: Button = _slots[slot]
 		button.visible = slot < cap
 		button.text = "%s  [%s]" % [str(info.get("short", "—")), KEY_LABELS[slot]]
+		button.icon = LawnPotionVisual.get_bottle_texture(id)
 		button.tooltip_text = ""
 		button.disabled = not IZombiePotionRuntime.can_cast(slot)
 		button.set_pressed_no_signal(slot == _slot)

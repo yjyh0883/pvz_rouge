@@ -101,16 +101,18 @@ static func interrupt_threshold(zb:ZombieBase)->float:
 
 static func on_damage(zb:ZombieBase,amount:float)->void:
 	if not is_lord(zb) or not zb.is_active or zb.current_health<=0.0 or amount<=0.0:return
+	BossPatrolInterruptHelper.on_damage_taken(zb,amount)
 	var st:=zb.trait_state
 	if str(st.get("lord_pose","")) not in ["bone_sweep","bone_dash_slash"] or bool(st.get("lord_hit",false)):return
 	st["lord_interrupt_damage"]=float(st.get("lord_interrupt_damage",0.0))+amount
 	if float(st["lord_interrupt_damage"])>=interrupt_threshold(zb):
-		st["lord_stance"]=0;BossFxChoreographer.on_lord_stance_changed(zb,0)
+		st["lord_stance"]=0;BossFxChoreographer.on_lord_stance_changed(zb,0);BossControlService.clear_phase_unstoppable(zb)
 		BossCinematicDirector.on_skill_cancel(zb,true)
 		_begin(zb,"stance_break",STAGGER)
 
 static func begin_armor_break(zb:ZombieBase,suppress_pop:bool)->bool:
 	if not is_lord(zb):return false
+	BossPatrolInterruptHelper.on_armor_broken(zb)
 	var interrupted:=str(zb.trait_state.get("lord_pose","")) in ["bone_sweep","bone_dash_slash"] and not bool(zb.trait_state.get("lord_hit",false))
 	zb.trait_state["lord_stance"]=0;BossFxChoreographer.on_lord_stance_changed(zb,0)
 	if suppress_pop:_walk(zb);return true
@@ -157,7 +159,8 @@ static func _resolve(zb:ZombieBase,pose:String)->bool:
 	var p:=v as PlantBase
 	if pose=="eat":
 		if dx>MELEE or not zb.is_eating:return false
-		p.take_damage(zb.zombie_data.attack_damage*zb.custom_dmg_mult*BrainTraitService.get_zombie_bite_mult(),zb)
+		zb.set_meta("_is_real_bite",true);p.take_damage(zb.zombie_data.attack_damage*zb.custom_dmg_mult*BrainTraitService.get_zombie_bite_mult(),zb)
+		if is_instance_valid(zb):zb.remove_meta("_is_real_bite")
 		st["lord_stance"]=mini(STANCE_CAP,int(st.get("lord_stance",0))+1);BossFxChoreographer.on_lord_stance_changed(zb,int(st["lord_stance"]))
 		return true
 	if dx>GridManager.CELL_SIZE.x+MELEE:return false
@@ -202,10 +205,11 @@ static func process_state(zb:ZombieBase,delta:float)->bool:
 			_show(zb,pose,f)
 		if t>=dur:_walk(zb)
 		return true
+	var in_grace: bool = BossPatrolHelper.consume_grace_timer(zb, delta)
 	var target:=nearest(zb)
 	if not target.is_empty():
 		var dx:=float(target["dx"])
-		if int(st.get("lord_stance",0))>=STANCE_CAP and dx<=GridManager.CELL_SIZE.x+MELEE:
+		if not in_grace and int(st.get("lord_stance",0))>=STANCE_CAP and dx<=GridManager.CELL_SIZE.x+MELEE:
 			_select_special(zb,target);return true
 		if dx<=MELEE:
 			var dur:=zb.zombie_data.attack_cooldown*(1.0 if armored(zb) else .72)/maxf(.1,IZombiePotionCombat.bite_speed(zb))

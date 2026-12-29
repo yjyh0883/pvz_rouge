@@ -117,6 +117,7 @@ static func place_plant(grid: Node, plant: Node, row: int, col: int) -> bool:
 			plant.set("grid_pos", Vector2i(col, row))
 			if plant is Node2D:
 				(plant as Node2D).position = compute_world_center(grid, Vector2i(col, row), pd) + Vector2(0.0, -14.0)
+			LawnPotionService.on_cell_plant_entered(cell as Cell, plant)
 			return true
 		if CellSlotHelper.is_shell_plant(plant):
 			cell.call("place_shell", plant)
@@ -152,6 +153,8 @@ static func place_plant(grid: Node, plant: Node, row: int, col: int) -> bool:
 	if plant is Node2D:
 		(plant as Node2D).position = compute_world_center(grid, anchor, pd) + Vector2(0.0, -10.0 if has_car else 0.0)
 		(plant as Node2D).z_index = 0
+	for gp: Vector2i in coords:
+		LawnPotionService.on_cell_plant_entered(grid.call("get_cell", gp.y, gp.x) as Cell, plant)
 	_emit_placed(grid, plant, anchor)
 	return true
 

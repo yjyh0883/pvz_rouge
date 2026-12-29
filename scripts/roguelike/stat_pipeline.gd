@@ -193,8 +193,8 @@ static func get_total_stats() -> Dictionary:
 	var wt_live: = WeatherTrinketHelper.get_live_stat_bonuses(rd)
 	var pc_live: = PowerCurseItemEffects.get_stat_bonuses(rd)
 	var tr_live: Dictionary = TriggerItemEffects.get_live_stat_bonuses(rd)
-	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"]) + float(pc_live["damage_pct"]) + float(tr_live["damage_pct"])
-	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + float(pc_live["attack_speed_pct"]) + float(tr_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd)
+	raw["damage_pct"] = float(raw.get("damage_pct", 0.0)) + float(wt_live["damage_pct"]) + float(pc_live["damage_pct"]) + float(tr_live["damage_pct"]) + VitalityCombatEffects.get_battle_dmg_bonus(rd)
+	raw["attack_speed_pct"] = float(raw.get("attack_speed_pct", 0.0)) + float(wt_live["attack_speed_pct"]) + float(pc_live["attack_speed_pct"]) + float(tr_live["attack_speed_pct"]) + DlcItemEffects.get_lucky_dice_speed_bonus(rd) + VitalityCombatEffects.get_battle_speed_bonus(rd)
 	raw["plant_hp_pct"] = float(raw.get("plant_hp_pct", 0.0)) + float(pc_live["plant_hp_pct"])
 
 	var crit_raw: = float(raw.get("crit_chance", 0.0)) + float(tr_live["crit_chance"]) + BrainTraitService.get_live_crit_bonus(rd) + DlcItemEffects.get_spore_bell_crit_bonus(rd)
@@ -252,7 +252,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 			var cd_m: float = float(PlantGrowthService.TIER_ATK_CD_MULT.get(s, 1.0))
 			return clampf(base_cd * cd_m / spd_factor, 0.32, 60.0)
 		"max_health":
-			var hp_mult: = (1.0 + float(totals["plant_hp_pct"])) * tier_m * TerrainRule.get_plant_hp_mult(terrain)
+			var hp_mult: = (1.0 + float(totals["plant_hp_pct"]) + VitalityCombatEffects.get_defender_hp_bonus(pd)) * tier_m * TerrainRule.get_plant_hp_mult(terrain)
 			return maxf(20.0, float(pd.max_health) * hp_mult)
 		"sun_cost":
 			var rd: = _get_run_data()
