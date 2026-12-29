@@ -98,6 +98,11 @@ static func get_plant_frames(plant_id: String) -> SpriteFrames:
 			var o_dir: = "res://assets/plants/%s/%s" % [plant_id, str(opt_anim[0])]
 			if DirAccess.dir_exists_absolute(o_dir):
 				_add_dir_frames(sf, str(opt_anim[0]), o_dir, float(opt_anim[1]), bool(opt_anim[2]))
+		if plant_id == "chomper" and sf.has_animation("attack") and sf.get_frame_count("attack") == 9:
+			sf.set_animation_speed("attack", 16.0)
+			var ch_durs: Array[float] = [0.45, 0.45, 0.45, 0.50, 0.55, 2.20, 1.90, 1.40, 1.50]
+			for fi: int in range(9):
+				sf.set_frame("attack", fi, sf.get_frame_texture("attack", fi), ch_durs[fi])
 		for dmg_anim: String in ["cracked1", "cracked2"]:
 			var d_dir: = "res://assets/plants/%s/%s" % [plant_id, dmg_anim]
 			if DirAccess.dir_exists_absolute(d_dir):

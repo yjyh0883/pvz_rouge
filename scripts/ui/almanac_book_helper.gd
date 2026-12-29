@@ -3,10 +3,10 @@ class_name AlmanacBookHelper
 
 ## 图鉴与系统弹窗共享 PvZ1 双页木框/羊皮纸母版、按钮高对比度样式与 2×2 指标卡（零 Autoload 静态引用）
 
-const INK_PAPER := Color(0.22, 0.13, 0.06, 1.0)
-const INK_PAPER_MUTED := Color(0.40, 0.27, 0.14, 1.0)
-const PAPER_CARD_BG := Color(0.90, 0.83, 0.67, 0.98)
-const PAPER_CARD_BD := Color(0.70, 0.58, 0.39, 0.95)
+const INK_PAPER := Color(0.11, 0.06, 0.02, 1.0)
+const INK_PAPER_MUTED := Color(0.28, 0.17, 0.07, 1.0)
+const PAPER_CARD_BG := Color(0.98, 0.95, 0.86, 0.99)
+const PAPER_CARD_BD := Color(0.62, 0.46, 0.24, 0.98)
 const WOOD_OUTER_BG := Color(0.36, 0.22, 0.10, 0.99)
 const WOOD_OUTER_BD := Color(0.78, 0.56, 0.22, 1.0)
 const SHELF_BG := Color(0.20, 0.13, 0.07, 0.96)
@@ -60,6 +60,7 @@ static func build_book_shell(owner: CanvasLayer, right_ratio: float = 0.43, righ
 	scroll.size = Vector2(left_bg.size.x - 20.0, left_bg.size.y - 20.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_bg.add_child(scroll)
+	TouchScrollGestureController.attach(scroll)
 
 	var right_bg := Panel.new()
 	right_bg.name = right_name
@@ -193,11 +194,14 @@ static func make_paper_richtext(parent: Control, pos: Vector2, sz: Vector2, body
 	rtl.size = sz
 	rtl.bbcode_enabled = true
 	FontStyles.apply_richtext(rtl, body_px, bold_px)
-	var eff_body := maxi(18, rtl.get_theme_font_size("normal_font_size"))
+	var eff_body := maxi(20 if PlatformProfile.is_mobile() else 18, rtl.get_theme_font_size("normal_font_size") + (2 if PlatformProfile.is_mobile() else 0))
 	rtl.add_theme_font_size_override("normal_font_size", eff_body)
-	rtl.add_theme_font_size_override("bold_font_size", maxi(eff_body + 1, rtl.get_theme_font_size("bold_font_size")))
-	rtl.add_theme_constant_override("line_separation", 4)
+	rtl.add_theme_font_size_override("bold_font_size", eff_body + 1)
+	rtl.add_theme_constant_override("line_separation", 5)
 	rtl.add_theme_color_override("default_color", INK_PAPER)
+	rtl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	rtl.add_theme_constant_override("shadow_offset_x", 0)
+	rtl.add_theme_constant_override("shadow_offset_y", 0)
 	parent.add_child(rtl)
 	return rtl
 
@@ -221,15 +225,16 @@ static func make_metric_grid(parent: Control, pos: Vector2, sz: Vector2, entries
 		card.custom_minimum_size = Vector2(cell_w, cell_h)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_theme_stylebox_override("panel", make_parchment_card_style(PAPER_CARD_BG, PAPER_CARD_BD, 1))
-		var mob: bool = PlatformProfile.is_mobile()
-		var t_lbl := PvzSeedPacketHelper.make_ink_lbl(str(e.get("label", "")), FontStyles.sz(13, 18, 20), INK_PAPER_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
-		t_lbl.position = Vector2(10.0, 2.0)
-		t_lbl.size = Vector2(cell_w - 20.0, 22.0 if mob else 18.0)
+		var t_lbl := PvzSeedPacketHelper.make_ink_lbl(str(e.get("label", "")), FontStyles.sz(14, 17, 18), INK_PAPER_MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, false)
+		t_lbl.position = Vector2(10.0, 3.0)
+		t_lbl.size = Vector2(cell_w - 20.0, 21.0)
 		card.add_child(t_lbl)
 		var v_col := e.get("color", INK_PAPER) as Color
-		var v_lbl := PvzSeedPacketHelper.make_ink_lbl(str(e.get("value", "")), FontStyles.sz(15, 18, 22), v_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
-		v_lbl.position = Vector2(10.0, 24.0 if mob else 20.0)
-		v_lbl.size = Vector2(cell_w - 20.0, maxf(22.0, cell_h - (26.0 if mob else 22.0)))
+		var v_lbl := PvzSeedPacketHelper.make_ink_lbl(str(e.get("value", "")), FontStyles.sz(17, 20, 22), v_col, HORIZONTAL_ALIGNMENT_LEFT, false, true)
+		v_lbl.position = Vector2(10.0, 25.0)
+		v_lbl.size = Vector2(cell_w - 20.0, maxf(24.0, cell_h - 27.0))
+		v_lbl.clip_text = true
+		v_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		card.add_child(v_lbl)
 		g.add_child(card)
 	parent.add_child(g)

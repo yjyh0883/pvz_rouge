@@ -114,7 +114,7 @@ static func render_compact_chips(container: Container, on_picked: Callable) -> v
 		var tag_l: = _lbl(tag_txt, 13, bd_c);tag_l.clip_text = true;tag_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;vb.add_child(tag_l)
 		var ttl_l: = _lbl(str(ch["title"]), 17, Color(1.0, 0.92, 0.38));ttl_l.clip_text = true;ttl_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;vb.add_child(ttl_l)
 		var sc: = ScrollContainer.new();sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;sc.mouse_filter = Control.MOUSE_FILTER_PASS
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;sc.mouse_filter = Control.MOUSE_FILTER_PASS;TouchScrollGestureController.attach(sc, "vertical", true)
 		var st_l: = _lbl(str(ch["stat_label"]), 13, Color(0.98, 0.96, 0.88));st_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(st_l);vb.add_child(sc)
 		btn.pressed.connect(on_picked.bind(ch, bd_c))

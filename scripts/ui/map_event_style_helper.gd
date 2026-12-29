@@ -20,12 +20,9 @@ static func apply_event_panel_theme(panel: Panel, title_lbl: Label, desc_lbl: La
 	panel.add_theme_stylebox_override("panel", sb)
 
 	if title_lbl != null:
-		title_lbl.add_theme_color_override("font_color", Color(0.32, 0.16, 0.04))
-		title_lbl.add_theme_constant_override("outline_size", 0)
-		FontStyles.apply_title(title_lbl)
+		FontStyles.apply_clean_ink(title_lbl, Color(0.24, 0.11, 0.03), -1, true)
 	if desc_lbl != null:
-		desc_lbl.add_theme_color_override("font_color", INK_MUTED)
-		desc_lbl.add_theme_constant_override("outline_size", 0)
+		FontStyles.apply_clean_ink(desc_lbl, INK_DARK, -1, false)
 	if gold_lbl != null:
 		var gold_pill := panel.get_node_or_null("GoldBadgePanel") as Panel
 		if gold_pill == null:
@@ -45,11 +42,9 @@ static func apply_event_panel_theme(panel: Panel, title_lbl: Label, desc_lbl: La
 		gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		gold_lbl.z_index = 2
 	if result_lbl != null:
-		result_lbl.add_theme_color_override("font_color", Color(0.12, 0.42, 0.10))
-		result_lbl.add_theme_constant_override("outline_size", 0)
+		FontStyles.apply_clean_ink(result_lbl, Color(0.08, 0.30, 0.06), -1, false)
 	if lv_title != null:
-		lv_title.add_theme_color_override("font_color", Color(0.46, 0.24, 0.04))
-		lv_title.add_theme_constant_override("outline_size", 0)
+		FontStyles.apply_clean_ink(lv_title, Color(0.32, 0.14, 0.02), -1, true)
 
 
 static func ensure_dave_and_deck_btn(panel: Panel, overlay: Control) -> void:
@@ -90,13 +85,20 @@ static func open_readonly_deck_popup(host: Control) -> void:
 	Sfx.play("ui_click", 0.04)
 	var root := Control.new()
 	root.name = "EventDeckPreview"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.z_index = 40
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	host.add_child(root)
+	var use_fixed_sz: bool = root.size.x < 10.0 or root.size.y < 10.0
+	if use_fixed_sz and host.size.x < 10.0:
+		root.size = host.get_viewport_rect().size if host.get_viewport() != null else Vector2(1280.0, 720.0)
+	else:
+		root.set_anchors_preset(Control.PRESET_FULL_RECT)
 
 	var dim := Button.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if use_fixed_sz and host.size.x < 10.0:
+		dim.size = root.size
+	else:
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.flat = true
 	var dsb := StyleBoxFlat.new(); dsb.bg_color = Color(0, 0, 0, 0.58)
 	for st: String in ["normal", "hover", "pressed", "focus"]:
@@ -120,6 +122,7 @@ static func open_readonly_deck_popup(host: Control) -> void:
 	sc.position = Vector2(18, 56); sc.size = Vector2(644, 304)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 10)

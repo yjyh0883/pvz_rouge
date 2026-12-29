@@ -79,9 +79,13 @@ static func steam(p: Node) -> void:
 
 static func deal_projectile_hit(p: Node, z: Node, amount: float, kind: String, direct: bool) -> void:
 	var scorched := bool(p.get_meta("element_scorched", false))
+	var is_fire_pea := bool(p.get_meta("is_fire_pea", false))
 	if scorched: z.set_meta("element_scorch_hit", true)
+	if is_fire_pea: z.set_meta("_last_hit_fire_pea", true)
+	elif z.has_meta("_last_hit_fire_pea"): z.remove_meta("_last_hit_fire_pea")
 	z.call("take_damage", amount, kind, direct)
 	if not is_instance_valid(z): return
+	if z.has_meta("_last_hit_fire_pea"): z.remove_meta("_last_hit_fire_pea")
 	if scorched:
 		z.remove_meta("element_scorch_hit")
 		if bool(z.get("is_active")):

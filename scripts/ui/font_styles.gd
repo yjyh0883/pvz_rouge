@@ -149,6 +149,7 @@ static func apply_clean_ink(lbl: Label, col: Color, size: int = -1, use_title: b
 	lbl.add_theme_constant_override("outline_size", 0)
 	lbl.add_theme_constant_override("shadow_offset_x", 0)
 	lbl.add_theme_constant_override("shadow_offset_y", 0)
+	lbl.add_theme_constant_override("shadow_outline_size", 0)
 
 
 static func apply_hud_fonts(hud: Node) -> void:
@@ -219,4 +220,5 @@ static func reading_scroll(parent: Control, lbl: Label, pos: Vector2, area: Vect
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	parent.add_child(scroll)
 	scroll.add_child(lbl)
+	TouchScrollGestureController.attach(scroll, "vertical", true)
 	return scroll

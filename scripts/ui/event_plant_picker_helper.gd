@@ -37,6 +37,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 	sc.position = Vector2(6, 48); sc.size = Vector2(728, 350)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	host.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -151,6 +152,7 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 		dsc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		dsc.mouse_filter = Control.MOUSE_FILTER_PASS
+		TouchScrollGestureController.attach(dsc, "vertical", true)
 		var dl := Pvz1UiStyle.make_ink_label(str(def["desc"]), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_CENTER)
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -196,3 +198,30 @@ static func open_shop_inscription_modal(shop_ui: ShopUI) -> void:
 	shop_ui.add_child(ov)
 	Pvz1UiStyle.mark_dismissible_modal(ov)
 	MobileViewportHelper.attach_centered_layout(ov)
+
+
+static func open_camp_inscription_modal(parent: Control, rd: Node, on_done: Callable, consume_free: bool = false) -> Control:
+	if parent == null or rd == null or (rd.get("deck") as Array).is_empty():
+		return null
+	var ov := Control.new()
+	ov.name = "ShopInscriptionModal"; ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP; ov.z_index = 84
+	var dim := ColorRect.new(); dim.name = "DimOverlay"; dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.03, 0.04, 0.78); ov.add_child(dim)
+	var panel := Panel.new(); panel.position = Vector2(240, 120); panel.size = Vector2(800, 470)
+	panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
+	ov.add_child(panel)
+	var paper := Panel.new(); paper.position = Vector2(18, 18); paper.size = Vector2(764, 434)
+	paper.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel())
+	panel.add_child(paper)
+	var host := Control.new(); host.position = Vector2(12, 8); host.size = Vector2(740, 418); paper.add_child(host)
+	var title_s := "营地基因铭文 · 圣物赠次" if consume_free else "营地基因铭文 · 免费刻录/覆盖"
+	show_inscription_picker(host, title_s, 0, func(sum_txt: String) -> void:
+		FeedbackFX.spawn_buff_banner(parent, "植物铭文", sum_txt, Color(1.0, 0.78, 0.32), VisualAssets.get_texture("res://assets/ui/store/packet_upgrade.png"))
+		Sfx.play("shop_buy", 0.04); ov.queue_free()
+		if on_done.is_valid(): on_done.call(sum_txt)
+	, func() -> void: ov.queue_free(), consume_free)
+	parent.add_child(ov)
+	Pvz1UiStyle.mark_dismissible_modal(ov)
+	MobileViewportHelper.attach_centered_layout(ov)
+	return ov

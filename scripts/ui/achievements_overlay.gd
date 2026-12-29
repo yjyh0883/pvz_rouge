@@ -146,6 +146,7 @@ func _render_achievements() -> void:
 	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scr)
+	TouchScrollGestureController.attach(scr)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)

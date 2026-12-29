@@ -149,97 +149,77 @@ static func attach_card_preview(card: Panel, offer: Dictionary, card_w: float) -
 		return
 	var ml := Engine.get_main_loop() as SceneTree
 	var rd: Node = ml.root.get_node_or_null("RunData") if ml else null
-	var dr: Node = ml.root.get_node_or_null("DataRegistry") if ml else null
 	var prev: Dictionary = compute_offer_synergy_preview(offer, rd)
 	var is_plant: bool = str(offer.get("kind", "")) == "plant"
-	var tip_lines: Array[String] = []
-	var summary_txt: String = ""
-	if not is_plant and dr != null:
-		var it: ItemData = dr.call("get_item", str(offer.get("item_id", ""))) as ItemData
-		if it != null:
-			var layer := format_layered_item_desc(it)
-			summary_txt = str(layer["summary"])
-			tip_lines.append("[%s] %s" % [str(layer["unique_tag"]), it.item_name])
-			tip_lines.append(str(layer["detail"]))
-	elif is_plant and dr != null:
-		var pd: PlantData = dr.call("get_plant", str(offer.get("plant_id", ""))) as PlantData
-		if pd != null:
-			var t_names: Array[String] = []
-			for tg in pd.tags:
-				if t_names.size() >= 2: break
-				t_names.append(str(StatPipeline.TAG_NAMES.get(str(tg), str(tg))))
-			summary_txt = "☀ %d · %s" % [pd.sun_cost, " / ".join(t_names)] if not t_names.is_empty() else ("☀ %d" % pd.sun_cost)
-			tip_lines.append(pd.description)
-	else:
-		tip_lines.append(str(offer.get("desc", "")))
-	if str(prev["preview_text"]) != "":
-		tip_lines.append(str(prev["preview_text"]))
 	card.tooltip_text = ""
 
 	var badge_txt: String = str(prev["card_badge"])
-	if badge_txt != "":
-		var b_col: Color = Color(1.0, 0.90, 0.30) if badge_txt.begins_with("★") else (Color(0.98, 0.78, 0.44) if bool(prev["is_dup_owned"]) else Color(0.70, 0.94, 1.0))
-		var b_lbl := Label.new()
-		b_lbl.name = "SynergyPreviewBadge"
-		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		b_lbl.clip_text = true
-		b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b_lbl.custom_minimum_size = Vector2.ZERO
-		var b_sb := Pvz1UiStyle.make_wood_pill(Color(0.24, 0.15, 0.08, 0.94), Pvz1UiStyle.WELL_RIM, 6, 4, 0)
-		b_lbl.add_theme_stylebox_override("normal", b_sb)
-		b_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 15))
-		b_lbl.add_theme_color_override("font_color", b_col)
-		b_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
-		b_lbl.add_theme_constant_override("outline_size", 2)
-		b_lbl.position = Vector2(8.0, 126.0)
-		b_lbl.size = Vector2(card_w - 16.0, 24.0)
-		b_lbl.text = badge_txt
-		card.add_child(b_lbl)
-
-	if summary_txt != "":
-		var touch: bool = PlatformProfile.is_touch_ui()
-		var s_lbl := Label.new()
-		s_lbl.name = "OfferSummaryLabel" if not is_plant else "PlantSummaryLabel"
-		s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		s_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		s_lbl.clip_text = true
-		s_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		s_lbl.max_lines_visible = 2 if touch else 3
-		s_lbl.custom_minimum_size = Vector2.ZERO
-		s_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
-		s_lbl.add_theme_color_override("font_color", Pvz1UiStyle.INK_MUTED if is_plant else Pvz1UiStyle.INK_DARK)
-		s_lbl.add_theme_constant_override("outline_size", 0)
-		s_lbl.add_theme_constant_override("shadow_offset_x", 0)
-		s_lbl.add_theme_constant_override("shadow_offset_y", 0)
-		s_lbl.position = Vector2(8.0, 154.0)
-		s_lbl.size = Vector2(card_w - 16.0, 48.0 if touch else 68.0)
-		s_lbl.text = summary_txt
-		card.add_child(s_lbl)
+	if badge_txt == "":
+		if is_plant and rd != null:
+			var pid_b: String = str(offer.get("plant_id", ""))
+			var si: int = int(rd.call("find_plant_slot", pid_b)) if rd.has_method("find_plant_slot") else -1
+			if si >= 0:
+				var sl: Dictionary = (rd.get("deck") as Array)[si] as Dictionary
+				var st_i: int = int(sl.get("star", 1))
+				badge_txt = "已满阶" if st_i >= PlantGrowthService.MAX_TIER else ("%d阶 %d/%d" % [st_i, int(sl.get("exp", 0)), maxi(1, PlantGrowthService.get_exp_to_next(st_i, pid_b))])
+			else: badge_txt = "新植物"
+		else: badge_txt = "饰品"
+	var b_col: Color = Color(1.0, 0.90, 0.30) if badge_txt.begins_with("★") else (Color(0.98, 0.78, 0.44) if bool(prev["is_dup_owned"]) else Color(0.76, 0.95, 1.0))
+	var b_lbl := Label.new()
+	b_lbl.name = "SynergyPreviewBadge"; b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	b_lbl.clip_text = true; b_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b_lbl.add_theme_stylebox_override("normal", Pvz1UiStyle.make_wood_pill(Color(0.24, 0.15, 0.08, 0.94), Pvz1UiStyle.WELL_RIM, 6, 4, 0))
+	b_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 18))
+	b_lbl.add_theme_color_override("font_color", b_col); b_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
+	b_lbl.add_theme_constant_override("outline_size", 2)
+	b_lbl.position = Vector2(8.0, 116.0); b_lbl.size = Vector2(card_w - 16.0, 28.0); b_lbl.text = badge_txt
+	card.add_child(b_lbl)
 
 
 static func build_item_preview_box(it: ItemData, offer: Dictionary) -> Panel:
 	var box := Panel.new()
 	box.name = "ItemPreviewBox"
+	box.clip_contents = true
 	box.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.95, 0.92, 0.80, 0.98), Color(0.68, 0.52, 0.24, 0.92), 2, 8))
 	var layer := format_layered_item_desc(it)
 	var ml := Engine.get_main_loop() as SceneTree
 	var rd: Node = ml.root.get_node_or_null("RunData") if ml else null
 	var prev := compute_offer_synergy_preview(offer, rd)
-	var hdr := PvzSeedPacketHelper.make_ink_lbl("[%s]  %s" % [str(layer["unique_tag"]), str(layer["summary"])], FontStyles.sz(14, 15), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true, true)
-	hdr.position = Vector2(12.0, 8.0)
-	hdr.size = Vector2(444.0, 34.0)
-	box.add_child(hdr)
-	var sub_txt: String = str(prev["preview_text"])
-	if str(layer["tradeoff"]) != "" and not (str(layer["tradeoff"]) in sub_txt):
-		sub_txt = (sub_txt + "\n" if sub_txt != "" else "") + str(layer["tradeoff"])
-	if sub_txt == "":
-		sub_txt = "无额外羁绊门槛，购买后立即生效"
-	var sub_lbl := PvzSeedPacketHelper.make_ink_lbl(sub_txt, FontStyles.sz(13, 14), Color(0.14, 0.40, 0.12) if not (prev["activated"] as Array).is_empty() else Color(0.32, 0.22, 0.10), HORIZONTAL_ALIGNMENT_LEFT, true, false)
-	sub_lbl.position = Vector2(12.0, 44.0)
-	sub_lbl.size = Vector2(444.0, 46.0)
-	box.add_child(sub_lbl)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT); margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 12); margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 6); margin.add_theme_constant_override("margin_bottom", 6)
+	box.add_child(margin)
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE; vb.add_theme_constant_override("separation", 3)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER; margin.add_child(vb)
+
+	var rows: Array[Dictionary] = []
+	var act: Array = prev["activated"] as Array; var prog: Array = prev["progress"] as Array
+	if not act.is_empty():
+		rows.append({"text": "★ 购买后激活羁绊：" + " / ".join(act), "col": Pvz1UiStyle.INK_GREEN, "bold": true})
+	elif bool(prev["is_dup_owned"]):
+		rows.append({"text": "已持有同名饰品 · 仅叠加基础属性", "col": Color(0.54, 0.28, 0.04), "bold": true})
+	elif not prog.is_empty():
+		rows.append({"text": "羁绊进度：" + " / ".join(prog), "col": Pvz1UiStyle.INK_BLUE, "bold": false})
+
+	var net_d: Dictionary = prev["net_deltas"] as Dictionary
+	if not net_d.is_empty():
+		var parts: Array[String] = []
+		for k in net_d:
+			var sn: String = str(StatPipeline.STAT_NAMES.get(k, k)).replace("脑细胞收益", "脑收益").replace("攻速加成", "攻速").replace("伤害加成", "伤害").replace("植物生命", "生命")
+			parts.append("%s %s" % [sn, StatPipeline.format_stat_value(str(k), float(net_d[k]))])
+		rows.append({"text": "净变化：" + " · ".join(parts), "col": FontStyles.INK_PARCHMENT_PRIMARY, "bold": true})
+	if rows.is_empty():
+		rows.append({"text": "无额外羁绊门槛，购买后立即生效", "col": FontStyles.INK_PARCHMENT_MUTED, "bold": false})
+
+	var fsz: int = FontStyles.sz(14, 18, 18)
+	for rd_item: Dictionary in rows:
+		var ml_v: int = 2 if str(rd_item["text"]).begins_with("净变化") else 1
+		var lbl := PvzSeedPacketHelper.make_ink_lbl(str(rd_item["text"]), fsz, rd_item["col"] as Color, HORIZONTAL_ALIGNMENT_LEFT, true, bool(rd_item["bold"]))
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP; lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = false; lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; lbl.max_lines_visible = ml_v
+		vb.add_child(lbl)
 	return box

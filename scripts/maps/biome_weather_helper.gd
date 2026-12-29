@@ -19,6 +19,8 @@ var _gale_timer: float = GALE_TICK_SEC
 var _bone_heal_timer: float = 3.0
 var _mist_heal_timer: float = 1.0
 var _particles: Array[Dictionary] = []
+var _petal_tex: Texture2D = null
+var _petal_loaded: bool = false
 
 func reset() -> void:
 	silk_binds.clear(); silk_burnout_until.clear(); _particles.clear()
@@ -170,38 +172,48 @@ static func _has_plant_in_range(grid: GridManager, center: Vector2i, pid: String
 
 func _tick_particles(primary: String, delta: float) -> void:
 	if not BiomeEnvCatalog.is_biome_weather(primary): _particles.clear(); return
-	if _particles.is_empty():
-		for _i in range(24 if primary == "osmanthus_mist" else 18):
-			_particles.append({"pos": Vector2(randf_range(120.0, 1240.0), randf_range(80.0, 680.0)), "spd": randf_range(38.0, 95.0), "phase": randf_range(0.0, TAU)})
+	var target_n := 48 if primary == "osmanthus_mist" else 38
+	if _particles.size() < target_n:
+		while _particles.size() < target_n:
+			_particles.append({"pos": Vector2(randf_range(-340.0, 1860.0), randf_range(40.0, 820.0)), "spd": randf_range(42.0, 108.0), "phase": randf_range(0.0, TAU)})
 	for pt in _particles:
 		var pos := pt["pos"] as Vector2; var spd := float(pt["spd"])
 		if primary == "bone_gale":
-			pos.x -= spd * 3.8 * delta
-			if pos.x < 80.0: pos = Vector2(randf_range(1180.0, 1300.0), randf_range(120.0, 660.0))
+			pos.x -= spd * 4.0 * delta
+			if pos.x < -360.0: pos = Vector2(randf_range(1600.0, 1900.0), randf_range(60.0, 810.0))
 		elif primary == "osmanthus_mist":
-			pos += Vector2(-spd * 0.75 * delta, spd * 0.55 * delta)
-			if pos.y > 700.0 or pos.x < 80.0: pos = Vector2(randf_range(260.0, 1300.0), randf_range(60.0, 110.0))
+			pos += Vector2(-spd * 0.85 * delta, spd * 0.60 * delta)
+			if pos.y > 830.0 or pos.x < -360.0: pos = Vector2(randf_range(-80.0, 1880.0), randf_range(20.0, 90.0))
 		else:
-			pt["phase"] = float(pt["phase"]) + delta * 1.4
-			pos += Vector2(sin(float(pt["phase"])) * 14.0 * delta, spd * 0.35 * delta)
-			if pos.y > 680.0: pos = Vector2(randf_range(160.0, 1180.0), randf_range(70.0, 120.0))
+			pt["phase"] = float(pt["phase"]) + delta * 1.5
+			pos += Vector2(sin(float(pt["phase"])) * 18.0 * delta, spd * 0.38 * delta)
+			if pos.y > 820.0: pos = Vector2(randf_range(-320.0, 1840.0), randf_range(30.0, 95.0))
 		pt["pos"] = pos
 
 func draw_fx(canvas: CanvasItem, grid: GridManager, primary: String) -> void:
 	if not BiomeEnvCatalog.is_biome_weather(primary): return
+	if not _petal_loaded:
+		_petal_loaded = true
+		if ResourceLoader.exists("res://assets/weather/petal_flake.png"):
+			_petal_tex = load("res://assets/weather/petal_flake.png") as Texture2D
 	if primary == "silk_miasma":
-		for i in range(6):
-			var tx := 210.0 + float(i) * 165.0
-			canvas.draw_line(Vector2(tx, 60.0), Vector2(tx + 8.0, 150.0 + float((i * 19) % 35)), Color(0.62, 0.96, 0.66, 0.16), 1.6)
-		for pt in _particles: canvas.draw_circle(pt["pos"] as Vector2, 3.0, Color(0.68, 1.0, 0.58, 0.22))
+		for i in range(9):
+			var tx := -80.0 + float(i) * 195.0
+			canvas.draw_line(Vector2(tx, 20.0), Vector2(tx + 12.0, 190.0 + float((i * 23) % 55)), Color(0.62, 0.98, 0.66, 0.48), 2.2)
+		for pt in _particles: canvas.draw_circle(pt["pos"] as Vector2, 4.2, Color(0.68, 1.0, 0.58, 0.52))
 		if grid != null:
 			for k_v in silk_binds:
 				var gp := k_v as Vector2i; var wp := grid.grid_to_world(gp.y, gp.x)
-				canvas.draw_arc(wp, 30.0, 0.0, TAU, 16, Color(0.68, 1.0, 0.62, 0.24), 2.4)
-				canvas.draw_line(wp + Vector2(-24, -18), wp + Vector2(24, 18), Color(0.76, 1.0, 0.72, 0.22), 1.8)
+				canvas.draw_arc(wp, 32.0, 0.0, TAU, 18, Color(0.68, 1.0, 0.62, 0.62), 2.8)
+				canvas.draw_line(wp + Vector2(-24, -18), wp + Vector2(24, 18), Color(0.76, 1.0, 0.72, 0.54), 2.2)
 	elif primary == "bone_gale":
 		for pt in _particles:
 			var p := pt["pos"] as Vector2
-			canvas.draw_line(p, p + Vector2(68.0, 0.0), Color(0.46, 0.96, 0.72, 0.22), 2.0)
+			canvas.draw_line(p, p + Vector2(96.0, 4.0), Color(0.46, 0.98, 0.74, 0.54), 2.6)
 	elif primary == "osmanthus_mist":
-		for pt in _particles: canvas.draw_circle(pt["pos"] as Vector2, 3.2, Color(1.0, 0.86, 0.36, 0.24))
+		for pt in _particles:
+			var p := pt["pos"] as Vector2
+			if _petal_tex != null:
+				canvas.draw_texture_rect(_petal_tex, Rect2(p - Vector2(9.0, 9.0), Vector2(18.0, 18.0)), false, Color(1.0, 0.90, 0.46, 0.72))
+			else:
+				canvas.draw_circle(p, 4.6, Color(1.0, 0.86, 0.36, 0.64))

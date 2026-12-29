@@ -62,6 +62,7 @@ static func open(host: Node, title: String, options: Array[Dictionary], on_pick:
 	sc.size = Vector2(paper.size.x - 24.0, paper.size.y - 24.0)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	paper.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL

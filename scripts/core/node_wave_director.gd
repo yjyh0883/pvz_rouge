@@ -113,8 +113,9 @@ func skip_wait(spawner: ZombieSpawner = null, accept_surge: bool = false) -> boo
 		if is_boss_entry_wait() and _boss_elapsed < _get_boss_early_unlock_sec(): return false
 		var was_boss_call := is_boss_entry_wait()
 		if accept_surge and _surge.can_offer_surge(sub_index, total_waves, was_boss_call):
-			_surge.apply_surge_reward_and_inject(RunData, batches, sub_index)
-			_toast("乘胜追击！追加精英 · +%dG/+%d☀/+%d脑" % [WaveSurgeHelper.REWARD_GOLD, WaveSurgeHelper.REWARD_SUN, WaveSurgeHelper.REWARD_CELLS], Color(1.0, 0.78, 0.25))
+			var surge_res: Dictionary = _surge.apply_surge_reward_and_inject(RunData, batches, sub_index)
+			var surge_lbl: String = "重甲" if str(surge_res.get("elite_id", "")) in ["bucket", "frost_bucket"] else "精英"
+			_toast("乘胜追击！追加%s · +%dG/+%d☀/+%d脑" % [surge_lbl, WaveSurgeHelper.REWARD_GOLD, WaveSurgeHelper.REWARD_SUN, WaveSurgeHelper.REWARD_CELLS], Color(1.0, 0.78, 0.25))
 		var saved := _timer; _timer = 0.0; _pending = false; _pacing.reset(); set_process(false)
 		BattleMetricsService.record_wait_skipped(saved)
 		if was_boss_call: _toast("提前迎战首领！", Color(1.0, 0.72, 0.28))

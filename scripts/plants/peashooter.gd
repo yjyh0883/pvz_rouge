@@ -8,7 +8,7 @@ const MUZZLE_OFFSETS: = {
 	"peashooter": Vector2(26.0, -10.0), 
 	"repeater": Vector2(28.0, -14.5), 
 	"snow_pea": Vector2(28.0, -14.5), 
-	"puff_shroom": Vector2(14.0, 22.0), 
+	"puff_shroom": Vector2(14.5, 23.5), 
 	"fume_shroom": Vector2(57.0, -8.5), 
 	"sea_shroom": Vector2(29.0, 1.0), 
 	"kernel_pult": Vector2(2.0, -24.0), 
@@ -19,7 +19,7 @@ const MUZZLE_OFFSETS: = {
 	"cactus": Vector2(26.0, -2.0), 
 	"gatling_pea": Vector2(32.0, -14.0), 
 	"split_pea": Vector2(28.0, -12.0), 
-	"scaredy_shroom": Vector2(18.0, -6.0), 
+	"scaredy_shroom": Vector2(21.0, 9.0), 
 }
 const THREEPEATER_HEAD_MUZZLES: = {
 	-1: Vector2(4.0, -25.0), 
@@ -122,7 +122,7 @@ func get_muzzle_world_pos(lane_delta: int = 0) -> Vector2:
 
 
 func _play_shoot_mouth_fx(muzzle_pos: Vector2, aim_dir: Vector2, with_recoil: bool = true, focused: bool = false) -> void :
-	var puff_col: = Color(0.45, 0.85, 1.0) if (plant_data != null and plant_data.slow_effect > 0.0) else (Color(0.78, 0.48, 1.0) if (plant_data != null and plant_data.plant_id in ["puff_shroom", "fume_shroom"]) else Color(0.55, 1.0, 0.45))
+	var puff_col: = Color(0.45, 0.85, 1.0) if (plant_data != null and plant_data.slow_effect > 0.0) else (Color(0.78, 0.48, 1.0) if (plant_data != null and plant_data.plant_id in ["puff_shroom", "fume_shroom", "scaredy_shroom"]) else Color(0.55, 1.0, 0.45))
 	if focused:
 		puff_col = puff_col.lerp(Color(1.0, 0.82, 0.28), 0.48)
 	FeedbackFX.spawn_muzzle_puff(get_parent(), muzzle_pos, aim_dir, puff_col)
@@ -132,12 +132,12 @@ func _play_shoot_mouth_fx(muzzle_pos: Vector2, aim_dir: Vector2, with_recoil: bo
 			_shoot_tween.kill()
 		if plant_data != null and plant_data.plant_id == "puff_shroom":
 			var base_pos := Vector2(0.0, 2.0)
-			anim_sprite.position = base_pos + Vector2(5.5, 1.5)
-			anim_sprite.scale = Vector2(base_s * (1.34 if focused else 1.28), base_s * (0.74 if focused else 0.78))
+			anim_sprite.position = base_pos + Vector2(3.5, 33.0 * base_s * (0.18 if focused else 0.14))
+			anim_sprite.scale = Vector2(base_s * (1.28 if focused else 1.22), base_s * (0.82 if focused else 0.86))
 			_shoot_tween = create_tween()
 			_shoot_tween.set_parallel(true)
-			_shoot_tween.tween_property(anim_sprite, "scale", Vector2(base_s * 0.94, base_s * 1.10), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_shoot_tween.tween_property(anim_sprite, "position", base_pos + Vector2(-1.5, -1.0), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_shoot_tween.tween_property(anim_sprite, "scale", Vector2(base_s * 0.96, base_s * 1.06), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_shoot_tween.tween_property(anim_sprite, "position", base_pos + Vector2(-1.0, -33.0 * base_s * 0.06), 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			_shoot_tween.chain().set_parallel(true)
 			_shoot_tween.tween_property(anim_sprite, "scale", Vector2(base_s, base_s), 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			_shoot_tween.tween_property(anim_sprite, "position", base_pos, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -173,7 +173,7 @@ func _shoot() -> void :
 	var parent_node: = get_parent()
 	if parent_node == null:
 		return
-	var shot_sfx: = "shoot_ice" if slow > 0.0 else ("shoot_spore" if (plant_data != null and plant_data.plant_id == "puff_shroom") else "shoot_pea")
+	var shot_sfx: = "shoot_ice" if slow > 0.0 else ("shoot_spore" if (plant_data != null and plant_data.plant_id in ["puff_shroom", "scaredy_shroom"]) else "shoot_pea")
 	Sfx.play(shot_sfx, 0.1, -6.0)
 
 	var tac: = _get_tactical()
@@ -278,8 +278,8 @@ func _play_puff_windup_and_shoot() -> void:
 		_shoot_tween.kill()
 	_shoot_tween = create_tween()
 	_shoot_tween.set_parallel(true)
-	_shoot_tween.tween_property(anim_sprite, "scale", Vector2(base_s * 0.88, base_s * 1.18), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_shoot_tween.tween_property(anim_sprite, "position", base_pos + Vector2(-2.0, -2.0), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_shoot_tween.tween_property(anim_sprite, "scale", Vector2(base_s * 0.92, base_s * 1.10), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_shoot_tween.tween_property(anim_sprite, "position", base_pos + Vector2(-1.5, -33.0 * base_s * 0.10), 0.065).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_shoot_tween.chain().tween_callback(func() -> void:
 		if is_active and is_inside_tree(): _shoot()
 	)

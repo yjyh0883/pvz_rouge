@@ -12,4 +12,4 @@ rarity = "common"
 stat_mods = {}
 theme_tags = Array[String](["common"])
 synergy_tags = Array[String]([])
-icon_path = "res://assets/ui/loadbar_grass.png"
+icon_path = "res://assets/ui/loadbar_sodroll.png"

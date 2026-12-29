@@ -201,6 +201,7 @@ static func _scroll_existing(parent: Control, content: Control, node_name: Strin
 	sc.clip_contents = true
 	parent.remove_child(content)
 	parent.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 	sc.add_child(content)
 	content.position = Vector2.ZERO; content.custom_minimum_size = Vector2.ZERO; content.size = Vector2.ZERO
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -15,6 +15,7 @@ var _gold_lbl: Label
 var _desc_lbl: Label
 var _choices_box: VBoxContainer
 var _result_lbl: Label
+var _result_scroll: ScrollContainer
 var _lv_title: Label
 var _lv_grid: HBoxContainer
 var _done_btn: Button
@@ -64,7 +65,7 @@ func _ensure_ui() -> void :
 	FontStyles.reading_scroll(_panel, _desc_lbl, Vector2(110, 62), Vector2(660, 66))
 
 	_choices_box = VBoxContainer.new()
-	var cs := ScrollContainer.new();cs.position = Vector2(30, 140);cs.size = Vector2(740, 374);cs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;_panel.add_child(cs)
+	var cs := ScrollContainer.new();cs.position = Vector2(30, 140);cs.size = Vector2(740, 374);cs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;_panel.add_child(cs);TouchScrollGestureController.attach(cs)
 	_choices_box.add_theme_constant_override("separation", 14)
 	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL;cs.add_child(_choices_box); _choices_box.visibility_changed.connect(func() -> void: cs.visible = _choices_box.visible)
 
@@ -76,7 +77,7 @@ func _ensure_ui() -> void :
 	_result_lbl = _make_lbl("", 18, Color(0.75, 1.0, 0.68), true)
 	_result_lbl.position = Vector2(36, 148);_result_lbl.size = Vector2(728, 92)
 	_result_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var rs := FontStyles.reading_scroll(_panel, _result_lbl, Vector2(36, 148), Vector2(728, 92));_result_lbl.visibility_changed.connect(func() -> void: rs.visible = _result_lbl.visible)
+	_result_scroll = FontStyles.reading_scroll(_panel, _result_lbl, Vector2(36, 148), Vector2(728, 92));_result_lbl.visibility_changed.connect(func() -> void: _result_scroll.visible = _result_lbl.visible)
 
 	_lv_title = _make_lbl("", 18, Color(1.0, 0.88, 0.3))
 	_lv_title.position = Vector2(36, 240);_lv_title.size = Vector2(728, 30)
@@ -255,6 +256,8 @@ func _render_pending_level_ups() -> void :
 	for c in _lv_grid.get_children():
 		c.queue_free()
 	var has_up: = RunData.pending_level_ups > 0
+	if _result_scroll != null:
+		_result_scroll.size.y = 92.0 if has_up else 260.0
 	LevelUpChipHelper.ensure_action_bar(_panel, Vector2(170, 484), 460.0, _on_lv_reroll, _on_lv_skip, has_up)
 	if not has_up:
 		_lv_title.visible = false;_lv_grid.visible = false;_done_btn.visible = true

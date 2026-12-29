@@ -86,11 +86,11 @@ static func render_selected_slots(slots_panel: Panel, _brain_id: String, selecte
 	var diff_sun: = int(DifficultyConfig.get_tier(diff_id).get("sun_bonus", 0))
 	var start_sun: = 150 + diff_sun
 	var sun_lbl: = PvzSeedPacketHelper.make_ink_lbl("%d" % start_sun, FontStyles.sz(18, 20, 22), Color(0.2, 0.12, 0.04), HORIZONTAL_ALIGNMENT_CENTER)
-	sun_lbl.position = Vector2(10, 82);sun_lbl.size = Vector2(72, 24);slots_panel.add_child(sun_lbl)
+	sun_lbl.position = Vector2(10, 76);sun_lbl.size = Vector2(72, 24);slots_panel.add_child(sun_lbl)
 
 	for i in range(StarterShopService.MAX_STARTER_PICKS):
 		var slot_btn: = Button.new()
-		slot_btn.position = Vector2(93.0 + float(i) * 84.0, 9.0);slot_btn.size = Vector2(84.0, 96.0)
+		slot_btn.position = Vector2(93.0 + float(i) * 84.0, 7.0);slot_btn.size = Vector2(82.0, 92.0)
 		if i < selected.size():
 			var pid: = selected[i]
 			var pd: = DataRegistry.get_plant(pid)
@@ -106,43 +106,25 @@ static func render_selected_slots(slots_panel: Panel, _brain_id: String, selecte
 		slots_panel.add_child(slot_btn)
 
 
-static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_filter: Callable, draft_mode: bool = false, on_toggle_draft: Callable = Callable(), on_reroll_draft: Callable = Callable()) -> void :
+static func render_rarity_filter(bar: HBoxContainer, current_filter: String, on_filter: Callable, draft_mode: bool = false, _on_toggle_draft: Callable = Callable(), _on_reroll_draft: Callable = Callable()) -> void :
 	_clear_children(bar)
 	if draft_mode:
 		var lbl: = PvzSeedPacketHelper.make_ink_lbl("选种木盘", FontStyles.sz(14, 16), Color(1.0, 0.94, 0.76))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(lbl)
-	else:
-		var tabs: = [["all", "全部", Color(0.92, 0.86, 0.62)], ["common", "绿卡", Color(0.42, 0.92, 0.45)], ["rare", "蓝卡", Color(0.4, 0.82, 1.0)], ["epic", "紫卡", Color(0.8, 0.48, 1.0)], ["legend", "传奇", Color(1.0, 0.8, 0.24)]]
-		for tb in tabs:
-			var fid: = str(tb[0]); var col: Color = tb[2] as Color; var active: = (current_filter == fid)
-			var btn: = Button.new();btn.custom_minimum_size = Vector2(78 if PlatformProfile.is_touch_ui() else 72, 38 if PlatformProfile.is_touch_ui() else 32);btn.text = str(tb[1])
-			if PlatformProfile.is_touch_ui(): btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));btn.focus_mode = Control.FOCUS_NONE
-			var sb: = PvzSeedPacketHelper.make_frame_style(col.darkened(0.62) if active else Color(0.22, 0.14, 0.08, 0.92), GOLD_SEL if active else SUBTLE_BORDER, 2 if active else 1, 6)
-			for st in ["normal", "hover", "pressed", "focus"]: btn.add_theme_stylebox_override(st, sb)
-			btn.add_theme_color_override("font_color", col)
-			btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
-			btn.add_theme_constant_override("outline_size", 2)
-			btn.pressed.connect(on_filter.bind(fid));bar.add_child(btn)
-		if not PlatformProfile.is_touch_ui():
-			var spacer: = Control.new();spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL;bar.add_child(spacer)
-
-	if not PlatformProfile.is_touch_ui() and on_toggle_draft.is_valid():
-		if draft_mode and on_reroll_draft.is_valid():
-			var rr: = Button.new();rr.custom_minimum_size = Vector2(100 if PlatformProfile.is_mobile() else 96, 38 if PlatformProfile.is_mobile() else 32);rr.text = "🎲 重抽"
-			rr.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));rr.focus_mode = Control.FOCUS_NONE
-			rr.add_theme_constant_override("outline_size", 2)
-			VisualAssets.apply_small_button_style(rr)
-			rr.add_theme_color_override("font_color", Color(0.24, 0.13, 0.04))
-			rr.add_theme_constant_override("outline_size", 0)
-			rr.pressed.connect(on_reroll_draft);bar.add_child(rr)
-		var md: = Button.new();md.custom_minimum_size = Vector2(100 if PlatformProfile.is_mobile() else 92, 38 if PlatformProfile.is_mobile() else 32);md.text = "全池" if draft_mode else "草案15"
-		md.tooltip_text = ""
-		md.add_theme_font_size_override("font_size", FontStyles.sz(13, 15));md.focus_mode = Control.FOCUS_NONE
-		md.add_theme_constant_override("outline_size", 2)
-		VisualAssets.apply_stone_button_style(md)
-		md.pressed.connect(on_toggle_draft);bar.add_child(md)
+		return
+	var tabs: = [["all", "全部", Color(0.92, 0.86, 0.62)], ["common", "绿卡", Color(0.42, 0.92, 0.45)], ["rare", "蓝卡", Color(0.4, 0.82, 1.0)], ["epic", "紫卡", Color(0.8, 0.48, 1.0)], ["legend", "传奇", Color(1.0, 0.8, 0.24)]]
+	for tb in tabs:
+		var fid: = str(tb[0]); var col: Color = tb[2] as Color; var active: = (current_filter == fid)
+		var btn: = Button.new();btn.custom_minimum_size = Vector2(72, 38);btn.text = str(tb[1])
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20));btn.focus_mode = Control.FOCUS_NONE
+		var sb: = PvzSeedPacketHelper.make_frame_style(col.darkened(0.62) if active else Color(0.22, 0.14, 0.08, 0.92), GOLD_SEL if active else SUBTLE_BORDER, 2 if active else 1, 6)
+		for st in ["normal", "hover", "pressed", "focus"]: btn.add_theme_stylebox_override(st, sb)
+		btn.add_theme_color_override("font_color", col)
+		btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.92))
+		btn.add_theme_constant_override("outline_size", 2)
+		btn.pressed.connect(on_filter.bind(fid));bar.add_child(btn)
 
 
 static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_id: String, selected: Array[String], rarity_filter: String, on_add: Callable, allowed_pool_ids: Array[String] = [], on_hover: Callable = Callable()) -> void :

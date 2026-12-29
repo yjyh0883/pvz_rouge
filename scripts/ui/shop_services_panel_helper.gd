@@ -1,48 +1,7 @@
 extends RefCounted
 class_name ShopServicesPanelHelper
 
-## 商店后期金币消费服务按钮组（定向流派刷新 / 饰品置换 / 铭文重铸）
-
-
-static func sync_targeted_reroll_button(shop_ui: ShopUI, rd: Node) -> void:
-	if shop_ui == null or shop_ui.shop_panel == null or rd == null:
-		return
-	var reroll_ban: bool = bool(RunModifierHelper.get_mods(rd).get("disable_shop_reroll", false))
-	var btn: Button = shop_ui.shop_panel.get_node_or_null("TargetedRerollBtn") as Button
-	if btn == null:
-		btn = Button.new()
-		btn.name = "TargetedRerollBtn"
-		btn.position = Vector2(574, 8)
-		btn.size = Vector2(146, 40)
-		btn.clip_text = true
-		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		btn.tooltip_text = "按流派核心或生命扩容定向刷新，首位必出目标"
-		btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 17))
-		VisualAssets.apply_small_button_style(btn)
-		btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
-		btn.add_theme_constant_override("outline_size", 2)
-		btn.pressed.connect(func() -> void:
-			var tr_c: int = ShopSpecialServices.get_targeted_reroll_cost(rd)
-			var mode_opts: Array[Dictionary] = [
-				{"id": "archetype", "label": "流派核心定向", "sub": "首位必出当前流派核心植物或饰品"},
-				{"id": "vitality", "label": "生命扩容定向", "sub": "首位必出生命扩容饰品（保留阶梯溢价）"},
-			]
-			Pvz1ChoiceModal.open(shop_ui, "定向刷新（%dG）" % tr_c, mode_opts, func(id: Variant) -> void:
-				var offers: Array = shop_ui.current_offers
-				var res: Dictionary = ShopSpecialServices.roll_targeted_offers(rd, maxi(4, offers.size()), null, str(id))
-				if bool(res.get("ok", false)):
-					offers.clear()
-					for ov in (res["offers"] as Array):
-						offers.append(ov)
-					Sfx.play("shop_reroll", 0.04)
-					shop_ui._refresh_all()
-			, "TargetedRerollModeModal")
-		)
-		shop_ui.shop_panel.add_child(btn)
-	btn.visible = not reroll_ban
-	var tr_cost: int = ShopSpecialServices.get_targeted_reroll_cost(rd)
-	btn.text = "定向刷新 %dG" % tr_cost
-	btn.disabled = reroll_ban or not bool(rd.call("can_afford_gold", tr_cost))
+## 商店后期金币消费服务按钮组（饰品置换 / 铭文重铸）
 
 
 static func render_camp_services(shop_ui: ShopUI, box: Container, rd: Node) -> void:
@@ -50,11 +9,14 @@ static func render_camp_services(shop_ui: ShopUI, box: Container, rd: Node) -> v
 		return
 	for c in box.get_children():
 		box.remove_child(c); c.queue_free()
+	var old_sw: Node = shop_ui.stats_panel.get_node_or_null("ItemSwapFullBtn") if shop_ui.stats_panel != null else null
+	if old_sw != null:
+		shop_ui.stats_panel.remove_child(old_sw); old_sw.queue_free()
 
 	var dmg_mowers: int = (rd.get("damaged_mower_rows") as Array).size()
 	var max_mowers: int = maxi(0, 5 - RunModifierHelper.get_removed_mower_rows(rd).size())
 	var m_cost: int = EconomyService.get_mower_repair_cost(rd)
-	var m_txt: String = ("修车\n%dG" % m_cost) if dmg_mowers > 0 else ("推车\n%d/%d" % [max_mowers, max_mowers])
+	var m_txt: String = ("修车\n%dG" % m_cost) if dmg_mowers > 0 else ("推车 ✓\n%d/%d" % [max_mowers, max_mowers])
 	var m_btn: Button = _make_btn("RepairMowerBtn", m_txt, dmg_mowers <= 0 or not bool(rd.call("can_afford_gold", m_cost)), "")
 	VisualAssets.apply_stone_button_style(m_btn)
 	m_btn.pressed.connect(shop_ui._on_repair_mower_pressed)
@@ -65,92 +27,100 @@ static func render_camp_services(shop_ui: ShopUI, box: Container, rd: Node) -> v
 	var need_heal: bool = cur_hp < max_hp
 	var heal_cost: int = EconomyService.get_heal_life_cost(rd)
 	var heal_used: bool = bool(rd.get("shop_heal_used"))
-	var h_txt: String = "已回血" if heal_used else (("+1生命\n%dG" % heal_cost) if need_heal else ("满血\n%d/%d" % [cur_hp, max_hp]))
+	var h_txt: String = "已回血" if heal_used else (("+1生命\n%dG" % heal_cost) if need_heal else ("满血 ✓\n%d/%d" % [cur_hp, max_hp]))
 	var h_btn: Button = _make_btn("HealLifeBtn", h_txt, heal_used or (not need_heal) or not bool(rd.call("can_afford_gold", heal_cost)), "")
 	VisualAssets.apply_stone_button_style(h_btn)
 	h_btn.pressed.connect(shop_ui._on_heal_life_pressed)
 	box.add_child(h_btn)
 	ShopThemeHelper.decorate_logistics_buttons(m_btn, h_btn)
-
-	_append_inscription_btn(shop_ui, box, rd)
-	ShopToolWorkshopHelper.append_tool_button(shop_ui, box, rd)
-
-	var lab_used: bool = bool(shop_ui.get_meta("lab_used", false))
-	var lab_btn: Button = _make_btn("ShopLabBtn", "双核实验\n已使用" if lab_used else "双核实验", false, "")
-	lab_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); ShopLabModal.open(shop_ui))
-	box.add_child(lab_btn)
-
-	var t4_btn: Button = _make_btn("Tier4BranchBtn", "4阶改造", false, "")
-	t4_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); Tier4BranchModal.open(shop_ui, rd, func() -> void: shop_ui.call("_refresh_all")))
-	box.add_child(t4_btn)
-
 	ShopPromoHelper.append_mystery_box_button(shop_ui, box, rd)
 	BossCurseShopPanel.append_purify(shop_ui, box, rd)
+	var fsz: int = FontStyles.sz(14, 18, 19)
+	var has_full_swap: bool = false
 	if ShopSpecialServices.can_swap_item(rd):
 		var sw_cost: int = ShopSpecialServices.get_swap_cost(rd)
-		var sw_btn: Button = _make_btn("ItemSwapBtn", "饰品置换\n%dG" % sw_cost, not bool(rd.call("can_afford_gold", sw_cost)), "")
-		sw_btn.pressed.connect(func() -> void: _open_swap_menu(shop_ui, sw_btn, rd))
-		box.add_child(sw_btn)
+		if box.get_child_count() == 2 and shop_ui.stats_panel != null:
+			var sw_full: Button = _make_btn("ItemSwapFullBtn", "饰品置换 · %dG" % sw_cost, not bool(rd.call("can_afford_gold", sw_cost)), "")
+			sw_full.position = Vector2(16.0, 162.0); sw_full.size = Vector2(284.0, 52.0)
+			VisualAssets.apply_button_icon(sw_full, "res://assets/ui/icon_upgrade.png", 24)
+			sw_full.pressed.connect(func() -> void: _open_swap_menu(shop_ui, sw_full, rd))
+			ShopMobileLayoutHelper.style_camp_service_button(sw_full, 52.0, fsz)
+			shop_ui.stats_panel.add_child(sw_full); has_full_swap = true
+		else:
+			var sw_btn: Button = _make_btn("ItemSwapBtn", "饰品置换\n%dG" % sw_cost, not bool(rd.call("can_afford_gold", sw_cost)), "")
+			VisualAssets.apply_button_icon(sw_btn, "res://assets/ui/icon_upgrade.png", 22)
+			sw_btn.pressed.connect(func() -> void: _open_swap_menu(shop_ui, sw_btn, rd))
+			box.add_child(sw_btn)
 
 	var n: int = box.get_child_count()
-	var btn_h: float = 74.0 if n <= 6 else (60.0 if n <= 8 else 50.0)
-	if PlatformProfile.is_mobile():
-		btn_h = maxf(btn_h, 52.0)
-	var fsz: int = FontStyles.sz(14, 18, 19)
+	var btn_h: float = 90.0 if n <= 4 else (80.0 if n <= 6 else 68.0)
 	for child in box.get_children():
 		if not (child is Button):
 			continue
-		var b: Button = child as Button
-		b.custom_minimum_size = Vector2(134.0, btn_h)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.clip_text = true
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		b.add_theme_font_size_override("font_size", fsz)
-		b.add_theme_color_override("font_disabled_color", Color(0.90, 0.88, 0.82, 0.96))
-		b.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
-		b.add_theme_constant_override("outline_size", 2)
-		UiLockIconHelper.tighten_button_margins(b, 6, 4)
-		if b.icon != null:
-			b.add_theme_constant_override("icon_max_width", 22)
+		ShopMobileLayoutHelper.style_camp_service_button(child as Button, btn_h, fsz)
+	var tray_y: float = 224.0 if has_full_swap else (164.0 if n <= 2 else 264.0)
+	_sync_owned_items_preview(shop_ui, rd, n <= 4, tray_y)
+
+
+static func _sync_owned_items_preview(shop_ui: ShopUI, rd: Node, show_box: bool, top_y: float = 264.0) -> void:
+	if shop_ui == null or shop_ui.stats_panel == null:
+		return
+	var old: Node = shop_ui.stats_panel.get_node_or_null("OwnedItemsPreview")
+	if old != null:
+		shop_ui.stats_panel.remove_child(old); old.queue_free()
+	if not show_box:
+		return
+	var tray_h: float = maxf(150.0, 450.0 - top_y)
+	var tray := Panel.new(); tray.name = "OwnedItemsPreview"
+	tray.position = Vector2(16.0, top_y); tray.size = Vector2(284.0, tray_h)
+	tray.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
+	shop_ui.stats_panel.add_child(tray)
+	var hdr := Pvz1UiStyle.make_wood_label("已持饰品与圣物", 14, 18, Color(0.96, 0.90, 0.72), true, false, HORIZONTAL_ALIGNMENT_CENTER)
+	hdr.position = Vector2(8.0, 8.0); hdr.size = Vector2(268.0, 26.0); tray.add_child(hdr)
+	var hit := Button.new(); hit.name = "OwnedItemsHit"; hit.flat = true; hit.focus_mode = Control.FOCUS_NONE
+	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var esb := StyleBoxEmpty.new()
+	for st: String in ["normal", "hover", "pressed", "focus", "disabled"]: hit.add_theme_stylebox_override(st, esb)
+	hit.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); MapRunInspectorOverlay.open(shop_ui, "items"))
+	tray.add_child(hit)
+
+	var items: Array[ItemData] = []
+	var dr: Node = shop_ui.get_tree().root.get_node_or_null("DataRegistry")
+	if rd != null and dr != null:
+		for ov: Variant in (rd.get("owned_items") as Array):
+			var it: ItemData = dr.call("get_item", str(ov)) as ItemData
+			if it != null and it.icon_path != "": items.append(it)
+			if items.size() >= 8: break
+	if items.is_empty():
+		var empty_l := Pvz1UiStyle.make_wood_label("暂无饰品\n可在左侧选购", 14, 18, Color(0.84, 0.80, 0.72), false, true, HORIZONTAL_ALIGNMENT_CENTER)
+		empty_l.position = Vector2(16.0, 48.0); empty_l.size = Vector2(252.0, tray_h - 60.0); tray.add_child(empty_l)
+		return
+	var use_big: bool = items.size() <= 6
+	var cols: int = 3 if use_big else 4
+	var sw: float = 78.0 if use_big else 56.0; var sh: float = 64.0 if use_big else 54.0
+	var isz: float = 48.0 if use_big else 42.0
+	var grid := GridContainer.new(); grid.columns = cols
+	grid.position = Vector2(16.0 if use_big else 16.0, 42.0); grid.size = Vector2(252.0, tray_h - 50.0)
+	grid.add_theme_constant_override("h_separation", 9 if use_big else 8)
+	grid.add_theme_constant_override("v_separation", 10 if use_big else 8)
+	tray.add_child(grid)
+	for it: ItemData in items:
+		var slot := Button.new(); slot.custom_minimum_size = Vector2(sw, sh); slot.focus_mode = Control.FOCUS_NONE
+		var ssb := PvzSeedPacketHelper.make_frame_style(Color(0.95, 0.90, 0.78, 0.96), Color(0.68, 0.50, 0.24, 0.90), 2, 7)
+		for st: String in ["normal", "hover", "pressed", "focus"]: slot.add_theme_stylebox_override(st, ssb)
+		var ico := TextureRect.new()
+		ico.position = Vector2(roundf((sw - isz) * 0.5), roundf((sh - isz) * 0.5)); ico.size = Vector2(isz, isz)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_texture(it.icon_path)
+		slot.add_child(ico)
+		var det_offer: Dictionary = {"kind": "item", "item_id": it.item_id, "name": it.item_name, "rarity": it.rarity, "price": 0, "icon_path": it.icon_path, "sold": true}
+		slot.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); MobileUiInspectHelper.show_shop_offer_detail(shop_ui, det_offer))
+		grid.add_child(slot)
 
 
 static func append_services(shop: Node, box: Container, rd: Node) -> void:
 	if shop is ShopUI:
 		render_camp_services(shop as ShopUI, box, rd)
-
-
-static func _append_inscription_btn(shop_ui: ShopUI, box: Container, rd: Node) -> void:
-	var ins_cost: int = CardInscriptionService.get_workshop_cost(rd)
-	var inscribed: Array[Dictionary] = ShopSpecialServices.get_inscribed_slots(rd)
-	var rf_cost: int = ShopSpecialServices.get_reforge_cost(rd)
-	var deck_empty: bool = (rd.get("deck") as Array).is_empty()
-	var can_new: bool = (not shop_ui.inscription_used) and (not deck_empty) and (ins_cost == 0 or bool(rd.call("can_afford_gold", ins_cost)))
-	var can_rf: bool = (not inscribed.is_empty()) and bool(rd.call("can_afford_gold", rf_cost))
-	if not shop_ui.inscription_used:
-		var lbl: String = "植物铭文\n免费" if ins_cost == 0 else ("植物铭文\n%dG" % ins_cost)
-		var btn: Button = _make_btn("InscriptionBtn", lbl, deck_empty or (not can_new and not can_rf), "")
-		btn.pressed.connect(func() -> void:
-			if inscribed.is_empty():
-				shop_ui._on_inscribe_pressed()
-			else:
-				var menu_opts: Array[Dictionary] = [
-					{"id": 0, "label": "刻录新铭文（%s）" % ("免费" if ins_cost == 0 else ("%dG" % ins_cost)), "disabled": not can_new},
-					{"id": 1, "label": "重铸已有铭文（%dG）" % rf_cost, "disabled": not can_rf},
-				]
-				Pvz1ChoiceModal.open(shop_ui, "植物铭文", menu_opts, func(id: Variant) -> void:
-					if int(id) == 0:
-						shop_ui._on_inscribe_pressed()
-					else:
-						_open_reforge_menu(shop_ui, btn, rd, inscribed)
-				, "InscriptionChoiceModal")
-		)
-		box.add_child(btn)
-	elif not inscribed.is_empty():
-		var rf_btn: Button = _make_btn("InscriptionReforgeBtn", "铭文重铸\n%dG" % rf_cost, not can_rf, "")
-		rf_btn.pressed.connect(func() -> void: _open_reforge_menu(shop_ui, rf_btn, rd, inscribed))
-		box.add_child(rf_btn)
-	else:
-		box.add_child(_make_btn("InscriptionBtn", "植物铭文\n已使用", true, ""))
 
 
 static func _make_btn(btn_name: String, text_val: String, is_disabled: bool, _tip: String) -> Button:

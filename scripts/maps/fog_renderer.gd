@@ -138,17 +138,17 @@ func configure_gradient(overlay_id: String, intensity: float = 1.0, _fog_cols: i
 
 func _rebuild_puffs() -> void:
 	_fog_puffs.clear()
-	for r in range(5):
-		for ci in range(8):
-			var fx := lerpf(360.0, 1660.0, float(ci) / 7.0) + randf_range(-24.0, 24.0)
-			var fy := lerpf(80.0, 700.0, float(r) / 4.0) + randf_range(-24.0, 24.0)
+	for r in range(6):
+		for ci in range(9):
+			var fx := lerpf(300.0, 1720.0, float(ci) / 8.0) + randf_range(-28.0, 28.0)
+			var fy := lerpf(40.0, 810.0, float(r) / 5.0) + randf_range(-26.0, 26.0)
 			_fog_puffs.append({
 				"base_pos": Vector2(fx, fy),
 				"tex_idx": randi() % maxi(1, _puff_textures.size()),
-				"scale": randf_range(0.75, 1.18),
+				"scale": randf_range(0.90, 1.38),
 				"phase": randf_range(0.0, TAU),
 				"speed": randf_range(0.75, 1.45),
-				"alpha": randf_range(0.32, 0.54),
+				"alpha": randf_range(0.44, 0.68),
 			})
 
 

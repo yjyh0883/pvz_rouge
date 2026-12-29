@@ -19,7 +19,6 @@ var _zombie_box: GridContainer
 var _rock_btn: Button
 var _last_btn: Button
 var _intel_btn: Button
-var _filter_btn: Button
 var _status_lbl: Label
 var _right_panel: Panel
 
@@ -61,11 +60,11 @@ func _build_ui() -> void :
 	cap_box.position = Vector2(5, 8); cap_box.size = Vector2(76, 80); cap_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cap_box.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well(Color(0.24, 0.15, 0.07, 0.96), Color(0.76, 0.56, 0.22, 1.0), 6))
 	bank.add_child(cap_box)
-	var cap_title: = SeedChooserRenderer.make_lbl("出战", 14, Color(0.96, 0.90, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
-	cap_title.position = Vector2(2, 12); cap_title.size = Vector2(72, 22)
+	var cap_title: = SeedChooserRenderer.make_lbl("出战", 16, Color(1.0, 0.96, 0.82), HORIZONTAL_ALIGNMENT_CENTER)
+	cap_title.position = Vector2(2, 8); cap_title.size = Vector2(72, 24)
 	SeedChooserRenderer.clean_lbl_style(cap_title, false, 0); cap_box.add_child(cap_title)
-	_slot_cap_lbl = SeedChooserRenderer.make_lbl("6/6", 21, Color(1.0, 0.92, 0.34), HORIZONTAL_ALIGNMENT_CENTER)
-	_slot_cap_lbl.position = Vector2(2, 36); _slot_cap_lbl.size = Vector2(72, 34)
+	_slot_cap_lbl = SeedChooserRenderer.make_lbl("6/6", 23, Color(1.0, 0.94, 0.40), HORIZONTAL_ALIGNMENT_CENTER)
+	_slot_cap_lbl.position = Vector2(2, 34); _slot_cap_lbl.size = Vector2(72, 38)
 	SeedChooserRenderer.clean_lbl_style(_slot_cap_lbl, true, 0); cap_box.add_child(_slot_cap_lbl)
 
 	_bank_box = HBoxContainer.new()
@@ -78,20 +77,15 @@ func _build_ui() -> void :
 	board_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; board_bg.stretch_mode = TextureRect.STRETCH_SCALE
 	add_child(board_bg)
 
-	var board_title: = SeedChooserRenderer.make_lbl("出战选择", 19, Color(1.0, 0.93, 0.44), HORIZONTAL_ALIGNMENT_CENTER)
+	var board_title: = SeedChooserRenderer.make_lbl("出战选择", 22, Color(1.0, 0.95, 0.50), HORIZONTAL_ALIGNMENT_CENTER)
 	board_title.position = Vector2(150, 10); board_title.size = Vector2(486, 30)
 	SeedChooserRenderer.clean_lbl_style(board_title, true, 3); board_bg.add_child(board_title)
-
-	_filter_btn = _make_chooser_btn("全部图鉴", Vector2(634, 8), Vector2(126, 34), true)
-	_filter_btn.name = "ToggleLockedFilterBtn"
-	_filter_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 17))
-	_filter_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); _show_locked = not _show_locked; _refresh_all())
-	board_bg.add_child(_filter_btn)
 
 	var board_scroll: = ScrollContainer.new()
 	board_scroll.position = Vector2(26, 48); board_scroll.size = Vector2(734, 448)
 	board_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	board_bg.add_child(board_scroll)
+	TouchScrollGestureController.attach(board_scroll)
 
 	_board_grid = GridContainer.new(); _board_grid.columns = 6
 	_board_grid.add_theme_constant_override("h_separation", 10); _board_grid.add_theme_constant_override("v_separation", 10)
@@ -121,40 +115,42 @@ func _build_ui() -> void :
 	right_p.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	_right_panel = right_p; add_child(right_p)
 
-	var rt: = SeedChooserRenderer.make_lbl(_node.node_name if _node != null else "当前出战阵容预览", 20, Color(1.0, 0.93, 0.44), HORIZONTAL_ALIGNMENT_LEFT, true)
-	rt.name = "NodeTitleLbl"; rt.position = Vector2(16, 12); rt.size = Vector2(402, 32)
+	var rt: = SeedChooserRenderer.make_lbl(_node.node_name if _node != null else "当前出战阵容预览", 23, Color(1.0, 0.95, 0.54), HORIZONTAL_ALIGNMENT_LEFT, true)
+	rt.name = "NodeTitleLbl"; rt.position = Vector2(16, 10); rt.size = Vector2(402, 34)
 	SeedChooserRenderer.clean_lbl_style(rt, true, 2); right_p.add_child(rt)
 	var env_txt: = ("%s · %s · %s" % [_node.get_time_label(), _node.get_terrain_label(), str(_node.env_hazard.get("name", "晴朗"))]) if (_node != null and _node.is_combat_node()) else ""
-	var re: = SeedChooserRenderer.make_lbl(env_txt, 14, Color(0.92, 0.95, 0.84), HORIZONTAL_ALIGNMENT_LEFT, true)
-	re.position = Vector2(16, 46); re.size = Vector2(402, 28); right_p.add_child(re)
+	var re: = SeedChooserRenderer.make_lbl(env_txt, 17, Color(0.99, 0.97, 0.90), HORIZONTAL_ALIGNMENT_LEFT, true)
+	re.add_theme_font_size_override("font_size", FontStyles.sz(16, 19, 21))
+	re.position = Vector2(16, 44); re.size = Vector2(402, 30); right_p.add_child(re)
 
 	var info_sheet: = Panel.new(); info_sheet.name = "InfoSheet"
-	info_sheet.position = Vector2(14, 80); info_sheet.size = Vector2(406, 126)
+	info_sheet.position = Vector2(14, 78); info_sheet.size = Vector2(406, 128)
 	info_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info_sheet.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel())
+	info_sheet.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel(Color(0.98, 0.95, 0.86, 0.99), Color(0.64, 0.46, 0.22, 1.0)))
 	right_p.add_child(info_sheet)
 
-	_advisor_lbl = Pvz1UiStyle.make_ink_label("", 15, 18, Pvz1UiStyle.INK_GREEN, false, true)
-	FontStyles.reading_scroll(right_p, _advisor_lbl, Vector2(26, 90), Vector2(382, 58))
-	_synergy_lbl = Pvz1UiStyle.make_ink_label("", 15, 18, Color(0.46, 0.26, 0.04), false, true)
-	FontStyles.reading_scroll(right_p, _synergy_lbl, Vector2(26, 152), Vector2(382, 46))
+	_advisor_lbl = Pvz1UiStyle.make_ink_label("", 17, 20, Pvz1UiStyle.INK_GREEN, true, true)
+	FontStyles.reading_scroll(right_p, _advisor_lbl, Vector2(26, 86), Vector2(382, 56))
+	_synergy_lbl = Pvz1UiStyle.make_ink_label("", 17, 20, Color(0.32, 0.16, 0.02, 1.0), true, true)
+	FontStyles.reading_scroll(right_p, _synergy_lbl, Vector2(26, 144), Vector2(382, 54))
 
 	var zh_txt: = ("本关出没僵尸 (%d种)" % _node.zombie_preview.size()) if (_node != null and _node.is_combat_node() and not _node.zombie_preview.is_empty()) else "本关出没僵尸"
-	var zh: = SeedChooserRenderer.make_lbl(zh_txt, 15, Color(1.0, 0.90, 0.48))
-	zh.position = Vector2(16, 218); zh.size = Vector2(280, 26); right_p.add_child(zh)
+	var zh: = SeedChooserRenderer.make_lbl(zh_txt, 18, Color(1.0, 0.94, 0.54))
+	zh.position = Vector2(16, 214); zh.size = Vector2(280, 30); right_p.add_child(zh)
 	_intel_btn = Button.new(); _intel_btn.name = "SeedZombieIntelBtn"
-	_intel_btn.text = "查看详情"; _intel_btn.position = Vector2(302, 213); _intel_btn.size = Vector2(116, 34)
+	_intel_btn.text = "查看详情"; _intel_btn.position = Vector2(298, 212); _intel_btn.size = Vector2(120, 36)
 	_intel_btn.focus_mode = Control.FOCUS_NONE
-	_intel_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 18))
+	_intel_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	PauseMenu.apply_pvz_stone_button(_intel_btn, Color(0.96, 0.92, 0.74), Color(1.0, 0.98, 0.82), true)
 	_intel_btn.visible = _node != null and _node.is_combat_node() and not _node.zombie_preview.is_empty()
 	_intel_btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); _open_zombie_intel(""))
 	right_p.add_child(_intel_btn)
 
 	var z_scroll: = ScrollContainer.new()
-	z_scroll.position = Vector2(16, 254); z_scroll.size = Vector2(402, 322)
+	z_scroll.position = Vector2(16, 254); z_scroll.size = Vector2(402, 326)
 	z_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right_p.add_child(z_scroll)
+	TouchScrollGestureController.attach(z_scroll)
 
 	_zombie_box = GridContainer.new(); _zombie_box.columns = 2
 	_zombie_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -166,8 +162,6 @@ func _build_ui() -> void :
 func _refresh_all() -> void :
 	_slot_cap_lbl.text = "%d/%d" % [_selected.size(), _card_slots]
 	_rock_btn.disabled = _selected.is_empty()
-	if _filter_btn != null:
-		_filter_btn.text = "仅看已有" if _show_locked else "全部图鉴"
 	if _last_btn != null:
 		var usable: = LoadoutMemory.get_usable_last(CheatLoadoutTools.selection_deck(RunData), _card_slots)
 		_last_btn.disabled = usable.is_empty()
@@ -211,13 +205,23 @@ func _refresh_advisor() -> void :
 		var adv: = DeckAdvisor.analyze_node_warnings(sim_deck, _node)
 		var warn: = bool(adv.get("has_warning", false))
 		_advisor_lbl.text = str(adv.get("summary", ""))
-		_advisor_lbl.add_theme_color_override("font_color", Color(0.66, 0.32, 0.02) if warn else Pvz1UiStyle.INK_GREEN)
+		_advisor_lbl.add_theme_color_override("font_color", Color(0.62, 0.12, 0.04, 1.0) if warn else Pvz1UiStyle.INK_GREEN)
 	else:
 		_advisor_lbl.text = "已选 %d / %d" % [_selected.size(), _card_slots]
 		_advisor_lbl.add_theme_color_override("font_color", Pvz1UiStyle.INK_GREEN)
 	var syn: = StatPipeline.get_tag_synergy_bonuses(sim_deck, RunData.owned_items)
 	var labels: Array = syn.get("labels", [])
 	_synergy_lbl.text = "激活羁绊：" + " | ".join(labels) if not labels.is_empty() else "未激活羁绊"
+	var adv_sc: ScrollContainer = _advisor_lbl.get_parent() as ScrollContainer
+	var syn_sc: ScrollContainer = _synergy_lbl.get_parent() as ScrollContainer
+	if adv_sc != null and syn_sc != null:
+		if _advisor_lbl.text.strip_edges() == "":
+			adv_sc.visible = false
+			syn_sc.position = Vector2(26, 88); syn_sc.size = Vector2(382, 108)
+		else:
+			adv_sc.visible = true
+			adv_sc.position = Vector2(26, 86); adv_sc.size = Vector2(382, 56)
+			syn_sc.position = Vector2(26, 144); syn_sc.size = Vector2(382, 54)
 
 
 func _on_confirm_pressed() -> void :

@@ -61,11 +61,12 @@ static func attach_hero_confirm_button(ui: HeroSelectUI, pid: String) -> void :
 	for ch in ui._almanac_panel.get_children():
 		if ch is Label and (ch as Control).position.y >= 355.0:
 			(ch as Control).visible = false
+	var pw: = ui._almanac_panel.size.x if ui._almanac_panel.size.x > 100.0 else 394.0
 	var price: = StarterShopService.get_plant_starter_price(pd)
 	var btn: = Button.new()
 	btn.name = "MobileAddConfirmBtn"
-	btn.position = Vector2(36.0, 354.0)
-	btn.size = Vector2(322.0, 48.0)
+	btn.position = Vector2(24.0, 376.0)
+	btn.size = Vector2(pw - 48.0, 50.0)
 	btn.text = "+ 加入 %dG" % price
 	btn.add_theme_font_size_override("font_size", FontStyles.sz(17, 19))
 	btn.focus_mode = Control.FOCUS_NONE
@@ -95,30 +96,20 @@ static func attach_offer_inspect(shop_ui: ShopUI, card: Panel, offer: Dictionary
 		show_shop_offer_detail(shop_ui, offer)
 	)
 	card.add_child(spot)
-	if not touch:
-		return
 
-	var hint: = Label.new()
-	hint.name = "MobileInspectBadge"
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.clip_text = true
-	hint.custom_minimum_size = Vector2.ZERO
-	var hsb: = StyleBoxFlat.new()
-	hsb.bg_color = Color(0.14, 0.10, 0.05, 0.88)
-	hsb.border_color = Color(0.92, 0.78, 0.36, 0.86)
-	hsb.set_border_width_all(1)
-	hsb.set_corner_radius_all(8)
-	hint.add_theme_stylebox_override("normal", hsb)
-	hint.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
-	hint.add_theme_color_override("font_color", Color(1.0, 0.96, 0.80, 1.0))
-	hint.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.95))
-	hint.add_theme_constant_override("outline_size", 2)
-	hint.position = Vector2(card_w * 0.5 - 38.0, 204.0)
-	hint.size = Vector2(76.0, 24.0)
-	hint.text = "ⓘ 详情"
-	card.add_child(hint)
+	var detail_btn := Button.new()
+	detail_btn.name = "OfferDetailButton"
+	detail_btn.position = Vector2(12.0, 180.0)
+	detail_btn.size = Vector2(card_w - 24.0, 42.0)
+	detail_btn.text = "查看详情"
+	detail_btn.clip_text = true
+	detail_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ShopMobileLayoutHelper.style_utility_button(detail_btn, FontStyles.sz(14, 18, 18))
+	detail_btn.pressed.connect(func() -> void:
+		Sfx.play("ui_click", 0.04)
+		show_shop_offer_detail(shop_ui, offer)
+	)
+	card.add_child(detail_btn)
 
 
 static func show_shop_offer_detail(shop_ui: ShopUI, offer: Dictionary) -> Control:

@@ -74,3 +74,31 @@ static func _open_menu(shop: Node, _btn: Button, rd: Node) -> void:
 			Sfx.play("shop_buy", 0.04)
 			shop.call("_refresh_all")
 	, "ToolWorkshopModal")
+
+
+static func open_camp_tool_modal(host: Control, rd: Node, on_done: Callable) -> Control:
+	if host == null or rd == null:
+		return null
+	var list: Array[Dictionary] = _collect_next_upgrades(rd)
+	if list.is_empty():
+		return null
+	var opts: Array[Dictionary] = []
+	for i: int in range(list.size()):
+		var info: Dictionary = list[i]
+		opts.append({
+			"id": i,
+			"label": "Lv.%d %s（营地免费锻造）" % [int(info.get("level", 2)), str(info.get("name", ""))],
+			"sub": str(info.get("desc", "")),
+		})
+	return Pvz1ChoiceModal.open(host, "营地工具锻造", opts, func(id: Variant) -> void:
+		var i: int = int(id)
+		if i < 0 or i >= list.size():
+			return
+		var tid: String = str(list[i].get("tool_id", ""))
+		var done: Dictionary = ToolUpgradeService.upgrade_tool(rd, tid)
+		if not done.is_empty():
+			FeedbackFX.spawn_buff_banner(host, "工具锻造：%s Lv.%d" % [str(done["name"]), int(done["level"])], str(done["desc"]), ToolUpgradeService.get_tier_tint(tid, rd), VisualAssets.get_texture("res://assets/ui/shovel.png"))
+			Sfx.play("shop_buy", 0.04)
+			if on_done.is_valid():
+				on_done.call("工具锻造：【%s Lv.%d】\n%s" % [str(done["name"]), int(done["level"]), str(done["desc"])])
+	, "CampToolModal")

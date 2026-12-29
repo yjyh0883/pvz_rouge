@@ -3039,11 +3039,13 @@ func _suite_community_expansion() -> void:
 	var fw_centered := (fw_sc.get_node("AnimSprite") as AnimatedSprite2D).centered
 	fw_sc.free()
 	var sp_sc := (load("res://scenes/projectile/spore.tscn") as PackedScene).instantiate()
-	var sp_centered := (sp_sc.get_node("Sprite2D") as Sprite2D).centered
+	var sp_sp := sp_sc.get_node("Sprite2D") as Sprite2D
+	var sp_centered := sp_sp.centered
+	var sp_off_y := sp_sp.offset.y
 	sp_sc.free()
-	_ok(fm_sync_wait and fm_muzzle_dx >= 52.0 and pf_muzzle.y >= 21.0 and ss_dx >= 28.0 and not fw_centered and not sp_centered,
+	_ok(fm_sync_wait and fm_muzzle_dx >= 52.0 and pf_muzzle.y >= 25.0 and pf_muzzle.y <= 29.0 and ss_dx >= 28.0 and not fw_centered and not sp_centered and sp_off_y >= -13.0 and sp_off_y <= -11.0,
 		"菌菇喷口与动画帧同步: 大喷菇等attack帧前伸再发烟、孢子/烟柱左端锚定喷口",
-		"wait=%s fm_dx=%.1f pf_y=%.1f ss_dx=%.1f fw_c=%s sp_c=%s" % [str(fm_sync_wait), fm_muzzle_dx, pf_muzzle.y, ss_dx, str(fw_centered), str(sp_centered)])
+		"wait=%s fm_dx=%.1f pf_y=%.1f ss_dx=%.1f fw_c=%s sp_c=%s sp_oy=%.1f" % [str(fm_sync_wait), fm_muzzle_dx, pf_muzzle.y, ss_dx, str(fw_centered), str(sp_centered), sp_off_y])
 	var kp_tmp := (load("res://scenes/plants/kernel_pult.tscn") as PackedScene).instantiate() as LobPult
 	kp_tmp.setup(DataRegistry.get_plant("kernel_pult"), 1, 0, 0); g.add_child(kp_tmp)
 	if kp_tmp.anim_sprite != null: kp_tmp.anim_sprite.scale = Vector2(1.06, 1.06)
@@ -3095,7 +3097,7 @@ func _suite_community_expansion() -> void:
 	_ok(not is_instance_valid(z_off) or z_off.current_health < off_hp0, "杨桃五向星弹可击中正上方跨路僵尸")
 	if is_instance_valid(z_off): z_off.queue_free()
 
-	# 5. 大嘴花吞噬僵尸进入咀嚼状态（播放吞入动画、不触发掉头倒地死亡动画）
+	# 5. 大嘴花吞噬僵尸进入咀嚼状态（播放吞入动画、不提前咀嚼、不触发掉头倒地死亡动画）
 	var ch := (load("res://scenes/plants/chomper.tscn") as PackedScene).instantiate() as Chomper
 	ch.setup(DataRegistry.get_plant("chomper"), 1, 0, 0)
 	grid.place_plant(ch, 4, 2); g.add_child(ch)
@@ -3104,10 +3106,24 @@ func _suite_community_expansion() -> void:
 	g.add_child(z_ch)
 	var children_pre := g.get_child_count()
 	await _wait(0.12)
-	var swallow_fx := g.get_node_or_null("ChomperSwallowFx")
-	var swallowed_clean := ch.is_chewing and (not is_instance_valid(z_ch) or (not z_ch.is_active and str(z_ch.get("_last_damage_type")) == "swallow")) and swallow_fx != null and g.get_child_count() <= children_pre + 1
+	var swallow_fx := g.get_node_or_null("ChomperSwallowFx") as Sprite2D
+	var windup_ok := ch.anim_sprite == null or (ch.anim_sprite.animation == "attack")
+	var fx_opaque_ok := swallow_fx != null and swallow_fx.modulate.a >= 0.9
+	var swallowed_clean := ch.is_chewing and (not is_instance_valid(z_ch) or (not z_ch.is_active and str(z_ch.get("_last_damage_type")) == "swallow")) and fx_opaque_ok and windup_ok and g.get_child_count() <= children_pre + 1
 	await _wait(0.65)
-	_ok(swallowed_clean and ch.is_chewing and (not is_instance_valid(z_ch) or not z_ch.is_active) and (ch.anim_sprite == null or ch.anim_sprite.animation == "digest"), "大嘴花吞入动画无掉头倒地且播完扑咬后切咀嚼", "swallow_ok=%s fx=%s anim=%s" % [str(swallowed_clean), str(swallow_fx != null), str(ch.anim_sprite.animation if ch.anim_sprite else "")])
+	var fx_freed := g.get_node_or_null("ChomperSwallowFx") == null
+	_ok(swallowed_clean and fx_freed and ch.is_chewing and (not is_instance_valid(z_ch) or not z_ch.is_active) and (ch.anim_sprite == null or ch.anim_sprite.animation == "digest"), "大嘴花吞入动画无掉头倒地且播完扑咬后切咀嚼", "swallow_ok=%s fx_mid=%s fx_freed=%s windup=%s anim=%s" % [str(swallowed_clean), str(fx_opaque_ok), str(fx_freed), str(windup_ok), str(ch.anim_sprite.animation if ch.anim_sprite else "")])
+
+	# 5b. 不可吞噬目标（如冰车）咬伤后回 idle，不播放嚼手臂 digest 动画
+	var ch_b := (load("res://scenes/plants/chomper.tscn") as PackedScene).instantiate() as Chomper
+	ch_b.setup(DataRegistry.get_plant("chomper"), 1, 0, 0)
+	grid.place_plant(ch_b, 2, 2); g.add_child(ch_b)
+	var z_huge := (load("res://scenes/zombies/zomboni.tscn") as PackedScene).instantiate() as ZombieBase
+	z_huge.setup(DataRegistry.get_zombie("zomboni")); z_huge.row = 2; z_huge.custom_speed_mult = 0.0; z_huge.position = ch_b.position + Vector2(70, 0)
+	g.add_child(z_huge)
+	await _wait(0.75)
+	_ok(ch_b.is_chewing and (ch_b.anim_sprite == null or ch_b.anim_sprite.animation == "idle"), "大嘴花咬伤不可吞噬目标后回归待机不假嚼", "chewing=%s anim=%s" % [str(ch_b.is_chewing), str(ch_b.anim_sprite.animation if ch_b.anim_sprite else "")])
+	if is_instance_valid(z_huge): z_huge.queue_free()
 
 	# 6. 火炬树桩点燃普通豌豆为灼烧溅射弹
 	var tw_p := (load("res://scenes/plants/torchwood.tscn") as PackedScene).instantiate() as Torchwood
@@ -6053,7 +6069,6 @@ func _suite_sts_shop_flow() -> void:
 			var c0 := SettlementLootHelper.get_plant_reroll_cost(0)
 			var c1 := SettlementLootHelper.get_plant_reroll_cost(1)
 			var c2 := SettlementLootHelper.get_plant_reroll_cost(2)
-			var gold_lbl := settle_ov.get("_gold_detail_lbl") as Label
 			RunData.gold = 0
 			SettlementLootHelper.populate_plant_loot(settle_ov, b_row, settle_ov.get("_bottom_title_lbl") as Label, settle_ov.get("_continue_btn") as Button, false)
 			var broke_ok := rr_btn != null and rr_btn.visible and rr_btn.disabled and not SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false) and RunData.gold == 0
@@ -6067,7 +6082,7 @@ func _suite_sts_shop_flow() -> void:
 			var s1: Array = (settle_ov.get_meta("plant_loot_shown_ids", []) as Array).duplicate()
 			var g_badge := b_row.get_parent().get_node_or_null("PlantLootGoldBadge") as Panel
 			var g_val := g_badge.get_node_or_null("Val") as Label if g_badge != null else null
-			var bal_ok_rr := gold_lbl != null and (("余额 %dG" % g1) in gold_lbl.text) and g_badge != null and g_badge.visible and g_val != null and (("当前 %dG" % g1) == g_val.text)
+			var bal_ok_rr := g_badge != null and g_badge.visible and g_val != null and (("当前 %dG" % g1) == g_val.text)
 			var r2 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
 			var r3 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
 			var g3 := RunData.gold
@@ -6294,6 +6309,25 @@ func _suite_five_bugfixes_verify() -> void:
 	_ok(note_card != null and paper_clean and not escort_has_mult,
 		"Bug2: Boss 战书纸面文字无描边阴影糊字且不显示僵尸数量")
 	bnote.queue_free()
+	await get_tree().process_frame
+
+	# 2b. 事件弹窗羊皮纸文字零描边零阴影（杜绝重影糊字）
+	var ev_ov := MapEventOverlay.new()
+	get_tree().root.add_child(ev_ov)
+	ev_ov.open_event({"id": "test_chest", "title": "后院秘藏宝箱", "desc": "免费任选一项补给：", "choices": []})
+	ev_ov.call("_show_outcome_summary", "获得战备饰品【捕雾琉璃灯】！")
+	await get_tree().process_frame
+	var ev_clean := true
+	for lbl_v in [ev_ov.get("_title_lbl"), ev_ov.get("_desc_lbl"), ev_ov.get("_result_lbl"), ev_ov.get("_lv_title")]:
+		var ll := lbl_v as Label
+		if ll == null:
+			ev_clean = false; continue
+		var sh_col := ll.get_theme_color("font_shadow_color")
+		var fg_col := ll.get_theme_color("font_color")
+		if ll.get_theme_constant("outline_size") != 0 or ll.get_theme_constant("shadow_offset_x") != 0 or ll.get_theme_constant("shadow_offset_y") != 0 or sh_col.a > 0.01 or fg_col.get_luminance() > 0.45:
+			ev_clean = false
+	_ok(ev_clean, "事件弹窗羊皮纸文字零描边零阴影且保持深色高对比墨水")
+	ev_ov.queue_free()
 	await get_tree().process_frame
 
 	# 3. 战败弹窗挂载于顶层 CanvasLayer (layer >= 100)
@@ -7143,12 +7177,12 @@ func _suite_p2_features() -> void:
 	var mono_dup_ok := bool(StarterShopService.can_buy_starter_plant("monochrome", "normal", [mono_pick], mono_pick, DataRegistry.get_plant(mono_pick), DataRegistry)["ok"])
 	var hs_d := (load("res://scenes/hero_select.tscn") as PackedScene).instantiate() as HeroSelectUI
 	add_child(hs_d); await get_tree().process_frame
-	var def_draft_ok := hs_d.draft_mode and hs_d._pool_grid.get_child_count() <= 20
-	hs_d.set_draft_mode(false)
-	var full_toggle_ok := not hs_d.draft_mode and hs_d._pool_grid.get_child_count() >= 35
+	var full_default_ok := not hs_d.draft_mode and hs_d._pool_grid.get_child_count() >= 35
+	hs_d.set_draft_mode(true)
+	var draft_toggle_ok := hs_d.draft_mode and hs_d._pool_grid.get_child_count() <= 20
 	hs_d.queue_free(); await get_tree().process_frame
-	_ok(wl_no_prod and wl_pool.size() >= 10 and ocd_pool_a == ocd_pool_b and ocd_has_prod and upg_base_ok and mono_dup_ok and def_draft_ok and full_toggle_ok,
-		"P2-6: 开局随机草案适配大脑禁区（禁warlord产阳/允许monochrome重选/含紫卡底卡）、同种子一致且可切换全池")
+	_ok(wl_no_prod and wl_pool.size() >= 10 and ocd_pool_a == ocd_pool_b and ocd_has_prod and upg_base_ok and mono_dup_ok and full_default_ok and draft_toggle_ok,
+		"P2-6: 开局默认全池选卡，草案池适配大脑禁区（禁warlord产阳/允许monochrome重选/含紫卡底卡）且同种子一致")
 
 	# 7. P2 商店权重温和收敛且保持 12 卡槽
 	RunData.start_brain_run("ocd", ["sunflower", "snow_pea", "ice_shroom"], "day_frontyard", "normal", 8808)

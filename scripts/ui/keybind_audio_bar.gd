@@ -85,6 +85,7 @@ static func build_keybind_area(on_pick: Callable, out_buttons: Dictionary, out_l
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.clip_contents = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	TouchScrollGestureController.attach(scroll)
 
 	var cols := HBoxContainer.new()
 	cols.name = "ColumnsBox"

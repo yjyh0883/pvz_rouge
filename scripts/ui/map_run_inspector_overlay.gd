@@ -104,6 +104,7 @@ func _build_shell() -> void:
 	scroll.size = Vector2(1048.0, 512.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sheet.add_child(scroll)
+	TouchScrollGestureController.attach(scroll)
 
 	_body = VBoxContainer.new()
 	_body.name = "InspectorBody"

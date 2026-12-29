@@ -227,7 +227,7 @@ func _render_challenges() -> void:
 	var scr := ScrollContainer.new()
 	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scr)
+	_body.add_child(scr); TouchScrollGestureController.attach(scr)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
 	scr.add_child(list)

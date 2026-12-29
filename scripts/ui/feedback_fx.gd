@@ -95,7 +95,8 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	if parent == null or not is_instance_valid(parent) or not parent.is_inside_tree():
 		return
 	var banner := Panel.new()
-	banner.position = Vector2(410.0, 76.0); banner.size = Vector2(460.0, 58.0)
+	var vp_w: float = parent.get_viewport().get_visible_rect().size.x if (parent.get_viewport() != null) else 1280.0
+	banner.position = Vector2(roundf((vp_w - 460.0) * 0.5), 10.0); banner.size = Vector2(460.0, 66.0)
 	banner.z_index = 90; banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner.pivot_offset = banner.size * 0.5
 	var sb := VisualAssets.make_wood_panel_style(Color(0.14, 0.10, 0.06, 0.96), accent)
@@ -103,19 +104,19 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	banner.add_theme_stylebox_override("panel", sb)
 	if icon_tex != null:
 		var ico := TextureRect.new()
-		ico.position = Vector2(12.0, 11.0); ico.size = Vector2(36.0, 36.0)
+		ico.position = Vector2(12.0, 15.0); ico.size = Vector2(36.0, 36.0)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = icon_tex
 		banner.add_child(ico)
 	var tx := 56.0 if icon_tex != null else 16.0
 	var t_lbl := Label.new()
-	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 24.0)
+	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 26.0)
 	t_lbl.text = title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 22)); t_lbl.add_theme_color_override("font_color", accent)
 	FontStyles.apply_title(t_lbl)
 	banner.add_child(t_lbl)
 	var d_lbl := Label.new()
-	d_lbl.position = Vector2(tx, 30.0); d_lbl.size = Vector2(444.0 - tx, 22.0)
+	d_lbl.position = Vector2(tx, 34.0); d_lbl.size = Vector2(444.0 - tx, 24.0)
 	d_lbl.text = detail; d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18)); d_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
 	d_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04)); d_lbl.add_theme_constant_override("outline_size", 1)
@@ -130,7 +131,7 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	tw.parallel().tween_property(banner, "scale", Vector2(1.03, 1.03), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(banner, "scale", Vector2.ONE, 0.08)
 	tw.tween_interval(1.15)
-	tw.tween_property(banner, "position:y", 52.0, 0.28)
+	tw.tween_property(banner, "position:y", -18.0, 0.28)
 	tw.parallel().tween_property(banner, "modulate:a", 0.0, 0.28)
 	tw.tween_callback(banner.queue_free)
 

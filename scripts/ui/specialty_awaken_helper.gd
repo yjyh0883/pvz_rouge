@@ -122,6 +122,7 @@ static func _build_choice_card(host: Control, ov: Control, sp: Dictionary, on_pi
 	desc_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	desc_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	desc_sc.mouse_filter = Control.MOUSE_FILTER_PASS
+	TouchScrollGestureController.attach(desc_sc, "vertical", true)
 	var desc_lbl := Pvz1UiStyle.make_ink_label(str(sp["desc"]), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_CENTER)
 	desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP

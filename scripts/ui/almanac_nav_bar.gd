@@ -41,12 +41,12 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 
 	var foot := Label.new()
 	foot.name = "AlmanacGlobalFoot"
-	foot.position = Vector2(title_x + 216.0, 14.0)
-	foot.size = Vector2(96.0, 28.0)
+	foot.position = Vector2(title_x + 214.0, 11.0)
+	foot.size = Vector2(106.0, 34.0)
 	foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	foot.add_theme_font_size_override("font_size", FontStyles.sz(12, 13, 15))
-	foot.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62))
+	foot.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
+	foot.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
 	foot.add_theme_constant_override("outline_size", 1)
 	FontStyles.apply_body(foot)
 	var dr := owner.get_tree().root.get_node_or_null("DataRegistry") if owner.get_tree() != null else null
@@ -67,18 +67,18 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 	pill_bg.position = foot.position
 	pill_bg.size = foot.size
 	pill_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill_bg.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(0.22, 0.14, 0.06, 0.92), Color(0.76, 0.58, 0.24, 0.9), 1, 10))
+	pill_bg.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(0.16, 0.10, 0.04, 0.96), Color(0.84, 0.64, 0.28, 0.95), 1, 10))
 	win.add_child(pill_bg)
 	win.add_child(foot)
 
 	var tab_h := 42.0 if mob else 38.0
-	var x := title_x + 324.0
+	var x := title_x + 328.0
 	for t_v: Variant in TABS:
 		var t := t_v as Dictionary
 		var tid := str(t["id"])
 		var tw := 134.0 if tid == "item" else 120.0
 		var active := (tid == active_tab)
-		var btn := _make_bookmark_btn(win, Vector2(x, 7.0 if active else 11.0), Vector2(tw, tab_h + (4.0 if active else 0.0)), str(t["label"]), FontStyles.sz(14, 17, 19), t["bg"] as Color, t["bd"] as Color, active)
+		var btn := _make_bookmark_btn(win, Vector2(x, 7.0 if active else 11.0), Vector2(tw, tab_h + (4.0 if active else 0.0)), str(t["label"]), FontStyles.sz(16, 19, 20), t["bg"] as Color, t["bd"] as Color, active)
 		btn.pressed.connect(func() -> void:
 			if tid == active_tab:
 				return
@@ -92,7 +92,7 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 	var close_sz := 44.0 if mob else 40.0
 	var close_x := win_w - 16.0 - close_sz
 	var guide_w := 76.0
-	var guide_btn := _make_bookmark_btn(win, Vector2(close_x - 10.0 - guide_w, 10.0), Vector2(guide_w, tab_h), "玩法", FontStyles.sz(14, 17, 18), Color(0.38, 0.40, 0.48, 0.98), Color(0.74, 0.78, 0.88, 1.0), false)
+	var guide_btn := _make_bookmark_btn(win, Vector2(close_x - 10.0 - guide_w, 10.0), Vector2(guide_w, tab_h), "玩法", FontStyles.sz(16, 19, 20), Color(0.38, 0.40, 0.48, 0.98), Color(0.74, 0.78, 0.88, 1.0), false)
 	guide_btn.pressed.connect(func() -> void:
 		Sfx.play("ui_click", 0.04)
 		if host != null:
@@ -175,9 +175,9 @@ static func format_state_bbcode(kind: String, id: String, pick_label: String = "
 	var st := UnlockService.get_entry_state(kind, id)
 	var prog := UnlockService.get_rule_progress(kind, id)
 	if st == "locked":
-		return "[color=#9E2216]条件：%s[/color]\n进度：%d / %d\n\n" % [str(prog["desc"]), int(prog["cur"]), int(prog["target"])]
+		return "[color=#8A140C]条件：%s[/color]\n进度：%d / %d\n\n" % [str(prog["desc"]), int(prog["cur"]), int(prog["target"])]
 	if st == "unlocked":
-		return "[color=#1B6E22]【待收录】[/color]\n\n"
+		return "[color=#0F5216]【待收录】[/color]\n\n"
 	var cnt := UnlockService.get_pick_count(kind, id)
 	var tail := ("\n%s：%d 次" % [pick_label, cnt]) if cnt > 0 else ""
-	return "[color=#8A4504]【已收录】[/color]%s\n\n" % tail
+	return "[color=#6E3200]【已收录】[/color]%s\n\n" % tail

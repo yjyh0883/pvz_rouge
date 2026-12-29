@@ -13,7 +13,7 @@ static func get_plant_reroll_cost(used_count: int) -> int:
 
 
 static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button, is_elite: bool = false) -> void:
-	title_lbl.text = "战利品植物：任选 1 张"
+	title_lbl.text = "战利品植物 · 三选一"
 	cont_btn.disabled = false
 	SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, false, true, owner_ov.call("_get_map_continue_text", false))
 	owner_ov.set_meta("plant_loot_rerolls", 0)
@@ -115,11 +115,8 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 	RunTelemetryService.choose(RunData, "plant_loot", "pick", item)
 	var loot_btns := owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
-		for b_v in loot_btns:
-			var b := b_v as Button
-			if b != null:
-				b.disabled = true
-				b.modulate = Color.WHITE if b == picked_btn else Color(0.55, 0.55, 0.58, 0.72)
+		SettlementLootCardHelper.mark_card_picked(picked_btn, loot_btns)
+	SettlementLootCardHelper.set_sub_hint(picked_btn.get_parent() as HBoxContainer if picked_btn != null else null, "")
 	FeedbackFX.spawn_buff_banner(owner_ov, "收获战利品：%s" % str(item["name"]), "已加入植物库 / 同名升阶", Color(0.55, 1.0, 0.45), VisualAssets.get_plant_card_texture(pid))
 	Sfx.play("shop_buy", 0.04)
 	var cont_btn := owner_ov.get("_continue_btn") as Button
@@ -132,7 +129,7 @@ static func pick_plant_loot(owner_ov: Control, item: Dictionary, picked_btn: But
 
 
 static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button) -> void:
-	title_lbl.text = "精英饰品"
+	title_lbl.text = "精英饰品 · 二选一"
 	cont_btn.disabled = false
 	SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, false, true, owner_ov.call("_get_map_continue_text", false))
 	var picks: Array[Dictionary] = []
@@ -140,13 +137,16 @@ static func populate_elite_loot(owner_ov: Control, row: HBoxContainer, title_lbl
 	if water_bonus:
 		picks.assign(RunData.last_wave_settlement.get("waterpark_items", []))
 		title_lbl.text = "水上乐园 2/2：额外水系饰品三选一"
+		SettlementLootCardHelper.set_sub_hint(row, "")
 	elif RunData.last_wave_settlement.has("early_items"):
 		picks.assign(RunData.last_wave_settlement["early_items"])
 		title_lbl.text = "中段首领奖励 2/2：稀有饰品二选一" if str(RunData.last_wave_settlement.get("early_boss_tier", "")) == "early_boss_mid" else "第二层奖励 2/2：稀有饰品二选一"
 		if bool(RunData.last_wave_settlement.get("early_curse_exempt", false)): title_lbl.text += " · 无损豁免诅咒"
 		elif str(RunData.last_wave_settlement.get("early_curse_granted", "")) != "": title_lbl.text += " · 已获得诅咒"
+		SettlementLootCardHelper.set_sub_hint(row, "")
 	else:
 		picks = PostBattleLootHelper.roll_elite_item_rewards(RunData, 2)
+		SettlementLootCardHelper.set_sub_hint(row, "点击卡片领取，或底部跳过换 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD)
 	RunTelemetryService.present(RunData, "waterpark_loot" if water_bonus else "elite_loot", picks)
 	if picks.is_empty():
 		var empty_l := Pvz1UiStyle.make_wood_label("无额外饰品" if water_bonus else "跳过 +%dG" % PostBattleLootHelper.ELITE_SKIP_GOLD, 16, 18, Pvz1UiStyle.GOLD_TEXT, true, false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -181,11 +181,8 @@ static func pick_elite_item(owner_ov: Control, item: Dictionary, picked_btn: But
 	RunTelemetryService.choose(RunData, "waterpark_loot" if water_bonus else "elite_loot", "pick", item)
 	var loot_btns := owner_ov.get("_loot_buttons") as Array
 	if loot_btns != null:
-		for b_v in loot_btns:
-			var b := b_v as Button
-			if b != null:
-				b.disabled = true
-				b.modulate = Color.WHITE if b == picked_btn else Color(0.55, 0.55, 0.58, 0.72)
+		SettlementLootCardHelper.mark_card_picked(picked_btn, loot_btns)
+	SettlementLootCardHelper.set_sub_hint(picked_btn.get_parent() as HBoxContainer if picked_btn != null else null, "")
 	FeedbackFX.spawn_buff_banner(owner_ov, "精英饰品：%s" % str(item.get("name", iid)), str(item.get("desc", "")), Color(0.42, 0.88, 1.0), VisualAssets.get_texture(str(item.get("icon_path", ""))))
 	Sfx.play("relic_gain", 0.04)
 	var cont_btn := owner_ov.get("_continue_btn") as Button

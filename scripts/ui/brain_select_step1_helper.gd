@@ -153,6 +153,7 @@ static func render_detail(detail_panel: Panel, brain_id: String, diff_id: String
 	mech_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mech_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_vb.add_child(mech_scroll)
+	TouchScrollGestureController.attach(mech_scroll)
 
 	var mech_vb: = VBoxContainer.new()
 	mech_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL

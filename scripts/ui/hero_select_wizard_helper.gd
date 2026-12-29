@@ -47,6 +47,7 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	ui.add_child(s1_btn)
 
 	var arrow: = Label.new()
+	arrow.name = "StepArrow"
 	arrow.text = "→"; arrow.position = Vector2(174, 11); arrow.size = Vector2(22, 44)
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arrow.add_theme_font_size_override("font_size", FontStyles.sz(17, 19, 21))
@@ -62,43 +63,40 @@ static func build_chrome(ui: HeroSelectUI) -> Dictionary:
 	ui.add_child(s2_btn)
 
 	var slots: = Panel.new(); slots.name = "StarterSlotsPanel"
-	slots.position = Vector2(28, 66); slots.size = Vector2(528, 114)
+	slots.position = Vector2(28, 66); slots.size = Vector2(528, 106)
 	slots.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	ui.add_child(slots)
 
 	var s2_bar: = Panel.new(); s2_bar.name = "Step2SummaryBar"
-	s2_bar.position = Vector2(568, 66); s2_bar.size = Vector2(684, 114)
+	s2_bar.position = Vector2(568, 66); s2_bar.size = Vector2(684, 106)
 	s2_bar.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_oak_panel_style())
 	ui.add_child(s2_bar)
 
 	var pool: = Panel.new(); pool.name = "StarterPoolPanel"
-	pool.position = Vector2(28, 190); pool.size = Vector2(818, 418)
+	pool.position = Vector2(28, 180); pool.size = Vector2(816, 516)
 	pool.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_oak_panel_style())
 	ui.add_child(pool)
 
 	var r_bar: = HBoxContainer.new()
-	r_bar.position = Vector2(16, 10); r_bar.size = Vector2(786, 32)
-	r_bar.add_theme_constant_override("separation", 6)
+	r_bar.position = Vector2(18, 12); r_bar.size = Vector2(780, 40)
+	r_bar.add_theme_constant_override("separation", 8)
 	pool.add_child(r_bar)
 
 	var scroll: = ScrollContainer.new()
-	scroll.position = Vector2(20, 46); scroll.size = Vector2(782, 366)
+	scroll.position = Vector2(18, 60); scroll.size = Vector2(780, 444)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pool.add_child(scroll)
-	if PlatformProfile.is_touch_ui():
-		pool.size.y = 430; r_bar.position = Vector2(20, 10); r_bar.size = Vector2(778, 40)
-		scroll.position = Vector2(20, 58); scroll.size = Vector2(782, 362)
 
 	var p_grid: = GridContainer.new()
 	p_grid.columns = 5
-	p_grid.add_theme_constant_override("h_separation", 28)
-	p_grid.add_theme_constant_override("v_separation", 8)
+	p_grid.add_theme_constant_override("h_separation", 26)
+	p_grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(p_grid)
 	var gestures := StarterPoolGestureController.new()
 	ui.add_child(gestures); gestures.configure(scroll, p_grid, ui._on_add_plant)
 
 	var alm: = Panel.new(); alm.name = "AlmanacPreviewPanel"
-	alm.position = Vector2(858, 190); alm.size = Vector2(394, 430 if PlatformProfile.is_touch_ui() else 418)
+	alm.position = Vector2(858, 180); alm.size = Vector2(394, 442)
 	alm.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_parchment_style())
 	ui.add_child(alm)
 
@@ -130,118 +128,125 @@ static func apply_responsive_layout(ui: HeroSelectUI) -> void:
 	var extra := clampf(safe_w - 1304.0, 0.0, 180.0) if safe_w > 1340.0 else 0.0
 	var off := MobileViewportHelper.compute_centered_stage_offset(vp, 1280.0, 720.0)
 	var half_e := roundf(extra * 0.5)
-	var right_w := 668.0 + extra
-	var s1_hdr := ui.get_node_or_null("Step1GridHeader") as Control
-	if s1_hdr != null:
-		s1_hdr.position = Vector2(28.0 - half_e, 66.0) + off
-	ui.heroes_container.position = Vector2(28.0 - half_e, 112.0) + off
-	if ui._detail_panel != null:
-		ui._detail_panel.position = Vector2(584.0 - half_e, 66.0) + off
-		ui._detail_panel.size = Vector2(right_w, 460.0)
-	ui.difficulty_panel.position = Vector2(584.0 - half_e, 536.0) + off
-	ui.difficulty_panel.size = Vector2(right_w, 62.0)
-	_layout_diff_panel(ui, right_w)
-	var mobile_step2 := PlatformProfile.is_touch_ui() and ui.current_step == 2
-	var nav_extra := 0.0 if mobile_step2 else half_e
+	var x_left := 28.0 - half_e + off.x
+	var x_right := 1252.0 + half_e + off.x
+	var stage_w := x_right - x_left
+	var right_w := stage_w - 556.0
+	var is_s1 := ui.current_step == 1
+
+	# Row 1: Unified top navigation bar
+	if ui._step1_btn != null:
+		ui._step1_btn.position = Vector2(x_left, 11.0 + off.y)
+		ui._step1_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
+	var arrow := ui.get_node_or_null("StepArrow") as Control
+	if arrow != null:
+		arrow.position = Vector2(x_left + 146.0, 11.0 + off.y)
+	if ui._step2_btn != null:
+		ui._step2_btn.position = Vector2(x_left + 168.0, 11.0 + off.y)
+		ui._step2_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
 	var seed_btn := ui.get_node_or_null("SeedToggleButton") as Control
 	if seed_btn != null:
-		seed_btn.position = Vector2(1038.0 + nav_extra, 9.0) + off
-	ui.back_button.position = Vector2(1098.0 + nav_extra, 9.0) + off
+		seed_btn.position = Vector2(x_right - 214.0, 9.0 + off.y)
+	var seed_pop := ui.get_node_or_null("SeedPopover") as Control
+	if seed_pop != null:
+		seed_pop.position = Vector2(x_right - 338.0, 58.0 + off.y)
+	ui.back_button.position = Vector2(x_right - 154.0, 9.0 + off.y)
 	ui.back_button.size = Vector2(154.0, 48.0)
-	ui.start_run_button.position = (Vector2(858.0, 630.0) if mobile_step2 else Vector2(974.0 + half_e, 614.0)) + off
-	ui.start_run_button.size = Vector2(394, 62) if mobile_step2 else Vector2(278, 66)
+	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
+	var hx := x_left + 322.0
+	var h_right := (x_right - 222.0) if is_s1 else (x_right - 162.0)
+	ui.header_panel.position = Vector2(hx, 8.0 + off.y)
+	ui.header_panel.size = Vector2(maxf(200.0, h_right - hx), 50.0)
 	var title_lbl := ui.header_panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl != null:
+		title_lbl.position = Vector2(12.0, 4.0)
+		title_lbl.size = Vector2(ui.header_panel.size.x - 24.0, 42.0)
 		title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 26))
-	if ui._step1_btn != null:
-		ui._step1_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
-	if ui._step2_btn != null:
-		ui._step2_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 20))
-	ui.back_button.add_theme_font_size_override("font_size", FontStyles.sz(16, 18))
+
+	# Step 1 panels
+	var s1_hdr := ui.get_node_or_null("Step1GridHeader") as Control
+	if s1_hdr != null:
+		s1_hdr.position = Vector2(x_left, 66.0 + off.y)
+	ui.heroes_container.position = Vector2(x_left, 112.0 + off.y)
+	if ui._detail_panel != null:
+		ui._detail_panel.position = Vector2(x_left + 556.0, 66.0 + off.y)
+		ui._detail_panel.size = Vector2(right_w, 460.0)
+	ui.difficulty_panel.position = Vector2(x_left + 556.0, 536.0 + off.y)
+	ui.difficulty_panel.size = Vector2(right_w, 62.0)
+	_layout_diff_panel(ui, right_w)
+
+	# Step 2 panels (widescreen responsive, flush bottom edge)
+	if ui._slots_panel != null:
+		ui._slots_panel.position = Vector2(x_left, 66.0 + off.y)
+		ui._slots_panel.size = Vector2(528.0, 106.0)
+	if ui._step2_bar != null:
+		ui._step2_bar.position = Vector2(x_left + 540.0, 66.0 + off.y)
+		ui._step2_bar.size = Vector2(stage_w - 540.0, 106.0)
+	var alm_w := 418.0 if extra >= 80.0 else 394.0
+	var pool_w := stage_w - alm_w - 14.0
+	if ui._pool_panel != null:
+		ui._pool_panel.position = Vector2(x_left, 180.0 + off.y)
+		ui._pool_panel.size = Vector2(pool_w, 516.0)
+	if ui._rarity_bar != null:
+		ui._rarity_bar.position = Vector2(18.0, 12.0)
+		ui._rarity_bar.size = Vector2(pool_w - 36.0, 40.0)
+	if ui._pool_grid != null:
+		var scroll := ui._pool_grid.get_parent() as Control
+		if scroll != null:
+			scroll.position = Vector2(18.0, 60.0)
+			scroll.size = Vector2(pool_w - 36.0, 444.0)
+		var cols := 6 if pool_w >= 930.0 else 5
+		ui._pool_grid.columns = cols
+		ui._pool_grid.add_theme_constant_override("h_separation", 24 if cols == 6 else 26)
+		ui._pool_grid.add_theme_constant_override("v_separation", 12)
+	if ui._almanac_panel != null:
+		ui._almanac_panel.position = Vector2(x_left + pool_w + 14.0, 180.0 + off.y)
+		ui._almanac_panel.size = Vector2(alm_w, 442.0)
+	if is_s1:
+		ui.start_run_button.position = Vector2(x_right - 278.0, 614.0 + off.y)
+		ui.start_run_button.size = Vector2(278.0, 66.0)
+	else:
+		ui.start_run_button.position = Vector2(x_left + pool_w + 14.0, 632.0 + off.y)
+		ui.start_run_button.size = Vector2(alm_w, 64.0)
 
 
-static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, selected: Array[String], on_rec: Callable, on_rand_deck: Callable) -> void:
+static func render_step2_bar(bar: Panel, brain_id: String, diff_id: String, selected: Array[String], _on_rec: Callable = Callable(), _on_rand_deck: Callable = Callable()) -> void :
+	if bar == null:
+		return
 	for c in bar.get_children():
 		bar.remove_child(c); c.queue_free()
-	var t: = BrainTraitCatalog.get_trait(brain_id)
-	var diff_t: = DifficultyConfig.get_tier(diff_id)
 	var dr_ml: = Engine.get_main_loop() as SceneTree
 	var dr: = dr_ml.root.get_node_or_null("DataRegistry") if dr_ml else null
 	var budget: = StarterShopService.get_starter_budget(brain_id, diff_id)
 	var spent: = StarterShopService.get_spent_gold(selected, dr)
 	var rem: = maxi(0, budget - spent)
-	var readiness: = StarterShopService.evaluate_starter_readiness(brain_id, selected, diff_id, dr)
+	var ready_go: = bool(StarterShopService.evaluate_starter_readiness(brain_id, selected, diff_id, dr)["can_start"])
+	var bw: = bar.size.x if bar.size.x > 400.0 else 684.0
 
-	var ready_go := bool(readiness["can_start"])
-	if PlatformProfile.is_touch_ui():
-		_render_mobile_budget(bar, budget, rem, selected.size(), ready_go)
-		return
 	var coin: = TextureRect.new()
-	coin.position = Vector2(18, 20 if ready_go else 14); coin.size = Vector2(36, 36)
+	coin.position = Vector2(20.0, 32.0 if ready_go else 18.0); coin.size = Vector2(42.0, 42.0)
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coin.texture = VisualAssets.get_texture("res://assets/ui/coin_gold.png")
 	bar.add_child(coin)
 
 	var rem_lbl: = PvzSeedPacketHelper.make_dark_lbl("剩余军费：%dG" % rem, FontStyles.sz(26, 28), GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64), HORIZONTAL_ALIGNMENT_LEFT, true)
-	rem_lbl.position = Vector2(62, 16 if ready_go else 10); rem_lbl.size = Vector2(408, 38)
+	rem_lbl.position = Vector2(72.0, 30.0 if ready_go else 14.0); rem_lbl.size = Vector2(bw - 248.0, 44.0)
 	bar.add_child(rem_lbl)
 
-	var sub_l: = PvzSeedPacketHelper.make_dark_lbl(
-		"预算 %dG · 已选 %d/%d" % [budget, selected.size(), StarterShopService.MAX_STARTER_PICKS],
-		FontStyles.sz(16, 18, 20), FontStyles.INK_DARK_PRIMARY
-	)
-	sub_l.position = Vector2(62, 60 if ready_go else 50); sub_l.size = Vector2(400, 26); bar.add_child(sub_l)
-
 	if not ready_go:
-		var status_l: = PvzSeedPacketHelper.make_dark_lbl(
-			"需补齐基础植物",
-			FontStyles.sz(16, 18, 20), Color(1.0, 0.72, 0.36),
-			HORIZONTAL_ALIGNMENT_LEFT, true
-		)
-		status_l.position = Vector2(62, 80); status_l.size = Vector2(380, 26); bar.add_child(status_l)
-
-	var rec_btn: = Button.new()
-	rec_btn.position = Vector2(486, 12); rec_btn.size = Vector2(182, 42); rec_btn.text = "✨ 推荐配卡"
-	rec_btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 17)); rec_btn.focus_mode = Control.FOCUS_NONE
-	VisualAssets.apply_small_button_style(rec_btn)
-	rec_btn.add_theme_color_override("font_color", Color(0.24, 0.13, 0.04))
-	rec_btn.add_theme_constant_override("outline_size", 0)
-	rec_btn.pressed.connect(on_rec); bar.add_child(rec_btn)
-
-	var rand_btn: = Button.new()
-	rand_btn.position = Vector2(486, 60); rand_btn.size = Vector2(182, 42); rand_btn.text = "🎲 随机配卡"
-	rand_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 16)); rand_btn.focus_mode = Control.FOCUS_NONE
-	VisualAssets.apply_stone_button_style(rand_btn)
-	rand_btn.pressed.connect(on_rand_deck); bar.add_child(rand_btn)
-
-
-static func _render_mobile_budget(bar: Panel, budget: int, rem: int, selected_count: int, ready_go: bool) -> void:
-	var coin := TextureRect.new()
-	coin.position = Vector2(22, 36 if ready_go else 24); coin.size = Vector2(42, 42)
-	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	coin.texture = VisualAssets.get_texture("res://assets/ui/coin_gold.png")
-	bar.add_child(coin)
-	var amount := PvzSeedPacketHelper.make_dark_lbl("剩余军费：%dG" % rem, FontStyles.sz(26, 28), GOLD_SEL if rem > 0 else Color(0.76, 0.98, 0.64), HORIZONTAL_ALIGNMENT_LEFT, true)
-	amount.position = Vector2(76, 32 if ready_go else 20); amount.size = Vector2(300, 42)
-	bar.add_child(amount)
-	if not ready_go:
-		var warning := PvzSeedPacketHelper.make_dark_lbl("需补充基础植物", FontStyles.sz(16, 18), Color(1.0, 0.72, 0.36), HORIZONTAL_ALIGNMENT_LEFT, true)
-		warning.position = Vector2(76, 65); warning.size = Vector2(300, 26)
+		var warning: = PvzSeedPacketHelper.make_dark_lbl("需补齐基础植物", FontStyles.sz(16, 18), Color(1.0, 0.72, 0.36), HORIZONTAL_ALIGNMENT_LEFT, true)
+		warning.position = Vector2(72.0, 62.0); warning.size = Vector2(bw - 248.0, 28.0)
 		bar.add_child(warning)
-	var divider := ColorRect.new()
-	divider.color = Color(0.76, 0.54, 0.30, 0.6)
-	divider.position = Vector2(390, 20); divider.size = Vector2(2, 74)
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(divider)
-	var budget_label := PvzSeedPacketHelper.make_dark_lbl("预算 %dG" % budget, FontStyles.sz(16, 18, 20), FontStyles.INK_DARK_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER)
-	budget_label.position = Vector2(402, 18); budget_label.size = Vector2(264, 36)
-	bar.add_child(budget_label)
-	var selected_label := PvzSeedPacketHelper.make_dark_lbl("已选 %d/%d" % [selected_count, StarterShopService.MAX_STARTER_PICKS], FontStyles.sz(16, 18, 20), FontStyles.INK_DARK_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER)
-	selected_label.position = Vector2(402, 60); selected_label.size = Vector2(264, 36)
-	bar.add_child(selected_label)
+
+	var pill: = Panel.new()
+	pill.position = Vector2(bw - 160.0, 29.0); pill.size = Vector2(140.0, 48.0)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
+	var pl: = PvzSeedPacketHelper.make_dark_lbl("已选 %d/%d" % [selected.size(), StarterShopService.MAX_STARTER_PICKS], FontStyles.sz(16, 18, 20), FontStyles.INK_DARK_PRIMARY, HORIZONTAL_ALIGNMENT_CENTER)
+	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pill.add_child(pl)
+	bar.add_child(pill)
 
 
 static func apply_step_visibility(ui: HeroSelectUI, step: int, ready_go: bool) -> void:
@@ -256,6 +261,10 @@ static func apply_step_visibility(ui: HeroSelectUI, step: int, ready_go: bool) -
 	if ui._slots_panel != null: ui._slots_panel.visible = not is_s1
 	if ui._almanac_panel != null: ui._almanac_panel.visible = not is_s1
 
+	var seed_btn: = ui.get_node_or_null("SeedToggleButton") as Control
+	if seed_btn != null: seed_btn.visible = is_s1
+	var seed_pop: = ui.get_node_or_null("SeedPopover") as Control
+	if seed_pop != null and not is_s1: seed_pop.visible = false
 	var title_lbl: = ui.header_panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl != null:
 		title_lbl.text = "战前筹备"
@@ -272,7 +281,7 @@ static func apply_step_visibility(ui: HeroSelectUI, step: int, ready_go: bool) -
 		ui.start_run_button.disabled = not ready_go
 		ui.start_run_button.text = "摇滚吧！" if ready_go else "待补齐防线"
 		ui.start_run_button.add_theme_font_size_override("font_size", FontStyles.sz(22, 24))
-	if ui.is_in_group("mvh_centered"): apply_responsive_layout(ui)
+	apply_responsive_layout(ui)
 
 
 static func _style_pill(btn: Button, active: bool) -> void:

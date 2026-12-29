@@ -80,9 +80,10 @@ func _build_ui() -> void :
 	var raw_taunt: = boss_taunt if boss_taunt != "" else _build_taunt_text(act_idx, boss_name)
 	var letter_scroll: = ScrollContainer.new()
 	letter_scroll.name = "LetterScroll"
-	letter_scroll.position = Vector2(62, 114); letter_scroll.size = Vector2(422, 174)
+	letter_scroll.position = Vector2(62, 114); letter_scroll.size = Vector2(422, 200)
 	letter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	note.add_child(letter_scroll)
+	TouchScrollGestureController.attach(letter_scroll)
 	var letter_rtl: = RichTextLabel.new()
 	letter_rtl.bbcode_enabled = true; letter_rtl.fit_content = true; letter_rtl.scroll_active = false
 	letter_rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -100,13 +101,6 @@ func _build_ui() -> void :
 	letter_rtl.add_theme_constant_override("outline_size", 0)
 	letter_rtl.text = _highlight_taunt_bbcode(raw_taunt, boss_name)
 	letter_scroll.add_child(letter_rtl)
-
-	var env_txt: = ""
-	if _node != null:
-		env_txt = "战场情报：%s · %s · %s · 共 %d 波" % [_node.get_time_label(), _node.get_terrain_label(), str(_node.env_hazard.get("name", "晴朗")), _node.sub_waves]
-	var env_lbl: = _make_lbl(env_txt, 14, Color(0.28, 0.14, 0.05), HORIZONTAL_ALIGNMENT_LEFT, true, true, false)
-	env_lbl.position = Vector2(64, 294);env_lbl.size = Vector2(592, 28)
-	FontStyles.reading_scroll(note, env_lbl, Vector2(64, 294), Vector2(592, 34))
 
 	var escorts: = HBoxContainer.new()
 	escorts.position = Vector2(64, 330);escorts.size = Vector2(592, 64)

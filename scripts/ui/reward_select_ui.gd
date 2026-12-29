@@ -124,9 +124,7 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_lbl.clip_text = true
 	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
-	title_lbl.add_theme_color_override("font_color", FontStyles.INK_PARCHMENT_PRIMARY)
-	title_lbl.add_theme_constant_override("outline_size", 0)
-	FontStyles.apply_title(title_lbl)
+	FontStyles.apply_clean_ink(title_lbl, FontStyles.INK_PARCHMENT_PRIMARY, -1, true)
 	btn.add_child(title_lbl)
 
 	var divider: = ColorRect.new()
@@ -146,9 +144,7 @@ func _build_reward_card(reward: Dictionary, idx: int) -> Button:
 	desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
-	desc_lbl.add_theme_color_override("font_color", RewardCardStyleHelper.get_effect_accent_color(reward))
-	desc_lbl.add_theme_constant_override("outline_size", 0)
-	FontStyles.apply_title(desc_lbl)
+	FontStyles.apply_clean_ink(desc_lbl, RewardCardStyleHelper.get_effect_accent_color(reward), -1, true)
 	FontStyles.reading_scroll(btn, desc_lbl, Vector2(22, 260), Vector2(224, 112))
 
 

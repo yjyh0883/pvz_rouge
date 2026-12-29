@@ -217,6 +217,10 @@ static func _test_scaredy_shroom_hide(r: Node) -> void:
 	var holder := sb["holder"] as Node2D
 	var grid := sb["grid"] as GridManager
 	var sc := _spawn_plant(holder, "scaredy_shroom", 2, 4, grid) as ScaredyShroom
+	if sc.anim_sprite != null:
+		sc.anim_sprite.scale = Vector2(1.06, 1.06)
+	var sc_muzzle := sc.get_muzzle_world_pos(0) - sc.position
+	_ok(r, sc_muzzle.x >= 20.0 and sc_muzzle.y >= 11.0 and sc_muzzle.y <= 15.0, "PVZ12-7: 胆小菇孢子喷口对齐绿色茎干喷口", "muzzle=%s" % str(sc_muzzle))
 	var z := _spawn_zombie(holder, "basic", 1, grid.grid_to_world(1, 4))
 	await r.get_tree().process_frame
 	sc._attack_process(0.1)

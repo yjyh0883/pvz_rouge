@@ -24,6 +24,7 @@ static func run(r: Node) -> void:
 	await _test_am22_mobile_font_and_split_layout(r)
 	await _test_am24_mobile_difficulty_overlay(r)
 	await _test_am25_battle_extension(r)
+	await _test_am26_touch_scroll_separation(r)
 	await preload("res://tools/tests/mobile_reading_suite.gd").run(r)
 	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
 	PlatformProfile.reset_override()
@@ -131,6 +132,7 @@ static func _test_am11_wide_coords_conveyor_pause(r: Node) -> void:
 		dbg = "short=%s long=%s planted=%s conv=%s pause=%s" % [str(short_blocked), str(long_ok), str(planted), str(conv_ok), str(paused_ok)]
 		await r.call("_free_game", gm)
 	PlatformProfile.reset_override()
+
 	MobileTouchHelper.reset_drag()
 	FactorComposer.clear_all_pause_factors(r.get_tree())
 	_ok(r, ok_all, "AM-11: 20:9 宽屏视口拖拽防误触、传送带避让安全区与切后台自动暂停正常", dbg)
@@ -233,10 +235,15 @@ static func _test_am14_hero_tap_inspect_confirm(r: Node) -> void:
 	for child in hs._step2_bar.get_children():
 		if child is Button: summary_buttons += 1
 		if child is Control: budget_inside = budget_inside and hs._step2_bar.get_global_rect().encloses(child.get_global_rect())
+	var seed_btn := hs.get_node_or_null("SeedToggleButton") as Control
+	var seed_hidden := seed_btn == null or not seed_btn.visible
+	var flush_bottom := is_equal_approx(hs._pool_panel.position.y + hs._pool_panel.size.y, hs.start_run_button.position.y + hs.start_run_button.size.y)
 	var pool_ok := not hs.draft_mode and hs._pool_grid.get_child_count() >= 35 and filter_count == 5 and summary_buttons == 0
 	var aligned := is_equal_approx(hs.start_run_button.position.x, hs._almanac_panel.position.x) and is_equal_approx(hs.start_run_button.size.x, hs._almanac_panel.size.x)
 	var separated := sc_initial.position.y >= hs._rarity_bar.position.y + hs._rarity_bar.size.y + 4
-	_ok(r, pool_ok and aligned and separated and budget_inside, "AM-14c: simplified mobile full pool, five filters, no shortcut rows, aligned start and card gutter")
+	_ok(r, pool_ok and aligned and separated and budget_inside and seed_hidden and flush_bottom,
+		"AM-14c: simplified mobile full pool, five filters, no shortcut rows, hidden seed btn, aligned & flush bottom",
+		"pool=%s al=%s sep=%s bud=%s seed=%s fl=%s" % [str(pool_ok), str(aligned), str(separated), str(budget_inside), str(seed_hidden), str(flush_bottom)])
 	hs.set_draft_mode(false)
 	hs.selected_plants = []
 	hs._preview_plant_id = ""
@@ -561,6 +568,7 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		dbg = "dup=%s snug=%s shf=%s sun=%s wave=%s sh=%s toast=%s cam=%s tools=%s desk=%s" % [str(no_dup), str(snug_dock), str(wood_shovel), str(sun_ok), str(wave_top), str(shovel_low), str(toasts_right), str(cam_ok), str(tools_ok), str(desk_restored)]
 		await r.call("_free_game", gm)
 	PlatformProfile.reset_override()
+
 	_ok(r, ok_all, "AM-20: PvZ2 移动端布局（无重复卡/阳光胶囊/顶置波次/贴底木框工具/右侧提示/16:9左移镜头）", dbg)
 
 
@@ -614,6 +622,7 @@ static func _test_am21_touch_release_back_and_hover(r: Node) -> void:
 		drag_ok = MobileTouchHelper.handle_input_release(gm.placement_preview, ev) and gm.grid_manager.get_plant_at(1, 2) != null
 		await r.call("_free_game", gm)
 	PlatformProfile.reset_override()
+
 	MobileTouchHelper.reset_drag()
 	MobileViewportHelper.reset_back_state()
 	_ok(r, back_iso_ok and hover_ok and drag_ok,
@@ -820,3 +829,129 @@ static func _test_am25_battle_extension(r: Node) -> void:
 	_ok(r, bg.get_rect().is_equal_approx(orig) and bg.material == null and gm.battle_camera.zoom == Vector2.ONE, "AM-25D: desktop camera and background restored")
 	await r.call("_free_game", gm)
 	PlatformProfile.reset_override()
+
+
+static func _send_touch(vp: Viewport, idx: int, pos: Vector2, pressed: bool, canceled: bool = false) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = idx
+	ev.position = pos
+	ev.pressed = pressed
+	ev.canceled = canceled
+	vp.push_input(ev, true)
+
+
+static func _send_drag(vp: Viewport, idx: int, pos: Vector2, rel: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = idx
+	ev.position = pos
+	ev.relative = rel
+	vp.push_input(ev, true)
+
+
+static func _test_am26_touch_scroll_separation(r: Node) -> void:
+	var tree: SceneTree = r.get_tree()
+	var vp: Viewport = tree.root
+	PlatformProfile.set_mobile_preview(true)
+	var rd: Node = r.get_node("/root/RunData")
+	rd.call("start_brain_run", "ocd", ["sunflower", "peashooter", "wallnut"], "day_frontyard", "normal", 2601)
+	rd.set("gold", 95)
+
+	var ev_ov := MapEventOverlay.new()
+	vp.add_child(ev_ov)
+	ev_ov.open_event(MapEventService.get_rest_event(rd))
+	await tree.process_frame
+	await tree.process_frame
+
+	var cs := ev_ov._choices_box.get_parent() as ScrollContainer
+	var gest := cs.get_node_or_null("TouchScrollGesture") as TouchScrollGestureController if cs != null else null
+	var card0 := ev_ov._choices_box.get_child(0) as Control if ev_ov._choices_box.get_child_count() > 0 else null
+	var tap_pt: Vector2 = card0.get_global_rect().get_center() if card0 != null else Vector2.ZERO
+	var attached_ok := gest != null and gest._active() and cs.get_v_scroll_bar().max_value > cs.get_v_scroll_bar().page
+
+	# 1. Drag scrolls list without selecting card 0
+	_send_touch(vp, 0, tap_pt, true)
+	_send_drag(vp, 0, tap_pt + Vector2(0, -30), Vector2(0, -30))
+	_send_drag(vp, 0, tap_pt + Vector2(0, -90), Vector2(0, -60))
+	_send_touch(vp, 0, tap_pt + Vector2(0, -90), false)
+	await tree.process_frame
+	var drag_ok := cs.scroll_vertical > 30 and ev_ov._choices_box.visible
+
+	# 2. Tapping while inertia is active stops scroll and does NOT click
+	gest._velocity = 300.0
+	gest._inertia_left = 0.25
+	_send_touch(vp, 0, tap_pt, true)
+	_send_touch(vp, 0, tap_pt, false)
+	await tree.process_frame
+	var inertia_block_ok := ev_ov._choices_box.visible
+
+	# 3. Multi-touch cancels tap
+	_send_touch(vp, 0, tap_pt, true)
+	_send_touch(vp, 1, tap_pt + Vector2(20, 0), true)
+	_send_touch(vp, 1, tap_pt + Vector2(20, 0), false)
+	_send_touch(vp, 0, tap_pt, false)
+	await tree.process_frame
+	var multitouch_ok := ev_ov._choices_box.visible
+
+	# 4. Modal occlusion prevents clicking through to underlying card
+	MapEventStyleHelper.open_readonly_deck_popup(ev_ov)
+	await tree.process_frame
+	_send_touch(vp, 0, tap_pt, true)
+	_send_touch(vp, 0, tap_pt, false)
+	await tree.process_frame
+	var occlusion_ok := ev_ov._choices_box.visible
+	var preview_m := ev_ov.get_node_or_null("EventDeckPreview")
+	if preview_m != null:
+		preview_m.queue_free()
+	await tree.process_frame
+
+	# 5. Clean stationary tap executes card 0
+	cs.scroll_vertical = 0
+	await tree.process_frame
+	tap_pt = card0.get_global_rect().get_center()
+	_send_touch(vp, 0, tap_pt, true)
+	_send_touch(vp, 0, tap_pt + Vector2(3, 2), false)
+	await tree.process_frame
+	var tap_ok := (not ev_ov._choices_box.visible) or ev_ov._result_lbl.visible
+	ev_ov.queue_free()
+	await tree.process_frame
+
+	# 6. Nested ReadingScroll inside clickable loot card: drag scrolls without pick; clean tap picks
+	var settle := BattleSettlementOverlay.new()
+	vp.add_child(settle)
+	settle.open_settlement({})
+	var loot := SettlementLootHelper.build_plant_loot_card(settle, {
+		"plant_id": "peashooter", "name": "Test",
+		"desc": ("Long loot description text for mobile touch scrolling. ").repeat(12),
+		"star": 1, "rarity": "common", "sun_cost": 100
+	})
+	loot.position = Vector2(200, 120)
+	settle.add_child(loot)
+	await tree.process_frame
+	await tree.process_frame
+	var rsc := loot.get_node_or_null("ReadingScroll") as ScrollContainer
+	var rgest := rsc.get_node_or_null("TouchScrollGesture") as TouchScrollGestureController if rsc != null else null
+	var rpt: Vector2 = rsc.get_global_rect().get_center() if rsc != null else Vector2.ZERO
+	var picked_cnt := [0]
+	loot.pressed.connect(func() -> void: picked_cnt[0] = int(picked_cnt[0]) + 1)
+	_send_touch(vp, 0, rpt, true)
+	_send_drag(vp, 0, rpt + Vector2(0, -28), Vector2(0, -28))
+	_send_drag(vp, 0, rpt + Vector2(0, -70), Vector2(0, -42))
+	_send_touch(vp, 0, rpt + Vector2(0, -70), false)
+	await tree.process_frame
+	var nested_drag_ok := rgest != null and rsc.scroll_vertical > 15 and int(picked_cnt[0]) == 0
+	if rgest != null:
+		rgest.cancel()
+	_send_touch(vp, 0, rpt, true)
+	_send_touch(vp, 0, rpt + Vector2(2, 1), false)
+	await tree.process_frame
+	var nested_tap_ok := int(picked_cnt[0]) == 1
+
+	# 7. Desktop mode disables TouchScrollGestureController interception
+	PlatformProfile.reset_override()
+	var desk_off_ok := rgest != null and (not rgest._active())
+	settle.queue_free()
+	await tree.process_frame
+
+	_ok(r, attached_ok and drag_ok and inertia_block_ok and multitouch_ok and occlusion_ok and tap_ok and nested_drag_ok and nested_tap_ok and desk_off_ok,
+		"AM-26: 移动端通用滑动/点击手势分离（防误触/停惯性/多指/遮挡/嵌套ReadingScroll/桌面端旁路）",
+		"att=%s drag=%s inert=%s multi=%s occ=%s tap=%s ndrag=%s ntap=%s desk=%s" % [str(attached_ok), str(drag_ok), str(inertia_block_ok), str(multitouch_ok), str(occlusion_ok), str(tap_ok), str(nested_drag_ok), str(nested_tap_ok), str(desk_off_ok)])

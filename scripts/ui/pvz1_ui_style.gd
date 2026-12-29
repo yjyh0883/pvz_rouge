@@ -5,17 +5,17 @@ class_name Pvz1UiStyle
 
 const WOOD_BG := Color(0.36, 0.22, 0.10, 0.98)
 const WOOD_RIM := Color(0.76, 0.54, 0.22, 1.0)
-const WELL_BG := Color(0.21, 0.13, 0.07, 0.96)
+const WELL_BG := Color(0.17, 0.11, 0.06, 0.97)
 const WELL_RIM := Color(0.58, 0.40, 0.20, 0.92)
-const PAPER_BG := Color(0.95, 0.90, 0.78, 0.99)
+const PAPER_BG := Color(0.97, 0.93, 0.83, 0.99)
 const PAPER_RIM := Color(0.75, 0.63, 0.44, 1.0)
-const CARD_BG := Color(0.91, 0.84, 0.69, 0.98)
+const CARD_BG := Color(0.96, 0.91, 0.80, 0.99)
 const CARD_RIM := Color(0.68, 0.55, 0.36, 0.95)
-const INK_DARK := Color(0.15, 0.08, 0.03, 1.0)
-const INK_MUTED := Color(0.35, 0.22, 0.10, 1.0)
-const INK_GREEN := Color(0.11, 0.42, 0.12, 1.0)
-const INK_RED := Color(0.58, 0.13, 0.09, 1.0)
-const INK_BLUE := Color(0.12, 0.36, 0.54, 1.0)
+const INK_DARK := Color(0.11, 0.06, 0.02, 1.0)
+const INK_MUTED := Color(0.26, 0.16, 0.07, 1.0)
+const INK_GREEN := Color(0.06, 0.36, 0.09, 1.0)
+const INK_RED := Color(0.56, 0.08, 0.06, 1.0)
+const INK_BLUE := Color(0.07, 0.28, 0.48, 1.0)
 const GOLD_TEXT := Color(1.0, 0.92, 0.42, 1.0)
 const WOOD_LIGHT_TEXT := Color(0.98, 0.95, 0.86, 1.0)
 const WOOD_OUTLINE := Color(0.10, 0.05, 0.02, 0.94)
@@ -98,9 +98,12 @@ static func make_ink_label(txt: String, desk_px: int, mob_floor: int = 0, col: C
 	var fl := mob_floor if mob_floor > 0 else desk_px
 	l.add_theme_font_size_override("font_size", FontStyles.sz(desk_px, fl, maxi(18, maxi(desk_px + 6, fl + 4))))
 	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 	l.add_theme_constant_override("outline_size", 0)
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 0)
+	l.add_theme_constant_override("shadow_outline_size", 0)
 	return l
 
 

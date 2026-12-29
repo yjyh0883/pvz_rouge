@@ -27,7 +27,7 @@ static func open(parent: Control, rd: Node, on_changed: Callable) -> Control:
 	Pvz1UiStyle.make_close_button(panel, Vector2(864, 10), func() -> void: ov.queue_free(), 44.0)
 
 	var sc := ScrollContainer.new(); sc.position = Vector2(20, 66); sc.size = Vector2(880, 420)
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; panel.add_child(sc)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; panel.add_child(sc); TouchScrollGestureController.attach(sc)
 	var vb := VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10); sc.add_child(vb)
 

@@ -101,16 +101,18 @@ static func sync_shop_graft_button(_shop_ui: Control, deck_panel: Panel) -> void
 		if btn != null:
 			btn.visible = false
 		if syn_lbl != null:
-			syn_lbl.offset_left = 404.0
+			syn_lbl.offset_left = 396.0
 		return
 	if btn == null:
 		btn = Button.new()
 		btn.name = "ShopGraftBtn"
-		btn.position = Vector2(404, 7)
-		btn.size = Vector2(142, 30)
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.position = Vector2(392.0, 5.0)
+		btn.size = Vector2(148.0, 34.0)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 17))
 		btn.tooltip_text = ""
-		VisualAssets.apply_small_button_style(btn)
+		VisualAssets.apply_stone_button_style(btn)
+		UiLockIconHelper.tighten_button_margins(btn, 8, 4)
 		VisualAssets.apply_button_icon(btn, TEX_NEEDLE, 16)
 		btn.pressed.connect(func() -> void:
 			EnvAdaptItemEffects.cycle_graft_target()
@@ -120,7 +122,7 @@ static func sync_shop_graft_button(_shop_ui: Control, deck_panel: Panel) -> void
 		deck_panel.add_child(btn)
 	btn.visible = true
 	if syn_lbl != null:
-		syn_lbl.offset_left = 554.0
+		syn_lbl.offset_left = 548.0
 	refresh_graft_button_text(btn)
 
 

@@ -13,7 +13,7 @@ const PUDDLE_INTERVAL := 2.5
 
 static func get_weather_def() -> Dictionary:
 	return {"name": "暴雨内涝", "sky_sun_mult": 1.3, "darkness": [0.2, 0.34, 0.42],
-		"temp_day": 14.0, "temp_night": 10.0, "tint": Color(0.05, 0.11, 0.22, 0.24),
+		"temp_day": 14.0, "temp_night": 10.0, "tint": Color(0.06, 0.14, 0.28, 0.32),
 		"dur": [26.0, 38.0], "exp_bonus": 0.15, "wind": 0.45, "icon": "res://assets/weather/icon_rain.png",
 		"desc": "战前确定深水泳道，战中预警浅水坑；水生植物更适应持续降雨。"}
 

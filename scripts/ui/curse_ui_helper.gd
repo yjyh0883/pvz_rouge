@@ -43,6 +43,7 @@ static func open_purify_modal(host: Node, pay_gold: bool, on_done: Callable) -> 
 	sc.position = Vector2(12, 12); sc.size = Vector2(500, 294)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	paper.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL

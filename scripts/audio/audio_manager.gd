@@ -6,7 +6,7 @@ extends Node
 const SFX_POOL_SIZE := 12; const SFX_COOLDOWN_MS := 45; const JINGLE_COOLDOWN_MS := 900
 const AUDIO_EXTS: Array[String] = ["ogg", "wav", "mp3"]
 const BGM_IDS: Array[String] = [
-	"menu", "map", "act_1", "act_2", "act_3", "boss", "shop",
+	"menu", "map", "act_1", "act_2", "act_3", "boss", "shop", "zombies_on_your_lawn",
 	"mist_night", "frostbite_cave", "twilight_terror", "woody_tombstone",
 	"world_rainforest", "world_rainforest_boss", "world_rainforest_dark",
 	"world_baiguling", "world_pansidong", "world_chinese_garden", "world_west_boss",

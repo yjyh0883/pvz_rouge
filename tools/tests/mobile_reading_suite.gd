@@ -85,7 +85,7 @@ static func run(r: Node) -> void:
 	var note := BossNoteOverlay.new()
 	tree.root.add_child(note)
 	await tree.process_frame
-	r.call("_ok",note.find_children("*","ScrollContainer",true,false).size()>=2,"AM-23G: boss note long text scroll")
+	r.call("_ok",note.find_children("*","ScrollContainer",true,false).size()>=1,"AM-23G: boss note long text scroll")
 	note.queue_free()
 	await tree.process_frame
 	var settlement := BattleSettlementOverlay.new()
@@ -103,8 +103,8 @@ static func run(r: Node) -> void:
 	var exp_box := settlement._exp_total_lbl.get_parent() as Control
 	var box_bottom := settlement._bottom_row.get_parent() as Control
 	var continue_btn := settlement._continue_btn
-	var span_ok := settle_panel.size.y == 572 and gold_box.position.y == 102 and exp_box.position.y == 102
-	span_ok = span_ok and box_bottom.position.y == 290 and continue_btn.position.y >= box_bottom.position.y + box_bottom.size.y
+	var span_ok := settle_panel.size.y == 540 and gold_box.position.y == 98 and exp_box.position.y == 98
+	span_ok = span_ok and box_bottom.position.y == 166 and box_bottom.size.y >= 300 and continue_btn.position.y >= box_bottom.position.y + box_bottom.size.y
 	span_ok = span_ok and continue_btn.position.y + continue_btn.size.y < settle_panel.size.y
 	var overlay_source := FileAccess.get_file_as_string("res://scripts/ui/battle_settlement_overlay.gd")
 	r.call("_ok", span_ok and not overlay_source.contains("build_spire_progress"), "Settlement hides duplicate map progress, retains summaries, loot and continue layout")

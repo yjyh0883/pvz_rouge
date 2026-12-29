@@ -266,10 +266,10 @@ static func spawn_normal_death(parent: Node, world_pos: Vector2, frame_tex: Text
 	if is_ice: FeedbackFX.spawn_ring_burst(parent, world_pos + Vector2(0, -14), Color(0.50, 0.92, 1.0, 0.92), 54.0, 0.32)
 
 
-static func spawn_ash_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, z_scale: Vector2, zombie_id: String = "basic", sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78), flip_h: bool = false) -> void:
+static func spawn_ash_death(parent: Node, world_pos: Vector2, frame_tex: Texture2D, z_scale: Vector2, zombie_id: String = "basic", sprite_pos: Vector2 = Vector2(-12, -16), sprite_scale: Vector2 = Vector2(0.78, 0.78), flip_h: bool = false, play_sfx: bool = true) -> void:
 	if parent == null:
 		return
-	Sfx.play("zombie_ash", 0.08, -3.0)
+	if play_sfx: Sfx.play("zombie_ash", 0.08, -3.0)
 	var df := ZombieVisualAssets.get_death_frames(zombie_id)
 	if df.has_animation("boom_die"):
 		var ash := _PvzOneShotAnim.new()

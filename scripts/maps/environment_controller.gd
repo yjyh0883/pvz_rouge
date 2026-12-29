@@ -46,15 +46,15 @@ var _pending_strike: Dictionary = {}
 
 func _ready() -> void :
 	z_index = 40;add_to_group("environment_controller")
-	_fog_renderer = FogRenderer.new();add_child(_fog_renderer)
 	_tint_rect = ColorRect.new();_tint_rect.position = Vector2(-560.0, -360.0);_tint_rect.size = Vector2(2400.0, 1440.0);_tint_rect.color = Color(1, 1, 1, 0)
-	_tint_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE;_tint_rect.visible = false;add_child(_tint_rect)
+	_tint_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE;_tint_rect.show_behind_parent = true;_tint_rect.visible = false;add_child(_tint_rect)
+	_fog_renderer = FogRenderer.new();_fog_renderer.show_behind_parent = true;add_child(_fog_renderer)
 	_blackout_rect = ColorRect.new();_blackout_rect.position = Vector2(-560.0, -360.0);_blackout_rect.size = Vector2(2400.0, 1440.0);_blackout_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sh: = load(LIMITED_VIEW_SHADER_PATH) as Shader
 	_blackout_mat = ShaderMaterial.new();_blackout_mat.shader = sh
 	_blackout_mat.set_shader_parameter("rect_origin", _blackout_rect.position)
 	_blackout_mat.set_shader_parameter("canvas_size", _blackout_rect.size)
-	_blackout_rect.material = _blackout_mat;_blackout_rect.visible = false;add_child(_blackout_rect)
+	_blackout_rect.material = _blackout_mat;_blackout_rect.show_behind_parent = true;_blackout_rect.visible = false;add_child(_blackout_rect)
 
 func apply_hazard(hazard: Dictionary, gm: GameManager) -> void :
 	game_manager = gm
@@ -276,7 +276,7 @@ static func _pack_light_vec4(x: float, y: float, r_in: float, r_out: float) -> V
 	return Vector4(x, y, r_in_sq, 1.0 / span_sq)
 
 func _draw() -> void :
-	_fx.draw_weather(self, FloodWeatherService.visual_primary(current_primary), _flash_alpha, _bolt_segments, _cached_lights)
+	_fx.draw_weather(self, FloodWeatherService.visual_primary(current_primary), _flash_alpha, _bolt_segments, _cached_lights, _cur_darkness)
 	EcoAuraHelper.draw_eco_fx(self, game_manager.grid_manager if game_manager else null, tailwind_timer, _chain_arcs)
 	if not _pending_strike.is_empty():
 		var spos: = _pending_strike["pos"] as Vector2

@@ -6,21 +6,21 @@ class_name BiomeEnvCatalog
 const BIOME_WEATHER_DEFS := {
 	"silk_miasma": {
 		"name": "悬丝毒瘴", "sky_sun_mult": 1.15, "darkness": [0.06, 0.16, 0.24],
-		"temp_day": 18.0, "temp_night": 14.0, "tint": Color(0.28, 0.68, 0.38, 0.10),
+		"temp_day": 18.0, "temp_night": 14.0, "tint": Color(0.26, 0.68, 0.38, 0.20),
 		"dur": [24.0, 30.0], "exp_bonus": 0.18, "wind": 0.25,
 		"icon": "res://assets/weather/icon_haze_fog.png",
 		"desc": "垂落毒丝绑缚滞攻，火弹/灰烬穿格引爆75伤解缚；菌菇强、三叶草可吹散",
 	},
 	"bone_gale": {
 		"name": "蚀骨阴风", "sky_sun_mult": 1.15, "darkness": [0.08, 0.20, 0.30],
-		"temp_day": 12.0, "temp_night": 6.0, "tint": Color(0.24, 0.74, 0.52, 0.11),
+		"temp_day": 12.0, "temp_night": 6.0, "tint": Color(0.20, 0.72, 0.50, 0.22),
 		"dur": [24.0, 30.0], "exp_bonus": 0.20, "wind": 0.35,
 		"icon": "res://assets/weather/icon_overcast.png",
 		"desc": "最右直立株挡风承蚀(锁1HP)，地刺不挡风；菌菇/穿透强，非白骨甲脆",
 	},
 	"osmanthus_mist": {
 		"name": "烟雨桂岚", "sky_sun_mult": 1.0, "darkness": [0.04, 0.12, 0.18],
-		"temp_day": 20.0, "temp_night": 15.0, "tint": Color(0.95, 0.84, 0.42, 0.09),
+		"temp_day": 20.0, "temp_night": 15.0, "tint": Color(0.95, 0.80, 0.34, 0.18),
 		"dur": [24.0, 32.0], "exp_bonus": 0.14, "wind": 0.60,
 		"icon": "res://assets/weather/icon_rain.png",
 		"desc": "抛投/产阳/防御+14%且缓回，冰控延长；抑火呛烟、轻弹速-15%、园林身法闪避",

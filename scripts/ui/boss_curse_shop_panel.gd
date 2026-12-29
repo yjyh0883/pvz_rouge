@@ -13,7 +13,6 @@ static func append_purify(shop: Node, box: Container, rd: Node) -> void :
 	b.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
 	b.disabled = not bool(rd.call("can_afford_gold", BossCurseService.SHOP_PURIFY_COST))
 	VisualAssets.apply_small_button_style(b)
-	b.modulate = Color(0.92, 0.72, 1.0)
 	b.pressed.connect( func() -> void : _open(shop, b, rd))
 	box.add_child(b)
 

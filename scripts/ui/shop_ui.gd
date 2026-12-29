@@ -41,7 +41,7 @@ func _ready() -> void :
 	VisualAssets.apply_stone_button_style(reroll_button);VisualAssets.apply_stone_button_style(save_exit_button);VisualAssets.apply_cta_button_style(next_wave_button)
 	VisualAssets.apply_button_icon(reroll_button, "res://assets/ui/coin_gold.png", 20)
 	VisualAssets.add_hover_pop(reroll_button, 1.04);VisualAssets.add_hover_pop(save_exit_button, 1.04);VisualAssets.add_hover_pop(next_wave_button, 1.04)
-	_ensure_dynamic_widgets();ShopThemeHelper.decorate_shop(self);MobileViewportHelper.attach_centered_layout(self)
+	_ensure_dynamic_widgets();ShopThemeHelper.decorate_shop(self);ShopMobileLayoutHelper.attach(self)
 	if stats_list_label: stats_list_label.visible = false
 	if items_count_label: items_count_label.visible = false
 	reroll_button.pressed.connect(_on_reroll_pressed);save_exit_button.pressed.connect(_on_save_exit_pressed);next_wave_button.pressed.connect(_on_next_wave_pressed)
@@ -122,13 +122,13 @@ func _refresh_all() -> void :
 		_gold_pill_lbl.text = "%d 金币" % RunData.gold
 	var r_cost: = EconomyService.get_reroll_cost(RunData.shop_reroll_count)
 	var reroll_ban: = bool(RunModifierHelper.get_mods(RunData).get("disable_shop_reroll", false))
-	reroll_button.text = "禁刷新" if reroll_ban else (("免费刷新 (%d)" % RunData.free_rerolls) if RunData.free_rerolls > 0 else ("刷新 (%d)" % r_cost))
+	reroll_button.text = "禁刷新" if reroll_ban else (("免费刷新 (%d)" % RunData.free_rerolls) if RunData.free_rerolls > 0 else ("刷新 (%dG)" % r_cost))
 	reroll_button.disabled = reroll_ban or (RunData.free_rerolls <= 0 and not RunData.can_afford_gold(r_cost))
-	ShopServicesPanelHelper.sync_targeted_reroll_button(self, RunData)
 	_render_offers();_render_deck()
 	ShopServicesPanelHelper.render_camp_services(self, _logistics_box, RunData)
 	ShopThemeHelper.update_shop_visuals(self, current_offers)
 	WaterMapIntelHelper.sync_shop_forecast(self, RunData)
+	ShopMobileLayoutHelper.sync_dynamic_layout(self, RunData)
 	if not RunData.current_map.is_empty(): RunSaveService.save_run(RunData, "res://scenes/ui/shop_ui.tscn", current_offers)
 	else: TravelBattleBridge.handle_shop_autosave(RunData, current_offers)
 
@@ -257,6 +257,9 @@ func _on_reroll_pressed() -> void :
 func _render_stats() -> void :
 	if stats_list_label: stats_list_label.visible = false
 	if items_count_label: items_count_label.visible = false
+
+func on_display_adapt_changed() -> void :
+	ShopMobileLayoutHelper.apply_responsive_layout(self);_refresh_all()
 
 func _notification(what: int) -> void : MobileUiInspectHelper.handle_shop_notification(self, what)
 func _on_save_exit_pressed() -> void :

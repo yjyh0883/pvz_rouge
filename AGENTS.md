@@ -44,6 +44,7 @@
 - 新增或扩展植物、僵尸、饰品、地图、Boss 技能配置或世界 DLC 扩展包时，请先加载 **`pvz-content-authoring`** Skill。
 - 使用 Gemini 网页端按分组参考图批量生成、白底抠图与入库饰品/圣物/僵尸/背景贴图时，请先加载 **`pvz-gemini-art-pipeline`** Skill。
 - 进行保留行为的代码重构、拆分逼近 300 行上限的脚本或整理模块依赖时，请先加载 **`pvz-refactor`** Skill。
+- 需要按真机分辨率（默认 2000×909，或通过 `-FromScreenshot` 自动匹配）离线批量模拟安卓常用画面截图、生成可视化设备画板并排查移动端布局错位、安全区遮挡、对比度与字号问题时，请先加载 **`pvz-android-artboard`** Skill。
 
 
 ## 6. 开发者与技术决策

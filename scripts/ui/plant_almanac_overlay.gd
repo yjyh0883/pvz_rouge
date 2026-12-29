@@ -128,9 +128,9 @@ func _build_ui() -> void:
 	_detail_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_right_bg.add_child(_detail_card)
 
-	_detail_name = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(126, 20), Vector2(rw - 224.0, 34), "", 24, AlmanacBookHelper.INK_PAPER, true)
-	_detail_tags = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(126, 56), Vector2(rw - 224.0, 50), "", 14, Color(0.18, 0.44, 0.14), false, true)
-	_detail_eco = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 224), Vector2(rw - 36.0, _right_bg.size.y - 240.0), 16, 17)
+	_detail_name = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(126, 14), Vector2(rw - 224.0, 38), "", 26, AlmanacBookHelper.INK_PAPER, true)
+	_detail_tags = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(126, 56), Vector2(rw - 224.0, 50), "", 17, Color(0.06, 0.36, 0.09), false, true)
+	_detail_eco = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 236), Vector2(rw - 36.0, _right_bg.size.y - 250.0), 17, 18)
 
 
 func _get_filtered_ids() -> Array[String]:
@@ -192,8 +192,8 @@ func _refresh_grid() -> void:
 		lbl.text = "???" if st == "locked" else pd.plant_name
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19) if mob else FontStyles.sz(13, 14, 16))
-		lbl.add_theme_color_override("font_color", Color(0.80, 0.82, 0.78) if st == "locked" else Color(1.0, 0.98, 0.90))
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 20) if mob else FontStyles.sz(13, 14, 16))
+		lbl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.82) if st == "locked" else Color(1.0, 0.99, 0.94))
 		lbl.add_theme_constant_override("outline_size", 2)
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.max_lines_visible = 2
@@ -223,11 +223,11 @@ func _render_detail(pid: String) -> void:
 
 	var r_meta := StarterShopService.get_rarity_meta(StarterShopService.get_plant_rarity(pd))
 	var atk_str := ("产阳 %d/%.1fs" % [pd.sun_production, pd.sun_production_interval]) if pd.sun_production > 0 else ("伤害 %d/%.2fs" % [int(pd.attack_damage), pd.attack_cooldown] if pd.attack_damage > 0 else ("爆伤 %d" % int(pd.explosion_damage) if pd.explosion_damage > 0 else "辅助/承载"))
-	AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 120), Vector2(_right_bg.size.x - 36.0, 96), [
-		{"label": "阳光 / 军费", "value": "☀%d · %dG" % [pd.sun_cost, StarterShopService.get_plant_starter_price(pd)], "color": Color(0.62, 0.34, 0.02)},
-		{"label": "品质 / 生命", "value": "%s · ♥%d" % [str(r_meta["label"]), int(pd.max_health)], "color": Color(0.16, 0.44, 0.16)},
+	AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 116), Vector2(_right_bg.size.x - 36.0, 112), [
+		{"label": "阳光 / 军费", "value": "☀%d · %dG" % [pd.sun_cost, StarterShopService.get_plant_starter_price(pd)], "color": Color(0.54, 0.24, 0.0)},
+		{"label": "品质 / 生命", "value": "%s · ♥%d" % [str(r_meta["label"]), int(pd.max_health)], "color": Color(0.06, 0.36, 0.09)},
 		{"label": "种植冷却", "value": "%.1f 秒" % pd.cooldown_time, "color": AlmanacBookHelper.INK_PAPER},
-		{"label": "核心效能", "value": atk_str, "color": Color(0.56, 0.20, 0.14)},
+		{"label": "核心效能", "value": atk_str, "color": Color(0.58, 0.09, 0.07)},
 	])
 
 	var txt := AlmanacNavBar.format_state_bbcode("plant", pid, "累计获取")
@@ -235,11 +235,11 @@ func _render_detail(pid: String) -> void:
 		var t2 := PlantGrowthService.get_tier_trait(pid, 2)
 		var t3 := PlantGrowthService.get_tier_trait(pid, 3)
 		var t4 := PlantGrowthService.get_tier_trait(pid, 4)
-		txt += "[color=#7A3F00]【基础能力】[/color]\n%s\n\n[color=#1B5E7A]【生态适应与天气交互】[/color]\n%s\n\n" % [pd.description, EcoAuraHelper.get_almanac_eco_summary(pid)]
+		txt += "[color=#6B3000]【基础能力】[/color]\n%s\n\n[color=#0C4866]【生态适应与天气交互】[/color]\n%s\n\n" % [pd.description, EcoAuraHelper.get_almanac_eco_summary(pid)]
 		if not t2.is_empty():
-			txt += "[color=#1A5894]【2阶特性 · %s】[/color]\n%s\n\n" % [str(t2["title"]), str(t2["desc"])]
+			txt += "[color=#0F4478]【2阶特性 · %s】[/color]\n%s\n\n" % [str(t2["title"]), str(t2["desc"])]
 		if not t3.is_empty():
-			txt += "[color=#6A2696]【3阶特性 · %s】[/color]\n%s\n\n" % [str(t3["title"]), str(t3["desc"])]
+			txt += "[color=#56167E]【3阶特性 · %s】[/color]\n%s\n\n" % [str(t3["title"]), str(t3["desc"])]
 		if not t4.is_empty():
-			txt += "[color=#9A5200]【4阶特性 · %s】[/color]\n%s" % [str(t4["title"]), str(t4["desc"])]
+			txt += "[color=#6B3000]【4阶特性 · %s】[/color]\n%s" % [str(t4["title"]), str(t4["desc"])]
 	_detail_eco.text = txt

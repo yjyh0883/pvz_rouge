@@ -74,8 +74,8 @@ func _build_ui() -> void :
 	_marquee_lbl.size = Vector2(252.0 * SCALE, 23.0 * SCALE)
 	add_child(_marquee_lbl)
 
-	var rules: = _make_lbl("三连：+60初阳 | +120G | 幼苗(2阶/1幕前1阶+35G) | 饰品 | 脑+160/金+50(-8%血)", 12, Color(0.88, 0.86, 0.74), true)
-	FontStyles.apply_body(rules)
+	var rules: = _make_lbl("三连：+60初阳 | +120G | 幼苗(2阶/1幕前1阶+35G) | 饰品 | 脑+160/金+50(-8%血)", 13, FontStyles.INK_PARCHMENT_MUTED, true)
+	FontStyles.apply_clean_ink(rules, FontStyles.INK_PARCHMENT_MUTED, 13, false)
 	rules.position = Vector2(16, 224)
 	rules.size = Vector2(708, 42)
 	add_child(rules)
@@ -102,8 +102,8 @@ func _build_ui() -> void :
 	_leave_btn.pressed.connect(finish_now)
 	row.add_child(_leave_btn)
 
-	_log_lbl = _make_lbl("尚未摇奖。", 13, Color(0.76, 0.96, 0.72), true)
-	FontStyles.apply_flavor(_log_lbl)
+	_log_lbl = _make_lbl("尚未摇奖。", 14, Color(0.08, 0.32, 0.08), true)
+	FontStyles.apply_clean_ink(_log_lbl, Color(0.08, 0.32, 0.08), 14, false)
 	FontStyles.reading_scroll(self, _log_lbl, Vector2(20, 326), Vector2(700, 74))
 
 

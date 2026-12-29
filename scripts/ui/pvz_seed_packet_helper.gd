@@ -7,9 +7,9 @@ const CLEAN_FONT_PATH: = "res://assets/fonts/ui_lineseed.ttf"
 const SEED_BANK_TEX_PATH: = "res://assets/ui/seed_bank.png"
 const OAK_BG: = Color(0.43, 0.25, 0.1, 0.96)
 const OAK_BORDER: = Color(0.59, 0.35, 0.16, 1.0)
-const PARCHMENT_BG: = Color(0.95, 0.9, 0.78, 0.99)
+const PARCHMENT_BG: = Color(0.97, 0.93, 0.83, 0.99)
 const PARCHMENT_BORDER: = Color(0.78, 0.69, 0.54, 1.0)
-const INK_DARK: = Color(0.23, 0.14, 0.07, 1.0)
+const INK_DARK: = Color(0.12, 0.07, 0.02, 1.0)
 const SUN_BAR_BG: = Color(0.96, 0.93, 0.84, 0.99)
 const SUN_BAR_BORDER: = Color(0.56, 0.45, 0.3, 0.85)
 const PRICE_TAG_BG: = Color(0.99, 0.88, 0.36, 0.98)
@@ -37,9 +37,12 @@ static func make_ink_lbl(txt: String, sz: int, col: Color = INK_DARK, align: int
 		l.add_theme_font_override("font", f)
 	l.add_theme_font_size_override("font_size", sz)
 	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 	l.add_theme_constant_override("outline_size", 0)
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 0)
+	l.add_theme_constant_override("shadow_outline_size", 0)
 	return l
 
 
@@ -102,7 +105,7 @@ static func _attach_card_sun_bar(host: Control, sun_cost: int, bar_pos: Vector2,
 	strip.add_theme_stylebox_override("panel", make_frame_style(SUN_BAR_BG, SUN_BAR_BORDER, 1, 3))
 	host.add_child(strip)
 
-	var sl: = make_ink_lbl("%d☀" % sun_cost, FontStyles.sz(fsz, 13, 16), Color(0.16, 0.1, 0.04), HORIZONTAL_ALIGNMENT_CENTER, false)
+	var sl: = make_ink_lbl("%d☀" % sun_cost, FontStyles.sz(fsz, 13, 15 if bar_sz.y <= 21.0 else 16), Color(0.16, 0.1, 0.04), HORIZONTAL_ALIGNMENT_CENTER, false)
 	sl.position = bar_pos
 	sl.size = bar_sz
 	host.add_child(sl)
@@ -216,7 +219,7 @@ static func style_top_bank_slot(slot_btn: Button, pd: PlantData, pid: String, on
 	tr.texture = VisualAssets.get_plant_card_texture(pid)
 	slot_btn.add_child(tr)
 
-	_attach_card_sun_bar(slot_btn, pd.sun_cost if pd else 0, Vector2(5, slot_btn.size.y - 22.0), Vector2(slot_btn.size.x - 10.0, 19), 12)
+	_attach_card_sun_bar(slot_btn, pd.sun_cost if pd else 0, Vector2(4, slot_btn.size.y - 23.0), Vector2(slot_btn.size.x - 8.0, 21), 12)
 	if on_hover.is_valid():
 		slot_btn.mouse_entered.connect(on_hover.bind(pid))
 

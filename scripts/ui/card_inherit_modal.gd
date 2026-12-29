@@ -120,6 +120,7 @@ func _build_list_column(_parent: Control, pos: Vector2, sz: Vector2, heading: St
 	sc.position = Vector2(10, 40); sc.size = Vector2(sz.x - 20, sz.y - 50)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL

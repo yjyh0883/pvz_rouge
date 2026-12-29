@@ -177,7 +177,7 @@ func die() -> void :
 		var sp_flip: = anim_sprite.flip_h if anim_sprite != null else false
 		if ZombieFrostRoller.spawn_death(self) or (_last_damage_type != "burn" and (ZombieTackleCaptain.spawn_death(self) or ZombieEarlyBossVisuals.spawn_death(self))): pass
 		elif _last_damage_type == "burn":
-			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip)
+			ZombieDeathFX.spawn_ash_death(get_parent(), position, frame_tex, scale, zid, _base_sprite_pos, sp_scale, sp_flip, not bool(get_meta("_last_hit_fire_pea", false)))
 		elif not ZombieDuckTube.spawn_death(self) and not ZombieCanalDeathFX.spawn_death(self) and not ZombieLongneck.spawn_death(self) and not ZombieBoneAcolyte.spawn_death(self) and not ZombieBoneLord.spawn_death(self) and not ZombieRedEyeTyrant.spawn_death(self):
 			ZombieDeathFX.spawn_normal_death(get_parent(), position, frame_tex, _get_base_tint(), scale, _last_damage_type == "ice", zid, is_eating, _base_sprite_pos, sp_scale, sp_flip)
 			if current_armor_health > 0 and zombie_data != null and zombie_data.is_armored and zombie_data.trait_id != "ice_crusher": ZombieDeathFX.spawn_armor_pop(get_parent(), position, zid, _get_base_tint(), scale)

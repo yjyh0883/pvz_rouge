@@ -32,8 +32,8 @@ func _ready() -> void :
 
 
 func _build_ui() -> void :
-	_status_lbl = _make_lbl("", 15, Color(1.0, 0.92, 0.45))
-	FontStyles.apply_title(_status_lbl)
+	_status_lbl = _make_lbl("", 16, Color(0.24, 0.11, 0.03))
+	FontStyles.apply_clean_ink(_status_lbl, Color(0.24, 0.11, 0.03), 16, true)
 	_status_lbl.position = Vector2(20, 2);_status_lbl.size = Vector2(700, 34)
 	add_child(_status_lbl)
 
@@ -201,9 +201,10 @@ func _refresh_controls() -> void :
 	if _status_lbl != null:
 		if _locked_by_ambush:
 			_status_lbl.text = "僵尸破罐封锁现场！请领取当前收获离开。"
-			_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.5, 0.44))
+			_status_lbl.add_theme_color_override("font_color", Color(0.62, 0.10, 0.08))
 		else:
 			_status_lbl.text = "剩余次数 %d/%d" % [rem, MAX_SMASHES]
+			_status_lbl.add_theme_color_override("font_color", Color(0.24, 0.11, 0.03))
 	if _done_btn != null:
 		_done_btn.text = "离开"
 

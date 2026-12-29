@@ -30,7 +30,7 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 	hbox.add_theme_constant_override("separation", 6)
 	box.add_child(hbox)
 
-	var pill_w: = 102.0 if compact else 118.0
+	var pill_w: = 116.0 if compact else 148.0
 	var arrow_space: = float(act_count - 1) * 24.0 + 10.0
 	var seg_w: = maxf(96.0, (hbox.size.x - pill_w - arrow_space) / float(act_count))
 	for act_i in range(1, act_count + 1):
@@ -68,12 +68,12 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 		var status_tag: = "✓ 通关" if is_done else ("✕ 失守" if is_fail_act else ("%d/%d层" % [current_layer, act_layers] if is_cur else ""))
 		var title_t: = str(act_cfg["name"]) if not compact else str(act_cfg["name"]).replace("第 ", "").replace(" 幕 · ", "幕·")
 		var lbl: = Label.new()
-		lbl.position = Vector2(8.0, 2.0 if compact else 4.0)
+		lbl.position = Vector2(8.0, 2.0 if compact else 3.0)
 		lbl.size = Vector2(seg_w - (26.0 if is_locked else 16.0), 20.0 if compact else 24.0)
 		lbl.text = ("%s  %s" % [title_t, status_tag]).strip_edges() if compact else title_t
 		lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		lbl.add_theme_font_size_override("font_size", FontStyles.sz(13 if compact else 14, 14 if compact else 16, 18))
-		lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86) if not is_locked else Color(0.84, 0.80, 0.72))
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(14 if compact else 16, 16 if compact else 18, 20))
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90) if not is_locked else Color(0.84, 0.80, 0.72))
 		lbl.add_theme_constant_override("outline_size", 2)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		seg.add_child(lbl)
@@ -82,12 +82,12 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 
 		if not compact:
 			var sub: = Label.new()
-			sub.position = Vector2(8.0, 24.0);sub.size = Vector2(seg_w - 16.0, 20.0)
+			sub.position = Vector2(8.0, 26.0);sub.size = Vector2(seg_w - 16.0, 22.0)
 			var b_disp: = str(opts.get("act_boss_name", "")) if (act_i == current_act and str(opts.get("act_boss_name", "")) != "") else str(act_cfg["boss_name"])
 			sub.text = ("%s %s" % [status_tag, b_disp]) if status_tag != "" else b_disp
 			sub.clip_text = true;sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			sub.add_theme_font_size_override("font_size", FontStyles.sz(13, 14, 16))
-			sub.add_theme_color_override("font_color", Color(0.84, 0.80, 0.74, 0.96) if is_locked else bd_c)
+			sub.add_theme_font_size_override("font_size", FontStyles.sz(14, 17, 18))
+			sub.add_theme_color_override("font_color", Color(0.72, 1.0, 0.72) if is_done else (Color(1.0, 0.74, 0.68) if is_fail_act else (Color(1.0, 0.93, 0.56) if is_cur else Color(0.86, 0.82, 0.76, 0.96))))
 			sub.add_theme_constant_override("outline_size", 1)
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			seg.add_child(sub)
@@ -110,9 +110,9 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 	var pl: = Label.new()
 	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pl.text = ("总 %d/%d 层" if compact else "爬塔总进度\n第 %d / %d 层") % [g_floor, t_floors]
-	pl.add_theme_font_size_override("font_size", FontStyles.sz(13 if compact else 14, 15 if compact else 16, 18))
-	pl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.36))
+	pl.text = ("总 %d/%d 层" if compact else "爬塔总进度\n第 %d/%d 层") % [g_floor, t_floors]
+	pl.add_theme_font_size_override("font_size", FontStyles.sz(14 if compact else 15, 16 if compact else 18, 19))
+	pl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.48))
 	pill.add_child(pl);hbox.add_child(pill)
 	return box
 
@@ -163,35 +163,35 @@ static func build_relic_and_buff_strip(container: Control, run_data: Node, max_c
 
 static func _add_chip(parent: Control, title: String, tag: String, icon_path: String, accent: Color, tip: String, is_relic: bool) -> void :
 	var chip: = Panel.new()
-	chip.custom_minimum_size = Vector2(114.0 if is_relic else 104.0, 56.0)
+	chip.custom_minimum_size = Vector2(126.0 if is_relic else 118.0, 62.0)
 	chip.tooltip_text = "%s %s\n%s" % [title, tag, tip]
-	var bg: = Color(0.24, 0.16, 0.08, 0.96) if is_relic else Color(0.14, 0.12, 0.09, 0.94)
+	var bg: = Color(0.24, 0.16, 0.08, 0.97) if is_relic else Color(0.16, 0.11, 0.06, 0.97)
 	var sb: = VisualAssets.make_wood_panel_style(bg, accent)
 	sb.set_border_width_all(2 if is_relic else 1);sb.set_corner_radius_all(6)
 	chip.add_theme_stylebox_override("panel", sb)
 
 	var ico: = TextureRect.new()
-	ico.position = Vector2(6.0, 12.0);ico.size = Vector2(30.0, 30.0)
+	ico.position = Vector2(6.0, 15.0);ico.size = Vector2(30.0, 30.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ico.texture = VisualAssets.get_texture(icon_path)
 	chip.add_child(ico)
 
 	var t_lbl: = Label.new()
-	t_lbl.position = Vector2(38.0, 4.0);t_lbl.size = Vector2(chip.custom_minimum_size.x - 42.0, 18.0)
-	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 14, 16))
+	t_lbl.position = Vector2(40.0, 4.0);t_lbl.size = Vector2(chip.custom_minimum_size.x - 44.0, 20.0)
+	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 17))
 	t_lbl.clip_text = true;t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	t_lbl.add_theme_color_override("font_color", accent)
+	t_lbl.add_theme_color_override("font_color", accent.lightened(0.18))
 	t_lbl.add_theme_constant_override("outline_size", 1)
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(t_lbl)
 
 	var n_lbl: = Label.new()
-	n_lbl.position = Vector2(38.0, 22.0);n_lbl.size = Vector2(chip.custom_minimum_size.x - 42.0, 30.0)
+	n_lbl.position = Vector2(40.0, 26.0);n_lbl.size = Vector2(chip.custom_minimum_size.x - 44.0, 32.0)
 	n_lbl.text = title;n_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	n_lbl.clip_text = true;n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	n_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 17))
-	n_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	n_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
+	n_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92))
 	n_lbl.add_theme_constant_override("outline_size", 1)
 	n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(n_lbl)

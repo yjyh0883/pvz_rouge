@@ -70,7 +70,8 @@ static func sync_shop_forecast(shop_ui: ShopUI, rd: Node) -> void:
 		btn.position = Vector2(898, 8); btn.size = Vector2(112, 40)
 		btn.text = "水域前瞻"
 		btn.focus_mode = Control.FOCUS_NONE
-		VisualAssets.apply_small_button_style(btn)
+		VisualAssets.apply_stone_button_style(btn)
+		UiLockIconHelper.tighten_button_margins(btn, 8, 4)
 		btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 19, 21))
 		btn.pressed.connect(func() -> void: _open_shop_forecast(shop_ui, str(btn.get_meta("forecast", ""))))
 		shop_ui.top_bar.add_child(btn)

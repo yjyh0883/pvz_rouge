@@ -97,7 +97,8 @@ static func decorate_shop(shop_ui: ShopUI) -> void :
 			bubble.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			shop_ui.top_bar.add_child(bubble)
 		bubble.texture = VisualAssets.get_texture(BUBBLE_TEX)
-		shop_ui.next_wave_banner.offset_left = 936.0
+		bubble.visible = false
+		shop_ui.next_wave_banner.offset_left = 900.0
 
 
 static func update_shop_visuals(shop_ui: ShopUI, offers: Array[Dictionary]) -> void :
@@ -114,17 +115,11 @@ static func update_shop_visuals(shop_ui: ShopUI, offers: Array[Dictionary]) -> v
 		if trunk != null:
 			trunk.texture = VisualAssets.get_texture(CAR_CLOSED if all_sold else CAR_OPEN)
 	if shop_ui.next_wave_banner != null:
-		if all_sold:
-			shop_ui.next_wave_banner.text = "已售罄"
-		elif "dave_taco" in RunData.owned_items:
-			shop_ui.next_wave_banner.text = "卷饼85折"
-		else:
-			shop_ui.next_wave_banner.text = ""
-		var has_txt: = shop_ui.next_wave_banner.text != ""
-		shop_ui.next_wave_banner.offset_left = 936.0 if has_txt else 898.0
+		shop_ui.next_wave_banner.text = "已售罄" if all_sold else ""
+		shop_ui.next_wave_banner.offset_left = 900.0
 		var bubble: = shop_ui.top_bar.get_node_or_null("DaveBubbleIcon") as TextureRect if shop_ui.top_bar != null else null
 		if bubble != null:
-			bubble.visible = has_txt
+			bubble.visible = false
 
 
 static func apply_enter_shop_relics(shop_ui: ShopUI) -> void :
@@ -195,9 +190,9 @@ static func apply_readability(shop_ui: ShopUI) -> void :
 		var bs: = VisualAssets.make_health_bar_styles(Color(0.44, 0.92, 0.48, 0.96))
 		var bg_sb: = bs["background"] as StyleBoxFlat
 		if bg_sb != null:
-			bg_sb.bg_color = Color(0.18, 0.15, 0.11, 0.96)
-			bg_sb.border_color = Color(0.54, 0.42, 0.22, 0.88)
-			bg_sb.set_border_width_all(1); bg_sb.set_corner_radius_all(4)
+			bg_sb.bg_color = Color(0.18, 0.14, 0.10, 0.96)
+			bg_sb.border_color = Color(0.76, 0.56, 0.28, 0.95)
+			bg_sb.set_border_width_all(2); bg_sb.set_corner_radius_all(4)
 			bg_sb.content_margin_top = 0; bg_sb.content_margin_bottom = 0
 		var fl_sb: = bs["fill"] as StyleBoxFlat
 		if fl_sb != null:
@@ -209,35 +204,36 @@ static func apply_readability(shop_ui: ShopUI) -> void :
 
 static func decorate_offer_card(card: Panel, lock_btn: Button, offer: Dictionary, price: int, sold: bool, card_w: float) -> void :
 	if card != null and not sold:
-		var tag_tex: = VisualAssets.get_texture(PRICE_TAG_TEX)
-		if tag_tex != null:
-			var pt: = TextureRect.new()
-			pt.name = "PriceTagBg"
-			pt.position = Vector2(card_w - 66.0, 24.0)
-			pt.size = Vector2(60, 24)
-			pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			pt.stretch_mode = TextureRect.STRETCH_SCALE
-			pt.texture = tag_tex
-			var lbl: = Label.new()
-			lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lbl.text = "%dG" % price
-			FontStyles.apply_clean_ink(lbl, FontStyles.INK_PARCHMENT_PRIMARY, -1, true)
-			lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 16, 17))
-			pt.add_child(lbl)
-			card.add_child(pt)
+		var pt := Panel.new()
+		pt.name = "PriceTagBg"
+		pt.position = Vector2(card_w - 64.0, 14.0)
+		pt.size = Vector2(56.0, 24.0)
+		pt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pt.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.99, 0.89, 0.38, 0.98), Color(0.56, 0.34, 0.08, 1.0), 1, 5))
+		var lbl := Label.new()
+		lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.text = "%dG" % price
+		FontStyles.apply_clean_ink(lbl, FontStyles.INK_PARCHMENT_PRIMARY, -1, true)
+		lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
+		pt.add_child(lbl)
+		card.add_child(pt)
 		var orig_price: int = int(offer.get("orig_price", price))
 		if orig_price > price:
-			var st: = RichTextLabel.new()
-			st.name = "OrigPriceStrike"
-			st.bbcode_enabled = true; st.fit_content = false; st.scroll_active = false
-			st.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			st.position = Vector2(card_w - 66.0, 49.0); st.size = Vector2(60.0, 18.0)
-			st.add_theme_font_size_override("normal_font_size", FontStyles.sz(13, 14, 15))
-			st.text = "[center][color=#6e4526][s]%dG[/s][/color][/center]" % orig_price
-			card.add_child(st)
+			var sbg := Panel.new(); sbg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sbg.position = Vector2(card_w - 64.0, 40.0); sbg.size = Vector2(56.0, 22.0)
+			sbg.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.18, 0.10, 0.05, 0.92), Color(0.68, 0.44, 0.18, 0.85), 1, 4))
+			card.add_child(sbg)
+			var st := RichTextLabel.new(); st.name = "OrigPriceStrike"
+			st.bbcode_enabled = true; st.fit_content = false; st.scroll_active = false; st.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			st.position = Vector2(card_w - 64.0, 39.0); st.size = Vector2(56.0, 24.0)
+			st.add_theme_font_size_override("normal_font_size", FontStyles.sz(13, 18, 18))
+			st.text = "[center][color=#f4ead2]%dG[/color][/center]" % orig_price
+			var slash := ColorRect.new(); slash.name = "RedStrikeLine"
+			slash.position = Vector2(5.0, 12.0); slash.size = Vector2(46.0, 2.5); slash.rotation = -0.14
+			slash.color = Color(0.96, 0.24, 0.18, 0.96); slash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			st.add_child(slash); card.add_child(st)
 		ShopOfferPreviewHelper.attach_card_preview(card, offer, card_w)
 		ShopPromoHelper.decorate_promo_badge(card, offer, card_w)
 	if lock_btn != null and not BrainTraitService.is_shop_lock_disabled(RunData):
@@ -256,7 +252,7 @@ static func decorate_logistics_buttons(m_btn: Button, h_btn: Button) -> void :
 	if m_btn != null:
 		m_btn.icon = VisualAssets.get_texture(MOWER_TEX); m_btn.expand_icon = true; _style_logistics_btn(m_btn)
 	if h_btn != null:
-		h_btn.icon = VisualAssets.get_texture(WALLNUT_AID_TEX); h_btn.expand_icon = true; _style_logistics_btn(h_btn)
+		h_btn.icon = VisualAssets.get_texture("res://assets/ui/icon_heart.png"); h_btn.expand_icon = true; _style_logistics_btn(h_btn)
 
 
 static func build_logistics_box(stats_panel: Control) -> Container:

@@ -6,10 +6,10 @@ static func ensure_shop_buttons(_shop_ui: ShopUI) -> void:
 	pass
 
 
-static func open(shop_ui: ShopUI) -> Control:
-	if shop_ui == null:
+static func open(host: Control, on_done: Callable = Callable(), free_camp_mode: bool = false) -> Control:
+	if host == null:
 		return null
-	var old := shop_ui.get_node_or_null("ShopLabOverlay")
+	var old := host.get_node_or_null("ShopLabOverlay")
 	if old != null:
 		old.queue_free()
 	var ov := Control.new()
@@ -29,25 +29,26 @@ static func open(shop_ui: ShopUI) -> Control:
 	panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	ov.add_child(panel)
 
-	var lab_used := bool(shop_ui.get_meta("lab_used", false))
-	var hdr := Pvz1UiStyle.make_wood_label("植物实验室", 22, 24, Pvz1UiStyle.GOLD_TEXT, true, false, HORIZONTAL_ALIGNMENT_LEFT)
+	var lab_used := (not free_camp_mode) and bool(host.get_meta("lab_used", false))
+	var hdr := Pvz1UiStyle.make_wood_label("双核共振实验" if free_camp_mode else "植物实验室", 22, 24, Pvz1UiStyle.GOLD_TEXT, true, false, HORIZONTAL_ALIGNMENT_LEFT)
 	hdr.position = Vector2(22, 14); hdr.size = Vector2(640, 38)
 	panel.add_child(hdr)
 
-	var inherit_btn := Button.new()
-	inherit_btn.text = "移栽传功"
-	inherit_btn.position = Vector2(704, 12); inherit_btn.size = Vector2(148, 42)
-	inherit_btn.disabled = not CardInheritService.has_pair(RunData)
-	inherit_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
-	VisualAssets.apply_small_button_style(inherit_btn)
-	inherit_btn.pressed.connect(func() -> void:
-		CardInheritModal.open(shop_ui, RunData, func(summary: String) -> void:
-			ov.queue_free()
-			shop_ui.call("_refresh_all")
-			FeedbackFX.spawn_floating_text(shop_ui, Vector2(640, 120), summary, Color(0.6, 1, 0.7))
+	if not free_camp_mode:
+		var inherit_btn := Button.new()
+		inherit_btn.text = "移栽传功"
+		inherit_btn.position = Vector2(704, 12); inherit_btn.size = Vector2(148, 42)
+		inherit_btn.disabled = not CardInheritService.has_pair(RunData)
+		inherit_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
+		VisualAssets.apply_small_button_style(inherit_btn)
+		inherit_btn.pressed.connect(func() -> void:
+			CardInheritModal.open(host, RunData, func(summary: String) -> void:
+				ov.queue_free()
+				if host.has_method("_refresh_all"): host.call("_refresh_all")
+				FeedbackFX.spawn_floating_text(host, Vector2(640, 120), summary, Color(0.6, 1, 0.7))
+			)
 		)
-	)
-	panel.add_child(inherit_btn)
+		panel.add_child(inherit_btn)
 
 	Pvz1UiStyle.make_close_button(panel, Vector2(864, 10), func() -> void: ov.queue_free(), 44.0)
 
@@ -55,18 +56,21 @@ static func open(shop_ui: ShopUI) -> Control:
 	sc.position = Vector2(20, 66); sc.size = Vector2(880, 444)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(sc)
+	TouchScrollGestureController.attach(sc)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 12)
 	sc.add_child(grid)
 
-	var items := DuoSynergyService.get_lab_catalog(RunData)
+	var items: Array[Dictionary] = DuoSynergyService.get_lab_catalog(RunData)
+	if free_camp_mode:
+		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return bool(a.get("eligible", false)) and not bool(b.get("eligible", false)))
 	if items.is_empty():
 		var empty_l := Pvz1UiStyle.make_wood_label("所有 %d 组双核共振均已解锁！" % DuoSynergyService.get_all_duos().size(), 18, 20, Color(0.62, 0.96, 0.62), true, true, HORIZONTAL_ALIGNMENT_CENTER)
 		empty_l.custom_minimum_size = Vector2(840, 120)
 		grid.add_child(empty_l)
 	for d: Dictionary in items:
-		var did := str(d["id"]); var price := int(d["price"]); var elig := bool(d["eligible"])
+		var did := str(d["id"]); var price := 0 if free_camp_mode else int(d["price"]); var elig := bool(d["eligible"])
 		var card := Panel.new(); card.custom_minimum_size = Vector2(424, 152)
 		var bd := Color(0.28, 0.64, 0.24, 1.0) if elig else Pvz1UiStyle.CARD_RIM
 		card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(bd, 0, 0, Color(0.96, 0.91, 0.79, 0.99)))
@@ -81,23 +85,27 @@ static func open(shop_ui: ShopUI) -> Control:
 
 		var btn := Button.new()
 		btn.position = Vector2(14, 98); btn.size = Vector2(396, 42)
-		btn.disabled = lab_used or (not elig) or (not RunData.can_afford_gold(price))
-		btn.text = "已使用" if lab_used else ("条件不足" if not elig else "解锁 %dG" % price)
+		btn.disabled = lab_used or (not elig) or ((not free_camp_mode) and (not RunData.can_afford_gold(price)))
+		btn.text = "已使用" if lab_used else ("条件不足" if not elig else ("免费合成" if free_camp_mode else "解锁 %dG" % price))
 		btn.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
 		VisualAssets.apply_cta_button_style(btn)
 		btn.pressed.connect(func() -> void:
-			if not RunData.spend_gold(price): return
+			if not free_camp_mode and not RunData.spend_gold(price): return
 			RunModifierHelper.add_duo(RunData, did)
 			RunData.record_buff_acquired("实验室·%s" % str(d["title"]), str(d["stat_label"]), "duo")
-			shop_ui.set_meta("lab_used", true)
-			FeedbackFX.spawn_buff_banner(shop_ui, "双核合成：%s" % str(d["title"]), str(d["stat_label"]), Color(1.0, 0.46, 0.88), VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
+			if free_camp_mode:
+				RunModifierHelper.set_mod(RunData, "camp_duo_act", maxi(1, RunData.current_act))
+			else:
+				host.set_meta("lab_used", true)
+			FeedbackFX.spawn_buff_banner(host, "双核合成：%s" % str(d["title"]), str(d["stat_label"]), Color(1.0, 0.46, 0.88), VisualAssets.get_texture("res://assets/ui/icon_brain.png"))
 			Sfx.play("shop_buy", 0.05)
 			ov.queue_free()
-			shop_ui.call("_refresh_all")
+			if on_done.is_valid(): on_done.call("双核合成：【%s】\n%s" % [str(d["title"]), str(d["stat_label"])])
+			elif host.has_method("_refresh_all"): host.call("_refresh_all")
 		)
 		card.add_child(btn)
 		grid.add_child(card)
-	shop_ui.add_child(ov)
+	host.add_child(ov)
 	Pvz1UiStyle.mark_dismissible_modal(ov)
 	MobileViewportHelper.attach_centered_layout(ov)
 	return ov

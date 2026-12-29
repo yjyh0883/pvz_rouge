@@ -77,7 +77,7 @@ func _ensure_ui() -> void :
 	_threat_fill = ColorRect.new(); _threat_fill.position = Vector2.ZERO; _threat_fill.size = Vector2(46, 8)
 	_threat_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE; t_bg.add_child(_threat_fill)
 
-	_zombie_scroll = ScrollContainer.new(); _zombie_scroll.position = Vector2(14, 176); _zombie_scroll.size = Vector2(356, 168); _zombie_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; add_child(_zombie_scroll)
+	_zombie_scroll = ScrollContainer.new(); _zombie_scroll.position = Vector2(14, 176); _zombie_scroll.size = Vector2(356, 168); _zombie_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; add_child(_zombie_scroll); TouchScrollGestureController.attach(_zombie_scroll)
 	_zombie_grid = GridContainer.new(); _zombie_grid.columns = 3; _zombie_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _zombie_grid.add_theme_constant_override("h_separation", 8); _zombie_grid.add_theme_constant_override("v_separation", 6); _zombie_scroll.add_child(_zombie_grid)
 	_intel_btn = BattleZombieIntelRenderer.ensure_intel_button(self, _open_zombie_intel)
 	_intel_btn.position = Vector2(14, 350); _intel_btn.size = Vector2(356, 40)

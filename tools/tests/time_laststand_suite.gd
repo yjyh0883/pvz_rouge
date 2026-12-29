@@ -60,7 +60,7 @@ static func _test_camp(r: Node) -> void:
 	RunData.run_modifiers.clear()
 	RunSaveService.load_into_run_data(RunData)
 	var sun: int = CampRestService.consume_sun(RunData)
-	r.call("_ok", names == ["修复防线", "扎营候时", "深度冥想", "园丁特训", "移栽传功"] and earned and _hour() == 14
+	r.call("_ok", names.slice(0, 4) == ["修复防线", "扎营候时", "深度冥想", "园丁特训"] and ("植物铭文" in names) and ("工具工坊" in names) and (not ("移栽传功" in names)) and earned and _hour() == 14
 		and sun == 40 and CampRestService.consume_sun(RunData) == 0, "TL-6a: 1♥ 候时 +6h、只修 2 车，旧存档机制保留一次性初阳")
 	_reset()
 	RunData.run_lives = 1

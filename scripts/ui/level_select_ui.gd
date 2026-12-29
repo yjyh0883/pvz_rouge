@@ -270,7 +270,7 @@ func _launch_node(node: MapNode) -> void :
 			RunMetaHelper.mark_event_seen(RunData, node.event_id)
 			_event_overlay.open_event(MapEventService.get_event_for_run(node.event_id, RunData))
 		MapNode.NodeType.TREASURE: _event_overlay.open_event(MapEventService.get_treasure_event(RunData))
-		MapNode.NodeType.REST: _event_overlay.open_event(MapEventService.get_rest_event(RunData))
+		MapNode.NodeType.REST: CampRestOverlay.open(self, RunData, _on_event_resolved, false)
 
 
 func _open_battle_chooser(node: MapNode) -> void :

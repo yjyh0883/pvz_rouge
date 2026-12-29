@@ -19,7 +19,7 @@ var diff_buttons: Dictionary = {}
 var _detail_panel: Panel = null; var _step2_bar: Panel = null; var _slots_panel: Panel = null
 var _pool_panel: Panel = null; var _almanac_panel: Panel = null; var _preview_plant_id: String = ""
 var _rarity_bar: HBoxContainer = null; var _pool_grid: GridContainer = null; var _seed_input: LineEdit = null
-var _step1_btn: Button = null; var _step2_btn: Button = null; var _quick_start_btn: Button = null
+var _step1_btn: Button = null; var _step2_btn: Button = null
 
 @onready var header_panel: Panel = $HeaderPanel
 @onready var difficulty_panel: Panel = $DifficultyPanel
@@ -47,9 +47,9 @@ func _ready() -> void :
 
 	back_button.pressed.connect(_on_back_pressed)
 	start_run_button.pressed.connect(_on_start_pressed)
-	draft_mode = not PlatformProfile.is_touch_ui()
+	draft_mode = false
 	HeroSelectMetaHelper.setup(self)
-	if not draft_mode: _apply_recommended_for_brain(selected_brain_id)
+	_apply_recommended_for_brain(selected_brain_id)
 	_init_wizard_chrome()
 
 	_build_difficulty_buttons()
@@ -111,10 +111,15 @@ func _build_brain_cards() -> void :
 
 
 func _on_pick_brain(bid: String) -> void :
+	var changed: = (bid != selected_brain_id)
 	selected_brain_id = bid
 	Sfx.play("ui_click", 0.04)
-	if draft_mode: _draft_reroll_n = 0;_rebuild_draft(true)
-	else: _sanitize_selected_plants()
+	if draft_mode:
+		_draft_reroll_n = 0; _rebuild_draft(true)
+	elif changed:
+		_apply_recommended_for_brain(selected_brain_id)
+	else:
+		_sanitize_selected_plants()
 	_refresh_selection()
 
 
@@ -127,10 +132,6 @@ func _on_pick_rarity_filter(fid: String) -> void :
 func set_draft_mode(enabled: bool) -> void :
 	draft_mode = enabled;_draft_reroll_n = 0; (_pool_grid.get_parent() as ScrollContainer).scroll_vertical = 0
 	_rebuild_draft(false);_refresh_selection()
-
-
-func _on_toggle_draft_mode() -> void : Sfx.play("ui_click", 0.04);set_draft_mode( not draft_mode)
-func reroll_draft() -> void : Sfx.play("ui_click", 0.04);_draft_reroll_n += 1;_rebuild_draft(true);_refresh_selection()
 
 
 func _rebuild_draft(reset_picks: bool = false) -> void :
@@ -147,46 +148,6 @@ func _apply_recommended_for_brain(bid: String) -> void :
 	var t: = BrainTraitCatalog.get_trait(bid)
 	var rec: Array = t.get("recommended", ["sunflower", "peashooter", "wallnut"]) as Array
 	selected_plants = StarterShopService.sanitize_picks(bid, selected_difficulty_id, rec, DataRegistry)
-
-
-func _on_use_recommended() -> void :
-	Sfx.play("ui_click", 0.04)
-	_apply_recommended_for_brain(selected_brain_id)
-	_refresh_selection()
-
-
-func _on_randomize_brain() -> void :
-	Sfx.play("ui_click", 0.04)
-	var traits: = BrainTraitCatalog.get_all_traits()
-	selected_brain_id = str(traits[randi() % traits.size()]["id"])
-	if draft_mode: _draft_reroll_n = 0;_rebuild_draft(true)
-	else: _sanitize_selected_plants()
-	_refresh_selection()
-
-
-func _on_randomize_deck() -> void :
-	Sfx.play("ui_click", 0.04)
-	if draft_mode:
-		_draft_reroll_n += 1;_rebuild_draft(false)
-		var cand: = StarterDraftService.pick_valid_from_pool(selected_brain_id, selected_difficulty_id, _draft_pool, DataRegistry)
-		if not cand.is_empty(): selected_plants = cand
-	else:
-		selected_plants = StarterShopService.pick_random_starter(selected_brain_id, selected_difficulty_id, DataRegistry)
-		if not bool(StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)["can_start"]):
-			_apply_recommended_for_brain(selected_brain_id)
-	_refresh_selection()
-
-
-func _on_randomize_all() -> void :
-	Sfx.play("ui_click", 0.04)
-	var traits: = BrainTraitCatalog.get_all_traits()
-	selected_brain_id = str(traits[randi() % traits.size()]["id"])
-	if draft_mode: _draft_reroll_n += 1;_rebuild_draft(true)
-	else:
-		selected_plants = StarterShopService.pick_random_starter(selected_brain_id, selected_difficulty_id, DataRegistry)
-		if not bool(StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)["can_start"]):
-			_apply_recommended_for_brain(selected_brain_id)
-	_refresh_selection()
 
 
 func _on_add_plant(pid: String) -> void :
@@ -234,19 +195,19 @@ func _refresh_selection() -> void :
 	diff_desc_label.text = str(cur_t["desc"])
 	DifficultySelectHelper.sync_entry_bar(self)
 
-	BrainDraftRenderer.render_step1_detail(_detail_panel, selected_brain_id, selected_difficulty_id)
-	HeroSelectWizardHelper.render_step2_bar(_step2_bar, selected_brain_id, selected_difficulty_id, selected_plants, _on_use_recommended, _on_randomize_deck)
-	BrainDraftRenderer.render_selected_slots(_slots_panel, selected_brain_id, selected_plants, selected_difficulty_id, _on_remove_plant, _on_hover_plant)
-	BrainDraftRenderer.render_rarity_filter(_rarity_bar, selected_rarity_filter, _on_pick_rarity_filter, draft_mode, _on_toggle_draft_mode, reroll_draft)
-	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_difficulty_id, selected_plants, selected_rarity_filter, _on_add_plant, _draft_pool if draft_mode else ([] as Array[String]), _on_hover_plant)
-	var fallback_pid: = _preview_plant_id if (_preview_plant_id != "" and ( not draft_mode or (_preview_plant_id in _draft_pool) or (_preview_plant_id in selected_plants))) else (selected_plants[0] if not selected_plants.is_empty() else (_draft_pool[0] if not _draft_pool.is_empty() else "sunflower"))
-	StarterAlmanacPanel.render_plant_almanac(_almanac_panel, fallback_pid, selected_brain_id, selected_difficulty_id, selected_plants, DataRegistry)
-	MobileUiInspectHelper.attach_hero_confirm_button(self, fallback_pid); StarterPoolGestureController.set_selection(_pool_grid, fallback_pid)
-
 	var readiness: = StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
 	summary_label.text = "%s  %s  %dG" % [str(BrainTraitCatalog.get_trait(selected_brain_id).get("name", "")), str(cur_t["name"]), int(readiness["remaining_gold"])]
 	HeroSelectMetaHelper.refresh(self)
 	HeroSelectWizardHelper.apply_step_visibility(self, current_step, bool(readiness["can_start"]))
+
+	BrainDraftRenderer.render_step1_detail(_detail_panel, selected_brain_id, selected_difficulty_id)
+	HeroSelectWizardHelper.render_step2_bar(_step2_bar, selected_brain_id, selected_difficulty_id, selected_plants)
+	BrainDraftRenderer.render_selected_slots(_slots_panel, selected_brain_id, selected_plants, selected_difficulty_id, _on_remove_plant, _on_hover_plant)
+	BrainDraftRenderer.render_rarity_filter(_rarity_bar, selected_rarity_filter, _on_pick_rarity_filter, draft_mode)
+	BrainDraftRenderer.render_plant_pool(_pool_grid, selected_brain_id, selected_difficulty_id, selected_plants, selected_rarity_filter, _on_add_plant, _draft_pool if draft_mode else ([] as Array[String]), _on_hover_plant)
+	var fallback_pid: = _preview_plant_id if (_preview_plant_id != "" and ( not draft_mode or (_preview_plant_id in _draft_pool) or (_preview_plant_id in selected_plants))) else (selected_plants[0] if not selected_plants.is_empty() else (_draft_pool[0] if not _draft_pool.is_empty() else "sunflower"))
+	StarterAlmanacPanel.render_plant_almanac(_almanac_panel, fallback_pid, selected_brain_id, selected_difficulty_id, selected_plants, DataRegistry)
+	MobileUiInspectHelper.attach_hero_confirm_button(self, fallback_pid); StarterPoolGestureController.set_selection(_pool_grid, fallback_pid)
 
 
 func on_display_adapt_changed() -> void:
@@ -277,13 +238,6 @@ func _on_start_pressed() -> void :
 	if current_step == 1:
 		Sfx.play("ui_click", 0.04)
 		set_step(2);return
-	_launch_run()
-
-
-func _on_quick_start_pressed() -> void :
-	var readiness: = StarterShopService.evaluate_starter_readiness(selected_brain_id, selected_plants, selected_difficulty_id, DataRegistry)
-	if not bool(readiness["can_start"]):
-		Sfx.play("ui_error", 0.04);set_step(2);return
 	_launch_run()
 
 

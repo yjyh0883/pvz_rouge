@@ -81,6 +81,7 @@ func _build_ui() -> void :
 	scroll.size = Vector2(836, 96) if PlatformProfile.is_mobile() else Vector2(836, 74)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_panel.add_child(scroll)
+	TouchScrollGestureController.attach(scroll, "horizontal")
 
 	_cards_box = HBoxContainer.new()
 	_cards_box.add_theme_constant_override("separation", 8)

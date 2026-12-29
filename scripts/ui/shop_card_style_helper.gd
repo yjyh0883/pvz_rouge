@@ -52,8 +52,21 @@ static func make_ink_clamped_label(txt: String, font_sz: int, col: Color, pos: V
 	return l
 
 
-static func add_offer_icon_backdrop(card: Panel, card_w: float) -> void:
-	card.add_child(Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(10.0, 22.0), Vector2(card_w - 20.0, 68.0)))
+static func make_item_trunk_backdrop(pos: Vector2, sz: Vector2) -> Panel:
+	var plate := Panel.new()
+	plate.position = pos; plate.size = sz; plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.32, 0.21, 0.12, 0.98), Color(0.76, 0.56, 0.24, 0.95), 2, 7))
+	var sheen := ColorRect.new()
+	sheen.position = Vector2(4.0, 4.0); sheen.size = Vector2(maxf(8.0, sz.x - 8.0), maxf(8.0, sz.y * 0.30))
+	sheen.color = Color(1.0, 0.88, 0.62, 0.12); sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(sheen)
+	return plate
+
+
+static func add_offer_icon_backdrop(card: Panel, card_w: float, is_plant: bool = true) -> void:
+	var pos := Vector2(10.0, 12.0); var sz := Vector2(card_w - 20.0, 72.0)
+	if is_plant: card.add_child(Pvz1UiStyle.make_sky_lawn_backdrop(pos, sz))
+	else: card.add_child(make_item_trunk_backdrop(pos, sz))
 
 
 static func add_tier_pill(card: Panel, star: int, star_col: Color) -> void:
@@ -67,7 +80,7 @@ static func add_tier_pill(card: Panel, star: int, star_col: Color) -> void:
 	card.add_child(tp)
 
 
-static func add_exp_bar(parent: Control, tier: int, exp: int, plant_id: String = "") -> void:
+static func add_exp_bar(parent: Control, tier: int, exp: int, plant_id: String = "", slot_w: float = 136.0) -> void:
 	var bar := ProgressBar.new()
 	bar.name = "TierExpBar"
 	bar.show_percentage = false
@@ -87,19 +100,20 @@ static func add_exp_bar(parent: Control, tier: int, exp: int, plant_id: String =
 	bar.add_theme_stylebox_override("background", bs["background"])
 	bar.add_theme_stylebox_override("fill", bs["fill"])
 	var need := PlantGrowthService.get_exp_to_next(tier, plant_id)
+	var bar_w: float = maxf(60.0, slot_w - 30.0)
 	bar.max_value = maxf(1.0, float(need))
 	bar.value = bar.max_value if tier >= PlantGrowthService.MAX_TIER else float(clampi(exp, 0, need))
-	bar.custom_minimum_size = Vector2(106, 8)
-	bar.position = Vector2(15, 108)
-	bar.size = Vector2(106, 8)
+	bar.custom_minimum_size = Vector2(bar_w, 8.0)
+	bar.position = Vector2(15.0, 108.0)
+	bar.size = Vector2(bar_w, 8.0)
 	parent.add_child(bar)
 
 
-static func add_deck_corner_badges(slot_btn: Button, in_battle: bool, ins_def: Dictionary) -> void:
+static func add_deck_corner_badges(slot_btn: Button, in_battle: bool, ins_def: Dictionary, slot_w: float = 136.0) -> void:
 	if in_battle:
 		var ep := Panel.new()
 		ep.position = Vector2(4.0, 4.0)
-		ep.size = Vector2(42.0, 20.0)
+		ep.size = Vector2(48.0, 24.0)
 		ep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ep.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.16, 0.56, 0.18, 0.96), Color(0.68, 1.0, 0.58), 5, 0, 0))
 		var eq := Label.new()
@@ -108,7 +122,7 @@ static func add_deck_corner_badges(slot_btn: Button, in_battle: bool, ins_def: D
 		eq.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		eq.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		eq.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		eq.add_theme_font_size_override("font_size", FontStyles.sz(12, 13, 14))
+		eq.add_theme_font_size_override("font_size", FontStyles.sz(12, 18, 18))
 		eq.add_theme_color_override("font_color", Color.WHITE)
 		FontStyles.apply_title(eq)
 		ep.add_child(eq)
@@ -116,8 +130,8 @@ static func add_deck_corner_badges(slot_btn: Button, in_battle: bool, ins_def: D
 	if not ins_def.is_empty():
 		var ic: Color = ins_def["color"] as Color
 		var ip := Panel.new()
-		ip.position = Vector2(88.0, 4.0)
-		ip.size = Vector2(44.0, 20.0)
+		ip.position = Vector2(slot_w - 56.0, 4.0)
+		ip.size = Vector2(52.0, 24.0)
 		ip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ip.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.24, 0.15, 0.08, 0.95), ic, 5, 0, 0))
 		var il := Label.new()
@@ -126,7 +140,7 @@ static func add_deck_corner_badges(slot_btn: Button, in_battle: bool, ins_def: D
 		il.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		il.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		il.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		il.add_theme_font_size_override("font_size", FontStyles.sz(12, 13, 14))
+		il.add_theme_font_size_override("font_size", FontStyles.sz(12, 18, 18))
 		il.add_theme_color_override("font_color", ic.lightened(0.22))
 		FontStyles.apply_title(il)
 		ip.add_child(il)

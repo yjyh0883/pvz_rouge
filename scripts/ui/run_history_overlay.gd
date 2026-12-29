@@ -95,7 +95,7 @@ func _make_scroll_pane(parent: Control, pos: Vector2, sz: Vector2, sep: int, is_
 	bg.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel() if is_paper else Pvz1UiStyle.make_wood_well())
 	parent.add_child(bg)
 	var scr: ScrollContainer = ScrollContainer.new(); scr.position = Vector2(8, 8); scr.size = sz - Vector2(16, 16)
-	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; bg.add_child(scr)
+	scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; bg.add_child(scr); TouchScrollGestureController.attach(scr)
 	var vb: VBoxContainer = VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", sep); scr.add_child(vb); return vb
 

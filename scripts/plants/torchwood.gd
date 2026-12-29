@@ -33,6 +33,7 @@ func _ignite_pea(proj: ProjectileBase) -> void:
 	var mult := (2.50 if star_level >= 4 else (2.25 if star_level >= 3 else 2.00)) * WeatherAdaptability.get_torch_fire_mult(self)
 	proj.damage *= mult
 	proj.damage_type_override = "burn"
+	proj.set_meta("is_fire_pea", true)
 	proj.splash_radius = maxf(proj.splash_radius, 78.0 if star_level >= 3 else 68.0)
 	proj.splash_damage_ratio = maxf(proj.splash_damage_ratio, 0.50 if star_level >= 4 else (0.42 if star_level >= 3 else 0.33))
 	var sp := proj.get_node_or_null("Sprite2D") as Sprite2D

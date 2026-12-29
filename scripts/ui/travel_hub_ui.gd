@@ -57,6 +57,7 @@ func _build_layout() -> void :
 	left_scr.position = Vector2(16, 54);left_scr.size = Vector2(528, 420)
 	left_scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(left_scr)
+	TouchScrollGestureController.attach(left_scr)
 	var left_vb: VBoxContainer = VBoxContainer.new()
 	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left_vb.add_theme_constant_override("separation", 12)
@@ -210,7 +211,18 @@ func _render_actions(st: Dictionary) -> void :
 		_add_btn("选择下一站", true, func() -> void : TravelHubOverlays.open_migration_modal(self, RunData, DataRegistry, _refresh_ui))
 	if bool(st.get("shop_open", false)):
 		_add_btn("进入商店", false, _on_open_shop)
-	_add_btn("4阶改造", false, _on_open_tier4)
+	var cur_r: int = maxi(1, int(st.get("round", 1)))
+	if int(st.get("camp_used_round", 0)) != cur_r:
+		_add_btn("营地工坊", false, func() -> void:
+			CampRestOverlay.open(self, RunData, func() -> void:
+				var cur_st: Dictionary = TravelRunService.get_state(RunData)
+				cur_st["camp_used_round"] = cur_r
+				TravelRunService.set_state(RunData, cur_st)
+				_refresh_ui()
+			, true)
+		)
+	if CampRestService.has_tier4_branch_plant(RunData):
+		_add_btn("4阶改造", false, _on_open_tier4)
 	var go_btn: = _add_btn("出战", true, _on_launch_battle)
 	go_btn.disabled = pend_mig
 	_add_btn("返回主菜单", false, func() -> void : TravelSaveService.save_travel(RunData);get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))

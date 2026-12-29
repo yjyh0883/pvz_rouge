@@ -121,6 +121,7 @@ func _build_ui() -> void:
 	scroll.size = Vector2(win_w - 36.0, win_h - 74.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	win.add_child(scroll)
+	TouchScrollGestureController.attach(scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
