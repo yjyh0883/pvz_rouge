@@ -71,10 +71,10 @@ static func sync_all(plant: PlantBase) -> void:
 		return
 	WaterUnitVisualHelper.sync_unit_night_tint(plant)
 	var full_hp := plant.current_health >= plant.max_effective_health - 0.1
-	var hovered := is_hovered(plant)
 	var show_bar := not full_hp
-	var show_crest := hovered or (plant.star_level >= 2)
+	var show_crest := plant.star_level >= 2
 	UnitLevelPlate.sync_plant_plate(plant, show_bar, show_crest)
+	CellStackPlate.sync_cell_for_plant(plant)
 
 	if plant.star_label != null:
 		var any_vis := false
@@ -90,63 +90,13 @@ static func sync_all(plant: PlantBase) -> void:
 
 	if plant._eco_badge != null:
 		plant._eco_badge.visible = false
-	_sync_hover_info(plant)
+	var old_strip := plant.get_node_or_null("HoverInfoStrip") as Control
+	if old_strip != null:
+		old_strip.visible = false
 
 
 static func _sync_hover_info(plant: PlantBase) -> void:
+	# 逐植物 HoverInfoStrip 已统一收口至 CellPlantDetailCard
 	var panel := plant.get_node_or_null("HoverInfoStrip") as PanelContainer
-	if not is_hovered(plant):
-		if panel != null:
-			panel.visible = false
-		return
-	var parts: Array[String] = []
-	if plant.is_imitater_copy:
-		parts.append("模仿者")
-	if plant.inscription != "":
-		var ins_def := CardInscriptionService.get_def(plant.inscription)
-		if not ins_def.is_empty():
-			parts.append(str(ins_def.get("name", plant.inscription)))
-	var stacks := PlantStackService.get_stack_level(plant)
-	if stacks > 0:
-		parts.append("叠种×%d" % stacks)
-	if plant.eco_status != "":
-		var meta := UnitBadgeVisuals.ECO_META.get(plant.eco_status, {}) as Dictionary
-		var eco_txt := str(meta.get("tip", plant.eco_status)).split("：")[0]
-		parts.append(eco_txt)
-	var potion_txt: String = LawnPotionPlantFx.get_plant_potion_status_text(plant)
-	if potion_txt != "":
-		parts.append(potion_txt)
-	parts.append("%d/%d" % [maxi(0, int(round(plant.current_health))), maxi(1, int(round(plant.max_effective_health)))])
-	if panel == null:
-		panel = PanelContainer.new()
-		panel.name = "HoverInfoStrip"
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.z_as_relative = false
-		panel.z_index = 40
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.07, 0.05, 0.90)
-		sb.border_color = Color(0.76, 0.62, 0.30, 0.92)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(5)
-		sb.content_margin_left = 7; sb.content_margin_right = 7
-		sb.content_margin_top = 3; sb.content_margin_bottom = 3
-		panel.add_theme_stylebox_override("panel", sb)
-		var lbl := Label.new()
-		lbl.name = "Text"
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 11)
-		lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.84))
-		panel.add_child(lbl)
-		plant.add_child(panel)
-	var text_lbl := panel.get_node_or_null("Text") as Label
-	if text_lbl != null:
-		text_lbl.text = " · ".join(parts)
-		text_lbl.add_theme_font_size_override("font_size", 17 if PlatformProfile.is_mobile() else 11)
-	panel.reset_size()
-	panel.position = Vector2(-panel.size.x * 0.5, -65.0 - panel.size.y if PlatformProfile.is_mobile() else -80.0)
-	if PlatformProfile.is_mobile():
-		var screen_pos := plant.get_global_transform_with_canvas() * panel.position
-		# First row: keep the temporary strip below the top HUD instead of clipping it.
-		if screen_pos.y < 70.0:
-			panel.position.y = 42.0
-	panel.visible = true
+	if panel != null:
+		panel.visible = false

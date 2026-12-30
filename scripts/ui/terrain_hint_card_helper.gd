@@ -75,10 +75,10 @@ static func build_digest_card(entries: Array[Dictionary], pane_w: float, on_dism
 
 	var list_v := VBoxContainer.new()
 	list_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	list_v.add_theme_constant_override("separation", 4)
+	list_v.add_theme_constant_override("separation", 3)
 	wrap_v.add_child(list_v)
 
-	var icon_sz := Vector2(28.0, 28.0) if mobile else Vector2(24.0, 24.0)
+	var icon_sz := Vector2(20.0, 20.0) if mobile else Vector2(18.0, 18.0)
 	for entry: Dictionary in entries:
 		var t_type: int = int(entry.get("type", 0))
 		var meta: Dictionary = entry.get("meta", {}) as Dictionary
@@ -86,7 +86,8 @@ static func build_digest_card(entries: Array[Dictionary], pane_w: float, on_dism
 			continue
 		list_v.add_child(_build_digest_row(t_type, meta, icon_sz))
 
-	var footer := BattleHintCardStyle.make_body_label("点特殊地块可随时查看", BattleHintCardStyle.MUTED_COLOR, 11, 14)
+	var footer_txt: String = "长按地块查看详细数值" if mobile else "按住地块查看详细数值"
+	var footer := BattleHintCardStyle.make_body_label(footer_txt, BattleHintCardStyle.MUTED_COLOR, 11, 13)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	wrap_v.add_child(footer)
 
@@ -103,36 +104,37 @@ static func _build_digest_row(terrain_type: int, meta: Dictionary, icon_sz: Vect
 	rsb.border_color = accent.lightened(0.12)
 	rsb.set_border_width_all(0)
 	rsb.border_width_left = 3
-	rsb.set_corner_radius_all(5)
-	rsb.content_margin_left = 6.0
-	rsb.content_margin_right = 6.0
-	rsb.content_margin_top = 4.0
-	rsb.content_margin_bottom = 4.0
+	rsb.set_corner_radius_all(4)
+	rsb.content_margin_left = 5.0
+	rsb.content_margin_right = 5.0
+	rsb.content_margin_top = 2.0
+	rsb.content_margin_bottom = 2.0
 	row_panel.add_theme_stylebox_override("panel", rsb)
 
 	var hbox := HBoxContainer.new()
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_theme_constant_override("separation", 7)
+	hbox.add_theme_constant_override("separation", 6)
 	row_panel.add_child(hbox)
 
 	var tex: Texture2D = _get_hint_icon(terrain_type)
 	var fallback_col: Color = meta.get("swatch", accent) as Color
 	hbox.add_child(BattleHintCardStyle.make_icon_well(tex, fallback_col, icon_sz, accent))
 
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 1)
-	hbox.add_child(col)
-
-	var name_lbl := BattleHintCardStyle.make_body_label(str(meta.get("name", "")), accent.lightened(0.25), 13, 16)
+	var name_lbl := BattleHintCardStyle.make_body_label(str(meta.get("name", "")), accent.lightened(0.25), 12, 14)
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	FontStyles.apply_title(name_lbl)
 	name_lbl.add_theme_constant_override("outline_size", 1)
-	col.add_child(name_lbl)
+	hbox.add_child(name_lbl)
 
-	var compact_txt: String = str(meta.get("compact", _clean_brief(str(meta.get("brief", "")))))
-	if compact_txt != "":
-		col.add_child(BattleHintCardStyle.make_body_label(compact_txt, BattleHintCardStyle.BODY_COLOR, 12, 15))
+	var sum_txt: String = str(meta.get("summary", meta.get("compact", "")))
+	var sum_lbl := BattleHintCardStyle.make_body_label(sum_txt, BattleHintCardStyle.BODY_COLOR, 12, 14)
+	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sum_lbl.clip_text = true
+	sum_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hbox.add_child(sum_lbl)
 	return row_panel
 
 

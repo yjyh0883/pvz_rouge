@@ -73,27 +73,31 @@ static func _test_am3_mobile_hud_layout(r: Node) -> void:
 	var extra := ""
 	if gm != null:
 		var hud: HUD = gm.get("hud") as HUD
+		gm.current_sun = 500
+		hud._on_sun_changed(500, 0)
 		await r.get_tree().process_frame
 		var dock := hud.get_node_or_null("MobileSeedDock") as Control
 		var cancel_btn := hud.get_node_or_null("MobileCancelBtn") as Button
 		var card0: PlantCard = hud.plant_cards[0] if not hud.plant_cards.is_empty() else null
 		var hk_hidden := card0 != null and card0._hotkey_label != null and not card0._hotkey_label.visible
 		var dock_ok := dock != null and dock.visible and dock.position.x >= 48.0
-		var card_ok := card0 != null and card0.size.x >= 72.0 and card0.size.y >= 56.0
+		var card_ok := card0 != null and card0.size.x >= 72.0 and card0.size.y >= 58.0
 		var vp_sz := hud.get_viewport().get_visible_rect().size if hud.get_viewport() else Vector2(1280.0, 720.0)
 		var menu_ok := hud.menu_button.offset_right <= maxf(1280.0, vp_sz.x) - 32.0 + 0.5
 		var meter_ok := hud.wave_meter != null and hud.wave_meter.position.y <= maxf(720.0, vp_sz.y) - 24.0 - 50.0 + 1.0
 		hud.selected_slot = 0
 		hud._update_card_highlights()
-		var c_vis := cancel_btn != null and cancel_btn.visible
-		if cancel_btn != null:
-			cancel_btn.pressed.emit()
-		var c_cleared := hud.selected_slot == -1 and cancel_btn != null and not cancel_btn.visible
-		ok_all = dock_ok and card_ok and hk_hidden and menu_ok and meter_ok and c_vis and c_cleared
-		extra = "dock=%s card=%s hk=%s menu=%s meter=%s cvis=%s cclr=%s" % [str(dock_ok), str(card_ok), str(hk_hidden), str(menu_ok), str(meter_ok), str(c_vis), str(c_cleared)]
+		var c_hidden := cancel_btn == null or (not cancel_btn.visible)
+		var c_badge: Control = card0.get_node_or_null("ActiveCancelBadge") as Control if card0 != null else null
+		var b_vis := c_badge != null and c_badge.visible
+		if card0 != null:
+			card0.pressed.emit()
+		var c_cleared := hud.selected_slot == -1 and c_badge != null and (not c_badge.visible)
+		ok_all = dock_ok and card_ok and hk_hidden and menu_ok and meter_ok and c_hidden and b_vis and c_cleared
+		extra = "dock=%s card=%s hk=%s menu=%s meter=%s chid=%s bvis=%s cclr=%s" % [str(dock_ok), str(card_ok), str(hk_hidden), str(menu_ok), str(meter_ok), str(c_hidden), str(b_vis), str(c_cleared)]
 		await r.call("_free_game", gm)
 	PlatformProfile.reset_override()
-	_ok(r, ok_all, "AM-3: 移动端 PvZ2 战斗 HUD（10卡竖槽>=72px、避让安全区、隐藏热键与取消浮标）", extra)
+	_ok(r, ok_all, "AM-3: 移动端 PvZ2 战斗 HUD（10卡竖槽>=58px、避让安全区、隐藏热键与原位取消角标）", extra)
 
 
 static func _test_am4_bipolar_touch_button(r: Node) -> void:
@@ -180,6 +184,8 @@ static func _test_am7_android_back_button(r: Node) -> void:
 	var ok_all := false
 	if gm != null:
 		var hud: HUD = gm.get("hud") as HUD
+		gm.current_sun = 500
+		hud._on_sun_changed(500, 0)
 		await r.get_tree().process_frame
 		hud.selected_slot = 0
 		hud._update_card_highlights()

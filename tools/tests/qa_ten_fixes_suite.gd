@@ -120,13 +120,13 @@ static func run(r: Node) -> void:
 		var cone_first: bool = lht != null and lht.notify_zombie_seen("cone")
 		var cone_second: bool = lht != null and lht.notify_zombie_seen("cone")
 		var ordinary_ok := cone_locked and not cone_first and not cone_second and ZombieAlmanacOverlay.is_zombie_unlocked("cone")
-		for zid: String in ["bucket", "polevault", "screendoor", "imp", "pogo", "dolphin_rider", "bobsled"]:
+		for zid: String in ["bucket", "polevault", "screendoor", "imp", "pogo", "dolphin_rider", "bobsled", "garden_official", "duck_tube", "pansidong_queen"]:
 			ordinary_ok = ordinary_ok and not lht.notify_zombie_seen(zid) and ZombieAlmanacOverlay.is_zombie_unlocked(zid)
-		_ok(r, ordinary_ok, "First encounter: original T0-T2 units silently unlock the almanac")
+		_ok(r, ordinary_ok, "First encounter: T0-T2 and Boss units silently unlock the almanac without duplicate toast")
 		var high_new_ok := true
-		for zid: String in ["football", "zomboni", "gargantuar", "balloon", "garden_official", "duck_tube", "frontyard_bucket_breaker", "pansidong_queen"]:
+		for zid: String in ["football", "zomboni", "gargantuar", "balloon", "frontyard_bucket_breaker", "yeti_treasure"]:
 			high_new_ok = high_new_ok and lht.notify_zombie_seen(zid) and not lht.notify_zombie_seen(zid) and ZombieAlmanacOverlay.is_zombie_unlocked(zid)
-		_ok(r, high_new_ok and not lht.notify_zombie_seen("nonexistent_test_zombie") and not SaveService.has_seen_hint("zombie_nonexistent_test_zombie"), "First encounter: new units and original T3+ each trigger exactly once")
+		_ok(r, high_new_ok and not lht.notify_zombie_seen("nonexistent_test_zombie") and not SaveService.has_seen_hint("zombie_nonexistent_test_zombie"), "First encounter: T3 elites and treasure yeti trigger exactly once")
 		var w_all_covered := true
 		for wid in ["heatwave", "overcast", "rain", "flood_rain", "thunderstorm", "snow", "blizzard", "hail", "haze_fog", "dense_fog"]:
 			if not LeftHintToast.WEATHER_TIPS.has(wid): w_all_covered = false

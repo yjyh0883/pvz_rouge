@@ -142,6 +142,8 @@ func start_rolling() -> void :
 	if health_bar: health_bar.visible = false
 	if star_label: star_label.visible = false
 	if _eco_badge: _eco_badge.visible = false
+	var lc: Control = get_node_or_null("LevelCrest") as Control
+	if lc != null: lc.visible = false
 	if anim_sprite != null:
 		tint_comp.clear_factor("damage", anim_sprite)
 		anim_sprite.rotation = 0.0

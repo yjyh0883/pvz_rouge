@@ -14,6 +14,7 @@ var _selected_id: String = "basic"
 var _preview_eat: bool = false
 var _filter_btns: Dictionary = {}
 var _grid: GridContainer = null
+var _scroll: ScrollContainer = null
 var _card_btns: Dictionary = {}
 var _right_bg: Panel = null
 var _stage_host: Control = null
@@ -37,7 +38,27 @@ static func is_zombie_unlocked(zid: String) -> bool:
 
 
 func _init() -> void: layer = 60; process_mode = Node.PROCESS_MODE_ALWAYS
-func _ready() -> void: _build_ui(); set_filter("all"); MobileViewportHelper.attach_centered_layout(self)
+func _ready() -> void:
+	_build_ui()
+	set_filter("all")
+	AlmanacLayoutHelper.attach_resize_listener(self, _rebuild_preserve_state)
+
+
+func on_display_adapt_changed() -> void:
+	_rebuild_preserve_state()
+
+
+func _rebuild_preserve_state() -> void:
+	var saved_scroll := _scroll.scroll_vertical if (_scroll != null and is_instance_valid(_scroll)) else 0
+	for ch: Node in get_children():
+		remove_child(ch)
+		ch.queue_free()
+	_filter_btns.clear()
+	_card_btns.clear()
+	_build_ui()
+	set_filter(_filter_id)
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll.scroll_vertical = saved_scroll
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: queue_free()
 
@@ -50,8 +71,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_filter(fid: String) -> void:
 	_filter_id = fid
 	for k: Variant in _filter_btns:
-		var b := _filter_btns[k] as Button
-		b.modulate = Color(1.0, 0.94, 0.56) if str(k) == fid else Color(0.88, 0.90, 0.88)
+		AlmanacStyleHelper.apply_filter_btn_style(_filter_btns[k] as Button, str(k) == fid, false)
 	_refresh_grid()
 	var ids := get_filtered_ids()
 	if not ids.is_empty():
@@ -98,18 +118,12 @@ func _matches_filter(zd: ZombieData) -> bool:
 
 
 func _build_ui() -> void:
-	var shell := AlmanacBookHelper.build_book_shell(self, 0.44)
+	var shell := AlmanacBookHelper.build_book_shell(self, 0.42)
 	var win := shell["win"] as Panel
-	var scroll := shell["scroll"] as ScrollContainer
+	_scroll = shell["scroll"] as ScrollContainer
 	_right_bg = shell["right_bg"] as Panel
 	var fbar_rect := shell["fbar_rect"] as Rect2
-
-	var all_zs := DataRegistry.get_all_zombies()
-	var seen_cnt := 0
-	for zd_v: Variant in all_zs:
-		var zd := zd_v as ZombieData
-		if zd != null and is_zombie_unlocked(zd.zombie_id): seen_cnt += 1
-	AlmanacNavBar.attach(win, self, "zombie", "", "僵尸图鉴 · %d/%d" % [seen_cnt, all_zs.size()])
+	AlmanacNavBar.attach(win, self, "zombie", "", "郊区图鉴")
 
 	var fbar := HBoxContainer.new()
 	fbar.position = fbar_rect.position; fbar.size = fbar_rect.size
@@ -121,13 +135,12 @@ func _build_ui() -> void:
 		btn.custom_minimum_size = Vector2(90.0 if fid == "other_dlc" else 82.0, fbar_rect.size.y)
 		btn.text = str(f["label"])
 		btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
-		AlmanacBookHelper.apply_disabled_stone_contrast(btn)
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); set_filter(fid))
 		fbar.add_child(btn); _filter_btns[fid] = btn
 
-	_grid = GridContainer.new(); _grid.columns = 4
+	_grid = GridContainer.new()
 	_grid.add_theme_constant_override("h_separation", 8); _grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(_grid)
+	_scroll.add_child(_grid)
 
 	var rw := _right_bg.size.x
 	_stage_host = Control.new(); _stage_host.name = "StageWindowHost"
@@ -147,7 +160,7 @@ func _build_ui() -> void:
 
 	_detail_name = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(174, 24), Vector2(rw - 192.0, 36), "", 24, AlmanacBookHelper.INK_PAPER, true)
 	_detail_tags = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(174, 64), Vector2(rw - 192.0, 62), "", 14, Color(0.32, 0.22, 0.50), false, true)
-	_detail_body = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 256), Vector2(rw - 36.0, _right_bg.size.y - 272.0), 16, 17)
+	_detail_body = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 266), Vector2(rw - 36.0, _right_bg.size.y - 280.0), 16, 17)
 
 
 func _toggle_stage_pose() -> void:
@@ -161,8 +174,11 @@ func _refresh_grid() -> void:
 	for c in _grid.get_children(): c.queue_free()
 	_card_btns.clear()
 	var mob := PlatformProfile.is_mobile()
-	var cw := 150.0 if mob else 142.0
-	var ch := 148.0 if mob else 138.0
+	var gm := AlmanacLayoutHelper.compute_grid_metrics(_scroll.size.x, mob, 130.0, 128.0, 8.0, 128.0)
+	_grid.columns = int(gm["cols"])
+	var cw := float(gm["card_w"])
+	var ch := float(gm["card_h"])
+	var art_h := maxf(64.0, ch - (44.0 if mob else 42.0))
 	for zid in get_filtered_ids():
 		var zd := DataRegistry.get_zombie(zid)
 		if zd == null: continue
@@ -171,9 +187,9 @@ func _refresh_grid() -> void:
 		btn.custom_minimum_size = Vector2(cw, ch); btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); select_zombie(zid))
 		var pal := ZombiePortraitCropHelper.get_biome_backdrop_colors(zd.theme_tags, zd.lane_affinity)
-		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, 90.0 if mob else 82.0), pal["bg"] as Color, pal["bd"] as Color, 8)
+		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, art_h), pal["bg"] as Color, pal["bd"] as Color, 8)
 		var tex := TextureRect.new()
-		tex.position = Vector2(12, 9); tex.size = Vector2(cw - 24.0, 86.0 if mob else 78.0)
+		tex.position = Vector2(12, 9); tex.size = Vector2(cw - 24.0, art_h - 4.0)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.texture = ZombiePortraitCropHelper.get_headshot_texture(zid); tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not unl:
@@ -181,7 +197,7 @@ func _refresh_grid() -> void:
 			UiLockIconHelper.set_node_lock_icon(btn, true, Vector2(cw - 32.0, 9.0), 22.0 if mob else 18.0)
 		btn.add_child(tex)
 		var lbl := Label.new()
-		lbl.position = Vector2(4, 99 if mob else 91); lbl.size = Vector2(cw - 8.0, 44 if mob else 42)
+		lbl.position = Vector2(4, 9.0 + art_h); lbl.size = Vector2(cw - 8.0, ch - art_h - 12.0)
 		lbl.text = zd.zombie_name; lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19) if mob else FontStyles.sz(13, 14, 15))
 		lbl.add_theme_constant_override("outline_size", 2); lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -205,15 +221,17 @@ func _render_detail(zid: String) -> void:
 	_detail_tags.text = ("[%s] [%s]\n已击杀 %d" % [trait_lbl, lane_lbl, z_kills]) if is_seen else ("[%s] [%s]" % [trait_lbl, lane_lbl])
 	UiLockIconHelper.set_node_lock_icon(_detail_portrait, not is_seen, Vector2(96, 84), 24.0)
 	var armor_str := (" + 甲%d" % int(zd.armor_health)) if (zd.is_armored or zd.armor_health > 0.0) else ""
-	AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 152), Vector2(_right_bg.size.x - 36.0, 94), [
+	AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 148), Vector2(_right_bg.size.x - 36.0, 108), [
 		{"label": "生命 / 护甲", "value": "♥%d%s" % [int(zd.max_health), armor_str], "color": Color(0.64, 0.14, 0.12)},
 		{"label": "移动速度", "value": ZombiePortraitCropHelper.format_speed_label(zd.speed), "color": Color(0.16, 0.38, 0.58)},
 		{"label": "啃咬伤害", "value": "%d / %.1fs" % [int(zd.attack_damage), zd.attack_cooldown], "color": Color(0.46, 0.24, 0.06)},
-		{"label": "威胁 · 登场", "value": "%s · 波%d起" % [ZombiePortraitCropHelper.format_threat_stars(zd.threat_cost), zd.min_difficulty], "color": Color(0.56, 0.34, 0.02)},
+		{"label": "威胁 / 登场", "value": "%s / 波%d起" % [ZombiePortraitCropHelper.format_threat_stars(zd.threat_cost), zd.min_difficulty], "color": Color(0.56, 0.34, 0.02)},
 	])
 	var hint := DeckAdvisor.get_weakness_hint(zid)
 	if hint == "基础僵尸" and ZombiePortraitCropHelper.EXTRA_HINTS.has(zid):
 		hint = str(ZombiePortraitCropHelper.EXTRA_HINTS[zid])
 	var armor_tip := ZombiePortraitCropHelper.format_armor_tip(zid, zd, lane_lbl)
 	var cc_bb := ZombieCCResistanceUi.format_intel_bbcode(zid, zid in ["pansidong_queen", "baiguling_lord", "red_eye_tyrant", "dr_zomboss"])
-	_detail_body.text = "[color=#7A3F00]【机制特性与弱点对策】[/color]\n%s%s\n\n[color=#1B5E7A]【出没世界】[/color]\n%s\n\n[color=#9E2216]【防具与行路提示】[/color]\n%s" % [hint, ("\n\n" + cc_bb) if cc_bb != "" else "", ZombiePortraitCropHelper.format_worlds_label(zd.theme_tags), armor_tip]
+	var flavor := AlmanacFlavorCatalog.get_zombie_flavor(zid) if is_seen else ""
+	var flavor_bb := ("\n\n[color=#6E4B28]“%s”[/color]" % flavor) if flavor != "" else ""
+	_detail_body.text = "[color=#7A3F00]【机制特性与弱点对策】[/color]\n%s%s\n\n[color=#1B5E7A]【出没世界】[/color]\n%s\n\n[color=#9E2216]【防具与行路提示】[/color]\n%s%s" % [hint, ("\n\n" + cc_bb) if cc_bb != "" else "", ZombiePortraitCropHelper.format_worlds_label(zd.theme_tags), armor_tip, flavor_bb]

@@ -76,34 +76,43 @@ static func roll_shop_offers(wave: int, theme_id: String, count: int = 4, discou
 	var offered_plants: Dictionary = {}
 	var offered_items: Dictionary = {}
 	var sim_owned: Array = owned_items.duplicate()
-	var has_item_slot0: bool = false
-	var counter_pick: = _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items, r)
+	var has_reserved_item: bool = false
+	var guaranteed_pick: Dictionary = {}
 	if rd != null and bool(RunModifierHelper.get_mods(rd).get("coronation_rare_guaranteed", false)):
 		var pow_it: = BossCurseService.roll_unowned_power_item(rd, r)
 		if pow_it != null:
 			RunModifierHelper.set_mod(rd, "coronation_rare_guaranteed", false)
-			counter_pick = _build_item_offer(pow_it, wave, discount_mult, "加冕稀世")
-	if str(counter_pick.get("counter_tag", "")) != "加冕稀世" and rd != null and bool(RunModifierHelper.get_mods(rd).get("f12_core_item_guaranteed", false)):
+			guaranteed_pick = _build_item_offer(pow_it, wave, discount_mult, "加冕稀世")
+	if guaranteed_pick.is_empty() and rd != null and bool(RunModifierHelper.get_mods(rd).get("f12_core_item_guaranteed", false)):
 		for cid_v in core_items:
 			var core_it: ItemData = DataRegistry.get_item(str(cid_v))
 			if core_it != null and PostBattleLootHelper.can_offer_item(core_it, owned_items) and UnlockService.is_item_unlocked(core_it.item_id):
 				RunModifierHelper.set_mod(rd, "f12_core_item_guaranteed", false)
-				counter_pick = _build_item_offer(core_it, wave, discount_mult * 0.65, "流派保底")
+				guaranteed_pick = _build_item_offer(core_it, wave, discount_mult * 0.65, "流派保底")
 				break
-	if counter_pick.is_empty():
+	var counter_pick: = _pick_counter_plant_offer(wave, plants, owned_tiers, discount_mult, items, owned_items, r)
+	if guaranteed_pick.is_empty() and counter_pick.is_empty():
 		counter_pick = _pick_archetype_starter_offer(plants, items, core_plants, core_items, owned_tiers, owned_items, wave, discount_mult)
-	if counter_pick.is_empty() and wave <= 2:
+	if guaranteed_pick.is_empty() and counter_pick.is_empty() and wave <= 2:
 		counter_pick = _pick_early_defense_offer(plants, wave, owned_tiers, discount_mult)
+	var reserved: Array[Dictionary] = []
+	if not guaranteed_pick.is_empty():
+		reserved.append(guaranteed_pick)
+	if not counter_pick.is_empty():
+		var is_dup: bool = (not guaranteed_pick.is_empty()) and (str(guaranteed_pick.get("kind", "")) == str(counter_pick.get("kind", ""))) and (str(guaranteed_pick.get("item_id", guaranteed_pick.get("plant_id", ""))) == str(counter_pick.get("item_id", counter_pick.get("plant_id", ""))))
+		if not is_dup:
+			reserved.append(counter_pick)
 	for i in range(count):
-		if i == 0 and not counter_pick.is_empty():
-			offers.append(counter_pick)
-			if str(counter_pick.get("kind", "")) == "plant": offered_plants[str(counter_pick.get("plant_id", ""))] = true
-			elif str(counter_pick.get("kind", "")) == "item":
-				sim_owned.append(str(counter_pick.get("item_id", "")))
-				offered_items[str(counter_pick.get("item_id", ""))] = true
-				has_item_slot0 = true
+		if i < reserved.size():
+			var ro: Dictionary = reserved[i]
+			offers.append(ro)
+			if str(ro.get("kind", "")) == "plant": offered_plants[str(ro.get("plant_id", ""))] = true
+			elif str(ro.get("kind", "")) == "item":
+				sim_owned.append(str(ro.get("item_id", "")))
+				offered_items[str(ro.get("item_id", ""))] = true
+				has_reserved_item = true
 			continue
-		var force_item: bool = (count >= 3 and i == 2 and not items.is_empty() and not has_item_slot0)
+		var force_item: bool = (count >= 3 and i == 2 and not items.is_empty() and not has_reserved_item)
 		var pick_plant: bool = false if force_item else ((i < 2) or items.is_empty() or (r.randf() < 0.55))
 		var pd: PlantData = _pick_weighted_plant(plants, wave, owned_tiers, offered_plants, core_plants, r, pity, up_tags) if (pick_plant and plants.size() > 0) else null
 		var it: ItemData = _pick_weighted_item(items, core_items, sim_owned, wave, r, up_tags, near_syn_tags, vitality_fallback, offered_items) if (pd == null and items.size() > 0) else null
@@ -194,66 +203,7 @@ static func _build_item_offer(it: ItemData, wave: int, discount_mult: float = 1.
 static func _pick_counter_plant_offer(wave: int, plants: Array, owned_tiers: Dictionary, discount_mult: float, items: Array = [], owned_items: Array = [], rng: RandomNumberGenerator = null) -> Dictionary:
 	var loop: = Engine.get_main_loop() as SceneTree
 	var rd: = loop.root.get_node_or_null("RunData") if loop else null
-	if rd == null:
-		return {}
-	var tags: Array = MapGenerator.get_upcoming_counter_tags(rd.call("get_current_map_node") as MapNode, 3)
-	if tags.is_empty():
-		return {}
-	var pref: Dictionary = {
-		"fog": ["plantern", "blover", "torchwood", "fume_shroom", "gloom_shroom", "cactus"], 
-		"rain": ["lily_pad", "cattail", "sea_shroom", "umbrella_leaf"], 
-		"thunder": ["magnet_shroom", "plantern", "lily_pad"], 
-		"hail": ["umbrella_leaf", "flower_pot", "pumpkin", "wallnut"], 
-		"heat": ["umbrella_leaf", "flower_pot", "sunflower"], 
-		"ice": ["jalapeno", "flower_pot", "torchwood", "snow_pea", "winter_melon"], 
-		"pool": ["lily_pad", "cattail", "sea_shroom", "threepeater", "tangle_kelp"], 
-		"roof": ["flower_pot", "cabbage_pult", "kernel_pult", "melon_pult", "winter_melon"], 
-		"night": ["sun_shroom", "puff_shroom", "sea_shroom", "plantern", "gloom_shroom"], 
-	}
-	for bk in BiomeEnvCatalog.COUNTER_PREF: pref[bk] = BiomeEnvCatalog.COUNTER_PREF[bk]
-	var label_map: Dictionary = {
-		"fog": "★ 破雾对策", "rain": "★ 治涝水生", "thunder": "★ 引雷对策", 
-		"hail": "★ 防雹护伞", "heat": "★ 隔热遮阴", "ice": "★ 融冰对策", 
-		"pool": "★ 运河水生", "roof": "★ 屋顶高地", "night": "★ 夜战对策", 
-	}
-	for bl in BiomeEnvCatalog.COUNTER_LABELS: label_map[bl] = BiomeEnvCatalog.COUNTER_LABELS[bl]
-	var mech_tags: Array[String] = []
-	for tg_v in tags:
-		if EncounterSquadCatalog.MECHANIC_COUNTERS.has(str(tg_v)):
-			mech_tags.append(str(tg_v))
-	var use_r: = rng if rng != null else RunRngService.next_for_run(rd, "shop_counter", wave)
-	var end_cp: = EndingBiomeRules.get_counter_plants_for_act(int(rd.get("current_act")), rd)
-	if not end_cp.is_empty() and use_r.randf() < 0.5:
-		var ecands: Array[PlantData] = []
-		for item_e in plants:
-			if item_e is PlantData:
-				var epd: = item_e as PlantData
-				if epd.plant_id in (end_cp["plants"] as Array) and int(owned_tiers.get(epd.plant_id, 0)) < PlantGrowthService.MAX_TIER and LootRarityHelper.is_plant_eligible_for_wave(epd, wave, owned_tiers):
-					ecands.append(epd)
-		if not ecands.is_empty():
-			var epick: = ecands[use_r.randi() % ecands.size()]
-			return _build_plant_offer(epick, 2 if use_r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, false) else 1, wave, discount_mult, str(end_cp["label"]))
-	var pick_pool: Array = mech_tags if ( not mech_tags.is_empty() and use_r.randf() < 0.65) else tags
-	var chosen_tag: = str(pick_pool[use_r.randi() % pick_pool.size()])
-	if wave >= 2 and not items.is_empty() and use_r.randf() < 0.35 and not EncounterSquadCatalog.MECHANIC_COUNTERS.has(chosen_tag):
-		var wish_ids: = WeatherTrinketHelper.get_counter_item_ids(chosen_tag)
-		for it_v in items:
-			var it: = it_v as ItemData
-			if it != null and it.item_id in wish_ids and not (it.item_id in owned_items):
-				return _build_item_offer(it, wave, discount_mult, "★ 气象对策")
-	var target_ids: Array = pref.get(chosen_tag, EncounterSquadCatalog.MECHANIC_COUNTERS.get(chosen_tag, []))
-	var cands: Array[PlantData] = []
-	for item in plants:
-		if item is PlantData:
-			var pd: = item as PlantData
-			if pd.plant_id in target_ids and int(owned_tiers.get(pd.plant_id, 0)) < PlantGrowthService.MAX_TIER and not (wave <= 3 and StarterShopService.get_plant_rarity(pd) in ["epic", "legend"]) and LootRarityHelper.is_plant_eligible_for_wave(pd, wave, owned_tiers):
-				cands.append(pd)
-	if cands.is_empty():
-		return {}
-	var pd: PlantData = cands[use_r.randi() % cands.size()]
-	var star: = 2 if use_r.randf() < LootRarityHelper.get_plant_tier2_chance(wave, false) else 1
-	var lbl: = str(label_map.get(chosen_tag, EncounterSquadCatalog.MECHANIC_LABELS.get(chosen_tag, "★ 环境对策")))
-	return _build_plant_offer(pd, star, wave, discount_mult, lbl)
+	return ShopCounterHelper.pick_counter_offer(rd, wave, plants, owned_tiers, discount_mult, items, owned_items, rng, Callable(ShopService, "_build_plant_offer"), Callable(ShopService, "_build_item_offer"))
 
 
 static func _pick_early_defense_offer(plants: Array, wave: int, owned_tiers: Dictionary, discount_mult: float) -> Dictionary:

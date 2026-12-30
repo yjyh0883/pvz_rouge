@@ -174,6 +174,7 @@ func _ready() -> void:
 	await _run_suite("phase2_difficulty_ascension", ["roguelike"], Callable(Phase2DifficultyAscensionSuite, "run").bind(self))
 	await _run_suite("qa_ten_fixes", ["combat", "ui"], Callable(QaTenFixesSuite, "run").bind(self))
 	await _run_suite("almanac_unlocks", ["data", "ui", "roguelike"], Callable(AlmanacUnlocksSuite, "run").bind(self))
+	await _run_suite("almanac_overhaul", ["data", "ui", "mobile"], Callable(AlmanacOverhaulSuite, "run").bind(self))
 	await _run_suite("ending_relics", ["data", "ui", "roguelike"], Callable(EndingRelicsSuite, "run").bind(self))
 	await _run_suite("izombie_mvp", ["izombie", "combat", "ui"], Callable(IZombieMvpSuite, "run").bind(self))
 	await _run_suite("android_mobile", ["mobile", "ui", "combat"], Callable(AndroidMobileSuite, "run").bind(self))
@@ -188,6 +189,7 @@ func _ready() -> void:
 	await _run_suite("android_mobile_p2", ["mobile", "ui", "combat"], Callable(AndroidMobileP2Suite, "run").bind(self))
 	await _run_suite("bowling_nuts", ["data", "combat", "ui"], Callable(BowlingNutsSuite, "run").bind(self))
 	await _run_suite("spawn_rank_plan", ["spawn_rank_plan"], Callable(preload("res://tools/tests/spawn_rank_plan_suite.gd"), "run").bind(self))
+	await _run_suite("balance_p0_guards", ["balance", "shop", "spawn_rank_plan"], Callable(preload("res://tools/tests/balance_p0_guards_suite.gd"), "run").bind(self))
 	await _run_suite("cheat_loadout", ["cheat_loadout"], Callable(preload("res://tools/tests/cheat_loadout_suite.gd"), "run").bind(self))
 	await _run_suite("natural_pool", ["natural_pool"], Callable(preload("res://tools/tests/natural_pool_suite.gd"), "run").bind(self))
 	await _run_suite("biome_env", ["biome_env"], Callable(preload("res://tools/tests/biome_env_suite.gd"), "run").bind(self))
@@ -215,6 +217,8 @@ func _ready() -> void:
 	await _run_suite("cc_resistance", ["combat", "control", "boss_behavior", "ui"], Callable(preload("res://tools/tests/cc_resistance_suite.gd"), "run").bind(self))
 	await _run_suite("boss_patrol_deep", ["boss_behavior", "combat"], Callable(preload("res://tools/tests/boss_patrol_deep_suite.gd"), "run").bind(self))
 	await _run_suite("boss_hp_bar_replace", ["boss_hp_bar_replace", "ui", "combat"], Callable(preload("res://tools/tests/boss_hp_bar_replace_suite.gd"), "run").bind(self))
+	await _run_suite("stacked_plant_hp", ["stacked_plant_hp", "ui", "combat", "mobile"], Callable(preload("res://tools/tests/stacked_plant_hp_suite.gd"), "run").bind(self))
+	await _run_suite("game_over_redesign", ["game_over", "game_over_redesign", "ui", "mobile"], Callable(preload("res://tools/tests/game_over_redesign_suite.gd"), "run").bind(self))
 	await _run_suite("battle_zombie_intel", ["battle_zombie_intel", "ui", "map", "roguelike"], Callable(preload("res://tools/tests/battle_zombie_intel_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_runtime", ["marshal_runtime"], Callable(preload("res://tools/tests/marshal_runtime_suite.gd"), "run").bind(self))
 	await _run_suite("marshal_barricade_projectile", ["marshal_runtime", "marshal_barricade_projectile"], Callable(preload("res://tools/tests/marshal_barricade_projectile_suite.gd"), "run").bind(self))
@@ -245,6 +249,7 @@ func _ready() -> void:
 	await _run_suite("waterpark_conveyor", ["combat", "map"], Callable(preload("res://tools/tests/waterpark_conveyor_suite.gd"), "run").bind(self))
 	await _run_suite("flood_weather", ["combat", "map", "ui"], Callable(preload("res://tools/tests/flood_weather_suite.gd"), "run").bind(self))
 	await _run_suite("frozen_lake", ["combat", "map", "ui"], Callable(preload("res://tools/tests/frozen_lake_suite.gd"), "run").bind(self))
+	await _run_suite("map_interaction", ["map", "mobile", "ui"], Callable(preload("res://tools/tests/map_interaction_suite.gd"), "run").bind(self))
 	await _run_suite("dlc_items_batch", ["data"], Callable(self, "_suite_dlc_items_batch"))
 	await _run_suite("plants", ["combat"], Callable(self, "_suite_plants"))
 	await _run_suite("save", ["data", "roguelike"], Callable(self, "_suite_save"))
@@ -2065,7 +2070,7 @@ func _suite_spire_and_settlement() -> void:
 	get_tree().root.add_child(go_win)
 	await get_tree().process_frame
 	var s_win := go_win.get_node_or_null("SummaryRoot")
-	_ok(s_win != null and s_win.get_node_or_null("SpireProgressHost") != null and s_win.get_node_or_null("DeckSummarySection") != null, "胜利终局界面构建分层总结与爬塔进度条")
+	_ok(s_win != null and s_win.get_node_or_null("DeckSummarySection") != null and go_win.get_node_or_null("ViewReportButton") != null and s_win.get_node_or_null("SpireProgressHost") == null, "胜利终局界面构建极简成果首屏与战报入口")
 	go_win.queue_free()
 	await get_tree().process_frame
 
@@ -2075,7 +2080,10 @@ func _suite_spire_and_settlement() -> void:
 	get_tree().root.add_child(go_lose)
 	await get_tree().process_frame
 	var s_lose := go_lose.get_node_or_null("SummaryRoot")
-	_ok(s_lose != null and s_lose.get_node_or_null("DefeatReviewSection") != null, "失败终局界面在暂停态下正常构建战败复盘与建议区")
+	var rep_lose := go_lose.open_report_modal()
+	await get_tree().process_frame
+	var rep_ok := rep_lose != null and rep_lose.find_child("DefeatReviewSection", true, false) != null and rep_lose.find_child("SpireProgressHost", true, false) != null
+	_ok(s_lose != null and s_lose.get_node_or_null("DeckSummarySection") != null and rep_ok, "失败终局界面在暂停态下正常构建极简首屏及战报内复盘建议区")
 	get_tree().paused = false
 	go_lose.queue_free()
 	await get_tree().process_frame
@@ -2509,7 +2517,7 @@ func _suite_new_features() -> void:
 	_ok(chooser != null and chooser._bank_box.get_child_count() == 12, "原版选卡界面正确渲染 12 个出战卡槽")
 	chooser._selected = ["peashooter", "sunflower"]
 	chooser._refresh_all()
-	_ok(not chooser._rock_btn.disabled and chooser._slot_cap_lbl.text == "2/12", "允许自由少选植物，多余卡槽留空仍可直接开战")
+	_ok(not chooser._rock_btn.disabled and chooser._selected.size() == 2 and chooser._bank_box.get_child_count() == 12 and chooser.find_child("SeedBankBar", true, false) != null, "允许自由少选植物，多余卡槽留空仍可直接开战")
 	chooser.queue_free()
 	RunData.set_battle_loadout(["peashooter", "sunflower", "wallnut"])
 	_ok(RunData.get_battle_deck().size() == 3, "12 卡槽下仅选 3 张出战，其余 9 格可不使用")
@@ -6081,8 +6089,7 @@ func _suite_sts_shop_flow() -> void:
 			var g1 := RunData.gold
 			var s1: Array = (settle_ov.get_meta("plant_loot_shown_ids", []) as Array).duplicate()
 			var g_badge := b_row.get_parent().get_node_or_null("PlantLootGoldBadge") as Panel
-			var g_val := g_badge.get_node_or_null("Val") as Label if g_badge != null else null
-			var bal_ok_rr := g_badge != null and g_badge.visible and g_val != null and (("当前 %dG" % g1) == g_val.text)
+			var bal_ok_rr := g_badge == null or not g_badge.visible
 			var r2 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
 			var r3 := SettlementLootHelper.try_reroll_plant_loot(settle_ov, b_row, false)
 			var g3 := RunData.gold
@@ -6093,8 +6100,8 @@ func _suite_sts_shop_flow() -> void:
 				if not (sid_v in s0):
 					diff_shown = true
 			loot_btns = settle_ov.get("_loot_buttons") as Array
-			_ok(broke_ok and c0 == 15 and c1 == 25 and c2 == 35 and r1 and r2 and r3 and not r4 and g1 == c1 + c2 + 10 and g3 == 10 and RunData.gold == 10 and bal_ok_rr and diff_shown and loot_btns.size() == 3 and rr_btn2 != null and rr_btn2.disabled and ("0/3" in rr_btn2.text),
-				"战后植物 3 选 1 支持金币刷新(15/25/35G，最多3次、排重、同步余额、缺金/用尽禁用)",
+			_ok(broke_ok and c0 == 15 and c1 == 25 and c2 == 35 and r1 and r2 and r3 and not r4 and g1 == c1 + c2 + 10 and g3 == 10 and RunData.gold == 10 and bal_ok_rr and diff_shown and loot_btns.size() == 3 and rr_btn2 != null and rr_btn2.disabled and ("用尽" in rr_btn2.text),
+				"战后植物 3 选 1 支持金币刷新(15/25/35G，最多3次、排重、缺金/用尽禁用且隐藏重复余额胶囊)",
 				"costs=%d/%d/%d broke=%s r=%s/%s/%s/%s g=%d/%d diff=%s" % [c0, c1, c2, str(broke_ok), str(r1), str(r2), str(r3), str(r4), g1, RunData.gold, str(diff_shown)])
 			# 重置为剩 2 次以验证选卡后刷新按钮锁定
 			RunData.gold = 100
@@ -6262,7 +6269,7 @@ func _suite_five_bugfixes_verify() -> void:
 	var first_bank_btn := bank_box.get_child(0) as Button if (bank_box != null and bank_box.get_child_count() > 0) else null
 	var cost_pill := first_bank_btn.get_node_or_null("CostPill") as Control if first_bank_btn != null else null
 	var cost_lbl := first_bank_btn.get_node_or_null("CostLabel") as Label if first_bank_btn != null else null
-	var z_box := chooser.get("_zombie_box") as GridContainer
+	var z_box := chooser.get("_zombie_box") as Control
 	var has_z_mult := false
 	if z_box != null:
 		for ch in z_box.get_children():
@@ -6272,18 +6279,19 @@ func _suite_five_bugfixes_verify() -> void:
 	_ok(cost_pill != null and cost_lbl != null and cost_lbl.get_theme_constant("outline_size") == 0 and not has_z_mult,
 		"Bug1: 选卡顶部费用白底遮罩无描边重影且僵尸预览不剧透数量")
 	var prev_last := LoadoutMemory.get_raw_last()
+	var prev_loadout := RunData.battle_loadout.duplicate()
 	LoadoutMemory.save_last(["sunflower", "wallnut", "nonexistent_plant_xyz"])
 	var usable_last := LoadoutMemory.get_usable_last(RunData.deck, 6)
-	var last_btn := chooser.find_child("LastLoadoutButton", true, false) as Button
-	var last_ok := last_btn != null and usable_last == (["sunflower", "wallnut"] as Array[String])
-	if last_btn != null:
-		chooser.set("_selected", [] as Array[String])
-		chooser.call("_refresh_all")
-		chooser.call("_on_load_last_pressed")
-		last_ok = last_ok and (chooser.get("_selected") as Array) == (["sunflower", "wallnut"] as Array[String])
+	var no_last_btn := chooser.find_child("LastLoadoutButton", true, false) == null
+	RunData.battle_loadout.clear()
+	var chooser2 := SeedChooserOverlay.open_for_node(self, test_node, Callable(), true)
+	await get_tree().process_frame
+	var last_ok := no_last_btn and usable_last == (["sunflower", "wallnut"] as Array[String]) and (chooser2.get("_selected") as Array) == (["sunflower", "wallnut"] as Array[String])
+	chooser2.queue_free()
+	RunData.battle_loadout = prev_loadout
 	if prev_last.is_empty(): LoadoutMemory.clear_memory()
 	else: LoadoutMemory.save_last(prev_last)
-	_ok(last_ok, "选卡记忆：持久化、按卡库过滤与「上次选卡」按钮还原正常")
+	_ok(last_ok, "选卡记忆：已移除「上次选卡」按钮，自动恢复与卡库过滤正常")
 	chooser.queue_free()
 	await get_tree().process_frame
 
@@ -7674,8 +7682,11 @@ func _suite_hero_select_wizard() -> void:
 		var has_check := false
 		var has_sun := false
 		for ch in card.get_children():
-			if ch is Label and (ch as Label).text.contains("☀"):
-				has_sun = true
+			if ch is Panel and ch.name == "SunCostBar":
+				var s_ico := ch.find_child("SunCostIcon", true, false) as TextureRect
+				var s_lbl := ch.find_child("SunCostLabel", true, false) as Label
+				if s_ico != null and s_ico.texture != null and s_lbl != null and not s_lbl.text.contains("☀"):
+					has_sun = true
 			elif ch is Panel:
 				for sub in ch.get_children():
 					if sub is Label and (sub as Label).text.contains("✓"):
@@ -7683,7 +7694,7 @@ func _suite_hero_select_wizard() -> void:
 		if has_check and has_sun:
 			found_owned_sun = true
 			break
-	_ok(found_owned_sun, "已购植物卡使用左上✓角标且同时保留底部☀阳光消耗不被覆盖")
+	_ok(found_owned_sun, "已购植物卡使用左上✓角标且同时保留底部原版阳光图标与消耗不被覆盖")
 
 	hs.queue_free(); await get_tree().process_frame
 

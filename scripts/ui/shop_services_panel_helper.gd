@@ -62,60 +62,12 @@ static func render_camp_services(shop_ui: ShopUI, box: Container, rd: Node) -> v
 	_sync_owned_items_preview(shop_ui, rd, n <= 4, tray_y)
 
 
-static func _sync_owned_items_preview(shop_ui: ShopUI, rd: Node, show_box: bool, top_y: float = 264.0) -> void:
+static func _sync_owned_items_preview(shop_ui: ShopUI, _rd: Node, _show_box: bool, _top_y: float = 264.0) -> void:
 	if shop_ui == null or shop_ui.stats_panel == null:
 		return
 	var old: Node = shop_ui.stats_panel.get_node_or_null("OwnedItemsPreview")
 	if old != null:
 		shop_ui.stats_panel.remove_child(old); old.queue_free()
-	if not show_box:
-		return
-	var tray_h: float = maxf(150.0, 450.0 - top_y)
-	var tray := Panel.new(); tray.name = "OwnedItemsPreview"
-	tray.position = Vector2(16.0, top_y); tray.size = Vector2(284.0, tray_h)
-	tray.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
-	shop_ui.stats_panel.add_child(tray)
-	var hdr := Pvz1UiStyle.make_wood_label("已持饰品与圣物", 14, 18, Color(0.96, 0.90, 0.72), true, false, HORIZONTAL_ALIGNMENT_CENTER)
-	hdr.position = Vector2(8.0, 8.0); hdr.size = Vector2(268.0, 26.0); tray.add_child(hdr)
-	var hit := Button.new(); hit.name = "OwnedItemsHit"; hit.flat = true; hit.focus_mode = Control.FOCUS_NONE
-	hit.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var esb := StyleBoxEmpty.new()
-	for st: String in ["normal", "hover", "pressed", "focus", "disabled"]: hit.add_theme_stylebox_override(st, esb)
-	hit.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); MapRunInspectorOverlay.open(shop_ui, "items"))
-	tray.add_child(hit)
-
-	var items: Array[ItemData] = []
-	var dr: Node = shop_ui.get_tree().root.get_node_or_null("DataRegistry")
-	if rd != null and dr != null:
-		for ov: Variant in (rd.get("owned_items") as Array):
-			var it: ItemData = dr.call("get_item", str(ov)) as ItemData
-			if it != null and it.icon_path != "": items.append(it)
-			if items.size() >= 8: break
-	if items.is_empty():
-		var empty_l := Pvz1UiStyle.make_wood_label("暂无饰品\n可在左侧选购", 14, 18, Color(0.84, 0.80, 0.72), false, true, HORIZONTAL_ALIGNMENT_CENTER)
-		empty_l.position = Vector2(16.0, 48.0); empty_l.size = Vector2(252.0, tray_h - 60.0); tray.add_child(empty_l)
-		return
-	var use_big: bool = items.size() <= 6
-	var cols: int = 3 if use_big else 4
-	var sw: float = 78.0 if use_big else 56.0; var sh: float = 64.0 if use_big else 54.0
-	var isz: float = 48.0 if use_big else 42.0
-	var grid := GridContainer.new(); grid.columns = cols
-	grid.position = Vector2(16.0 if use_big else 16.0, 42.0); grid.size = Vector2(252.0, tray_h - 50.0)
-	grid.add_theme_constant_override("h_separation", 9 if use_big else 8)
-	grid.add_theme_constant_override("v_separation", 10 if use_big else 8)
-	tray.add_child(grid)
-	for it: ItemData in items:
-		var slot := Button.new(); slot.custom_minimum_size = Vector2(sw, sh); slot.focus_mode = Control.FOCUS_NONE
-		var ssb := PvzSeedPacketHelper.make_frame_style(Color(0.95, 0.90, 0.78, 0.96), Color(0.68, 0.50, 0.24, 0.90), 2, 7)
-		for st: String in ["normal", "hover", "pressed", "focus"]: slot.add_theme_stylebox_override(st, ssb)
-		var ico := TextureRect.new()
-		ico.position = Vector2(roundf((sw - isz) * 0.5), roundf((sh - isz) * 0.5)); ico.size = Vector2(isz, isz)
-		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_texture(it.icon_path)
-		slot.add_child(ico)
-		var det_offer: Dictionary = {"kind": "item", "item_id": it.item_id, "name": it.item_name, "rarity": it.rarity, "price": 0, "icon_path": it.icon_path, "sold": true}
-		slot.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); MobileUiInspectHelper.show_shop_offer_detail(shop_ui, det_offer))
-		grid.add_child(slot)
 
 
 static func append_services(shop: Node, box: Container, rd: Node) -> void:

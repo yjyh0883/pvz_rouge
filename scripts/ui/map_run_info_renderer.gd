@@ -115,7 +115,9 @@ static func render_brain_tab(body: VBoxContainer) -> void:
 		hrow.add_child(k_lbl); hrow.add_child(v_lbl); cell.add_child(hrow); sgrid.add_child(cell)
 	body.add_child(sgrid)
 
-	var syn_labels: Array = StatPipeline.get_tag_synergy_bonuses(RunData.deck, RunData.owned_items).get("labels", []) as Array
+	var syn_deck: Array[Dictionary] = RunData.get_battle_deck()
+	if syn_deck.is_empty(): syn_deck = RunData.deck
+	var syn_labels: Array = StatPipeline.get_tag_synergy_bonuses(syn_deck, RunData.owned_items).get("labels", []) as Array
 	if not syn_labels.is_empty():
 		body.add_child(Pvz1UiStyle.make_ink_label("激活羁绊", 17, 20, Pvz1UiStyle.INK_GREEN, true))
 		var sbox := _make_paper_box(Color(0.32, 0.58, 0.24), 14, 10, Color(0.86, 0.94, 0.80, 0.98))
@@ -164,21 +166,30 @@ static func render_plants_tab(body: VBoxContainer) -> void:
 	var battle_ids: Dictionary = {}
 	for bs: Dictionary in battle_deck: battle_ids[str(bs.get("plant_id", ""))] = true
 	body.add_child(Pvz1UiStyle.make_ink_label("植物库 %d 株 · 出战 %d/%d" % [RunData.deck.size(), battle_deck.size(), RunData.card_slots], 17, 20, Pvz1UiStyle.INK_GREEN, true))
+	var syn_labels: Array = StatPipeline.get_tag_synergy_bonuses(battle_deck if not battle_deck.is_empty() else RunData.deck, RunData.owned_items).get("labels", []) as Array
+	if not syn_labels.is_empty():
+		var sbox := _make_paper_box(Color(0.32, 0.58, 0.24), 14, 10, Color(0.86, 0.94, 0.80, 0.98))
+		sbox.add_child(Pvz1UiStyle.make_ink_label("激活羁绊：\n" + "\n".join(PackedStringArray(syn_labels)), 16, 19, Pvz1UiStyle.INK_GREEN, false, true))
+		body.add_child(sbox)
+	else:
+		body.add_child(Pvz1UiStyle.make_ink_label("当前未激活羁绊", 16, 18, Pvz1UiStyle.INK_MUTED))
 	var flow := HFlowContainer.new()
 	flow.add_theme_constant_override("h_separation", 10); flow.add_theme_constant_override("v_separation", 10)
 	for slot_v: Variant in RunData.deck:
 		if not (slot_v is Dictionary): continue
 		var slot: Dictionary = slot_v as Dictionary; var pid: String = str(slot.get("plant_id", ""))
-		var star: int = int(slot.get("star", 1)); var pd: PlantData = DataRegistry.get_plant(pid)
+		var star: int = clampi(int(slot.get("star", 1)), 1, PlantGrowthService.MAX_TIER)
+		var exp: int = maxi(0, int(slot.get("exp", 0)))
+		var is_im: bool = (pid == "imitater") or bool(slot.get("is_imitater", false))
+		var pd: PlantData = DataRegistry.get_plant(pid)
 		if pd == null: continue
 		var pname: String = ("仿·" if bool(slot.get("is_imitater", false)) or str(slot.get("mimic_id", "")) != "" else "") + pd.plant_name
 		var in_b := battle_ids.has(pid)
 		var rim: Color = Color(0.24, 0.62, 0.20) if in_b else (StatPipeline.get_star_color(star).darkened(0.18) if star >= 2 else Pvz1UiStyle.CARD_RIM)
-		var cost: int = int(round(StatPipeline.get_plant_stat(pd, "sun_cost", star)))
-		var card := Panel.new(); card.custom_minimum_size = Vector2(136.0, 136.0); card.mouse_filter = Control.MOUSE_FILTER_PASS
+		var card := Panel.new(); card.custom_minimum_size = Vector2(136.0, 156.0); card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(rim, 0, 0, Color(0.99, 0.96, 0.89, 0.99)))
-		card.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(8.0, 8.0), Vector2(120.0, 74.0)))
-		var ico := TextureRect.new(); ico.position = Vector2(24.0, 11.0); ico.size = Vector2(88.0, 68.0)
+		card.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(8.0, 8.0), Vector2(120.0, 90.0)))
+		var ico := TextureRect.new(); ico.position = Vector2(24.0, 12.0); ico.size = Vector2(88.0, 82.0)
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE; ico.texture = VisualAssets.get_plant_portrait(pid); card.add_child(ico)
 		if in_b:
@@ -186,16 +197,13 @@ static func render_plants_tab(body: VBoxContainer) -> void:
 			bp.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.16, 0.56, 0.18, 0.96), Color(0.68, 1.0, 0.58), 5, 0, 0))
 			var bl := Pvz1UiStyle.make_wood_label("出战", 12, 18, Color.WHITE, true, false, HORIZONTAL_ALIGNMENT_CENTER)
 			bl.set_anchors_preset(Control.PRESET_FULL_RECT); bp.add_child(bl); card.add_child(bp)
-		if star >= 2:
-			var sl := Pvz1UiStyle.make_wood_label("%d阶" % star, 12, 18, StatPipeline.get_star_color(star), true, false, HORIZONTAL_ALIGNMENT_RIGHT)
-			sl.position = Vector2(72.0, 6.0); sl.size = Vector2(56.0, 24.0); card.add_child(sl)
-		var strip := Panel.new(); strip.position = Vector2(8.0, 84.0); strip.size = Vector2(120.0, 20.0); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		strip.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(PvzSeedPacketHelper.SUN_BAR_BG, PvzSeedPacketHelper.SUN_BAR_BORDER, 1, 3))
-		var cl := Pvz1UiStyle.make_ink_label("%d☀" % cost, 13, 14, Pvz1UiStyle.INK_DARK, false, false, HORIZONTAL_ALIGNMENT_CENTER)
-		cl.set_anchors_preset(Control.PRESET_FULL_RECT); strip.add_child(cl); card.add_child(strip)
+		PlantTierInfoHelper.ensure_tier_crest(card, Vector2(104.0, 6.0), Vector2(26.0, 27.0), star, is_im, star)
 		var nl := Pvz1UiStyle.make_ink_label(pname, 15, 17, Pvz1UiStyle.INK_DARK, true, false, HORIZONTAL_ALIGNMENT_CENTER)
-		nl.position = Vector2(4.0, 106.0); nl.size = Vector2(128.0, 26.0); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		card.add_child(nl); flow.add_child(card)
+		nl.position = Vector2(4.0, 102.0); nl.size = Vector2(128.0, 26.0); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		card.add_child(nl)
+		var exp_lbl := Pvz1UiStyle.make_ink_label(PlantGrowthService.format_exp_text(star, exp, pid), 12, 18, Pvz1UiStyle.INK_MUTED, true, false, HORIZONTAL_ALIGNMENT_CENTER)
+		exp_lbl.position = Vector2(4.0, 128.0); exp_lbl.size = Vector2(128.0, 22.0)
+		card.add_child(exp_lbl); flow.add_child(card)
 	body.add_child(flow)
 
 

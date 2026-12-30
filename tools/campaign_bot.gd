@@ -38,6 +38,16 @@ var purchases: Array[String] = []
 var placements: Dictionary = {}
 var elapsed: float = 0.0
 var first_mower_floor: int = -1
+var first_t3_floor: int = -1
+var first_t4_floor: int = -1
+var act_entry_lives_lost: Dictionary = {"1": 0, "2": 0, "3": 0}
+var missing_counter_battles: int = 0
+var total_battles: int = 0
+var legendaries_acquired: Dictionary = {}
+var legendaries_placed: Dictionary = {}
+var boss_kills: Array[Dictionary] = []
+var dps_by_act: Dictionary = {"1": [], "2": [], "3": []}
+var _concurrent_mech_peak: int = 0
 var total_game_sec: float = 0.0
 var _stall_x: Array[float] = [2000.0, 2000.0, 2000.0, 2000.0, 2000.0]
 var _stall_t: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
@@ -71,9 +81,24 @@ func _run() -> void:
 			if str(cid_v) in RunData.owned_items:
 				core_hit += 1
 		var max_tier: int = 1
+		var deck_final: Array[Dictionary] = []
 		for slot_v in RunData.deck:
 			if slot_v is Dictionary:
-				max_tier = maxi(max_tier, int((slot_v as Dictionary).get("star", 1)))
+				var sd: Dictionary = slot_v as Dictionary
+				var spid: String = str(sd.get("plant_id", ""))
+				var spd: PlantData = DataRegistry.get_plant(spid)
+				max_tier = maxi(max_tier, int(sd.get("star", 1)))
+				deck_final.append({"id": spid, "star": int(sd.get("star", 1)), "rarity": StarterShopService.get_plant_rarity(spd)})
+		var avg_dps_by_act: Dictionary = {}
+		for ak: String in ["1", "2", "3"]:
+			var arr_d: Array = dps_by_act.get(ak, []) as Array
+			if arr_d.is_empty():
+				avg_dps_by_act[ak] = 0.0
+			else:
+				var sum_d: float = 0.0
+				for dv: Variant in arr_d:
+					sum_d += float(dv)
+				avg_dps_by_act[ak] = snappedf(sum_d / float(arr_d.size()), 0.1)
 		var res: Dictionary = {
 			"build": BUILDS[build],
 			"seed": s,
@@ -87,6 +112,16 @@ func _run() -> void:
 			"core_items_hit": core_hit,
 			"core_items_total": core_list.size(),
 			"first_mower_floor": first_mower_floor,
+			"first_t3_floor": first_t3_floor,
+			"first_t4_floor": first_t4_floor,
+			"act_entry_lives_lost": act_entry_lives_lost.duplicate(true),
+			"missing_counter_battles": missing_counter_battles,
+			"total_battles": total_battles,
+			"legendaries_acquired": legendaries_acquired.keys(),
+			"legendaries_placed": legendaries_placed.keys(),
+			"boss_kills": boss_kills.duplicate(true),
+			"deck_final": deck_final,
+			"avg_dps_by_act": avg_dps_by_act,
 			"gold_earned": RunData.total_gold_earned,
 			"gold_spent": RunData.total_gold_spent,
 			"gold_left": RunData.gold,
@@ -107,6 +142,16 @@ func campaign() -> String:
 	purchases.clear()
 	placements.clear()
 	first_mower_floor = -1
+	first_t3_floor = -1
+	first_t4_floor = -1
+	act_entry_lives_lost = {"1": 0, "2": 0, "3": 0}
+	missing_counter_battles = 0
+	total_battles = 0
+	legendaries_acquired.clear()
+	legendaries_placed.clear()
+	boss_kills.clear()
+	dps_by_act = {"1": [], "2": [], "3": []}
+	_concurrent_mech_peak = 0
 	total_game_sec = 0.0
 	zero_plant_anomalies = 0
 	BattleMetricsService.reset_run_history()
@@ -143,7 +188,12 @@ func campaign() -> String:
 						RunData.heal_run_lives(BalanceCurveService.get_rest_heal(RunData.current_act, max_l, AscensionConfig.get_level(RunData)))
 					CampRestService.repair_camp_mowers(RunData)
 				else:
-					RunData.add_brain_cells(BalanceCurveService.get_rest_cells(RunData.current_act))
+					var train_idx: int = _pick_camp_train_slot() if bot_strategy == "strategic" else -1
+					if train_idx >= 0:
+						MapEventRewardHelper.apply_plant_pick(RunData, "grant_plant_exp_pick", train_idx, 1, 0, null, true)
+						_update_progression_milestones(step + 1)
+					else:
+						RunData.add_brain_cells(BalanceCurveService.get_rest_cells(RunData.current_act))
 			elif next.node_type == MapNode.NodeType.TREASURE:
 				var tr: Dictionary = BalanceCurveService.get_treasure_rewards(RunData.current_act)
 				RunData.add_gold(int(tr.get("gold", 85)))
@@ -168,6 +218,12 @@ func campaign() -> String:
 		if bot_strategy == "strategic" and diff_mode == "normal" and RunData.current_act == 2 and next.node_type == MapNode.NodeType.ELITE and RunData.run_lives >= 4 and ChallengePactService.can_sign_pact(RunData, next):
 			ChallengePactService.sign_pact(RunData, next, "elite_duel")
 		var plants_before: int = RunData.total_plants_placed
+		var lives_before: int = RunData.run_lives
+		var missing_crit: Array[String] = ShopCounterHelper.collect_missing_for_single_node(RunData.deck, RunData.owned_items, next)
+		_concurrent_mech_peak = 0
+		total_battles += 1
+		if not missing_crit.is_empty():
+			missing_counter_battles += 1
 		_stall_x = [2000.0, 2000.0, 2000.0, 2000.0, 2000.0]
 		_stall_t = [0.0, 0.0, 0.0, 0.0, 0.0]
 		var gm: GameManager = game_scene.instantiate() as GameManager
@@ -236,9 +292,27 @@ func campaign() -> String:
 		var is_zero_anom: bool = (not won) and (step + 1 > 1) and (sun_sp == 0) and (plants_delta == 0)
 		if is_zero_anom:
 			zero_plant_anomalies += 1
+		var lives_lost_floor: int = maxi(0, lives_before - gm.lives)
+		var local_col: int = next.col if next.col > 0 else (((step) % BalanceCurveService.LAYERS_PER_ACT) + 1)
+		if local_col >= 1 and local_col <= 3 and act_entry_lives_lost.has(str(next.act_index)):
+			act_entry_lives_lost[str(next.act_index)] = int(act_entry_lives_lost[str(next.act_index)]) + lives_lost_floor
+		var act_key: String = str(clampi(next.act_index, 1, 3))
+		(dps_by_act[act_key] as Array).append(float(m.get("avg_dps", 0.0)))
+		if next.node_type == MapNode.NodeType.BOSS or str(m.get("boss_id", "")) != "":
+			boss_kills.append({
+				"act": next.act_index,
+				"floor": step + 1,
+				"boss_id": str(m.get("boss_id", "")),
+				"ehp": int(round(float(m.get("boss_initial_ehp", 0.0)))),
+				"kill_sec": snappedf(float(m.get("boss_kill_duration", -1.0)), 0.1),
+				"armor_break_sec": snappedf(float(m.get("boss_armor_break_duration", -1.0)), 0.1),
+				"victory": won,
+			})
+		var cur_max_tier: int = _update_progression_milestones(step + 1)
 		var floor_log: Dictionary = {
 			"seed": route_seed,
 			"floor": step + 1,
+			"local_col": local_col,
 			"act": next.act_index,
 			"kind": next.node_type,
 			"terrain": next.terrain_preset,
@@ -246,6 +320,10 @@ func campaign() -> String:
 			"hazard": str(next.env_hazard.get("id", "clear")),
 			"won": won,
 			"lives": gm.lives,
+			"lives_lost_this_floor": lives_lost_floor,
+			"missing_critical_tags": missing_crit,
+			"max_plant_tier": cur_max_tier,
+			"concurrent_mech_peak": _concurrent_mech_peak,
 			"seconds": int(round(game_sec)),
 			"mowers": m_used,
 			"plants": RunData.total_plants_placed,
@@ -276,7 +354,9 @@ func campaign() -> String:
 		if victory:
 			return "win"
 		_claim_post_battle_rewards(next)
+		_update_progression_milestones(step + 1)
 		shop()
+		_update_progression_milestones(step + 1)
 		if RunData.act_boss_pending_advance:
 			var choices: Array[Dictionary] = TowerActConfig.roll_boss_relic_choices(RunData.boss_relics, 3, RunRngService.derive_rng(route_seed, "bot_relic", step))
 			if not choices.is_empty():
@@ -320,6 +400,7 @@ func _pick_best_plant_reward(cands: Array) -> void:
 	var best_idx: int = -1
 	var best_score: float = -999.0
 	var full: bool = RunData.deck.size() >= RunData.MAX_ROSTER_SIZE
+	var missing_crit: Array[String] = (ShopCounterHelper.collect_missing_counter_tags(RunData, RunData.get_current_map_node(), 3)["missing_critical"] as Array[String]) if bot_strategy == "strategic" else ([] as Array[String])
 	for i in range(cands.size()):
 		var c: Dictionary = cands[i] as Dictionary
 		var pid: String = str(c.get("plant_id", ""))
@@ -327,6 +408,14 @@ func _pick_best_plant_reward(cands: Array) -> void:
 		if full and owned_idx < 0:
 			continue
 		var sc: float = 10.0
+		var pd_c: PlantData = DataRegistry.get_plant(pid)
+		if bot_strategy == "strategic" and owned_idx < 0 and not missing_crit.is_empty():
+			for tg: String in missing_crit:
+				if ShopCounterHelper.has_counter_for_tag([{"plant_id": pid, "star": 1}], [], tg):
+					sc += 60.0
+					break
+		if bot_strategy == "strategic" and pd_c != null and StarterShopService.get_plant_rarity(pd_c) == "legend" and pd_c.upgrade_from != "" and RunData.find_plant_slot(pd_c.upgrade_from) >= 0:
+			sc += 75.0
 		if pid == MAIN[build] or pid == SPECIAL[build]:
 			sc += 80.0
 		elif pid in ["sunflower", "sun_shroom", "wallnut", "tall_nut", "cherry_bomb", "jalapeno", "snow_pea", "winter_melon", "melon_pult", "cattail"]:
@@ -394,6 +483,46 @@ func _score_item(it: ItemData, core_list: Array) -> float:
 	return sc
 
 
+func _pick_camp_train_slot() -> int:
+	var best_idx: int = -1
+	var best_sc: float = -1.0
+	for i: int in range(RunData.deck.size()):
+		var sd: Dictionary = RunData.deck[i] as Dictionary
+		if int(sd.get("star", 1)) >= PlantGrowthService.MAX_TIER:
+			continue
+		var pid: String = str(sd.get("plant_id", ""))
+		var sc: float = 10.0
+		if pid == MAIN[build]:
+			sc += 100.0
+		elif pid == SPECIAL[build]:
+			sc += 80.0
+		var pd: PlantData = DataRegistry.get_plant(pid)
+		if pd != null and StarterShopService.get_plant_rarity(pd) in ["common", "rare"]:
+			sc += 15.0
+		if sc > best_sc:
+			best_sc = sc
+			best_idx = i
+	return best_idx
+
+
+func _update_progression_milestones(floor_no: int) -> int:
+	var max_t: int = 1
+	for slot_v: Variant in RunData.deck:
+		if slot_v is Dictionary:
+			var sd: Dictionary = slot_v as Dictionary
+			var pid: String = str(sd.get("plant_id", ""))
+			var st: int = int(sd.get("star", 1))
+			max_t = maxi(max_t, st)
+			if st >= 3 and first_t3_floor < 0:
+				first_t3_floor = floor_no
+			if st >= 4 and first_t4_floor < 0:
+				first_t4_floor = floor_no
+			var pd: PlantData = DataRegistry.get_plant(pid)
+			if pd != null and StarterShopService.get_plant_rarity(pd) == "legend":
+				legendaries_acquired[pid] = true
+	return max_t
+
+
 func _sync_loadout(next_node: MapNode = null) -> void:
 	var priority_ids: Array[String] = []
 	if next_node != null and next_node.is_combat_node():
@@ -401,6 +530,20 @@ func _sync_loadout(next_node: MapNode = null) -> void:
 			priority_ids.append("flower_pot")
 		if next_node.terrain_preset in ["pool", "pool_canal"] and RunData.find_plant_slot("lily_pad") >= 0:
 			priority_ids.append("lily_pad")
+		if bot_strategy == "strategic":
+			var node_crit: Array[String] = ShopCounterHelper.collect_missing_for_single_node([], [], next_node)
+			for sv_c: Variant in RunData.deck:
+				if sv_c is Dictionary:
+					var cpid: String = str((sv_c as Dictionary).get("plant_id", ""))
+					var cpd: PlantData = DataRegistry.get_plant(cpid)
+					if cpd != null and StarterShopService.get_plant_rarity(cpd) == "legend" and not (cpid in priority_ids):
+						if cpd.upgrade_from != "" and RunData.find_plant_slot(cpd.upgrade_from) >= 0 and not (cpd.upgrade_from in priority_ids):
+							priority_ids.append(cpd.upgrade_from)
+						priority_ids.append(cpid)
+					for tg: String in node_crit:
+						if ShopCounterHelper.has_counter_for_tag([{"plant_id": cpid, "star": 1}], [], tg) and not (cpid in priority_ids):
+							priority_ids.append(cpid)
+							break
 	for pid in ["sun_shroom" if build == 5 else "sunflower", MAIN[build], SPECIAL[build]]:
 		if not (pid in priority_ids):
 			priority_ids.append(pid)
@@ -637,6 +780,15 @@ func _score_offer(o: Dictionary, core_list: Array, up_tags: Array = []) -> float
 	if full and owned_idx < 0:
 		return -10.0
 	var sc: float = 15.0
+	var pd_o: PlantData = DataRegistry.get_plant(pid)
+	if bot_strategy == "strategic" and owned_idx < 0:
+		var missing_crit_o: Array[String] = ShopCounterHelper.collect_missing_counter_tags(RunData, RunData.get_current_map_node(), 3)["missing_critical"] as Array[String]
+		for tg_o: String in missing_crit_o:
+			if ShopCounterHelper.has_counter_for_tag([{"plant_id": pid, "star": 1}], [], tg_o):
+				sc += 60.0
+				break
+	if bot_strategy == "strategic" and pd_o != null and StarterShopService.get_plant_rarity(pd_o) == "legend" and pd_o.upgrade_from != "" and RunData.find_plant_slot(pd_o.upgrade_from) >= 0:
+		sc += 75.0
 	if pid == "flower_pot" and ("roof" in up_tags) and owned_idx < 0:
 		sc += 65.0
 	elif pid == "lily_pad" and ("pool" in up_tags) and owned_idx < 0:
@@ -676,14 +828,21 @@ func act(gm: GameManager) -> void:
 	var front: Array[float] = [2000.0, 2000.0, 2000.0, 2000.0, 2000.0]
 	var has_flying: bool = false
 	var has_armor: bool = false
+	var live_mechs: Dictionary = {}
 	for z: Node in get_tree().get_nodes_in_group("zombies"):
 		if z is ZombieBase and z.is_active and z.row >= 0 and z.row < 5:
 			threat[z.row] += 1.0 + maxf(0.0, (1000.0 - z.position.x) / 180.0)
 			front[z.row] = minf(front[z.row], z.position.x)
+			if not z.is_boss and z.zombie_data != null:
+				var mg_live: String = SpawnBudgetGuard.get_concurrent_mech_group(z.zombie_data.zombie_id)
+				if mg_live != "":
+					live_mechs[mg_live] = true
 			if ZombieExtendedTraits.is_flying(z):
 				has_flying = true
 			if z.current_armor_health > 0.0:
 				has_armor = true
+	if live_mechs.size() > _concurrent_mech_peak:
+		_concurrent_mech_peak = live_mechs.size()
 	var power: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 	var producers: int = 0
 	var magnets: int = 0
@@ -947,3 +1106,6 @@ func act(gm: GameManager) -> void:
 		if RunData.total_plants_placed > before:
 			var planted: String = gm.hud.plant_cards[chosen].plant_data.plant_id
 			placements[planted] = int(placements.get(planted, 0)) + 1
+			var pl_pd: PlantData = DataRegistry.get_plant(planted)
+			if pl_pd != null and StarterShopService.get_plant_rarity(pl_pd) == "legend":
+				legendaries_placed[planted] = true

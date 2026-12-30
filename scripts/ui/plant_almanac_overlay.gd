@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name PlantAlmanacOverlay
 
-## 植物图鉴（PvZ1 双页木框 + 羊皮纸详情 + 亮底植物格）
+## 植物图鉴（安全区自适应书壳 + 连体书签 + 方案 A 满幅大头像卡 + 动态舞台窗 + 双页签详情）
 
 const FILTERS := [
 	{"id": "all", "label": "全部"},
@@ -14,15 +14,16 @@ const FILTERS := [
 ]
 
 var _filter_id: String = "all"
-var _selected_id: String = "lily_pad"
+var _selected_id: String = "peashooter"
+var _detail_tab: String = "base"
 var _filter_btns: Dictionary = {}
 var _grid: GridContainer = null
+var _scroll: ScrollContainer = null
 var _card_btns: Dictionary = {}
 var _right_bg: Panel = null
+var _detail_ui: Dictionary = {}
 var _detail_portrait: TextureRect = null
-var _detail_card: TextureRect = null
 var _detail_name: Label = null
-var _detail_tags: Label = null
 var _detail_eco: RichTextLabel = null
 
 
@@ -33,11 +34,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
+	_refresh_filter_styles()
 	_refresh_grid()
 	var ids := _get_filtered_ids()
 	if not ids.is_empty():
-		select_plant(ids[0])
-	MobileViewportHelper.attach_centered_layout(self)
+		select_plant(_selected_id if (_selected_id in ids) else ids[0])
+	AlmanacLayoutHelper.attach_resize_listener(self, _rebuild_preserve_state)
 
 
 func _notification(what: int) -> void:
@@ -51,86 +53,122 @@ func _unhandled_input(event: InputEvent) -> void:
 		queue_free()
 
 
-func set_filter(fid: String) -> void:
-	_filter_id = fid
-	for k: Variant in _filter_btns:
-		var b := _filter_btns[k] as Button
-		b.modulate = Color(1.0, 0.94, 0.56) if str(k) == fid else Color(0.88, 0.90, 0.88)
+func on_display_adapt_changed() -> void:
+	_rebuild_preserve_state()
+
+
+func _rebuild_preserve_state() -> void:
+	var saved_scroll := _scroll.scroll_vertical if (_scroll != null and is_instance_valid(_scroll)) else 0
+	for ch: Node in get_children():
+		remove_child(ch)
+		ch.queue_free()
+	_filter_btns.clear()
+	_card_btns.clear()
+	_detail_ui.clear()
+	_build_ui()
+	_refresh_filter_styles()
 	_refresh_grid()
 	var ids := _get_filtered_ids()
-	if not ids.is_empty() and not (_selected_id in ids):
-		select_plant(ids[0])
+	if not ids.is_empty():
+		select_plant(_selected_id if (_selected_id in ids) else ids[0])
+	elif not _detail_ui.is_empty():
+		PlantAlmanacDetailHelper.render_detail(_detail_ui, null, _detail_tab, get_tree())
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll.scroll_vertical = saved_scroll
+
+
+func set_filter(fid: String) -> void:
+	if fid == "locked" and _count_locked_plants() <= 0:
+		return
+	_filter_id = fid
+	_refresh_filter_styles()
+	_refresh_grid()
+	var ids := _get_filtered_ids()
+	if not ids.is_empty():
+		select_plant(_selected_id if (_selected_id in ids) else ids[0])
+	else:
+		PlantAlmanacDetailHelper.render_detail(_detail_ui, null, _detail_tab, get_tree())
+
+
+func set_detail_tab(tab_id: String) -> void:
+	_detail_tab = "growth" if tab_id == "growth" else "base"
+	_render_detail(_selected_id)
+
+
+func get_detail_tab() -> String:
+	return _detail_tab
 
 
 func select_plant(pid: String) -> void:
 	_selected_id = pid
 	for k: Variant in _card_btns:
-		var b := _card_btns[k] as Button
-		var sel := (str(k) == pid)
-		var sb := AlmanacBookHelper.make_card_box_style(sel, Color(0.38, 0.28, 0.12, 0.98) if sel else Color(0.27, 0.18, 0.09, 0.96), Color(0.56, 0.42, 0.20, 0.9))
-		for st: String in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(st, sb)
+		PlantAlmanacCardHelper.apply_card_selected_style(_card_btns[k] as Button, str(k) == pid)
 	_render_detail(pid)
 
 
+func _count_locked_plants() -> int:
+	var cnt := 0
+	for pid_v: Variant in DataRegistry.get_all_plant_ids():
+		if not UnlockService.is_plant_unlocked(str(pid_v)):
+			cnt += 1
+	return cnt
+
+
+func _refresh_filter_styles() -> void:
+	var locked_cnt := _count_locked_plants()
+	for k: Variant in _filter_btns:
+		var fid := str(k)
+		var btn := _filter_btns[k] as Button
+		if fid == "locked":
+			AlmanacStyleHelper.setup_locked_filter_btn(btn, locked_cnt, _filter_id == "locked")
+		else:
+			AlmanacStyleHelper.apply_filter_btn_style(btn, fid == _filter_id, false)
+
+
 func _build_ui() -> void:
-	var shell := AlmanacBookHelper.build_book_shell(self, 0.43)
+	var shell := AlmanacBookHelper.build_book_shell(self, 0.42)
 	var win := shell["win"] as Panel
-	var scroll := shell["scroll"] as ScrollContainer
+	_scroll = shell["scroll"] as ScrollContainer
 	_right_bg = shell["right_bg"] as Panel
 	var fbar_rect := shell["fbar_rect"] as Rect2
-
-	var all_pids := DataRegistry.get_all_plant_ids()
-	var unl_cnt := 0
-	for pid_v: Variant in all_pids:
-		if UnlockService.is_plant_unlocked(str(pid_v)):
-			unl_cnt += 1
-	AlmanacNavBar.attach(win, self, "plant", "res://assets/ui/ui_almanac.png", "植物图鉴 · %d/%d" % [unl_cnt, all_pids.size()])
+	AlmanacNavBar.attach(win, self, "plant", "res://assets/ui/ui_almanac.png", "郊区图鉴")
 
 	var fbar := HBoxContainer.new()
 	fbar.position = fbar_rect.position
 	fbar.size = fbar_rect.size
 	fbar.add_theme_constant_override("separation", 6)
 	win.add_child(fbar)
+	var mob := PlatformProfile.is_mobile()
 	for f_v: Variant in FILTERS:
 		var f := f_v as Dictionary
 		var fid := str(f["id"])
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(46.0 if fid == "locked" else 78.0, fbar_rect.size.y)
+		btn.custom_minimum_size = Vector2(54.0 if fid == "locked" else (84.0 if mob else 76.0), fbar_rect.size.y)
+		btn.focus_mode = Control.FOCUS_NONE
 		if fid == "locked":
-			UiLockIconHelper.apply_button_lock_icon(btn, 20, "筛选未解锁")
+			UiLockIconHelper.apply_button_lock_icon(btn, 20, "")
 		else:
 			btn.text = str(f["label"])
 			btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
-		AlmanacBookHelper.apply_disabled_stone_contrast(btn)
 		UiLockIconHelper.tighten_button_margins(btn, 6, 4)
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); set_filter(fid))
 		fbar.add_child(btn)
 		_filter_btns[fid] = btn
 
 	_grid = GridContainer.new()
-	_grid.columns = 4 if PlatformProfile.is_mobile() else 5
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(_grid)
+	_scroll.add_child(_grid)
 
-	var rw := _right_bg.size.x
-	AlmanacBookHelper.make_backdrop_panel(_right_bg, Vector2(18, 16), Vector2(96, 96), Color(0.82, 0.92, 0.72), Color(0.46, 0.60, 0.28), 10)
-	_detail_portrait = TextureRect.new()
-	_detail_portrait.position = Vector2(22, 20); _detail_portrait.size = Vector2(88, 88)
-	_detail_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_detail_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_right_bg.add_child(_detail_portrait)
-
-	_detail_card = TextureRect.new()
-	_detail_card.position = Vector2(rw - 86.0, 12.0); _detail_card.size = Vector2(68, 96)
-	_detail_card.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_detail_card.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_right_bg.add_child(_detail_card)
-
-	_detail_name = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(126, 14), Vector2(rw - 224.0, 38), "", 26, AlmanacBookHelper.INK_PAPER, true)
-	_detail_tags = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(126, 56), Vector2(rw - 224.0, 50), "", 17, Color(0.06, 0.36, 0.09), false, true)
-	_detail_eco = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 236), Vector2(rw - 36.0, _right_bg.size.y - 250.0), 17, 18)
+	_detail_ui = PlantAlmanacDetailHelper.build_detail_panel(
+		_right_bg,
+		func() -> void: PlantAlmanacStageHelper.trigger_click_action(_detail_ui.get("stage", {}) as Dictionary, DataRegistry.get_plant(_selected_id)),
+		set_detail_tab
+	)
+	var stage_d := _detail_ui["stage"] as Dictionary
+	_detail_portrait = stage_d["portrait"] as TextureRect
+	_detail_name = _detail_ui["name_lbl"] as Label
+	_detail_eco = _detail_ui["body_rtl"] as RichTextLabel
 
 
 func _get_filtered_ids() -> Array[String]:
@@ -161,85 +199,25 @@ func _matches_filter(pd: PlantData) -> bool:
 
 
 func _refresh_grid() -> void:
-	for c in _grid.get_children():
+	for c: Node in _grid.get_children():
+		_grid.remove_child(c)
 		c.queue_free()
 	_card_btns.clear()
 	var mob := PlatformProfile.is_mobile()
-	var cw := 146.0 if mob else 112.0
-	var ch := 148.0 if mob else 124.0
-	for pid in _get_filtered_ids():
+	var gm := AlmanacLayoutHelper.compute_grid_metrics(_scroll.size.x, mob, 130.0, 124.0, 8.0, 124.0)
+	_grid.columns = int(gm["cols"])
+	var cw := float(gm["card_w"])
+	var ch := float(gm["card_h"])
+	for pid: String in _get_filtered_ids():
 		var pd := DataRegistry.get_plant(pid)
 		if pd == null:
 			continue
 		var st := UnlockService.get_entry_state("plant", pid)
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(cw, ch)
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); select_plant(pid))
-		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, 92.0 if mob else 80.0), Color(0.84, 0.93, 0.78) if st != "locked" else Color(0.76, 0.79, 0.80), Color(0.42, 0.58, 0.28), 7)
-		var tex := TextureRect.new()
-		tex.position = Vector2(14, 10)
-		tex.size = Vector2(cw - 28.0, 86.0 if mob else 74.0)
-		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tex.texture = VisualAssets.get_plant_card_texture(pid)
-		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(tex)
-		AlmanacNavBar.apply_state_badge(btn, tex, st)
-		var lbl := Label.new()
-		lbl.position = Vector2(4, 101 if mob else 90)
-		lbl.size = Vector2(cw - 8.0, 42 if mob else 30)
-		lbl.text = "???" if st == "locked" else pd.plant_name
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 19, 20) if mob else FontStyles.sz(13, 14, 16))
-		lbl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.82) if st == "locked" else Color(1.0, 0.99, 0.94))
-		lbl.add_theme_constant_override("outline_size", 2)
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.max_lines_visible = 2
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		FontStyles.apply_body(lbl)
-		btn.add_child(lbl)
+		var btn := PlantAlmanacCardHelper.build_plant_card(pd, st, cw, ch, mob, func() -> void: Sfx.play("ui_click", 0.04); select_plant(pid))
 		_grid.add_child(btn)
 		_card_btns[pid] = btn
 
 
 func _render_detail(pid: String) -> void:
 	var pd := DataRegistry.get_plant(pid)
-	if pd == null:
-		return
-	var st := UnlockService.get_entry_state("plant", pid)
-	_detail_portrait.texture = VisualAssets.get_plant_portrait(pid)
-	_detail_card.texture = VisualAssets.get_plant_card_texture(pid)
-	var mod := Color(0.32, 0.34, 0.38, 0.90) if st == "locked" else Color.WHITE
-	_detail_portrait.self_modulate = mod
-	_detail_card.self_modulate = mod
-	UiLockIconHelper.set_node_lock_icon(_detail_portrait, st == "locked", Vector2(26, 26), 34.0)
-	_detail_name.text = "???" if st == "locked" else pd.plant_name
-	var tag_strs: Array[String] = []
-	for t in pd.tags:
-		tag_strs.append("[%s]" % str(StatPipeline.TAG_NAMES.get(t, t)))
-	_detail_tags.text = " ".join(tag_strs) if not tag_strs.is_empty() else "[常规]"
-
-	var r_meta := StarterShopService.get_rarity_meta(StarterShopService.get_plant_rarity(pd))
-	var atk_str := ("产阳 %d/%.1fs" % [pd.sun_production, pd.sun_production_interval]) if pd.sun_production > 0 else ("伤害 %d/%.2fs" % [int(pd.attack_damage), pd.attack_cooldown] if pd.attack_damage > 0 else ("爆伤 %d" % int(pd.explosion_damage) if pd.explosion_damage > 0 else "辅助/承载"))
-	AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 116), Vector2(_right_bg.size.x - 36.0, 112), [
-		{"label": "阳光 / 军费", "value": "☀%d · %dG" % [pd.sun_cost, StarterShopService.get_plant_starter_price(pd)], "color": Color(0.54, 0.24, 0.0)},
-		{"label": "品质 / 生命", "value": "%s · ♥%d" % [str(r_meta["label"]), int(pd.max_health)], "color": Color(0.06, 0.36, 0.09)},
-		{"label": "种植冷却", "value": "%.1f 秒" % pd.cooldown_time, "color": AlmanacBookHelper.INK_PAPER},
-		{"label": "核心效能", "value": atk_str, "color": Color(0.58, 0.09, 0.07)},
-	])
-
-	var txt := AlmanacNavBar.format_state_bbcode("plant", pid, "累计获取")
-	if st != "locked":
-		var t2 := PlantGrowthService.get_tier_trait(pid, 2)
-		var t3 := PlantGrowthService.get_tier_trait(pid, 3)
-		var t4 := PlantGrowthService.get_tier_trait(pid, 4)
-		txt += "[color=#6B3000]【基础能力】[/color]\n%s\n\n[color=#0C4866]【生态适应与天气交互】[/color]\n%s\n\n" % [pd.description, EcoAuraHelper.get_almanac_eco_summary(pid)]
-		if not t2.is_empty():
-			txt += "[color=#0F4478]【2阶特性 · %s】[/color]\n%s\n\n" % [str(t2["title"]), str(t2["desc"])]
-		if not t3.is_empty():
-			txt += "[color=#56167E]【3阶特性 · %s】[/color]\n%s\n\n" % [str(t3["title"]), str(t3["desc"])]
-		if not t4.is_empty():
-			txt += "[color=#6B3000]【4阶特性 · %s】[/color]\n%s" % [str(t4["title"]), str(t4["desc"])]
-	_detail_eco.text = txt
+	PlantAlmanacDetailHelper.render_detail(_detail_ui, pd, _detail_tab, get_tree())

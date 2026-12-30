@@ -62,7 +62,16 @@ static func build_offer_detail_overlay(shop_ui: ShopUI, offer: Dictionary) -> Co
 	chips.add_theme_constant_override("h_separation", 6); chips.add_theme_constant_override("v_separation", 4)
 	chips.add_child(_make_chip(str(rar_meta["label"]), rar_col.lightened(0.55), rar_col.darkened(0.45)))
 	if pd != null:
-		chips.add_child(_make_chip("☀ %d" % pd.sun_cost, Color(0.99, 0.90, 0.62), Color(0.32, 0.18, 0.02)))
+		var spc := PanelContainer.new(); spc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ssb := PvzSeedPacketHelper.make_frame_style(Color(0.99, 0.90, 0.62), Color(0.32, 0.18, 0.02).lerp(Color.BLACK, 0.2), 1, 7)
+		ssb.content_margin_left = 8; ssb.content_margin_right = 8; ssb.content_margin_top = 2; ssb.content_margin_bottom = 2
+		spc.add_theme_stylebox_override("panel", ssb)
+		var shb := HBoxContainer.new(); shb.alignment = BoxContainer.ALIGNMENT_CENTER; shb.add_theme_constant_override("separation", 4); shb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sico := TextureRect.new(); sico.custom_minimum_size = Vector2(18, 18); sico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sico.mouse_filter = Control.MOUSE_FILTER_IGNORE; sico.texture = VisualAssets.get_texture(PvzSeedPacketHelper.SUN_ICON_PATH)
+		shb.add_child(sico); shb.add_child(PvzSeedPacketHelper.make_ink_lbl("%d" % pd.sun_cost, FontStyles.sz(13, 18, 18), Color(0.32, 0.18, 0.02), HORIZONTAL_ALIGNMENT_CENTER, false, true))
+		spc.add_child(shb); chips.add_child(spc)
 	elif it != null:
 		var u_tag: String = str(ShopOfferPreviewHelper.format_layered_item_desc(it)["unique_tag"])
 		if u_tag != "": chips.add_child(_make_chip(u_tag, Color(0.98, 0.89, 0.64), Color(0.36, 0.18, 0.02)))

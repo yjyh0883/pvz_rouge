@@ -62,16 +62,17 @@ func _ensure_reload_bar() -> void:
 		return
 	_reload_bar = ProgressBar.new()
 	_reload_bar.name = "ReloadBar"
-	_reload_bar.position = Vector2(-58.0, 48.0)
-	_reload_bar.size = Vector2(116.0, 7.0)
-	_reload_bar.max_value = 100.0
-	_reload_bar.value = 100.0
 	_reload_bar.show_percentage = false; _reload_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new(); bg.bg_color = Color(0.08, 0.08, 0.10, 0.78); bg.set_corner_radius_all(3)
-	var fill := StyleBoxFlat.new(); fill.bg_color = Color(0.98, 0.80, 0.18, 0.95); fill.set_corner_radius_all(3)
+	_reload_bar.max_value = 100.0; _reload_bar.value = 100.0
+	_reload_bar.add_theme_font_size_override("font_size", 1)
+	var bg := StyleBoxFlat.new(); bg.bg_color = Color(0.08, 0.08, 0.10, 0.85); bg.set_corner_radius_all(3); bg.set_content_margin_all(0.0)
+	var fill := StyleBoxFlat.new(); fill.bg_color = Color(0.98, 0.80, 0.18, 0.96); fill.set_corner_radius_all(3); fill.set_content_margin_all(0.0)
 	_reload_bar.add_theme_stylebox_override("background", bg); _reload_bar.add_theme_stylebox_override("fill", fill)
+	_reload_bar.position = Vector2(-58.0, 14.0)
+	_reload_bar.custom_minimum_size = Vector2(116.0, 7.0)
+	_reload_bar.size = Vector2(116.0, 7.0)
 	_reload_bar.visible = false; add_child(_reload_bar)
-	_auto_btn = Button.new(); _auto_btn.name = "AutoAimBtn"; _auto_btn.position = Vector2(18.0, 40.0); _auto_btn.size = Vector2(44.0, 18.0)
+	_auto_btn = Button.new(); _auto_btn.name = "AutoAimBtn"; _auto_btn.position = Vector2(56.0, -10.0); _auto_btn.size = Vector2(44.0, 18.0)
 	_auto_btn.focus_mode = Control.FOCUS_NONE; _auto_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	_auto_btn.add_theme_font_size_override("font_size", FontStyles.sz(10, 11))
 	_auto_btn.tooltip_text = ""
@@ -96,7 +97,7 @@ func _sync_auto_btn() -> void:
 func _get_reload_duration() -> float:
 	var base := RELOAD_BY_STAR[clampi(star_level - 1, 0, RELOAD_BY_STAR.size() - 1)]
 	var spd := maxf(0.25, 1.0 + float(StatPipeline.get_total_stats().get("attack_speed_pct", 0.0)))
-	return clampf(base / spd, 6.0, 34.0)
+	return clampf(base / spd * LawnPotionPlantFx.get_plant_stat_mult(self, "reload_time"), 6.0, 42.0)
 
 
 func is_ready_to_fire() -> bool:

@@ -112,12 +112,14 @@ static func spawn_buff_banner(parent: Node, title: String, detail: String, accen
 	var t_lbl := Label.new()
 	t_lbl.position = Vector2(tx, 6.0); t_lbl.size = Vector2(444.0 - tx, 26.0)
 	t_lbl.text = title; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t_lbl.clip_text = true; t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 22)); t_lbl.add_theme_color_override("font_color", accent)
 	FontStyles.apply_title(t_lbl)
 	banner.add_child(t_lbl)
 	var d_lbl := Label.new()
 	d_lbl.position = Vector2(tx, 34.0); d_lbl.size = Vector2(444.0 - tx, 24.0)
 	d_lbl.text = detail; d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d_lbl.clip_text = true; d_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(12, 15, 18)); d_lbl.add_theme_color_override("font_color", FontStyles.INK_DARK_PRIMARY)
 	d_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.04)); d_lbl.add_theme_constant_override("outline_size", 1)
 	FontStyles.apply_body(d_lbl)

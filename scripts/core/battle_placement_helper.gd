@@ -151,6 +151,7 @@ static func try_place_selected_at(gm: GameManager, grid_pos: Vector2i, slot_idx:
 		if bool(morph.get("bypass_upgrade", false)):
 			plant.set_meta("bypass_upgrade_req", true)
 	plant.setup(plant_pd, real_star, terrain, exp)
+	plant.set_meta("actual_sun_paid", eff_cost)
 	if not gm.grid_manager.place_plant(plant, anchor.y, anchor.x):
 		BattleSunService.grant_refund(eff_cost)
 		plant.queue_free()

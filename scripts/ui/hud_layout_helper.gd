@@ -148,13 +148,8 @@ static func apply_top_bar_layout(hud: HUD) -> void :
 		if hud.lives_label:
 			hud.lives_label.anchor_left = 0.0;hud.lives_label.anchor_top = 0.0
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
-			hud.lives_label.offset_left = 36.0;hud.lives_label.offset_top = 8.0
-			hud.lives_label.offset_right = 118.0;hud.lives_label.offset_bottom = 39.0
-		var bt_d: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
-		if bt_d != null:
-			bt_d.position = Vector2(36.0, 38.0);bt_d.size = Vector2(82.0, 18.0)
-			bt_d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			bt_d.add_theme_font_size_override("font_size", FontStyles.sz(10, 11, 12))
+			hud.lives_label.offset_left = 44.0;hud.lives_label.offset_top = 12.0
+			hud.lives_label.offset_right = 118.0;hud.lives_label.offset_bottom = 50.0
 	rx -= 130.0
 	if hud.weather_pill:
 		hud.weather_pill.apply_mobile_layout(false)

@@ -113,37 +113,15 @@ static func render_deck(shop_ui: ShopUI, container: HBoxContainer, header_lbl: L
 	var loadout_ids := LoadoutService.sanitize_loadout(RunData.deck, RunData.battle_loadout, RunData.card_slots)
 	header_lbl.text = "选择替换植物" if is_replacing else ("植物库 %d  槽%d/%d" % [RunData.deck.size(), loadout_ids.size(), RunData.card_slots])
 	if deck_panel != null:
-		var cfg_btn := deck_panel.get_node_or_null("LoadoutCfgBtn") as Button
-		if cfg_btn == null:
-			cfg_btn = Button.new(); cfg_btn.name = "LoadoutCfgBtn"
-			cfg_btn.position = Vector2(248.0, 5.0); cfg_btn.size = Vector2(142.0, 34.0)
-			ShopMobileLayoutHelper.style_utility_button(cfg_btn, FontStyles.sz(14, 18, 18))
-			cfg_btn.pressed.connect(shop_ui._on_open_loadout_chooser)
-			deck_panel.add_child(cfg_btn)
-		cfg_btn.text = "配置出战"
-
-	var syn := StatPipeline.get_tag_synergy_bonuses(RunData.get_battle_deck(), RunData.owned_items)
-	var labels: Array = syn.get("labels", [])
-	var syn_full := "羁绊: " + " | ".join(labels) if labels.size() > 0 else "未激活羁绊"
-	syn_lbl.text = syn_full; syn_lbl.tooltip_text = syn_full
-	FontStyles.apply_title(header_lbl); FontStyles.apply_body(syn_lbl)
-	syn_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
-	syn_lbl.add_theme_color_override("font_color", Color(0.76, 0.98, 0.72) if labels.size() > 0 else Color(0.86, 0.84, 0.76))
-	if deck_panel != null:
-		var swell := deck_panel.get_node_or_null("DeckSynergyWell") as Panel
-		if swell == null:
-			swell = Panel.new(); swell.name = "DeckSynergyWell"; swell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			swell.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
-			deck_panel.add_child(swell); deck_panel.move_child(swell, 0)
-		swell.position = Vector2(syn_lbl.offset_left - 8.0, 5.0); swell.size = Vector2(maxf(120.0, syn_lbl.offset_right - syn_lbl.offset_left + 14.0), 34.0)
-		var shit := deck_panel.get_node_or_null("DeckSynergyHit") as Button
-		if shit == null:
-			shit = Button.new(); shit.name = "DeckSynergyHit"; shit.flat = true; shit.focus_mode = Control.FOCUS_NONE
-			var esb := StyleBoxEmpty.new()
-			for st: String in ["normal", "hover", "pressed", "focus", "disabled"]: shit.add_theme_stylebox_override(st, esb)
-			shit.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); MapRunInspectorOverlay.open(shop_ui, "items"))
-			deck_panel.add_child(shit)
-		shit.position = swell.position; shit.size = swell.size
+		var old_cfg := deck_panel.get_node_or_null("LoadoutCfgBtn") as CanvasItem
+		if old_cfg != null: old_cfg.visible = false
+		var old_well := deck_panel.get_node_or_null("DeckSynergyWell") as CanvasItem
+		if old_well != null: old_well.visible = false
+		var old_hit := deck_panel.get_node_or_null("DeckSynergyHit") as CanvasItem
+		if old_hit != null: old_hit.visible = false
+	if syn_lbl != null:
+		syn_lbl.visible = false
+	FontStyles.apply_title(header_lbl)
 
 	var shop_plant_ids: Dictionary = {}
 	for ov: Dictionary in shop_ui.current_offers:

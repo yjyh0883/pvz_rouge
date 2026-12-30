@@ -7,7 +7,7 @@ class_name BattleHintLaneHelper
 const DESKTOP_LANE_WIDTH := 264.0
 const MOBILE_LANE_WIDTH := 248.0
 const DESKTOP_TOP_Y := 104.0
-const MOBILE_TOP_Y := 114.0
+const MOBILE_TOP_Y := 76.0
 const MOBILE_TOP_Y_BELOW_PILL := 188.0
 const RIGHT_MARGIN := 8.0
 const VERTICAL_BOSS_BAR_CLEARANCE := 44.0
@@ -45,12 +45,22 @@ static func get_lane_rect(hud: Node) -> Rect2:
 	var right_clear: float = RIGHT_MARGIN + (VERTICAL_BOSS_BAR_CLEARANCE if (not mobile and _has_right_vertical_boss_bar(hud, vw)) else 0.0)
 	var lane_y: float = st + (MOBILE_TOP_Y_BELOW_PILL if (mobile and mini_vis) else (MOBILE_TOP_Y if mobile else DESKTOP_TOP_Y))
 	var lane_x: float = vw - sr - right_clear - lane_w
+	if mobile and hud != null and is_instance_valid(hud):
+		var tool_r: Rect2 = MobileToolRailHelper.get_occupied_rect(hud)
+		if tool_r.has_area():
+			var cand_h: float = 150.0
+			var cand_rect := Rect2(lane_x, lane_y, lane_w, cand_h)
+			if cand_rect.intersects(tool_r.grow(6.0)):
+				var dock := hud.get_node_or_null("MobileSeedDock") as Control
+				var min_x: float = (dock.get_global_rect().end.x + 10.0) if (dock != null and dock.visible) else 12.0
+				lane_x = maxf(min_x, tool_r.position.x - 10.0 - lane_w)
 	return Rect2(lane_x, lane_y, lane_w, 520.0)
 
 
 static func _compute_layout_sig(hud: Node) -> String:
 	var r: Rect2 = get_lane_rect(hud)
-	return "%.0f|%.0f|%.0f|%d" % [r.position.x, r.position.y, r.size.x, 1 if PlatformProfile.is_mobile() else 0]
+	var tr: Rect2 = MobileToolRailHelper.get_occupied_rect(hud) if PlatformProfile.is_mobile() else Rect2()
+	return "%.0f|%.0f|%.0f|%d|%.0f|%.0f|%.0f" % [r.position.x, r.position.y, r.size.x, 1 if PlatformProfile.is_mobile() else 0, tr.position.x, tr.position.y, tr.size.x]
 
 
 static func layout(hud: Node) -> void:
@@ -111,6 +121,20 @@ static func sync(hud: Node) -> void:
 	elif allow_toast and encounter and toast != null:
 		visible_card = toast.get("_active_card") as Control
 	_update_queue_badge(visible_card, waiting)
+	InspectGuideHelper.sync_with_lane(hud, visible_card != null)
+
+
+static func has_visible_card(hud: Node) -> bool:
+	if hud == null or not is_instance_valid(hud):
+		return false
+	var potion: Control = hud.get_node_or_null(LawnPotionUiHelper.NOTE_NAME) as Control
+	if potion != null and is_instance_valid(potion) and not potion.is_queued_for_deletion() and potion.visible:
+		return true
+	var terrain: Control = hud.get_node_or_null("TerrainHintPanel") as Control
+	if terrain != null and is_instance_valid(terrain) and terrain.visible and _find_visible_child_card(terrain) != null:
+		return true
+	var toast: Control = hud.get_node_or_null("LeftHintToast") as Control
+	return toast != null and is_instance_valid(toast) and toast.visible and toast.has_method("is_showing_hint") and bool(toast.call("is_showing_hint"))
 
 
 static func _find_visible_child_card(panel: Control) -> Control:

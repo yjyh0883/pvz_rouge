@@ -95,6 +95,8 @@ static func run(r: Node) -> void:
 	await _test_classic_variety_and_ui(r, dr)
 	_test_chinese_garden_integration(r, dr)
 	_test_act1_pacing_and_garden_gate(r, dr)
+	await _test_stage1_bucket_rules(r, dr)
+	_test_bucket_screendoor_rates(r, dr)
 	ZombieNaturalPool.set_test_override(1)
 	r.call("_ok", ZombieNaturalPool.allows("pansidong_queen") and ZombieNaturalPool.allows("canal_netter") and ZombieNaturalPool.allows("gatling_zombie"), "POOL-8: explicit expanded mode restores the whole catalog")
 	# Leave historical full-catalog regression mode enabled, so existing design tests retain their intended scope.
@@ -218,7 +220,7 @@ static func _test_classic_variety_and_ui(r: Node, dr: Node) -> void:
 		var grid_ok := insp._zombie_grid.get_child_count() == BattleZombieIntelRenderer.SIDEBAR_PREVIEW_LIMIT and ibtn != null and ibtn.visible and ov_ok
 		var chooser := SeedChooserOverlay.open_for_node(r, sample_act3_node, Callable(), true)
 		await r.get_tree().process_frame
-		var box := chooser.get("_zombie_box") as GridContainer
+		var box := chooser.get("_zombie_box") as Control
 		var box_ok := box != null and box.get_child_count() == sample_act3_node.zombie_preview.size() and box.get_child_count() >= 20
 		chooser.queue_free()
 		ui_ok = grid_ok and box_ok
@@ -370,7 +372,7 @@ static func _test_act1_pacing_and_garden_gate(r: Node, _dr: Node) -> void:
 					if str((p as Dictionary).get("id", "")) != "yeti_treasure":
 						kind_cnt += 1
 				var max_k := 99
-				if mn.col == 1: max_k = 4
+				if mn.col == 1: max_k = 5
 				elif mn.col == 2: max_k = 5
 				elif mn.col == 3 and mn.node_type == MapNode.NodeType.BATTLE: max_k = 6
 				elif mn.col in [4, 5] and mn.node_type == MapNode.NodeType.BATTLE: max_k = 7
@@ -427,3 +429,127 @@ static func _test_act1_pacing_and_garden_gate(r: Node, _dr: Node) -> void:
 	r.call("_ok", gdata_ok and ganim_ok and gdie_ok and ggate_ok and gpool_ok and gimp_ok,
 		"POOL-15: PvZ1 giga_gargantuar (6000 HP, 7 anims, Act3 gate, 50% HP imp throw)",
 		"data=%s anim=%s die=%s gate=%s pool=%s imp=%s" % [str(gdata_ok), str(ganim_ok), str(gdie_ok), str(ggate_ok), str(gpool_ok), str(gimp_ok)])
+
+
+static func _test_stage1_bucket_rules(r: Node, dr: Node) -> void:
+	var th: ThemeData = dr.call("get_theme", "day_frontyard") as ThemeData
+	var bzd: ZombieData = dr.call("get_zombie", "bucket") as ZombieData
+	var expected_caps := {"casual": 1, "normal": 2, "hard": 2, "nightmare": 3}
+	var spawn_ok := true
+	var late_ok := true
+	var not_elite_ok := bzd != null and ZombieSpawnRanks.classify(bzd) == ZombieSpawnRanks.Rank.T2
+	var detail := ""
+	for diff_id in ["casual", "normal", "hard", "nightmare"]:
+		for sd in range(10):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 31000 + sd * 17 + diff_id.hash()
+			var n := MapNode.new()
+			n.col = 1
+			n.node_type = MapNode.NodeType.BATTLE
+			MapEncounterBuilder.populate_node_blueprint(n, th, rng, diff_id, 1)
+			var b_count := 0
+			var rules := n.wave_mod.get("spawn_rank_rules", {}) as Dictionary
+			if int(rules.get("total", -1)) != 0 or int(n.wave_mod.get("rank_elite_spent", -1)) != 0:
+				not_elite_ok = false
+				if detail == "": detail = "rules_elite %s" % diff_id
+			for e in n.spawn_entries:
+				if str(e.get("id", "")) == "bucket":
+					b_count += 1
+					if int(e.get("spawn_rank", -1)) != 2 or bool(e.get("boss", false)):
+						not_elite_ok = false
+						if detail == "": detail = "bucket_rank=%s" % str(e.get("spawn_rank", -1))
+			if b_count != int(expected_caps[diff_id]):
+				spawn_ok = false
+				if detail == "": detail = "%s sd=%d buckets=%d!=%d" % [diff_id, sd, b_count, int(expected_caps[diff_id])]
+			var prev_found := false
+			for p in n.zombie_preview:
+				if str(p.get("id", "")) == "bucket":
+					prev_found = true
+					var badge := BattleZombieIntelRenderer.get_tier_badge(p, bzd)
+					var f_bkt := BattleZombieIntelRenderer.classify_filter_bucket(p, bzd)
+					if str(p.get("rank_label", "")) != "T2 强化" or bool(p.get("is_boss", false)) or str(badge.get("text", "")) != "" or f_bkt != "special":
+						not_elite_ok = false
+						if detail == "": detail = "prev_elite=%s badge=%s f=%s" % [str(p.get("rank_label", "")), str(badge.get("text", "")), f_bkt]
+			if not prev_found:
+				spawn_ok = false
+				if detail == "": detail = "missing_preview %s" % diff_id
+			var batches := WaveBatchSplitter.split_entries(n.spawn_entries, n.sub_waves)
+			var late_lo := maxi(1, batches.size() - 2)
+			var late_buckets := 0
+			for bi in range(batches.size()):
+				for be in (batches[bi] as Array):
+					if str((be as Dictionary).get("id", "")) == "bucket":
+						if bi < late_lo:
+							late_ok = false
+							if detail == "": detail = "%s sd=%d early_bucket w=%d/%d" % [diff_id, sd, bi, batches.size()]
+						else:
+							late_buckets += 1
+			if late_buckets != b_count:
+				late_ok = false
+				if detail == "": detail = "%s sd=%d lost_bucket %d/%d" % [diff_id, sd, late_buckets, b_count]
+	var life_ok := false
+	RunData.start_brain_run("ocd", ["wallnut"], "day_frontyard", "normal", 9821)
+	var gm := await r.call("_spawn_game") as GameManager
+	if gm != null:
+		gm.zombie_spawner.set_process(false)
+		gm.lives = 4
+		RunData.run_lives = 4
+		var bps := load("res://scenes/zombies/bucket.tscn") as PackedScene
+		var bz := bps.instantiate() as ZombieBase
+		bz.setup(bzd)
+		bz.position = Vector2(50.0, 300.0)
+		gm.add_child(bz)
+		bz.call("_reach_house")
+		life_ok = (gm.lives == 3 and RunData.run_lives == 3)
+		await r.call("_free_game", gm)
+	RunData.reset_run()
+	r.call("_ok", spawn_ok and late_ok and not_elite_ok and life_ok,
+		"POOL-16: Stage 1 spawns buckets only in final 2 waves, T2 non-elite, house breach costs 1 life",
+		"spawn=%s late=%s not_elite=%s life=%s %s" % [str(spawn_ok), str(late_ok), str(not_elite_ok), str(life_ok), detail])
+
+
+static func _test_bucket_screendoor_rates(r: Node, dr: Node) -> void:
+	var th: ThemeData = dr.call("get_theme", "day_frontyard") as ThemeData
+	var rng := RandomNumberGenerator.new()
+	var ratios_ok := true
+	var a1c2_ok := false
+	var a2_sd_full := true
+	var detail := ""
+	for spec: Array in [[1, 6], [2, 5], [2, 10], [3, 3], [3, 8]]:
+		var act := int(spec[0])
+		var col := int(spec[1])
+		var c_sum := 0; var b_sum := 0; var s_sum := 0
+		for sd in range(30):
+			rng.seed = 95000 + act * 1000 + col * 100 + sd
+			var n := MapNode.new()
+			n.col = col
+			n.node_type = MapNode.NodeType.BATTLE
+			MapEncounterBuilder.populate_node_blueprint(n, th, rng, "normal", act)
+			var hs := false
+			for e in n.spawn_entries:
+				var zid := str(e.get("id", ""))
+				if zid == "cone": c_sum += 1
+				elif zid == "bucket": b_sum += 1
+				elif zid == "screendoor": s_sum += 1; hs = true
+			if act == 2 and not hs:
+				a2_sd_full = false
+		var b_r := float(b_sum) / maxf(1.0, float(c_sum))
+		var s_r := float(s_sum) / maxf(1.0, float(c_sum))
+		if b_r < 0.55 or b_r >= 1.0 or s_r < 0.50 or s_r >= 1.0:
+			ratios_ok = false
+			if detail == "": detail = "A%dC%d b=%.2f s=%.2f" % [act, col, b_r, s_r]
+	var a1c2_hits := 0
+	for sd in range(15):
+		rng.seed = 97000 + sd
+		var n2 := MapNode.new()
+		n2.col = 2
+		n2.node_type = MapNode.NodeType.BATTLE
+		MapEncounterBuilder.populate_node_blueprint(n2, th, rng, "normal", 1)
+		for e in n2.spawn_entries:
+			if str(e.get("id", "")) == "bucket":
+				a1c2_hits += 1
+				break
+	a1c2_ok = a1c2_hits >= 10
+	r.call("_ok", ratios_ok and a1c2_ok and a2_sd_full,
+		"POOL-17: bucket & screendoor spawn just below cone across Acts 1-3, A1C2 unlocks bucket, A2 screendoor bypasses mech_cap",
+		"ratios=%s a1c2=%d/15 a2_sd_full=%s %s" % [str(ratios_ok), a1c2_hits, str(a2_sd_full), detail])

@@ -7,6 +7,31 @@ const BAR_GROUP := "boss_hp_bars"
 const CREST_NAME := "BossWaveCrest"
 
 
+static func apply_mobile_name_backdrop(n_lbl: Label, mob: bool) -> void:
+	if n_lbl == null:
+		return
+	if not mob:
+		n_lbl.remove_theme_stylebox_override("normal")
+		if n_lbl.has_meta("_mob_name_bg"): n_lbl.remove_meta("_mob_name_bg")
+		return
+	if n_lbl.has_meta("_mob_name_bg"):
+		return
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.08, 0.05, 0.03, 0.72))
+	grad.set_color(1, Color(0.08, 0.05, 0.03, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad; gt.width = 96; gt.height = 8
+	gt.fill_from = Vector2(0.0, 0.5); gt.fill_to = Vector2(1.0, 0.5)
+	var sb := StyleBoxTexture.new()
+	sb.texture = gt
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 0.0
+	sb.content_margin_bottom = 0.0
+	n_lbl.add_theme_stylebox_override("normal", sb)
+	n_lbl.set_meta("_mob_name_bg", true)
+
+
 static func make_plaque_style(_phase_col: Color, _theme_id: String = "classic_iron", _single_row: bool = false) -> StyleBoxFlat:
 	# 去背板单轨制：外层容器完全透明，无厚矩形背板
 	var sb := StyleBoxFlat.new()
@@ -199,9 +224,9 @@ static func build_bar_widgets(bar: CanvasLayer) -> void:
 	var divs := Control.new(); divs.name = "PhaseDividers"; divs.mouse_filter = Control.MOUSE_FILTER_IGNORE; track.add_child(divs)
 	var hp_lbl := Label.new(); hp_lbl.name = "BossHpReadout"; hp_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hp_lbl.offset_right = -5.0; hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; hp_lbl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.90))
-	hp_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05, 0.96))
-	hp_lbl.add_theme_constant_override("outline_size", 2); track.add_child(hp_lbl)
+	hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; hp_lbl.add_theme_color_override("font_color", Color(1.0, 0.99, 0.94))
+	hp_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.98))
+	hp_lbl.add_theme_constant_override("outline_size", 3); track.add_child(hp_lbl)
 	var n_lbl := Label.new(); n_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; n_lbl.clip_text = true
 	n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	n_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.98))

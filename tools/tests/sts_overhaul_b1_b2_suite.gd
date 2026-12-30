@@ -288,7 +288,7 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	var before_sun := gm.current_sun
 	var cat_placed := gm.grid_manager.place_plant(cat, cat_gp.y, cat_gp.x)
 	gm.add_child(cat)
-	var cat_ok := cat_spawn and cat_placed and cat.is_active and cat.tint_comp.has_factor("lawn_potion") and LawnPotionService.get_entry(cat_gp).is_empty() and gm.current_sun == before_sun + 15
+	var cat_ok := cat_spawn and cat_placed and cat.is_active and cat.tint_comp.has_factor("lawn_potion") and LawnPotionService.get_entry(cat_gp).is_empty() and gm.current_sun == before_sun + 30
 	_ok(r, low_ok and gel_ok and cloak_ok and multi_ok and cat_ok, "B2-1A: all costs and all four potion types absorb immediately; multi-cell first dose; real card placement", "low=%s gel=%s cloak=%s cob=%s cat=%s" % [low_ok, gel_ok, cloak_ok, multi_ok, cat_ok])
 	# Ash & row flame destroy potions
 	LawnPotionService._place_entry(gm.grid_manager, Vector2i(6, 0), IZombiePotionCatalog.CLOAK, false, 0.0)
@@ -349,6 +349,121 @@ static func _test_b2_lawn_potions(r: Node) -> void:
 	_ok(r, cap_ok and low_ok and gel_ok and row_hit == 1,
 		"B2-1: potion cap, all-cost absorption, no overlap, no refund, ash removal",
 		"cap=%s low=%s gel=%s row=%d" % [cap_ok, low_ok, gel_ok, row_hit])
+	await _test_b2_lawn_potion_scaling_and_mechanics(r)
+
+
+static func _test_b2_lawn_potion_scaling_and_mechanics(r: Node) -> void:
+	var rd: Node = r.get_node("/root/RunData")
+	var dr: Node = r.get_node("/root/DataRegistry")
+	# 1. Difficulty tiers & Ascension boundaries & Travel round independence
+	rd.call("start_brain_run", "ocd", ["peashooter"], "day_frontyard", "casual", 9001)
+	var d0 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	rd.call("start_brain_run", "ocd", ["peashooter"], "day_frontyard", "normal", 9001)
+	RunMetaHelper.set_ascension(rd, 6); var a6 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	RunMetaHelper.set_ascension(rd, 7); var a7 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	RunMetaHelper.set_ascension(rd, 11); var a11 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	RunMetaHelper.set_ascension(rd, 12); var a12 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	rd.call("start_brain_run", "ocd", ["peashooter"], "day_frontyard", "hard", 9001)
+	var d2 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	rd.call("start_brain_run", "ocd", ["peashooter"], "day_frontyard", "nightmare", 9001)
+	var d3 := LawnPotionScalingHelper.resolve_tier_index(rd)
+	rd.set("current_act", 1)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 1}); var tr1 := LawnPotionScalingHelper.resolve_progress_stage(rd)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 6}); var tr6 := LawnPotionScalingHelper.resolve_progress_stage(rd)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 7}); var tr7 := LawnPotionScalingHelper.resolve_progress_stage(rd)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 12}); var tr12 := LawnPotionScalingHelper.resolve_progress_stage(rd)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 13}); var tr13 := LawnPotionScalingHelper.resolve_progress_stage(rd)
+	RunModifierHelper.set_mod(rd, "travel", {"active": true, "round": 19}); var tr19 := LawnPotionScalingHelper.resolve_progress_stage(rd)
+	RunModifierHelper.set_mod(rd, "travel", {})
+	var tier_ok := d0 == 0 and a6 == 1 and a7 == 2 and a11 == 2 and a12 == 3 and d2 == 2 and d3 == 3 and tr1 == 1 and tr6 == 1 and tr7 == 2 and tr12 == 2 and tr13 == 3 and tr19 == 3
+	_ok(r, tier_ok, "B2-1S: 四档难度/升阶(A6/A7/A11/A12)/旅行轮数(1/6/7/12/13/19)分档准确且不回退")
+
+	# 2. Combat mechanics: GEL formula + caps + magnet, CLOAK ranged immunity + range 50% + Boss cap,
+	#    Cob reload +25%, RAGE bite mult + 2.2x speed cap, CATALYST death blast & 0-cost refund
+	rd.call("start_brain_run", "ocd", ["peashooter", "wallnut", "puff_shroom", "cob_cannon"], "day_frontyard", "normal", 9002)
+	RunMetaHelper.set_ascension(rd, 0); rd.set("current_act", 3)
+	var gm: GameManager = await _spawn_gm(r)
+	var params := LawnPotionScalingHelper.get_battle_params(rd)
+	var basic_z: ZombieBase = (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	basic_z.setup(dr.call("get_zombie", "basic") as ZombieData); basic_z.custom_hp_mult = 1.0; gm.add_child(basic_z)
+	LawnPotionZombieFx.apply_to_zombie(basic_z, IZombiePotionCatalog.GEL, false, rd)
+	var basic_sh := float(basic_z.get_meta(IZombiePotionCombat.SHIELD, 0.0))
+	var bucket_z: ZombieBase = (load("res://scenes/zombies/bucket.tscn") as PackedScene).instantiate() as ZombieBase
+	bucket_z.setup(dr.call("get_zombie", "bucket") as ZombieData); bucket_z.custom_hp_mult = 4.0; gm.add_child(bucket_z)
+	LawnPotionZombieFx.apply_to_zombie(bucket_z, IZombiePotionCatalog.GEL, false, rd)
+	var bucket_sh := float(bucket_z.get_meta(IZombiePotionCombat.SHIELD, 0.0))
+	var garg_z: ZombieBase = (load("res://scenes/zombies/gargantuar.tscn") as PackedScene).instantiate() as ZombieBase
+	garg_z.setup(dr.call("get_zombie", "gargantuar") as ZombieData); garg_z.custom_hp_mult = 5.0; gm.add_child(garg_z)
+	LawnPotionZombieFx.apply_to_zombie(garg_z, IZombiePotionCatalog.GEL, false, rd)
+	var garg_sh := float(garg_z.get_meta(IZombiePotionCombat.SHIELD, 0.0))
+	garg_z.is_boss = true; garg_z.remove_meta(IZombiePotionCombat.SHIELD)
+	LawnPotionZombieFx.apply_to_zombie(garg_z, IZombiePotionCatalog.CLOAK, false, rd)
+	var boss_cloak := float(garg_z.get_meta(IZombiePotionCombat.CLOAK, 0.0))
+	var gel_z_ok := basic_sh <= 100.0 and bucket_sh > 500.0 and bucket_sh < 1000.0 and is_equal_approx(garg_sh, 2200.0) and boss_cloak <= 2.0
+	# Puddle must NOT downgrade stronger shield
+	LawnPotionZombieFx.apply_to_zombie(garg_z, IZombiePotionCatalog.GEL, false, rd)
+	var before_puddle_sh := float(garg_z.get_meta(IZombiePotionCombat.SHIELD, 0.0))
+	LawnPotionZombieFx.apply_to_zombie(garg_z, IZombiePotionCatalog.GEL, true, rd)
+	var no_downgrade_ok := is_equal_approx(float(garg_z.get_meta(IZombiePotionCombat.SHIELD, 0.0)), before_puddle_sh)
+
+	# RAGE bite mult & 2.2x speed cap (fast unit not slowed down)
+	LawnPotionZombieFx.apply_to_zombie(basic_z, IZombiePotionCatalog.RAGE, false, rd)
+	var bite_ok := is_equal_approx(IZombiePotionCombat.bite_speed(basic_z), 1.40)
+	basic_z.speed_factors.set_factor("test_fast", 2.5)
+	var cap_no_slow := is_equal_approx(LawnPotionZombieFx.compute_capped_speed_factor(basic_z, IZombiePotionCombat.RAGE, 1.4), 1.0)
+	basic_z.is_active = false; bucket_z.is_active = false; garg_z.is_active = false
+	basic_z.free(); bucket_z.free(); garg_z.free()
+
+	# Plant GEL caps & Cob reload +25% & CLOAK ranged immunity + range 50%
+	var gnut: PlantBase = (load("res://scenes/plants/giant_wallnut.tscn") as PackedScene).instantiate() as PlantBase
+	gnut.setup(dr.call("get_plant", "giant_wallnut") as PlantData, 4, 0, 0); gm.add_child(gnut)
+	var gnut_sh := LawnPotionScalingHelper.compute_plant_gel_shield(gnut)
+	gnut.free()
+	var cob_r: CobCannon = (load("res://scenes/plants/cob_cannon.tscn") as PackedScene).instantiate() as CobCannon
+	cob_r.setup(dr.call("get_plant", "cob_cannon") as PlantData, 1, 0, 0); gm.add_child(cob_r)
+	var r0 := cob_r._get_reload_duration()
+	cob_r.set_meta(LawnPotionPlantFx.META_POISONED, IZombiePotionCatalog.GEL)
+	var r1 := cob_r._get_reload_duration()
+	cob_r.free()
+	var pea_c: Peashooter = (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as Peashooter
+	pea_c.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0); gm.add_child(pea_c)
+	pea_c.set_meta(LawnPotionPlantFx.META_POISONED, IZombiePotionCatalog.CLOAK)
+	pea_c.set_meta(LawnPotionPlantFx.META_CLOAK_UNTIL_MS, BattleClock.now_ms() + 4000)
+	var hp0 := pea_c.current_health
+	var att_r := Node.new(); att_r.set_meta("_is_ranged_attack", true)
+	pea_c.take_damage(50.0, att_r); att_r.free()
+	var ranged_blk := is_equal_approx(pea_c.current_health, hp0)
+	pea_c.take_damage(50.0, null)
+	var melee_hit := pea_c.current_health < hp0
+	var rng_half := is_equal_approx(pea_c._get_effective_range(), 450.0)
+	pea_c.free()
+
+	# CATALYST death blast (defender half dmg, deduplicated multi-cell, escape/timeout skipped) & 0-cost refund
+	var cell_p := gm.grid_manager.get_cell(1, 5); cell_p.set_terrain_type(TerrainRule.TerrainType.GRASS)
+	var cell_u := gm.grid_manager.get_cell(0, 5); cell_u.set_terrain_type(TerrainRule.TerrainType.GRASS)
+	var p_mid: PlantBase = (load("res://scenes/plants/peashooter.tscn") as PackedScene).instantiate() as PlantBase
+	p_mid.setup(dr.call("get_plant", "peashooter") as PlantData, 1, 0, 0)
+	gm.grid_manager.place_plant(p_mid, 1, 5); gm.add_child(p_mid)
+	var p_up: PlantBase = (load("res://scenes/plants/wallnut.tscn") as PackedScene).instantiate() as PlantBase
+	p_up.setup(dr.call("get_plant", "wallnut") as PlantData, 1, 0, 0)
+	gm.grid_manager.place_plant(p_up, 0, 5); gm.add_child(p_up)
+	var m_hp0 := p_mid.current_health; var u_hp0 := p_up.current_health
+	var cat_z: ZombieBase = (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+	cat_z.setup(dr.call("get_zombie", "basic") as ZombieData)
+	cat_z.position = gm.grid_manager.grid_to_world(1, 5); gm.add_child(cat_z)
+	LawnPotionZombieFx.apply_to_zombie(cat_z, IZombiePotionCatalog.CATALYST, false, rd)
+	var blast_hits := LawnPotionService.on_zombie_died(gm.grid_manager, cat_z)
+	var repeat_hits := LawnPotionService.on_zombie_died(gm.grid_manager, cat_z)
+	var blast_ok := blast_hits == 2 and repeat_hits == 0 and is_equal_approx(m_hp0 - p_mid.current_health, 66.0) and is_equal_approx(u_hp0 - p_up.current_health, 440.0)
+	cat_z.is_active = false; cat_z.free()
+	var puff0: PlantBase = (load("res://scenes/plants/puff_shroom.tscn") as PackedScene).instantiate() as PlantBase
+	puff0.setup(dr.call("get_plant", "puff_shroom") as PlantData, 1, 0, 0); puff0.set_meta("actual_sun_paid", 0)
+	var zero_ref := LawnPotionScalingHelper.compute_plant_catalyst_refund(puff0)
+	puff0.free()
+	await r.call("_free_game", gm)
+	_ok(r, gel_z_ok and no_downgrade_ok and bite_ok and cap_no_slow and is_equal_approx(gnut_sh, 4000.0) and r1 > r0 * 1.20 and ranged_blk and melee_hit and rng_half and blast_ok and zero_ref == 0,
+		"B2-1M: 骨胶折算盾/上限/不降级、狂热啃咬与2.2x限幅、玉米炮装填+25%、隐雾免远程/射程50%、催化死亡炸防半伤及0费不返阳",
+		"gz=%s nd=%s b=%s c=%s gnut=%.0f r=%.1f->%.1f rng=%s bl=%s zr=%d" % [gel_z_ok, no_downgrade_ok, bite_ok, cap_no_slow, gnut_sh, r0, r1, rng_half, blast_ok, zero_ref])
 
 
 static func _test_b2_tool_upgrades_and_cob_move(r: Node) -> void:

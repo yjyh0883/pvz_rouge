@@ -126,11 +126,11 @@ static func apply_carved_slab_button(
 	if sub_badge_pos != Vector2.ZERO:
 		var badge: = Label.new()
 		badge.name = "RibbonLabel";badge.text = sub_badge_text;badge.visible = sub_badge_text != ""
-		badge.size = Vector2(124, 21);badge.position = sub_badge_pos;badge.pivot_offset = badge.size * 0.5
+		badge.size = Vector2(142, 26);badge.position = sub_badge_pos;badge.pivot_offset = badge.size * 0.5
 		badge.rotation_degrees = tilt_deg
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_theme_font_override("font", _pvz_font());badge.add_theme_font_size_override("font_size", 14)
+		badge.add_theme_font_override("font", _pvz_font());badge.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
 		badge.add_theme_color_override("font_color", Color(0.95, 0.96, 0.92))
 		var sb: = StyleBoxFlat.new()
 		sb.bg_color = Color(0.18, 0.2, 0.26, 0.78);sb.border_color = Color(0.46, 0.49, 0.58, 0.68)

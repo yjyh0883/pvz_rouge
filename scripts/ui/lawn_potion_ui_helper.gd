@@ -9,17 +9,17 @@ const NOTE_RELEASE_DISMISS_SEC: float = 5.0
 const HOVER_WARN_TEXT: Dictionary = LawnPotionHoverHelper.HOVER_WARN_TEXT
 
 const PLANT_COST_TEXT: Dictionary = {
-	IZombiePotionCatalog.RAGE: "4s 急促攻速 +25%，随后永久攻速 -20% 且每秒掉 4% 血。铲除不返阳。",
-	IZombiePotionCatalog.GEL: "获 180 护盾，但永久攻速 -35%、装填 +30% 且锁定无法用手套移位。铲除不返阳。",
-	IZombiePotionCatalog.CLOAK: "4s 免远程伤害，但永久伤害 -20%、射程缩短至 45%。铲除不返阳。",
-	IZombiePotionCatalog.CATALYST: "立刻返 15 阳光，但 5s 后自爆死亡，并炸伤十字相邻植物 30% 血量！",
+	IZombiePotionCatalog.RAGE: "4s攻速+25%，后永久-20%，每秒掉3%血",
+	IZombiePotionCatalog.GEL: "获生命护盾，攻速-30% 装填+25%，禁移位",
+	IZombiePotionCatalog.CLOAK: "免远程4s，永久伤-20%，射程减半",
+	IZombiePotionCatalog.CATALYST: "返30%实付阳（0费不返），5s自爆伤邻25%血",
 }
 
 const ZOMBIE_THREAT_TEXT: Dictionary = {
-	IZombiePotionCatalog.RAGE: "地面僵尸移速 +40%、攻速 +50%（5s），随后短暂停滞。",
-	IZombiePotionCatalog.GEL: "获得 220 非金属护盾，清除减速/冰冻并免疫磁力菇。",
-	IZombiePotionCatalog.CLOAK: "隐身 3.5s（气球减半），躲避射手索敌直至啃咬。",
-	IZombiePotionCatalog.CATALYST: "移速 +30%（6s），死亡时爆破原地及上下格植物 150 伤。",
+	IZombiePotionCatalog.RAGE: "移速+30% 啃咬+40%（5s），后疲劳2s",
+	IZombiePotionCatalog.GEL: "获25%折算血盾，清冰控，盾不可磁吸",
+	IZombiePotionCatalog.CLOAK: "隐身2.8s（Boss≤2s），啃咬显形",
+	IZombiePotionCatalog.CATALYST: "移速+25%（6s），死炸上下22%血（防半伤）",
 }
 
 
@@ -51,6 +51,7 @@ static func show_potion_note(
 	if hud == null or not is_instance_valid(hud) or potion_id == "":
 		return null
 	dismiss_potion_note(hud)
+	CellInspectController.dismiss_plant_card_in_hud(hud)
 	var thp: Node = hud.get("terrain_hint_panel") as Node
 	if thp != null and thp.has_method("hide_inspect_card"):
 		thp.call("hide_inspect_card")
@@ -129,14 +130,14 @@ static func _build_note_card(pid: String, offer: Dictionary, is_puddle: bool, te
 	outer_sb.set_border_width_all(3)
 	outer_sb.border_width_bottom = 5
 	outer_sb.set_corner_radius_all(10)
-	outer_sb.set_content_margin_all(5.0)
+	outer_sb.set_content_margin_all(4.0)
 	outer_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.56)
 	outer_sb.shadow_size = 6
 	outer_sb.shadow_offset = Vector2(0.0, 3.0)
 	card.add_theme_stylebox_override("panel", outer_sb)
 
 	var root_v := VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 4)
+	root_v.add_theme_constant_override("separation", 3)
 	card.add_child(root_v)
 
 	var hdr := HBoxContainer.new()
@@ -176,33 +177,34 @@ static func _build_note_card(pid: String, offer: Dictionary, is_puddle: bool, te
 	hdr.add_child(x_btn)
 
 	var paper := PanelContainer.new()
-	paper.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(Color(0.54, 0.34, 0.58, 0.92), 8, 6, Color(0.95, 0.91, 0.84, 0.99)))
+	paper.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(Color(0.54, 0.34, 0.58, 0.92), 6, 3, Color(0.95, 0.91, 0.84, 0.99)))
 	root_v.add_child(paper)
 
 	var pv := VBoxContainer.new()
-	pv.add_theme_constant_override("separation", 5)
+	pv.add_theme_constant_override("separation", 3)
 	paper.add_child(pv)
-	pv.add_child(Pvz1UiStyle.make_ink_label("僵尸喝下：" + str(ZOMBIE_THREAT_TEXT.get(pid, "")), 12, 16, Color(0.72, 0.12, 0.10), false, true))
-	pv.add_child(Pvz1UiStyle.make_ink_label("植物抢踩：" + str(PLANT_COST_TEXT.get(pid, "")), 12, 16, Color(0.48, 0.26, 0.04), false, true))
-	pv.add_child(Pvz1UiStyle.make_ink_label("提示：可用低费炮灰抢先踩掉，避免主力受损。", 11, 15, Color(0.32, 0.20, 0.38), true, true))
+
+	var copy: Dictionary = LawnPotionScalingHelper.format_card_copy(pid, is_puddle)
+	var z_txt: String = str(copy.get("zombie", ""))
+	if z_txt == "":
+		z_txt = str(ZOMBIE_THREAT_TEXT.get(pid, ""))
+	var p_txt: String = str(copy.get("plant", ""))
+	if p_txt == "":
+		p_txt = str(PLANT_COST_TEXT.get(pid, ""))
+
+	pv.add_child(_make_effect_section("ZombieEffectBox", "僵尸", z_txt, Color(0.70, 0.14, 0.12), Color(0.94, 0.86, 0.83, 0.96)))
+	pv.add_child(_make_effect_section("PlantEffectBox", "植物", p_txt, Color(0.52, 0.28, 0.04), Color(0.94, 0.90, 0.80, 0.96)))
+
+	var shared_lbl: Label = Pvz1UiStyle.make_ink_label("每株仅限一次·铲除不返阳", 11, 13, Color(0.36, 0.24, 0.34), false, true)
+	pv.add_child(shared_lbl)
 
 	if terrain_type != TerrainRule.TerrainType.GRASS:
 		var t_meta: Dictionary = TerrainRule.get_terrain_meta(terrain_type)
 		if not t_meta.is_empty():
-			var sep := ColorRect.new()
-			sep.custom_minimum_size = Vector2(0.0, 1.0)
-			sep.color = Color(0.54, 0.38, 0.24, 0.45)
-			sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pv.add_child(sep)
-			var terr_box := VBoxContainer.new()
-			terr_box.name = "MergedTerrainSection"
-			terr_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			terr_box.add_theme_constant_override("separation", 2)
-			terr_box.add_child(Pvz1UiStyle.make_ink_label("所在地形 · " + str(t_meta.get("name", "")), 12, 15, Color(0.38, 0.22, 0.08), true, true))
-			var compact_txt: String = str(t_meta.get("compact", t_meta.get("brief", "")))
-			if compact_txt != "":
-				terr_box.add_child(Pvz1UiStyle.make_ink_label(compact_txt, 11, 14, Color(0.30, 0.22, 0.14), false, true))
-			pv.add_child(terr_box)
+			var t_sum: String = str(t_meta.get("summary", t_meta.get("compact", "")))
+			var terr_lbl: Label = Pvz1UiStyle.make_ink_label("地形·%s：%s" % [str(t_meta.get("name", "")), t_sum], 11, 13, Color(0.36, 0.21, 0.08), false, true)
+			terr_lbl.name = "MergedTerrainSection"
+			pv.add_child(terr_lbl)
 
 	var track := ColorRect.new()
 	track.custom_minimum_size = Vector2(0.0, 3.0)
@@ -217,3 +219,33 @@ static func _build_note_card(pid: String, offer: Dictionary, is_puddle: bool, te
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	track.add_child(bar)
 	return card
+
+
+static func _make_effect_section(node_name: String, badge_txt: String, body_txt: String, accent: Color, bg_col: Color) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.name = node_name
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = accent
+	sb.set_border_width_all(0)
+	sb.border_width_left = 3
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	box.add_theme_stylebox_override("panel", sb)
+
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 5)
+	box.add_child(h)
+
+	var hdr_lbl: Label = Pvz1UiStyle.make_ink_label(badge_txt, 11, 13, accent, true, false)
+	hdr_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(hdr_lbl)
+	var body_lbl: Label = Pvz1UiStyle.make_ink_label(body_txt, 12, 14, Color(0.18, 0.11, 0.06), false, true)
+	body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(body_lbl)
+	return box

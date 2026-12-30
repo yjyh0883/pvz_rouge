@@ -21,7 +21,7 @@ func _get_effective_range() -> float:
 	var base := plant_data.attack_range if plant_data != null else 175.0
 	if star_level >= 3:
 		base *= 1.20
-	return base * WeatherAdaptability.get_range_mult(self)
+	return LawnPotionPlantFx.adjust_effective_range(self, base * WeatherAdaptability.get_range_mult(self))
 
 
 func _attack_process(delta: float) -> void:

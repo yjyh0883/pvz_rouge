@@ -10,14 +10,14 @@ const TOOL_SZ: = 66.0
 const SUN_H: = 46.0
 
 
-static func _apply_camera_framing(hud: HUD, tool_px: float = TOOL_SZ) -> void :
+static func _apply_camera_framing(hud: HUD, tool_px: float = TOOL_SZ, dock_w: float = DOCK_W) -> void :
 	var cam: Node = null
 	if hud.game_manager != null and hud.game_manager.battle_camera != null:
 		cam = hud.game_manager.battle_camera
 	elif hud.get_tree() != null:
 		cam = hud.get_tree().get_first_node_in_group("battle_camera")
 	if cam != null and is_instance_valid(cam) and cam.has_method("apply_mobile_framing"):
-		cam.call("apply_mobile_framing", hud.get_viewport(), tool_px)
+		cam.call("apply_mobile_framing", hud.get_viewport(), tool_px, dock_w)
 
 
 static func apply_mobile_layout(hud: HUD) -> void :
@@ -36,14 +36,16 @@ static func apply_mobile_layout(hud: HUD) -> void :
 	var card_w: = roundf(CARD_W * sc)
 	var card_h: = roundf(CARD_H * sc)
 	var dock_w: = roundf(DOCK_W * sc)
-	if hud.plant_cards.size() >= 10 and sc <= 1.0:
-		var count := float(hud.plant_cards.size())
-		var usable_h := vh - st - sb - SUN_H * sc - 26.0 - (count - 1.0) * 5.0
-		card_h = minf(card_h, maxf(58.0, floorf(usable_h / count)))
-	var tool_sz: = MobileBattleFraming.tool_size(vw, sl, sr, dock_w, roundf(TOOL_SZ * sc))
 	var sun_h: = roundf(SUN_H * sc)
+	var count_cards := hud.plant_cards.size()
+	if count_cards >= 1 and count_cards <= 6:
+		card_h = roundf(CARD_H * sc * 1.05)
+	elif count_cards >= 10:
+		var usable_h := vh - st - sb - sun_h - 26.0 - float(count_cards - 1) * 5.0
+		card_h = minf(card_h, maxf(58.0, floorf(usable_h / float(count_cards))))
+	var tool_sz: = MobileBattleFraming.tool_size(vw, sl, sr, dock_w, roundf(TOOL_SZ * sc), vh, st, sb)
 
-	_apply_camera_framing(hud, tool_sz)
+	_apply_camera_framing(hud, tool_sz, dock_w)
 
 
 	var is_conv: = hud.is_conveyor_active()
@@ -79,9 +81,11 @@ static func apply_mobile_layout(hud: HUD) -> void :
 	dock.size = Vector2(dock_w, minf(max_dock_h, content_h + 14.0))
 	if scroll != null:
 		scroll.position = Vector2(6.0, 4.0)
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if content_h > maxf(card_h, dock.size.y - 10.0) + 2.0 else ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.size = Vector2(dock_w - 12.0, maxf(card_h, dock.size.y - 10.0))
-		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if content_h > scroll.size.y + 2.0 else ScrollContainer.SCROLL_MODE_DISABLED
+		MobileSeedDockGesture.attach(scroll, dock, hud)
 	PvzMobileBankStyle.style_seed_dock(dock, scroll != null and content_h > scroll.size.y + 2.0)
+	PvzMobileBankStyle.sync_overflow_lip(dock, scroll)
 
 
 	var rx: = vw - sr - 8.0
@@ -108,25 +112,14 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.lives_panel.offset_top = bar_top;hud.lives_panel.offset_bottom = bar_bot
 		var h_ico: = hud.lives_panel.get_node_or_null("HeartIcon") as Control
 		if h_ico != null:
-			h_ico.position = Vector2(5.0, 8.0);h_ico.size = Vector2(36.0, 36.0)
-		var lives_w := 128.0; var row_h := 35.0
+			h_ico.position = Vector2(8.0, 9.0);h_ico.size = Vector2(36.0, 36.0)
+		var lives_w := 128.0
 		if hud.lives_label:
 			hud.lives_label.add_theme_font_size_override("font_size", FontStyles.sz(22, 25, 28))
-			row_h = maxf(row_h, hud.lives_label.get_combined_minimum_size().y)
 			hud.lives_label.anchor_left = 0.0;hud.lives_label.anchor_top = 0.0
 			hud.lives_label.anchor_right = 0.0;hud.lives_label.anchor_bottom = 0.0
-			hud.lives_label.offset_left = 42.0;hud.lives_label.offset_top = 1.0
-			hud.lives_label.offset_right = 124.0;hud.lives_label.offset_bottom = 1.0 + row_h
-		var bt_m: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
-		if bt_m != null:
-			bt_m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			bt_m.add_theme_font_size_override("font_size", FontStyles.sz(14, 15, 16))
-			var bt_min := bt_m.get_combined_minimum_size()
-			bt_m.position = Vector2(42.0, row_h + 3.0)
-			bt_m.size = Vector2(maxf(82.0, bt_min.x), maxf(20.0, bt_min.y))
-			lives_w = maxf(lives_w, bt_m.position.x + bt_m.size.x + 3.0)
-			hud.lives_panel.offset_bottom = bar_top + maxf(bar_h, bt_m.position.y + bt_m.size.y + 3.0)
-			hud.lives_panel.offset_left = rx - lives_w
+			hud.lives_label.offset_left = 46.0;hud.lives_label.offset_top = 6.0
+			hud.lives_label.offset_right = 122.0;hud.lives_label.offset_bottom = 48.0
 		rx -= lives_w + 6.0
 	if hud.weather_pill:
 		hud.weather_pill.apply_mobile_layout(true)
@@ -148,44 +141,41 @@ static func apply_mobile_layout(hud: HUD) -> void :
 		hud.wave_meter.set_mobile_top_mode(true)
 		var min_mx: = sl + sun_w + 12.0
 		var max_mx: = maxf(min_mx, rx - 380.0)
-		hud.wave_meter.position = Vector2(clampf((vw - 376.0) * 0.5, min_mx, max_mx), st + 8.0)
+		hud.wave_meter.position = Vector2(clampf((vw - 376.0) * 0.5, min_mx, max_mx), st + 6.0)
 	if hud._minimalist_pill:
 		HudWidgetHelper.apply_mobile_counter_layout(hud)
 
 
 	ToolTrayStyleHelper.sync_desktop_dock_bg(hud, Rect2(), false)
-	var ty: = vh - sb - tool_sz - 10.0
+	var col1_x: = vw - sr - tool_sz - 8.0
+	var bot_y: = vh - sb - 8.0
+	var gap: = 6.0 if tool_sz > 68.0 else 8.0
 	if hud.shovel_button:
-		hud.shovel_button.offset_left = vw - sr - tool_sz - 12.0
-		hud.shovel_button.offset_right = vw - sr - 12.0
-		hud.shovel_button.offset_top = ty
-		hud.shovel_button.offset_bottom = ty + tool_sz
+		hud.shovel_button.offset_left = col1_x
+		hud.shovel_button.offset_right = col1_x + tool_sz
+		hud.shovel_button.offset_top = bot_y - tool_sz
+		hud.shovel_button.offset_bottom = bot_y
 		MobileHudStyleHelper.apply_mobile_shovel_style(hud, tool_sz)
 		ToolTrayStyleHelper.sync_shovel_label(hud, false, true)
 	if hud.top_tools_bar:
-		hud.top_tools_bar.vertical = false
-		hud.top_tools_bar.add_theme_constant_override("separation", 10)
-		var bar_w: = tool_sz * 2.0 + 10.0
-		hud.top_tools_bar.offset_left = vw - sr - tool_sz - 22.0 - bar_w
-		hud.top_tools_bar.offset_right = vw - sr - tool_sz - 22.0
-		hud.top_tools_bar.offset_top = ty
-		hud.top_tools_bar.offset_bottom = ty + tool_sz
+		hud.top_tools_bar.vertical = true
+		hud.top_tools_bar.add_theme_constant_override("separation", int(gap))
+		var top_h: = tool_sz * 2.0 + gap
+		hud.top_tools_bar.offset_left = col1_x
+		hud.top_tools_bar.offset_right = col1_x + tool_sz
+		hud.top_tools_bar.offset_top = bot_y - tool_sz - gap - top_h
+		hud.top_tools_bar.offset_bottom = bot_y - tool_sz - gap
 	if hud.zen_bar:
 		hud.zen_bar.set_mobile_mode(true, tool_sz)
-		hud.zen_bar.position = Vector2(sl + dock_w + 16.0, ty)
 		hud.zen_bar.refresh_hotkey_labels()
 	if hud.tactical_bar:
 		hud.tactical_bar.set_mobile_thumb_size(tool_sz)
-		var tac_x: = sl + dock_w + 16.0 + ((hud.zen_bar.size.x + 10.0) if (hud.zen_bar != null and hud.zen_bar.visible) else 0.0)
-		hud.tactical_bar.position = Vector2(tac_x, ty)
 		hud.tactical_bar.refresh_hotkey_labels()
 	var cancel_btn: = _ensure_cancel_btn(hud)
-	var cancel_left: = (hud.top_tools_bar.offset_left if hud.top_tools_bar else (vw - sr - tool_sz - 22.0)) - 112.0
-	cancel_btn.position = Vector2(cancel_left, ty + (tool_sz - 48.0) * 0.5)
-	cancel_btn.size = Vector2(104.0, 48.0)
-	MobileTouchHelper.sync_mobile_cancel_btn(hud)
+	cancel_btn.visible = false
 	hud.set_meta("_mobile_tool_layout_ready", true)
 	ToolTrayStyleHelper.sync_mobile_docks(hud)
+	MobileTouchHelper.sync_mobile_cancel_btn(hud)
 
 
 	BattleHintLaneHelper.layout(hud)

@@ -182,34 +182,12 @@ static func sync_dynamic_layout(shop_ui: ShopUI, rd: Node) -> void:
 	sync_build_overview_footer(shop_ui, rd)
 
 
-static func sync_build_overview_footer(shop_ui: ShopUI, rd: Node) -> void:
-	if shop_ui == null or shop_ui.stats_panel == null or shop_ui._logistics_box == null:
+static func sync_build_overview_footer(shop_ui: ShopUI, _rd: Node) -> void:
+	if shop_ui == null or shop_ui.stats_panel == null:
 		return
-	var btn := shop_ui.stats_panel.get_node_or_null("ShopBuildOverviewBtn") as Button
-	if btn == null:
-		btn = Button.new()
-		btn.name = "ShopBuildOverviewBtn"
-		btn.position = Vector2(16.0, 456.0)
-		btn.size = Vector2(284.0, 54.0)
-		btn.clip_text = true
-		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		style_utility_button(btn, FontStyles.sz(16, 18, 20))
-		VisualAssets.apply_button_icon(btn, "res://assets/ui/moneybag.png", 24)
-		btn.pressed.connect(func() -> void:
-			Sfx.play("ui_click", 0.04)
-			MapRunInspectorOverlay.open(shop_ui, "items")
-		)
-		shop_ui.stats_panel.add_child(btn)
-	var item_cnt: int = 0
-	if rd != null:
-		var owned_v: Variant = rd.get("owned_items")
-		var relics_v: Variant = rd.get("boss_relics")
-		if owned_v is Array:
-			item_cnt += (owned_v as Array).size()
-		if relics_v is Array:
-			item_cnt += (relics_v as Array).size()
-	btn.text = "查看全部构筑 (%d)" % item_cnt
-	btn.visible = shop_ui._logistics_box.get_child_count() <= 8
+	var old_btn := shop_ui.stats_panel.get_node_or_null("ShopBuildOverviewBtn") as CanvasItem
+	if old_btn != null:
+		old_btn.visible = false
 
 
 static func get_offer_card_width(container: Control, count: int) -> Dictionary:

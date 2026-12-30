@@ -21,7 +21,7 @@ const BASE_THREAT_COSTS := {
 const BASE_WEIGHTS := {
 	"basic": 40.0, "imp": 22.0, "backup_dancer": 10.0, "disco_backup_dancer": 10.0,
 	"cone": 42.0, "newspaper": 15.0, "polevault": 26.0,
-	"bucket": 34.0, "screendoor": 28.0, "dolphin_rider": 28.0, "pogo": 18.0, "bobsled": 16.0,
+	"bucket": 115.0, "screendoor": 98.0, "dolphin_rider": 28.0, "pogo": 18.0, "bobsled": 16.0,
 	"balloon": 22.0, "ladder": 20.0, "jackinthebox": 18.0, "digger": 18.0,
 	"dancing": 14.0, "catapult": 12.0,
 	"football": 12.0, "zomboni": 10.0, "gargantuar": 7.0, "giga_gargantuar": 3.2, "disco_dancing": 7.0,
@@ -66,7 +66,7 @@ static func get_weight(zd: ZombieData, node: MapNode, count: int) -> float:
 			w *= 1.18 if rank == 3 else (1.08 if rank == 2 else 1.0)
 		elif diff == "nightmare":
 			w *= 1.32 if rank == 3 else (1.15 if rank == 2 else 1.0)
-	var decay := float(REPEAT_DECAY[rank])
+	var decay := 0.86 if zid in ["bucket", "screendoor"] else float(REPEAT_DECAY[rank])
 	return maxf(0.1, w * pow(decay, float(maxi(0, count))))
 
 

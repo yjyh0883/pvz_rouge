@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/dialog_panel.png" id="4_7pf7q"]
 [ext_resource type="FontFile" path="res://assets/fonts/pvz_zh.ttf" id="5_j0tle"]
 [ext_resource type="FontFile" path="res://assets/fonts/title_bobohei.ttf" id="6_bobo"]
-[ext_resource type="FontFile" path="res://assets/fonts/ui_lineseed.ttf" id="7_line"]
+[ext_resource type="FontFile" path="res://assets/fonts/noto_sans_cjk_sc.otf" id="7_line"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_irvv2"]
 content_margin_left = 18.0
@@ -64,13 +64,18 @@ texture_margin_top = 68.0
 texture_margin_right = 72.0
 texture_margin_bottom = 72.0
 
+[sub_resource type="FontVariation" id="FontVariation_body"]
+base_font = ExtResource("7_line")
+fallbacks = [ExtResource("6_bobo"), ExtResource("5_j0tle")]
+variation_embolden = 0.22
+
 [resource]
-default_font = ExtResource("5_j0tle")
+default_font = SubResource("FontVariation_body")
 default_font_size = 20
-Button/colors/font_color = Color(0.88, 1, 0.72, 1)
+Button/colors/font_color = Color(0.99, 0.98, 0.92, 1)
 Button/colors/font_disabled_color = Color(0.55, 0.55, 0.5, 1)
 Button/colors/font_hover_color = Color(1, 0.98, 0.75, 1)
-Button/colors/font_outline_color = Color(0.12, 0.16, 0.08, 1)
+Button/colors/font_outline_color = Color(0.08, 0.08, 0.12, 1)
 Button/colors/font_pressed_color = Color(0.75, 0.9, 0.6, 1)
 Button/constants/outline_size = 4
 Button/fonts/font = ExtResource("6_bobo")
@@ -88,5 +93,5 @@ Label/constants/shadow_offset_y = 0
 Label/constants/shadow_outline_size = 0
 Panel/styles/panel = SubResource("StyleBoxTexture_8hk6y")
 RichTextLabel/fonts/bold_font = ExtResource("6_bobo")
-RichTextLabel/fonts/normal_font = ExtResource("7_line")
-TooltipLabel/fonts/font = ExtResource("7_line")
+RichTextLabel/fonts/normal_font = SubResource("FontVariation_body")
+TooltipLabel/fonts/font = SubResource("FontVariation_body")

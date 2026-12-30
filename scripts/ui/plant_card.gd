@@ -86,18 +86,30 @@ func set_plant_data(pd: PlantData, star: int = 1, s_idx: int = 0, exp: int = 0, 
 	card_texture.texture = VisualAssets.get_plant_card_texture(plant_id)
 	card_texture.modulate = Color(0.78, 0.78, 0.92, 1.0) if is_imitater else Color.WHITE
 	cost_label.text = str(get_effective_sun_cost())
-	star_label.visible = star_level >= 2 or is_imitater
+	star_label.visible = false
 	if is_imitater:
 		star_label.text = "仿%d阶" % imitater_tier
-		star_label.add_theme_color_override("font_color", Color(0.84, 0.8, 1.0))
 	elif star_level >= 2:
 		star_label.text = StatPipeline.get_star_text(star_level)
-		star_label.add_theme_color_override("font_color", StatPipeline.get_star_color(star_level))
+	else:
+		star_label.text = "1阶"
 	_apply_border_style(is_selected)
 	if size.x > size.y:
 		MobileHudStyleHelper.refresh_landscape_card_visual(self)
+	_refresh_tier_crest()
 	_refresh_family_badge()
 	refresh_hotkey()
+
+
+func _refresh_tier_crest() -> void:
+	if plant_data == null:
+		return
+	var is_land: bool = size.x > size.y
+	var csz: Vector2 = Vector2(20.0, 21.0) if is_land else Vector2(18.0, 19.0)
+	var cpos: Vector2 = Vector2(size.x - csz.x - 4.0, 3.0) if is_land else Vector2(maxf(2.0, size.x - csz.x - 2.0), 2.0)
+	var crest: Control = PlantTierInfoHelper.ensure_tier_crest(self, cpos, csz, star_level, is_imitater, imitater_tier)
+	if crest != null:
+		move_child(crest, get_child_count() - 1)
 
 
 func _refresh_family_badge() -> void :
@@ -158,6 +170,7 @@ func apply_card_width(w: float, h: float = 76.0) -> void :
 		cooldown_overlay.size.x = w
 		if is_on_cooldown:
 			cooldown_overlay.size.y = (cooldown_remaining / total_cooldown) * h
+	_refresh_tier_crest()
 
 
 func refresh_hotkey() -> void :
@@ -236,6 +249,9 @@ func set_cooldown(time: float) -> void :
 
 func _gui_input(event: InputEvent) -> void :
 	if not PlatformProfile.is_touch_ui() or not is_plantable():
+		return
+	var p := get_parent()
+	if p != null and p.get_parent() is ScrollContainer and p.get_parent().get_node_or_null("MobileSeedDockGesture") != null:
 		return
 	var is_press: = (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed)
 	if is_press:

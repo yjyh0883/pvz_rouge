@@ -1,253 +1,276 @@
 extends RefCounted
 class_name GameOverRenderer
 
-## 终局胜利/失败分层总结面板渲染器（暂停态兼容动画、爬塔轨迹、终局阵容/圣物墙与战败复盘）
+## 极简终局结算首屏渲染器 v2.0（去框化留白、独立植物立绘、单行合并名称★N、14枚图标上限、条件新解锁）
+
+const MAX_RELIC_ICONS: int = 14
 
 
-static func build_summary(root: Control, victory: bool, run_data: Node) -> Panel:
-	var old := root.get_node_or_null("SummaryRoot")
-	if old: old.queue_free()
+static func build_summary(root: Control, snapshot: Dictionary, callbacks: Dictionary = {}) -> Control:
+	var old: Node = root.get_node_or_null("SummaryRoot")
+	if old != null:
+		root.remove_child(old); old.queue_free()
 
-	var summary := Panel.new()
+	var summary := Control.new()
 	summary.name = "SummaryRoot"
-	summary.position = Vector2(96, 118); summary.size = Vector2(1088, 506)
+	summary.position = Vector2(40.0, 16.0)
+	summary.size = Vector2(1200.0, 594.0)
+	summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	summary.process_mode = Node.PROCESS_MODE_ALWAYS
-	var accent := Color(1.0, 0.84, 0.24, 1.0) if victory else Color(0.72, 0.52, 0.28, 1.0)
-	summary.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board(Pvz1UiStyle.WOOD_BG, accent, 10))
 	root.add_child(summary)
 
-	var rating := TowerActConfig.compute_run_rating(run_data, victory)
-	_build_top_badge(summary, victory, run_data, rating)
-
-	var spire_host := Control.new(); spire_host.name = "SpireProgressHost"
-	spire_host.position = Vector2(18, 66); spire_host.size = Vector2(1052, 68)
-	summary.add_child(spire_host)
-	TowerProgressBar.build_spire_progress(spire_host, {
-		"compact": false, "position": Vector2.ZERO, "size": Vector2(1052, 68),
-		"current_act": int(run_data.get("current_act")),
-		"current_layer": int(run_data.call("get_current_layer")) if run_data.has_method("get_current_layer") else 1,
-		"cleared_acts": run_data.get("cleared_acts") as Array,
-		"victory": victory, "failed": not victory,
-		"global_floor": int(run_data.call("get_global_floor")) if run_data.has_method("get_global_floor") else int(run_data.get("current_wave")),
-		"total_floors": int(run_data.call("get_total_floors")) if run_data.has_method("get_total_floors") else int(run_data.get("max_waves")),
-	})
-
-	var kpi_labels := _build_left_column(summary, run_data)
-	_build_right_column(summary, victory, run_data)
-	_animate_entry(summary, kpi_labels, run_data)
+	_build_subtitle_and_identity(summary, snapshot)
+	_build_core_stats_row(summary, snapshot)
+	_build_active_lineup(summary, root, snapshot)
+	_build_relic_icon_strip(summary, root, snapshot, callbacks)
+	_build_new_unlock_line(summary, snapshot)
 	return summary
 
 
-static func _build_top_badge(summary: Panel, victory: bool, run_data: Node, rating: Dictionary) -> void:
-	var loop := Engine.get_main_loop() as SceneTree
-	var dr := loop.root.get_node_or_null("DataRegistry") if loop else null
-	var d_name := DifficultyConfig.get_tier_name(str(run_data.get("difficulty_id")))
-	var h_name := BrainTraitCatalog.resolve_display_name(str(run_data.get("selected_brain_id")), str(run_data.get("selected_hero_id")), dr)
-	var defeat: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
-	var surv_info: Dictionary = run_data.get_meta("_ui_survival_ending_info", {}) as Dictionary if (not victory and run_data.has_meta("_ui_survival_ending_info")) else {}
-	var end_info := EndingRouteService.resolve_victory_ending(run_data) if victory else {}
-	var win_line := ("%s！已征服 %d 个终局印记" % [str(end_info.get("title", "异界远征全破")), (end_info.get("owned_routes", []) as Array).size()]) if bool(end_info.get("is_special", false)) else "三幕远征全破！完美守护家园防线"
-	var status_line := win_line if victory else (("付 %d♥ 逃离【%s】· 幸存结局（无真胜利与结局解锁）" % [int(surv_info.get("escape_penalty", 0)), str(surv_info.get("boss_name", "终局首领"))]) if not surv_info.is_empty() else ("止步于【%s】· 第 %d/%d 层（%s · %s）" % [
-		str(defeat.get("act_name", TowerActConfig.get_act(int(run_data.get("current_act")))["name"])),
-		int(defeat.get("global_floor", run_data.call("get_global_floor"))),
-		int(defeat.get("total_floors", run_data.call("get_total_floors"))),
-		str(defeat.get("node_name", "防线失守")), str(defeat.get("hazard_name", "晴朗草坪"))
-	]))
+static func _build_subtitle_and_identity(summary: Control, snap: Dictionary) -> void:
+	var outcome: String = str(snap.get("outcome", "victory"))
+	var sub_txt: String = ""
+	var sub_col: Color = Color(0.98, 0.94, 0.80)
+	match outcome:
+		"victory":
+			var epi: String = str(snap.get("epilogue", ""))
+			sub_txt = epi if epi != "" else ("三幕家园远征" if not bool(snap.get("is_special_ending", false)) else "异界远征全破")
+			sub_col = Color(1.0, 0.94, 0.72)
+		"survival":
+			var si: Dictionary = snap.get("survival_info", {}) as Dictionary
+			var pen: int = int(si.get("escape_penalty", 0))
+			var bname: String = str(si.get("boss_name", "终局首领"))
+			sub_txt = "消耗 %d♥，从%s手中逃生 · 本局未计通关" % [pen, bname]
+			sub_col = Color(1.0, 0.82, 0.48)
+		"travel_end":
+			var tr_r: int = maxi(1, int(snap.get("travel_round", 1)))
+			var tr_b: int = maxi(int(snap.get("travel_cleared_round", 0)), int(snap.get("travel_best_round", 0)))
+			sub_txt = "止步第 %d 轮 · 历史最佳第 %d 轮" % [tr_r, tr_b]
+			sub_col = Color(0.82, 0.88, 1.0)
+		_:
+			var dctx: Dictionary = snap.get("defeat_context", {}) as Dictionary
+			var gf: int = int(snap.get("global_floor", 1))
+			var tf: int = int(snap.get("total_floors", 36))
+			var act_s: String = str(dctx.get("act_name", "第 %d 幕" % int(snap.get("act", 1))))
+			var n_name: String = str(dctx.get("node_name", "防线失守"))
+			var hz: String = str(dctx.get("hazard_name", ""))
+			sub_txt = "%s · 第 %d/%d 层 · %s%s" % [act_s, gf, tf, n_name, (" · " + hz) if hz != "" else ""]
+			sub_col = Color(1.0, 0.80, 0.74)
 
-	var seed_val := int(run_data.get("run_seed"))
-	var seed_str := RunRngService.format_seed(seed_val)
-	var top_row := HBoxContainer.new()
-	top_row.position = Vector2(20, 8); top_row.size = Vector2(1048, 52)
-	top_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	top_row.add_theme_constant_override("separation", 12)
-	summary.add_child(top_row)
+	var sub_l := _make_lbl(sub_txt, 17, sub_col, HORIZONTAL_ALIGNMENT_CENTER, true)
+	sub_l.name = "OutcomeSubtitle"
+	sub_l.position = Vector2(100.0, 62.0); sub_l.size = Vector2(1000.0, 30.0)
+	summary.add_child(sub_l)
 
-	var left_vb := VBoxContainer.new()
-	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	left_vb.add_theme_constant_override("separation", 2)
-	top_row.add_child(left_vb)
-
-	var seed_tag := ("  ·  种子 %s" % seed_str) if seed_str != "" else ""
-	var l1 := _make_lbl("【%s · %s难度】%s" % [h_name, d_name, seed_tag], 17, Color(1.0, 0.94, 0.48))
-	l1.clip_text = true; l1.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	FontStyles.apply_title(l1); left_vb.add_child(l1)
-
-	var l2 := _make_lbl(status_line, 16, Color(0.99, 0.98, 0.92))
-	l2.clip_text = true; l2.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	left_vb.add_child(l2)
-
-	if seed_str != "":
-		var cbtn := Button.new()
-		cbtn.name = "CopySeedButton"
-		cbtn.custom_minimum_size = Vector2(118, 42)
-		cbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		cbtn.text = "复制种子"; cbtn.process_mode = Node.PROCESS_MODE_ALWAYS
-		cbtn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
-		VisualAssets.apply_stone_button_style(cbtn); VisualAssets.add_hover_pop(cbtn, 1.04)
-		cbtn.pressed.connect(func() -> void:
-			DisplayServer.clipboard_set(seed_str)
-			cbtn.text = "已复制!"
-		)
-		top_row.add_child(cbtn)
-
-	var r_col: Color = rating["color"] as Color
-	var badge := Panel.new(); badge.name = "RatingBadge"
-	badge.custom_minimum_size = Vector2(236, 48)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.pivot_offset = Vector2(118, 24)
-	badge.add_theme_stylebox_override("panel", VisualAssets.make_wood_panel_style(Color(0.24, 0.16, 0.08, 0.98), r_col))
-	top_row.add_child(badge)
-	var bl := _make_lbl("评级 %s · %s" % [str(rating["grade"]), str(rating["label"])], 20, r_col, HORIZONTAL_ALIGNMENT_CENTER)
-	bl.set_anchors_preset(Control.PRESET_FULL_RECT); bl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	FontStyles.apply_title(bl); badge.add_child(bl)
+	var asc: int = int(snap.get("ascension", 0))
+	var id_txt: String = "%s · %s%s" % [str(snap.get("brain_name", "")), str(snap.get("difficulty_name", "标准")), (" · A%d" % asc) if asc > 0 else ""]
+	var id_l := _make_lbl(id_txt, 15, Color(0.88, 0.84, 0.74), HORIZONTAL_ALIGNMENT_CENTER, false)
+	id_l.name = "IdentityLine"
+	id_l.position = Vector2(160.0, 92.0); id_l.size = Vector2(880.0, 26.0)
+	summary.add_child(id_l)
 
 
-static func _build_left_column(summary: Panel, run_data: Node) -> Array[Dictionary]:
-	var kpi_box := _make_section(summary, Vector2(18, 144), Vector2(520, 178), "战局关键数据", Color(1.0, 0.88, 0.34))
-	var grid := GridContainer.new(); grid.columns = 3
-	grid.position = Vector2(12, 32); grid.size = Vector2(496, 136)
-	grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8)
-	kpi_box.add_child(grid)
+static func _build_core_stats_row(summary: Control, snap: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.name = "CoreStatsRow"
+	row.position = Vector2(200.0, 126.0); row.size = Vector2(800.0, 36.0)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 46)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	summary.add_child(row)
 
-	var g_floor := int(run_data.call("get_global_floor")) if run_data.has_method("get_global_floor") else int(run_data.get("current_wave"))
-	var t_floor := int(run_data.call("get_total_floors")) if run_data.has_method("get_total_floors") else int(run_data.get("max_waves"))
-	var kpi_defs := [
-		{"title": "击杀僵尸", "val": int(run_data.get("total_zombies_killed")), "fmt": "%d 只", "col": Color(0.62, 0.08, 0.06)},
-		{"title": "推进层数", "val": g_floor, "fmt": "%%d / %d 层" % t_floor, "col": Color(0.06, 0.38, 0.12)},
-		{"title": "累计金币", "val": int(run_data.get("total_gold_earned")), "fmt": "%dG", "col": Color(0.56, 0.28, 0.00)},
-		{"title": "大脑进化", "val": int(run_data.get("player_level")), "fmt": "Lv.%%d·%d脑" % int(run_data.get("total_brain_cells")), "col": Color(0.46, 0.08, 0.42)},
-		{"title": "种植次数", "val": int(run_data.get("total_plants_placed")), "fmt": "%d 株", "col": Color(0.05, 0.38, 0.22)},
-		{"title": "收集阳光", "val": int(run_data.get("total_sun_collected")), "fmt": "%d ☀", "col": Color(0.58, 0.26, 0.00)},
-	]
-	var anim_items: Array[Dictionary] = []
-	for kd in kpi_defs:
-		var card := Panel.new(); card.custom_minimum_size = Vector2(158, 62)
-		card.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_card(Color(0.56, 0.38, 0.18, 1.0), 0, 0, Color(0.98, 0.95, 0.86, 0.99)))
-		var t := Pvz1UiStyle.make_ink_label(str(kd["title"]), 14, 18, Color(0.24, 0.14, 0.05), true, false, HORIZONTAL_ALIGNMENT_LEFT)
-		t.position = Vector2(10, 4); t.size = Vector2(138, 22); card.add_child(t)
-		var v := Pvz1UiStyle.make_ink_label("0", 20, 22, kd["col"] as Color, true, false, HORIZONTAL_ALIGNMENT_LEFT)
-		v.position = Vector2(10, 26); v.size = Vector2(142, 32); v.clip_text = true; v.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; card.add_child(v)
-		grid.add_child(card)
-		anim_items.append({"lbl": v, "target": int(kd["val"]), "fmt": str(kd["fmt"])})
+	var lv: int = int(snap.get("lives_left", 0))
+	var mlv: int = maxi(1, int(snap.get("max_lives", 5)))
+	row.add_child(_make_lbl("♥ %d/%d" % [lv, mlv], 18, Color(1.0, 0.56, 0.52), HORIZONTAL_ALIGNMENT_CENTER))
 
-	var deck_box := _make_section(summary, Vector2(18, 330), Vector2(520, 162), "终局植物阵容", Color(0.58, 0.96, 0.54))
-	deck_box.name = "DeckSummarySection"
-	var deck_scroll := ScrollContainer.new(); deck_scroll.name = "DeckSummaryScroll"
-	deck_scroll.position = Vector2(12, 32); deck_scroll.size = Vector2(496, 124)
-	deck_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	deck_box.add_child(deck_scroll)
-	TouchScrollGestureController.attach(deck_scroll, "horizontal")
-	var deck_row := HBoxContainer.new(); deck_row.name = "DeckSummaryCards"
-	deck_row.add_theme_constant_override("separation", 8)
-	deck_scroll.add_child(deck_row)
-	var loop := Engine.get_main_loop() as SceneTree
-	var dr := loop.root.get_node_or_null("DataRegistry") if loop else null
-	var deck: Array = run_data.get("deck") as Array if run_data.get("deck") is Array else []
-	for i in range(deck.size()):
-		var eff: Dictionary = run_data.call("resolve_deck_slot", i) if run_data.has_method("resolve_deck_slot") else (deck[i] as Dictionary)
-		var pid := str(eff.get("plant_id", "peashooter")); var tier := int(eff.get("star", 1))
-		var pd: Resource = dr.call("get_plant", pid) as Resource if dr else null
-		var tc := StatPipeline.get_star_color(tier)
-		var slot := Panel.new(); slot.custom_minimum_size = Vector2(102, 118)
-		slot.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.98, 0.95, 0.86, 0.99), tc, 2, 7))
-		slot.add_child(RewardCardStyleHelper.build_sky_lawn_backdrop(Vector2(5, 4), Vector2(92, 58)))
-		var ico := TextureRect.new(); ico.position = Vector2(17, 6); ico.size = Vector2(68, 54)
-		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ico.texture = VisualAssets.get_plant_portrait(pid); slot.add_child(ico)
-		var nl := Pvz1UiStyle.make_ink_label(str(pd.get("plant_name")) if pd else pid, 15, 18, Pvz1UiStyle.INK_DARK, true, false, HORIZONTAL_ALIGNMENT_CENTER)
-		nl.position = Vector2(4, 64); nl.size = Vector2(94, 24); nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; slot.add_child(nl)
-		var tl := Pvz1UiStyle.make_ink_label("★" + StatPipeline.get_star_text(tier), 14, 17, tc.darkened(0.45) if tier >= 2 else Color(0.46, 0.24, 0.02), true, false, HORIZONTAL_ALIGNMENT_CENTER)
-		tl.position = Vector2(4, 90); tl.size = Vector2(94, 22); slot.add_child(tl)
-		deck_row.add_child(slot)
-	return anim_items
+	var kills: int = int(snap.get("total_zombies_killed", 0))
+	row.add_child(_make_lbl("☠ %d" % kills, 18, Color(0.96, 0.93, 0.84), HORIZONTAL_ALIGNMENT_CENTER))
+
+	var dur: float = float(snap.get("total_duration_sec", 0.0))
+	var third_txt: String = ("◷ %s" % RunHistoryService.format_duration(dur)) if dur > 0.5 else ("第 %d/%d 层" % [int(snap.get("global_floor", 1)), int(snap.get("total_floors", 36))])
+	row.add_child(_make_lbl(third_txt, 18, Color(0.96, 0.90, 0.68), HORIZONTAL_ALIGNMENT_CENTER))
 
 
-static func _build_right_column(summary: Panel, victory: bool, run_data: Node) -> void:
-	var buff_h := 178.0 if victory else 132.0
-	var buff_box := _make_section(summary, Vector2(550, 144), Vector2(520, buff_h), "圣物 / 饰品 / 属性加成总览", Color(0.46, 0.88, 1.0))
-	buff_box.name = "BuffSummarySection"
-	var totals := StatPipeline.get_total_stats()
-	var agg := BattleMetricsService.get_run_aggregate()
-	var dps_suffix := (" · 均时%.0fs/DPS %.0f" % [float(agg["avg_duration_sec"]), float(agg["avg_dps"])]) if int(agg.get("battles", 0)) > 0 else ""
-	var stat_txt := "伤 %s · 速 %s · 暴 %s · 血 %s · 阳 %s%s" % [
-		StatPipeline.format_stat_value("damage_pct", float(totals["damage_pct"])),
-		StatPipeline.format_stat_value("attack_speed_pct", float(totals["attack_speed_pct"])),
-		StatPipeline.format_stat_value("crit_chance", float(totals["crit_chance"])),
-		StatPipeline.format_stat_value("plant_hp_pct", float(totals["plant_hp_pct"])),
-		StatPipeline.format_stat_value("sun_efficiency", float(totals["sun_efficiency"])),
-		dps_suffix,
-	]
-	var sl := _make_lbl(stat_txt, 15, Color(1.0, 0.98, 0.90))
-	sl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 18))
-	FontStyles.reading_scroll(buff_box, sl, Vector2(12, 32), Vector2(496, 30))
+static func _build_active_lineup(summary: Control, root: Control, snap: Dictionary) -> void:
+	var sec := Control.new()
+	sec.name = "DeckSummarySection"
+	sec.position = Vector2(10.0, 174.0); sec.size = Vector2(1180.0, 266.0)
+	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	summary.add_child(sec)
 
-	var strip := HBoxContainer.new(); strip.position = Vector2(12, 64); strip.size = Vector2(496, 66)
-	strip.add_theme_constant_override("separation", 6); buff_box.add_child(strip)
-	var strip_cnt := TowerProgressBar.build_relic_and_buff_strip(strip, run_data, 4)
-	if strip_cnt == 0:
-		strip.add_child(_make_lbl("本局尚未收集首领圣物或饰品", 13, Color(0.75, 0.72, 0.65)))
+	var raw_list: Variant = snap.get("battle_deck", [])
+	var list: Array = raw_list as Array if (raw_list is Array and not (raw_list as Array).is_empty()) else (snap.get("deck", []) as Array if snap.get("deck") is Array else [])
+	if list.is_empty():
+		var emp := _make_lbl("本局无出战植物", 16, Color(0.84, 0.80, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
+		emp.set_anchors_preset(Control.PRESET_FULL_RECT); emp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sec.add_child(emp); return
 
-	if not victory:
-		var rev_box := Panel.new(); rev_box.name = "DefeatReviewSection"
-		rev_box.position = Vector2(550, 284); rev_box.size = Vector2(520, 208)
-		var p_sb := PvzSeedPacketHelper.make_parchment_style()
-		p_sb.border_color = Color(0.56, 0.36, 0.16, 1.0)
-		p_sb.set_border_width_all(3); p_sb.border_width_bottom = 5
-		rev_box.add_theme_stylebox_override("panel", p_sb)
-		summary.add_child(rev_box)
-		var rh := PvzSeedPacketHelper.make_ink_lbl("战败复盘与构筑建议", FontStyles.sz(16, 18), Color(0.56, 0.16, 0.08), HORIZONTAL_ALIGNMENT_LEFT, false, true)
-		rh.position = Vector2(14, 8); rh.size = Vector2(492, 26); rev_box.add_child(rh)
-		var tips := TowerActConfig.build_defeat_tips(run_data)
-		var ctx: Dictionary = run_data.get("last_defeat_context") as Dictionary if run_data.get("last_defeat_context") is Dictionary else {}
-		var head := "失守节点：%s · 词条【%s】· 气候【%s】" % [str(ctx.get("node_name", "战斗防线")), str(ctx.get("mod_name", "常规")), str(ctx.get("hazard_name", "晴朗"))]
-		var txt := head + "\n\n"
-		for tp in tips:
-			txt += "• %s\n" % tp
-		var rl := PvzSeedPacketHelper.make_ink_lbl(txt.strip_edges(), FontStyles.sz(16, 18, 20), FontStyles.INK_PARCHMENT_PRIMARY, HORIZONTAL_ALIGNMENT_LEFT, true, false)
-		FontStyles.reading_scroll(rev_box, rl, Vector2(14, 38), Vector2(492, 160))
+	var cnt: int = list.size()
+	var is_two_row: bool = cnt >= 9
+	var sprite_sz: float = 88.0 if cnt <= 6 else (74.0 if cnt <= 8 else 62.0)
+	var slot_w: float = 164.0 if cnt <= 6 else (136.0 if cnt <= 8 else 176.0)
+	var gap_x: float = 16.0 if cnt <= 6 else (8.0 if cnt <= 8 else 12.0)
+	var slot_h: float = sprite_sz + (52.0 if is_two_row else 56.0)
+
+	var rows_data: Array[Array] = []
+	if is_two_row:
+		var top_n: int = int(ceil(float(cnt) * 0.5))
+		rows_data.append(list.slice(0, top_n))
+		rows_data.append(list.slice(top_n, cnt))
 	else:
-		var log_box := _make_section(summary, Vector2(550, 330), Vector2(520, 162), "远征重要增益轨迹", Color(1.0, 0.88, 0.38))
-		var logs: Array = run_data.get("acquired_buff_log") as Array if run_data.get("acquired_buff_log") is Array else []
+		rows_data.append(list)
+
+	var row_gap: float = 12.0
+	var total_h: float = float(rows_data.size()) * slot_h + float(maxi(0, rows_data.size() - 1)) * row_gap
+	var start_y: float = maxf(4.0, (sec.size.y - total_h) * 0.5)
+
+	var loop: SceneTree = Engine.get_main_loop() as SceneTree
+	var dr: Node = loop.root.get_node_or_null("DataRegistry") if loop != null else null
+	for ri: int in range(rows_data.size()):
+		var r_list: Array = rows_data[ri]
+		var r_w: float = float(r_list.size()) * slot_w + float(maxi(0, r_list.size() - 1)) * gap_x
+		var cur_x: float = (sec.size.x - r_w) * 0.5
+		var cur_y: float = start_y + float(ri) * (slot_h + row_gap)
+		for s_v: Variant in r_list:
+			if not (s_v is Dictionary): continue
+			var s: Dictionary = s_v as Dictionary
+			var slot := _build_plant_slot(root, s, dr, Vector2(cur_x, cur_y), Vector2(slot_w, slot_h), sprite_sz)
+			sec.add_child(slot)
+			cur_x += slot_w + gap_x
+
+
+static func _build_plant_slot(root: Control, s: Dictionary, dr: Node, pos: Vector2, sz: Vector2, sprite_sz: float) -> Control:
+	var pid: String = str(s.get("plant_id", "peashooter"))
+	var tier: int = clampi(int(s.get("star", 1)), 1, 4)
+	var is_im: bool = bool(s.get("is_imitater", false))
+	var ins_id: String = str(s.get("inscription", ""))
+	var pd: Resource = dr.call("get_plant", pid) as Resource if dr != null else null
+	var pname: String = ("仿·" if is_im else "") + (str(pd.get("plant_name")) if pd != null else pid)
+	var tc: Color = StatPipeline.get_star_color(tier)
+
+	var holder := Control.new()
+	holder.name = "PlantSlot_" + pid
+	holder.position = pos; holder.size = sz
+	holder.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var shadow := Panel.new()
+	shadow.position = Vector2((sz.x - sprite_sz * 0.72) * 0.5, sprite_sz - 6.0)
+	shadow.size = Vector2(sprite_sz * 0.72, 12.0)
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(0.0, 0.0, 0.0, 0.38); sh_sb.set_corner_radius_all(8)
+	shadow.add_theme_stylebox_override("panel", sh_sb)
+	holder.add_child(shadow)
+
+	var ico := TextureRect.new()
+	ico.position = Vector2((sz.x - sprite_sz) * 0.5, 0.0); ico.size = Vector2(sprite_sz, sprite_sz)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ico.texture = VisualAssets.get_plant_portrait(pid)
+	holder.add_child(ico)
+
+	if ins_id != "" and CardInscriptionService.is_valid(ins_id):
+		var idef: Dictionary = CardInscriptionService.get_def(ins_id)
+		var dia := Label.new()
+		dia.name = "InscriptionDiamond"
+		dia.text = "◆"
+		dia.position = Vector2((sz.x + sprite_sz) * 0.5 - 12.0, -2.0); dia.size = Vector2(20.0, 20.0)
+		dia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dia.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 18))
+		dia.add_theme_color_override("font_color", idef.get("color", Color(1.0, 0.84, 0.24)) as Color)
+		dia.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02))
+		dia.add_theme_constant_override("outline_size", 2)
+		holder.add_child(dia)
+
+	var lbl_h: float = maxf(28.0, sz.y - sprite_sz - 4.0)
+	var name_row := RichTextLabel.new()
+	name_row.bbcode_enabled = true; name_row.fit_content = false; name_row.scroll_active = false
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.position = Vector2(0.0, sprite_sz + 4.0); name_row.size = Vector2(sz.x, lbl_h)
+	var fsz: int = FontStyles.sz(15, 18, 20)
+	name_row.add_theme_font_size_override("normal_font_size", fsz)
+	name_row.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02))
+	name_row.add_theme_constant_override("outline_size", 2)
+	FontStyles.apply_body(name_row)
+	var star_hex: String = tc.lightened(0.28).to_html(false)
+	name_row.text = "[center][color=#fbf6e8]%s[/color] [color=#%s]★%d[/color][/center]" % [pname, star_hex, tier]
+	holder.add_child(name_row)
+
+	var btn := Button.new()
+	btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	btn.flat = true; btn.focus_mode = Control.FOCUS_NONE
+	btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.pressed.connect(func() -> void:
 		var lines: Array[String] = []
-		var start_i := maxi(0, logs.size() - 5)
-		for i in range(start_i, logs.size()):
-			var entry: Dictionary = logs[i]
-			lines.append("• [第%d层] %s：%s" % [int(entry.get("floor", 1)), str(entry.get("title", "")), str(entry.get("detail", ""))])
-		var epilogue := str(EndingRouteService.resolve_victory_ending(run_data).get("epilogue", ""))
-		var log_txt := "\n".join(lines) if not lines.is_empty() else "• 稳健发育通过防线，荣获家园守护奖杯！"
-		if epilogue != "":
-			log_txt = "「%s」\n%s" % [epilogue, log_txt]
-		var ll := _make_lbl(log_txt, 16, Color(0.99, 0.97, 0.90), HORIZONTAL_ALIGNMENT_LEFT, true)
-		FontStyles.reading_scroll(log_box, ll, Vector2(14, 34), Vector2(492, 120))
+		if is_im: lines.append("模仿者拟态（本阶 %d）" % int(s.get("imitater_tier", tier)))
+		if ins_id != "" and CardInscriptionService.is_valid(ins_id):
+			var idf: Dictionary = CardInscriptionService.get_def(ins_id)
+			lines.append("铭文【%s】：%s" % [str(idf.get("name", ins_id)), str(idf.get("desc", ""))])
+		var tr_map: Dictionary = PlantGrowthService.TIER_TRAITS.get(pid, {}) as Dictionary
+		if tier >= 3 and tr_map.has(tier):
+			lines.append(str((tr_map[tier] as Dictionary).get("desc", "")))
+		if lines.is_empty():
+			lines.append("本局出战阵容成员")
+		GameOverPopoverHelper.show_popover(root, holder.global_position + Vector2(sz.x * 0.5, 8.0), "%s  ★%d" % [pname, tier], "出战植物", "\n".join(lines), tc)
+	)
+	holder.add_child(btn)
+	return holder
 
 
-static func _animate_entry(summary: Panel, kpis: Array[Dictionary], run_data: Node) -> void:
-	summary.modulate.a = 0.0
-	var tw := summary.create_tween()
-	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS); tw.set_ignore_time_scale(true)
-	tw.tween_property(summary, "modulate:a", 1.0, 0.24)
-	for item in kpis:
-		var lbl: Label = item["lbl"]; var tgt: int = int(item["target"]); var fmt: String = str(item["fmt"])
-		tw.parallel().tween_method(func(v: float) -> void: lbl.text = fmt % int(round(v)), 0.0, float(tgt), 0.45)
-	var badge := summary.get_node_or_null("RatingBadge") as Control
-	if badge:
-		badge.scale = Vector2(1.5, 1.5)
-		tw.parallel().tween_property(badge, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var _unused := run_data
+static func _build_relic_icon_strip(summary: Control, root: Control, snap: Dictionary, callbacks: Dictionary) -> void:
+	var strip := HBoxContainer.new()
+	strip.name = "BuffSummarySection"
+	strip.position = Vector2(100.0, 448.0); strip.size = Vector2(1000.0, 52.0)
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip.add_theme_constant_override("separation", 8)
+	summary.add_child(strip)
+
+	var entries: Array[Dictionary] = GameOverPopoverHelper.collect_relic_entries(snap)
+	if entries.is_empty():
+		strip.visible = false; return
+
+	var show_n: int = mini(MAX_RELIC_ICONS, entries.size())
+	for i: int in range(show_n):
+		strip.add_child(GameOverPopoverHelper.make_relic_icon_btn(root, entries[i]))
+
+	if entries.size() > MAX_RELIC_ICONS:
+		var extra: int = entries.size() - MAX_RELIC_ICONS
+		var more_btn := Button.new()
+		more_btn.name = "RelicsOverflowButton"
+		more_btn.custom_minimum_size = Vector2(48.0, 48.0)
+		more_btn.text = "+%d" % extra
+		more_btn.focus_mode = Control.FOCUS_NONE
+		more_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+		more_btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
+		VisualAssets.apply_stone_button_style(more_btn)
+		more_btn.pressed.connect(func() -> void:
+			var cb: Variant = callbacks.get("on_open_report")
+			if cb is Callable and (cb as Callable).is_valid(): (cb as Callable).call("ReportRelicsSection")
+		)
+		strip.add_child(more_btn)
 
 
-static func _make_section(parent: Control, pos: Vector2, sz: Vector2, heading: String, ac: Color) -> Panel:
-	var p := Panel.new(); p.position = pos; p.size = sz
-	p.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_well())
-	var h := _make_lbl(heading, 17, ac); FontStyles.apply_title(h); h.position = Vector2(12, 5); h.size = Vector2(sz.x - 24, 26); p.add_child(h)
-	parent.add_child(p); return p
+static func _build_new_unlock_line(summary: Control, snap: Dictionary) -> void:
+	var raw_u: Variant = snap.get("newly_earned_unlocks", [])
+	if not (raw_u is Array) or (raw_u as Array).is_empty():
+		return
+	var parts: Array[String] = []
+	for uv: Variant in (raw_u as Array):
+		parts.append(str(uv))
+	var line := _make_lbl("★ " + " · ".join(parts), 15, Color(1.0, 0.90, 0.44), HORIZONTAL_ALIGNMENT_CENTER, true)
+	line.name = "NewUnlockLine"
+	line.position = Vector2(120.0, 514.0); line.size = Vector2(960.0, 36.0)
+	summary.add_child(line)
 
 
 static func _make_lbl(txt: String, sz: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = false) -> Label:
 	var l := Label.new(); l.text = txt; l.horizontal_alignment = align; l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 2), maxi(24, sz + 6))); l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Pvz1UiStyle.WOOD_OUTLINE)
+	FontStyles.apply_body(l)
+	l.add_theme_font_size_override("font_size", FontStyles.sz(sz, maxi(18, sz + 1), maxi(22, sz + 4)))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02))
 	l.add_theme_constant_override("outline_size", 2)
 	if wrap: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

@@ -9,11 +9,12 @@ from statistics import median
 NAMES = dict(zip(("barrage", "control", "ash", "fortress", "solar", "swarm", "gold"),
                  ("弹幕", "控制", "灰烬", "堡垒", "日耀", "菌群", "黄金")))
 BOSS_TARGETS = {
-    12: (18.0, 30.0),
-    24: (22.0, 35.0),
-    36: (28.0, 45.0),
+    12: (30.0, 55.0),
+    24: (45.0, 75.0),
+    36: (55.0, 85.0),
 }
-BOSS_FLOORS = (4, 8, 12, 16, 20, 24, 36)
+BOSS_FLOORS = (12, 24, 36)
+LEGACY_BOSS_FLOORS = (4, 8, 16, 20)
 
 
 def load(path):
@@ -85,9 +86,11 @@ def summarize_bosses(runs):
     print("\n### 2. 关键首领击杀时间表\n")
     print("| 节点 | 遭遇样本 | 击杀率 | 击杀时长中位(s) | 目标区间 | 偏差判断 |")
     print("|---|---:|---:|---:|---:|---|")
-    for fl in BOSS_FLOORS:
+    for fl in BOSS_FLOORS + LEGACY_BOSS_FLOORS:
         seen = [f for r in runs.values() for f in r["battles"] if f["floor"] == fl and f["kind"] == 4]
         if not seen:
+            if fl in LEGACY_BOSS_FLOORS:
+                continue
             print(f"| F{fl} | 0 | - | - | - | 未到达 |")
             continue
         won_n = sum(f["won"] for f in seen)
@@ -188,6 +191,54 @@ def summarize_validity(runs):
     print(f"- **余金口径区分**：全部局余金中位 `{median(all_left):g}G` | 通关局 ({len(wins)} 局) 余金中位 `{f'{median(win_left):g}G' if win_left else '-'}` | 通关局金币消费率 `{f'{sum(win_rate_g) / len(win_rate_g):.0%}' if win_rate_g else '-'}`\n")
 
 
+def _pctile(vals, q):
+    if not vals:
+        return None
+    sv = sorted(vals)
+    pos = (len(sv) - 1) * q
+    lo = int(pos)
+    hi = min(len(sv) - 1, lo + 1)
+    return sv[lo] + (sv[hi] - sv[lo]) * (pos - lo)
+
+
+def summarize_eight_metrics(runs):
+    rr = list(runs.values())
+    n = max(1, len(rr))
+    print("\n### 5. 八大平衡核心指标审计表\n")
+    t3 = [r["first_t3_floor"] for r in rr if r.get("first_t3_floor", -1) > 0]
+    t4 = [r["first_t4_floor"] for r in rr if r.get("first_t4_floor", -1) > 0]
+    t3_txt = f"中位 F{median(t3):g} ({len(t3)}/{len(rr)} = {len(t3)/n:.0%})" if t3 else f"未达成 (0/{len(rr)})"
+    t4_txt = f"中位 F{median(t4):g} ({len(t4)}/{len(rr)} = {len(t4)/n:.0%})" if t4 else f"未达成 (0/{len(rr)})"
+    miss_b = sum(r.get("missing_counter_battles", 0) for r in rr)
+    tot_b = sum(r.get("total_battles", len(r["battles"])) for r in rr)
+    leg_acq = sum(len(r.get("legendaries_acquired", [])) for r in rr)
+    leg_pl = sum(len(r.get("legendaries_placed", [])) for r in rr)
+    leg_txt = f"{leg_pl}/{leg_acq} ({leg_pl/leg_acq:.0%})" if leg_acq > 0 else "0/0 (-)"
+    print(f"- **首株 3 阶出现层数**：{t3_txt}")
+    print(f"- **首株 4 阶出现层数**：{t4_txt}")
+    print(f"- **缺关键对策遭遇战斗占比**：{miss_b}/{tot_b} ({miss_b / max(1, tot_b):.1%})")
+    print(f"- **传奇植物获取后出战率**：{leg_txt}")
+    print("\n| 幕次 | 前3层掉命战斗率 | 前3层局均掉命 | 并发硬机制峰值(均/最大) | DPS P25 | DPS P50 | DPS P90 | P90/P50 | P90/P25 |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for act in (1, 2, 3):
+        entry_battles = [f for r in rr for f in r["battles"] if f.get("act") == act and 1 <= f.get("local_col", 0) <= 3]
+        entry_loss_n = sum(1 for f in entry_battles if f.get("lives_lost_this_floor", 0) > 0)
+        entry_lives = [int(r.get("act_entry_lives_lost", {}).get(str(act), 0)) for r in rr if any(f.get("act") == act for f in r["battles"])]
+        act_battles = [f for r in rr for f in r["battles"] if f.get("act") == act]
+        peaks = [int(f.get("concurrent_mech_peak", 0)) for f in act_battles]
+        dps_vals = [float(f.get("avg_dps", 0.0)) for f in act_battles if float(f.get("avg_dps", 0.0)) > 0.0]
+        p25, p50, p90 = _pctile(dps_vals, 0.25), _pctile(dps_vals, 0.50), _pctile(dps_vals, 0.90)
+        eb_txt = f"{entry_loss_n}/{len(entry_battles)} ({entry_loss_n/len(entry_battles):.0%})" if entry_battles else "-"
+        el_txt = f"{sum(entry_lives)/len(entry_lives):.2f}" if entry_lives else "-"
+        pk_txt = f"{sum(peaks)/len(peaks):.2f} / {max(peaks)}" if peaks else "-"
+        p25_t = f"{p25:.1f}" if p25 is not None else "-"
+        p50_t = f"{p50:.1f}" if p50 is not None else "-"
+        p90_t = f"{p90:.1f}" if p90 is not None else "-"
+        r90_50 = f"{p90/p50:.2f}×" if (p90 is not None and p50 and p50 > 0) else "-"
+        r90_25 = f"{p90/p25:.2f}×" if (p90 is not None and p25 and p25 > 0) else "-"
+        print(f"| 第 {act} 幕 | {eb_txt} | {el_txt} | {pk_txt} | {p25_t} | {p50_t} | {p90_t} | {r90_50} | {r90_25} |")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("current", type=Path)
@@ -198,6 +249,7 @@ def main():
     summarize_builds(current)
     summarize_bosses(current)
     summarize_economy(current)
+    summarize_eight_metrics(current)
     if args.compare:
         summarize_paired(current, [(name, load(Path(path))) for name, path in args.compare])
 

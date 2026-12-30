@@ -78,7 +78,7 @@ static func _is_zombie_legal(zd: ZombieData, act: int, col: int, tod: String, al
 		return false
 	if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water":
 		return false
-	if act == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS):
+	if act == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone", "bucket"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS):
 		return false
 	if act == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS):
 		return false

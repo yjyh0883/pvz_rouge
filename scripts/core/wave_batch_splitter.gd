@@ -114,8 +114,22 @@ static func split_entries(entries: Array, n: int) -> Array:
 		(out[tgt] as Array).append(hd)
 		load[tgt] += _threat(hd)
 	var heavy_start := maxi(1, wave_cnt / 2)
+	var is_stage0 := Act1RosterHelper.is_entries_stage0(entries)
+	var late_mid: Array = []
+	var regular_mid: Array = []
+	for mv in mid:
+		if Act1RosterHelper.is_stage1_late_bucket(mv as Dictionary, is_stage0):
+			late_mid.append(mv)
+		else:
+			regular_mid.append(mv)
 	_distribute_range(heavy, out, load, heavy_start, wave_cnt - 1, wave_cnt, majors)
-	_distribute_range(mid, out, load, 1, wave_cnt - 1, wave_cnt, majors)
+	_distribute_range(regular_mid, out, load, 1, wave_cnt - 1, wave_cnt, majors)
+	if not late_mid.is_empty():
+		var late_lo := maxi(1, wave_cnt - 2)
+		(out[wave_cnt - 1] as Array).append(late_mid[0])
+		load[wave_cnt - 1] += _threat(late_mid[0] as Dictionary)
+		if late_mid.size() > 1:
+			_distribute_range(late_mid.slice(1), out, load, late_lo, wave_cnt - 1, wave_cnt, majors)
 	_distribute_range(light, out, load, 1, wave_cnt - 1, wave_cnt, majors)
 
 	for gd_i in range(goldens.size()):
@@ -139,7 +153,7 @@ static func split_entries(entries: Array, n: int) -> Array:
 			var arr_d := out[donor] as Array
 			for idx in range(arr_d.size() - 1, -1, -1):
 				var cand := arr_d[idx] as Dictionary
-				if not bool(cand.get("boss", false)) and not bool(cand.get("wave_lead", false)):
+				if not bool(cand.get("boss", false)) and not bool(cand.get("wave_lead", false)) and not Act1RosterHelper.is_stage1_late_bucket(cand, is_stage0):
 					(out[i] as Array).append(cand)
 					arr_d.remove_at(idx)
 					break

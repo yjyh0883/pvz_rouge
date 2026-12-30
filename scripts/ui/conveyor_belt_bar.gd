@@ -192,6 +192,7 @@ func try_place_selected(gm: GameManager, grid_pos: Vector2i) -> bool:
 	var was_occ: = cell.is_occupied
 	var plant: = ps.instantiate() as PlantBase
 	plant.set_meta("from_conveyor", true)
+	plant.set_meta("actual_sun_paid", 0)
 	plant.setup(pd, star, cell.terrain_type, 0)
 	if not gm.grid_manager.place_plant(plant, grid_pos.y, grid_pos.x):
 		plant.queue_free();return false

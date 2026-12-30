@@ -184,6 +184,7 @@ func _on_zombie_died(zombie: Node) -> void :
 	var zd_id: = str(zombie.get("zombie_data").get("zombie_id")) if (zombie != null and zombie.get("zombie_data") != null) else ""
 	BattleEventRing.push("zombie_died", {"id": zd_id, "boss": bool(zombie.get("is_boss")) if zombie != null else false})
 	if not BossControlService.is_non_farm_summon(zombie): RunData.total_zombies_killed += 1;UnlockHooks.on_zombie_died(zombie)
+	LawnPotionService.on_zombie_died(grid_manager, zombie)
 	BattleMetricsService.record_zombie_died(zombie)
 	EndingRouteService.on_zombie_killed(self, zombie, RunData)
 	PowerCurseItemEffects.on_zombie_killed(self, zombie, RunData)
@@ -266,7 +267,7 @@ func _game_over(victory: bool) -> void :
 	if not victory:
 		RunData.last_defeat_context = TowerActConfig.capture_defeat_context(RunData)
 		BattleMetricsService.finish_battle(false, lives, RunData.wave_mowers_used)
-	Sfx.jingle("final_victory" if victory else "defeat")
+	Sfx.jingle("final_victory" if victory else "defeat"); RunData.set_meta("_go_jingle_played_ms", Time.get_ticks_msec())
 	game_state = GameState.GAME_OVER
 	if not victory and TravelRunService.is_active(RunData):
 		TravelRunService.on_travel_defeat(RunData)

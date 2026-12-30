@@ -154,9 +154,9 @@ static func _test_am23n_to_r(r: Node, rd: Node) -> void:
 	var bh := BossHpBar.new()
 	tree.root.add_child(bh)
 	await tree.process_frame
-	var boss_ok := bh._panel != null and bh._panel.size.y <= 42.0 and bh._phase_pill.size.x <= 26.0 and bh._track.size.y >= 16.0 and bh._portrait_bg.size.x >= 36.0 and bh._panel.mouse_filter == Control.MOUSE_FILTER_IGNORE
-	boss_ok = boss_ok and bh._name_lbl.get_theme_font_size("font_size") >= 16 and bh._phase_lbl.get_theme_font_size("font_size") >= 9 and bh._hp_lbl.get_theme_font_size("font_size") >= 11
-	r.call("_ok", boss_ok, "AM-23N: mobile slim BossHpBar single-track trough, corner pill, headshot medallion and readable labels", "ph=%.0f pw=%.0f th=%.0f" % [bh._panel.size.y if bh._panel else 0.0, bh._phase_pill.size.x if bh._phase_pill else 0.0, bh._track.size.y if bh._track else 0.0])
+	var boss_ok := bh._panel != null and bh._panel.size.y <= 56.0 and bh._phase_pill.size.x >= 36.0 and bh._track.size.y >= 24.0 and bh._portrait_bg.size.x >= 44.0 and bh._panel.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	boss_ok = boss_ok and bh._name_lbl.get_theme_font_size("font_size") >= 18 and bh._phase_lbl.get_theme_font_size("font_size") >= 18 and bh._hp_lbl.get_theme_font_size("font_size") >= 18
+	r.call("_ok", boss_ok, "AM-23N: mobile BossHpBar readable >=18px HP/phase/title with corner pill and headshot medallion", "ph=%.0f pw=%.0f th=%.0f" % [bh._panel.size.y if bh._panel else 0.0, bh._phase_pill.size.x if bh._phase_pill else 0.0, bh._track.size.y if bh._track else 0.0])
 	bh.queue_free()
 	await tree.process_frame
 
@@ -207,8 +207,28 @@ static func _test_am23n_to_r(r: Node, rd: Node) -> void:
 				if (lv as Label).get_theme_font_size("font_size") < 18: sub_ok = false
 	var sc_ov := SeedChooserOverlay.open_for_node(shop2, null, func(_l: Array[String]) -> void: pass, true)
 	await tree.process_frame
-	var sc_ok := sc_ov != null and sc_ov._rock_btn.get_theme_font_size("font_size") >= 20 and sc_ov._advisor_lbl.get_parent() is ScrollContainer and sc_ov._synergy_lbl.get_parent() is ScrollContainer
-	r.call("_ok", dis_ok and sub_ok and sc_ok, "AM-23P: shop sub-modals, disabled logistics ink and seed chooser readability", "dis=%s sub=%s sc=%s" % [str(dis_ok), str(sub_ok), str(sc_ok)])
+	var has_dim_selected := false
+	var has_crest_on_pool := false
+	for ch in sc_ov._board_grid.get_children():
+		if ch is Button and bool(ch.get_meta("pvz_selected_dim", false)):
+			var art := ch.get_node_or_null("CardArt") as TextureRect
+			var cr := ch.get_node_or_null(PlantTierInfoHelper.CREST_NAME) as Control
+			if art != null and art.modulate.r < 0.6 and cr != null and cr.visible and cr.modulate.r >= 0.85:
+				has_dim_selected = true
+		if ch is Button and ch.get_node_or_null(PlantTierInfoHelper.CREST_NAME) != null:
+			has_crest_on_pool = true
+	var bank_btn0 := sc_ov._bank_box.get_child(0) as Control if sc_ov._bank_box.get_child_count() > 0 else null
+	var bank_crest_ok := bank_btn0 != null and bank_btn0.get_node_or_null(PlantTierInfoHelper.CREST_NAME) != null
+	var pea_info := PlantTierInfoHelper.build_detail_data({"plant_id": "peashooter", "star": 2, "exp": 1}, [{"plant_id": "peashooter", "star": 2, "exp": 1}], rd)
+	var math_ok := ("+27%" in str(pea_info.get("stats_line", ""))) and ("第Ⅱ幕起" in str(pea_info.get("upgrade_text", "")))
+	var pot_pd := DataRegistry.get_plant("flower_pot")
+	var pot_m_util := PlantGrowthService.get_tier_stat_mult(2, 1, "flower_pot")
+	var pot_hp_pipe := StatPipeline.get_plant_stat(pot_pd, "max_health", 2, 0, 1)
+	var pot_hp_base := StatPipeline.get_plant_stat(pot_pd, "max_health", 1, 0, 0)
+	var util_sync_ok := pot_hp_base > 0.0 and absf((pot_hp_pipe / pot_hp_base) - pot_m_util) < 0.01
+	var sc_ok := sc_ov != null and sc_ov._rock_btn.get_theme_font_size("font_size") >= 20 and sc_ov._advisor_lbl.get_parent() is ScrollContainer and sc_ov.get("_synergy_lbl") == null
+	sc_ok = sc_ok and (sc_ov._board_bg is NinePatchRect) and sc_ov._board_bg.size.y >= 560.0 and sc_ov._board_grid.get_child_count() >= SeedChooserRenderer.BOARD_MIN_SLOTS and has_dim_selected and has_crest_on_pool and bank_crest_ok and math_ok and util_sync_ok and sc_ov._backdrop_root.get_node_or_null("ChooserShade") == null
+	r.call("_ok", dis_ok and sub_ok and sc_ok, "AM-23P: shop sub-modals, disabled logistics ink and seed chooser readability", "dis=%s sub=%s sc=%s dim=%s cr=%s math=%s util=%s" % [str(dis_ok), str(sub_ok), str(sc_ok), str(has_dim_selected), str(bank_crest_ok and has_crest_on_pool), str(math_ok), str(util_sync_ok)])
 	shop2.queue_free()
 	await tree.process_frame
 
@@ -221,7 +241,7 @@ static func _test_am23n_to_r(r: Node, rd: Node) -> void:
 	var aff_lum := pcard.cost_label.get_theme_color("font_color").get_luminance()
 	pcard.set_affordable(false)
 	var unaff_col := pcard.cost_label.get_theme_color("font_color")
-	var card_ok := pcard.cost_label.get_theme_font_size("font_size") >= 22 and pcard.cost_label.get_theme_constant("outline_size") == 0 and aff_lum < 0.15 and unaff_col.r > 0.65 and unaff_col.g < 0.25
+	var card_ok := pcard.cost_label.get_theme_font_size("font_size") >= 22 and pcard.cost_label.get_theme_constant("outline_size") == 0 and aff_lum < 0.15 and unaff_col.r > 0.65 and unaff_col.g < 0.25 and (not pcard.star_label.visible) and pcard.get_node_or_null(PlantTierInfoHelper.CREST_NAME) != null
 	pcard.queue_free()
 	var wm := PvzWaveMeter.new()
 	tree.root.add_child(wm)
@@ -382,7 +402,7 @@ static func _test_map_inspector(r: Node) -> void:
 	var rew := ins.get_node_or_null("MapRewardScroll") as ScrollContainer
 	var tip := ins._tip_strip.get_node_or_null("MapTipScroll") as ScrollContainer
 	var ibtn := ins.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
-	var grid_ok := ins._zombie_grid.columns == 2 and ins._zombie_grid.get_child_count() == BattleZombieIntelRenderer.SIDEBAR_PREVIEW_LIMIT and ibtn != null and ibtn.visible and ibtn.position.y + ibtn.size.y <= 366.0
+	var grid_ok := ins._zombie_grid.columns == 2 and ins._zombie_grid.get_child_count() == BattleZombieIntelRenderer.SIDEBAR_PREVIEW_LIMIT and ibtn != null and ibtn.visible and ibtn.position.y + ibtn.size.y <= 554.0 and ins._zombie_scroll.size.y >= 190.0
 	for c in ins._zombie_grid.get_children():
 		for lbl in c.find_children("*", "Label", false, false):
 			grid_ok = grid_ok and (lbl as Label).get_theme_font_size("font_size") >= 18

@@ -6,6 +6,7 @@ class_name BossHpBarLayout
 ## - PC 端：顶部卡盘与红心牌之间白栅栏空档（y=10, h=40）；空档过窄（如12卡）自动退至右路外缘竖向石柱
 
 const SLIM_PANEL_H: float = 40.0
+const MOBILE_SLIM_PANEL_H: float = 54.0
 const V_PILLAR_W: float = 34.0
 const V_PILLAR_H: float = 240.0
 const V_TRACK_W: float = 16.0
@@ -128,12 +129,12 @@ static func _compute_mobile_layout(slot_idx: int, slot_cnt: int, vp: Viewport, t
 		panel_w = maxf(175.0, (span - gap * float(slot_cnt - 1)) / float(slot_cnt))
 		xl = le + 4.0 + float(slot_idx) * (panel_w + gap)
 	var cl: int = 0 if panel_w >= 380.0 else (1 if panel_w >= 280.0 else 2)
-	var out: Dictionary = _build_slim_rects(panel_w, SLIM_PANEL_H, cl, warn_mode, has_timer)
+	var out: Dictionary = _build_slim_rects(panel_w, MOBILE_SLIM_PANEL_H, cl, warn_mode, has_timer, true)
 	out["vertical"] = false; out["single_row"] = true; out["compact_level"] = cl; out["warn_mode"] = warn_mode
 	out["slot_index"] = slot_idx; out["slot_count"] = slot_cnt; out["is_roof"] = false
-	out["panel_w"] = panel_w; out["panel_h"] = SLIM_PANEL_H; out["top_h"] = 18.0
+	out["panel_w"] = panel_w; out["panel_h"] = MOBILE_SLIM_PANEL_H; out["top_h"] = 24.0
 	out["a_l"] = 0.0; out["a_r"] = 0.0; out["a_t"] = 0.0; out["a_b"] = 0.0
-	out["o_l"] = xl; out["o_r"] = xl + panel_w; out["o_t"] = st + 4.0; out["o_b"] = st + 4.0 + SLIM_PANEL_H
+	out["o_l"] = xl; out["o_r"] = xl + panel_w; out["o_t"] = st + 4.0; out["o_b"] = st + 4.0 + MOBILE_SLIM_PANEL_H
 	return out
 
 
@@ -202,18 +203,38 @@ static func _compute_vertical_pillar_layout(slot_idx: int, slot_cnt: int, vw: fl
 		"a_l": 0.0, "a_r": 0.0, "a_t": 0.0, "a_b": 0.0,
 		"o_l": x0, "o_r": x0 + V_PILLAR_W, "o_t": y0, "o_b": y0 + V_PILLAR_H,
 		"med_rect": Rect2(1.0, 0.0, 32.0, 32.0),
-		"pill_rect": Rect2(14.0, 20.0, 20.0, 13.0),
+		"pill_rect": Rect2(10.0, 18.0, 24.0, 16.0),
 		"pip_pos": Vector2(6.0, 36.0),
 		"name_rect": Rect2(0.0, 0.0, 0.0, 0.0),
 		"timer_rect": Rect2(0.0, 0.0, 0.0, 0.0),
 		"track_rect": Rect2(track_x, track_y, V_TRACK_W, V_TRACK_H),
 		"shield_rect": Rect2(track_x - 4.0, track_y, 3.0, V_TRACK_H),
 		"hp_rect": Rect2(-4.0, 200.0, V_PILLAR_W + 8.0, 18.0),
-		"name_fs": 11, "hp_fs": 11, "pill_fs": 9, "timer_fs": 10,
+		"name_fs": 12, "hp_fs": 12, "pill_fs": 12, "timer_fs": 11,
 	}
 
 
-static func _build_slim_rects(panel_w: float, panel_h: float, cl: int, warn_mode: bool, has_timer: bool) -> Dictionary:
+static func _build_slim_rects(panel_w: float, panel_h: float, cl: int, _warn_mode: bool, _has_timer: bool, mob: bool = false) -> Dictionary:
+	if mob:
+		var m_med_sz: float = 46.0
+		var m_track_x: float = 52.0
+		var m_track_w: float = maxf(120.0, panel_w - m_track_x - 2.0)
+		var m_track_y: float = 26.0
+		var m_track_h: float = 26.0
+		return {
+			"med_sz": m_med_sz, "track_left": m_track_x, "track_y": m_track_y, "track_h": m_track_h,
+			"pill_w": 40.0, "bar_w": maxf(80.0, m_track_w - 4.0),
+			"med_rect": Rect2(-2.0, 4.0, m_med_sz, m_med_sz),
+			"pill_rect": Rect2(10.0, 29.0, 40.0, 24.0),
+			"pip_pos": Vector2(m_track_x + 2.0, panel_h - 1.0),
+			"name_rect": Rect2(m_track_x + 4.0, 0.0, maxf(64.0, m_track_w - 4.0), 24.0),
+			"timer_rect": Rect2(0.0, 0.0, 0.0, 0.0),
+			"track_rect": Rect2(m_track_x, m_track_y, m_track_w, m_track_h),
+			"shield_rect": Rect2(m_track_x, m_track_y - 2.0, m_track_w, 2.0),
+			"hp_rect": Rect2(0.0, 0.0, m_track_w, m_track_h),
+			"name_fs": FontStyles.sz(15, 18, 20), "hp_fs": FontStyles.sz(14, 19, 20),
+			"pill_fs": FontStyles.sz(14, 18, 19), "timer_fs": FontStyles.sz(12, 14, 16),
+		}
 	var med_sz: float = 38.0
 	var track_x: float = 32.0
 	var track_w: float = maxf(96.0, panel_w - track_x - 2.0)
@@ -222,7 +243,7 @@ static func _build_slim_rects(panel_w: float, panel_h: float, cl: int, warn_mode
 	var name_w: float = maxf(46.0, track_w - 6.0)
 	var name_fs: int = 13 if cl == 0 else (12 if cl == 1 else 11)
 	var timer_fs: int = 12 if cl == 0 else (11 if cl == 1 else 10)
-	var hp_fs: int = 12 if cl <= 1 else 11
+	var hp_fs: int = 13 if cl <= 1 else 12
 	return {
 		"med_sz": med_sz,
 		"track_left": track_x,
@@ -231,12 +252,12 @@ static func _build_slim_rects(panel_w: float, panel_h: float, cl: int, warn_mode
 		"pill_w": 22.0,
 		"bar_w": maxf(80.0, track_w - 4.0),
 		"med_rect": Rect2(-2.0, (panel_h - med_sz) * 0.5, med_sz, med_sz),
-		"pill_rect": Rect2(18.0, 26.0, 22.0, 14.0),
+		"pill_rect": Rect2(14.0, 24.0, 26.0, 17.0),
 		"pip_pos": Vector2(track_x + 2.0, panel_h - 1.0),
 		"name_rect": Rect2(track_x + 6.0, 0.0, name_w, 19.0),
 		"timer_rect": Rect2(0.0, 0.0, 0.0, 0.0),
 		"track_rect": Rect2(track_x, track_y, track_w, track_h),
 		"shield_rect": Rect2(track_x, track_y - 2.0, track_w, 2.0),
 		"hp_rect": Rect2(0.0, 0.0, track_w, track_h),
-		"name_fs": name_fs, "hp_fs": hp_fs, "pill_fs": 9, "timer_fs": timer_fs,
+		"name_fs": name_fs, "hp_fs": hp_fs, "pill_fs": 13, "timer_fs": timer_fs,
 	}

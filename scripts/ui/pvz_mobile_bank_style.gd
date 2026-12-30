@@ -86,8 +86,29 @@ static func style_seed_dock(dock: Panel, has_overflow: bool) -> void:
 	sb.shadow_offset = Vector2(0.0, 3.0)
 	dock.add_theme_stylebox_override("panel", sb)
 
+	var fade := dock.get_node_or_null("OverflowFade") as TextureRect
 	var lip := dock.get_node_or_null("OverflowLip") as Label
 	if has_overflow:
+		if fade == null:
+			fade = TextureRect.new()
+			fade.name = "OverflowFade"
+			var grad := Gradient.new()
+			grad.set_color(0, Color(0.24, 0.11, 0.04, 0.0))
+			grad.set_color(1, Color(0.24, 0.11, 0.04, 0.88))
+			var gt := GradientTexture2D.new()
+			gt.gradient = grad
+			gt.width = 8
+			gt.height = 24
+			gt.fill_from = Vector2(0.5, 0.0)
+			gt.fill_to = Vector2(0.5, 1.0)
+			fade.texture = gt
+			fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			fade.stretch_mode = TextureRect.STRETCH_SCALE
+			fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dock.add_child(fade)
+		fade.position = Vector2(5.0, dock.size.y - 30.0)
+		fade.size = Vector2(maxf(10.0, dock.size.x - 10.0), 24.0)
+		fade.visible = true
 		if lip == null:
 			lip = Label.new()
 			lip.name = "OverflowLip"
@@ -95,13 +116,28 @@ static func style_seed_dock(dock: Panel, has_overflow: bool) -> void:
 			lip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			lip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			lip.add_theme_font_size_override("font_size", 11)
-			lip.add_theme_color_override("font_color", Color(1.0, 0.90, 0.58, 0.92))
-			lip.add_theme_color_override("font_outline_color", Color(0.16, 0.08, 0.02, 0.96))
-			lip.add_theme_constant_override("outline_size", 2)
+			lip.add_theme_font_size_override("font_size", 18)
+			lip.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56, 0.96))
+			lip.add_theme_color_override("font_outline_color", Color(0.14, 0.07, 0.02, 0.98))
+			lip.add_theme_constant_override("outline_size", 3)
 			dock.add_child(lip)
-		lip.position = Vector2(0.0, dock.size.y - 16.0)
-		lip.size = Vector2(dock.size.x, 14.0)
+		lip.position = Vector2(0.0, dock.size.y - 24.0)
+		lip.size = Vector2(dock.size.x, 20.0)
 		lip.visible = true
-	elif lip != null:
-		lip.visible = false
+	else:
+		if fade != null: fade.visible = false
+		if lip != null: lip.visible = false
+
+
+static func sync_overflow_lip(dock: Panel, scroll: ScrollContainer) -> void:
+	if dock == null or scroll == null:
+		return
+	var vb := scroll.get_v_scroll_bar()
+	if vb == null or vb.max_value <= 0.0:
+		return
+	var max_s := maxf(0.0, vb.max_value - vb.page)
+	var show := max_s > 2.0 and float(scroll.scroll_vertical) < max_s - 2.0
+	var fade := dock.get_node_or_null("OverflowFade") as CanvasItem
+	var lip := dock.get_node_or_null("OverflowLip") as CanvasItem
+	if fade != null: fade.visible = show
+	if lip != null: lip.visible = show

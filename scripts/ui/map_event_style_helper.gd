@@ -9,42 +9,133 @@ const INK_MUTED := FontStyles.INK_PARCHMENT_MUTED
 
 
 static func apply_event_panel_theme(panel: Panel, title_lbl: Label, desc_lbl: Label, gold_lbl: Label, result_lbl: Label, lv_title: Label) -> void:
-	var sb := PvzSeedPacketHelper.make_parchment_style()
-	sb.border_color = Color(0.46, 0.27, 0.11, 1.0)
-	sb.set_border_width_all(5)
-	sb.border_width_bottom = 8
-	sb.set_corner_radius_all(14)
-	sb.shadow_color = Color(0, 0, 0, 0.50)
-	sb.shadow_size = 12
-	sb.shadow_offset = Vector2(0, 5)
+	var sb := Pvz1UiStyle.make_wood_board(Pvz1UiStyle.WOOD_BG, Pvz1UiStyle.WOOD_RIM, 14)
+	sb.set_border_width_all(4)
+	sb.border_width_bottom = 7
+	sb.shadow_color = Color(0, 0, 0, 0.62)
+	sb.shadow_size = 16
+	sb.shadow_offset = Vector2(0, 6)
 	panel.add_theme_stylebox_override("panel", sb)
 
+	var well := panel.get_node_or_null("EventParchmentWell") as Panel
+	if well == null:
+		well = Panel.new()
+		well.name = "EventParchmentWell"
+		well.position = Vector2(16, 108)
+		well.size = Vector2(768, 428)
+		well.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		well.add_theme_stylebox_override("panel", Pvz1UiStyle.make_paper_panel(Pvz1UiStyle.PAPER_BG, Pvz1UiStyle.PAPER_RIM, 10))
+		panel.add_child(well)
+		panel.move_child(well, 0)
+
 	if title_lbl != null:
-		FontStyles.apply_clean_ink(title_lbl, Color(0.24, 0.11, 0.03), -1, true)
+		title_lbl.add_theme_color_override("font_color", Pvz1UiStyle.GOLD_TEXT)
+		title_lbl.add_theme_color_override("font_outline_color", Pvz1UiStyle.WOOD_OUTLINE)
+		title_lbl.add_theme_constant_override("outline_size", 3)
+		FontStyles.apply_title(title_lbl)
 	if desc_lbl != null:
+		desc_lbl.visible = false
 		FontStyles.apply_clean_ink(desc_lbl, INK_DARK, -1, false)
 	if gold_lbl != null:
-		var gold_pill := panel.get_node_or_null("GoldBadgePanel") as Panel
-		if gold_pill == null:
-			gold_pill = Panel.new()
-			gold_pill.name = "GoldBadgePanel"
-			gold_pill.position = Vector2(546, 18)
-			gold_pill.size = Vector2(114, 38)
-			gold_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			gold_pill.add_theme_stylebox_override("panel", PvzSeedPacketHelper.make_frame_style(Color(0.24, 0.15, 0.06, 0.96), Color(0.95, 0.76, 0.22), 2, 8))
-			var coin := VisualAssets.make_icon("res://assets/ui/coin_gold.png", 22.0)
-			coin.position = Vector2(8, 8)
-			gold_pill.add_child(coin)
-			panel.add_child(gold_pill)
-		gold_lbl.position = Vector2(576, 20)
-		gold_lbl.size = Vector2(78, 34)
-		gold_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		gold_lbl.z_index = 2
+		var old_pill := panel.get_node_or_null("GoldBadgePanel") as CanvasItem
+		if old_pill != null:
+			old_pill.visible = false
+		gold_lbl.visible = false
 	if result_lbl != null:
-		FontStyles.apply_clean_ink(result_lbl, Color(0.08, 0.30, 0.06), -1, false)
+		FontStyles.apply_clean_ink(result_lbl, Pvz1UiStyle.INK_DARK, -1, false)
+		result_lbl.add_theme_constant_override("line_spacing", 8)
 	if lv_title != null:
-		FontStyles.apply_clean_ink(lv_title, Color(0.32, 0.14, 0.02), -1, true)
+		FontStyles.apply_clean_ink(lv_title, Color(0.30, 0.12, 0.02), -1, true)
+
+
+static func hide_outcome_card(panel: Panel) -> void:
+	if panel == null:
+		return
+	var card := panel.get_node_or_null("OutcomeCardPanel") as CanvasItem
+	if card != null:
+		card.visible = false
+
+
+static func sync_outcome_card(panel: Panel, result_scroll: ScrollContainer, result_lbl: Label, has_up: bool, _event_title: String = "") -> void:
+	if panel == null or result_scroll == null or result_lbl == null:
+		return
+	var card := panel.get_node_or_null("OutcomeCardPanel") as Panel
+	if card == null:
+		card = Panel.new()
+		card.name = "OutcomeCardPanel"
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var c_sb := Pvz1UiStyle.make_paper_card(Color(0.28, 0.54, 0.20, 1.0), 0, 0, Pvz1UiStyle.CARD_BG)
+		c_sb.set_border_width_all(3)
+		c_sb.border_width_bottom = 5
+		c_sb.set_corner_radius_all(12)
+		card.add_theme_stylebox_override("panel", c_sb)
+		var pill := Panel.new()
+		pill.name = "OutcomeBadgePill"
+		pill.position = Vector2(251, 18)
+		pill.size = Vector2(210, 36)
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(Color(0.14, 0.44, 0.14, 0.98), Color(0.64, 0.94, 0.52, 1.0), 10, 0, 0))
+		var pl := Pvz1UiStyle.make_wood_label("✓ 探索收获", 16, 18, Color(1.0, 0.99, 0.92), true, false, HORIZONTAL_ALIGNMENT_CENTER)
+		pl.name = "BadgeLbl"
+		pl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pill.add_child(pl)
+		card.add_child(pill)
+		panel.add_child(card)
+		var idx := result_scroll.get_index()
+		if idx >= 0:
+			panel.move_child(card, idx)
+	card.visible = result_lbl.visible
+	var badge := card.get_node_or_null("OutcomeBadgePill") as Panel
+	if badge != null:
+		badge.visible = not has_up
+		var bl := badge.get_node_or_null("BadgeLbl") as Label
+		if bl != null:
+			bl.text = "✓ 刻录完成" if ("刻录" in result_lbl.text) else "✓ 探索收获"
+	if has_up:
+		card.position = Vector2(34, 120)
+		card.size = Vector2(732, 108)
+		result_scroll.position = Vector2(50, 128)
+		result_scroll.size = Vector2(700, 92)
+		result_lbl.custom_minimum_size = Vector2.ZERO
+		result_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		result_lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 19, 21))
+		result_lbl.add_theme_constant_override("line_spacing", 4)
+	else:
+		card.position = Vector2(44, 162)
+		card.size = Vector2(712, 246)
+		result_scroll.position = Vector2(68, 224)
+		result_scroll.size = Vector2(664, 166)
+		result_lbl.custom_minimum_size = Vector2(0, 152)
+		result_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		result_lbl.add_theme_font_size_override("font_size", FontStyles.sz(21, 22, 25))
+		result_lbl.add_theme_constant_override("line_spacing", 8)
+	FontStyles.apply_clean_ink(result_lbl, Pvz1UiStyle.INK_DARK, -1, false)
+
+
+static func get_choice_desc(ch: Dictionary) -> String:
+	if bool(ch.get("tiered_cost", false)):
+		return "分阶费用：[1→2阶 35G] · [2→3阶 60G] · [3→4阶 95G]  指定 1 张未满阶植物 +1 阶"
+	return str(ch.get("effect_desc", ""))
+
+
+static func set_header_title(title_lbl: Label, txt: String, is_desc: bool) -> void:
+	if title_lbl == null:
+		return
+	title_lbl.text = txt
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_lbl.position = Vector2(108, 14 if is_desc else 18)
+	title_lbl.size = Vector2(668, 82 if is_desc else 72)
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(17 if is_desc else 26, 19 if is_desc else 28, 21 if is_desc else 30))
+	if is_desc:
+		FontStyles.apply_body(title_lbl)
+		title_lbl.add_theme_color_override("font_color", Pvz1UiStyle.WOOD_LIGHT_TEXT)
+		title_lbl.add_theme_constant_override("outline_size", 2)
+	else:
+		FontStyles.apply_title(title_lbl)
+		title_lbl.add_theme_color_override("font_color", Pvz1UiStyle.GOLD_TEXT)
+		title_lbl.add_theme_constant_override("outline_size", 3)
+	title_lbl.add_theme_color_override("font_outline_color", Pvz1UiStyle.WOOD_OUTLINE)
 
 
 static func ensure_dave_and_deck_btn(panel: Panel, overlay: Control) -> void:
@@ -54,25 +145,19 @@ static func ensure_dave_and_deck_btn(panel: Panel, overlay: Control) -> void:
 	if dave == null:
 		dave = TextureRect.new()
 		dave.name = "DavePeekPortrait"
-		dave.position = Vector2(36, 398)
-		dave.size = Vector2(198, 250)
+		dave.position = Vector2(56, 372)
+		dave.size = Vector2(176, 224)
 		dave.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dave.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		dave.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dave.texture = VisualAssets.get_texture(DAVE_PORTRAIT_PATH)
 		overlay.add_child(dave)
-	var old_btn := panel.get_node_or_null("ViewDeckButton") as Button
-	if old_btn == null:
-		var btn := Button.new()
-		btn.name = "ViewDeckButton"
-		btn.position = Vector2(666, 18)
-		btn.size = Vector2(108, 40)
-		btn.text = "查看卡组"
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 20))
-		VisualAssets.apply_stone_button_style(btn)
-		btn.pressed.connect(func() -> void: open_readonly_deck_popup(overlay))
-		panel.add_child(btn)
+	else:
+		dave.position = Vector2(56, 372)
+		dave.size = Vector2(176, 224)
+	var old_btn := panel.get_node_or_null("ViewDeckButton") as CanvasItem
+	if old_btn != null:
+		old_btn.visible = false
 
 
 static func open_readonly_deck_popup(host: Control) -> void:
@@ -152,15 +237,16 @@ static func open_readonly_deck_popup(host: Control) -> void:
 
 static func build_choice_card(ch: Dictionary, can_pay: bool, is_dis: bool, compact: bool, on_pick: Callable) -> Button:
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(718, 102 if compact else 112)
+	var card_h: float = 90.0 if compact else 98.0
+	btn.custom_minimum_size = Vector2(718, card_h)
 	btn.flat = false
 	btn.disabled = (not can_pay) or is_dis
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (can_pay and not is_dis) else Control.CURSOR_ARROW
-	var n_sb := PvzSeedPacketHelper.make_frame_style(Color(0.99, 0.96, 0.89, 0.99), Color(0.56, 0.36, 0.16, 0.96), 2, 10)
-	n_sb.border_width_bottom = 4
-	var h_sb := n_sb.duplicate() as StyleBoxFlat; h_sb.border_color = Color(0.94, 0.68, 0.14); h_sb.bg_color = Color(1.0, 0.98, 0.92)
-	var d_sb := PvzSeedPacketHelper.make_frame_style(Color(0.84, 0.80, 0.72, 0.92), Color(0.56, 0.50, 0.42, 0.80), 2, 10)
+	var n_sb := PvzSeedPacketHelper.make_frame_style(Pvz1UiStyle.CARD_BG, Color(0.46, 0.28, 0.12, 0.98), 3, 10)
+	n_sb.border_width_bottom = 5
+	var h_sb := n_sb.duplicate() as StyleBoxFlat; h_sb.border_color = Color(0.95, 0.72, 0.16); h_sb.bg_color = Color(1.0, 0.98, 0.92)
+	var d_sb := PvzSeedPacketHelper.make_frame_style(Color(0.80, 0.75, 0.67, 0.94), Color(0.50, 0.44, 0.36, 0.88), 2, 10)
 	btn.add_theme_stylebox_override("normal", n_sb)
 	btn.add_theme_stylebox_override("hover", h_sb)
 	btn.add_theme_stylebox_override("pressed", h_sb)
@@ -178,20 +264,15 @@ static func build_choice_card(ch: Dictionary, can_pay: bool, is_dis: bool, compa
 	elif "item" in etype:
 		ico_path = "res://assets/ui/icon_gift.png"
 
-	var ico_bg := Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(14, 20), Vector2(64, 64))
+	var ico_bg := Pvz1UiStyle.make_sky_lawn_backdrop(Vector2(14, roundf((card_h - 64.0) * 0.5)), Vector2(64, 64))
 	var ico := VisualAssets.make_icon(ico_path, 48.0)
 	ico.position = Vector2(8, 8); ico_bg.add_child(ico); btn.add_child(ico_bg)
 
 	var tag_t := "【%s】%s" % [str(ch.get("risk_tag", "选择")), str(ch.get("label", ""))] if ch.has("risk_tag") else str(ch.get("label", ""))
-	var t_lbl := PvzSeedPacketHelper.make_ink_lbl(tag_t, FontStyles.sz(18, 20), INK_DARK if (can_pay and not is_dis) else Color(0.56, 0.22, 0.18), HORIZONTAL_ALIGNMENT_LEFT, true, true)
-	t_lbl.position = Vector2(92, 10); t_lbl.size = Vector2(604, 30); btn.add_child(t_lbl)
-
-	var desc_txt := str(ch.get("effect_desc", ""))
-	if bool(ch.get("tiered_cost", false)):
-		desc_txt = "分阶费用：[1→2阶 35G] · [2→3阶 60G] · [3→4阶 95G]  指定 1 张未满阶植物 +1 阶"
-	var d_lbl := PvzSeedPacketHelper.make_ink_lbl(desc_txt, FontStyles.sz(14, 18, 20), INK_MUTED, HORIZONTAL_ALIGNMENT_LEFT, true, false)
-	d_lbl.position = Vector2(92, 44); d_lbl.size = Vector2(604, 48); btn.add_child(d_lbl)
-	btn.custom_minimum_size.y = maxf(btn.custom_minimum_size.y, 58.0 + d_lbl.get_minimum_size().y)
+	var t_lbl := PvzSeedPacketHelper.make_ink_lbl(tag_t, FontStyles.sz(19, 21), INK_DARK if (can_pay and not is_dis) else Color(0.44, 0.09, 0.07), HORIZONTAL_ALIGNMENT_LEFT, true, true)
+	t_lbl.position = Vector2(92, 10); t_lbl.size = Vector2(604, card_h - 20.0)
+	t_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	btn.add_child(t_lbl)
 
 	btn.pressed.connect(on_pick)
 	return btn

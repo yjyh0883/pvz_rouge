@@ -48,7 +48,7 @@ static func build_header_badges(header: Panel, opts: Dictionary) -> Array[Contro
 	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER;d_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	d_lbl.text = "%s  %d/%d" % [" ".join(d_syms), cur_layer, max_layers]
-	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 19))
+	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 19))
 	d_lbl.add_theme_color_override("font_color", act_col.lightened(0.16))
 	dots_pill.add_child(d_lbl)
 	header.add_child(dots_pill)
@@ -129,7 +129,7 @@ static func _build_clock_pill(ts: Dictionary) -> Panel:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.text = "%s %s" % [s_name, RunTimeService.format_hour(total_h)]
-	lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 17, 19))
+	lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 19))
 	lbl.add_theme_color_override("font_color", s_col.lightened(0.22))
 	pill.add_child(lbl)
 	return pill
@@ -153,7 +153,7 @@ static func build_level_exp_pill(header: Panel, level: int, cur_xp: int, need_xp
 
 	var lv_badge: Panel = Panel.new()
 	lv_badge.position = Vector2(5.0, 4.0)
-	lv_badge.size = Vector2(54.0, 28.0)
+	lv_badge.size = Vector2(58.0, 28.0)
 	lv_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lv_badge.add_theme_stylebox_override("panel", _pill_style(Color(0.28, 0.19, 0.08, 0.98), GOLD_SEL, 7))
 	var lv_lbl: Label = Label.new()
@@ -162,24 +162,24 @@ static func build_level_exp_pill(header: Panel, level: int, cur_xp: int, need_xp
 	lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lv_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lv_lbl.text = "Lv.%d" % safe_lv
-	lv_lbl.add_theme_font_size_override("font_size", 15)
+	lv_lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 18))
 	lv_lbl.add_theme_color_override("font_color", GOLD_SEL)
 	FontStyles.apply_title(lv_lbl)
 	lv_badge.add_child(lv_lbl)
 	pill.add_child(lv_badge)
 
 	var num_l: Label = Label.new()
-	num_l.position = Vector2(64.0, 2.0); num_l.size = Vector2(132.0, 17.0)
+	num_l.position = Vector2(68.0, 0.0); num_l.size = Vector2(128.0, 20.0)
 	num_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	num_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	num_l.text = "%d/%d" % [safe_cur, safe_need]
-	num_l.add_theme_font_size_override("font_size", FontStyles.sz(13, 15, 16))
+	num_l.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
 	num_l.add_theme_color_override("font_color", Color(0.98, 0.97, 0.88))
 	pill.add_child(num_l)
 
 	var track: Panel = Panel.new()
 	track.name = "ExpBarTrack"
-	track.position = Vector2(64.0, 21.0); track.size = Vector2(132.0, 10.0)
+	track.position = Vector2(68.0, 24.0); track.size = Vector2(128.0, 8.0)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	track.add_theme_stylebox_override("panel", _pill_style(Color(0.14, 0.09, 0.05, 0.96), Color(0.56, 0.42, 0.22, 0.85), 4))
 	pill.add_child(track)
@@ -187,7 +187,7 @@ static func build_level_exp_pill(header: Panel, level: int, cur_xp: int, need_xp
 	var fill: Panel = Panel.new()
 	fill.name = "ExpBarFill"
 	fill.position = Vector2(1.0, 1.0)
-	fill.size = Vector2(roundf(130.0 * ratio), 8.0)
+	fill.size = Vector2(roundf(126.0 * ratio), 6.0)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var f_sb: StyleBoxFlat = StyleBoxFlat.new()
 	f_sb.bg_color = Color(0.44, 0.92, 0.48, 0.96)

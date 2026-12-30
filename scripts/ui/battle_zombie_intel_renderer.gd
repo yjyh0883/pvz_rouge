@@ -56,6 +56,18 @@ static func get_tier_badge(z_entry: Dictionary, zd: ZombieData) -> Dictionary:
 	return {"text": "", "bg": Color.TRANSPARENT, "border": Color.TRANSPARENT}
 
 
+static func get_rank_tag(z_entry: Dictionary, zd: ZombieData) -> Dictionary:
+	var zid := str(z_entry.get("id", ""))
+	if bool(z_entry.get("is_boss", false)): return {"short": "首领", "text": "T4 首领", "bg": Color(0.68, 0.16, 0.14, 0.95), "border": Color(1.0, 0.58, 0.44, 0.96), "fg": Color(1.0, 0.95, 0.88)}
+	if zid == "yeti_treasure": return {"short": "奖励", "text": "奖励", "bg": Color(0.66, 0.46, 0.08, 0.95), "border": Color(1.0, 0.84, 0.42, 0.96), "fg": Color(1.0, 0.97, 0.86)}
+	var rk_lbl := str(z_entry.get("rank_label", ""))
+	var rk := int(ZombieSpawnRanks.classify(zd, false))
+	if ("精英" in rk_lbl) or rk >= int(ZombieSpawnRanks.Rank.T3): return {"short": "精英", "text": "T3 精英", "bg": Color(0.72, 0.34, 0.08, 0.95), "border": Color(1.0, 0.74, 0.36, 0.96), "fg": Color(1.0, 0.96, 0.88)}
+	if rk == int(ZombieSpawnRanks.Rank.T2): return {"short": "T2", "text": "T2 强化", "bg": Color(0.18, 0.38, 0.62, 0.93), "border": Color(0.56, 0.80, 1.0, 0.92), "fg": Color(0.92, 0.97, 1.0)}
+	if rk == int(ZombieSpawnRanks.Rank.T1): return {"short": "T1", "text": "T1 常规", "bg": Color(0.18, 0.42, 0.28, 0.92), "border": Color(0.52, 0.84, 0.60, 0.88), "fg": Color(0.90, 1.0, 0.92)}
+	return {"short": "T0", "text": "T0 基础", "bg": Color(0.32, 0.28, 0.24, 0.90), "border": Color(0.66, 0.60, 0.52, 0.82), "fg": Color(0.94, 0.91, 0.86)}
+
+
 static func make_corner_pill(parent: Control, pos: Vector2, sz: Vector2, txt: String, bg: Color, bd: Color, fg: Color = Color(1.0, 0.97, 0.90), fsz: int = 10) -> Panel:
 	var p := Panel.new()
 	p.position = pos
@@ -125,19 +137,20 @@ static func build_sidebar_card(z_entry: Dictionary, node: MapNode, mobile: bool,
 	icon.texture = get_card_texture(z_entry, true)
 	icon.modulate = Color.WHITE if is_b else ZombieTraits.get_base_tint(zid, false, false)
 	btn.add_child(icon)
-	if has_badge:
-		make_corner_pill(btn, Vector2(4.0, 4.0), Vector2(34.0 if mobile else 32.0, 16.0), str(badge["text"]), badge["bg"] as Color, badge["border"] as Color, Color(1.0, 0.97, 0.90), 10)
+	var rank_tag := get_rank_tag(z_entry, zd)
+	var rp := make_corner_pill(btn, Vector2(64.0, 46.0) if mobile else Vector2(4.0, 4.0), Vector2(94.0, 26.0) if mobile else Vector2(32.0 if has_badge else 28.0, 16.0), str(rank_tag["text"] if mobile else rank_tag["short"]), rank_tag["bg"] as Color, rank_tag["border"] as Color, rank_tag["fg"] as Color, FontStyles.sz(10, 18, 18) if mobile else 10)
+	rp.name = "RankPill"
 	var lbl := Label.new()
 	lbl.name = "NameLabel"
 	lbl.text = str(z_entry.get("name", zid))
-	lbl.position = Vector2(62.0, 4.0) if mobile else Vector2(4.0, 53.0)
-	lbl.size = Vector2(100.0, 70.0) if mobile else Vector2(105.0, 22.0)
+	lbl.position = Vector2(60.0, 4.0) if mobile else Vector2(4.0, 53.0)
+	lbl.size = Vector2(102.0, 38.0) if mobile else Vector2(105.0, 22.0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.clip_text = true
 	if mobile:
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lbl.max_lines_visible = 3
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lbl.max_lines_visible = 2
 		var bf := FontStyles.get_body_font()
 		if bf != null: lbl.add_theme_font_override("font", bf)
 	else:
@@ -256,8 +269,10 @@ static func render_detail_pane(right_bg: Panel, stage_host: Control, portrait: T
 	var trait_lbl := str(z_entry.get("trait_tag", MapEncounterTextHelper.get_zombie_trait_label(zid, is_b)))
 	var lane_lbl := "水路限定" if lane == "water" else ("水陆两栖" if lane == "both" else "陆路")
 	var rk_lbl := str(z_entry.get("rank_label", ZombieSpawnRanks.label(ZombieSpawnRanks.classify(zd, is_b))))
+	var p_cnt: int = int(z_entry.get("promoted_elite_count", 0))
+	var p_txt: String = (" · 含%d只精英变体" % p_cnt) if (p_cnt > 0 and not ("含" in rk_lbl)) else ""
 	var seen := ZombieAlmanacOverlay.is_zombie_unlocked(zid) or UnlockService.get_zombie_kills(zid) > 0
-	tags_lbl.text = "[%s] · %s%s" % [rk_lbl, lane_lbl, ("" if seen else " · 新威胁")]
+	tags_lbl.text = "[%s]%s · %s%s" % [rk_lbl, p_txt, lane_lbl, ("" if seen else " · 新威胁")]
 	var hp_mult := DeckAdvisor.estimate_zombie_hp_mult(zid, is_b, node.wave_num if node != null else 1, node)
 	var hp_val := int(round((zd.max_health if zd != null else 100.0) * hp_mult))
 	var has_armor := zd != null and (zd.is_armored or zd.armor_health > 0.0)

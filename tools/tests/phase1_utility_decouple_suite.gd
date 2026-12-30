@@ -280,7 +280,9 @@ static func _test_p1u_6_growth_and_almanac(r: Node) -> void:
 	r.get_tree().root.add_child(alm)
 	await r.get_tree().process_frame
 	alm.select_plant("plantern")
-	var alm_ok: bool = "【2阶特性" in str(alm._detail_eco.text)
+	var base_no_dup: bool = not ("【2阶特性" in str(alm._detail_eco.text))
+	alm.set_detail_tab("growth")
+	var alm_ok: bool = base_no_dup and ("【2阶特性" in str(alm._detail_eco.text))
 	alm.queue_free()
 	await r.get_tree().process_frame
 	_ok(r, exp_ok and traits_ok and alm_ok,

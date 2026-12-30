@@ -9,6 +9,11 @@ static var _drag_kind: String = ""
 static var _drag_slot: int = -1
 static var _drag_origin_px: Vector2 = Vector2.ZERO
 static var _drag_active: bool = false
+static var _last_pickup_ms: int = -9999
+
+
+static func mark_pickup_consumed() -> void :
+	_last_pickup_ms = Time.get_ticks_msec()
 
 
 static func reset_drag() -> void :
@@ -112,6 +117,9 @@ static func handle_hud_back(hud: HUD) -> bool:
 		MobileViewportHelper.mark_back_consumed()
 		hud.pause_menu.hide_menu()
 		return true
+	if MobileZenPouchHelper.close_pouch_if_open(hud):
+		MobileViewportHelper.mark_back_consumed()
+		return true
 	if has_active_tool(hud):
 		MobileViewportHelper.mark_back_consumed()
 		if hud.game_manager:
@@ -126,6 +134,61 @@ static func sync_mobile_cancel_btn(hud: HUD) -> void :
 	if hud == null:
 		return
 	var btn: = hud.get_node_or_null("MobileCancelBtn") as Button
-	if btn == null:
-		return
-	btn.visible = PlatformProfile.is_mobile() and has_active_tool(hud)
+	if btn != null:
+		btn.visible = false
+	MobileToolRailHelper.sync_all_cancel_badges(hud)
+
+
+static func try_cancel_on_blank_tap(gm: GameManager, world_pos: Vector2, screen_pos: Vector2) -> bool:
+	if not PlatformProfile.is_mobile() or is_dragging() or gm == null or gm.hud == null:
+		return false
+	var hud: HUD = gm.hud as HUD
+	if hud == null or MobileZenPouchHelper.is_pouch_open(hud) or not has_active_tool(hud):
+		return false
+	if Time.get_ticks_msec() - _last_pickup_ms < 160:
+		return false
+	if RoofLayoutHelper.is_in_lawn_for(gm.grid_manager, world_pos):
+		return false
+	if _is_point_on_pickup(gm.get_tree(), world_pos) or _is_point_on_hud(hud, screen_pos):
+		return false
+	gm.cancel_active_tool()
+	return true
+
+
+static func _is_point_on_pickup(tree: SceneTree, world_pos: Vector2) -> bool:
+	if tree == null:
+		return false
+	var guard_r: float = PlatformProfile.get_pickup_radius(76.0) + 12.0
+	for grp: String in ["suns", "gold_coins"]:
+		for nv: Variant in tree.get_nodes_in_group(grp):
+			var n := nv as Node2D
+			if n == null or not is_instance_valid(n) or bool(n.get("collected")):
+				continue
+			if n.global_position.distance_to(world_pos) <= guard_r:
+				return true
+	return false
+
+
+static func _is_point_on_hud(hud: HUD, screen_pos: Vector2) -> bool:
+	var vp := hud.get_viewport()
+	var sm := PlatformProfile.get_safe_margins_viewport(vp)
+	if screen_pos.y <= float(sm["top"]) + 64.0:
+		return true
+	for nm: String in ["MobileSeedDock", "MobileSunPill"]:
+		var c := hud.get_node_or_null(nm) as Control
+		if c != null and c.visible and c.get_global_rect().has_point(screen_pos):
+			return true
+	if hud.conveyor_bar != null and hud.conveyor_bar.visible and hud.conveyor_bar.get_global_rect().has_point(screen_pos):
+		return true
+	var rail_r := MobileToolRailHelper.get_occupied_rect(hud)
+	if rail_r.has_area() and rail_r.has_point(screen_pos):
+		return true
+	var tree := hud.get_tree()
+	if tree != null:
+		for bv: Variant in tree.get_nodes_in_group("boss_hp_bars"):
+			var bar := bv as Node
+			if bar == null or not is_instance_valid(bar): continue
+			var p := bar.get("_panel") as Control
+			if p != null and p.visible and p.get_global_rect().has_point(screen_pos):
+				return true
+	return false

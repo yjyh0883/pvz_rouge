@@ -34,23 +34,26 @@ static func run(r: Node) -> void:
 	var rafts: Array = []
 	for p in gm.grid_manager.get_all_plants():
 		if bool(p.get_meta("map_fallback_raft", false)): rafts.append(p)
-	r.call("_ok", rafts.size() == 2, "P3 pool without equipped lily creates two rafts")
+	var rafts_left := true
+	for rv in rafts:
+		if (rv as PlantBase).grid_pos.x > 1 or bool(rv.get_meta("temp_carrier", false)): rafts_left = false
+	r.call("_ok", rafts.size() == 2 and rafts_left, "P3 pool spawns two left-side regular lily pads")
 	if rafts.size() == 2:
 		var raft := rafts[0] as LilyPad
 		var gp := raft.grid_pos
-		r.call("_ok", raft.current_health == 300.0 and raft.carrier_shield_hp == 0.0 and gm.grid_manager.can_place_at(gp.y,gp.x,DataRegistry.get_plant("peashooter")), "P3 raft carrier usable without shield")
+		r.call("_ok", raft.current_health == 300.0 and gm.grid_manager.can_place_at(gp.y,gp.x,DataRegistry.get_plant("peashooter")), "P3 opening lily pad usable")
 	if rafts.size() == 2:
 		var first := rafts[0] as LilyPad
 		var where := first.grid_pos
 		var top := DebugActions.place_plant_at(gm, where, "peashooter", 1, false)
-		r.call("_ok", top != null and top.carrier_id == "lily_pad" and CarrierHelper.get_carried_stat_mult(top, "attack_cooldown") == 1.0, "P3 actual placement on raft no synergy")
+		r.call("_ok", top != null and top.carrier_id == "lily_pad" and not bool(first.get_meta("temp_carrier", false)) and bool(first.get_meta("free_event_plant", false)), "P3 actual placement on opening lily pad")
 		first.die()
 		gm.wave_director.sub_index = 1
 		MapFallbackHelper.on_flag(gm); MapFallbackHelper.on_flag(gm)
 		var live := 0
 		for p in gm.grid_manager.get_all_plants():
 			if bool(p.get_meta("map_fallback_raft", false)) and p.is_active: live += 1
-		r.call("_ok", live == 2 and (top == null or not top.is_active), "P3 carrier death removes top, flag replenishes once")
+		r.call("_ok", live == 1 and (top == null or not top.is_active), "P3 carrier death removes top, no flag replenishment")
 	# The old fixture deliberately paired a blizzard with liquid water; that pairing is now illegal.
 	r.call("_ok",gm.environment_controller.current_primary=="overcast" and _count_shelters(gm)==0,"P3 pool old blizzard becomes overcast without cold shelters")
 	gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
@@ -79,7 +82,7 @@ static func run(r: Node) -> void:
 		if bool(p.get_meta("map_fallback_raft", false)): counter_rafts += 1
 	for c in counter_gm.grid_manager.cells:
 		if c.has_meta("map_fallback_shelter"): counter_shelters += 1
-	r.call("_ok", counter_rafts == 0 and counter_shelters == 0, "P3 equipped counters do not get free fallback")
+	r.call("_ok", counter_rafts == 2 and counter_shelters == 0, "P3 equipped lily still gets 2 opening pads, fire counter gets no shelters")
 	counter_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
 	rd.call("reset_run")
 	rd.call("start_brain_run", "ocd", ["peashooter", "torchwood"], "day_frontyard", "normal", 10228)
@@ -110,22 +113,22 @@ static func run(r: Node) -> void:
 	for pv in pots:
 		var pp := pv as PlantBase
 		if pp.anim_sprite == null or not pp.anim_sprite.visible: roof_pots_ok = false
-		if not pp.tint_comp.has_factor("temp_carrier"): roof_pots_ok = false
+		if pp.grid_pos.x > 1 or bool(pp.get_meta("temp_carrier", false)) or pp.tint_comp.has_factor("temp_carrier"): roof_pots_ok = false
 	var roof_place_ok := false
-	var roof_replenish_ok := false
+	var roof_no_replenish_ok := false
 	if pots.size() >= 1:
 		var fp := pots[0] as PlantBase
 		var fgp := fp.grid_pos
 		var top_r := DebugActions.place_plant_at(roof_gm, fgp, "peashooter", 1, false)
-		roof_place_ok = top_r != null and top_r.carrier_id == "flower_pot" and is_equal_approx(CarrierHelper.get_carried_stat_mult(top_r, "attack_damage"), 1.0) and bool(fp.get_meta("temp_carrier", false))
+		roof_place_ok = top_r != null and top_r.carrier_id == "flower_pot" and bool(fp.get_meta("free_event_plant", false)) and not bool(fp.get_meta("temp_carrier", false))
 		fp.die()
 		roof_gm.wave_director.sub_index = 1
 		MapFallbackHelper.on_flag(roof_gm)
 		var live_pots := 0
 		for p in roof_gm.grid_manager.get_all_plants():
 			if bool(p.get_meta("map_fallback_pot", false)) and p.is_active: live_pots += 1
-		roof_replenish_ok = live_pots == MapFallbackHelper.POT_LIMIT and (top_r == null or not top_r.is_active)
-	r.call("_ok", roof_pots_ok and roof_place_ok and roof_replenish_ok, "R6-P0 roof without pot spawns 6 temp pots covering 5 rows, usable without bonus, replenishes on flag")
+		roof_no_replenish_ok = live_pots == MapFallbackHelper.POT_LIMIT - 1 and (top_r == null or not top_r.is_active)
+	r.call("_ok", roof_pots_ok and roof_place_ok and roof_no_replenish_ok, "R6-P0 roof spawns 6 left-side regular pots covering 5 rows, no flag replenishment")
 	roof_gm.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
 	rd.call("start_brain_run", "ocd", ["peashooter", "flower_pot"], "day_frontyard", "normal", 10602)
 	var roof_node2 := DebugLevelActions.build_custom_battle_node(r.get_tree(), {"act": 1, "terrain_preset": "roof", "time_of_day": "day"})
@@ -137,7 +140,10 @@ static func run(r: Node) -> void:
 	var free_pots := 0
 	for p in roof_gm2.grid_manager.get_all_plants():
 		if bool(p.get_meta("map_fallback_pot", false)): free_pots += 1
-	r.call("_ok", free_pots == 0, "R6-P0 equipped flower_pot does not spawn free fallback pots")
+	r.call("_ok", free_pots == MapFallbackHelper.POT_LIMIT, "R6-P0 equipped flower_pot still gets 6 opening left-side pots")
+	var roof_plan := MapFallbackHelper.get_opening_preview_plan(roof_node2)
+	var pool_plan := MapFallbackHelper.get_opening_preview_plan(node)
+	r.call("_ok", str(roof_plan.get("kind", "")) == "flower_pot" and (roof_plan.get("slots", []) as Array).size() == 6 and str(pool_plan.get("kind", "")) == "lily_pad" and (pool_plan.get("slots", []) as Array).size() >= 2, "R6-P0 seed preview plans match left-side opening pots and lily pads")
 	roof_gm2.queue_free(); await r.get_tree().process_frame; await r.get_tree().process_frame
 	# Verify no parent node has all-roof dead-end children when deck has no flower_pot
 	var safe_exit_ok := true

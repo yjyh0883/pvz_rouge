@@ -3,17 +3,18 @@ class_name FontStyles
 
 ## 全局 OFL 开源字体层级管理器（无 Autoload 直接引用，严守 <=300 行）
 ## 标题/数字/暴击 -> 荆南波波黑 (title_bobohei)
-## 正文/词条/说明 -> LINE Seed Sans (ui_lineseed)
+## 正文/词条/说明 -> 思源黑体 SC (noto_sans_cjk_sc，轻度加粗提对比)
 ## 手写风味/图鉴/事件日志 -> 小赖粗体 (handwriting_xiaolai)
 ## 回退链自动挂载 pvz_zh.ttf，避免 ☀/♥/★/⚡/→ 等游戏符号缺字
 
 const TITLE_FONT_PATH := "res://assets/fonts/title_bobohei.ttf"
-const BODY_FONT_PATH := "res://assets/fonts/ui_lineseed.ttf"
+const BODY_FONT_PATH := "res://assets/fonts/noto_sans_cjk_sc.otf"
 const FLAVOR_FONT_PATH := "res://assets/fonts/handwriting_xiaolai.ttf"
 const FALLBACK_FONT_PATH := "res://assets/fonts/pvz_zh.ttf"
+const BODY_EMBOLDEN := 0.22
 
-const INK_PARCHMENT_PRIMARY := Color(0.13, 0.075, 0.03, 1.0)
-const INK_PARCHMENT_MUTED := Color(0.29, 0.19, 0.095, 1.0)
+const INK_PARCHMENT_PRIMARY := Color(0.09, 0.05, 0.02, 1.0)
+const INK_PARCHMENT_MUTED := Color(0.24, 0.14, 0.055, 1.0)
 const INK_DARK_PRIMARY := Color(0.99, 0.97, 0.91, 1.0)
 const INK_DARK_SECONDARY := Color(0.88, 0.83, 0.73, 1.0)
 
@@ -55,18 +56,20 @@ static func _ensure_fonts() -> void:
 	var raw_flavor := _load_raw_font(FLAVOR_FONT_PATH)
 
 	var f_fb: Font = raw_fallback
-	var f_title: Font = _wrap_with_fallbacks(raw_title, [raw_body, f_fb]) if raw_title != null else f_fb
-	var f_body: Font = _wrap_with_fallbacks(raw_body, [f_fb]) if raw_body != null else f_fb
-	var f_flavor: Font = _wrap_with_fallbacks(raw_flavor, [f_fb]) if raw_flavor != null else f_fb
+	var f_title: Font = _wrap_with_fallbacks(raw_title, [raw_body, f_fb], 0.0) if raw_title != null else f_fb
+	var f_body: Font = _wrap_with_fallbacks(raw_body, [raw_title, f_fb], BODY_EMBOLDEN) if raw_body != null else f_fb
+	var f_flavor: Font = _wrap_with_fallbacks(raw_flavor, [raw_body, f_fb], 0.0) if raw_flavor != null else f_fb
 
 	_cache["title"] = f_title
 	_cache["body"] = f_body
 	_cache["flavor"] = f_flavor
 
 
-static func _wrap_with_fallbacks(base: FontFile, cands: Array) -> Font:
+static func _wrap_with_fallbacks(base: FontFile, cands: Array, embolden: float = 0.0) -> Font:
 	var fv := FontVariation.new()
 	fv.base_font = base
+	if embolden > 0.0:
+		fv.variation_embolden = embolden
 	var fbs: Array[Font] = []
 	for c_v in cands:
 		var f := c_v as Font

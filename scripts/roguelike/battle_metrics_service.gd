@@ -190,6 +190,12 @@ static func _append_persistent_battle_log(rd: Node, snap: Dictionary) -> void:
 	var mods: Dictionary = mods_v as Dictionary if mods_v is Dictionary else {}
 	if not (mods_v is Dictionary):
 		rd.set("run_modifiers", mods)
+	var tot_v: Variant = mods.get("battle_totals", {})
+	var tot: Dictionary = tot_v as Dictionary if tot_v is Dictionary else {}
+	tot["battles"] = int(tot.get("battles", 0)) + 1
+	tot["dur_sec"] = float(tot.get("dur_sec", 0.0)) + float(snap.get("duration_game_sec", 0.0))
+	tot["dmg"] = float(tot.get("dmg", 0.0)) + float(snap.get("total_damage", 0.0))
+	mods["battle_totals"] = tot
 	var log_v: Variant = mods.get("battle_log", [])
 	var b_log: Array = log_v as Array if log_v is Array else []
 	b_log.append({
@@ -209,6 +215,30 @@ static func _append_persistent_battle_log(rd: Node, snap: Dictionary) -> void:
 	while b_log.size() > 48:
 		b_log.remove_at(0)
 	mods["battle_log"] = b_log
+
+
+static func get_persistent_totals(rd: Node) -> Dictionary:
+	if rd != null:
+		var mods_v: Variant = rd.get("run_modifiers")
+		if mods_v is Dictionary:
+			var tot_v: Variant = (mods_v as Dictionary).get("battle_totals", {})
+			if tot_v is Dictionary and int((tot_v as Dictionary).get("battles", 0)) > 0:
+				var b := int((tot_v as Dictionary).get("battles", 0))
+				var d := float((tot_v as Dictionary).get("dur_sec", 0.0))
+				var dmg := float((tot_v as Dictionary).get("dmg", 0.0))
+				return {"battles": b, "dur_sec": d, "dmg": dmg, "avg_dps": dmg / maxf(0.1, d)}
+			var log_v: Variant = (mods_v as Dictionary).get("battle_log", [])
+			if log_v is Array and not (log_v as Array).is_empty():
+				var b2 := 0; var d2 := 0.0; var dmg2 := 0.0
+				for ev in (log_v as Array):
+					if ev is Dictionary:
+						b2 += 1; d2 += float((ev as Dictionary).get("dur_sec", 0.0)); dmg2 += float((ev as Dictionary).get("dmg", 0.0))
+				return {"battles": b2, "dur_sec": d2, "dmg": dmg2, "avg_dps": dmg2 / maxf(0.1, d2)}
+	var agg: Dictionary = get_run_aggregate()
+	var ab := int(agg.get("battles", 0))
+	var ad := float(agg.get("avg_duration_sec", 0.0)) * float(ab)
+	var admg := float(agg.get("total_damage", 0.0))
+	return {"battles": ab, "dur_sec": ad, "dmg": admg, "avg_dps": float(agg.get("avg_dps", 0.0))}
 
 
 static func get_last_metrics() -> Dictionary:

@@ -165,3 +165,58 @@ static func cap_pool_for_act1(pool: Array, col: int, node_type: int, preset: Str
 	for i in range(mini(need, specials.size())):
 		kept.append(specials[i])
 	return kept
+
+
+static func get_stage1_bucket_cap(difficulty_id: String, total_budget: int) -> int:
+	var target: int = 1 if difficulty_id == "casual" else (3 if difficulty_id == "nightmare" else 2)
+	var by_high: int = floori(float(total_budget) * 0.72) / 40
+	var by_open: int = maxi(0, (total_budget - 50) / 40)
+	return clampi(mini(target, mini(by_high, by_open)), 0, 3)
+
+
+static func is_entries_stage0(entries: Array) -> bool:
+	for item in entries:
+		if item is Dictionary:
+			var rules: Dictionary = (item as Dictionary).get("rank_rules", {}) as Dictionary
+			if not rules.is_empty():
+				return int(rules.get("stage", -1)) == 0
+	return false
+
+
+static func is_stage1_late_bucket(entry: Dictionary, is_stage0: bool) -> bool:
+	return is_stage0 and str(entry.get("id", "")) == "bucket"
+
+
+static func fill_early_budget(node: MapNode, total_budget: int, cone_cap: int, rng: RandomNumberGenerator, dr: Node = null, difficulty_id: String = "normal") -> void:
+	var budget: int = total_budget
+	var cones: int = 0
+	var scouts: Array[String] = []
+	var sc_pool: Array = SquadPoolExtended.EARLY_SCOUT_IDS.duplicate()
+	RunRngService.shuffle_array(sc_pool, rng)
+	for sid_v in sc_pool:
+		var sid: String = str(sid_v)
+		if ZombieNaturalPool.allows(sid) and (dr == null or dr.call("get_zombie", sid) != null):
+			scouts.append(sid)
+		if scouts.size() >= 2:
+			break
+	for sid in scouts:
+		var s_zd: ZombieData = dr.call("get_zombie", sid) as ZombieData if dr != null else null
+		var s_cost: int = maxi(8, s_zd.threat_cost) if s_zd != null else 10
+		if budget >= s_cost + 14:
+			node.spawn_entries.append({"id": sid, "golden": false})
+			budget -= s_cost
+	if ZombieNaturalPool.allows("bucket") and (dr == null or dr.call("get_zombie", "bucket") != null):
+		var b_zd: ZombieData = dr.call("get_zombie", "bucket") as ZombieData if dr != null else null
+		var b_cost: int = maxi(8, b_zd.threat_cost) if b_zd != null else 40
+		var b_cap: int = get_stage1_bucket_cap(difficulty_id, total_budget)
+		for _bi in range(b_cap):
+			if budget >= b_cost:
+				node.spawn_entries.append({"id": "bucket", "golden": false})
+				budget -= b_cost
+	while budget > 0:
+		var pick_cone: bool = (cones < cone_cap) and (cones == 0 or rng.randf() < 0.35) and budget >= 20
+		var zid: String = "cone" if pick_cone else "basic"
+		if pick_cone:
+			cones += 1
+		node.spawn_entries.append({"id": zid, "golden": false})
+		budget -= (20 if zid == "cone" else 10)

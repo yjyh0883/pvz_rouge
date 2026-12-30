@@ -3,6 +3,31 @@ class_name SpawnBudgetGuard
 
 const HIGH_AFFIX := ["giant", "frenzied", "tenacious"]
 const PAID_AFFIX := ["armored_plus", "frost_immune", "vanguard", "giant", "frenzied", "tenacious"]
+const NO_CONCURRENT_MECH_IDS: Array[String] = [
+	"basic", "cone", "bucket", "screendoor", "polevault", "imp", "flag",
+	"backup_dancer", "disco_backup_dancer", "duck_tube", "duck_cone", "duck_bucket", "yeti_treasure",
+]
+const CONCURRENT_MECH_MAP: Dictionary = {
+	"balloon": "flying",
+	"digger": "digger",
+	"zomboni": "ice_vehicle", "bobsled": "ice_vehicle", "frost_ice_roller": "ice_vehicle",
+	"catapult": "siege",
+	"dancing": "summon", "disco_dancing": "summon", "pansidong_cocoon": "summon", "pansidong_shaman": "summon",
+	"gargantuar": "giant_siege", "giga_gargantuar": "giant_siege", "baiguling_lord": "giant_siege",
+	"jackinthebox": "rush_burst", "newspaper": "rush_burst", "football": "rush_burst", "frontyard_tackle_captain": "rush_burst",
+	"ladder": "breach", "pogo": "breach", "frontyard_bucket_breaker": "breach", "frost_rime_guard": "breach",
+}
+
+
+static func get_concurrent_mech_group(zid: String) -> String:
+	if zid == "" or zid in NO_CONCURRENT_MECH_IDS:
+		return ""
+	if CONCURRENT_MECH_MAP.has(zid):
+		return str(CONCURRENT_MECH_MAP[zid])
+	var hm: String = SquadPoolExtended.get_hard_mechanic(zid, EncounterSquadCatalog.HARD_MECHANIC_OF)
+	if hm == "" or hm == "metal" or hm == "rush":
+		return ""
+	return hm
 
 
 static func limits(node: MapNode) -> Dictionary:
@@ -33,8 +58,9 @@ static func limits(node: MapNode) -> Dictionary:
 	if high: icd *= 0.90
 	if diff in ["hard", "nightmare"]: icd *= 0.92
 	icd = maxf(1.8, icd)
+	var mech_live: int = (3 if travel else a) + (1 if high else 0)
 	return {"total": ceiling, "share": p, "normal_wave": wave_normal, "flag_wave": wave_flag,
-		"alive": 5 if travel else a + 1, "icd": icd,
+		"alive": 5 if travel else a + 1, "icd": icd, "mech_live": mech_live,
 		"final": 2 if is_boss else wave_flag, "stage": s, "boss": is_boss}
 
 
@@ -132,7 +158,7 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 			rem_uniq_t3_cost = maxi(0, rem_uniq_t3_cost - cost)
 		var mechanic := SquadPoolExtended.get_hard_mechanic(id, EncounterSquadCatalog.HARD_MECHANIC_OF)
 		var unique_cap := _type_cap(id, node, int(rules["stage"]) == 7)
-		if (rank == 3 and (elite_count >= max_t3 or elite_spent + cost > elite_budget)) or (rank >= 2 and high_spent + cost > high_budget) or int(counts.get(id, 0)) >= unique_cap or (mechanic != "" and mechanic not in mechanisms and mechanisms.size() >= mech_cap and not bool(e.get("boss_escort", false))):
+		if (rank == 3 and (elite_count >= max_t3 or elite_spent + cost > elite_budget)) or (rank >= 2 and high_spent + cost > high_budget) or int(counts.get(id, 0)) >= unique_cap or (mechanic != "" and id != "screendoor" and mechanic not in mechanisms and mechanisms.size() >= mech_cap and not bool(e.get("boss_escort", false))):
 			id = "basic"
 			cost = maxi(8, fallback.threat_cost)
 			rank = ZombieSpawnRanks.Rank.T0
@@ -166,7 +192,7 @@ static func apply(node: MapNode, dr: Node, budget: int, rng: RandomNumberGenerat
 		out.append(e)
 		effort += cost + price
 		counts[id] = int(counts.get(id, 0)) + 1
-		if mechanic != "" and mechanic not in mechanisms: mechanisms.append(mechanic)
+		if mechanic != "" and id != "screendoor" and mechanic not in mechanisms: mechanisms.append(mechanic)
 		if projected >= 2: high_spent += cost + price
 		if projected == 3:
 			elite_count += 1

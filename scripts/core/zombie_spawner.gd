@@ -211,7 +211,7 @@ func _spawn_from_entry(entry: Dictionary) -> void :
 		if chosen_row < 0: chosen_row = randi() % GridManager.ROWS
 	zombie.row = chosen_row
 	zombie.set_meta("spawn_rank", rank)
-	spawn_rank_runtime.record(rank, chosen_row)
+	spawn_rank_runtime.record(rank, chosen_row, type_id)
 	var sx: float = 1320.0 + float(entry.get("formation_offset",0.0))
 	var grid_n: Node = get_parent().get("grid_manager") as Node if get_parent() != null else null
 	var def_pos: = Vector2(sx, RoofLayoutHelper.get_entity_ground_y(grid_n, zombie.row, sx))

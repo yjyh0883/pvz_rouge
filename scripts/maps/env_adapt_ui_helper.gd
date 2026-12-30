@@ -63,17 +63,14 @@ static func sync_seed_chooser_graft_bar(ov: Node, right_panel: Panel, _selected:
 		return
 	var own := EnvAdaptItemEffects.has_item("seasonal_graft_needle")
 	var btn := right_panel.get_node_or_null("GraftPickBtn") as Button
-	var rt := right_panel.get_node_or_null("NodeTitleLbl") as Label
 	if not own:
 		if btn != null:
 			btn.visible = false
-		if rt != null:
-			rt.size.x = 402.0
 		return
 	if btn == null:
 		btn = Button.new()
 		btn.name = "GraftPickBtn"
-		btn.position = Vector2(242, 14)
+		btn.position = Vector2(262, 8)
 		btn.size = Vector2(176, 30)
 		btn.add_theme_font_size_override("font_size", 12)
 		btn.tooltip_text = ""
@@ -86,8 +83,6 @@ static func sync_seed_chooser_graft_bar(ov: Node, right_panel: Panel, _selected:
 		)
 		right_panel.add_child(btn)
 	btn.visible = true
-	if rt != null:
-		rt.size.x = 218.0
 	refresh_graft_button_text(btn)
 
 

@@ -81,26 +81,39 @@ static func draw_left_margin_structure(canvas: CanvasItem, phase: float, is_nigh
 		return
 	var top_xr := _walkway_x_range(DECK_TOP_Y)
 	var bot_xr := _walkway_x_range(DECK_BOT_Y)
-	var ext_xr := _walkway_x_range(720.0)
+	var ext_xr := _walkway_x_range(752.0)
 
-	# 1. 左缘暗色砖墙/烟囱底座延伸（低对比度收框，遮挡穿帮亮绿草丛与天空缝隙）
-	var wall_col := Color(0.11, 0.10, 0.17, 0.92) if is_night else Color(0.26, 0.13, 0.10, 0.88)
-	var mortar_col := Color(0.06, 0.06, 0.10, 0.45) if is_night else Color(0.14, 0.06, 0.04, 0.42)
-	var wall_poly := PackedVector2Array([Vector2(0.0, 192.0), Vector2(top_xr.x + 2.0, 192.0), Vector2(ext_xr.x + 2.0, 720.0), Vector2(0.0, 720.0)])
-	canvas.draw_colored_polygon(wall_poly, wall_col)
-	var brick_y := 220.0
+	# 1. 紧贴栈道左侧的参差砖墙护边（不拉成大面积悬空矩形，保留左侧烟囱与天空背景）
+	var wall_col := Color(0.11, 0.10, 0.17, 0.86) if is_night else Color(0.26, 0.13, 0.10, 0.82)
+	var mortar_col := Color(0.06, 0.06, 0.10, 0.42) if is_night else Color(0.14, 0.06, 0.04, 0.38)
+	var step_pts := PackedVector2Array([Vector2(top_xr.x + 2.0, 198.0), Vector2(ext_xr.x + 2.0, 752.0)])
+	var y_edge := 752.0
+	var b_idx := 0
+	while y_edge >= 198.0:
+		var rx := _walkway_x_range(y_edge).x
+		var w_off := 20.0 + float((b_idx * 7) % 3) * 6.0
+		if y_edge < 226.0: w_off *= 0.65
+		step_pts.append(Vector2(rx - w_off, y_edge))
+		var y_top := maxf(198.0, y_edge - 26.0)
+		step_pts.append(Vector2(_walkway_x_range(y_top).x - w_off, y_top))
+		y_edge = y_top - 2.0
+		b_idx += 1
+	canvas.draw_colored_polygon(step_pts, wall_col)
+	var brick_y := 222.0
 	var row_i := 0
-	while brick_y < 716.0:
+	while brick_y < 746.0:
 		var rx := _walkway_x_range(brick_y).x
-		canvas.draw_line(Vector2(0.0, brick_y + 8.0), Vector2(rx + 1.0, brick_y), mortar_col, 1.6, true)
-		var bx := 22.0 if (row_i % 2 == 0) else 8.0
-		while bx < rx - 6.0:
-			var y_off := (1.0 - bx / maxf(1.0, rx)) * 8.0
-			canvas.draw_line(Vector2(bx, brick_y + y_off), Vector2(bx, minf(720.0, brick_y + y_off + 26.0)), mortar_col, 1.3, true)
-			bx += 36.0
+		var lx := rx - (20.0 + float((row_i * 3) % 3) * 5.0)
+		canvas.draw_line(Vector2(lx, brick_y + 4.0), Vector2(rx + 1.0, brick_y), mortar_col, 1.4, true)
 		brick_y += 28.0; row_i += 1
-	var shade_poly := PackedVector2Array([Vector2(top_xr.x - 18.0, 192.0), Vector2(top_xr.x + 2.0, 192.0), Vector2(ext_xr.x + 2.0, 720.0), Vector2(ext_xr.x - 18.0, 720.0)])
-	canvas.draw_colored_polygon(shade_poly, Color(0.03, 0.02, 0.06, 0.42 if is_night else 0.34))
+	# 柔和过渡暗边，将砖墙融于背景烟囱
+	for f_i in range(2):
+		var f_off := 28.0 + float(f_i) * 10.0
+		var f_a := 0.24 if f_i == 0 else 0.11
+		var f_col := Color(0.06, 0.05, 0.10, f_a) if is_night else Color(0.14, 0.07, 0.05, f_a)
+		canvas.draw_colored_polygon(PackedVector2Array([Vector2(top_xr.x - f_off, 206.0), Vector2(top_xr.x - 16.0, 206.0), Vector2(ext_xr.x - 16.0, 752.0), Vector2(ext_xr.x - f_off, 752.0)]), f_col)
+	var shade_poly := PackedVector2Array([Vector2(top_xr.x - 16.0, 198.0), Vector2(top_xr.x + 2.0, 198.0), Vector2(ext_xr.x + 2.0, 752.0), Vector2(ext_xr.x - 16.0, 752.0)])
+	canvas.draw_colored_polygon(shade_poly, Color(0.03, 0.02, 0.06, 0.36 if is_night else 0.28))
 
 	# 2. 下层暗渠金属天沟（横跨水道出口下方，透出水下排泄泡沫）
 	var gutter_col := Color(0.14, 0.14, 0.22, 0.94) if is_night else Color(0.24, 0.20, 0.28, 0.92)

@@ -14,6 +14,9 @@ const NODE_NAME: String = "TouchScrollGesture"
 var scroll: ScrollContainer = null
 var axis: String = "vertical"
 var forward_ancestor_tap: bool = false
+var on_empty_tap: Callable = Callable()
+var on_user_interact: Callable = Callable()
+var on_press_visual: Callable = Callable()
 
 var _pointer: int = -2
 var _ignored_contacts: Dictionary = {}
@@ -38,7 +41,16 @@ static func attach(sc: ScrollContainer, scroll_axis: String = "vertical", fwd_an
 	sc.visibility_changed.connect(ctrl.cancel); ctrl.set_process(false); sc.add_child(ctrl)
 	return ctrl
 
+func _release_press_visual() -> void:
+	if _candidate_btn != null and is_instance_valid(_candidate_btn) and on_press_visual.is_valid():
+		on_press_visual.call(_candidate_btn, false)
+
+func stop_inertia() -> void:
+	_velocity = 0.0; _inertia_left = 0.0
+	set_process(false)
+
 func cancel() -> void:
+	_release_press_visual()
 	_pointer = -2; _suppress_inertia = false; _candidate_btn = null
 	_scrolling = false; _cancel_tap = true; _velocity = 0.0; _inertia_left = 0.0
 	set_process(false)
@@ -49,7 +61,14 @@ func _active() -> bool:
 func _max_scroll() -> float:
 	if not is_instance_valid(scroll): return 0.0
 	var bar: ScrollBar = scroll.get_v_scroll_bar() if axis == "vertical" else scroll.get_h_scroll_bar()
-	return maxf(0.0, bar.max_value - bar.page) if bar != null else 0.0
+	if bar != null and bar.max_value > 0.0:
+		return maxf(0.0, bar.max_value - bar.page)
+	if scroll.get_child_count() > 0 and scroll.get_child(0) is Control:
+		var ch: Control = scroll.get_child(0) as Control
+		var ch_sz: float = ch.size.y if axis == "vertical" else ch.size.x
+		var vp_sz: float = scroll.size.y if axis == "vertical" else scroll.size.x
+		return maxf(0.0, ch_sz - vp_sz)
+	return 0.0
 
 func _get_scroll_pos() -> float:
 	return float(scroll.scroll_vertical) if axis == "vertical" else float(scroll.scroll_horizontal)
@@ -149,16 +168,20 @@ func _find_target_button(pos: Vector2) -> BaseButton:
 func _begin(index: int, pos: Vector2) -> bool:
 	if _pointer != -2 or not _ignored_contacts.is_empty():
 		if index != _pointer: _ignored_contacts[index] = true
+		_release_press_visual()
 		_cancel_tap = true; _suppress_inertia = true; _velocity = 0.0
 		return true
 	if not scroll.get_global_rect().has_point(pos) or _is_occluded_at(pos):
 		cancel(); return false
 	if forward_ancestor_tap and _max_scroll() <= 1.0 and _has_ancestor_touch_scroll(): return false
 	if _find_non_button_interactive_at(scroll, pos): return false
+	if on_user_interact.is_valid(): on_user_interact.call()
 	var was_moving: bool = _inertia_left > 0.0 and absf(_velocity) > INERTIA_TAP_BLOCK_VEL
 	cancel()
 	_pointer = index; _origin = pos; _last = pos; _offset = _get_scroll_pos()
 	_candidate_btn = _find_target_button(pos); _cancel_tap = was_moving; _last_move_ms = Time.get_ticks_msec()
+	if not was_moving and _candidate_btn != null and on_press_visual.is_valid():
+		on_press_visual.call(_candidate_btn, true)
 	return true
 
 func _move(index: int, pos: Vector2) -> bool:
@@ -168,11 +191,14 @@ func _move(index: int, pos: Vector2) -> bool:
 	var primary_step: float = step.y if axis == "vertical" else step.x
 	var now: int = Time.get_ticks_msec()
 	var dt: float = clampf(float(now - _last_move_ms) / 1000.0, 0.008, 0.1)
+	var prev_cancel: bool = _cancel_tap
 	if not _scrolling and absf(primary_total) >= TAP_SLOP:
 		_cancel_tap = true
 		if _max_scroll() > 0.5: _scrolling = true; primary_step = primary_total
 	elif not _scrolling and total.length() >= TAP_SLOP:
 		_cancel_tap = true
+	if _cancel_tap and not prev_cancel:
+		_release_press_visual()
 	if _scrolling:
 		_set_scroll_pos(_offset - primary_step)
 		_velocity = lerpf(_velocity, clampf(-primary_step / dt, -MAX_VELOCITY, MAX_VELOCITY), 0.55)
@@ -184,15 +210,20 @@ func _end(index: int, pos: Vector2) -> bool:
 	if _pointer != index: return _ignored_contacts.has(index) or _pointer != -2
 	var can_tap: bool = (not _cancel_tap) and (not _scrolling) and pos.distance_to(_origin) < TAP_SLOP
 	var btn: BaseButton = _candidate_btn
+	_release_press_visual()
 	_pointer = -2; _candidate_btn = null
 	if _scrolling and not _suppress_inertia and Time.get_ticks_msec() - _last_move_ms < 95 and absf(_velocity) > 25.0:
 		_inertia_left = MAX_INERTIA_SEC; set_process(true)
 	else:
 		_velocity = 0.0; _inertia_left = 0.0
 	_scrolling = false
-	if can_tap and btn != null and is_instance_valid(btn) and not btn.disabled and btn == _find_target_button(pos):
-		if btn.toggle_mode: btn.button_pressed = not btn.button_pressed
-		btn.pressed.emit()
+	if can_tap:
+		var hit_btn: BaseButton = _find_target_button(pos)
+		if btn != null and is_instance_valid(btn) and not btn.disabled and btn == hit_btn:
+			if btn.toggle_mode: btn.button_pressed = not btn.button_pressed
+			btn.pressed.emit()
+		elif btn == null and hit_btn == null and on_empty_tap.is_valid():
+			on_empty_tap.call()
 	return true
 
 func _input(event: InputEvent) -> void:

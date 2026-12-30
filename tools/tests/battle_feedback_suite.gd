@@ -375,8 +375,96 @@ static func run(runner: Node) -> void:
 		LawnPotionService.remove_at(Vector2i(6, 1))
 		var cleared := LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(6, 1), pea_pd)
 		ok.call(single_rage.size() == 1 and str(single_rage[0]["id"]) == IZombiePotionCatalog.RAGE and single_catalyst.size() == 1 and str(single_catalyst[0]["id"]) == IZombiePotionCatalog.CATALYST and single_empty.is_empty() and cleared.is_empty(), "Potion hover: single-cell warning follows hovered potion and clears when removed")
+		var null_hits := LawnPotionHoverHelper.find_footprint_potion_hits(gm.grid_manager, Vector2i(5, 1), null)
+		var draw_canvas := Node2D.new()
+		tree.root.add_child(draw_canvas)
+		var draw_hits: Array[Vector2i] = []
+		draw_canvas.draw.connect(func() -> void:
+			var dh: Array[Vector2i] = LawnPotionHoverHelper.draw_potion_hover_warning(draw_canvas, gm.grid_manager, Vector2i(5, 1), gm.grid_manager.grid_to_world(1, 5), 0.5, pea_pd)
+			draw_hits.assign(dh)
+		)
+		draw_canvas.queue_redraw()
+		await tree.process_frame
+		draw_canvas.queue_free()
+		await tree.process_frame
+		ok.call(null_hits.size() == 1 and draw_hits.size() == 1, "Potion hover: single-cell and null PlantData draw_potion_hover_warning succeed with zero error")
 		LawnPotionService.reset_battle()
 		gm.game_state = prev_state
+
+		# (4b) Onboarding guide mutual exclusion with right hint lane & ordinary toast protection
+		hud_n.set_meta(InspectGuideHelper.PENDING_META, 0)
+		BattleToastHelper.show_hud_toast(hud_n, "普通战斗提示", Color.YELLOW, 1.0)
+		InspectGuideHelper.sync_with_lane(hud_n, true, 100)
+		var cap_node: PanelContainer = hud_n.get_node_or_null("HudToastCapsule") as PanelContainer
+		var ordinary_kept: bool = cap_node != null and cap_node.visible and hud_n.has_meta(InspectGuideHelper.PENDING_META)
+		BattleToastHelper.show_hud_toast(hud_n, InspectGuideHelper.get_guide_text(), Color.YELLOW, 2.0, InspectGuideHelper.GUIDE_TOAST_TAG)
+		InspectGuideHelper.sync_with_lane(hud_n, true, 100)
+		var guide_dismissed: bool = cap_node != null and not cap_node.visible
+		InspectGuideHelper.sync_with_lane(hud_n, false, 100)
+		var guide_fired: bool = cap_node != null and cap_node.visible and not hud_n.has_meta(InspectGuideHelper.PENDING_META)
+		BattleToastHelper.dismiss_hud_toast_if_tagged(hud_n, InspectGuideHelper.GUIDE_TOAST_TAG)
+		ok.call(ordinary_kept and guide_dismissed and guide_fired, "Guide banner strictly yields to right-hand cards without dismissing ordinary battle toasts")
+
+		# (4c) LeftHintToast queue cap (<=3) and dead-zombie skip
+		lht_node._pending_queue.clear()
+		lht_node._is_showing = false
+		lht_node._active_card = null
+		for zi: Dictionary in [
+			{"title": "A", "body": "a", "zombie_id": "football", "threat": 20},
+			{"title": "B", "body": "b", "zombie_id": "zomboni", "threat": 40},
+			{"title": "C", "body": "c", "zombie_id": "gargantuar", "threat": 60},
+			{"title": "D", "body": "d", "zombie_id": "catapult", "threat": 50},
+		]:
+			lht_node._enqueue_entry(zi, 1)
+		var cap3_ok: bool = lht_node._pending_queue.size() == LeftHintToast.MAX_PENDING_ZOMBIE_HINTS
+		var dropped_low: bool = true
+		for qi: Dictionary in lht_node._pending_queue:
+			if str(qi.get("zombie_id", "")) == "football":
+				dropped_low = false
+		var z_stub := (load("res://scenes/zombies/basic.tscn") as PackedScene).instantiate() as ZombieBase
+		z_stub.setup(DataRegistry.get_zombie("basic"))
+		tree.root.add_child(z_stub)
+		var skip_dead_ok: bool = not lht_node._has_live_zombie_in_tree("zomboni")
+		z_stub.is_active = false
+		z_stub.queue_free()
+		lht_node._pending_queue.clear()
+		await tree.process_frame
+		ok.call(cap3_ok and dropped_low and skip_dead_ok, "LeftHintToast caps pending zombie queue at 3, keeps higher threat, and detects missing live zombies", "cap3=%s drop=%s dead=%s" % [str(cap3_ok), str(dropped_low), str(skip_dead_ok)])
+
+		# (4d) Mobile compact heights: 5-terrain digest <= 300px, 4 potion notes <= 240px with two sections & no generic tip
+		PlatformProfile.set_mobile_preview(true)
+		var five_entries: Array[Dictionary] = []
+		for t_id: int in [TerrainRule.TerrainType.POWER_TILE, TerrainRule.TerrainType.SUN_TILE, TerrainRule.TerrainType.LAVA_TILE, TerrainRule.TerrainType.ICE, TerrainRule.TerrainType.GRAVE]:
+			five_entries.append({"type": t_id, "meta": TerrainRule.get_terrain_meta(t_id), "id": str(TerrainRule.get_terrain_meta(t_id).get("id", ""))})
+		var d5 := TerrainHintCardHelper.build_digest_card(five_entries, TerrainHintPanel.MOBILE_PANEL_WIDTH, func(_c: PanelContainer) -> void: pass)
+		tree.root.add_child(d5)
+		await tree.process_frame
+		await tree.process_frame
+		var d5_h: float = d5.size.y
+		var d5_has_lp := false
+		for lv: Node in d5.find_children("*", "Label", true, false):
+			if "长按" in (lv as Label).text: d5_has_lp = true
+		d5.queue_free()
+		var pot_cards_ok := true
+		var pot_max_h := 0.0
+		for pid: String in LawnPotionService.POTION_IDS:
+			var pc := LawnPotionUiHelper._build_note_card(pid, IZombiePotionCatalog.get_offer(pid), false, TerrainRule.TerrainType.GRASS, TerrainHintPanel.MOBILE_PANEL_WIDTH, true, func() -> void: pass)
+			tree.root.add_child(pc)
+			await tree.process_frame
+			await tree.process_frame
+			pot_max_h = maxf(pot_max_h, pc.size.y)
+			var has_z := pc.find_child("ZombieEffectBox", true, false) != null
+			var has_p := pc.find_child("PlantEffectBox", true, false) != null
+			var no_generic := true
+			for lv: Node in pc.find_children("*", "Label", true, false):
+				if "低费炮灰" in (lv as Label).text or "气球减半" in (lv as Label).text:
+					no_generic = false
+			if not (has_z and has_p and no_generic and pc.size.y <= 240.0):
+				pot_cards_ok = false
+			pc.queue_free()
+		await tree.process_frame
+		PlatformProfile.reset_override()
+		ok.call(d5_h <= 300.0 and d5_has_lp and pot_cards_ok, "Mobile digest (5 tiles <=300px) and potion notes (2 sections, <=240px, no boilerplate)", "d5_h=%.0f pot_max_h=%.0f" % [d5_h, pot_max_h])
 
 		# (5) One-time save-scoped long-press onboarding toast (independent of seen_terrains)
 		for c_v: Variant in gm.grid_manager.cells:

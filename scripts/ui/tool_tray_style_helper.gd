@@ -124,27 +124,11 @@ static func _tool_count(box: Container) -> int:
 
 
 static func sync_mobile_docks(hud: HUD) -> void:
-	if hud == null or not PlatformProfile.is_mobile() or not hud.has_meta("_mobile_tool_layout_ready") or hud.shovel_button == null: return
-	var shovel := hud.shovel_button
-	var px := shovel.offset_right - shovel.offset_left
-	var ty := shovel.offset_top
-	var right_x := hud.top_tools_bar.offset_left if hud.top_tools_bar != null else shovel.offset_left
-	_sync_dock_bg(hud, "MobileToolDockRight", Rect2(right_x - 4, ty - 4, shovel.offset_right - right_x + 8, px + 8), true)
-	var zcnt := _tool_count(hud.zen_bar)
-	var tcnt := _tool_count(hud.tactical_bar)
-	var left_x := hud.zen_bar.position.x if hud.zen_bar != null else (hud.tactical_bar.position.x if hud.tactical_bar != null else 128.0)
-	var zw := float(zcnt) * px + float(maxi(0, zcnt - 1)) * 8.0
-	var tw := float(tcnt) * px + float(maxi(0, tcnt - 1)) * 8.0
-	var between := 10.0 if zcnt > 0 and tcnt > 0 else 0.0
-	if hud.tactical_bar != null: hud.tactical_bar.position = Vector2(left_x + zw + (10.0 if zcnt > 0 else 0.0), ty)
-	_sync_dock_bg(hud, "MobileToolDockLeft", Rect2(left_x - 4, ty - 4, zw + between + tw + 8, px + 8), zcnt + tcnt > 0)
+	MobileToolRailHelper.sync_rail(hud)
 
 
 static func hide_mobile_docks(hud: HUD) -> void:
-	hud.remove_meta("_mobile_tool_layout_ready")
-	for n in ["MobileToolDockRight", "MobileToolDockLeft"]:
-		var bg := hud.get_node_or_null(n) as Panel
-		if bg != null: bg.visible = false
+	MobileToolRailHelper.hide_mobile_rail(hud)
 
 
 static func sync_hotkey_chip(btn: Button, key_txt: String, show_chip: bool) -> void:
@@ -229,8 +213,9 @@ static func apply_mobile_tool_contents(s: Dictionary, px: float) -> void:
 	var mask := s["cd_mask"] as ColorRect
 	mask.position = Vector2(6.0, 6.0); mask.size = Vector2(px - 12.0, px - 12.0)
 	var cd := s["cd_lbl"] as Label
-	cd.set_anchors_preset(Control.PRESET_TOP_LEFT); cd.position = Vector2(4.0, 4.0); cd.size = Vector2(px - 8.0, px - 8.0)
-	cd.add_theme_font_size_override("font_size", FontStyles.sz(18, 23, 26))
+	cd.set_anchors_preset(Control.PRESET_TOP_LEFT); cd.position = Vector2(2.0, 2.0); cd.size = Vector2(px - 4.0, px - 4.0)
+	var cd_fs := clampi(FontStyles.sz(18, 20, 24), 18, maxi(18, int(floor(px * 0.34))))
+	cd.add_theme_font_size_override("font_size", cd_fs)
 	sync_hotkey_chip(btn, "", false)
 	apply_slot_style(btn, false, true, Color.WHITE)
 

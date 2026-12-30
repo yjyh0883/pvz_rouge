@@ -66,7 +66,7 @@ func _get_effective_range() -> float:
 		max_r *= 1.35
 	elif star_level >= 3:
 		max_r *= 1.25
-	return max_r * WeatherAdaptability.get_range_mult(self)
+	return LawnPotionPlantFx.adjust_effective_range(self, max_r * WeatherAdaptability.get_range_mult(self))
 
 
 func _fire_fume_wave() -> void:

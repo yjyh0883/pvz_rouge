@@ -115,6 +115,7 @@ func show_inspect_card(terrain_type: int) -> bool:
 	if meta.is_empty():
 		return false
 	LawnPotionUiHelper.dismiss_potion_note(get_parent())
+	CellInspectController.dismiss_plant_card_in_hud(get_parent())
 	if _inspect_fade_tween != null and _inspect_fade_tween.is_valid():
 		_inspect_fade_tween.kill()
 		_inspect_fade_tween = null

@@ -17,7 +17,7 @@ const WEATHER_ORDER: Array[Dictionary] = [
 	{"id": "heatwave", "kind": "primary", "cat": "warm", "always_unlocked": false, "tips": "向日葵/金盏花产阳+20%、间隔×0.85；非火/日耀植物会触发烧根(-2.5%/s)，可用花盆、保护伞遮阴或种在阳光砖上免疫。"},
 	{"id": "overcast", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "天阳略慢、菌菇成长加快；通常是降雨、雷暴或降雪的前兆，提前备好防潮或防寒植物。"},
 	{"id": "rain", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "持续降雨产生水坑(浅水减速、深水沤根)；可用睡莲/花盆承托，水生植物加速，阵风会偏转直线弹道。"},
-	{"id": "flood_rain", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "一幕F7+：深水0~1行/浅水2~3格，水怪10%，水生攻速+10%。二幕F13+：1行/3~5格，15%，+10%。三幕F25+：1~2行/4~6格，20%，+15%。深水战前确定，每行预铺睡莲；战中将先预警浅水坑。未带睡莲卡时自动补临时木筏，不强制买卡。"},
+	{"id": "flood_rain", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "一幕F7+：深水0~1行/浅水2~3格，水怪10%，水生攻速+10%。二幕F13+：1行/3~5格，15%，+10%。三幕F25+：1~2行/4~6格，20%，+15%。深水战前确定，开局左侧自动刷新荷叶；战中将先预警浅水坑。"},
 	{"id": "thunderstorm", "kind": "primary", "cat": "storm", "always_unlocked": false, "tips": "停天阳并大幅降暗；落雷优先劈向金属甲僵尸(水坑内 1.5× 感电)。推荐路灯花照明、磁力菇引雷吸能。"},
 	{"id": "snow", "kind": "primary", "cat": "cold", "always_unlocked": false, "tips": "冰系伤害+15%且减速延长；常规植物攻速-10%，可用火炬树桩或火爆辣椒行暖抵消。"},
 	{"id": "blizzard", "kind": "primary", "cat": "cold", "always_unlocked": false, "tips": "极寒冻伤无热源常规植物并概率结冰；推荐火炬树桩供暖，或利用寒冰射手/冰瓜打爆发增伤。"},
@@ -38,6 +38,7 @@ var _selected_id: String = "clear"
 var _initial_weather_id: String = ""
 var _filter_btns: Dictionary = {}
 var _grid: GridContainer = null
+var _scroll: ScrollContainer = null
 var _card_btns: Dictionary = {}
 var _right_bg: Panel = null
 var _icon_bg: Panel = null
@@ -87,7 +88,20 @@ func _ready() -> void:
 	set_filter("all")
 	if _initial_weather_id != "":
 		select_weather(_initial_weather_id)
-	MobileViewportHelper.attach_centered_layout(self)
+	AlmanacLayoutHelper.attach_resize_listener(self, _rebuild_preserve_state)
+
+
+func on_display_adapt_changed() -> void:
+	_rebuild_preserve_state()
+
+
+func _rebuild_preserve_state() -> void:
+	var saved_scroll := _scroll.scroll_vertical if (_scroll != null and is_instance_valid(_scroll)) else 0
+	for ch: Node in get_children():
+		remove_child(ch); ch.queue_free()
+	_filter_btns.clear(); _card_btns.clear()
+	_build_ui(); set_filter(_filter_id)
+	if _scroll != null and is_instance_valid(_scroll): _scroll.scroll_vertical = saved_scroll
 
 
 func _notification(what: int) -> void:
@@ -105,8 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func set_filter(fid: String) -> void:
 	_filter_id = fid
 	for k: Variant in _filter_btns:
-		var b := _filter_btns[k] as Button
-		b.modulate = Color(1.0, 0.94, 0.56) if str(k) == fid else Color(0.88, 0.90, 0.88)
+		AlmanacStyleHelper.apply_filter_btn_style(_filter_btns[k] as Button, str(k) == fid, false)
 	_refresh_grid()
 	var ids := get_filtered_ids()
 	if not ids.is_empty():
@@ -133,17 +146,12 @@ func select_weather(wid: String) -> void:
 
 
 func _build_ui() -> void:
-	var shell := AlmanacBookHelper.build_book_shell(self, 0.43)
+	var shell := AlmanacBookHelper.build_book_shell(self, 0.42)
 	var win := shell["win"] as Panel
-	var scroll := shell["scroll"] as ScrollContainer
+	_scroll = shell["scroll"] as ScrollContainer
 	_right_bg = shell["right_bg"] as Panel
 	var fbar_rect := shell["fbar_rect"] as Rect2
-
-	var unlocked_cnt := 0
-	for e in WEATHER_ORDER:
-		if is_weather_unlocked(str(e["id"])):
-			unlocked_cnt += 1
-	AlmanacNavBar.attach(win, self, "weather", "res://assets/weather/icon_clear.png", "天气图鉴 · %d/%d" % [unlocked_cnt, WEATHER_ORDER.size()])
+	AlmanacNavBar.attach(win, self, "weather", "res://assets/weather/icon_clear.png", "郊区图鉴")
 
 	var fbar := HBoxContainer.new()
 	fbar.position = fbar_rect.position
@@ -157,16 +165,13 @@ func _build_ui() -> void:
 		btn.custom_minimum_size = Vector2(92.0, fbar_rect.size.y)
 		btn.text = str(f["label"])
 		btn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
-		AlmanacBookHelper.apply_disabled_stone_contrast(btn)
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); set_filter(fid))
-		fbar.add_child(btn)
-		_filter_btns[fid] = btn
+		fbar.add_child(btn); _filter_btns[fid] = btn
 
 	_grid = GridContainer.new()
-	_grid.columns = 4
-	_grid.add_theme_constant_override("h_separation", 10)
+	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(_grid)
+	_scroll.add_child(_grid)
 
 	var rw := _right_bg.size.x
 	_icon_bg = AlmanacBookHelper.make_backdrop_panel(_right_bg, Vector2(18, 16), Vector2(98, 98), Color(0.82, 0.90, 0.96), Color(0.32, 0.54, 0.78), 10)
@@ -177,7 +182,7 @@ func _build_ui() -> void:
 	_right_bg.add_child(_detail_icon)
 	_detail_name = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(130, 22), Vector2(rw - 148.0, 36), "", 24, AlmanacBookHelper.INK_PAPER, true)
 	_detail_tags = AlmanacBookHelper.make_paper_lbl(_right_bg, Vector2(130, 60), Vector2(rw - 148.0, 44), "", 14, Color(0.18, 0.42, 0.62), false, true)
-	_detail_body = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 228), Vector2(rw - 36.0, _right_bg.size.y - 244.0), 16, 17)
+	_detail_body = AlmanacBookHelper.make_paper_richtext(_right_bg, Vector2(18, 240), Vector2(rw - 36.0, _right_bg.size.y - 254.0), 16, 17)
 
 
 func _get_raw_def(wid: String, kind: String) -> Dictionary:
@@ -189,56 +194,48 @@ func _refresh_grid() -> void:
 		c.queue_free()
 	_card_btns.clear()
 	var mob := PlatformProfile.is_mobile()
-	var cw := 150.0 if mob else 140.0
-	var ch := 152.0 if mob else 138.0
+	var gm := AlmanacLayoutHelper.compute_grid_metrics(_scroll.size.x, mob, 144.0, 134.0, 8.0, 132.0)
+	_grid.columns = int(gm["cols"])
+	var cw := float(gm["card_w"])
+	var ch := float(gm["card_h"])
+	var art_h := maxf(68.0, ch - (58.0 if mob else 54.0))
 	for wid in get_filtered_ids():
 		var e := get_entry_def(wid)
 		var def := _get_raw_def(wid, str(e["kind"]))
 		var unlocked := is_weather_unlocked(wid)
 		var pal := (CAT_BACKDROPS.get(str(e["cat"]), CAT_BACKDROPS["storm"]) as Dictionary)
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(cw, ch)
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(cw, ch); btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); select_weather(wid))
-		var bg_c := (pal["bg"] as Color) if unlocked else Color(0.76, 0.80, 0.86)
-		var bd_c := (pal["bd"] as Color) if unlocked else Color(0.46, 0.50, 0.58)
-		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, 90.0 if mob else 80.0), bg_c, bd_c, 8)
+		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, art_h), (pal["bg"] as Color) if unlocked else Color(0.76, 0.80, 0.86), (pal["bd"] as Color) if unlocked else Color(0.46, 0.50, 0.58), 8)
 		var tex := TextureRect.new()
-		tex.position = Vector2(24, 12); tex.size = Vector2(cw - 48.0, 80.0 if mob else 70.0)
+		tex.position = Vector2(20, 11); tex.size = Vector2(cw - 40.0, art_h - 8.0)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.texture = VisualAssets.get_texture(str(def.get("icon", "res://assets/weather/icon_clear.png")))
 		tex.modulate = Color.WHITE if unlocked else Color(0.84, 0.88, 0.94, 0.96)
-		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(tex)
+		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE; btn.add_child(tex)
 		var lbl := Label.new()
-		lbl.position = Vector2(4, 100 if mob else 90)
-		lbl.size = Vector2(cw - 8.0, 26)
+		lbl.position = Vector2(4, 10.0 + art_h); lbl.size = Vector2(cw - 8.0, 26)
 		lbl.text = str(def.get("name", wid))
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19) if mob else FontStyles.sz(13, 14, 16))
-		lbl.add_theme_constant_override("outline_size", 2)
-		lbl.clip_text = true
+		lbl.add_theme_constant_override("outline_size", 2); lbl.clip_text = true
 		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84) if unlocked else Color(0.84, 0.88, 0.92))
-		FontStyles.apply_body(lbl)
-		btn.add_child(lbl)
+		FontStyles.apply_body(lbl); btn.add_child(lbl)
 		if unlocked:
 			var st_lbl := Label.new()
-			st_lbl.position = Vector2(4, 125 if mob else 114)
-			st_lbl.size = Vector2(cw - 8.0, 22)
-			st_lbl.text = "已收录"
-			st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			st_lbl.position = Vector2(4, 34.0 + art_h); st_lbl.size = Vector2(cw - 8.0, 22)
+			st_lbl.text = "已收录"; st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			st_lbl.add_theme_font_size_override("font_size", FontStyles.sz(11, 14, 16))
 			st_lbl.add_theme_color_override("font_color", Color(0.58, 0.98, 0.62))
 			st_lbl.add_theme_constant_override("outline_size", 1)
-			st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			btn.add_child(st_lbl)
+			st_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; btn.add_child(st_lbl)
 		else:
 			UiLockIconHelper.set_node_lock_icon(btn, true, Vector2(cw - 32.0, 9.0), 22.0 if mob else 18.0)
-		_grid.add_child(btn)
-		_card_btns[wid] = btn
+		_grid.add_child(btn); _card_btns[wid] = btn
 
 
 func _render_detail(wid: String) -> void:
@@ -253,10 +250,10 @@ func _render_detail(wid: String) -> void:
 	UiLockIconHelper.set_node_lock_icon(_detail_icon, not unlocked, Vector2(56, 56), 24.0)
 	_detail_name.text = str(def.get("name", wid))
 	var kind_lbl := "叠加雾霾" if kind == "overlay" else "主天气"
-	_detail_tags.text = ("[%s] · [已收录]" % kind_lbl) if unlocked else ("[%s]" % kind_lbl)
+	_detail_tags.text = ("[%s] / [已收录]" % kind_lbl) if unlocked else ("[%s]" % kind_lbl)
 	var exp_pct := int(round(float(def.get("exp_bonus", 0.0)) * 100.0))
 	if kind == "overlay":
-		AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 124), Vector2(_right_bg.size.x - 36.0, 94), [
+		AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 122), Vector2(_right_bg.size.x - 36.0, 108), [
 			{"label": "雾霾浓度", "value": "%d%%" % int(round(float(def.get("rho", 0.0)) * 100.0)), "color": Color(0.24, 0.34, 0.46)},
 			{"label": "起始遮蔽", "value": "%d%%" % int(round(float(def.get("d_start", 0.2)) * 100.0)), "color": AlmanacBookHelper.INK_PAPER},
 			{"label": "最低可见", "value": "%d%%" % int(round(float(def.get("v_min", 0.0)) * 100.0)), "color": Color(0.56, 0.22, 0.16)},
@@ -274,7 +271,7 @@ func _render_detail(wid: String) -> void:
 		var sun_m := float(def.get("sky_sun_mult", 1.0))
 		var sun_txt := "停天阳" if sun_m <= 0.01 else ("×%.2f" % sun_m)
 		var wind_pct := int(round(float(def.get("wind", 0.0)) * 100.0))
-		AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 124), Vector2(_right_bg.size.x - 36.0, 94), [
+		AlmanacBookHelper.make_metric_grid(_right_bg, Vector2(18, 122), Vector2(_right_bg.size.x - 36.0, 108), [
 			{"label": "昼夜温度", "value": "%d°C / %d°C" % [t_day, t_night], "color": Color(0.62, 0.30, 0.06)},
 			{"label": "自然阳光", "value": sun_txt, "color": Color(0.58, 0.40, 0.02)},
 			{"label": "风力影响", "value": "%d%%" % wind_pct, "color": Color(0.18, 0.42, 0.62)},

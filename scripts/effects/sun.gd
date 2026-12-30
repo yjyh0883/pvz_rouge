@@ -49,6 +49,7 @@ func _try_collect_screen_pos(screen_pos: Vector2) -> bool:
 	var wpos: Vector2 = get_canvas_transform().affine_inverse() * screen_pos
 	if wpos.distance_to(global_position) <= PlatformProfile.get_pickup_radius(72.0):
 		collect()
+		MobileTouchHelper.mark_pickup_consumed()
 		return true
 	return false
 

@@ -234,7 +234,7 @@ static func get_plant_stat(pd: PlantData, stat: String, star: int = 1, terrain: 
 		return float(raw_v) if (raw_v is int or raw_v is float) else 0.0
 	var s: = clampi(star, 1, PlantGrowthService.MAX_TIER)
 	var totals: = get_total_stats()
-	var tier_m: float = PlantGrowthService.get_tier_stat_mult(s, exp)
+	var tier_m: float = PlantGrowthService.get_tier_stat_mult(s, exp, pd.plant_id)
 
 	match stat:
 		"attack_damage", "explosion_damage":

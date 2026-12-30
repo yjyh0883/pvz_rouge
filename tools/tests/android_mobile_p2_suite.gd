@@ -25,6 +25,7 @@ static func run(r: Node) -> void:
 	await _test_am24_mobile_difficulty_overlay(r)
 	await _test_am25_battle_extension(r)
 	await _test_am26_touch_scroll_separation(r)
+	await preload("res://tools/tests/mobile_rail_gesture_suite.gd").run(r)
 	await preload("res://tools/tests/mobile_reading_suite.gd").run(r)
 	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)
 	PlatformProfile.reset_override()
@@ -530,7 +531,7 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		wood_slots = wood_slots and active != null and active.visible and active.mouse_filter == Control.MOUSE_FILTER_IGNORE
 		ToolTrayStyleHelper.apply_slot_style(glove, false, true, Color.WHITE)
 		var mob_dock := hud.get_node_or_null("MobileToolDockRight") as Panel
-		var wood_dock := mob_dock != null and mob_dock.visible and mob_dock.mouse_filter == Control.MOUSE_FILTER_IGNORE and mob_dock.size.x >= 200.0
+		var wood_dock := mob_dock != null and mob_dock.visible and mob_dock.mouse_filter == Control.MOUSE_FILTER_IGNORE and mob_dock.size.y >= 200.0
 		_ok(r, wood_shovel and wood_slots and wood_dock, "AM-20W: 移动端木质工具格（纯图标无文字）、选中反馈及触控穿透与桌面样式一致")
 		var sun_pill := hud.get_node_or_null("MobileSunPill") as Panel
 		var sun_ok := sun_pill != null and sun_pill.visible and (not hud.seed_bank_panel.visible)
@@ -539,9 +540,11 @@ static func _test_am20_pvz2_mobile_layout(r: Node) -> void:
 		var shovel_low := hud.shovel_button != null and hud.shovel_button.offset_top >= vp_h - 80.0
 		var vp_w := maxf(1280.0, hud.get_viewport().get_visible_rect().size.x)
 		var toasts_right := hud.terrain_hint_panel != null and hud.terrain_hint_panel.position.x > vp_w - 260.0 and hud.left_hint_toast != null and hud.left_hint_toast.position.x > vp_w - 260.0 and hud.terrain_hint_panel.position.is_equal_approx(hud.left_hint_toast.position)
-		var cam_ok := gm.battle_camera != null and (vp_w >= 1440.0 or gm.battle_camera.position.x < 610.0)
-		var tools_ok := (hud.zen_bar != null and not hud.zen_bar.vertical and hud.zen_bar.position.y >= vp_h - 80.0) \
-			and (hud.tactical_bar != null and not hud.tactical_bar.vertical) \
+		var cam_ok := gm.battle_camera != null and gm.battle_camera.zoom.x >= 0.85
+		var pouch_m := hud.get_node_or_null("MobileZenPouchBtn") as Control
+		var tools_ok := ((hud.zen_bar != null and hud.zen_bar.vertical and (not hud.zen_bar.visible or hud.zen_bar.position.x > vp_w * 0.5)) or (pouch_m != null and pouch_m.visible and pouch_m.position.x > vp_w * 0.5)) \
+			and (hud.tactical_bar != null and hud.tactical_bar.vertical and (not hud.tactical_bar.visible or hud.tactical_bar.position.x > vp_w * 0.5)) \
+			and (hud.top_tools_bar != null and hud.top_tools_bar.vertical) \
 			and (hud.conveyor_bar != null and hud.conveyor_bar.size.x < 120.0 and hud.conveyor_bar.size.y > 300.0) \
 			and (hud.get_node_or_null("DesktopToolDockBg") == null or not (hud.get_node_or_null("DesktopToolDockBg") as Control).visible)
 		var card0 := hud.plant_cards[0] as PlantCard if not hud.plant_cards.is_empty() else null
@@ -765,6 +768,7 @@ static func _test_am25_battle_extension(r: Node) -> void:
 	gm.current_sun = 9990
 	hud._on_sun_changed(9990, 0)
 	var frames_ok := true
+	var frame_fail := ""
 	var texture_ok := true
 	var bg := gm.background
 	var orig: Rect2 = bg.get_meta("_mobile_original_rect")
@@ -784,14 +788,28 @@ static func _test_am25_battle_extension(r: Node) -> void:
 	for dims: Vector2 in [Vector2(1280, 720), Vector2(1584, 720), Vector2(1280, 800)]:
 		for safe: Dictionary in [{"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}, {"left": 96.0, "right": 96.0, "top": 24.0, "bottom": 40.0}]:
 			for roof: bool in [false, true]:
-				var px := MobileBattleFraming.tool_size(dims.x, safe["left"], safe["right"], 129.0, 76.0)
-				var f := MobileBattleFraming.frame(dims, safe, roof, px)
+				var px := MobileBattleFraming.tool_size(dims.x, safe["left"], safe["right"], 129.0, 76.0, dims.y, safe["top"], safe["bottom"])
+				var f := MobileBattleFraming.frame(dims, safe, roof, px, 129.0)
 				var z: float = f["zoom"]
 				var center: Vector2 = f["center"]
-				var bottom := 755.0 if roof else 674.0
+				var bottom := 746.0 if roof else 674.0
 				var bottom_px: float = (bottom - center.y) * z + dims.y * 0.5
-				frames_ok = frames_ok and bottom_px <= float(f["tool_y"]) - 16.0 and z > 0.6
-				frames_ok = frames_ok and (9.0 * px + 210.0 + 129.0 + float(safe["left"]) + float(safe["right"])) <= dims.x + 1.0
+				var garg_head_wy := 40.0 if roof else 48.0
+				var tall_wy := 62.0 if roof else 76.0
+				var garg_head_px: float = (garg_head_wy - center.y) * z + dims.y * 0.5
+				var tall_px: float = (tall_wy - center.y) * z + dims.y * 0.5
+				var breach_px: float = (40.0 - center.x) * z + dims.x * 0.5
+				var grid_r_px: float = ((1040.0 if roof else 1060.0) - center.x) * z + dims.x * 0.5
+				var dock_r := float(safe["left"]) + 8.0 + 129.0 + 8.0
+				var ok_b := bottom_px <= dims.y - float(safe["bottom"]) - 15.0 + 0.01 and z >= 0.78
+				var ok_t := garg_head_px >= float(safe["top"]) + 56.0 - 0.01 and tall_px >= float(safe["top"]) + 76.0 - 0.01
+				var ok_lr := breach_px >= dock_r + 4.0 and grid_r_px <= float(f["right_dock_left"]) - 6.0 + 0.01
+				if dims.x >= 1580.0 and float(safe["left"]) == 0.0 and float(safe["right"]) == 0.0:
+					var entry_px: float = (1180.0 - center.x) * z + dims.x * 0.5
+					ok_lr = ok_lr and entry_px <= float(f["right_dock_left"]) - 20.0
+				if not (ok_b and ok_t and ok_lr) and frame_fail == "":
+					frame_fail = "b=%s(%.2f/%.2f,z=%.3f) t=%s(gh=%.1f,tl=%.1f,st=%.0f) lr=%s(bx=%.0f..gr=%.0f vs %.0f..%.0f) %s %s roof=%s" % [ok_b, bottom_px, dims.y - float(safe["bottom"]) - 15.0, z, ok_t, garg_head_px, tall_px, float(safe["top"]), ok_lr, breach_px, grid_r_px, dock_r, float(f["right_dock_left"]) - 6.0, str(dims), str(safe), str(roof)]
+				frames_ok = frames_ok and ok_b and ok_t and ok_lr
 	for roof: bool in [false, true]:
 		gm.grid_manager.is_roof_layout = roof
 		RoofLayoutHelper.sync_grid_cells(gm.grid_manager)
@@ -799,27 +817,77 @@ static func _test_am25_battle_extension(r: Node) -> void:
 		await r.get_tree().process_frame
 		gm.battle_camera.force_update_scroll()
 		var xform := gm.get_canvas_transform()
+		var vp_r := hud.get_viewport().get_visible_rect().size
+		var sm_live := PlatformProfile.get_safe_margins_viewport(hud.get_viewport())
+		var sdock := hud.get_node_or_null("MobileSeedDock") as Control
+		var rdock := hud.get_node_or_null("MobileToolDockRight") as Control
+		var l_lim := sdock.get_global_rect().end.x if sdock != null else 0.0
+		var r_lim := rdock.global_position.x if rdock != null else vp_r.x
+		var breach_s := (xform * Vector2(40.0, 360.0)).x
+		if breach_s < l_lim:
+			frames_ok = false
+			if frame_fail == "": frame_fail = "breach_s=%.1f < dock_r=%.1f roof=%s" % [breach_s, l_lim, str(roof)]
 		for c in range(9):
-			var world := gm.grid_manager.grid_to_world(4, c) + Vector2(0, 57)
+			var world := gm.grid_manager.grid_to_world(4, c) + Vector2(0, 50.0 if roof else 57.0)
 			var screen := xform * world
-			frames_ok = frames_ok and screen.y < hud.shovel_button.offset_top - 12.0
+			var ok_s := screen.y <= vp_r.y - float(sm_live["bottom"]) - 12.0 + 0.01 and screen.x >= l_lim and screen.x <= r_lim
 			var cell_center := gm.grid_manager.grid_to_world(4, c)
-			frames_ok = frames_ok and gm.grid_manager.world_to_grid(xform.affine_inverse() * (xform * cell_center)) == Vector2i(c, 4)
+			var ok_rt := gm.grid_manager.world_to_grid(xform.affine_inverse() * (xform * cell_center)) == Vector2i(c, 4)
+			if not (ok_s and ok_rt) and frame_fail == "":
+				frame_fail = "live roof=%s c=%d scr=%s limX=[%.0f..%.0f] limY=%.1f rt=%s" % [str(roof), c, str(screen), l_lim, r_lim, vp_r.y - float(sm_live["bottom"]) - 12.0, str(ok_rt)]
+			frames_ok = frames_ok and ok_s and ok_rt
+		# Verify max mobile shake (12px) keeps row 0 / row 4 cell centers visible
+		var r0y := (xform * gm.grid_manager.grid_to_world(0, 4)).y - 12.0
+		var r4y := (xform * gm.grid_manager.grid_to_world(4, 4)).y + 12.0
+		if r0y < float(sm_live["top"]) + 48.0 or r4y > vp_r.y - float(sm_live["bottom"]):
+			frames_ok = false
+			if frame_fail == "": frame_fail = "shake r0y=%.1f r4y=%.1f roof=%s" % [r0y, r4y, str(roof)]
 	PlatformProfile.set_safe_margins_override(96.0, 24.0, 96.0, 40.0)
-	DisplayAdaptService.save_and_apply({"hud_scale": 1.15, "font_preset": "xl"}, r.get_tree(), true)
+	DisplayAdaptService.save_and_apply({"hud_scale": 1.15, "font_preset": "xlarge"}, r.get_tree(), true)
 	HudLayoutHelper.apply_top_bar_layout(hud)
 	await r.get_tree().process_frame
-	var left_dock := hud.get_node("MobileToolDockLeft") as Control
+	await r.get_tree().process_frame
 	var right_dock := hud.get_node("MobileToolDockRight") as Control
+	var left_dock := hud.get_node_or_null("MobileToolDockLeft") as Control
+	var pouch_btn := hud.get_node_or_null("MobileZenPouchBtn") as Button
+	var popup_bg := hud.get_node_or_null("MobileZenPopupBg") as Control
 	var cancel := hud.get_node("MobileCancelBtn") as Control
-	var tools_ok := left_dock.visible and right_dock.visible and left_dock.get_global_rect().end.x <= cancel.global_position.x and cancel.get_global_rect().end.x <= right_dock.global_position.x
-	_ok(r, tools_ok, "AM-25E: maximum owned tools, cancel, and two wood docks fit with large HUD and safe margins")
+	var vh_e := maxf(720.0, hud.get_viewport().get_visible_rect().size.y)
+	var vw_e := maxf(1280.0, hud.get_viewport().get_visible_rect().size.x)
+	var stance_btn := (hud.tactical_bar._slots["stance"] as Dictionary)["btn"] as Button if hud.tactical_bar._slots.has("stance") else null
+	var stance_badge := stance_btn.get_node_or_null("StanceBadge") as Control if stance_btn != null else null
+	var planter_btn := (hud.zen_bar._slots["planter"] as Dictionary)["btn"] as Button if hud.zen_bar._slots.has("planter") else null
+	var planter_badge := planter_btn.get_node_or_null("PlanterCountBadge") as Control if planter_btn != null else null
+	var tools_closed_ok := right_dock.visible and (left_dock == null or not left_dock.visible) \
+		and (not cancel.visible) and pouch_btn != null and pouch_btn.visible and pouch_btn.size.x >= 58.0 \
+		and right_dock.global_position.y >= 80.0 and right_dock.get_global_rect().end.y <= vh_e - 40.0 + 1.0 \
+		and right_dock.get_global_rect().end.x <= vw_e - 96.0 + 1.0 \
+		and stance_badge != null and stance_badge.visible and planter_badge != null and planter_badge.visible
+	# Open 2x2 pouch, verify fit & Android back closes pouch before canceling active tool
+	if pouch_btn != null: pouch_btn.pressed.emit()
+	await r.get_tree().process_frame
+	var pop_open_ok := popup_bg != null and popup_bg.visible and popup_bg.global_position.y >= 80.0 and popup_bg.get_global_rect().end.x <= vw_e - 96.0 + 1.0
+	var back_close_ok := MobileTouchHelper.handle_hud_back(hud) and (popup_bg == null or not popup_bg.visible)
+	await r.get_tree().process_frame
+	# Reopen, select planter -> auto-closes pouch & shows cancel badge on pouch
+	if pouch_btn != null: pouch_btn.pressed.emit()
+	await r.get_tree().process_frame
+	if planter_btn != null: planter_btn.pressed.emit()
+	await r.get_tree().process_frame
+	var p_cancel := pouch_btn.get_node_or_null("ActiveCancelBadge") as Control if pouch_btn != null else null
+	var auto_close_ok := gm.zen_tool_controller.active_tool == "planter" and (popup_bg == null or not popup_bg.visible) and p_cancel != null and p_cancel.visible
+	if pouch_btn != null: pouch_btn.pressed.emit()
+	await r.get_tree().process_frame
+	var tap_cancel_ok := gm.zen_tool_controller.active_tool == ""
+	_ok(r, tools_closed_ok and pop_open_ok and back_close_ok and auto_close_ok and tap_cancel_ok,
+		"AM-25E: 单列满8工具/2x2园艺袋/栽培篮与双相角标/返回键先收袋/选后自动收起",
+		"cls=%s pop=%s back=%s auto=%s tclr=%s" % [str(tools_closed_ok), str(pop_open_ok), str(back_close_ok), str(auto_close_ok), str(tap_cancel_ok)])
 	var label := hud.sun_label
 	var font := label.get_theme_font("font")
 	var text_width := font.get_string_size("9999", HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	var plate := hud.get_node("MobileSunPill/SunPlate") as Control
 	var sun_ok := text_width + 1.0 <= label.size.x and plate.get_global_rect().encloses(Rect2(label.global_position + Vector2(0, 4), Vector2(label.size.x, label.size.y - 8)))
-	_ok(r, frames_ok, "AM-25A: fifth row is outside tool dock for lawn/roof, wide screens, safe margins; hit coordinates roundtrip")
+	_ok(r, frames_ok, "AM-25A: fifth row is outside tool dock for lawn/roof, wide screens, safe margins; hit coordinates roundtrip", frame_fail)
 	_ok(r, texture_ok and found >= 20, "AM-25B: every lawn texture shares non-destructive mobile scenery extension", str(found))
 	_ok(r, sun_ok, "AM-25C: four digit sun fits within sun plate", "text=%s label=%s" % [text_width, label.size.x])
 	DisplayAdaptService.reset_to_defaults(r.get_tree(), true)

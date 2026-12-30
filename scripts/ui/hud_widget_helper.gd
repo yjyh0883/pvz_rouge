@@ -43,18 +43,6 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 		hud.lives_label.add_theme_color_override("font_color", Color(1.0, 0.68, 0.72))
 		hud.lives_label.add_theme_color_override("font_outline_color", Color(0.18, 0.04, 0.06))
 		hud.lives_label.add_theme_constant_override("outline_size", 4)
-	if hud.lives_panel != null and hud.lives_panel.get_node_or_null("BossThresholdLabel") == null:
-		var bt_lbl: Label = Label.new()
-		bt_lbl.name = "BossThresholdLabel"
-		bt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		bt_lbl.position = Vector2(36.0, 38.0)
-		bt_lbl.size = Vector2(82.0, 18.0)
-		bt_lbl.add_theme_font_size_override("font_size", FontStyles.sz(10, 11, 12))
-		bt_lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.04, 0.04))
-		bt_lbl.add_theme_constant_override("outline_size", 2)
-		hud.lives_panel.add_child(bt_lbl)
 	if hud._brain_exp_bar == null:
 		hud._brain_exp_bar = ProgressBar.new()
 		hud._brain_exp_bar.position = Vector2(10, 44);hud._brain_exp_bar.size = Vector2(138, 13)
@@ -101,6 +89,8 @@ static func ensure_feedback_widgets(hud: HUD) -> void :
 	if hud.zen_bar == null: hud.zen_bar = ZenToolHudBar.new();hud.add_child(hud.zen_bar)
 	if hud.conveyor_bar == null: hud.conveyor_bar = ConveyorBeltBar.new();hud.add_child(hud.conveyor_bar)
 	if hud.left_hint_toast == null: hud.left_hint_toast = LeftHintToast.new();hud.add_child(hud.left_hint_toast)
+	if hud.get_node_or_null("BattleEliteEntryAlert") == null:
+		hud.add_child(BattleEliteEntryAlert.new())
 	if hud._minimalist_pill == null:
 		hud._minimalist_pill = Panel.new()
 		hud._minimalist_pill.name = "MinimalistCapPill"
@@ -213,8 +203,15 @@ static func apply_mobile_counter_layout(hud: HUD) -> void:
 	var safe := PlatformProfile.get_safe_margins_viewport(vp)
 	var w := maxf(1280.0, vp.get_visible_rect().size.x)
 	var ww := 300.0 if BrainTraitService.get_active_brain_id() != "minimalist" else 180.0
+	var px := w - float(safe["right"]) - ww - 8.0
+	var py := float(safe["top"]) + 144.0
+	var tool_r := MobileToolRailHelper.get_occupied_rect(hud)
+	if tool_r.has_area() and Rect2(px, py, ww, 36.0).intersects(tool_r.grow(6.0)):
+		var dock := hud.get_node_or_null("MobileSeedDock") as Control
+		var min_x := (dock.get_global_rect().end.x + 10.0) if (dock != null and dock.visible) else 12.0
+		px = maxf(min_x, tool_r.position.x - 10.0 - ww)
 	hud._minimalist_pill.size = Vector2(ww, 36.0)
-	hud._minimalist_pill.position = Vector2(w - float(safe["right"]) - ww - 8.0, float(safe["top"]) + 144.0)
+	hud._minimalist_pill.position = Vector2(px, py)
 	hud._minimalist_label.clip_text = true
 	hud._minimalist_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	BattleHintLaneHelper.layout(hud)
@@ -267,9 +264,5 @@ static func update_lives_display(hud: HUD, lives: int) -> void:
 		var fsz: int = FontStyles.sz(14, 16, 18) if txt.length() >= 7 else (FontStyles.sz(16, 19, 21) if txt.length() >= 5 else (FontStyles.sz(22, 25, 28) if PlatformProfile.is_mobile() else FontStyles.sz(19, 18, 22)))
 		hud.lives_label.add_theme_font_size_override("font_size", fsz)
 	var pen: int = VitalityEconomyService.get_next_boss_penalty(rd)
-	var bt_lbl: Label = hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label if hud.lives_panel != null else null
-	if bt_lbl != null:
-		bt_lbl.text = ("首领-%d可逃" % pen) if lives > pen else ("首领-%d♥" % pen)
-		bt_lbl.add_theme_color_override("font_color", Color(0.55, 0.96, 0.62) if lives > pen else Color(1.0, 0.48, 0.46))
 	if hud.lives_panel != null:
 		hud.lives_panel.tooltip_text = "防线生命 %d/%d · 首领逃生门槛 >%d♥（扣%d♥）" % [lives, max_hp, pen, pen]

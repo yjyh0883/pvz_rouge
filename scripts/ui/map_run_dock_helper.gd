@@ -31,6 +31,8 @@ static func build_dock(host: Node, dock_panel: Panel, _opts: Dictionary = {}) ->
 	row.add_child(_make_divider(40.0))
 	row.add_child(_build_relics_items_slot(host))
 	row.add_child(_make_divider(40.0))
+	row.add_child(_build_synergy_slot(host))
+	row.add_child(_make_divider(40.0))
 	row.add_child(_build_plants_slot(host))
 
 
@@ -81,18 +83,18 @@ static func _build_brain_slot(host: Node) -> Button:
 static func _build_relics_items_slot(host: Node) -> Button:
 	var relics: Array = RunData.boss_relics
 	var items: Array = RunData.owned_items
-	var btn: Button = _make_slot_button("RelicsItemsSlot", Vector2(360.0, 56.0), host, "items")
+	var btn: Button = _make_slot_button("RelicsItemsSlot", Vector2(210.0, 56.0), host, "items")
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.tooltip_text = ""
 
 	var inner: HBoxContainer = _make_inner(btn, 10.0, 8.0, 8, BoxContainer.ALIGNMENT_BEGIN)
 	var metric: VBoxContainer = VBoxContainer.new()
-	metric.custom_minimum_size = Vector2(52.0, 44.0); metric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	metric.alignment = BoxContainer.ALIGNMENT_CENTER; metric.add_theme_constant_override("separation", 0)
+	metric.custom_minimum_size = Vector2(56.0, 50.0); metric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	metric.alignment = BoxContainer.ALIGNMENT_CENTER; metric.add_theme_constant_override("separation", -2)
 	metric.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cnt_l: Label = MapRunInfoRenderer.lbl(str(relics.size() + items.size()), FontStyles.sz(19, 21, 23), GOLD_SEL)
+	var cnt_l: Label = MapRunInfoRenderer.lbl(str(relics.size() + items.size()), FontStyles.sz(18, 19, 21), GOLD_SEL)
 	cnt_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub_l: Label = MapRunInfoRenderer.lbl("饰品", FontStyles.sz(13, 15, 16), Color(0.95, 0.90, 0.78))
+	var sub_l: Label = MapRunInfoRenderer.lbl("饰品", FontStyles.sz(14, 18, 18), Color(0.98, 0.95, 0.86))
 	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	metric.add_child(cnt_l); metric.add_child(sub_l); inner.add_child(metric)
 
@@ -103,7 +105,7 @@ static func _build_relics_items_slot(host: Node) -> Button:
 
 	var entries: Array[Dictionary] = MapRunInfoRenderer.collect_entries(relics, items)
 	if entries.is_empty():
-		var empty_l: Label = MapRunInfoRenderer.lbl("暂无饰品", FontStyles.sz(14, 16, 18), Color(0.88, 0.82, 0.68, 0.94))
+		var empty_l: Label = MapRunInfoRenderer.lbl("暂无饰品", FontStyles.sz(14, 18, 18), Color(0.94, 0.90, 0.80, 0.98))
 		empty_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; strip.add_child(empty_l)
 		return btn
 
@@ -120,34 +122,70 @@ static func _build_relics_items_slot(host: Node) -> Button:
 	return btn
 
 
+static func _build_synergy_slot(host: Node) -> Button:
+	var syn_deck: Array[Dictionary] = RunData.get_battle_deck()
+	if syn_deck.is_empty():
+		syn_deck = RunData.deck
+	var syn_labels: Array = StatPipeline.get_tag_synergy_bonuses(syn_deck, RunData.owned_items).get("labels", []) as Array
+	var btn: Button = _make_slot_button("SynergySquadSlot", Vector2(188.0, 56.0), host, "plants")
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.tooltip_text = ""
+
+	var inner: HBoxContainer = _make_inner(btn, 8.0, 8.0, 8, BoxContainer.ALIGNMENT_BEGIN)
+	var metric: VBoxContainer = VBoxContainer.new()
+	metric.custom_minimum_size = Vector2(52.0, 50.0); metric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	metric.alignment = BoxContainer.ALIGNMENT_CENTER; metric.add_theme_constant_override("separation", -2)
+	metric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cnt_l: Label = MapRunInfoRenderer.lbl(str(syn_labels.size()), FontStyles.sz(18, 19, 21), Color(0.68, 1.0, 0.56) if not syn_labels.is_empty() else Color(0.86, 0.82, 0.72))
+	cnt_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub_l: Label = MapRunInfoRenderer.lbl("羁绊", FontStyles.sz(14, 18, 18), Color(0.98, 0.95, 0.86))
+	sub_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	metric.add_child(cnt_l); metric.add_child(sub_l); inner.add_child(metric)
+
+	var tags: Array[String] = []
+	for lv: Variant in syn_labels:
+		var s: String = str(lv)
+		var sep_i: int = s.find("：")
+		if sep_i < 0: sep_i = s.find(":")
+		tags.append(s.substr(0, sep_i) if sep_i > 0 else s)
+	var txt: String = " · ".join(tags) if not tags.is_empty() else "暂无羁绊"
+	var summary_l: Label = MapRunInfoRenderer.lbl(txt, FontStyles.sz(14, 18, 18), Color(0.76, 1.0, 0.68) if not tags.is_empty() else Color(0.94, 0.90, 0.80, 0.92), true, false)
+	summary_l.name = "SynergySummaryLabel"
+	summary_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inner.add_child(summary_l)
+	return btn
+
+
 static func _build_plants_slot(host: Node) -> Button:
 	var deck: Array[Dictionary] = RunData.deck
 	var battle_cnt: int = RunData.get_battle_deck().size()
 	var card_slots: int = RunData.card_slots
-	var btn: Button = _make_slot_button("PlantsSquadSlot", Vector2(204.0, 56.0), host, "plants")
+	var btn: Button = _make_slot_button("PlantsSquadSlot", Vector2(216.0, 56.0), host, "plants")
 	btn.tooltip_text = ""
 
 	var inner: HBoxContainer = _make_inner(btn, 8.0, 10.0, 8, BoxContainer.ALIGNMENT_CENTER)
 	var left_vb: VBoxContainer = VBoxContainer.new()
-	left_vb.custom_minimum_size = Vector2(64.0, 44.0); left_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	left_vb.custom_minimum_size = Vector2(64.0, 50.0); left_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	left_vb.add_theme_constant_override("separation", 0); left_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var p_cnt: Label = MapRunInfoRenderer.lbl(str(deck.size()), FontStyles.sz(19, 21, 23), Color.WHITE)
+	left_vb.add_theme_constant_override("separation", -2); left_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var p_cnt: Label = MapRunInfoRenderer.lbl(str(deck.size()), FontStyles.sz(18, 19, 21), Color.WHITE)
 	p_cnt.name = "PlantCountLabel"
 	p_cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var p_sub: Label = MapRunInfoRenderer.lbl("植物", FontStyles.sz(13, 15, 16), Color(0.68, 1.0, 0.62))
+	var p_sub: Label = MapRunInfoRenderer.lbl("植物", FontStyles.sz(14, 18, 18), Color(0.76, 1.0, 0.68))
 	p_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left_vb.add_child(p_cnt); left_vb.add_child(p_sub)
 	inner.add_child(left_vb)
 	inner.add_child(_make_divider(34.0))
 
 	var right_vb: VBoxContainer = VBoxContainer.new()
-	right_vb.custom_minimum_size = Vector2(106.0, 44.0); right_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	right_vb.add_theme_constant_override("separation", 3); right_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_vb.add_child(MapRunInfoRenderer.lbl("编成 %d/%d" % [mini(battle_cnt, card_slots), card_slots], FontStyles.sz(13, 15, 16), Color(0.96, 0.91, 0.78)))
+	right_vb.custom_minimum_size = Vector2(114.0, 50.0); right_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	right_vb.add_theme_constant_override("separation", 2); right_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_vb.add_child(MapRunInfoRenderer.lbl("编成 %d/%d" % [mini(battle_cnt, card_slots), card_slots], FontStyles.sz(14, 18, 18), Color(0.98, 0.95, 0.86)))
 
 	var pips: GridContainer = GridContainer.new()
-	pips.columns = 6; pips.add_theme_constant_override("h_separation", 4); pips.add_theme_constant_override("v_separation", 4)
+	pips.columns = 6; pips.add_theme_constant_override("h_separation", 4); pips.add_theme_constant_override("v_separation", 3)
 	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i: int in range(MAX_PIP_SLOTS):
 		var bg: Color = Color(0.14, 0.12, 0.09, 0.45); var rim: Color = Color(0.34, 0.28, 0.18, 0.35)
@@ -155,7 +193,7 @@ static func _build_plants_slot(host: Node) -> Button:
 			bg = Color(0.54, 0.96, 0.44, 0.95); rim = Color(0.95, 0.98, 0.65)
 		elif i < card_slots:
 			bg = Color(0.32, 0.27, 0.18, 0.72); rim = Color(0.72, 0.60, 0.34, 0.75)
-		var pip: Panel = MapRunInfoRenderer.make_icon_frame(Vector2(14.0, 10.0), bg, rim, 2)
+		var pip: Panel = MapRunInfoRenderer.make_icon_frame(Vector2(14.0, 8.0), bg, rim, 2)
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE; pips.add_child(pip)
 	right_vb.add_child(pips); inner.add_child(right_vb)
 	return btn

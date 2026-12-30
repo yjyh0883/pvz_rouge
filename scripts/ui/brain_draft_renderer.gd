@@ -67,7 +67,7 @@ static func show_packet_popup(host: Control, pid: String, dr: Node) -> void :
 	var price: = StarterShopService.get_plant_starter_price(pd)
 	var t_lbl: = PvzSeedPacketHelper.make_ink_lbl("%s  [%s]" % [pd.plant_name, str(r_meta["label"])], FontStyles.sz(17, 19), INK_DARK)
 	t_lbl.position = Vector2(102, 10);t_lbl.size = Vector2(268, 30);t_lbl.clip_text = true; t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS;pop.add_child(t_lbl)
-	var s_lbl: = PvzSeedPacketHelper.make_ink_lbl("阳光 %d☀  ·  军费 %dG  ·  冷 %.1fs" % [pd.sun_cost, price, pd.cooldown_time], FontStyles.sz(13, 15), FontStyles.INK_PARCHMENT_MUTED)
+	var s_lbl: = PvzSeedPacketHelper.make_ink_lbl("阳光 %d  ·  军费 %dG  ·  冷 %.1fs" % [pd.sun_cost, price, pd.cooldown_time], FontStyles.sz(13, 15), FontStyles.INK_PARCHMENT_MUTED)
 	s_lbl.position = Vector2(102, 44);s_lbl.size = Vector2(304, 44);s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART;pop.add_child(s_lbl)
 	var d_lbl: = PvzSeedPacketHelper.make_ink_lbl(pd.description, FontStyles.sz(14, 16), INK_DARK, HORIZONTAL_ALIGNMENT_LEFT, true)
 	FontStyles.reading_scroll(pop, d_lbl, Vector2(16, 114), Vector2(388, 80))
@@ -148,7 +148,7 @@ static func render_plant_pool(pool_grid: GridContainer, brain_id: String, diff_i
 		var banned: = not BrainTraitCatalog.is_plant_allowed(brain_id, pd)
 		var picked_cnt: = selected.count(pid)
 		var upg_tip: = ("\n↑ 需先购前置底卡：%s" % (DataRegistry.get_plant(pd.upgrade_from).plant_name if DataRegistry.get_plant(pd.upgrade_from) else pd.upgrade_from)) if pd.upgrade_from != "" else ""
-		var tip: = "%s [%s · %dG · %d☀]%s\n%s%s" % [pd.plant_name, str(r_meta["label"]), price, pd.sun_cost, upg_tip, pd.description, ("\n" + str(check["reason"])) if not bool(check["ok"]) else ""]
+		var tip: = "%s [%s · %dG · %d阳光]%s\n%s%s" % [pd.plant_name, str(r_meta["label"]), price, pd.sun_cost, upg_tip, pd.description, ("\n" + str(check["reason"])) if not bool(check["ok"]) else ""]
 		var signature := [price, r_col, bool(check["ok"]), banned, picked_cnt, PlatformProfile.is_touch_ui()]
 		var card: Button = existing.get(pid) as Button
 		existing.erase(pid)

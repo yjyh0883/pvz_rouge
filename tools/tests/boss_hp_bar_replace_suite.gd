@@ -141,7 +141,7 @@ static func run(r: Node) -> void:
 	var gold := hud._gold_panel as Control
 	var wp_mob := hud.weather_pill
 	var wp_mob_ok := wp_mob != null and wp_mob.position.y < 40.0 and wp_mob.position.x + wp_mob.size.x <= hud.lives_panel.offset_left + 1.0
-	var mob_in_bounds := wp_mob_ok and barz != null and barz._panel.position.y <= 12.0 and barz._panel.size.y <= 41.0 \
+	var mob_in_bounds := wp_mob_ok and barz != null and barz._panel.position.y <= 12.0 and barz._panel.size.y <= 56.0 \
 		and barz._panel.size.x >= 380.0 and barz._panel.size.x <= 485.0 \
 		and (barz._panel.position.x + barz._panel.size.x <= wp_mob.position.x + 1.0)
 	if mob_in_bounds and dock != null and dock.visible:

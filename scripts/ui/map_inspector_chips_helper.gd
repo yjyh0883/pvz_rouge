@@ -36,34 +36,6 @@ static func populate_env_chips(flow: HFlowContainer, node: MapNode, on_weather_c
 		_add_chip(flow, node.get_time_label(), time_col, node.get_brief_env_key())
 
 
-static func update_threat_bar(fill: ColorRect, lbl: Label, node: MapNode, masked: bool) -> void :
-	if fill == null or lbl == null:
-		return
-	if node == null or masked:
-		fill.size.x = 24.0;fill.color = Color(0.5, 0.56, 0.62)
-		lbl.text = "强度：待侦察" if masked else ""
-		lbl.add_theme_color_override("font_color", Color(0.72, 0.78, 0.84))
-		return
-	if not node.is_combat_node():
-		fill.size.x = 18.0;fill.color = Color(0.36, 0.78, 0.48)
-		lbl.text = "安全整备"
-		lbl.add_theme_color_override("font_color", Color(0.62, 0.92, 0.68))
-		return
-	var ratio: = 0.40
-	var col: = Color(0.48, 0.88, 0.44)
-	var txt: = "常规遭遇"
-	if node.node_type == MapNode.NodeType.BOSS:
-		ratio = 1.0;col = Color(0.96, 0.28, 0.26);txt = "首领级"
-	elif node.node_type == MapNode.NodeType.ELITE:
-		ratio = 0.82;col = Color(0.96, 0.56, 0.2);txt = "高危精英"
-	elif node.is_hard_battle():
-		ratio = 0.66;col = Color(0.96, 0.78, 0.28);txt = "困难战斗"
-	fill.size.x = 94.0 * ratio
-	fill.color = col
-	lbl.text = "威胁：%s" % txt
-	lbl.add_theme_color_override("font_color", col)
-
-
 static func populate_reward_chips(flow: HFlowContainer, node: MapNode, masked: bool, is_reachable: bool) -> void :
 	_clear(flow)
 	if node == null:
@@ -160,26 +132,28 @@ static func _clear(node: Node) -> void :
 
 
 ## The phone inspector keeps the action button fixed, while long information is touch-scrollable.
-static func apply_mobile_layout(ins: Panel, reward_header: Label, threat_bg: ColorRect) -> void:
-	_place(ins.get("_type_pill") as Control, Vector2(14, 10), Vector2(112, 30))
-	_place(ins.get("_state_label") as Control, Vector2(136, 12), Vector2(234, 28))
-	_place(ins.get("_title_label") as Control, Vector2(14, 42), Vector2(356, 50))
-	_place(ins.get("_arrival_label") as Control, Vector2(14, 92), Vector2(356, 24))
+static func apply_mobile_layout(ins: Panel, reward_header: Label) -> void:
+	_place(ins.get("_type_pill") as Control, Vector2(14, 10), Vector2(110, 30))
+	_place(ins.get("_state_label") as Control, Vector2(126, 11), Vector2(198, 28))
+	_place(ins.get("_title_label") as Control, Vector2(14, 46), Vector2(356, 46))
+	_place(ins.get("_arrival_label") as Control, Vector2(14, 93), Vector2(356, 23))
 	_scroll_existing(ins, ins.get("_env_flow") as Control, "MapEnvironmentScroll", Vector2(14, 118), Vector2(356, 57))
 	_place(ins.get("_env_masked_lbl") as Control, Vector2(14, 118), Vector2(356, 57))
 	_place(ins.get_node("InspectorDivider142") as Control, Vector2(14, 178), Vector2(356, 1))
-	_place(ins.get("_section2_hdr") as Control, Vector2(14, 181), Vector2(182, 28))
-	_place(ins.get("_threat_lbl") as Control, Vector2(194, 181), Vector2(176, 28))
-	threat_bg.position = Vector2(276, 210)
-	_place(ins.get("_zombie_scroll") as Control, Vector2(14, 220), Vector2(356, 98))
+	_place(ins.get("_section2_hdr") as Control, Vector2(14, 181), Vector2(356, 28))
+	_place(ins.get("_zombie_scroll") as Control, Vector2(14, 218), Vector2(356, 276))
 	var ibtn := ins.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
 	if ibtn != null:
-		_place(ibtn, Vector2(14, 322), Vector2(356, 40))
+		_place(ibtn, Vector2(14, 502), Vector2(356, 44))
 		ibtn.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
-	_scroll_existing(ins, ins.get("_non_combat_desc") as Control, "MapDescriptionScroll", Vector2(14, 222), Vector2(356, 141))
-	_place(ins.get_node("InspectorDivider400") as Control, Vector2(14, 366), Vector2(356, 1))
+	_scroll_existing(ins, ins.get("_non_combat_desc") as Control, "MapDescriptionScroll", Vector2(14, 220), Vector2(356, 326))
+	var div400 := ins.get_node_or_null("InspectorDivider400") as Control
+	if div400 != null: div400.visible = false
+	reward_header.visible = false
 	_place(reward_header, Vector2(14, 370), Vector2(356, 26))
 	_scroll_existing(ins, ins.get("_reward_flow") as Control, "MapRewardScroll", Vector2(14, 398), Vector2(356, 72))
+	var r_sc := ins.get_node_or_null("MapRewardScroll") as ScrollContainer
+	if r_sc != null: r_sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(ins.get_node("InspectorDivider504") as Control, Vector2(14, 474), Vector2(356, 1))
 	var strip := ins.get("_tip_strip") as Panel
 	_place(strip, Vector2(14, 479), Vector2(356, 75))
@@ -218,12 +192,23 @@ static func _scroll_existing(parent: Control, content: Control, node_name: Strin
 static func sync_mobile_reading_scrolls(ins: Panel) -> void:
 	if not PlatformProfile.is_mobile():
 		return
-	var env := ins.get_node_or_null("MapEnvironmentScroll") as ScrollContainer
+	var strip := ins.get("_tip_strip") as Control
+	var has_tip: bool = strip != null and strip.visible
+	var div504 := ins.get_node_or_null("InspectorDivider504") as Control
+	if div504 != null: div504.visible = has_tip
+	var zsc := ins.get("_zombie_scroll") as Control
+	var ibtn := ins.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
 	var desc := ins.get_node_or_null("MapDescriptionScroll") as ScrollContainer
+	if zsc != null:
+		_place(zsc, Vector2(14, 218), Vector2(356, 198 if has_tip else 276))
+	if ibtn != null:
+		_place(ibtn, Vector2(14, 422 if has_tip else 502), Vector2(356, 42 if has_tip else 44))
+	if desc != null:
+		_place(desc, Vector2(14, 220), Vector2(356, 244 if has_tip else 326))
+		desc.visible = (ins.get("_non_combat_desc") as Control).visible; desc.scroll_vertical = 0
+	var env := ins.get_node_or_null("MapEnvironmentScroll") as ScrollContainer
 	if env != null: env.visible = (ins.get("_env_flow") as Control).visible; env.scroll_vertical = 0
-	if desc != null: desc.visible = (ins.get("_non_combat_desc") as Control).visible; desc.scroll_vertical = 0
 	var reward := ins.get_node_or_null("MapRewardScroll") as ScrollContainer
 	if reward != null: reward.scroll_vertical = 0
-	var strip := ins.get("_tip_strip") as Control
 	var tip := strip.get_node_or_null("MapTipScroll") as ScrollContainer
 	if tip != null: tip.scroll_vertical = 0

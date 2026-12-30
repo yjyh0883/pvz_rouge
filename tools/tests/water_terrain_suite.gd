@@ -40,7 +40,7 @@ static func run(r: Node) -> void:
 	MapFallbackHelper.begin(gm, {})
 	var open_rafts := 0
 	for p in gm.grid_manager.get_all_plants():
-		if bool(p.get_meta("map_fallback_raft", false)) and bool(p.get_meta("temp_carrier", false)) and bool(p.get("is_active")):
+		if bool(p.get_meta("map_fallback_raft", false)) and not bool(p.get_meta("temp_carrier", false)) and bool(p.get("is_active")):
 			open_rafts += 1
 	gm.wave_director.sub_index = 1
 	MapFallbackHelper.on_flag(gm)
@@ -51,7 +51,7 @@ static func run(r: Node) -> void:
 	rd.deck.append({"plant_id": "lily_pad", "star": 1, "exp": 0})
 	rd.call("set_battle_loadout", ["peashooter", "sunflower", "wallnut", "lily_pad"])
 	var has_counter_after := MapFallbackHelper._has_counter(gm, "water")
-	WaterTestFixture.ok(r, carriers and no_tray and no_counter and open_rafts == MapFallbackHelper.FULL_POOL_OPENING_RAFTS and flag_rafts == MapFallbackHelper.FULL_POOL_RAFT_LIMIT and has_counter_after, "WT-3: 预铺免费睡莲/移除冗余支援槽/全水兜底木筏开局5旗帜补至8/自带睡莲免兜底", "no_tray=%s open=%d flag=%d counter=%s/%s" % [str(no_tray), open_rafts, flag_rafts, str(no_counter), str(has_counter_after)])
+	WaterTestFixture.ok(r, carriers and no_tray and no_counter and open_rafts == MapFallbackHelper.FULL_POOL_OPENING_RAFTS and flag_rafts == open_rafts and has_counter_after, "WT-3: 预铺免费荷叶/移除冗余支援槽/无旗帜补刷", "no_tray=%s open=%d flag=%d counter=%s/%s" % [str(no_tray), open_rafts, flag_rafts, str(no_counter), str(has_counter_after)])
 	var z_scene := load("res://scenes/zombies/basic.tscn") as PackedScene
 	var z := z_scene.instantiate() as ZombieBase
 	z.row = 1;z.position = gm.grid_manager.grid_to_world(1,4);z.setup(r.get_node("/root/DataRegistry").call("get_zombie","basic") as ZombieData);gm.add_child(z)

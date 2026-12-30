@@ -201,6 +201,7 @@ func _sync_slot_layout() -> void :
 		shell_plant.position = position + (Vector2(0.0, 6.0) if on_car else Vector2(0.0, 14.0))
 		shell_plant.z_index = 1
 		shell_plant.set("carrier_id", get_carrier_id())
+	CellStackPlate.sync_cell(self)
 
 
 func place_plant(plant: Node) -> void :
@@ -241,6 +242,7 @@ func remove_plant() -> void :
 	var old: Node = current_plant if is_instance_valid(current_plant) else null
 	current_plant = null
 	is_occupied = false
+	_sync_slot_layout()
 	_clear_ladder_if_empty(old)
 
 
@@ -275,8 +277,6 @@ func set_available(available: bool) -> void :
 
 
 func _on_mouse_entered() -> void :
-	for p in [current_plant, shell_plant, carrier_plant]:
-		PlantBadgePresenter.set_hovered(p, true)
 	if terrain_type == TerrainRule.TerrainType.POWER_TILE and _tile_mat != null:
 		_tile_mat.set_shader_parameter("tile_alpha", 1.0)
 	if IZombieMode.is_active(): return
@@ -291,8 +291,6 @@ func _on_mouse_entered() -> void :
 
 
 func _on_mouse_exited() -> void :
-	for p in [current_plant, shell_plant, carrier_plant]:
-		PlantBadgePresenter.set_hovered(p, false)
 	if terrain_type == TerrainRule.TerrainType.POWER_TILE and _tile_mat != null:
 		_tile_mat.set_shader_parameter("tile_alpha", 0.55)
 	highlight.visible = false

@@ -35,7 +35,7 @@ func _setup_visuals() -> void:
 		shadow_sprite.position = Vector2(0, 26)
 		shadow_sprite.scale = Vector2(1.05, 0.72)
 	if health_bar != null:
-		health_bar.position = Vector2(-28, 36)
+		pass
 	if star_label != null:
 		star_label.position = Vector2(-34, 24)
 
@@ -73,8 +73,6 @@ func _attack_process(delta: float) -> void:
 
 func take_damage(amount: float, attacker: Node = null) -> void:
 	super.take_damage(amount, attacker)
-	if health_bar != null:
-		health_bar.position = Vector2(-28, 36)
 	if star_level >= 3 and is_active and attacker != null and is_instance_valid(attacker) and bool(attacker.get("is_active")):
 		var dmg_pct := float(StatPipeline.get_total_stats().get("damage_pct", 0.0))
 		var thorn_dmg := (55.0 if star_level >= 4 else 32.0) * (1.0 + dmg_pct) * (imitater_bonus_mult if is_imitater_copy else 1.0)

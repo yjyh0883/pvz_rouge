@@ -119,12 +119,23 @@ static func run(r: Node) -> void:
 	r.call("_ok", i3_ok,
 		"INTEL-3: 分级筛选精确分区且右侧展示本关倍率血甲与卡组克制评估", i3_dbg)
 
-	# INTEL-4: SeedChooserOverlay integration + Android Back closes only intel overlay
+	# INTEL-4: SeedChooserOverlay street zombie stage (no preview header/hint) + Android Back closes only intel overlay
 	var chooser := SeedChooserOverlay.open_for_node(host, elite, Callable(), true)
 	await tree.process_frame
-	var s_btn := chooser._right_panel.get_node_or_null("SeedZombieIntelBtn") as Button
+	var hdr_removed := chooser._right_panel.get_node_or_null("HeaderPill") == null \
+		and chooser._right_panel.get_node_or_null("SeedZombieIntelBtn") == null \
+		and chooser._right_panel.get_node_or_null("StreetHintPill") == null
 	var s_chip := chooser._zombie_box.get_child(0) as Button
-	var i4_ok := s_btn != null and s_btn.visible and s_chip != null
+	var street_bg := chooser.find_child("StreetLawnBg", true, false) as TextureRect
+	var seen_pos: Dictionary = {}
+	var street_ok := street_bg != null and street_bg.texture != null and chooser._zombie_box.get_child_count() == 18
+	for zc in chooser._zombie_box.get_children():
+		if zc is Button and (zc as Button).z_index > 0:
+			seen_pos[(zc as Button).position] = true
+		else:
+			street_ok = false
+	street_ok = street_ok and seen_pos.size() >= 10
+	var i4_ok := hdr_removed and s_chip != null and street_ok
 	if i4_ok:
 		s_chip.emit_signal("pressed")
 		await tree.process_frame
@@ -139,7 +150,8 @@ static func run(r: Node) -> void:
 	chooser.queue_free()
 	await tree.process_frame
 	r.call("_ok", i4_ok,
-		"INTEL-4: 选卡页接入敌情入口与可点击预览条，返回键仅关闭敌情页不误关选卡页")
+		"INTEL-4: 选卡页移除右上预览牌与点击提示条，保留街边僵尸点击查看详情且返回键仅关闭敌情页",
+		"street=%s pos=%d hdr_removed=%s" % [str(street_ok), seen_pos.size(), str(hdr_removed)])
 
 	# INTEL-5: Non-combat / locked hides button + Mobile mode works cleanly
 	var shop := MapNode.new()
@@ -164,7 +176,7 @@ static func run(r: Node) -> void:
 	await tree.process_frame
 	var m_btn := m_insp.get_node_or_null(BattleZombieIntelRenderer.INTEL_BTN_NAME) as Button
 	var m_wbtn := m_insp._env_flow.find_child(MapWeatherIntelHelper.WEATHER_BTN_NAME, true, false) as Button
-	var m_ok := m_btn != null and m_btn.visible and m_btn.size.x >= 340.0 and (m_btn.position.y + m_btn.size.y <= 366.0) \
+	var m_ok := m_btn != null and m_btn.visible and m_btn.size.x >= 340.0 and (m_btn.position.y + m_btn.size.y <= 554.0) \
 		and m_wbtn != null and m_wbtn.visible and (not m_wbtn.disabled) and m_wbtn.icon != null
 	if m_ok:
 		m_btn.emit_signal("pressed")
@@ -290,3 +302,86 @@ static func run(r: Node) -> void:
 	r.call("_ok", mag_ok and locked_popup_ok and mix_ok and ov_open_ok and clear_ok and w_nc_hide and w_lk_hide,
 		"INTEL-6: 天气旁放大镜可点开详情，未解锁天气在弹窗内显示 ?，混合/已解锁/晴朗及隐藏态均正常",
 		"mag=%s lq=%s mix=%s ov=%s clr=%s nc=%s lk=%s" % [str(mag_ok), str(locked_popup_ok), str(mix_ok), str(ov_open_ok), str(clear_ok), str(w_nc_hide), str(w_lk_hide)])
+
+	# INTEL-7: Street mob expands small rosters to 10 (no flag dup), preserves proportions, stays on road
+	var small_node := MapNode.new()
+	small_node.node_type = MapNode.NodeType.BATTLE; small_node.node_name = "前院遭遇"; small_node.col = 1; small_node.wave_num = 1; small_node.is_available = true
+	small_node.zombie_preview = [
+		{"id": "cone", "name": "路障僵尸", "trait_tag": "护甲"},
+		{"id": "basic", "name": "普通僵尸", "trait_tag": "常规"},
+		{"id": "imp", "name": "小鬼僵尸", "trait_tag": "疾速"},
+		{"id": "flag", "name": "旗帜僵尸", "trait_tag": "先锋"},
+	]
+	var prop_node := MapNode.new()
+	prop_node.node_type = MapNode.NodeType.BATTLE; prop_node.node_name = "巨人试炼"; prop_node.col = 5; prop_node.wave_num = 5; prop_node.is_available = true
+	prop_node.zombie_preview = [
+		{"id": "imp", "name": "小鬼僵尸", "trait_tag": "疾速"},
+		{"id": "basic", "name": "普通僵尸", "trait_tag": "常规"},
+		{"id": "gargantuar", "name": "巨人僵尸", "trait_tag": "重装"},
+	]
+	var st_host := Control.new(); tree.root.add_child(st_host)
+	var sc_small := SeedChooserOverlay.open_for_node(st_host, small_node, Callable(), true)
+	await tree.process_frame
+	var flag_cnt := 0; var dup_common := 0; var bounds_ok := true
+	var vsz_st := sc_small.get_viewport().get_visible_rect().size
+	var bg_w_st := maxf(vsz_st.y * (1400.0 / 600.0), vsz_st.x)
+	var grass_r_st := (vsz_st.x - bg_w_st) + bg_w_st * 0.71
+	var small_cnt := sc_small._zombie_box.get_child_count()
+	for ch in sc_small._zombie_box.get_children():
+		var zb := ch as Button
+		if zb == null: bounds_ok = false; continue
+		var smeta := zb.get_meta("_street_slot", {}) as Dictionary
+		var szid := str(smeta.get("zid", ""))
+		if szid == "flag": flag_cnt += 1
+		elif szid in ["basic", "cone", "imp"]: dup_common += 1
+		var sp_n := zb.get_node_or_null("Sprite") as TextureRect
+		if sp_n == null: bounds_ok = false; continue
+		var foot_x := sc_small._right_panel.position.x + sc_small._zombie_box.position.x + zb.position.x + sp_n.position.x + sp_n.size.x * float(smeta.get("foot_cx_norm", 0.5))
+		if foot_x < grass_r_st or foot_x > vsz_st.x - 20.0:
+			bounds_ok = false
+	sc_small.queue_free()
+	var sc_prop := SeedChooserOverlay.open_for_node(st_host, prop_node, Callable(), true)
+	await tree.process_frame
+	var h_imp := 0.0; var h_basic := 0.0; var h_garg := 0.0
+	for ch in sc_prop._zombie_box.get_children():
+		var zb := ch as Button
+		if zb == null: continue
+		var smeta := zb.get_meta("_street_slot", {}) as Dictionary
+		var sp_n := zb.get_node_or_null("Sprite") as TextureRect
+		if sp_n == null: continue
+		var szid := str(smeta.get("zid", ""))
+		if szid == "imp" and h_imp == 0.0: h_imp = sp_n.size.y
+		elif szid == "basic" and h_basic == 0.0: h_basic = sp_n.size.y
+		elif szid == "gargantuar" and h_garg == 0.0: h_garg = sp_n.size.y
+	sc_prop.queue_free()
+	st_host.queue_free()
+	await tree.process_frame
+	var prop_ok := h_imp > 30.0 and h_basic > h_imp and h_garg > h_basic
+	var crowd_ok := small_cnt == SeedStreetLayoutHelper.TARGET_MIN_CROWD and flag_cnt == 1 and dup_common == 9 and bounds_ok
+	r.call("_ok", crowd_ok and prop_ok,
+		"INTEL-7: 小阵容同类补齐至10只(旗帜不重复)、体型比例真实(小鬼<普通<巨人)且全员落脚在路面内",
+		"cnt=%d flag=%d dup=%d bounds=%s h=(%.1f,%.1f,%.1f)" % [small_cnt, flag_cnt, dup_common, str(bounds_ok), h_imp, h_basic, h_garg])
+
+	# INTEL-8: Read-only BattleEliteEntryAlert triggers ONLY for T3 elites & merges per row
+	var alert_host := Control.new(); tree.root.add_child(alert_host)
+	var alert := BattleEliteEntryAlert.new(); alert_host.add_child(alert)
+	await tree.process_frame
+	var fake_basic := Node2D.new(); fake_basic.set_script(preload("res://scripts/zombies/zombie_base.gd"))
+	fake_basic.set("zombie_data", DataRegistry.get_zombie("basic")); fake_basic.set("row", 1); fake_basic.set_meta("spawn_rank", 0)
+	var fake_boss := Node2D.new(); fake_boss.set_script(preload("res://scripts/zombies/zombie_base.gd"))
+	fake_boss.set("zombie_data", DataRegistry.get_zombie("gargantuar")); fake_boss.set("is_boss", true); fake_boss.set("row", 2); fake_boss.set_meta("spawn_rank", 4)
+	var fake_elite := Node2D.new(); fake_elite.set_script(preload("res://scripts/zombies/zombie_base.gd"))
+	fake_elite.set("zombie_data", DataRegistry.get_zombie("bucket")); fake_elite.set("row", 2); fake_elite.set_meta("spawn_rank", 3)
+	alert._on_zombie_spawned(fake_basic)
+	var ign_basic := alert.get_active_tag_count() == 0
+	alert._on_zombie_spawned(fake_boss)
+	var ign_boss := alert.get_active_tag_count() == 0
+	alert._on_zombie_spawned(fake_elite)
+	var show_elite := alert.get_active_tag_count() == 1 and alert.get_tag_for_row(2) != null
+	alert._on_zombie_spawned(fake_elite)
+	var merged_row := alert.get_active_tag_count() == 1
+	fake_basic.queue_free(); fake_boss.queue_free(); fake_elite.queue_free(); alert_host.queue_free()
+	await tree.process_frame
+	r.call("_ok", ign_basic and ign_boss and show_elite and merged_row,
+		"INTEL-8: 战斗右缘精英预警仅响应T3精英(忽略T0/首领)，同行合并且只读无副作用",
+		"b=%s bs=%s e=%s m=%s" % [str(ign_basic), str(ign_boss), str(show_elite), str(merged_row)])

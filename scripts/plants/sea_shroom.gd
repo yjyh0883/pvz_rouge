@@ -100,7 +100,7 @@ func _effective_range() -> float:
 	var base_r := plant_data.attack_range if plant_data != null else 320.0
 	if star_level >= 3:
 		base_r *= 1.40
-	return base_r * WeatherAdaptability.get_range_mult(self) * (0.85 if is_dry else 1.0)
+	return LawnPotionPlantFx.adjust_effective_range(self, base_r * WeatherAdaptability.get_range_mult(self) * (0.85 if is_dry else 1.0))
 
 
 func _has_target(tac: TacticalController) -> bool:

@@ -16,10 +16,10 @@ static func get_water_label(node: MapNode) -> String:
 
 static func get_node_alert(node: MapNode) -> String:
 	match get_water_label(node):
-		"全水域": return "全水域：5 行深水，每行预铺睡莲×1；无睡莲卡时开局5木筏、旗帜补3、上限8。水生攻速+15%。漂流瓶可能直铺睡莲（满格转+25☀）。"
+		"全水域": return "全水域：5 行深水，开局左侧预铺荷叶（水生攻速+15%）。漂流瓶可能直铺荷叶（满格转+25☀）。"
 		"屋顶水上乐园": return "第 2/4 行滑道，植物随水流左移；利用坚果/高坚果筑坝稳定防线。"
 		"冰封湖面": return FrozenLakeDirector.get_node_alert()
-		"暴雨内涝": return FloodWeatherService.describe_plan(node.env_hazard) + "；预铺睡莲，无睡莲卡时自动补木筏。"
+		"暴雨内涝": return FloodWeatherService.describe_plan(node.env_hazard) + "；开局左侧自动刷新荷叶。"
 	return ""
 
 
@@ -82,7 +82,7 @@ static func sync_shop_forecast(shop_ui: ShopUI, rd: Node) -> void:
 	if shop_ui.next_wave_banner != null: shop_ui.next_wave_banner.offset_left = 1014.0
 	var msg := "未来 3 步的可达路线存在水域或内涝风险，建议补充睡莲、猫尾草或海蘑菇。"
 	if "flood" in tags or "full_water" in tags:
-		msg += "\n内涝深水道/洪水后院预铺睡莲；未带睡莲卡时自动补木筏，无需强制买卡。"
+		msg += "\n内涝深水道/洪水后院开局左侧自动刷新荷叶，无需强制买卡。"
 	if "waterpark" in tags:
 		msg += "\n屋顶水上乐园：建议准备坚果/高坚果筑坝，稳定滑道防线。"
 	if "frozen_lake" in tags:

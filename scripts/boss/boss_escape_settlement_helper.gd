@@ -61,6 +61,7 @@ static func handle_escape_transition(gm: Node, record: Dictionary) -> bool:
 		"global_floor": int(rd.call("get_global_floor")) if rd.has_method("get_global_floor") else int(rd.get("current_wave")),
 		"total_floors": int(rd.call("get_total_floors")) if rd.has_method("get_total_floors") else int(rd.get("max_waves")),
 	}
+	RunMetaHelper.record_act_boss_outcome(rd, act_idx, "escaped", boss_name, RunMetaHelper.get_act_boss_id(rd), penalty)
 
 	if is_final_escape:
 		RunModifierHelper.set_mod(rd, MOD_SURVIVAL_FLAG, true)

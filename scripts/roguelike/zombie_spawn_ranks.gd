@@ -7,7 +7,7 @@ const BASE := ["basic", "duck_tube", "flag", "imp", "pansidong_spiderling", "bac
 const MAIN := ["cone", "duck_cone", "frost_cone", "polevault", "night_sprinter", "canal_diver", "canal_lifeguard", "pansidong_webber", "pansidong_spinner", "sun_thief", "paint_vandal", "leaf_blower", "garden_official", "baiguling_skull", "pansidong_scout", "rainforest_scout"]
 const REINFORCED := ["bucket", "duck_bucket", "screendoor", "frost_bucket", "pogo", "bobsled", "dolphin_rider", "canal_netter", "canal_harpooner", "whirlpool_diver", "garden_lantern", "garden_taiji", "garden_tanghulu", "garden_fire_breather", "garden_face_changer", "baiguling_banner", "baiguling_acolyte", "mirror_magician", "cleanser_monk", "pot_mover", "fog_sprayer", "lightning_rod", "wallnut_zombie", "peashooter_zombie", "garden_stilt_walker", "pansidong_rappler", "rainforest_totem"]
 const ELITES := ["newspaper", "football", "zomboni", "catapult", "gargantuar", "giga_gargantuar", "baiguling_lord", "frontyard_bucket_breaker", "frontyard_tackle_captain", "frost_rime_guard", "frost_ice_roller", "dancing", "disco_dancing", "jackinthebox", "digger", "balloon", "ladder", "canal_sailor", "pansidong_guard", "pansidong_cocoon", "pansidong_shaman", "gatling_zombie", "jalapeno_zombie"]
-const WEIGHTS := [Vector4(55,40,5,0), Vector4(38,42,16,4), Vector4(28,40,23,9), Vector4(22,36,29,13), Vector4(16,33,33,18), Vector4(12,28,37,23), Vector4(10,24,38,28), Vector4(10,22,36,32)]
+const WEIGHTS := [Vector4(48,34,18,0), Vector4(34,33,29,4), Vector4(26,32,33,9), Vector4(22,36,29,13), Vector4(16,33,33,18), Vector4(12,28,37,23), Vector4(10,24,38,28), Vector4(10,22,36,32)]
 
 
 static func classify(data: ZombieData, boss_entry: bool = false) -> Rank:

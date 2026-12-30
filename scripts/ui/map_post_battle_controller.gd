@@ -56,6 +56,7 @@ func _build_level_up_overlay() -> void :
 	panel.add_child(_lv_cards)
 
 	_owner_ui.add_child(level_up_overlay)
+	MobileViewportHelper.attach_centered_layout(level_up_overlay)
 
 
 func check_and_open() -> void :

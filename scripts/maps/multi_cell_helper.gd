@@ -145,6 +145,7 @@ static func place_plant(grid: Node, plant: Node, row: int, col: int) -> bool:
 		c.set("is_occupied", true)
 		if bool(c.call("has_carrier")):
 			has_car = true
+		CellStackPlate.sync_cell(c)
 	plant.set("grid_pos", anchor)
 	plant.set("cell_terrain", _pick_best_terrain(grid, coords))
 	var c0: = grid.call("get_cell", anchor.y, anchor.x) as Node
@@ -192,6 +193,7 @@ static func remove_plant(grid: Node, row: int, col: int, specific_plant: Node = 
 			var c: = grid.call("get_cell", gp.y, gp.x) as Node
 			if c != null and c.get("current_plant") == target:
 				c.call("remove_plant")
+				CellStackPlate.sync_cell(c)
 		return
 	if specific_plant != null:
 		if specific_plant == cell.get("carrier_plant"): cell.call("remove_carrier")

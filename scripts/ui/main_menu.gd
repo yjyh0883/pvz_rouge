@@ -56,11 +56,8 @@ func _ready() -> void :
 	if PlatformProfile.is_mobile():
 		var margin_bg := get_node_or_null("Background") as TextureRect
 		if margin_bg != null:
-			var gradient := Gradient.new()
-			gradient.colors = PackedColorArray([Color(0.045, 0.14, 0.10), Color(0.20, 0.17, 0.095)])
-			var matte := GradientTexture2D.new(); matte.gradient = gradient
-			matte.fill_to = Vector2(0.0, 1.0)
-			margin_bg.texture = matte; margin_bg.modulate = Color.WHITE
+			margin_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			margin_bg.modulate = Color(0.62, 0.66, 0.60, 1.0)
 	_refresh_save_state()
 	MobileViewportHelper.attach_centered_layout(self)
 	_play_intro_animation()
@@ -79,7 +76,7 @@ func _setup_carved_version_label() -> void :
 	ver_lbl.rotation_degrees = 0.0
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ver_lbl.add_theme_font_override("font", load(MainMenuDecorHelper.PVZ_FONT_PATH) as Font)
-	ver_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 15))
+	ver_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 18))
 	ver_lbl.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86, 0.86))
 	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.02, 0.88))
 	ver_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -171,12 +168,12 @@ func _refresh_save_state() -> void :
 		var sm: = RunSaveService.get_saved_summary()
 		continue_button.tooltip_text = ""
 		var adv_badge: = "旧档已退役" if bool(RunSaveService.get_legacy_status().get("legacy", false)) else "第%d幕 %d/%d" % [int(sm.get("current_act", 1)), int(sm.get("global_floor", 0)), int(sm.get("total_floors", 36))]
-		_place_and_style(continue_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "继续爬塔", 7.4, 46, 12.0, adv_badge, Vector2(164, 22))
+		_place_and_style(continue_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "继续爬塔", 7.4, 46, 22.0, adv_badge, Vector2(174, -4))
 		if side_lbl != null: side_lbl.text = "新的冒险"
 		if _side_action_btn != null: _side_action_btn.tooltip_text = ""
 	else:
 		start_button.tooltip_text = ""
-		_place_and_style(start_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "植物爬塔", 7.4, 46, 12.0, "邻居肉鸽", Vector2(164, 22))
+		_place_and_style(start_button, RECT_ROW1, SLAB_ADV, SLAB_ADV_HL, "植物爬塔", 7.4, 46, 22.0, "邻居肉鸽", Vector2(174, -4))
 		var today_spec: = ChallengeCatalog.get_daily_spec(Time.get_date_dict_from_system(), DataRegistry)
 		var today_done: = bool(MetaProgressionService.get_daily_record(str(today_spec.get("date_key", ""))).get("cleared", false))
 		if side_lbl != null: side_lbl.text = "每日挑战 ✓" if today_done else "每日挑战"

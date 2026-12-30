@@ -159,7 +159,7 @@ static func filter_act_zombie_pool(raw_pool: Array, act_index: int, col: int, ti
 		if zd == null or not ZombieNaturalPool.allows(zd.zombie_id) or zd.zombie_id in SquadPoolExtended.BOSS_ONLY_IDS: continue
 		if CombatPoolHelper.is_demoted_elite(zd.zombie_id) and not CombatPoolHelper.is_demoted_elite_legal(zd.zombie_id, act_index, col): continue
 		if not allow_water and RowSpawnSelector.resolve_zombie_affinity(zd) == "water": continue
-		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
+		if act_index == 1 and col <= 1 and not (zd.zombie_id in ["basic", "cone", "bucket"] or zd.zombie_id in SquadPoolExtended.EARLY_SCOUT_IDS): continue
 		if act_index == 1 and col == 2 and not (zd.zombie_id in SquadPoolExtended.ACT1_COL2_ALLOW_IDS): continue
 		if act_index == 1 and col <= 3 and (zd.zombie_id in ["football", "jackinthebox", "zomboni", "dancing", "disco_dancing", "gargantuar", "baiguling_lord", "catapult", "balloon", "digger", "ladder", "pogo", "garden_lantern", "garden_face_changer", "garden_taiji", "mirror_magician", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
 		if act_index == 1 and col <= 6 and (zd.zombie_id in ["newspaper", "football", "jackinthebox", "fog_sprayer", "lightning_rod", "cleanser_monk", "pot_mover"]): continue
@@ -185,7 +185,7 @@ static func capture_defeat_context(run_data: Node) -> Dictionary:
 	var mod: Dictionary = run_data.get("next_wave_mod") if run_data.get("next_wave_mod") is Dictionary else {}
 	return {
 		"act_index": act_idx, "act_name": str(act["name"]), 
-		"global_floor": int(run_data.call("get_global_floor")) if run_data.has_method("get_global_floor") else int(run_data.get("current_wave")), 
+		"global_floor": EndingRouteService.get_global_floor(act_idx, pending.col) if (pending != null and pending.col > 0) else (int(run_data.call("get_global_floor")) if run_data.has_method("get_global_floor") else int(run_data.get("current_wave"))), 
 		"total_floors": int(run_data.call("get_total_floors")) if run_data.has_method("get_total_floors") else int(run_data.get("max_waves")), 
 		"node_name": node.node_name if node != null else ("第 %d 波" % int(run_data.get("current_wave"))), 
 		"node_type_name": node.get_type_name() if node != null else "常规战", 
@@ -280,7 +280,7 @@ static func finalize_battle_settlement(rd: Node, lives: int, rem_sun: int, last_
 	var end_note: = EndingRouteService.on_battle_settled(rd, is_elite_n)
 	if end_note != "": settle["ending_bonus_note"] = end_note
 	EndingRouteService.sync_max_acts(rd)
-	var boss_done: = bool(rd.call("is_boss_completed"))
+	var boss_done: = bool(rd.call("is_boss_completed")); if boss_done: RunMetaHelper.record_act_boss_outcome(rd, act_idx, "killed", str(act_cfg.get("boss_name", "")), RunMetaHelper.get_act_boss_id(rd))
 	var is_final_win: = (boss_done and act_idx >= int(rd.get("max_acts"))) or ((rd.get("current_map") as Dictionary).is_empty() and cur_w >= int(rd.get("max_waves")))
 	if boss_done and not is_final_win:
 		rd.set("act_boss_pending_advance", true)

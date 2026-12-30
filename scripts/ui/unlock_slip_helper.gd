@@ -16,8 +16,9 @@ class _SlipLayer extends CanvasLayer:
 	var _hint_l: Label
 
 	func _ready() -> void :
-		layer = 110
 		process_mode = Node.PROCESS_MODE_ALWAYS
+		if layer < 150:
+			layer = 150
 		var dim: = ColorRect.new()
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		dim.color = Color(0.02, 0.02, 0.01, 0.62)
@@ -89,6 +90,11 @@ class _SlipLayer extends CanvasLayer:
 		_card.add_child(btn)
 		_render_cur()
 
+	func _notification(what: int) -> void :
+		if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+			MobileViewportHelper.mark_back_consumed()
+			_next_slip()
+
 	func _unhandled_input(event: InputEvent) -> void :
 		if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
@@ -119,25 +125,48 @@ class _SlipLayer extends CanvasLayer:
 			_render_cur()
 
 
-static func show_slips(host: Node, achievement_ids: Array[String]) -> CanvasLayer:
-	if host == null or achievement_ids.is_empty():
-		return null
-	var ov: = _SlipLayer.new()
-	ov.name = "UnlockSlipLayer"
-	ov.ids = achievement_ids.duplicate()
-	host.add_child(ov)
-	return ov
+static func _resolve_top_layer(host: Node) -> int:
+	var best: int = 150
+	var cur: Node = host
+	while cur != null:
+		if cur is CanvasLayer:
+			best = maxi(best, (cur as CanvasLayer).layer + 20)
+		cur = cur.get_parent()
+	return best
 
 
-static func show_custom_slips(host: Node, slips: Array[Dictionary]) -> CanvasLayer:
-	if host == null or slips.is_empty():
+static func show_queued_slips(host: Node, achievement_ids: Array[String], custom_slips: Array[Dictionary] = []) -> CanvasLayer:
+	if host == null:
 		return null
+	var merged: Array[Dictionary] = []
+	for aid: String in achievement_ids:
+		var ach: Dictionary = AchievementCatalog.get_by_id(aid)
+		if not ach.is_empty():
+			merged.append(ach)
+		else:
+			merged.append({"name": aid, "desc": "", "unlock_label": "解锁新内容"})
+	for cs: Dictionary in custom_slips:
+		merged.append(cs.duplicate(true))
+	if merged.is_empty():
+		return null
+	var old: Node = host.get_node_or_null("UnlockSlipLayer")
+	if old != null and is_instance_valid(old):
+		old.queue_free()
 	var ov: = _SlipLayer.new()
 	ov.name = "UnlockSlipLayer"
-	ov.custom_slips = slips.duplicate(true)
+	ov.layer = _resolve_top_layer(host)
+	ov.custom_slips = merged
 	Sfx.play("relic_gain", 0.03)
 	host.add_child(ov)
 	return ov
+
+
+static func show_slips(host: Node, achievement_ids: Array[String]) -> CanvasLayer:
+	return show_queued_slips(host, achievement_ids, [])
+
+
+static func show_custom_slips(host: Node, slips: Array[Dictionary]) -> CanvasLayer:
+	return show_queued_slips(host, [], slips)
 
 
 static func _lbl(txt: String, pos: Vector2, sz: Vector2, fsz: int, col: Color, wrap: bool = false, align: int = HORIZONTAL_ALIGNMENT_CENTER, on_paper: bool = false, use_title: bool = false) -> Label:

@@ -44,7 +44,7 @@ const WEATHER_TIPS: = {
 	"thunderstorm": {"title": "首次气象 · 雷暴强袭", "body": "黑夜降暗并高频落雷！落雷优先劈金属甲，可用路灯花照明、磁力菇引雷吸能。", "icon": "res://assets/weather/icon_thunder.png"}, 
 	"hail": {"title": "首次气象 · 冰雹突袭", "body": "天降冰雹砸伤植物并压制僵尸！可用叶子保护伞3×3挡雹或花盆增强耐候。", "icon": "res://assets/weather/icon_hail.png"}, 
 	"rain": {"title": "首次气象 · 狂风暴雨", "body": "地面渐生水洼可感电传导，深水格会沤根！可用睡莲/花盆承托或火焰蒸发。", "icon": "res://assets/weather/icon_rain.png"}, 
-	"flood_rain": {"title": "首次气象 · 暴雨内涝", "body": "深水行战前预告并预铺睡莲；未带睡莲自动补临时木筏。浅水坑先预警2秒，不淹已种植植物。", "icon": "res://assets/weather/icon_rain.png"},
+	"flood_rain": {"title": "首次气象 · 暴雨内涝", "body": "深水行战前预告并在左侧自动刷新荷叶。浅水坑先预警2秒，不淹已种植植物。", "icon": "res://assets/weather/icon_rain.png"},
 	"snow": {"title": "首次气象 · 纷飞降雪", "body": "冰系伤+15%，常规植物略减速，火炬可回暖。", "icon": "res://assets/weather/icon_snow.png"}, 
 	"blizzard": {"title": "首次气象 · 极寒暴雪", "body": "极寒冻伤普通植物并加速风雪！建议搭配火炬树桩取暖或上阵寒冰植物增伤。", "icon": "res://assets/weather/icon_blizzard.png"}, 
 	"haze_fog": {"title": "首次气象 · 轻度雾霾", "body": "右侧视野变薄，路灯花/火炬/三叶草可驱雾。", "icon": "res://assets/weather/icon_haze_fog.png"}, 
@@ -52,12 +52,15 @@ const WEATHER_TIPS: = {
 }
 
 const SKIP_AUTO_ZOMBIES: Array[String] = ["basic", "flag", "backup_dancer", "disco_backup_dancer"]
+const HIGH_THREAT_EXTRA_ZOMBIES: Array[String] = ["yeti_treasure"]
+const MAX_PENDING_ZOMBIE_HINTS: int = 3
 const TOAST_BG := BattleHintCardStyle.CARD_BG
 const TOAST_WELL_BG := BattleHintCardStyle.WELL_BG
 const TOAST_TITLE_COLOR := BattleHintCardStyle.TITLE_COLOR
 const TOAST_BODY_COLOR := BattleHintCardStyle.BODY_COLOR
 const TOAST_OUTLINE := BattleHintCardStyle.OUTLINE_COLOR
 const TOAST_HOLD_SEC := 3.4
+const TOAST_HOLD_QUEUED_SEC := 2.6
 
 var _pending_queue: Array[Dictionary] = []
 var _is_showing: bool = false
@@ -96,30 +99,54 @@ func advance_current_hint_for_test() -> void :
 
 func _enqueue_entry(entry: Dictionary, priority: int) -> void:
 	entry["priority"] = priority
+	if str(entry.get("zombie_id", "")) != "":
+		var z_idx: Array[int] = []
+		for i: int in range(_pending_queue.size()):
+			if str((_pending_queue[i] as Dictionary).get("zombie_id", "")) != "": z_idx.append(i)
+		if z_idx.size() >= MAX_PENDING_ZOMBIE_HINTS:
+			var drop_i: int = z_idx[0]
+			var min_t: int = int((_pending_queue[drop_i] as Dictionary).get("threat", 0))
+			for idx: int in z_idx:
+				var tt: int = int((_pending_queue[idx] as Dictionary).get("threat", 0))
+				if tt < min_t: min_t = tt; drop_i = idx
+			if int(entry.get("threat", 0)) >= min_t: _pending_queue.remove_at(drop_i)
+			else: return
 	if priority > 0:
 		for i: int in range(_pending_queue.size()):
 			if int((_pending_queue[i] as Dictionary).get("priority", 0)) < priority:
-				_pending_queue.insert(i, entry)
-				return
+				_pending_queue.insert(i, entry); return
 	_pending_queue.append(entry)
 
 
-func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null, priority: int = 0) -> bool:
+func _has_live_zombie_in_tree(zombie_id: String) -> bool:
+	if zombie_id == "" or not is_inside_tree() or get_tree() == null: return true
+	var all_z: Array[Node] = get_tree().get_nodes_in_group("zombies")
+	if all_z.is_empty(): return true
+	for zv: Node in all_z:
+		if zv != null and is_instance_valid(zv) and bool(zv.get("is_active")):
+			var zd: ZombieData = zv.get("zombie_data") as ZombieData
+			if zd != null and zd.zombie_id == zombie_id: return true
+	return false
+
+
+static func is_high_threat_popup_zombie(zombie_id: String) -> bool:
+	if zombie_id == "" or (zombie_id in SKIP_AUTO_ZOMBIES): return false
+	if zombie_id in HIGH_THREAT_EXTRA_ZOMBIES: return true
+	var zd: ZombieData = DataRegistry.get_zombie(zombie_id)
+	return zd != null and ZombieSpawnRanks.classify(zd) == ZombieSpawnRanks.Rank.T3
+
+
+func try_show_first_hint(hint_id: String, title_txt: String, body_txt: String, accent: Color = Color(0.55, 0.9, 1.0), sub_txt: String = "", icon_tex: Texture2D = null, priority: int = 0, extra: Dictionary = {}) -> bool:
 	if hint_id == "" or SaveService.has_seen_hint(hint_id):
 		return false
 	SaveService.mark_hint_seen(hint_id)
 	if DisplayServer.get_name() == "headless":
 		return true
-	_enqueue_entry({
-		"title": title_txt,
-		"body": (sub_txt if sub_txt != "" else body_txt).strip_edges(),
-		"accent": accent,
-		"icon_tex": icon_tex,
-	}, priority)
-	if not _is_showing:
-		_show_next()
-	else:
-		BattleHintLaneHelper.sync(get_parent())
+	var entry: Dictionary = {"title": title_txt, "body": (sub_txt if sub_txt != "" else body_txt).strip_edges(), "accent": accent, "icon_tex": icon_tex}
+	for k: Variant in extra.keys(): entry[k] = extra[k]
+	_enqueue_entry(entry, priority)
+	if not _is_showing: _show_next()
+	else: BattleHintLaneHelper.sync(get_parent())
 	return true
 
 
@@ -155,12 +182,14 @@ func _show_next() -> void :
 		_is_showing = false
 		_active_card = null
 		return
-	if _pending_queue.is_empty():
-		_is_showing = false
-		_active_card = null
-		BattleHintLaneHelper.sync(get_parent())
-		return
-	var entry: Dictionary = _pending_queue.pop_front() as Dictionary
+	var entry: Dictionary = {}
+	while not _pending_queue.is_empty():
+		var cand: Dictionary = _pending_queue.pop_front() as Dictionary
+		var cid: String = str(cand.get("zombie_id", ""))
+		if cid != "" and not _has_live_zombie_in_tree(cid): continue
+		entry = cand; break
+	if entry.is_empty():
+		_is_showing = false; _active_card = null; BattleHintLaneHelper.sync(get_parent()); return
 	var title_txt: String = str(entry.get("title", ""))
 	var desc_txt: String = str(entry.get("body", ""))
 	var accent: Color = entry.get("accent", Color(1.0, 0.8, 0.42)) as Color
@@ -192,15 +221,16 @@ func _show_next() -> void :
 	_active_card = card
 	card.modulate.a = 0.0
 	add_child(card)
+	var hold_sec: float = TOAST_HOLD_QUEUED_SEC if not _pending_queue.is_empty() else TOAST_HOLD_SEC
 	var tw: Tween = card.create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(card, "modulate:a", 1.0, 0.16)
 	if bar_fill != null:
 		bar_fill.pivot_offset = Vector2.ZERO
 		bar_fill.scale = Vector2.ONE
-		tw.tween_property(bar_fill, "scale:x", 0.0, TOAST_HOLD_SEC)
+		tw.tween_property(bar_fill, "scale:x", 0.0, hold_sec)
 	else:
-		tw.tween_interval(TOAST_HOLD_SEC)
+		tw.tween_interval(hold_sec)
 	tw.tween_property(card, "modulate:a", 0.0, 0.24)
 	card.set_meta("auto_tw", tw)
 	tw.tween_callback(func() -> void :
@@ -216,9 +246,8 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 	var zd: ZombieData = DataRegistry.get_zombie(zombie_id)
 	if zd == null:
 		return false
-	# Original low-threat units still unlock their almanac entry on encounter, without an auto toast.
-	if ZombieNaturalPool.is_original(zombie_id) and ZombieSpawnRanks.classify(zd) < ZombieSpawnRanks.Rank.T3:
-		SaveService.mark_hint_seen("zombie_" + zombie_id)
+	if not is_high_threat_popup_zombie(zombie_id):
+		if not SaveService.has_seen_hint("zombie_" + zombie_id): SaveService.mark_hint_seen("zombie_" + zombie_id)
 		return false
 	var title_txt: String = ""
 	var body_txt: String = ""
@@ -244,7 +273,7 @@ func notify_zombie_seen(zombie_id: String) -> bool:
 	if body_txt.is_empty():
 		body_txt = MapEncounterTextHelper.get_zombie_trait_label(zombie_id, ZombieNaturalPool.allows_boss(zombie_id))
 	var tex: Texture2D = ZombieVisualAssets.get_zombie_portrait(zombie_id) if DisplayServer.get_name() != "headless" else null
-	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex, 1)
+	return try_show_first_hint("zombie_" + zombie_id, title_txt, body_txt, Color(1.0, 0.8, 0.42), "", tex, 1, {"zombie_id": zombie_id, "threat": zd.threat_cost})
 
 
 func notify_weather_seen(weather_id: String) -> bool:

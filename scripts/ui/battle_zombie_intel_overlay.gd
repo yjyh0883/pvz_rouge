@@ -208,9 +208,10 @@ func _refresh_grid() -> void:
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.texture = BattleZombieIntelRenderer.get_card_texture(z, true); tex.modulate = Color.WHITE if is_b else ZombieTraits.get_base_tint(zid, false, false)
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE; btn.add_child(tex)
-		var badge := BattleZombieIntelRenderer.get_tier_badge(z, zd)
-		if str(badge["text"]) != "": BattleZombieIntelRenderer.make_corner_pill(btn, Vector2(6.0, 5.0), Vector2(36.0, 18.0), str(badge["text"]), badge["bg"] as Color, badge["border"] as Color, Color(1.0, 0.97, 0.90), 10)
-		elif not (ZombieAlmanacOverlay.is_zombie_unlocked(zid) or UnlockService.get_zombie_kills(zid) > 0): BattleZombieIntelRenderer.make_corner_pill(btn, Vector2(6.0, 5.0), Vector2(24.0, 18.0), "新", Color(0.16, 0.56, 0.62, 0.96), Color(0.56, 0.94, 0.96, 0.96), Color(0.96, 1.0, 1.0), 10)
+		var rtag := BattleZombieIntelRenderer.get_rank_tag(z, zd)
+		var rp := BattleZombieIntelRenderer.make_corner_pill(btn, Vector2(6.0, 5.0), Vector2(36.0 if str(rtag["short"]).length() >= 2 else 28.0, 18.0), str(rtag["short"]), rtag["bg"] as Color, rtag["border"] as Color, rtag["fg"] as Color, 10)
+		rp.name = "RankPill"
+		if not (ZombieAlmanacOverlay.is_zombie_unlocked(zid) or UnlockService.get_zombie_kills(zid) > 0): BattleZombieIntelRenderer.make_corner_pill(btn, Vector2(cw - 30.0, 5.0), Vector2(24.0, 18.0), "新", Color(0.16, 0.56, 0.62, 0.96), Color(0.56, 0.94, 0.96, 0.96), Color(0.96, 1.0, 1.0), 10)
 		var lbl := Label.new(); lbl.position = Vector2(4.0, 99.0 if mob else 91.0); lbl.size = Vector2(cw - 8.0, 44.0 if mob else 42.0)
 		lbl.text = str(z.get("name", zid)); lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))

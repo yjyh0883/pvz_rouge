@@ -38,7 +38,7 @@ func _ensure_ui() -> void :
 
 	var dim: = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.04, 0.03, 0.78)
+	dim.color = Color(0.02, 0.025, 0.02, 0.86)
 	add_child(dim)
 
 	_panel = Panel.new()
@@ -55,14 +55,13 @@ func _ensure_ui() -> void :
 	_title_lbl.position = Vector2(110, 20);_title_lbl.size = Vector2(430, 36)
 	_panel.add_child(_title_lbl)
 
-	_gold_lbl = _make_lbl("0G", 16, Color(1.0, 0.92, 0.34))
-	_gold_lbl.position = Vector2(576, 20);_gold_lbl.size = Vector2(78, 34)
-	_gold_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gold_lbl = _make_lbl("", 16, Color(1.0, 0.92, 0.34))
+	_gold_lbl.visible = false
 	_panel.add_child(_gold_lbl)
 
 	_desc_lbl = _make_lbl("", 15, FontStyles.INK_PARCHMENT_MUTED, true)
-	_desc_lbl.position = Vector2(110, 58);_desc_lbl.size = Vector2(660, 68)
-	FontStyles.reading_scroll(_panel, _desc_lbl, Vector2(110, 62), Vector2(660, 66))
+	_desc_lbl.visible = false
+	_panel.add_child(_desc_lbl)
 
 	_choices_box = VBoxContainer.new()
 	var cs := ScrollContainer.new();cs.position = Vector2(30, 140);cs.size = Vector2(740, 374);cs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED;_panel.add_child(cs);TouchScrollGestureController.attach(cs)
@@ -111,9 +110,9 @@ func open_event(event_data: Dictionary) -> void :
 	RunTelemetryService.present(RunData, "event", event_data.get("choices", []), {"event_id": event_data.get("id", "")})
 	_current_event = event_data
 	visible = true
-	_title_lbl.text = str(event_data.get("title", "神秘奇遇"))
-	_desc_lbl.text = str(event_data.get("desc", ""))
-	if _gold_lbl: _gold_lbl.text = "%dG" % RunData.gold
+	MapEventStyleHelper.set_header_title(_title_lbl, str(event_data.get("title", "神秘奇遇")), false)
+	_desc_lbl.text = ""
+	_desc_lbl.visible = false
 	_icon_rect.texture = VisualAssets.get_texture(str(event_data.get("icon_path", "res://assets/ui/icon_gift.png")))
 
 	_choices_box.visible = false
@@ -122,6 +121,7 @@ func open_event(event_data: Dictionary) -> void :
 	for cc in _custom_host.get_children():
 		cc.queue_free()
 	_result_lbl.visible = false
+	MapEventStyleHelper.hide_outcome_card(_panel)
 	_lv_title.visible = false
 	_lv_grid.visible = false
 	_done_btn.visible = false
@@ -158,10 +158,12 @@ func _on_choice_picked(idx: int) -> void :
 	if idx >= 0 and idx < choices.size():
 		var ch: = choices[idx] as Dictionary
 		_telemetry_choice = ch
+		var c_desc := MapEventStyleHelper.get_choice_desc(ch)
+		if c_desc != "": MapEventStyleHelper.set_header_title(_title_lbl, c_desc, true)
 		var etype: = str(ch.get("effect_type", ""))
 		if etype == "inherit_card":
 			_choices_box.visible = false
-			CardInheritModal.open(self, RunData, func(summary: String) -> void: RunTimeService.apply_rest(RunData, etype); _show_outcome_summary(summary), func() -> void: _choices_box.visible = true)
+			CardInheritModal.open(self, RunData, func(summary: String) -> void: RunTimeService.apply_rest(RunData, etype); _show_outcome_summary(summary), func() -> void: MapEventStyleHelper.set_header_title(_title_lbl, str(_current_event.get("title", "神秘奇遇")), false); _choices_box.visible = true)
 			return
 		if etype == "launch_minigame":
 			MinigameCatalog.set_active_minigame(RunData, str(ch.get("minigame_id", "wallnut_bowling")), RunData.current_act)
@@ -181,7 +183,7 @@ func _on_choice_picked(idx: int) -> void :
 			EventTier2PickerHelper.show_picker(_custom_host, picks, g_cost, func(summary: String) -> void :
 				_custom_host.visible = false;_show_outcome_summary(summary)
 			, func() -> void :
-				_custom_host.visible = false;_choices_box.visible = true
+				_custom_host.visible = false;MapEventStyleHelper.set_header_title(_title_lbl, str(_current_event.get("title", "神秘奇遇")), false);_choices_box.visible = true
 			)
 			return
 		if etype == "inscribe_plant_pick" and not RunData.deck.is_empty():
@@ -189,7 +191,7 @@ func _on_choice_picked(idx: int) -> void :
 			EventPlantPickerHelper.show_inscription_picker(_custom_host, "基因铭文铁砧 · 选择 1 条铭文", g_cost, func(sum_txt: String) -> void :
 				_custom_host.visible = false;_show_outcome_summary(sum_txt)
 			, func() -> void :
-				_custom_host.visible = false;_choices_box.visible = true
+				_custom_host.visible = false;MapEventStyleHelper.set_header_title(_title_lbl, str(_current_event.get("title", "神秘奇遇")), false);_choices_box.visible = true
 			)
 			return
 		if etype == "blood_evolve_plant" and EventPlantPickerHelper.has_non_max_plant(RunData.deck) and RunData.run_lives >= int(ch.get("life_cost", 4)) + 1:
@@ -200,7 +202,7 @@ func _on_choice_picked(idx: int) -> void :
 				Sfx.play("plant_grow", 0.04, -2.0)
 				_show_outcome_summary(str(b_res.get("summary", "血契进化完成。")))
 			, func() -> void :
-				_custom_host.visible = false;_choices_box.visible = true
+				_custom_host.visible = false;MapEventStyleHelper.set_header_title(_title_lbl, str(_current_event.get("title", "神秘奇遇")), false);_choices_box.visible = true
 			)
 			return
 		if etype == "chain_seed_bloom" and EventPlantPickerHelper.has_non_max_plant(RunData.deck):
@@ -210,7 +212,7 @@ func _on_choice_picked(idx: int) -> void :
 				var res: = MapEventChainHelper.apply_seed_bloom(RunData, slot_idx)
 				_show_outcome_summary(str(res.get("summary", "古种盛放！")))
 			, func() -> void :
-				_custom_host.visible = false;_choices_box.visible = true
+				_custom_host.visible = false;MapEventStyleHelper.set_header_title(_title_lbl, str(_current_event.get("title", "神秘奇遇")), false);_choices_box.visible = true
 			)
 			return
 		if etype in ["grant_plant_exp_pick", "upgrade_plant_tier_pick"] and EventPlantPickerHelper.has_non_max_plant(RunData.deck) and RunData.can_afford_gold(g_cost):
@@ -226,7 +228,7 @@ func _on_choice_picked(idx: int) -> void :
 				Sfx.play("plant_grow", 0.04, -2.0)
 				_show_outcome_summary(str(res.get("summary", "培养完成。")))
 			, func() -> void :
-				_custom_host.visible = false;_choices_box.visible = true
+				_custom_host.visible = false;MapEventStyleHelper.set_header_title(_title_lbl, str(_current_event.get("title", "神秘奇遇")), false);_choices_box.visible = true
 			, is_tiered, bool(ch.get("rarity_exp_bonus", false)))
 			return
 	var res: = MapEventService.apply_choice(RunData, _current_event, idx)
@@ -248,7 +250,7 @@ func _show_outcome_summary(sum_txt: String) -> void :
 	_result_lbl.text = sum_txt
 	RunData.record_buff_acquired(str(_current_event.get("title", "事件")), sum_txt.split("\n")[0], "event")
 	if _current_event.get("id") == CampRestService.EVENT_ID: RunData.complete_pending_node()
-	FeedbackFX.spawn_buff_banner(self, str(_current_event.get("title", "探索收获")), sum_txt.split("\n")[0], Color(0.86, 0.72, 1.0), VisualAssets.get_texture(str(_current_event.get("icon_path", "res://assets/ui/icon_gift.png"))))
+	FeedbackFX.spawn_buff_banner(self, str(_current_event.get("title", "探索收获")), sum_txt.split("\n")[0].split("：")[0].split(":")[0], Color(0.86, 0.72, 1.0), VisualAssets.get_texture(str(_current_event.get("icon_path", "res://assets/ui/icon_gift.png"))))
 	_render_pending_level_ups()
 
 
@@ -257,7 +259,7 @@ func _render_pending_level_ups() -> void :
 		c.queue_free()
 	var has_up: = RunData.pending_level_ups > 0
 	if _result_scroll != null:
-		_result_scroll.size.y = 92.0 if has_up else 260.0
+		MapEventStyleHelper.sync_outcome_card(_panel, _result_scroll, _result_lbl, has_up, str(_current_event.get("title", "探索收获")))
 	LevelUpChipHelper.ensure_action_bar(_panel, Vector2(170, 484), 460.0, _on_lv_reroll, _on_lv_skip, has_up)
 	if not has_up:
 		_lv_title.visible = false;_lv_grid.visible = false;_done_btn.visible = true

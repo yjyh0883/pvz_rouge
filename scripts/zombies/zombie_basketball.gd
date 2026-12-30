@@ -60,7 +60,7 @@ func _impact_cell() -> void:
 	Sfx.play("bonk", 0.10, -3.0)
 	if get_parent() != null:
 		FeedbackFX.spawn_hit_spark(get_parent(), position, Color(1.0, 0.58, 0.22))
-	if target != null and is_instance_valid(target) and bool(target.get("is_active")):
+	if target != null and is_instance_valid(target) and bool(target.get("is_active")) and not LawnPotionPlantFx.is_ranged_immune(target):
 		target.call("take_damage", damage, null)
 
 

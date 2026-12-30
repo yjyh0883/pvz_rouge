@@ -17,7 +17,7 @@ var _last_vis_mask: int = -1
 
 func _init() -> void :
 	name = "TacticalHudBar"
-	vertical = not PlatformProfile.is_mobile()
+	vertical = true
 	position = DOCK_POS
 	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 
@@ -28,13 +28,15 @@ func attach_top_bar(bar: BoxContainer) -> void :
 
 func set_compact(compact: bool) -> void :
 	_compact = compact
-	vertical = not PlatformProfile.is_mobile()
+	vertical = true
 	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 	var slot_sz: = Vector2(HudLayoutHelper.DESKTOP_TOOL_SZ, HudLayoutHelper.DESKTOP_TOOL_SZ)
 	custom_minimum_size = Vector2(HudLayoutHelper.DESKTOP_TOOL_SZ, 0.0) if vertical else Vector2(0.0, HudLayoutHelper.DESKTOP_TOOL_SZ)
 	size = slot_sz
 	for key in _slots:
 		ToolTrayStyleHelper.apply_tactical_slot_layout(_slots[key], slot_sz, false, false)
+	if _slots.has("stance"):
+		MobileToolBadgeHelper.sync_stance_badge((_slots["stance"] as Dictionary)["btn"] as Button, false, false)
 	reset_size()
 	if _top_bar != null:
 		_top_bar.reset_size()
@@ -55,8 +57,8 @@ func bind_tactical(tac: TacticalController) -> void :
 
 
 func set_mobile_thumb_size(px: float) -> void :
-	vertical = false
-	add_theme_constant_override("separation", 8)
+	vertical = true
+	add_theme_constant_override("separation", 6 if px > 68.0 else 8)
 	var sz: = Vector2(px, px)
 	custom_minimum_size = sz;size = sz
 	for key in _slots:
@@ -64,6 +66,9 @@ func set_mobile_thumb_size(px: float) -> void :
 		ToolTrayStyleHelper.apply_mobile_tool_contents(slot, px)
 		var active_bar := slot["active_bar"] as ColorRect
 		active_bar.position = Vector2(6.0, px - 8.0); active_bar.size = Vector2(px - 12.0, 4.0)
+	if _slots.has("stance"):
+		var rt_s := BrainTraitService.get_runtime()
+		MobileToolBadgeHelper.sync_stance_badge((_slots["stance"] as Dictionary)["btn"] as Button, rt_s != null and str(rt_s.get("bipolar_stance")) == "red", true)
 	reset_size()
 	if _top_bar != null: _top_bar.reset_size()
 
@@ -225,6 +230,7 @@ func _process(_delta: float) -> void :
 			var pfx: = "烈焰" if is_red else "寒冰"
 			(st_s["title"] as Label).text = pfx
 			ToolTrayStyleHelper.sync_hotkey_chip(st_s["btn"] as Button, "R", PlatformProfile.should_show_hotkeys())
+			MobileToolBadgeHelper.sync_stance_badge(st_s["btn"] as Button, is_red, PlatformProfile.is_mobile())
 			_sync_slot("stance", is_red, 1.0, 1.0, float(rt.get("bipolar_cd")), 3.5)
 
 

@@ -1,17 +1,53 @@
 extends RefCounted
 class_name AlmanacNavBar
 
-## 统一 4 页签郊区图鉴书签栏（植物/饰品与圣物/僵尸/天气）、红底 × 关闭与羊皮纸高对比状态文案
+## 统一 4 页签「郊区图鉴」连体折页书签栏（内置各栏实时进度、去重总百分比、红底 × 关闭）
 
 const TABS := [
-	{"id": "plant", "label": "植物图鉴", "bg": Color(0.24, 0.56, 0.22, 0.98), "bd": Color(0.62, 0.92, 0.46, 1.0)},
-	{"id": "item", "label": "饰品与圣物", "bg": Color(0.74, 0.46, 0.14, 0.98), "bd": Color(1.0, 0.80, 0.36, 1.0)},
-	{"id": "zombie", "label": "僵尸图鉴", "bg": Color(0.42, 0.30, 0.58, 0.98), "bd": Color(0.78, 0.64, 0.94, 1.0)},
-	{"id": "weather", "label": "天气图鉴", "bg": Color(0.22, 0.46, 0.68, 0.98), "bd": Color(0.58, 0.86, 1.0, 1.0)},
+	{"id": "plant", "label": "植物", "bg": Color(0.24, 0.56, 0.22, 0.98), "bd": Color(0.62, 0.92, 0.46, 1.0)},
+	{"id": "item", "label": "饰品", "bg": Color(0.74, 0.46, 0.14, 0.98), "bd": Color(1.0, 0.80, 0.36, 1.0)},
+	{"id": "zombie", "label": "僵尸", "bg": Color(0.42, 0.30, 0.58, 0.98), "bd": Color(0.78, 0.64, 0.94, 1.0)},
+	{"id": "weather", "label": "天气", "bg": Color(0.22, 0.46, 0.68, 0.98), "bd": Color(0.58, 0.86, 1.0, 1.0)},
 ]
 
 
-static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path: String, title_text: String) -> void:
+static func get_tab_progress_counts(tree: SceneTree) -> Dictionary:
+	var out := {
+		"plant": {"cur": 0, "tot": 0},
+		"item": {"cur": 0, "tot": 0},
+		"zombie": {"cur": 0, "tot": 0},
+		"weather": {"cur": 0, "tot": WeatherAlmanacOverlay.WEATHER_ORDER.size()},
+	}
+	var w_cur := 0
+	for we: Dictionary in WeatherAlmanacOverlay.WEATHER_ORDER:
+		if WeatherAlmanacOverlay.is_weather_unlocked(str(we["id"])):
+			w_cur += 1
+	out["weather"] = {"cur": w_cur, "tot": WeatherAlmanacOverlay.WEATHER_ORDER.size()}
+	var dr := tree.root.get_node_or_null("DataRegistry") if (tree != null and tree.root != null) else null
+	if dr == null:
+		return out
+	var pids: Array = dr.call("get_all_plant_ids")
+	var p_cur := 0
+	for pid_v: Variant in pids:
+		if UnlockService.is_plant_unlocked(str(pid_v)):
+			p_cur += 1
+	out["plant"] = {"cur": p_cur, "tot": pids.size()}
+	var items: Array = dr.call("get_all_items")
+	var i_cur := ItemRelicAlmanacHelper.count_unlocked_relics()
+	for iv: Variant in items:
+		if iv is ItemData and UnlockService.is_item_unlocked((iv as ItemData).item_id):
+			i_cur += 1
+	out["item"] = {"cur": i_cur, "tot": items.size() + TowerActConfig.BOSS_RELICS.size()}
+	var zs: Array = dr.call("get_all_zombies")
+	var z_cur := 0
+	for zv: Variant in zs:
+		if zv is ZombieData and ZombieAlmanacOverlay.is_zombie_unlocked((zv as ZombieData).zombie_id):
+			z_cur += 1
+	out["zombie"] = {"cur": z_cur, "tot": zs.size()}
+	return out
+
+
+static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path: String, _title_text: String = "") -> void:
 	if win == null or owner == null:
 		return
 	var host := owner.get_parent()
@@ -19,66 +55,70 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 	var win_w := win.size.x
 	var mob := PlatformProfile.is_mobile()
 
-	if icon_path != "":
-		var ico_sz := 32.0 if mob else 28.0
-		var head_ico := VisualAssets.make_icon(icon_path, ico_sz)
-		head_ico.position = Vector2(18.0, 13.0)
-		win.add_child(head_ico)
+	var head_path := icon_path if icon_path != "" else "res://assets/ui/ui_almanac.png"
+	var head_ico := VisualAssets.make_icon(head_path, 32.0 if mob else 28.0)
+	head_ico.position = Vector2(18.0, 13.0)
+	win.add_child(head_ico)
 
-	var title_x := 56.0 if icon_path != "" else 20.0
 	var title_lbl := Label.new()
 	title_lbl.name = "AlmanacTitle"
-	title_lbl.position = Vector2(title_x, 10.0)
-	title_lbl.size = Vector2(215.0, 36.0)
+	title_lbl.position = Vector2(54.0, 10.0)
+	title_lbl.size = Vector2(138.0, 36.0)
 	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title_lbl.text = title_text
-	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(20, 22, 26))
+	title_lbl.text = "郊区图鉴"
+	title_lbl.add_theme_font_size_override("font_size", FontStyles.sz(22, 24, 26))
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.54))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.14, 0.07, 0.02))
 	title_lbl.add_theme_constant_override("outline_size", 3)
 	FontStyles.apply_title(title_lbl)
 	win.add_child(title_lbl)
 
-	var foot := Label.new()
-	foot.name = "AlmanacGlobalFoot"
-	foot.position = Vector2(title_x + 214.0, 11.0)
-	foot.size = Vector2(106.0, 34.0)
-	foot.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	foot.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
-	foot.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
-	foot.add_theme_constant_override("outline_size", 1)
-	FontStyles.apply_body(foot)
-	var dr := owner.get_tree().root.get_node_or_null("DataRegistry") if owner.get_tree() != null else null
-	if dr != null:
-		var pids: Array = dr.call("get_all_plant_ids")
-		var iids: Array = []
-		for iv: Variant in (dr.call("get_all_items") as Array):
-			if iv is ItemData:
-				iids.append((iv as ItemData).item_id)
-		var rids: Array = []
-		for rv: Variant in TowerActConfig.BOSS_RELICS:
-			rids.append(str((rv as Dictionary).get("id", "")))
-		var sum := UnlockService.get_global_summary(pids, iids, rids)
-		var tot := maxi(1, int(sum["total"]))
-		foot.text = "总 %d%%" % int(round(float(sum["unlocked"]) * 100.0 / float(tot)))
-		foot.tooltip_text = "已解锁 %d/%d · 已收录 %d/%d" % [int(sum["unlocked"]), tot, int(sum["discovered"]), tot]
-	var pill_bg := Panel.new()
-	pill_bg.position = foot.position
-	pill_bg.size = foot.size
-	pill_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill_bg.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(0.16, 0.10, 0.04, 0.96), Color(0.84, 0.64, 0.28, 0.95), 1, 10))
-	win.add_child(pill_bg)
-	win.add_child(foot)
+	var counts := get_tab_progress_counts(owner.get_tree())
+	var close_sz := 44.0 if mob else 40.0
+	var close_x := win_w - 16.0 - close_sz
+	var guide_w := 78.0
+	var guide_x := close_x - 10.0 - guide_w
+	var tab_area_start := 188.0 if not mob else 198.0
+	var tab_area_w := maxf(480.0, guide_x - 14.0 - tab_area_start)
+	var gap := 8.0
+	var active_bg := Color(0.24, 0.56, 0.22, 0.98)
 
-	var tab_h := 42.0 if mob else 38.0
-	var x := title_x + 328.0
+	var base_widths: Array[float] = []
+	var sum_w := 0.0
 	for t_v: Variant in TABS:
-		var t := t_v as Dictionary
+		var tid := str((t_v as Dictionary)["id"])
+		var cnt_d := counts.get(tid, {"cur": 0, "tot": 0}) as Dictionary
+		var label_txt := "%s %d/%d" % [str((t_v as Dictionary)["label"]), int(cnt_d["cur"]), int(cnt_d["tot"])]
+		var w := 178.0 if (tid == "item" or int(cnt_d["tot"]) >= 100) else 154.0
+		if not mob:
+			w = 156.0 if (tid == "item" or int(cnt_d["tot"]) >= 100) else 138.0
+		base_widths.append(w)
+		sum_w += w
+	var scale_x := minf(1.0, (tab_area_w - gap * float(TABS.size() - 1)) / maxf(1.0, sum_w))
+
+	var x := tab_area_start
+	var tab_bar_bottom := 56.0
+	for i: int in range(TABS.size()):
+		var t := TABS[i] as Dictionary
 		var tid := str(t["id"])
-		var tw := 134.0 if tid == "item" else 120.0
+		var cnt_d := counts.get(tid, {"cur": 0, "tot": 0}) as Dictionary
+		var tw := floorf(base_widths[i] * scale_x)
 		var active := (tid == active_tab)
-		var btn := _make_bookmark_btn(win, Vector2(x, 7.0 if active else 11.0), Vector2(tw, tab_h + (4.0 if active else 0.0)), str(t["label"]), FontStyles.sz(16, 19, 20), t["bg"] as Color, t["bd"] as Color, active)
+		var bg := t["bg"] as Color
+		var bd := t["bd"] as Color
+		if active:
+			active_bg = bg.lightened(0.14)
+		var th := 48.0 if active else (40.0 if mob else 36.0)
+		var ty := (tab_bar_bottom - th) if active else (tab_bar_bottom - th - 3.0)
+		var btn := Button.new()
+		btn.name = "TabBtn_" + tid
+		btn.position = Vector2(x, ty)
+		btn.size = Vector2(tw, th)
+		btn.text = "%s %d/%d" % [str(t["label"]), int(cnt_d["cur"]), int(cnt_d["tot"])]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.clip_text = true
+		btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 18, 19) if scale_x >= 0.90 else FontStyles.sz(14, 18, 18))
+		AlmanacStyleHelper.apply_connected_tab_style(btn, bg, bd, active)
 		btn.pressed.connect(func() -> void:
 			if tid == active_tab:
 				return
@@ -87,47 +127,31 @@ static func attach(win: Panel, owner: CanvasLayer, active_tab: String, icon_path
 				_open_tab(host, tid, ly)
 			owner.queue_free()
 		)
-		x += tw + 8.0
+		win.add_child(btn)
+		x += tw + gap
 
-	var close_sz := 44.0 if mob else 40.0
-	var close_x := win_w - 16.0 - close_sz
-	var guide_w := 76.0
-	var guide_btn := _make_bookmark_btn(win, Vector2(close_x - 10.0 - guide_w, 10.0), Vector2(guide_w, tab_h), "玩法", FontStyles.sz(16, 19, 20), Color(0.38, 0.40, 0.48, 0.98), Color(0.74, 0.78, 0.88, 1.0), false)
+	var seam := ColorRect.new()
+	seam.name = "TabSeamBar"
+	seam.position = Vector2(18.0, tab_bar_bottom - 1.0)
+	seam.size = Vector2(win_w - 36.0, 4.0)
+	seam.color = active_bg
+	seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	win.add_child(seam)
+
+	var guide_btn := Button.new()
+	guide_btn.position = Vector2(guide_x, 10.0)
+	guide_btn.size = Vector2(guide_w, 40.0 if mob else 38.0)
+	guide_btn.text = "玩法"
+	guide_btn.focus_mode = Control.FOCUS_NONE
+	guide_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 19, 20))
+	AlmanacStyleHelper.apply_filter_btn_style(guide_btn, false)
 	guide_btn.pressed.connect(func() -> void:
 		Sfx.play("ui_click", 0.04)
 		if host != null:
 			CoreGuideOverlay.open(host, maxi(ly + 2, 122))
 	)
+	win.add_child(guide_btn)
 	AlmanacBookHelper.make_close_button(win, Vector2(close_x, 8.0), owner.queue_free, close_sz)
-
-
-static func _make_bookmark_btn(parent: Node, pos: Vector2, sz: Vector2, txt: String, fsz: int, bg: Color, bd: Color, active: bool) -> Button:
-	var btn := Button.new()
-	btn.position = pos
-	btn.size = sz
-	btn.text = txt
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", fsz)
-	var base_bg := bg.lightened(0.14) if active else bg.darkened(0.28)
-	var base_bd := Color(1.0, 0.92, 0.44, 1.0) if active else bd.darkened(0.22)
-	var n := AlmanacBookHelper.make_tile_style(base_bg, base_bd, 3 if active else 2, 8)
-	var h := AlmanacBookHelper.make_tile_style(bg.lightened(0.22), Color(1.0, 0.95, 0.62, 1.0), 3, 8)
-	var p := AlmanacBookHelper.make_tile_style(bg.darkened(0.15), base_bd, 2, 8)
-	for sb: StyleBoxFlat in [n, h, p]:
-		sb.border_width_bottom = 1 if active else 3
-		sb.content_margin_left = 6; sb.content_margin_right = 6
-		sb.content_margin_top = 4; sb.content_margin_bottom = 4
-	btn.add_theme_stylebox_override("normal", n)
-	btn.add_theme_stylebox_override("hover", h)
-	btn.add_theme_stylebox_override("pressed", p)
-	btn.add_theme_stylebox_override("focus", h)
-	btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.84) if active else Color(0.92, 0.90, 0.84))
-	btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	btn.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.02, 0.95))
-	btn.add_theme_constant_override("outline_size", 2)
-	FontStyles.apply_title(btn)
-	parent.add_child(btn)
-	return btn
 
 
 static func _open_tab(host: Node, tid: String, ly: int) -> void:
@@ -148,7 +172,7 @@ static func _open_tab(host: Node, tid: String, ly: int) -> void:
 
 static func apply_state_badge(btn: Control, tex: TextureRect, state: String) -> void:
 	if tex != null:
-		tex.self_modulate = Color(0.32, 0.34, 0.38, 0.88) if state == "locked" else Color.WHITE
+		tex.self_modulate = Color(0.30, 0.32, 0.36, 0.90) if state == "locked" else Color.WHITE
 	if btn == null or state == "discovered":
 		return
 	var mob := PlatformProfile.is_touch_ui()
@@ -164,10 +188,10 @@ static func apply_state_badge(btn: Control, tex: TextureRect, state: String) -> 
 		ic.position = (pill.size - ic.size) * 0.5
 		pill.add_child(ic)
 	else:
+		# 右上角金色圆点，避免与植物卡左上角阳光费用徽章重叠
 		pill.size = Vector2(14.0, 14.0)
-		pill.position = Vector2(8.0, 8.0)
-		var dot_sb := AlmanacBookHelper.make_tile_style(Color(1.0, 0.86, 0.22, 1.0), Color(0.46, 0.26, 0.04, 1.0), 2, 7)
-		pill.add_theme_stylebox_override("panel", dot_sb)
+		pill.position = Vector2(card_w - pill.size.x - 7.0, 7.0)
+		pill.add_theme_stylebox_override("panel", AlmanacBookHelper.make_tile_style(Color(1.0, 0.86, 0.22, 1.0), Color(0.46, 0.26, 0.04, 1.0), 2, 7))
 	btn.add_child(pill)
 
 

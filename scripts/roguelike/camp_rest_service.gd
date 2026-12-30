@@ -66,7 +66,7 @@ static func build_event(rd: Node, travel_mode: bool = false) -> Dictionary:
 	elif last_stand and max_hp > 1:
 		repair_desc += " 回血后脱离重伤。"
 	var wait_sun: int = 50 if heal_off else 40
-	var waiting_desc: String = "下战初阳 +%d☀，生命不变。" % wait_sun
+	var waiting_desc: String = "下战初阳 +%d，生命不变。" % wait_sun
 	if last_stand and not heal_off:
 		waiting_desc += " 修复至多 2 辆推车。"
 	if heal_off:
@@ -79,7 +79,7 @@ static func build_event(rd: Node, travel_mode: bool = false) -> Dictionary:
 		{"label": "修复防线", "short_desc": repair_short, "is_workshop": false, "hour_badge": _badge(travel_mode, "heal_lives", mode), "effect_desc": _describe(rd, "heal_lives", "过度施肥禁回血与修车。" if heal_off else repair_desc), "effect_type": "heal_lives", "amount": heal, "disabled": heal_off, "disabled_reason": "过度施肥禁止营地回血与修车"},
 	]
 	if not travel_mode:
-		choices.append({"label": "扎营候时", "short_desc": "下战初阳 +%d☀" % wait_sun, "is_workshop": false, "hour_badge": _badge(travel_mode, "camp_wait", mode), "effect_desc": _describe(rd, "camp_wait", waiting_desc), "effect_type": "camp_wait"})
+		choices.append({"label": "扎营候时", "short_desc": "下战初阳 +%d" % wait_sun, "is_workshop": false, "hour_badge": _badge(travel_mode, "camp_wait", mode), "effect_desc": _describe(rd, "camp_wait", waiting_desc), "effect_type": "camp_wait"})
 	choices.append({"label": "深度冥想", "short_desc": "+%d 脑细胞经验" % cells, "is_workshop": false, "hour_badge": _badge(travel_mode, "add_cells", mode), "effect_desc": _describe(rd, "add_cells", med_desc), "effect_type": "add_cells", "amount": cells})
 	choices.append({"label": "园丁特训", "short_desc": "选株 +%d EXP" % train_exp, "is_workshop": false, "hour_badge": _badge(travel_mode, "grant_plant_exp_pick", mode), "effect_desc": _describe(rd, "grant_plant_exp_pick", train_desc), "effect_type": "grant_plant_exp_pick", "exp_amount": train_exp, "rarity_exp_bonus": true})
 	var deck_arr: Array = rd.get("deck") as Array if (rd != null and rd.get("deck") is Array) else []
@@ -136,7 +136,7 @@ static func wait_at_camp(rd: Node) -> String:
 	var heal_off: bool = RunModifierHelper.is_rest_heal_disabled(rd)
 	var bonus: int = 50 if heal_off else 40
 	RunModifierHelper.set_mod(rd, SUN_KEY, maxi(bonus, int(RunModifierHelper.get_mods(rd).get(SUN_KEY, 0))))
-	var summary: String = "下战初阳 +%d☀" % bonus
+	var summary: String = "下战初阳 +%d" % bonus
 	if LastStandService.is_active(rd) and not heal_off:
 		var repaired: int = _repair_damaged_mowers(rd)
 		if repaired > 0:

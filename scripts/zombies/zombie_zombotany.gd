@@ -61,7 +61,7 @@ class _EnemyPeaNode extends Node2D:
 			if not _can_shoot(target):
 				continue
 			var attacker := caster_ref.get_ref() as Node if caster_ref != null else null
-			target.take_damage(damage, attacker)
+			if not LawnPotionPlantFx.is_ranged_immune(target): target.take_damage(damage, attacker)
 			if get_parent() != null and DisplayServer.get_name() != "headless":
 				Sfx.play("splat", 0.10, -5.0)
 				FeedbackFX.spawn_hit_spark(get_parent(), position, Color(0.45, 0.96, 0.32))

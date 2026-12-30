@@ -147,7 +147,45 @@ static func sync_act_boss_from_map(rd: Node, layers: Array) -> void :
 					var bvid: = str((wm as Dictionary).get("boss_variant_id", ""))
 					set_act_boss_id(rd, bvid)
 					mark_boss_seen(rd, bvid)
+					var act_i: int = maxi(1, int(obj.get("act_index")))
+					var bmap_v: Variant = RunModifierHelper.get_mods(rd).get("act_boss_map", {})
+					var bmap: Dictionary = (bmap_v as Dictionary).duplicate(true) if bmap_v is Dictionary else {}
+					bmap[str(act_i)] = bvid
+					RunModifierHelper.set_mod(rd, "act_boss_map", bmap)
 				return
+
+
+static func get_act_boss_map(rd: Node) -> Dictionary:
+	var raw: Variant = RunModifierHelper.get_mods(rd).get("act_boss_map", {})
+	return (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+
+
+static func record_act_boss_outcome(rd: Node, act_idx: int, status: String, boss_name: String = "", boss_variant_id: String = "", escape_penalty: int = 0) -> void :
+	if rd == null or act_idx <= 0:
+		return
+	var raw: Variant = RunModifierHelper.get_mods(rd).get("act_boss_outcomes", {})
+	var out_map: Dictionary = (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+	out_map[str(act_idx)] = {
+		"act": act_idx, "status": status,
+		"boss_name": boss_name, "boss_variant_id": boss_variant_id,
+		"escape_penalty": maxi(0, escape_penalty),
+	}
+	RunModifierHelper.set_mod(rd, "act_boss_outcomes", out_map)
+
+
+static func get_act_boss_outcomes(rd: Node) -> Dictionary:
+	var raw: Variant = RunModifierHelper.get_mods(rd).get("act_boss_outcomes", {})
+	return (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+
+
+static func set_settlement_unlocks(rd: Node, items: Array[String]) -> void :
+	if rd == null:
+		return
+	RunModifierHelper.set_mod(rd, "_settlement_new_unlocks", _read_str_arr(items))
+
+
+static func get_settlement_unlocks(rd: Node) -> Array[String]:
+	return _read_str_arr(RunModifierHelper.get_mods(rd).get("_settlement_new_unlocks", []))
 
 
 static func record_node_completed(rd: Node, node: Object) -> void :

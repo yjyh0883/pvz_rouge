@@ -67,30 +67,33 @@ static func build_spire_progress(parent: Control, opts: Dictionary) -> Panel:
 		var is_locked: = ( not is_done) and ( not is_fail_act) and ( not is_cur)
 		var status_tag: = "✓ 通关" if is_done else ("✕ 失守" if is_fail_act else ("%d/%d层" % [current_layer, act_layers] if is_cur else ""))
 		var title_t: = str(act_cfg["name"]) if not compact else str(act_cfg["name"]).replace("第 ", "").replace(" 幕 · ", "幕·")
+		var seg_vb: = VBoxContainer.new()
+		seg_vb.position = Vector2(8.0, 1.0)
+		seg_vb.size = Vector2(seg_w - (26.0 if is_locked else 16.0), maxf(24.0, seg.custom_minimum_size.y - bar_h - 6.0))
+		seg_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		seg_vb.add_theme_constant_override("separation", 0)
+		seg_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var lbl: = Label.new()
-		lbl.position = Vector2(8.0, 2.0 if compact else 3.0)
-		lbl.size = Vector2(seg_w - (26.0 if is_locked else 16.0), 20.0 if compact else 24.0)
 		lbl.text = ("%s  %s" % [title_t, status_tag]).strip_edges() if compact else title_t
 		lbl.clip_text = true;lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.add_theme_font_size_override("font_size", FontStyles.sz(14 if compact else 16, 16 if compact else 18, 20))
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90) if not is_locked else Color(0.84, 0.80, 0.72))
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90) if not is_locked else Color(0.88, 0.84, 0.76))
 		lbl.add_theme_constant_override("outline_size", 2)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		seg.add_child(lbl)
-		if is_locked:
-			UiLockIconHelper.set_node_lock_icon(seg, true, Vector2(seg_w - 20.0, 4.0 if compact else 6.0), 14.0)
-
+		seg_vb.add_child(lbl)
 		if not compact:
 			var sub: = Label.new()
-			sub.position = Vector2(8.0, 26.0);sub.size = Vector2(seg_w - 16.0, 22.0)
 			var b_disp: = str(opts.get("act_boss_name", "")) if (act_i == current_act and str(opts.get("act_boss_name", "")) != "") else str(act_cfg["boss_name"])
 			sub.text = ("%s %s" % [status_tag, b_disp]) if status_tag != "" else b_disp
 			sub.clip_text = true;sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			sub.add_theme_font_size_override("font_size", FontStyles.sz(14, 17, 18))
-			sub.add_theme_color_override("font_color", Color(0.72, 1.0, 0.72) if is_done else (Color(1.0, 0.74, 0.68) if is_fail_act else (Color(1.0, 0.93, 0.56) if is_cur else Color(0.86, 0.82, 0.76, 0.96))))
+			sub.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
+			sub.add_theme_color_override("font_color", Color(0.76, 1.0, 0.74) if is_done else (Color(1.0, 0.76, 0.70) if is_fail_act else (Color(1.0, 0.94, 0.58) if is_cur else Color(0.90, 0.86, 0.80, 0.98))))
 			sub.add_theme_constant_override("outline_size", 1)
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			seg.add_child(sub)
+			seg_vb.add_child(sub)
+		seg.add_child(seg_vb)
+		if is_locked:
+			UiLockIconHelper.set_node_lock_icon(seg, true, Vector2(seg_w - 20.0, 4.0 if compact else 6.0), 14.0)
 		hbox.add_child(seg)
 
 		if act_i < act_count:
@@ -153,7 +156,8 @@ static func build_relic_and_buff_strip(container: Control, run_data: Node, max_c
 		_add_chip(container, title, "诅咒" if is_c else ("印记" if is_e else "饰品"), ic_p, col, it.description, is_e or is_c)
 		count += 1
 
-	var syn: Dictionary = StatPipeline.get_tag_synergy_bonuses(run_data.get("deck") as Array, items)
+	var syn_deck: Array = run_data.call("get_battle_deck") if run_data.has_method("get_battle_deck") else (run_data.get("deck") as Array)
+	var syn: Dictionary = StatPipeline.get_tag_synergy_bonuses(syn_deck, items)
 	for lbl_txt in syn.get("labels", []):
 		if count >= max_cards: break
 		_add_chip(container, str(lbl_txt).split(":")[0], "羁绊", "res://assets/ui/icon_upgrade.png", Color(0.48, 0.96, 0.7), str(lbl_txt), false)
@@ -163,7 +167,8 @@ static func build_relic_and_buff_strip(container: Control, run_data: Node, max_c
 
 static func _add_chip(parent: Control, title: String, tag: String, icon_path: String, accent: Color, tip: String, is_relic: bool) -> void :
 	var chip: = Panel.new()
-	chip.custom_minimum_size = Vector2(126.0 if is_relic else 118.0, 62.0)
+	var chip_w: float = 128.0 if is_relic else 120.0
+	chip.custom_minimum_size = Vector2(chip_w, 66.0)
 	chip.tooltip_text = "%s %s\n%s" % [title, tag, tip]
 	var bg: = Color(0.24, 0.16, 0.08, 0.97) if is_relic else Color(0.16, 0.11, 0.06, 0.97)
 	var sb: = VisualAssets.make_wood_panel_style(bg, accent)
@@ -171,28 +176,33 @@ static func _add_chip(parent: Control, title: String, tag: String, icon_path: St
 	chip.add_theme_stylebox_override("panel", sb)
 
 	var ico: = TextureRect.new()
-	ico.position = Vector2(6.0, 15.0);ico.size = Vector2(30.0, 30.0)
+	ico.position = Vector2(6.0, 18.0);ico.size = Vector2(30.0, 30.0)
 	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE;ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ico.texture = VisualAssets.get_texture(icon_path)
 	chip.add_child(ico)
 
+	var vb: = VBoxContainer.new()
+	vb.position = Vector2(40.0, 2.0);vb.size = Vector2(chip_w - 44.0, 62.0)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 0)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 	var t_lbl: = Label.new()
-	t_lbl.position = Vector2(40.0, 4.0);t_lbl.size = Vector2(chip.custom_minimum_size.x - 44.0, 20.0)
-	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(13, 16, 17))
+	t_lbl.text = tag;t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
 	t_lbl.clip_text = true;t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	t_lbl.add_theme_color_override("font_color", accent.lightened(0.18))
+	t_lbl.add_theme_color_override("font_color", accent.lightened(0.24))
 	t_lbl.add_theme_constant_override("outline_size", 1)
 	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.add_child(t_lbl)
+	vb.add_child(t_lbl)
 
 	var n_lbl: = Label.new()
-	n_lbl.position = Vector2(40.0, 26.0);n_lbl.size = Vector2(chip.custom_minimum_size.x - 44.0, 32.0)
-	n_lbl.text = title;n_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n_lbl.text = title
 	n_lbl.clip_text = true;n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	n_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 19))
 	n_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92))
 	n_lbl.add_theme_constant_override("outline_size", 1)
 	n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.add_child(n_lbl)
+	vb.add_child(n_lbl)
+	chip.add_child(vb)
 	parent.add_child(chip)

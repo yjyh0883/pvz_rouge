@@ -219,9 +219,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
 			cancel_tool(); get_viewport().set_input_as_handled(); return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			var mpos := get_global_mouse_position()
+			var mpos := get_canvas_transform().affine_inverse() * mb.position
 			if _is_in_lawn(mpos) and game_manager.grid_manager:
 				apply_tool_at(game_manager.grid_manager.world_to_grid(mpos))
+				get_viewport().set_input_as_handled()
+			elif MobileTouchHelper.try_cancel_on_blank_tap(game_manager, mpos, mb.position):
 				get_viewport().set_input_as_handled()
 
 
@@ -286,7 +288,7 @@ func _draw_cell_box(wpos: Vector2, col: Color) -> void:
 
 
 func _is_in_lawn(pos: Vector2) -> bool:
-	return pos.x >= GridManager.GRID_START_X and pos.x < GridManager.GRID_START_X + float(GridManager.COLS) * GridManager.CELL_SIZE.x and pos.y >= GridManager.GRID_START_Y and pos.y < GridManager.GRID_START_Y + float(GridManager.ROWS) * GridManager.CELL_SIZE.y
+	return RoofLayoutHelper.is_in_lawn_for(game_manager.grid_manager if game_manager != null else null, pos)
 
 
 func _toast(msg: String, col: Color) -> void:

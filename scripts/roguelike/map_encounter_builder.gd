@@ -76,7 +76,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var count_mult: = float(node.wave_mod.get("count_mult", 1.0))
 	var base_b: = BalanceCurveService.get_node_base_budget(act_index, node.col, gf)
 	var budget: = int(round(base_b * diff * count_mult * float(d_cfg["budget_mult"]) * AscensionConfig.get_budget_mult_for_level(asc, difficulty_id) * CombatPoolHelper.get_hard_pool_budget_mult(act_index, node.col, node.node_type)))
-	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (30 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
+	var max_threat: = 20 if (act_index == 1 and node.col <= 1) else (40 if (act_index == 1 and node.col == 2) else (44 if (act_index == 1 and node.col == 3 and node.node_type == MapNode.NodeType.BATTLE) else 999))
 	if node.node_type == MapNode.NodeType.ELITE or difficulty_id == "nightmare":
 		max_threat = 46 if (act_index == 1 and node.col == 3) else (999 if (act_index >= 2 or node.col >= 4) else 30)
 
@@ -123,7 +123,7 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	var allow_dual: = (act_index >= 3 and node.node_type == MapNode.NodeType.BATTLE and is_hard_b) or (act_index == 2 and node.node_type == MapNode.NodeType.BATTLE and is_hard_b and rng.randf() < (0.75 if node.col >= 5 else 0.50)) or (asc >= 5 and act_index >= 2 and node.node_type == MapNode.NodeType.BATTLE and is_hard_b and rng.randf() < 0.45)
 	if act_index == 1 and node.col <= 1:
 		var cone_cap: = 3 if difficulty_id in ["hard", "nightmare"] else 1
-		_fill_early_budget(node, budget, cone_cap, rng, dr)
+		Act1RosterHelper.fill_early_budget(node, budget, cone_cap, rng, dr, difficulty_id)
 	elif not ZombieNaturalPool.expanded():
 		ClassicRosterPlanner.fill_classic_budget(node, pool, budget, rng)
 	elif node.node_type == MapNode.NodeType.BOSS or not EncounterSquadCatalog.fill_themed_budget(node, pool, budget, dr, rng, act_index, node.col, allow_water, used_squad_ids, allow_dual, pool_tags):
@@ -160,26 +160,33 @@ static func _build_zombie_blueprint(node: MapNode, theme: ThemeData, rng: Random
 	FrozenLakeDirector.apply_blueprint_flavor(node, rng)
 	var counts: Dictionary = {}
 	var boss_flags: Dictionary = {}
-	var ranks: Dictionary = {}
+	var promoted_elites: Dictionary = {}
 	for e in node.spawn_entries:
 		var zid: = str(e.get("id", "basic"))
 		counts[zid] = int(counts.get(zid, 0)) + 1
-		ranks[zid] = maxi(int(ranks.get(zid, -1)), int(e.get("spawn_rank", -1)))
 		if bool(e.get("boss", false)):
 			boss_flags[zid] = true
+		var zi_chk: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
+		if int(e.get("spawn_rank", -1)) >= 3 and ZombieSpawnRanks.classify(zi_chk, bool(e.get("boss", false))) < ZombieSpawnRanks.Rank.T3:
+			promoted_elites[zid] = int(promoted_elites.get(zid, 0)) + 1
 
 	node.zombie_preview.clear()
 	for zid in counts:
 		var z_info: ZombieData = dr.call("get_zombie", zid) as ZombieData if dr else null
 		var is_b: = bool(boss_flags.get(zid, false))
+		var base_rk: int = int(ZombieSpawnRanks.classify(z_info, is_b))
+		var p_cnt: int = int(promoted_elites.get(zid, 0))
 		var b_entry: = BossRosterCatalog.resolve_boss_display(act_index, node.wave_mod) if is_b else {}
+		var rk_txt: String = "奖励事件" if zid == "yeti_treasure" else (ZombieSpawnRanks.label(base_rk) if p_cnt <= 0 else "%s(含%d精英)" % [ZombieSpawnRanks.label(base_rk), p_cnt])
 		node.zombie_preview.append({
 			"id": zid, 
 			"name": str(b_entry.get("boss_name", z_info.zombie_name if z_info else zid)) if is_b else (z_info.zombie_name if z_info else zid), 
 			"count": int(counts[zid]), 
 			"threat": z_info.threat_cost if z_info else 10, 
 			"trait_tag": _get_zombie_trait_label(zid, is_b),
-			"rank_label": "奖励事件" if zid == "yeti_treasure" else ZombieSpawnRanks.label(maxi(ZombieSpawnRanks.classify(z_info, is_b), int(ranks[zid]))),
+			"base_rank": base_rk,
+			"promoted_elite_count": p_cnt,
+			"rank_label": rk_txt,
 			"is_boss": is_b, 
 			"portrait_path": str(b_entry.get("portrait_path", "")) if is_b else "", 
 		})
@@ -222,28 +229,8 @@ static func _get_zombie_trait_label(zid: String, is_boss: bool) -> String:
 	return MapEncounterTextHelper.get_zombie_trait_label(zid, is_boss)
 
 
-static func _fill_early_budget(node: MapNode, total_budget: int, cone_cap: int, rng: RandomNumberGenerator, dr: Node = null) -> void :
-	var budget: = total_budget
-	var cones: = 0
-	var scouts: Array[String] = []
-	var sc_pool: = SquadPoolExtended.EARLY_SCOUT_IDS.duplicate()
-	RunRngService.shuffle_array(sc_pool, rng)
-	for sid in sc_pool:
-		if ZombieNaturalPool.allows(sid) and (dr == null or dr.call("get_zombie", sid) != null):
-			scouts.append(sid)
-		if scouts.size() >= 2:
-			break
-	for sid in scouts:
-		if budget >= 24:
-			node.spawn_entries.append({"id": sid, "golden": false})
-			budget -= 20
-	while budget > 0:
-		var pick_cone: = (cones < cone_cap) and (cones == 0 or rng.randf() < 0.35) and budget >= 20
-		var zid: = "cone" if pick_cone else "basic"
-		if pick_cone:
-			cones += 1
-		node.spawn_entries.append({"id": zid, "golden": false})
-		budget -= (20 if zid == "cone" else 10)
+static func _fill_early_budget(node: MapNode, total_budget: int, cone_cap: int, rng: RandomNumberGenerator, dr: Node = null, difficulty_id: String = "normal") -> void :
+	Act1RosterHelper.fill_early_budget(node, total_budget, cone_cap, rng, dr, difficulty_id)
 
 
 static func _fill_three_pool_budget(node: MapNode, pool: Array, total_budget: int, rng: RandomNumberGenerator) -> void :

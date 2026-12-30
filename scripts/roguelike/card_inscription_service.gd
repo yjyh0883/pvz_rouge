@@ -7,8 +7,8 @@ const WORKSHOP_COST: = 45
 
 const INSCRIPTIONS: = {
 	"vanguard": {"id": "vanguard", "name": "前哨", "short": "前", "color": Color(1.0, 0.56, 0.28), "desc": "部署在 5–9 列时，攻击/爆炸伤害 ×1.32、攻速 +14%"}, 
-	"sniper": {"id": "sniper", "name": "狙击", "short": "狙", "color": Color(0.42, 0.88, 1.0), "desc": "部署在 1–2 列时，弹道暴击率 +12% 并穿透 +1(后续65%伤，抛射伤害 +12%)"}, 
-	"martyr": {"id": "martyr", "name": "殉爆", "short": "殉", "color": Color(1.0, 0.34, 0.34), "desc": "被僵尸啃死时自爆，对 125px 内敌人造成 max(180, 75%生命) 火焰伤，击退 36px 并定身 1.0s"}, 
+	"sniper": {"id": "sniper", "name": "狙击", "short": "狙", "color": Color(0.42, 0.88, 1.0), "desc": "部署在 1–2 列时，弹道暴击率 +12% 并穿透 +1，后续造成 65% 伤害，抛射伤害 +12%"}, 
+	"martyr": {"id": "martyr", "name": "殉爆", "short": "殉", "color": Color(1.0, 0.34, 0.34), "desc": "被僵尸啃死时自爆，对 1.5 格内敌人造成至少 180 或 75% 生命的火焰伤害，小幅击退并定身 1 秒"}, 
 }
 
 

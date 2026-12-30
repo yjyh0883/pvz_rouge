@@ -9,6 +9,7 @@ const CLOAK: StringName = &"iz_potion_cloak"
 const CATALYST: StringName = &"iz_potion_catalyst"
 const SUN_MARK: StringName = &"iz_potion_sun_mark"
 const BITING: StringName = &"iz_potion_biting"
+const RAGE_BITE_MULT: StringName = &"iz_potion_rage_bite"
 const RAGE_TIME: float = 5.0
 const FATIGUE_TIME: float = 2.0
 const CLOAK_TIME: float = 3.5
@@ -20,6 +21,7 @@ static func apply_to_zombie(zombie: Node, id: String) -> void :
 	match id:
 		IZombiePotionCatalog.RAGE:
 			zombie.remove_meta(FATIGUE)
+			zombie.remove_meta(RAGE_BITE_MULT)
 			speed.clear_factor(FATIGUE)
 			zombie.set_meta(RAGE, RAGE_TIME)
 			speed.set_factor(RAGE, 1.4)
@@ -77,7 +79,7 @@ static func tick(zombie: Node, delta: float) -> void :
 
 
 static func bite_speed(zombie: Node) -> float:
-	return 1.5 if zombie.has_meta(RAGE) else 1.0
+	return float(zombie.get_meta(RAGE_BITE_MULT, 1.5)) if zombie.has_meta(RAGE) else 1.0
 
 
 static func bite_plant(zombie: Node, plant: Node, damage: float) -> void :
@@ -169,5 +171,7 @@ static func _tint(zombie: Node, key: StringName, color: Color) -> void :
 
 static func _clear_effect(zombie: Node, key: StringName) -> void :
 	zombie.remove_meta(key)
+	if key == RAGE:
+		zombie.remove_meta(RAGE_BITE_MULT)
 	(zombie.get("speed_factors") as FactorComposer).clear_factor(key)
 	(zombie.get("tint_comp") as TintCompositor).clear_factor(key, zombie.get("anim_sprite"))

@@ -82,26 +82,30 @@ static func build_action_card(ch: Dictionary, card_sz: Vector2, compact: bool, o
 		bl.set_anchors_preset(Control.PRESET_FULL_RECT); bp.add_child(bl); btn.add_child(bp)
 
 	var t_y: float = (10.0 + med_h + 6.0) if compact else (10.0 + med_h + 14.0)
+	var card_vb := VBoxContainer.new()
+	card_vb.position = Vector2(10.0, t_y); card_vb.size = Vector2(card_sz.x - 20.0, maxf(54.0, card_sz.y - t_y - 8.0))
+	card_vb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	card_vb.add_theme_constant_override("separation", 2)
+	card_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t_lbl := Label.new(); t_lbl.text = str(ch.get("label", ""))
-	t_lbl.position = Vector2(10.0, t_y); t_lbl.size = Vector2(card_sz.x - 20.0, 30.0)
 	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	t_lbl.clip_text = true; t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	FontStyles.apply_title(t_lbl); t_lbl.add_theme_font_size_override("font_size", FontStyles.sz(20 if not compact else 18, 18, 22))
 	t_lbl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97) if is_dis else Pvz1UiStyle.INK_DARK)
 	t_lbl.add_theme_constant_override("outline_size", 2 if is_dis else 0)
 	t_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04, 0.92))
-	btn.add_child(t_lbl)
+	card_vb.add_child(t_lbl)
 
-	var d_y: float = t_y + (28.0 if compact else 36.0)
 	var d_lbl := Label.new(); d_lbl.text = str(ch.get("short_desc", ch.get("effect_desc", "")))
-	d_lbl.position = Vector2(10.0, d_y); d_lbl.size = Vector2(card_sz.x - 20.0, maxf(28.0, card_sz.y - d_y - 10.0))
 	d_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; d_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d_lbl.clip_text = false
 	d_lbl.max_lines_visible = 2 if compact else 3; d_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; FontStyles.apply_body(d_lbl)
 	d_lbl.add_theme_font_size_override("font_size", FontStyles.sz(14, 18, 18))
 	d_lbl.add_theme_color_override("font_color", Color(0.86, 0.89, 0.94) if is_dis else Pvz1UiStyle.INK_MUTED)
-	d_lbl.add_theme_constant_override("outline_size", 0); btn.add_child(d_lbl)
+	d_lbl.add_theme_constant_override("outline_size", 0)
+	card_vb.add_child(d_lbl)
+	btn.add_child(card_vb)
 	btn.pressed.connect(on_pick)
 	return btn
 

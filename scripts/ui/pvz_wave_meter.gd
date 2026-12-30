@@ -109,18 +109,12 @@ func _build_ui() -> void :
 
 
 func _make_atlas(tex: Texture2D, region: Rect2) -> AtlasTexture:
-	var at: = AtlasTexture.new()
-	at.atlas = tex
-	at.region = region
-	return at
+	var at: = AtlasTexture.new(); at.atlas = tex; at.region = region; return at
 
 
 func bind_spawner(spawner: ZombieSpawner, director: NodeWaveDirector = null) -> void :
-	_spawner = spawner
-	_director = director
-	_last_flag_version = -1
-	_last_meter_version = -1
-	_forced_clear = false
+	_spawner = spawner; _director = director
+	_last_flag_version = -1; _last_meter_version = -1; _forced_clear = false
 	_sync_from_spawner(true)
 
 
@@ -148,11 +142,11 @@ func set_mobile_top_mode(enabled: bool) -> void :
 	if _meter_title_rect != null:
 		_meter_title_rect.visible = not enabled
 	if _skip_wait_btn != null:
-		_skip_wait_btn.position = Vector2(188.0, 39.0) if enabled else Vector2(168.0, -40.0)
-		_skip_wait_btn.size = Vector2(184.0, 36.0) if enabled else Vector2(188.0, 36.0)
-		_skip_wait_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 24))
+		_skip_wait_btn.position = Vector2(0.0, 6.0) if enabled else Vector2(168.0, -40.0)
+		_skip_wait_btn.size = Vector2(182.0, 38.0) if enabled else Vector2(188.0, 36.0)
+		_skip_wait_btn.add_theme_font_size_override("font_size", FontStyles.sz(16, 20, 22))
 	if _bar_holder != null:
-		_bar_holder.position = Vector2(192.0, 12.0) if enabled else Vector2(170.0, 8.0)
+		_bar_holder.position = Vector2(190.0, 12.0) if enabled else Vector2(170.0, 8.0)
 		_bar_holder.scale = Vector2(1.12, 1.12) if enabled else Vector2(1.16, 1.16)
 		PvzWaveCountHelper.apply_layout(_bar_holder, enabled)
 
@@ -209,6 +203,9 @@ func _sync_skip_button() -> void :
 	elif kind == "surge_call": _skip_wait_btn.text = "乘胜追击 +%dG/+%d☀" % [int(st.get("reward_gold", 20)), int(st.get("reward_sun", 30))]
 	elif kind == "boss_call" or kind == "boss_lock": _skip_wait_btn.text = ("迎战首领 (%.0fs)" if kind == "boss_call" else "首领将至 (%.0fs)") % rem
 	else: _skip_wait_btn.text = ("立即开战 (%.0fs)" if kind == "prepare" else "跳过休整 (%.0fs)") % rem
+	if _mobile_top_mode:
+		var bw := maxf(182.0, _skip_wait_btn.get_combined_minimum_size().x + 18.0)
+		_skip_wait_btn.size = Vector2(bw, 38.0); _skip_wait_btn.position = Vector2(184.0 - bw, 6.0)
 
 
 func _on_skip_wait_pressed() -> void :

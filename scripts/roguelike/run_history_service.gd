@@ -174,87 +174,11 @@ static func record_from_run_data(rd: Node, victory: bool) -> Dictionary:
 	if str(RunModifierHelper.get_mods(rd).get("_run_history_recorded", "")) == mode: return {}
 	RunModifierHelper.set_mod(rd, "_run_history_recorded", mode)
 
-	var ml: SceneTree = Engine.get_main_loop() as SceneTree
-	var dr: Node = ml.root.get_node_or_null("DataRegistry") if ml != null else null
-	var cid: String = RunMetaHelper.get_challenge_id(rd) if mode in ["daily", "challenge"] else ""
-	var mode_label: String = "无尽旅行" if mode == "travel" else ("每日挑战" if mode == "daily" else ("挑战·" + str(ChallengeCatalog.get_challenge(cid).get("name", cid)) if mode == "challenge" else "植物爬塔"))
-
-	var b_log: Array[Dictionary] = _extract_battle_log(rd)
-	var sum_dur: float = 0.0; var sum_dmg: float = 0.0
-	for bl: Dictionary in b_log:
-		sum_dur += float(bl.get("dur_sec", 0.0)); sum_dmg += float(bl.get("dmg", 0.0))
-	var battles_fought: int = b_log.size()
-	var avg_dps: float = sum_dmg / maxf(0.1, sum_dur) if battles_fought > 0 else 0.0
-	if battles_fought == 0:
-		var agg: Dictionary = BattleMetricsService.get_run_aggregate()
-		battles_fought = int(agg.get("battles", 0)); sum_dur = float(agg.get("avg_duration_sec", 0.0)) * float(battles_fought)
-		sum_dmg = float(agg.get("total_damage", 0.0)); avg_dps = float(agg.get("avg_dps", 0.0))
-
-	var g_floor: int = int(rd.call("get_global_floor")) if rd.has_method("get_global_floor") else int(rd.get("current_wave"))
-	var t_floor: int = int(rd.call("get_total_floors")) if rd.has_method("get_total_floors") else int(rd.get("max_waves"))
-	var won: bool = victory and mode != "travel"
-	var outcome: String = "travel_end" if mode == "travel" else ("victory" if won else "defeat")
-	var grade: String = "C"; var grade_label: String = ""; var ending_title: String = ""
-	var ending_route: String = ""; var is_true_ending: bool = false; var defeat_node: String = ""
-	var tr_round: int = 0; var tr_cleared: int = 0; var tr_scene: String = ""
-
-	if mode == "travel":
-		var tr_st: Dictionary = TravelRunService.get_state(rd)
-		tr_round = maxi(1, int(tr_st.get("round", 1))); tr_cleared = int(tr_st.get("max_cleared_round", 0)); tr_scene = str(tr_st.get("scene_id", ""))
-		grade = "R%d" % tr_round; grade_label = "已通 %d 轮" % tr_cleared; ending_title = "无尽旅行 · 第 %d 轮" % tr_round
-	elif won:
-		var end_info: Dictionary = EndingRouteService.resolve_victory_ending(rd)
-		var rat_w: Dictionary = TowerActConfig.compute_run_rating(rd, true)
-		grade = str(rat_w.get("grade", "S")); grade_label = str(rat_w.get("label", "凯旋"))
-		ending_title = str(end_info.get("title", "三幕远征全破")); ending_route = str(end_info.get("route_id", "")); is_true_ending = bool(end_info.get("is_true_ending", false))
-	else:
-		var rat_l: Dictionary = TowerActConfig.compute_run_rating(rd, false)
-		grade = str(rat_l.get("grade", "C")); grade_label = str(rat_l.get("label", "初探迷雾"))
-		var def_v: Variant = rd.get("last_defeat_context")
-		if def_v is Dictionary and not (def_v as Dictionary).is_empty():
-			var dctx: Dictionary = def_v as Dictionary
-			defeat_node = "%s · 第 %d/%d 层（%s · %s）" % [str(dctx.get("act_name", "")), int(dctx.get("global_floor", g_floor)), int(dctx.get("total_floors", t_floor)), str(dctx.get("node_name", "防线失守")), str(dctx.get("hazard_name", "晴朗草坪"))]
-		ending_title = "防线失守 · 第 %d/%d 层" % [g_floor, t_floor]
-
-	var bid: String = str(rd.get("selected_brain_id")); var hid: String = str(rd.get("selected_hero_id"))
-	var diff_id: String = str(rd.get("difficulty_id")); var seed_val: int = int(rd.get("run_seed"))
-	var arch: Dictionary = BuildArchetypeService.detect_archetype(rd)
-	var deck_snap: Array[Dictionary] = []
-	if rd.get("deck") is Array:
-		var raw_deck: Array = rd.get("deck") as Array
-		for i: int in range(raw_deck.size()):
-			var eff: Dictionary = rd.call("resolve_deck_slot", i) as Dictionary if rd.has_method("resolve_deck_slot") else (raw_deck[i] as Dictionary)
-			deck_snap.append({"plant_id": str(eff.get("plant_id", "peashooter")), "star": int(eff.get("star", 1)), "is_imitater": str((raw_deck[i] as Dictionary).get("plant_id", "")) == "imitater"})
-	var buff_log: Array[Dictionary] = []
-	if rd.get("acquired_buff_log") is Array:
-		var raw_b: Array = rd.get("acquired_buff_log") as Array
-		for i: int in range(maxi(0, raw_b.size() - 12), raw_b.size()):
-			if raw_b[i] is Dictionary:
-				var bd: Dictionary = raw_b[i] as Dictionary
-				buff_log.append({"floor": int(bd.get("floor", 1)), "title": str(bd.get("title", "")), "detail": str(bd.get("detail", ""))})
-	var cleared_acts: Array[int] = []
-	if rd.get("cleared_acts") is Array:
-		for av: Variant in (rd.get("cleared_acts") as Array): cleared_acts.append(int(av))
-	var ts_now: float = Time.get_unix_time_from_system()
-	var tele_v: Variant = rd.get("telemetry_state")
-	var tele_id: String = str((tele_v as Dictionary).get("run_id", "")) if tele_v is Dictionary else ""
-	return _append_and_save({
-		"id": _make_id(ts_now), "timestamp": int(ts_now), "date_str": _format_now(ts_now),
-		"mode": mode, "mode_label": mode_label, "challenge_id": cid, "outcome": outcome, "victory": won,
-		"grade": grade, "grade_label": grade_label, "ending_title": ending_title, "ending_route": ending_route, "is_true_ending": is_true_ending, "defeat_node": defeat_node,
-		"brain_id": bid, "hero_id": hid, "brain_name": BrainTraitCatalog.resolve_display_name(bid, hid, dr),
-		"difficulty_id": diff_id, "difficulty_name": DifficultyConfig.get_tier_name(diff_id), "ascension": RunMetaHelper.get_ascension(rd),
-		"theme_id": str(rd.get("selected_theme_id")), "run_seed": seed_val, "seed_str": RunRngService.format_seed(seed_val),
-		"archetype_id": str(arch.get("primary_id", "")), "archetype_name": str(arch.get("primary_name", "")), "archetype_short": str(arch.get("short_name", "")),
-		"act": int(rd.get("current_act")), "global_floor": g_floor, "total_floors": t_floor, "cleared_acts": cleared_acts,
-		"travel_round": tr_round, "travel_cleared_round": tr_cleared, "travel_scene_id": tr_scene,
-		"player_level": int(rd.get("player_level")), "lives_left": int(rd.get("run_lives")), "gold": int(rd.get("gold")),
-		"total_gold_earned": int(rd.get("total_gold_earned")), "total_zombies_killed": int(rd.get("total_zombies_killed")),
-		"total_plants_placed": int(rd.get("total_plants_placed")), "total_sun_collected": int(rd.get("total_sun_collected")), "total_brain_cells": int(rd.get("total_brain_cells")),
-		"battles_fought": battles_fought, "total_duration_sec": sum_dur, "total_damage": sum_dmg, "avg_dps": avg_dps,
-		"deck": deck_snap, "owned_items": _str_arr(rd.get("owned_items")), "boss_relics": _str_arr(rd.get("boss_relics")),
-		"brain_traits": _str_arr(rd.get("brain_traits")), "buff_log": buff_log, "battle_log": b_log, "telemetry_run_id": tele_id,
-	})
+	var snap: Dictionary = RunSettlementSnapshot.build_from_run_data(rd, victory)
+	var ts_now: float = float(snap.get("timestamp", Time.get_unix_time_from_system()))
+	snap["id"] = _make_id(ts_now)
+	rd.set_meta("_last_settlement_snapshot", snap)
+	return _append_and_save(snap)
 
 
 static func record_izombie_run(victory: bool, stage_idx: int, rem_sun: int, hand_ids: Array, seed_val: int, brains_total: int, coins: int, deployed: int) -> Dictionary:

@@ -18,7 +18,7 @@ var _last_vis_mask: int = -1
 
 func _init() -> void :
 	name = "ZenToolHudBar"
-	vertical = not PlatformProfile.is_mobile()
+	vertical = true
 	position = Vector2(8.0, 104.0)
 	add_theme_constant_override("separation", int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 
@@ -37,7 +37,7 @@ func bind_zen(ctrl: ZenToolController) -> void :
 func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 	_mobile_mode = enabled
 	_mobile_sz = px
-	vertical = not enabled
+	vertical = true
 	add_theme_constant_override("separation", 8 if enabled else int(HudLayoutHelper.DESKTOP_TOOL_GAP))
 	var dsz: = HudLayoutHelper.DESKTOP_TOOL_SZ
 	var sz: = Vector2(px, px) if enabled else Vector2(dsz, dsz)
@@ -45,7 +45,11 @@ func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 		var s: Dictionary = _slots[k]
 		if enabled:
 			ToolTrayStyleHelper.apply_mobile_tool_contents(s, px)
+			if str(k) == "planter":
+				MobileToolBadgeHelper.sync_planter_badge(s["btn"] as Button, EnvAdaptItemEffects.get_planter_remaining(), true)
 			continue
+		if str(k) == "planter":
+			MobileToolBadgeHelper.sync_planter_badge(s["btn"] as Button, 0, false)
 		var btn: Button = s["btn"]
 		btn.custom_minimum_size = sz; btn.size = sz
 		var ico: TextureRect = s["icon"]
@@ -70,17 +74,18 @@ func set_mobile_mode(enabled: bool, px: float = 60.0) -> void :
 
 
 func _sync_visibility() -> void :
-	var any_vis: = false
+	var own_cnt: = 0
 	var mask: = 0
 	var bit: = 1
 	for k in _slots:
 		var own: = zen_ctrl != null and is_instance_valid(zen_ctrl) and zen_ctrl.has_tool(str(k))
 		(_slots[k]["btn"] as Button).visible = own
 		if own:
-			any_vis = true
+			own_cnt += 1
 			mask |= bit
 		bit <<= 1
-	visible = any_vis
+	var pouched: = PlatformProfile.is_mobile() and own_cnt >= 2
+	visible = own_cnt > 0 and not pouched
 	if mask != _last_vis_mask:
 		_last_vis_mask = mask
 		reset_size()
@@ -130,6 +135,9 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 	ToolTrayStyleHelper.apply_slot_style(btn, false, _mobile_mode or PlatformProfile.is_mobile(), accent)
 	btn.pressed.connect( func() -> void :
 		if zen_ctrl: zen_ctrl.toggle_tool(key)
+		if PlatformProfile.is_mobile() and get_parent() is HUD:
+			MobileZenPouchHelper.close_pouch_if_open(get_parent())
+			MobileZenPouchHelper.sync_pouch_runtime(get_parent() as HUD)
 	)
 	VisualAssets.add_hover_pop(btn, 1.05)
 
@@ -169,7 +177,10 @@ func _add_btn(key: String, title_txt: String, icon_path: String, accent: Color, 
 
 func _process(_delta: float) -> void :
 	_sync_visibility()
-	if zen_ctrl == null or not is_instance_valid(zen_ctrl) or not visible:
+	if zen_ctrl == null or not is_instance_valid(zen_ctrl):
+		return
+	var is_mob: = _mobile_mode or PlatformProfile.is_mobile()
+	if not visible and not (is_mob and zen_ctrl.has_any_tool()):
 		return
 	for k in _slots:
 		var k_str: = str(k)
@@ -181,7 +192,6 @@ func _process(_delta: float) -> void :
 		var is_on: bool = (zen_ctrl.active_tool == k_str)
 		var cd: = float(zen_ctrl.cds.get(k, 0.0))
 		var max_cd: = float(zen_ctrl.max_cds.get(k, 10.0))
-		var is_mob: = _mobile_mode or PlatformProfile.is_mobile()
 		ToolTrayStyleHelper.apply_slot_style(btn, is_on, is_mob, acc)
 		var max_h: float = maxf(10.0, btn.size.y - 12.0)
 		if k_str == "planter":
@@ -189,6 +199,7 @@ func _process(_delta: float) -> void :
 			var gm_cur: Node = zen_ctrl.game_manager
 			var sun_ok: = gm_cur != null and int(gm_cur.get("current_sun")) >= EnvAdaptItemEffects.PLANTER_SUN_COST
 			(s["title"] as Label).text = "篮×%d" % rem
+			MobileToolBadgeHelper.sync_planter_badge(btn, rem, is_mob)
 			var blocked: = (rem <= 0 or not sun_ok) and not is_on
 			mask.visible = blocked; lbl.visible = blocked
 			if blocked:
@@ -200,6 +211,8 @@ func _process(_delta: float) -> void :
 		if on_cd:
 			mask.size.y = max_h * clampf(cd / maxf(0.1, max_cd), 0.0, 1.0)
 			lbl.text = "%.0fs" % ceilf(cd)
+	if is_mob and get_parent() is HUD:
+		MobileZenPouchHelper.sync_pouch_runtime(get_parent() as HUD)
 
 
 func handle_shortcut_key(kc: int) -> bool:

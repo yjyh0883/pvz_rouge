@@ -11,26 +11,47 @@ static func render_detail(parent: Control, rec: Dictionary, callbacks: Dictionar
 		var empty_l: Label = _lbl("请选择左侧一条对局记录查看详细战报", 15, Pvz1UiStyle.INK_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		empty_l.custom_minimum_size = Vector2(620 if PlatformProfile.is_mobile() else 660, 260); empty_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		parent.add_child(empty_l); return
+	var is_settlement: bool = bool(callbacks.get("is_settlement_report", false))
+	var outcome: String = str(rec.get("outcome", "victory" if bool(rec.get("victory", false)) else "defeat"))
 	var won: bool = bool(rec.get("victory", false))
 	var mode: String = str(rec.get("mode", "main"))
-	var accent: Color = Color(0.72, 0.46, 0.06) if won else (Pvz1UiStyle.INK_BLUE if mode == "travel" else Pvz1UiStyle.INK_RED)
+	var accent: Color = Color(0.72, 0.46, 0.06) if won else (Color(0.66, 0.36, 0.06) if outcome == "survival" else (Pvz1UiStyle.INK_BLUE if mode == "travel" else Pvz1UiStyle.INK_RED))
 	var ml: SceneTree = Engine.get_main_loop() as SceneTree
 	var dr: Node = ml.root.get_node_or_null("DataRegistry") if ml != null else null
 	parent.add_child(_build_header_card(rec, accent, mode, callbacks))
 	var def_node: String = str(rec.get("defeat_node", ""))
-	if def_node != "" and not won:
+	if outcome == "survival" and def_node != "":
+		var sb_s: PanelContainer = make_box(Color(0.98, 0.92, 0.78, 0.98), Color(0.68, 0.36, 0.04))
+		sb_s.add_child(_lbl("绝境脱身：" + def_node, 14, Color(0.56, 0.26, 0.02), HORIZONTAL_ALIGNMENT_LEFT, true))
+		parent.add_child(sb_s)
+	elif def_node != "" and not won:
 		var banner: PanelContainer = make_box(Color(0.97, 0.85, 0.82, 0.98), Pvz1UiStyle.INK_RED)
 		banner.add_child(_lbl("失守节点：" + def_node, 14, Pvz1UiStyle.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, true))
 		parent.add_child(banner)
-	parent.add_child(_build_kpi_section(rec, mode))
-	parent.add_child(_build_deck_section(rec, mode, dr))
 	if mode != "izombie":
+		var boss_sec: Control = RunHistoryReportSections.build_act_boss_section(rec)
+		if boss_sec != null: parent.add_child(boss_sec)
+	parent.add_child(_build_kpi_section(rec, mode))
+	if mode == "izombie":
+		parent.add_child(_build_deck_section(rec, mode, dr))
+	else:
+		parent.add_child(RunHistoryReportSections.build_split_deck_section(rec, dr, _make_unit_card))
 		var relics_sec: Control = _build_relics_items_section(rec, dr)
-		if relics_sec != null: parent.add_child(relics_sec)
+		if relics_sec != null:
+			relics_sec.name = "ReportRelicsSection"
+			parent.add_child(relics_sec)
+		var syn_sec: Control = RunHistoryReportSections.build_synergy_and_stats_section(rec)
+		if syn_sec != null: parent.add_child(syn_sec)
+		var rev_sec: Control = RunHistoryReportSections.build_defeat_review_section(rec)
+		if rev_sec != null: parent.add_child(rev_sec)
 		var b_log: Variant = rec.get("battle_log", [])
-		if b_log is Array and not (b_log as Array).is_empty(): parent.add_child(_build_battle_log_section(b_log as Array))
+		if b_log is Array and not (b_log as Array).is_empty():
+			var b_sec: Control = _build_battle_log_section(b_log as Array)
+			parent.add_child(RunHistoryReportSections.build_collapsible_section("逐战明细 (%d 场)" % (b_log as Array).size(), Pvz1UiStyle.INK_DARK, b_sec, not is_settlement))
 		var g_log: Variant = rec.get("buff_log", [])
-		if g_log is Array and not (g_log as Array).is_empty(): parent.add_child(_build_buff_log_section(g_log as Array))
+		if g_log is Array and not (g_log as Array).is_empty():
+			var g_sec: Control = _build_buff_log_section(g_log as Array)
+			parent.add_child(RunHistoryReportSections.build_collapsible_section("关键增益记录（最近 %d 条）" % (g_log as Array).size(), Pvz1UiStyle.INK_DARK, g_sec, not is_settlement))
 
 
 static func _build_header_card(rec: Dictionary, accent: Color, mode: String, callbacks: Dictionary) -> Control:
@@ -48,7 +69,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 	var arch_n: String = str(rec.get("archetype_name", ""))
 	info.add_child(_lbl("%s · %s · %s%s%s" % [str(rec.get("brain_name", "")), LegacyRunCompatService.history_label(rec), str(rec.get("difficulty_name", "")), (" · A%d" % asc) if asc > 0 else "", (" · " + arch_n) if arch_n != "" else ""], 14, Pvz1UiStyle.INK_DARK))
 	var dur: float = float(rec.get("total_duration_sec", 0.0))
-	info.add_child(_lbl("%s%s" % [str(rec.get("date_str", "")), (" · 耗时 %s" % RunHistoryService.format_duration(dur)) if dur > 0.0 else ""], 13, Pvz1UiStyle.INK_MUTED))
+	info.add_child(_lbl("%s%s" % [str(rec.get("date_str", "")), (" · 累计战时 %s" % RunHistoryService.format_duration(dur)) if dur > 0.0 else ""], 13, Pvz1UiStyle.INK_MUTED))
 
 	var badge: PanelContainer = make_box(Pvz1UiStyle.PAPER_BG, accent.darkened(0.08)); badge.custom_minimum_size = Vector2(118, 74) if PlatformProfile.is_mobile() else Vector2(104, 58)
 	var bvb: VBoxContainer = VBoxContainer.new(); bvb.alignment = BoxContainer.ALIGNMENT_CENTER; bvb.add_theme_constant_override("separation", 0)
@@ -61,6 +82,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 		actions.add_theme_constant_override("h_separation", 8); actions.add_theme_constant_override("v_separation", 6)
 	else: actions.add_theme_constant_override("separation", 8)
 	vb.add_child(actions)
+	var is_settlement: bool = bool(callbacks.get("is_settlement_report", false))
 	var seed_str: String = str(rec.get("seed_str", ""))
 	if seed_str != "":
 		var s_lbl: Label = _lbl("种子：%s" % seed_str, 14, Pvz1UiStyle.INK_DARK)
@@ -74,7 +96,7 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 			if cb is Callable and (cb as Callable).is_valid(): (cb as Callable).call(seed_str)
 		)
 		actions.add_child(copy_btn)
-		if mode != "izombie" and not LegacyRunCompatService.is_legacy_record(rec):
+		if mode != "izombie" and not is_settlement and not LegacyRunCompatService.is_legacy_record(rec):
 			var replay_btn: Button = _small_btn("ReplaySeedButton", "用此种子开局", true)
 			replay_btn.pressed.connect(func() -> void:
 				var cb: Variant = callbacks.get("on_replay_seed")
@@ -83,14 +105,15 @@ static func _build_header_card(rec: Dictionary, accent: Color, mode: String, cal
 			actions.add_child(replay_btn)
 	if not PlatformProfile.is_mobile():
 		var spacer: Control = Control.new(); spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; actions.add_child(spacer)
-	var del_btn: Button = _small_btn("DeleteRecordButton", "删除此条", false)
-	del_btn.pressed.connect(func() -> void:
-		if not bool(del_btn.get_meta("armed", false)):
-			del_btn.set_meta("armed", true); del_btn.text = "确认删除?"; del_btn.add_theme_color_override("font_color", Color(1.0, 0.56, 0.44)); return
-		var cb: Variant = callbacks.get("on_delete")
-		if cb is Callable and (cb as Callable).is_valid(): (cb as Callable).call(str(rec.get("id", "")))
-	)
-	actions.add_child(del_btn)
+	if not is_settlement:
+		var del_btn: Button = _small_btn("DeleteRecordButton", "删除此条", false)
+		del_btn.pressed.connect(func() -> void:
+			if not bool(del_btn.get_meta("armed", false)):
+				del_btn.set_meta("armed", true); del_btn.text = "确认删除?"; del_btn.add_theme_color_override("font_color", Color(1.0, 0.56, 0.44)); return
+			var cb: Variant = callbacks.get("on_delete")
+			if cb is Callable and (cb as Callable).is_valid(): (cb as Callable).call(str(rec.get("id", "")))
+		)
+		actions.add_child(del_btn)
 	return card
 
 
@@ -104,21 +127,23 @@ static func _build_kpi_section(rec: Dictionary, mode: String) -> Control:
 			{"t": "抵达关卡", "v": "第 %d/10 关" % int(rec.get("izombie_stage", 1)), "c": Pvz1UiStyle.INK_GREEN},
 			{"t": "吃掉大脑", "v": "%d 颗" % int(rec.get("izombie_brains", 0)), "c": Color(0.46, 0.16, 0.48)},
 			{"t": "僵王金币", "v": "%dG" % int(rec.get("izombie_coins", 0)), "c": Color(0.54, 0.32, 0.04)},
-			{"t": "剩余阳光", "v": "%d ☀" % int(rec.get("total_sun_collected", 0)), "c": Color(0.54, 0.32, 0.04)},
+			{"t": "剩余阳光", "v": "%d 阳光" % int(rec.get("total_sun_collected", 0)), "c": Color(0.54, 0.32, 0.04)},
 			{"t": "派出僵尸", "v": "%d 只" % int(rec.get("izombie_deployed", 0)), "c": Pvz1UiStyle.INK_RED},
 			{"t": "种子码", "v": str(rec.get("seed_str", "—")), "c": Pvz1UiStyle.INK_BLUE},
 		]
 	else:
 		var prog: String = ("R%d (通%d)" % [int(rec.get("travel_round", 1)), int(rec.get("travel_cleared_round", 0))]) if mode == "travel" else ("%d / %d 层" % [int(rec.get("global_floor", 1)), int(rec.get("total_floors", 36))])
+		var max_lv: int = int(rec.get("max_lives", 0))
+		var lives_str: String = ("♥ %d / %d" % [int(rec.get("lives_left", 0)), max_lv]) if max_lv > 0 else ("♥ %d" % int(rec.get("lives_left", 0)))
 		items = [
 			{"t": "推进进度", "v": prog, "c": Pvz1UiStyle.INK_GREEN},
 			{"t": "击杀僵尸", "v": "%d 只" % int(rec.get("total_zombies_killed", 0)), "c": Pvz1UiStyle.INK_RED},
 			{"t": "总伤 / DPS", "v": "%d / %.0f" % [int(round(float(rec.get("total_damage", 0.0)))), float(rec.get("avg_dps", 0.0))], "c": Color(0.54, 0.32, 0.04)},
-			{"t": "战时 / 场次", "v": "%s · %d战" % [RunHistoryService.format_duration(float(rec.get("total_duration_sec", 0.0))), int(rec.get("battles_fought", 0))], "c": Pvz1UiStyle.INK_BLUE},
+			{"t": "累计战时 / 场次", "v": "%s · %d战" % [RunHistoryService.format_duration(float(rec.get("total_duration_sec", 0.0))), int(rec.get("battles_fought", 0))], "c": Pvz1UiStyle.INK_BLUE},
 			{"t": "累计金币", "v": "%dG" % int(rec.get("total_gold_earned", 0)), "c": Color(0.54, 0.32, 0.04)},
 			{"t": "大脑等级", "v": "Lv.%d" % int(rec.get("player_level", 1)), "c": Color(0.46, 0.16, 0.48)},
 			{"t": "种植次数", "v": "%d 株" % int(rec.get("total_plants_placed", 0)), "c": Pvz1UiStyle.INK_GREEN},
-			{"t": "剩余生命", "v": "♥ %d" % int(rec.get("lives_left", 0)), "c": Pvz1UiStyle.INK_RED},
+			{"t": "剩余生命", "v": lives_str, "c": Pvz1UiStyle.INK_RED},
 		]
 	for kd: Dictionary in items:
 		var box: PanelContainer = make_box(Pvz1UiStyle.CARD_BG, Pvz1UiStyle.CARD_RIM)

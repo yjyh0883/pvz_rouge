@@ -92,7 +92,7 @@ func _get_effective_range() -> float:
 	if plant_data != null and plant_data.plant_id == "puff_shroom" and star_level >= 3 and max_range > 0.0:
 		max_range *= 1.45
 	var r: float = max_range * WeatherAdaptability.get_range_mult(self) if max_range > 0.0 else 0.0
-	return HeavyOrdnanceService.adjust_effective_range(self, r)
+	return LawnPotionPlantFx.adjust_effective_range(self, HeavyOrdnanceService.adjust_effective_range(self, r))
 
 
 func _is_focus_in_range(tac: TacticalController) -> bool:

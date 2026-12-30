@@ -14,7 +14,6 @@ var _panel: Panel
 var _stamp_lbl: Label
 var _title_lbl: Label
 var _sub_lbl: Label
-var _status_pills_row: HBoxContainer
 var _gold_total_lbl: Label
 var _exp_card: Panel
 var _exp_total_lbl: Label
@@ -58,30 +57,25 @@ func _ensure_ui() -> void :
 	_stamp_lbl.pivot_offset = Vector2(37, 36)
 	stamp_box.add_child(_stamp_lbl)
 
-	_title_lbl = _make_lbl("战斗胜利", 28, Color(1.0, 0.95, 0.48))
-	_title_lbl.position = Vector2(112, 12); _title_lbl.size = Vector2(944, 38)
+	_title_lbl = _make_lbl("战斗胜利", 30, Color(1.0, 0.95, 0.48))
+	_title_lbl.position = Vector2(114, 14); _title_lbl.size = Vector2(930, 72)
+	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_lbl.add_theme_constant_override("outline_size", 3)
 	_panel.add_child(_title_lbl)
 
 	_sub_lbl = _make_lbl("", 17, Color(0.96, 0.92, 0.80))
-	_sub_lbl.position = Vector2(112, 54); _sub_lbl.size = Vector2(480, 32)
+	_sub_lbl.position = Vector2(114, 54); _sub_lbl.size = Vector2(930, 32)
 	_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_sub_lbl.add_theme_font_size_override("font_size", FontStyles.sz(17, 19, 21))
+	_sub_lbl.visible = false
 	_panel.add_child(_sub_lbl)
 
-	_status_pills_row = HBoxContainer.new()
-	_status_pills_row.position = Vector2(600, 52); _status_pills_row.size = Vector2(456, 34)
-	_status_pills_row.alignment = BoxContainer.ALIGNMENT_END
-	_status_pills_row.add_theme_constant_override("separation", 10)
-	_status_pills_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel.add_child(_status_pills_row)
-
-	var gold_card: = _make_card_box(Vector2(24, 98), Vector2(510, 56), "金币收获", Color(0.92, 0.72, 0.16), false)
+	var gold_card: = _make_card_box(Vector2(24, 98), Vector2(510, 56), "", Color(0.92, 0.72, 0.16), false)
 	_gold_total_lbl = _make_lbl("+0 G", 30, Color(0.68, 0.42, 0.04))
 	gold_card.add_child(_gold_total_lbl)
 	SettlementStyleHelper.style_summary_box(gold_card, gold_card.get_node("Heading") as Label, _gold_total_lbl, null, Color(0.86, 0.62, 0.12), "res://assets/ui/coin_gold.png")
 
-	_exp_card = _make_card_box(Vector2(546, 98), Vector2(510, 56), "脑细胞", Color(0.82, 0.42, 0.66), false)
+	_exp_card = _make_card_box(Vector2(546, 98), Vector2(510, 56), "", Color(0.82, 0.42, 0.66), false)
 	_exp_total_lbl = _make_lbl("+0 脑细胞", 30, Color(0.62, 0.20, 0.44))
 	_exp_card.add_child(_exp_total_lbl)
 	SettlementStyleHelper.style_summary_box(_exp_card, _exp_card.get_node("Heading") as Label, _exp_total_lbl, null, Color(0.76, 0.34, 0.58), "res://assets/ui/icon_brain.png")
@@ -122,11 +116,12 @@ func open_settlement(st: Dictionary) -> void :
 	_stamp_lbl.text = grade
 	var grade_col: = Color(1.0, 0.42, 0.32) if is_esc else (Color(1.0, 0.88, 0.24) if grade == "S" else (Color(0.48, 0.94, 0.65) if grade == "A" else Color(0.68, 0.82, 0.98)))
 	_stamp_lbl.add_theme_color_override("font_color", grade_col)
-	var act_name: = str(st.get("act_name", TowerActConfig.get_act(RunData.current_act)["name"]))
-	var node_name: = str(st.get("node_name", "第 %d 波" % int(st.get("wave", 1))))
-	_title_lbl.text = ("首领逃生 · %s" if is_esc else ("首领击破 · %s" if is_act_boss_mode else "战斗胜利 · %s")) % node_name
-	var voucher_txt: = "  · 5折券" if (not is_esc and bool(gs.get("recovery_voucher", false))) else ""
-	_sub_lbl.text = "%s%s" % [act_name, voucher_txt]
+	_title_lbl.text = "首领逃生" if is_esc else ("首领击破" if is_act_boss_mode else "战斗胜利")
+	var voucher_txt: = "5折券" if (not is_esc and bool(gs.get("recovery_voucher", false))) else ""
+	_sub_lbl.text = voucher_txt
+	_sub_lbl.visible = voucher_txt != ""
+	_title_lbl.position.y = 12.0 if _sub_lbl.visible else 14.0
+	_title_lbl.size.y = 38.0 if _sub_lbl.visible else 72.0
 
 	var total_g: = int(gs.get("total_gold", 0))
 	var total_exp: = int(st.get("total_exp", 0))
@@ -138,8 +133,7 @@ func open_settlement(st: Dictionary) -> void :
 
 
 func _refresh_gold_balance_line() -> void :
-	if _last_st.is_empty(): return
-	SettlementStyleHelper.refresh_status_pills(_status_pills_row, RunData.run_lives, RunModifierHelper.get_max_lives(RunData), RunData.carryover_sun, RunData.gold)
+	pass
 
 
 func _populate_bottom_section(st: Dictionary) -> void :

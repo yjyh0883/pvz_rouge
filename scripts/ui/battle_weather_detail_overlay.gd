@@ -215,7 +215,7 @@ func _build_weather_card(wid: String, card_w: float) -> Panel:
 			{"label": "水路怪比率", "value": "%d%%" % (roundi(float(plan.get("spawn_rate", 0.0)) * 100.0) if not (plan.get("deep_rows", []) as Array).is_empty() else 0), "color": AlmanacBookHelper.INK_PAPER},
 			{"label": "水生攻速", "value": "+%d%%" % roundi((float(plan.get("aquatic_speed_mult", 1.0)) - 1.0) * 100.0), "color": Color(0.16, 0.48, 0.18)},
 		]
-		body_txt = "[color=#7A3F00]【本关预告】[/color]\n%s\n深水道战前确定并预铺睡莲，无睡莲卡时自动补木筏；浅水坑先预警后形成。" % FloodWeatherService.describe_plan(_node.env_hazard)
+		body_txt = "[color=#7A3F00]【本关预告】[/color]\n%s\n深水道战前确定并在左侧预铺荷叶；浅水坑先预警后形成。" % FloodWeatherService.describe_plan(_node.env_hazard)
 	elif kind == "overlay":
 		var exp_pct := int(round(float(def.get("exp_bonus", 0.0)) * 100.0))
 		var d_s := int(round(float(def.get("d_start", 0.2)) * 100.0))

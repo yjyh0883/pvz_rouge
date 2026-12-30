@@ -13,7 +13,7 @@ static func get_plant_reroll_cost(used_count: int) -> int:
 
 
 static func populate_plant_loot(owner_ov: Control, row: HBoxContainer, title_lbl: Label, cont_btn: Button, is_elite: bool = false) -> void:
-	title_lbl.text = "战利品植物 · 三选一"
+	title_lbl.text = "战利品"
 	cont_btn.disabled = false
 	SettlementStyleHelper.sync_bottom_action_layout(owner_ov.get("_panel") as Panel, cont_btn, false, true, owner_ov.call("_get_map_continue_text", false))
 	owner_ov.set_meta("plant_loot_rerolls", 0)

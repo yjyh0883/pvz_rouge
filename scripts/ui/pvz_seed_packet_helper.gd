@@ -3,14 +3,15 @@ class_name PvzSeedPacketHelper
 
 
 
-const CLEAN_FONT_PATH: = "res://assets/fonts/ui_lineseed.ttf"
+const CLEAN_FONT_PATH: = "res://assets/fonts/noto_sans_cjk_sc.otf"
 const SEED_BANK_TEX_PATH: = "res://assets/ui/seed_bank.png"
+const SUN_ICON_PATH: = "res://assets/ui/icon_sun_mini.png"
 const OAK_BG: = Color(0.43, 0.25, 0.1, 0.96)
 const OAK_BORDER: = Color(0.59, 0.35, 0.16, 1.0)
-const PARCHMENT_BG: = Color(0.97, 0.93, 0.83, 0.99)
-const PARCHMENT_BORDER: = Color(0.78, 0.69, 0.54, 1.0)
-const INK_DARK: = Color(0.12, 0.07, 0.02, 1.0)
-const SUN_BAR_BG: = Color(0.96, 0.93, 0.84, 0.99)
+const PARCHMENT_BG: = Color(0.92, 0.86, 0.75, 0.99)
+const PARCHMENT_BORDER: = Color(0.58, 0.42, 0.22, 1.0)
+const INK_DARK: = Color(0.09, 0.05, 0.02, 1.0)
+const SUN_BAR_BG: = Color(0.97, 0.94, 0.86, 0.99)
 const SUN_BAR_BORDER: = Color(0.56, 0.45, 0.3, 0.85)
 const PRICE_TAG_BG: = Color(0.99, 0.88, 0.36, 0.98)
 const PRICE_TAG_BORDER: = Color(0.56, 0.34, 0.08, 1.0)
@@ -20,6 +21,9 @@ static var _clean_font: Font = null
 
 
 static func get_clean_font() -> Font:
+	var bf := FontStyles.get_body_font()
+	if bf != null:
+		return bf
 	if _clean_font == null and ResourceLoader.exists(CLEAN_FONT_PATH):
 		_clean_font = load(CLEAN_FONT_PATH) as Font
 	return _clean_font
@@ -97,18 +101,35 @@ static func make_frame_style(bg: Color, border: Color, bw: int = 2, rad: int = 6
 	return sb
 
 
-static func _attach_card_sun_bar(host: Control, sun_cost: int, bar_pos: Vector2, bar_sz: Vector2, fsz: int) -> void :
+static func attach_card_sun_bar(host: Control, sun_cost: int, bar_pos: Vector2, bar_sz: Vector2, fsz: int = 14) -> Panel:
 	var strip: = Panel.new()
+	strip.name = "SunCostBar"
 	strip.position = bar_pos
 	strip.size = bar_sz
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.add_theme_stylebox_override("panel", make_frame_style(SUN_BAR_BG, SUN_BAR_BORDER, 1, 3))
+	var hb: = HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 2)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bar_fsz: int = FontStyles.sz(maxi(16, fsz), 19, 20) if bar_sz.y >= 24.0 else FontStyles.sz(fsz, 15 if bar_sz.y <= 21.0 else 18, 17 if bar_sz.y <= 21.0 else 18)
+	var sl: = make_ink_lbl(str(sun_cost), bar_fsz, INK_DARK, HORIZONTAL_ALIGNMENT_CENTER, false, true)
+	sl.name = "SunCostLabel"
+	var ico_sz: float = clampf(bar_sz.y - 4.0, 18.0, 22.0) if bar_sz.y >= 24.0 else clampf(bar_sz.y - 2.0, 16.0, 21.0)
+	var ico: = TextureRect.new()
+	ico.name = "SunCostIcon"
+	ico.custom_minimum_size = Vector2(ico_sz, ico_sz)
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ico.texture = VisualAssets.get_texture(SUN_ICON_PATH)
+	hb.add_child(sl)
+	hb.add_child(ico)
+	strip.add_child(hb)
 	host.add_child(strip)
-
-	var sl: = make_ink_lbl("%d☀" % sun_cost, FontStyles.sz(fsz, 13, 15 if bar_sz.y <= 21.0 else 16), Color(0.16, 0.1, 0.04), HORIZONTAL_ALIGNMENT_CENTER, false)
-	sl.position = bar_pos
-	sl.size = bar_sz
-	host.add_child(sl)
+	return strip
 
 
 static func _attach_price_tag(host: Control, price: int, pos: Vector2, sz: Vector2, fsz: int = 12, unaffordable: bool = false) -> void :
@@ -120,7 +141,7 @@ static func _attach_price_tag(host: Control, price: int, pos: Vector2, sz: Vecto
 	var bd: = Color(1.0, 0.62, 0.52, 0.98) if unaffordable else PRICE_TAG_BORDER
 	var fg: = Color(1.0, 0.98, 0.94) if unaffordable else Color(0.28, 0.14, 0.02)
 	tag.add_theme_stylebox_override("panel", make_frame_style(bg, bd, 1, 4))
-	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(fsz, 13, 16), fg, HORIZONTAL_ALIGNMENT_CENTER, false, unaffordable)
+	var pl: = make_ink_lbl("%dG" % price, FontStyles.sz(fsz, 18, 18), fg, HORIZONTAL_ALIGNMENT_CENTER, false, unaffordable)
 	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tag.add_child(pl)
 	host.add_child(tag)
@@ -175,8 +196,8 @@ static func build_vertical_pool_packet(
 	r_bar.color = r_col;r_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(r_bar)
 
-	_attach_card_sun_bar(btn, pd.sun_cost, Vector2(5, 88), Vector2(118, 22), 14)
-	_attach_price_tag(btn, price, Vector2(76, 6), Vector2(48, 21), 13, cant_afford)
+	attach_card_sun_bar(btn, pd.sun_cost, Vector2(5, 88), Vector2(118, 22), 14)
+	_attach_price_tag(btn, price, Vector2(68, 6), Vector2(56, 25), 13, cant_afford)
 
 	if banned or picked_cnt > 0:
 		var veil: = ColorRect.new()
@@ -192,7 +213,7 @@ static func build_vertical_pool_packet(
 		var m_bd: = Color(1.0, 0.54, 0.46) if banned else Color(0.68, 1.0, 0.58)
 		mark.add_theme_stylebox_override("panel", make_frame_style(m_bg, m_bd, 2, 7))
 		var m_txt: = "禁用" if banned else ("✓ 已选" if picked_cnt == 1 else "✓ ×%d" % picked_cnt)
-		var ml: = make_ink_lbl(m_txt, FontStyles.sz(14, 15, 16), Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
+		var ml: = make_ink_lbl(m_txt, FontStyles.sz(14, 18, 18), Color(1.0, 0.99, 0.92), HORIZONTAL_ALIGNMENT_CENTER, false, true)
 		mark.add_child(ml)
 		ml.set_anchors_preset(Control.PRESET_FULL_RECT)
 		btn.add_child(mark)
@@ -219,7 +240,7 @@ static func style_top_bank_slot(slot_btn: Button, pd: PlantData, pid: String, on
 	tr.texture = VisualAssets.get_plant_card_texture(pid)
 	slot_btn.add_child(tr)
 
-	_attach_card_sun_bar(slot_btn, pd.sun_cost if pd else 0, Vector2(4, slot_btn.size.y - 23.0), Vector2(slot_btn.size.x - 8.0, 21), 12)
+	attach_card_sun_bar(slot_btn, pd.sun_cost if pd else 0, Vector2(4, slot_btn.size.y - 24.0), Vector2(slot_btn.size.x - 8.0, 22), 12)
 	if on_hover.is_valid():
 		slot_btn.mouse_entered.connect(on_hover.bind(pid))
 
@@ -246,7 +267,7 @@ static func build_recommended_vertical_packet(pid: String, dr: Node, on_tap: Cal
 	tr.texture = VisualAssets.get_plant_portrait(pid)
 	card.add_child(tr)
 
-	_attach_card_sun_bar(card, pd.sun_cost if pd else 0, Vector2(5, 99), Vector2(80, 22), 14)
+	attach_card_sun_bar(card, pd.sun_cost if pd else 0, Vector2(5, 99), Vector2(80, 22), 14)
 	if show_price_tag:
 		var tag: = Panel.new()
 		tag.position = Vector2(45, -4);tag.size = Vector2(48, 22)

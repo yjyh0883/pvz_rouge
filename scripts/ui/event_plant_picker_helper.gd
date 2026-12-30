@@ -64,9 +64,9 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		btn.custom_minimum_size = Vector2(232, 104 if PlatformProfile.is_mobile() else 86)
 		btn.flat = false
 		btn.disabled = (need_non_max and (is_max or is_capped)) or cant_afford
-		var rim := Color(0.24, 0.58, 0.22) if not btn.disabled else Pvz1UiStyle.CARD_RIM
-		var n_sb := Pvz1UiStyle.make_paper_card(rim, 0, 0, Color(0.98, 0.94, 0.84, 0.99) if not btn.disabled else Color(0.87, 0.82, 0.72, 0.92))
-		var h_sb := Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.97, 0.88, 1.0))
+		var rim := Color(0.22, 0.52, 0.18) if not btn.disabled else Pvz1UiStyle.CARD_RIM
+		var n_sb := Pvz1UiStyle.make_paper_card(rim, 0, 0, Pvz1UiStyle.CARD_BG if not btn.disabled else Color(0.83, 0.78, 0.69, 0.96))
+		var h_sb := Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.98, 0.92, 1.0))
 		btn.add_theme_stylebox_override("normal", n_sb)
 		btn.add_theme_stylebox_override("hover", h_sb)
 		btn.add_theme_stylebox_override("disabled", n_sb)
@@ -80,7 +80,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		ico.texture = VisualAssets.get_plant_portrait(pid)
 		btn.add_child(ico)
 
-		var star_col := StatPipeline.get_star_color(tier).darkened(0.36) if tier >= 2 else Pvz1UiStyle.INK_DARK
+		var star_col := StatPipeline.get_star_color(tier).darkened(0.46) if tier >= 2 else Pvz1UiStyle.INK_DARK
 		var nl := Pvz1UiStyle.make_ink_label("%s %s" % [pname, StatPipeline.get_star_text(tier)], 14, 18, star_col if not btn.disabled else Pvz1UiStyle.INK_MUTED, true, false, HORIZONTAL_ALIGNMENT_LEFT)
 		nl.position = Vector2(66, 8); nl.size = Vector2(160, 26)
 		nl.clip_text = true; nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -97,7 +97,7 @@ static func show_plant_picker(host: Control, title_txt: String, mode: String, am
 		else:
 			var ins := str(slot.get("inscription", ""))
 			sub_txt = ("当前铭文：【%s】" % ins) if ins != "" else "可刻录 1 条铭文"
-		var sl := Pvz1UiStyle.make_ink_label(sub_txt, 13, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_LEFT)
+		var sl := Pvz1UiStyle.make_ink_label(sub_txt, 13, 18, Pvz1UiStyle.INK_DARK if not btn.disabled else Color(0.32, 0.20, 0.12), false, true, HORIZONTAL_ALIGNMENT_LEFT)
 		sl.position = Vector2(66, 36); sl.size = Vector2(160, 64 if PlatformProfile.is_mobile() else 44)
 		sl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		btn.add_child(sl)
@@ -124,7 +124,7 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 	host.add_child(back)
 
 	var row := HBoxContainer.new()
-	row.position = Vector2(12, 62); row.size = Vector2(716, 260)
+	row.position = Vector2(12, 56); row.size = Vector2(716, 276)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	host.add_child(row)
@@ -136,16 +136,24 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 	for ins_id: String in CardInscriptionService.get_all_ids():
 		var def := CardInscriptionService.get_def(ins_id)
 		var col: Color = def["color"] as Color
-		var btn := Button.new(); btn.custom_minimum_size = Vector2(224, 240); btn.flat = false
-		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(col.darkened(0.10), 0, 0, Color(0.98, 0.94, 0.84, 0.99)))
-		btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.97, 0.88, 1.0)))
+		var btn := Button.new(); btn.custom_minimum_size = Vector2(224, 272); btn.flat = false
+		var c_sb := Pvz1UiStyle.make_paper_card(col.darkened(0.22), 0, 0, Pvz1UiStyle.CARD_BG)
+		c_sb.set_border_width_all(3); c_sb.border_width_bottom = 5
+		var ch_sb := Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.98, 0.92, 1.0))
+		ch_sb.set_border_width_all(3); ch_sb.border_width_bottom = 5
+		btn.add_theme_stylebox_override("normal", c_sb)
+		btn.add_theme_stylebox_override("hover", ch_sb)
 		var vb := VBoxContainer.new(); vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 14; vb.offset_top = 18; vb.offset_right = -14; vb.offset_bottom = -16
+		vb.offset_left = 14; vb.offset_top = 16; vb.offset_right = -14; vb.offset_bottom = -14
 		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_theme_constant_override("separation", 10)
 		btn.add_child(vb)
 
-		vb.add_child(Pvz1UiStyle.make_ink_label("【单卡铭文】", 13, 18, col.darkened(0.28), true, false, HORIZONTAL_ALIGNMENT_CENTER))
+		var pill := PanelContainer.new(); pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_pill(col.darkened(0.62), col.lightened(0.18), 8, 10, 3))
+		pill.add_child(Pvz1UiStyle.make_wood_label("单卡铭文", 14, 18, Color(1.0, 0.98, 0.92), true, false, HORIZONTAL_ALIGNMENT_CENTER))
+		vb.add_child(pill)
 		vb.add_child(Pvz1UiStyle.make_ink_label(str(def["name"]), 22, 22, Pvz1UiStyle.INK_DARK, true, true, HORIZONTAL_ALIGNMENT_CENTER))
 
 		var dsc := ScrollContainer.new()
@@ -153,7 +161,7 @@ static func show_inscription_picker(host: Control, title_txt: String, gold_cost:
 		dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		dsc.mouse_filter = Control.MOUSE_FILTER_PASS
 		TouchScrollGestureController.attach(dsc, "vertical", true)
-		var dl := Pvz1UiStyle.make_ink_label(str(def["desc"]), 14, 18, Pvz1UiStyle.INK_MUTED, false, true, HORIZONTAL_ALIGNMENT_CENTER)
+		var dl := Pvz1UiStyle.make_ink_label(str(def["desc"]), 14, 18, Pvz1UiStyle.INK_DARK, false, true, HORIZONTAL_ALIGNMENT_CENTER)
 		dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		dsc.add_child(dl); vb.add_child(dsc)
@@ -181,7 +189,7 @@ static func open_shop_inscription_modal(shop_ui: ShopUI) -> void:
 	ov.name = "ShopInscriptionModal"; ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ov.mouse_filter = Control.MOUSE_FILTER_STOP; ov.z_index = 70
 	var dim := ColorRect.new(); dim.name = "DimOverlay"; dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.04, 0.78); ov.add_child(dim)
+	dim.color = Color(0.02, 0.03, 0.04, 0.86); ov.add_child(dim)
 	var panel := Panel.new(); panel.position = Vector2(240, 120); panel.size = Vector2(800, 470)
 	panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	ov.add_child(panel)
@@ -207,7 +215,7 @@ static func open_camp_inscription_modal(parent: Control, rd: Node, on_done: Call
 	ov.name = "ShopInscriptionModal"; ov.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ov.mouse_filter = Control.MOUSE_FILTER_STOP; ov.z_index = 84
 	var dim := ColorRect.new(); dim.name = "DimOverlay"; dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.04, 0.78); ov.add_child(dim)
+	dim.color = Color(0.02, 0.03, 0.04, 0.86); ov.add_child(dim)
 	var panel := Panel.new(); panel.position = Vector2(240, 120); panel.size = Vector2(800, 470)
 	panel.add_theme_stylebox_override("panel", Pvz1UiStyle.make_wood_board())
 	ov.add_child(panel)

@@ -212,26 +212,14 @@ static func _zombie_drink(zb: Node2D, gp: Vector2i) -> void:
 	var pid: String = str(e.get("id", ""))
 	var is_puddle: bool = bool(e.get("is_puddle", false))
 	remove_at(gp)
-	IZombiePotionCombat.apply_to_zombie(zb, pid)
-	if is_puddle:
-		_weaken_zombie_buff(zb, pid)
+	LawnPotionZombieFx.apply_to_zombie(zb, pid, is_puddle)
 	if zb.get_parent() != null and DisplayServer.get_name() != "headless":
 		FeedbackFX.spawn_ring_burst(zb.get_parent(), zb.position, Color(0.76, 0.44, 1.0, 0.85), 44.0, 0.28)
 		Sfx.play("armor_break", 0.12, -5.0)
 
 
-static func _weaken_zombie_buff(zb: Node, pid: String) -> void:
-	match pid:
-		IZombiePotionCatalog.RAGE:
-			zb.set_meta(IZombiePotionCombat.RAGE, IZombiePotionCombat.RAGE_TIME * 0.7)
-			(zb.get("speed_factors") as FactorComposer).set_factor(IZombiePotionCombat.RAGE, 1.26)
-		IZombiePotionCatalog.GEL:
-			zb.set_meta(IZombiePotionCombat.SHIELD, minf(145.0, float(zb.get_meta(IZombiePotionCombat.SHIELD, 0.0))))
-		IZombiePotionCatalog.CLOAK:
-			zb.set_meta(IZombiePotionCombat.CLOAK, IZombiePotionCombat.CLOAK_TIME * 0.65)
-		IZombiePotionCatalog.CATALYST:
-			zb.set_meta(IZombiePotionCombat.CATALYST, IZombiePotionCombat.CATALYST_TIME * 0.7)
-			(zb.get("speed_factors") as FactorComposer).set_factor(IZombiePotionCombat.CATALYST, 1.20)
+static func on_zombie_died(grid: GridManager, zb: Node) -> int:
+	return LawnPotionZombieFx.on_zombie_died(grid, zb)
 
 
 # Called only after successful grid registration. Remove the bottle before

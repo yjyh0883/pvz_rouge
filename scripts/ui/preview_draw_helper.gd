@@ -121,9 +121,10 @@ static func draw_preview(canvas: CanvasItem, state: Dictionary) -> void :
 			for h: Dictionary in LawnPotionHoverHelper.find_footprint_potion_hits(grid_pre, hover_grid, hover_pd):
 				hovered_hits.append(h["gp"] as Vector2i)
 		LawnPotionHoverHelper.draw_mobile_potion_pre_highlights(canvas, grid_pre, float(state.get("pulse_time", 0.0)), hovered_hits)
+	if grid_pre != null and active_plant != null and not is_shovel and not is_glove:
+		var env_c: Node = gm_ref.get("env_controller") as Node if gm_ref != null else null
+		CellStackCardHighlightHelper.draw_card_context_highlights(canvas, grid_pre, active_plant, float(state.get("pulse_time", 0.0)), hover_grid if hover_in_grid else Vector2i(-1, -1), env_c)
 	if not hover_in_grid or (active_plant == null and not is_shovel and not is_glove):
-		if gm_ref != null and not is_shovel and not is_glove and active_plant == null and BrainTraitService.get_active_brain_id() == "monochrome":
-			_draw_family_hover_inspect(canvas, gm_ref)
 		return
 
 	var grid_n: Node = gm_ref.get("grid_manager") as Node if gm_ref != null else null

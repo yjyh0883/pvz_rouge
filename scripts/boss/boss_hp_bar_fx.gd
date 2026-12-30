@@ -248,7 +248,7 @@ static func apply_rects_to_bar(bar: CanvasLayer, m: Dictionary, _mob: bool, them
 	var n_lbl := bar.get("_name_lbl") as Label
 	var name_r: Rect2 = m["name_rect"] as Rect2
 	n_lbl.visible = name_r.size.x > 0.0; n_lbl.position = name_r.position; n_lbl.size = name_r.size
-	n_lbl.add_theme_color_override("font_color", th["title_color"] as Color); FontStyles.apply_title(n_lbl, int(m["name_fs"]))
+	n_lbl.add_theme_color_override("font_color", th["title_color"] as Color); FontStyles.apply_title(n_lbl, int(m["name_fs"])); BossHpBarStyle.apply_mobile_name_backdrop(n_lbl, _mob)
 	var pill := bar.get("_phase_pill") as Panel
 	var pill_r: Rect2 = m["pill_rect"] as Rect2
 	pill.position = pill_r.position; pill.size = pill_r.size

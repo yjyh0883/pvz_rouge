@@ -25,13 +25,15 @@ static func apply_absorbed_effect(plant: Node, pid: String) -> void:
 			plant.set_meta(META_RAGE_UNTIL_MS, now_ms + RAGE_BOOST_MS)
 			plant.set_meta(META_DOT_ACCUM, 0.0)
 		IZombiePotionCatalog.GEL:
-			plant.set_meta(META_BONE_SHIELD, BONE_GEL_SHIELD_HP)
+			plant.set_meta(META_BONE_SHIELD, LawnPotionScalingHelper.compute_plant_gel_shield(plant))
 		IZombiePotionCatalog.CLOAK:
 			plant.set_meta(META_CLOAK_UNTIL_MS, now_ms + CLOAK_IMMUNE_MS)
 		IZombiePotionCatalog.CATALYST:
 			plant.set_meta(META_CATALYST_END_MS, now_ms + int(CATALYST_BACKFIRE_SEC * 1000.0))
 			if plant.is_inside_tree():
-				EventBus_emit_sun(plant, 15)
+				var refund: int = LawnPotionScalingHelper.compute_plant_catalyst_refund(plant)
+				if refund > 0:
+					BattleSunService.grant_refund(refund)
 				var tw: Tween = plant.create_tween()
 				tw.tween_interval(CATALYST_BACKFIRE_SEC)
 				tw.tween_callback(func() -> void:
@@ -97,15 +99,28 @@ static func get_plant_stat_mult(plant: Node, stat: String) -> float:
 				return 0.80 if now_ms < int(plant.get_meta(META_RAGE_UNTIL_MS, 0)) else 1.25
 		IZombiePotionCatalog.GEL:
 			if stat == "attack_cooldown":
-				return 1.54
+				return 1.43
 			if stat == "reload_time":
-				return 1.30
+				return 1.25
 		IZombiePotionCatalog.CLOAK:
 			if stat == "attack_damage":
 				return 0.80
 			if stat == "attack_range":
-				return 0.45
+				return 0.50
 	return 1.0
+
+
+static func adjust_effective_range(plant: Node, base_range: float) -> float:
+	var rm: float = get_plant_stat_mult(plant, "attack_range")
+	if rm >= 0.999:
+		return base_range
+	if base_range <= 0.0 or base_range >= 900.0:
+		return maxf(140.0, 900.0 * rm)
+	return maxf(110.0, base_range * rm)
+
+
+static func should_block_ranged_hit(plant: Node, attacker: Node) -> bool:
+	return is_ranged_immune(plant) and attacker != null and is_instance_valid(attacker) and bool(attacker.get_meta("_is_ranged_attack", false))
 
 
 static func absorb_bone_gel_shield(plant: Node, amount: float) -> float:
@@ -134,6 +149,7 @@ static func tick_poisoned_plants(grid: GridManager, delta: float) -> void:
 	if tree == null:
 		return
 	var now_ms: int = BattleClock.now_ms()
+	var dot_pct: float = float(LawnPotionScalingHelper.get_battle_params().get("rage_plant_dot", 0.03))
 	for pv: Variant in tree.get_nodes_in_group("plants"):
 		var p: Node = pv as Node
 		if p == null or not is_instance_valid(p) or not bool(p.get("is_active")):
@@ -149,7 +165,7 @@ static func tick_poisoned_plants(grid: GridManager, delta: float) -> void:
 			var cur_hp: float = float(p.get("current_health"))
 			var max_hp: float = float(p.get("max_effective_health"))
 			if cur_hp > 1.0 and max_hp > 0.0:
-				var next_hp: float = maxf(1.0, cur_hp - max_hp * 0.04 * float(ticks))
+				var next_hp: float = maxf(1.0, cur_hp - max_hp * dot_pct * float(ticks))
 				p.set("current_health", next_hp)
 				if p.has_method("refresh_damage_visuals"):
 					p.call("refresh_damage_visuals", false)
@@ -164,10 +180,14 @@ static func trigger_catalyst_backfire(plant: Node) -> void:
 		return
 	var grid: GridManager = plant.get_tree().get_first_node_in_group("grid_manager") as GridManager if plant.is_inside_tree() else null
 	var gp: Vector2i = plant.get("grid_pos") as Vector2i
+	var splash_pct: float = float(LawnPotionScalingHelper.get_battle_params().get("catalyst_plant_splash", 0.25))
+	var hit_list: Array[Node] = []
 	if grid != null:
 		for d: Vector2i in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
 			var adj: Node = grid.get_plant_at(gp.y + d.y, gp.x + d.x)
-			if adj != null and is_instance_valid(adj) and bool(adj.get("is_active")):
-				adj.call("take_eco_damage", float(adj.get("max_effective_health")) * 0.30, "potion")
+			if adj != null and adj != plant and is_instance_valid(adj) and bool(adj.get("is_active")) and not (adj in hit_list):
+				hit_list.append(adj)
+		for adj: Node in hit_list:
+			adj.call("take_eco_damage", float(adj.get("max_effective_health")) * splash_pct, "potion")
 	plant.set("_suppress_combat_death", true)
 	plant.call("die")

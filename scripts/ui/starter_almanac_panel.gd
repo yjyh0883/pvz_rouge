@@ -127,13 +127,21 @@ static func render_plant_almanac(panel: Panel, pid: String, brain_id: String, di
 	stats_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats_row.add_theme_constant_override("separation", 6)
 	panel.add_child(stats_row)
-	for entry in [["阳光 %d☀" % pd.sun_cost, Color(0.98, 0.91, 0.72)], ["军费 %dG" % price, Color(0.99, 0.88, 0.56)], ["冷却 %.1fs" % pd.cooldown_time, Color(0.84, 0.9, 0.94)]]:
+	for entry in [["阳光 %d" % pd.sun_cost, Color(0.98, 0.91, 0.72), true], ["军费 %dG" % price, Color(0.99, 0.88, 0.56), false], ["冷却 %.1fs" % pd.cooldown_time, Color(0.84, 0.9, 0.94), false]]:
 		var sp: = PanelContainer.new();sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb: = PvzSeedPacketHelper.make_frame_style(entry[1] as Color, Color(0.56, 0.46, 0.30, 0.85), 1, 7)
 		sb.content_margin_left = 8;sb.content_margin_right = 8
 		sb.content_margin_top = 3;sb.content_margin_bottom = 3
 		sp.add_theme_stylebox_override("panel", sb)
-		sp.add_child(PvzSeedPacketHelper.make_ink_lbl(str(entry[0]), FontStyles.sz(15, 17, 18), INK_DARK, HORIZONTAL_ALIGNMENT_CENTER))
+		if bool(entry[2]):
+			var hb: = HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 3); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hb.add_child(PvzSeedPacketHelper.make_ink_lbl(str(entry[0]), FontStyles.sz(15, 17, 18), INK_DARK, HORIZONTAL_ALIGNMENT_CENTER))
+			var sico: = TextureRect.new(); sico.custom_minimum_size = Vector2(20, 20); sico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			sico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; sico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			sico.mouse_filter = Control.MOUSE_FILTER_IGNORE; sico.texture = VisualAssets.get_texture(PvzSeedPacketHelper.SUN_ICON_PATH)
+			hb.add_child(sico); sp.add_child(hb)
+		else:
+			sp.add_child(PvzSeedPacketHelper.make_ink_lbl(str(entry[0]), FontStyles.sz(15, 17, 18), INK_DARK, HORIZONTAL_ALIGNMENT_CENTER))
 		stats_row.add_child(sp)
 
 	var combat_parts: Array[String] = []

@@ -99,6 +99,9 @@ func _run_sequence(world_pos: Vector2, is_boss: bool, is_final: bool) -> void:
 		click_btn.queue_free()
 	Sfx.play("slot_win", 0.02, -1.0)
 	Sfx.jingle("final_victory" if is_final else "victory")
+	if is_final and get_tree() != null and get_tree().root != null:
+		var rd_v: Node = get_tree().root.get_node_or_null("RunData")
+		if rd_v != null: rd_v.set_meta("_go_jingle_played_ms", Time.get_ticks_msec())
 
 	var fly_tw := create_tween()
 	fly_tw.set_ignore_time_scale(true)

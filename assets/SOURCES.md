@@ -153,8 +153,9 @@
 ## 11. 精华版参考包精选可复用资产 (`tmp/素材合集/pvzjhb_183315`)
 - **P0 开源字体 (`assets/fonts/`，SIL OFL 1.1，附完整许可证于 `assets/fonts/licenses/`)**：
   - `title_bobohei.ttf` <- `JingNanBoBoHei.ttf`（标题、按钮、数字、暴击飘字）
-  - `ui_lineseed.ttf` <- `LineSeedSansBold.ttf`（说明正文、卡片词条、图鉴参数）
+  - `noto_sans_cjk_sc.otf` <- `NotoSansCjkScRegular.otf`（说明正文、卡片词条、图鉴参数；SIL OFL 1.1，完整 20,976 汉字与常用标点/符号，替代原仅含韩文字形的 LINE Seed 子集）
   - `handwriting_xiaolai.ttf` <- `XiaolaiBold.ttf`（手写风味提示与事件日志）
+- **卡片迷你阳光图标**：`assets/ui/icon_sun_mini.png`（64×64 RGBA）由本地现有 `assets/effects/sun/frame_00.png` 提亮饱和度并添加暖棕描边生成，用于替代浅色卡牌/面板上的纯黑 `☀` 字符。
 - **P0 专属场景/怪物/事件音效 (`assets/audio/sfx/`，本地学习/非商业用途)**：
   - `vase_break.ogg` (`vase_breaking.ogg`)、`slot_spin.ogg` (`roll_in.ogg`)、`slot_tick.ogg` (`pinball.ogg`)、`slot_jackpot.ogg` (`diamond.ogg`)、`slot_win.ogg` (`achievement.ogg`)
   - `rain_loop.ogg` (`rain.ogg`)、`grave_rumble.ogg` (`gravestone_rumble.ogg`)、`dirt_rise.ogg` (`dirt_rise.ogg`)

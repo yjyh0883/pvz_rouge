@@ -111,6 +111,9 @@ static func roll_battle_plant_rewards(run_data: Node, is_elite: bool, count: int
 		if _i == 0 and need_offense_pity:
 			var off_pool: Array[PlantData] = use_pool.filter(func(p: PlantData) -> bool: return ItemPoolPolicy.is_offensive_plant(p))
 			if not off_pool.is_empty(): use_pool = off_pool
+		elif rarities.is_empty() and _i == 0:
+			var counter_pool: Array[PlantData] = ShopCounterHelper.filter_post_battle_counter_pool(run_data, use_pool, 2)
+			if not counter_pool.is_empty(): use_pool = counter_pool
 		elif not rarities.is_empty():
 			var preferred := use_pool.filter(func(p: PlantData)->bool: return StarterShopService.get_plant_rarity(p) in rarities)
 			if not preferred.is_empty(): use_pool.assign(preferred)

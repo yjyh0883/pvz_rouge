@@ -41,7 +41,7 @@ static func get_tier_view(diff_id: String, brain_id: String) -> Dictionary:
 	var pace_txt: String = ("移速 " + _pct_delta(spd_m)) if not is_equal_approx(spd_m, 1.0) else "标准移速"
 	var iv_txt: String = ("刷怪 " + _pct_delta(iv_m)) if not is_equal_approx(iv_m, 1.0) else "标准刷怪"
 	var res_parts: Array[String] = []
-	if sun_b != 0: res_parts.append("%+d☀" % sun_b)
+	if sun_b != 0: res_parts.append("%+d阳光" % sun_b)
 	if gold_b != 0: res_parts.append("%+dG" % gold_b)
 	var has_res_offset: bool = not res_parts.is_empty()
 	var start_res_txt: String = "/".join(res_parts) if has_res_offset else ""

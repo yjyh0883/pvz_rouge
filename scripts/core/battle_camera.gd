@@ -129,12 +129,12 @@ func pan_to(target_pos: Vector2, duration: float = 0.6) -> Signal:
 	return _pan_tween.finished
 
 
-func apply_mobile_framing(vp: Viewport, tool_px: float = 66.0) -> void :
+func apply_mobile_framing(vp: Viewport, tool_px: float = 66.0, dock_w: float = 118.0) -> void :
 	var gm := get_parent() as GameManager
 	var mobile := PlatformProfile.is_mobile() and vp != null
 	if mobile:
 		var roof := gm != null and gm.grid_manager != null and gm.grid_manager.is_roof_layout
-		var f := MobileBattleFraming.frame(vp.get_visible_rect().size, PlatformProfile.get_safe_margins_viewport(vp), roof, tool_px)
+		var f := MobileBattleFraming.frame(vp.get_visible_rect().size, PlatformProfile.get_safe_margins_viewport(vp), roof, tool_px, dock_w)
 		_base_center = f["center"]
 		_base_zoom = Vector2.ONE * float(f["zoom"])
 	else:
@@ -151,6 +151,7 @@ func apply_mobile_framing(vp: Viewport, tool_px: float = 66.0) -> void :
 	if _pan_tween == null or not _pan_tween.is_valid():
 		position = _base_center
 	force_update_scroll()
+	UnitLevelPlate.refresh_mobile_crest_scales(get_tree())
 
 
 func reset_view() -> void :

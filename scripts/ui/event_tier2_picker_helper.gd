@@ -33,13 +33,13 @@ static func show_picker(host: Control, plant_ids: Array[String], gold_cost: int,
 		btn.size = Vector2(224, 260)
 		btn.text = ""
 		btn.flat = false
-		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(ac.darkened(0.08), 0, 0, Color(0.96, 0.91, 0.79, 0.99)))
-		btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.97, 0.88, 1.0)))
+		btn.add_theme_stylebox_override("normal", Pvz1UiStyle.make_paper_card(ac.darkened(0.18), 0, 0, Pvz1UiStyle.CARD_BG))
+		btn.add_theme_stylebox_override("hover", Pvz1UiStyle.make_paper_card(Color(0.96, 0.76, 0.16), 0, 0, Color(1.0, 0.98, 0.92, 1.0)))
 		VisualAssets.add_hover_pop(btn, 1.03)
 		btn.pressed.connect(_confirm_pick.bind(pid, gold_cost, on_done))
 		host.add_child(btn)
 
-		var tag := Pvz1UiStyle.make_ink_label("【2 阶幼苗】", 13, 18, ac.darkened(0.28), true, false, HORIZONTAL_ALIGNMENT_CENTER)
+		var tag := Pvz1UiStyle.make_ink_label("【2 阶幼苗】", 13, 18, ac.darkened(0.56), true, false, HORIZONTAL_ALIGNMENT_CENTER)
 		tag.name = "TagLbl"; tag.position = Vector2(10, 10); tag.size = Vector2(204, 26)
 		btn.add_child(tag)
 

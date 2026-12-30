@@ -26,32 +26,23 @@ var _hover_under_lift: bool = false
 var _is_shovel: bool = false; var _is_glove: bool = false; var _is_focus: bool = false; var _hover_swap: bool = false
 var _focus_cancel_guard_ms: int = 0
 var _lp: Dictionary = {"active": false, "triggered": false, "timer": 0.0, "terrain": 0, "world": Vector2.ZERO, "press_px": Vector2.ZERO}
+var _inspect_ctrl: CellInspectController = CellInspectController.new()
+
+
+func _exit_tree() -> void :
+	if _inspect_ctrl != null: _inspect_ctrl.dispose(game_manager)
 
 
 func _ready() -> void :
 	z_index = 48
-	_ghost_sprite = Sprite2D.new()
-	_ghost_sprite.visible = false
-	_ghost_sprite.modulate = Color(1, 1, 1, 0.72)
-	add_child(_ghost_sprite)
-
-	_carried_sprite = Sprite2D.new()
-	_carried_sprite.visible = false
-	_carried_sprite.z_index = 1
-	add_child(_carried_sprite)
-
-	_glove_sprite = Sprite2D.new()
-	_glove_sprite.visible = false
-	_glove_sprite.z_index = 2
-	add_child(_glove_sprite)
-
-	_refund_label = Label.new()
-	_refund_label.visible = false
+	_ghost_sprite = Sprite2D.new(); _ghost_sprite.visible = false; _ghost_sprite.modulate = Color(1, 1, 1, 0.72); add_child(_ghost_sprite)
+	_carried_sprite = Sprite2D.new(); _carried_sprite.visible = false; _carried_sprite.z_index = 1; add_child(_carried_sprite)
+	_glove_sprite = Sprite2D.new(); _glove_sprite.visible = false; _glove_sprite.z_index = 2; add_child(_glove_sprite)
+	_refund_label = Label.new(); _refund_label.visible = false
 	_refund_label.add_theme_font_size_override("font_size", 14)
 	_refund_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35))
 	_refund_label.add_theme_color_override("font_outline_color", Color(0.1, 0.05, 0.02))
-	_refund_label.add_theme_constant_override("outline_size", 3)
-	add_child(_refund_label)
+	_refund_label.add_theme_constant_override("outline_size", 3); add_child(_refund_label)
 
 
 func _input(event: InputEvent) -> void :
@@ -65,7 +56,7 @@ func _unhandled_input(event: InputEvent) -> void :
 	if not (event is InputEventMouseButton):
 		return
 	var mb: = event as InputEventMouseButton
-	var mouse_pos: Vector2 = get_global_mouse_position()
+	var mouse_pos: Vector2 = get_canvas_transform().affine_inverse() * mb.position
 	var in_lawn: = _is_in_lawn(mouse_pos)
 	var hud: = game_manager.hud
 	var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
@@ -83,7 +74,7 @@ func _unhandled_input(event: InputEvent) -> void :
 		return
 
 	if mb.button_index == MOUSE_BUTTON_RIGHT:
-		PreviewDrawHelper.cancel_long_press(_lp, game_manager)
+		_inspect_ctrl.cancel_press(_lp, game_manager)
 		if game_manager.is_shovel_mode or slot_idx >= 0 or has_tac_mode or conv_sel >= 0 or (game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection"))):
 			game_manager.cancel_active_tool()
 			get_viewport().set_input_as_handled()
@@ -97,20 +88,23 @@ func _unhandled_input(event: InputEvent) -> void :
 	elif mb.button_index == MOUSE_BUTTON_LEFT and in_lawn and game_manager.grid_manager:
 		var gpos: = game_manager.grid_manager.world_to_grid(mouse_pos)
 		if tac and tac.focus_mode:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager);tac.place_focus_marker(mouse_pos);get_viewport().set_input_as_handled()
+			_inspect_ctrl.cancel_press(_lp, game_manager);tac.place_focus_marker(mouse_pos);get_viewport().set_input_as_handled()
 		elif tac and tac.glove_mode:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager); var was_empty: = tac.picked_plant == null
+			_inspect_ctrl.cancel_press(_lp, game_manager); var was_empty: = tac.picked_plant == null
 			tac.handle_glove_click(gpos);_glove_pressed_to_pick = was_empty and tac.picked_plant != null
 			_glove_drag_origin_px = mouse_pos;get_viewport().set_input_as_handled()
 		elif game_manager.is_shovel_mode:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.shovel_plant_at(gpos);get_viewport().set_input_as_handled()
-		elif game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection")): PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.get_node("RelocationTray").call("try_place_selected", game_manager, gpos);get_viewport().set_input_as_handled()
+			_inspect_ctrl.cancel_press(_lp, game_manager);game_manager.shovel_plant_at(gpos);get_viewport().set_input_as_handled()
+		elif game_manager.has_node("RelocationTray") and bool(game_manager.get_node("RelocationTray").call("has_selection")): _inspect_ctrl.cancel_press(_lp, game_manager);game_manager.get_node("RelocationTray").call("try_place_selected", game_manager, gpos);get_viewport().set_input_as_handled()
 		elif is_conv and conv_sel >= 0:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager);hud.conveyor_bar.try_place_selected(game_manager, gpos);get_viewport().set_input_as_handled()
+			_inspect_ctrl.cancel_press(_lp, game_manager);hud.conveyor_bar.try_place_selected(game_manager, gpos);get_viewport().set_input_as_handled()
 		elif slot_idx >= 0:
-			PreviewDrawHelper.cancel_long_press(_lp, game_manager);game_manager.try_place_selected_at(gpos, slot_idx);get_viewport().set_input_as_handled()
+			_inspect_ctrl.cancel_press(_lp, game_manager);game_manager.try_place_selected_at(gpos, slot_idx);get_viewport().set_input_as_handled()
 		else:
-			PreviewDrawHelper.begin_long_press(_lp, game_manager, gpos, mouse_pos)
+			_inspect_ctrl.begin_empty_press(_lp, game_manager, gpos, mouse_pos, get_viewport().get_mouse_position())
+	elif mb.button_index == MOUSE_BUTTON_LEFT and not in_lawn:
+		if MobileTouchHelper.try_cancel_on_blank_tap(game_manager, mouse_pos, mb.position):
+			get_viewport().set_input_as_handled()
 
 
 func _handle_left_release(mouse_pos: Vector2, in_lawn: bool, tac: TacticalController) -> void :
@@ -122,7 +116,7 @@ func _handle_left_release(mouse_pos: Vector2, in_lawn: bool, tac: TacticalContro
 			if rel_gpos != tac.picked_origin:
 				tac.handle_glove_click(rel_gpos)
 	MobileTouchHelper.handle_release(game_manager, mouse_pos, Callable(self, "_is_in_lawn"), get_viewport().get_mouse_position())
-	PreviewDrawHelper.cancel_long_press(_lp, game_manager)
+	_inspect_ctrl.cancel_press(_lp, game_manager)
 
 
 func trigger_terrain_inspect_at(grid_pos: Vector2i) -> bool:
@@ -141,8 +135,10 @@ func _process(delta: float) -> void :
 	var vx: = (cur_mouse.x - _prev_mouse_pos.x) / maxf(0.008, real_dt)
 	_prev_mouse_pos = cur_mouse
 	_carry_sway = lerpf(_carry_sway, clampf( - vx * 0.00045, -0.26, 0.26), minf(1.0, real_dt * 12.0))
-	PreviewDrawHelper.tick_long_press(_lp, game_manager, real_dt, cur_mouse, LONG_PRESS_DURATION)
 	_update_preview_state()
+	var has_tool: bool = _is_shovel or _is_glove or _is_focus or _active_plant != null
+	if has_tool: _inspect_ctrl.on_tool_active(game_manager)
+	else: _inspect_ctrl.tick_empty_hand(_lp, game_manager, real_dt, cur_mouse, LONG_PRESS_DURATION)
 	LastStandPlacementFeedback.update_aim(self, real_dt, RunData)
 	queue_redraw()
 
@@ -168,27 +164,20 @@ func _update_preview_state() -> void :
 		if _carried_sprite: _carried_sprite.visible = false
 		if _glove_sprite: _glove_sprite.visible = false
 
-	if _is_focus:
-		_ghost_sprite.visible = false
-		_hover_valid = _hover_in_grid
-		return
-	if _is_glove:
-		_update_glove_preview(tac)
-		return
-	if _is_shovel:
-		_update_shovel_preview()
-		return
+	if _is_focus: _ghost_sprite.visible = false; _hover_valid = _hover_in_grid; return
+	if _is_glove: _update_glove_preview(tac); return
+	if _is_shovel: _update_shovel_preview(); return
 
 	var hud: = game_manager.hud
 	var is_conv: bool = hud != null and hud.has_method("is_conveyor_active") and bool(hud.call("is_conveyor_active"))
 	var eff: = {}
 	if is_conv and hud.conveyor_bar != null:
 		eff = hud.conveyor_bar.get_selected_entry()
-		if eff.is_empty(): _hide_all();return
+		if eff.is_empty(): _hide_tool_preview();return
 	else:
 		var slot_idx: int = hud.get_selected_slot() if hud and hud.has_method("get_selected_slot") else -1
 		var bdeck: = RunData.get_battle_deck()
-		if slot_idx < 0 or slot_idx >= bdeck.size(): _hide_all();return
+		if slot_idx < 0 or slot_idx >= bdeck.size(): _hide_tool_preview();return
 		eff = RunData.resolve_battle_slot(slot_idx)
 	var pid: = str(eff.get("plant_id", ""))
 	var star: = int(eff.get("star", 1))
@@ -242,6 +231,9 @@ func _update_glove_preview(tac: TacticalController) -> void :
 			_hover_swap = sw_ok; _hover_valid = (_hover_grid == tac.picked_origin) or sw_ok or emp_ok
 		else:
 			_hover_valid = bool(GloveSwapHelper.can_pick_plant(game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x) as PlantBase)["ok"])
+	var mv_name := _inspect_ctrl.sync_tool_highlight(game_manager, false, true, tac.picked_plant != null, _hover_in_grid, _hover_grid)
+	if mv_name != "" and tac.picked_plant == null:
+		_refund_label.text = "移动：" + mv_name; _refund_label.position = _hover_world + Vector2(-36, -56); _refund_label.visible = true
 	GloveVisuals.update_glove_sprites(_glove_sprite, _carried_sprite, _ghost_sprite, tac, _mouse_pos, _hover_in_grid, _hover_world, _hover_valid, _carry_sway, _pulse_time)
 
 func _update_shovel_preview() -> void :
@@ -254,23 +246,27 @@ func _update_shovel_preview() -> void :
 		var target_plant: = game_manager.grid_manager.get_plant_at(_hover_grid.y, _hover_grid.x)
 		_hover_valid = target_plant != null and is_instance_valid(target_plant)
 		_ghost_sprite.modulate = Color(1.0, 0.55, 0.45, 0.92) if _hover_valid else Color(1, 1, 1, 0.68)
+		var sh_name := _inspect_ctrl.sync_tool_highlight(game_manager, true, false, false, _hover_in_grid, _hover_grid)
 		if _hover_valid and target_plant is PlantBase and target_plant.plant_data:
 			var sc: = float(target_plant.get_meta("orig_sun_cost")) if target_plant.has_meta("orig_sun_cost") else StatPipeline.get_plant_stat(target_plant.plant_data, "sun_cost", target_plant.star_level, target_plant.cell_terrain, target_plant.exp_level)
 			var r_ratio: float = TacticalItemEffects.get_shovel_refund_ratio(target_plant, RunData)
 			var refund: = 0 if (bool(target_plant.get_meta("chaos_morphed", false)) or EnvAdaptItemEffects.is_temp_carrier(target_plant) or sc <= 0.0 or r_ratio <= 0.0) else maxi(5, int(round(sc * r_ratio)))
-			if refund <= 0:
-				_refund_label.visible = false
-			else:
-				_refund_label.text = "+%d☀" % refund;_refund_label.position = _hover_world + Vector2(-24, -56);_refund_label.visible = true
+			_refund_label.text = ("铲除：%s +%d☀" % [sh_name, refund]) if refund > 0 else ("铲除：" + sh_name)
+			_refund_label.position = _hover_world + Vector2(-42, -56); _refund_label.visible = true
 	else:
-		_hover_valid = false
+		_hover_valid = false; _inspect_ctrl.clear_tool_highlight()
 
-func _hide_all() -> void :
-	_hover_in_grid = false;_active_plant = null;_is_shovel = false;_is_glove = false;_is_focus = false;if bool(_lp.get("active", false)): PreviewDrawHelper.cancel_long_press(_lp, game_manager)
+func _hide_tool_preview() -> void :
+	_hover_in_grid = false;_active_plant = null;_is_shovel = false;_is_glove = false;_is_focus = false
+	_inspect_ctrl.clear_tool_highlight()
 	if _ghost_sprite: _ghost_sprite.visible = false
 	if _carried_sprite: _carried_sprite.visible = false
 	if _glove_sprite: _glove_sprite.visible = false
 	if _refund_label: _refund_label.visible = false
+
+func _hide_all() -> void :
+	_hide_tool_preview()
+	if bool(_lp.get("active", false)): _inspect_ctrl.cancel_press(_lp, game_manager)
 
 func _is_in_lawn(pos: Vector2) -> bool:
 	return RoofLayoutHelper.is_in_lawn_for(game_manager.grid_manager if game_manager != null else null, pos)

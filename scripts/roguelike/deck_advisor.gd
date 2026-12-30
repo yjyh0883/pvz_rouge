@@ -75,7 +75,7 @@ static func analyze_node_warnings(deck: Array, node: MapNode, owned_items: Array
 		elif zid == "catapult": has_catapult = true
 		elif zid == "digger": has_digger = true
 	if node.terrain_preset in ["roof", "scorch_roof"] and not owned_ids.has("flower_pot"):
-		warnings.append("屋顶：缺花盆（入战仅6格应急陶盆）")
+		warnings.append("屋顶：缺花盆（开局左侧自动刷新6个花盆）")
 	if node.terrain_preset in ["pool", "pool_canal"] and not (owned_ids.has("lily_pad") or owned_ids.has("cattail") or owned_ids.has("sea_shroom")):
 		warnings.append("泳池：缺睡莲/水生植物")
 	if has_balloon and not (owned_ids.has("blover") or owned_ids.has("cattail") or owned_ids.has("starfruit") or ("newton_gravity_apple" in owned_items)):

@@ -175,16 +175,15 @@ func _update_health_bar() -> void :
 
 
 func take_damage(amount: float, attacker: Node = null) -> void :
+	if LawnPotionPlantFx.should_block_ranged_hit(self, attacker): return
 	amount *= EcoAuraHelper.get_umbrella_bite_mult(self) * BiomeEnvCombatHooks.get_plant_bite_taken_mult(self) * TriggerItemEffects.get_bite_taken_mult(self)
 	var shield_res: = CarrierHelper.absorb_carrier_shield(self, amount)
-	var absorbed: = float(shield_res.get("absorbed", 0.0))
-	amount = LawnPotionPlantFx.absorb_bone_gel_shield(self, EnvAdaptItemEffects.absorb_root_brace_shield(self, float(shield_res.get("remaining", amount))))
-	current_health -= amount
-	refresh_damage_visuals(true)
-	PlantDamageVisuals.spawn_bite_debris(self)
-	_hit_flash()
-	UnitLevelPlate.mark_damaged(self); _update_health_bar()
-	PlantNeedBubble.sync_bubble(self)
+	var after_car: = float(shield_res.get("remaining", amount)); var abs_car: = float(shield_res.get("absorbed", 0.0))
+	amount = LawnPotionPlantFx.absorb_bone_gel_shield(self, EnvAdaptItemEffects.absorb_root_brace_shield(self, after_car))
+	if abs_car > 0.0 or after_car > amount: UnitLevelPlate.play_shield_flash(self, abs_car > 0.0)
+	current_health -= amount; refresh_damage_visuals(true); PlantDamageVisuals.spawn_bite_debris(self); _hit_flash()
+	if amount > 0.0: UnitLevelPlate.mark_damaged(self, amount)
+	_update_health_bar(); PlantNeedBubble.sync_bubble(self)
 	if current_health <= 0:
 		if IZombieMode.is_active(): IZombieCombatHooks.on_lethal_bite(self, attacker)
 		die()
@@ -232,12 +231,11 @@ func set_eco_status(status: String) -> void :
 func take_eco_damage(amount: float, kind: String) -> void :
 	if not is_active or amount <= 0.0:
 		return
-	var eff_eco: = EnvAdaptItemEffects.absorb_root_brace_shield(self, EnvAdaptItemEffects.resolve_eco_damage(self, amount, kind) * ExtendedSynergyHelper.get_eco_damage_mult())
-	if eff_eco <= 0.0:
-		return
-	current_health -= eff_eco
-	refresh_damage_visuals(true)
-	UnitLevelPlate.mark_damaged(self); _update_health_bar()
+	var pre_eco: = EnvAdaptItemEffects.resolve_eco_damage(self, amount, kind) * ExtendedSynergyHelper.get_eco_damage_mult()
+	var eff_eco: = EnvAdaptItemEffects.absorb_root_brace_shield(self, pre_eco)
+	if pre_eco > eff_eco: UnitLevelPlate.play_shield_flash(self, false)
+	if eff_eco <= 0.0: return
+	current_health -= eff_eco; refresh_damage_visuals(true); UnitLevelPlate.mark_damaged(self, eff_eco); _update_health_bar()
 	if current_health <= 0.0:
 		_suppress_combat_death = true
 		die()
@@ -248,7 +246,7 @@ func take_eco_damage(amount: float, kind: String) -> void :
 func take_biome_wind_damage(amount: float) -> void :
 	if not is_active or amount <= 0.0 or current_health <= 1.0: return
 	var applied: = minf(amount, current_health - 1.0)
-	current_health -= applied;refresh_damage_visuals(true);UnitLevelPlate.mark_damaged(self);_update_health_bar()
+	current_health -= applied;refresh_damage_visuals(true);UnitLevelPlate.mark_damaged(self, applied);_update_health_bar()
 	var gm_r: = get_tree().get_first_node_in_group("game_manager") if is_inside_tree() else null
 	if gm_r != null and gm_r.get("brain_runtime") != null and str((gm_r.get("brain_runtime") as Node).get("brain_id")) == "masochist":
 		BrainTraitRuntimeFx.handle_masochist_eco_wind(gm_r.get("brain_runtime") as Node, gm_r, self, applied)

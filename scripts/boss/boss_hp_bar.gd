@@ -159,10 +159,10 @@ func _apply_theme_and_layout() -> void:
 func _apply_phase_style(cur_phase: int) -> void:
 	var p_col: Color = BossHpBarStyle.get_phase_badge_color(cur_phase, _theme_id)
 	_phase_lbl.text = BossHpBarThemes.get_short_phase_label(cur_phase)
-	_phase_lbl.add_theme_color_override("font_color", p_col)
+	_phase_lbl.add_theme_color_override("font_color", p_col.lightened(0.22))
 	var ph_sb := StyleBoxFlat.new()
-	ph_sb.bg_color = Color(0.24, 0.16, 0.10, 0.96)
-	ph_sb.border_color = p_col.darkened(0.18); ph_sb.set_border_width_all(1); ph_sb.set_corner_radius_all(4)
+	ph_sb.bg_color = Color(0.14, 0.09, 0.05, 0.98)
+	ph_sb.border_color = p_col; ph_sb.set_border_width_all(2); ph_sb.set_corner_radius_all(5)
 	_phase_pill.add_theme_stylebox_override("panel", ph_sb)
 	_hp_fill.add_theme_stylebox_override("panel", BossHpBarStyle.make_hp_fill_style(cur_phase, _theme_id))
 	_panel.add_theme_stylebox_override("panel", BossHpBarStyle.make_plaque_style(p_col, _theme_id, true))

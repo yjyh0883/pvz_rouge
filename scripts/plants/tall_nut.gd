@@ -11,8 +11,6 @@ func _setup_visuals() -> void:
 	super._setup_visuals()
 	if anim_sprite != null:
 		anim_sprite.position = Vector2(0, -10)
-	if health_bar != null:
-		health_bar.position = Vector2(-30, -64)
 
 
 func _attack_process(delta: float) -> void:
@@ -28,8 +26,6 @@ func _attack_process(delta: float) -> void:
 
 func take_damage(amount: float, attacker: Node = null) -> void:
 	super.take_damage(amount, attacker)
-	if health_bar != null:
-		health_bar.position = Vector2(-30, -64)
 	if star_level < 3 or not is_active:
 		return
 	if attacker != null and is_instance_valid(attacker) and attacker.is_active:

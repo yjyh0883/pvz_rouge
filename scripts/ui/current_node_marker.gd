@@ -7,6 +7,7 @@ extends RefCounted
 
 static func add_to(container: Control, center: Vector2, node_size: Vector2) -> void:
 	var ring := Panel.new()
+	ring.name = "CurrentMarkerRing"
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ring_size := node_size + Vector2(18, 18)
 	ring.position = center - ring_size * 0.5
@@ -24,12 +25,14 @@ static func add_to(container: Control, center: Vector2, node_size: Vector2) -> v
 	tw.tween_property(ring, "modulate:a", 1.0, 0.75).set_trans(Tween.TRANS_SINE)
 
 	var arrow := Label.new()
+	arrow.name = "CurrentMarkerArrow"
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arrow.text = "▼"
 	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arrow.size = Vector2(node_size.x, 20)
 	arrow.position = Vector2(center.x - node_size.x * 0.5, center.y - node_size.y * 0.5 - 22)
+	arrow.set_meta("_base_y", arrow.position.y)
 	arrow.add_theme_font_size_override("font_size", 20)
 	arrow.add_theme_color_override("font_color", Color(0.55, 1.0, 0.62, 1.0))
 	arrow.add_theme_color_override("font_outline_color", Color(0.04, 0.16, 0.06, 1.0))
@@ -38,3 +41,30 @@ static func add_to(container: Control, center: Vector2, node_size: Vector2) -> v
 	var tw2 := arrow.create_tween().set_loops()
 	tw2.tween_property(arrow, "position:y", arrow.position.y - 6.0, 0.7).set_trans(Tween.TRANS_SINE)
 	tw2.tween_property(arrow, "position:y", arrow.position.y, 0.7).set_trans(Tween.TRANS_SINE)
+	arrow.set_meta("_bob_tw", tw2)
+
+
+static func reposition(container: Control, center: Vector2, node_size: Vector2) -> void:
+	if container == null:
+		return
+	var ring := container.get_node_or_null("CurrentMarkerRing") as Control
+	if ring != null:
+		var ring_size := node_size + Vector2(18, 18)
+		ring.position = center - ring_size * 0.5
+		ring.size = ring_size
+	var arrow := container.get_node_or_null("CurrentMarkerArrow") as Control
+	if arrow != null:
+		arrow.position.x = center.x - node_size.x * 0.5
+		var base_y := center.y - node_size.y * 0.5 - 22.0
+		var prev_y := float(arrow.get_meta("_base_y", base_y))
+		if not is_equal_approx(prev_y, base_y):
+			arrow.set_meta("_base_y", base_y)
+			if arrow.has_meta("_bob_tw"):
+				var old_tw: Variant = arrow.get_meta("_bob_tw")
+				if old_tw is Tween and (old_tw as Tween).is_valid():
+					(old_tw as Tween).kill()
+			arrow.position.y = base_y
+			var tw := arrow.create_tween().set_loops()
+			tw.tween_property(arrow, "position:y", base_y - 6.0, 0.7).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(arrow, "position:y", base_y, 0.7).set_trans(Tween.TRANS_SINE)
+			arrow.set_meta("_bob_tw", tw)

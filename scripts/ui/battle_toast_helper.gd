@@ -68,7 +68,7 @@ static func ensure_hud_toast(hud: Node) -> Label:
 	return lbl
 
 
-static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 0.35), hold_sec: float = 1.35) -> void:
+static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 0.35), hold_sec: float = 1.35, tag_meta: String = "") -> void:
 	if hud == null or not is_instance_valid(hud) or msg.strip_edges() == "":
 		return
 	var lbl: = ensure_hud_toast(hud)
@@ -83,6 +83,10 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 		var old_tw: Variant = capsule.get_meta("_toast_tween")
 		if old_tw is Tween and (old_tw as Tween).is_valid():
 			(old_tw as Tween).kill()
+	if tag_meta != "":
+		capsule.set_meta("_toast_tag", tag_meta)
+	elif capsule.has_meta("_toast_tag"):
+		capsule.remove_meta("_toast_tag")
 
 	var is_mob: = PlatformProfile.is_touch_ui()
 	var sb: = StyleBoxFlat.new()
@@ -143,10 +147,29 @@ static func show_hud_toast(hud: Node, msg: String, col: Color = Color(1.0, 0.9, 
 		tw.tween_callback( func() -> void:
 			if is_instance_valid(capsule):
 				capsule.visible = false
+				if capsule.has_meta("_toast_tag"):
+					capsule.remove_meta("_toast_tag")
 		)
 		capsule.set_meta("_toast_tween", tw)
 	else:
 		capsule.modulate.a = 1.0
+
+
+static func dismiss_hud_toast_if_tagged(hud: Node, tag_meta: String) -> bool:
+	if hud == null or not is_instance_valid(hud) or tag_meta == "" or not hud.has_meta("_toast_capsule"):
+		return false
+	var capsule: PanelContainer = hud.get_meta("_toast_capsule", null) as PanelContainer
+	if capsule == null or not is_instance_valid(capsule) or not capsule.visible:
+		return false
+	if str(capsule.get_meta("_toast_tag", "")) != tag_meta:
+		return false
+	if capsule.has_meta("_toast_tween"):
+		var old_tw: Variant = capsule.get_meta("_toast_tween")
+		if old_tw is Tween and (old_tw as Tween).is_valid():
+			(old_tw as Tween).kill()
+	capsule.visible = false
+	capsule.remove_meta("_toast_tag")
+	return true
 
 
 static func spawn_floating_text(parent: Node, pos: Vector2, text: String, col: Color, font_size: int = 16, z: int = 55) -> Label:

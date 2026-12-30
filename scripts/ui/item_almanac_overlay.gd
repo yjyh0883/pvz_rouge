@@ -27,6 +27,7 @@ var _filter_id: String = "all"
 var _selected_id: String = ""
 var _filter_btns: Dictionary = {}
 var _grid: GridContainer = null
+var _scroll: ScrollContainer = null
 var _card_btns: Dictionary = {}
 var _icon_bg: Panel = null
 var _detail_icon: TextureRect = null
@@ -55,7 +56,24 @@ func _init() -> void:
 func _ready() -> void:
 	_build_ui()
 	set_filter(_filter_id)
-	MobileViewportHelper.attach_centered_layout(self)
+	AlmanacLayoutHelper.attach_resize_listener(self, _rebuild_preserve_state)
+
+
+func on_display_adapt_changed() -> void:
+	_rebuild_preserve_state()
+
+
+func _rebuild_preserve_state() -> void:
+	var saved_scroll := _scroll.scroll_vertical if (_scroll != null and is_instance_valid(_scroll)) else 0
+	for ch: Node in get_children():
+		remove_child(ch)
+		ch.queue_free()
+	_filter_btns.clear()
+	_card_btns.clear()
+	_build_ui()
+	set_filter(_filter_id)
+	if _scroll != null and is_instance_valid(_scroll):
+		_scroll.scroll_vertical = saved_scroll
 
 
 func _notification(what: int) -> void:
@@ -70,14 +88,29 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func set_filter(fid: String) -> void:
+	var locked_cnt := _count_locked_entries()
+	if fid == "locked" and locked_cnt <= 0:
+		return
 	_filter_id = fid
 	for k: Variant in _filter_btns:
+		var fk := str(k)
 		var b := _filter_btns[k] as Button
-		b.modulate = Color(1.0, 0.94, 0.56) if str(k) == fid else Color(0.88, 0.90, 0.88)
+		if fk == "locked":
+			AlmanacStyleHelper.setup_locked_filter_btn(b, locked_cnt, fk == fid)
+		else:
+			AlmanacStyleHelper.apply_filter_btn_style(b, fk == fid, false)
 	_refresh_grid()
 	var ids := get_filtered_ids()
 	if not ids.is_empty():
 		select_item(_selected_id if (_selected_id in ids) else ids[0])
+
+
+func _count_locked_entries() -> int:
+	var cnt := TowerActConfig.BOSS_RELICS.size() - ItemRelicAlmanacHelper.count_unlocked_relics()
+	for it in DataRegistry.get_all_items():
+		if it != null and not UnlockService.is_item_unlocked(it.item_id):
+			cnt += 1
+	return maxi(0, cnt)
 
 
 func get_filtered_ids() -> Array[String]:
@@ -129,19 +162,12 @@ func select_item(iid: String) -> void:
 
 
 func _build_ui() -> void:
-	var shell := AlmanacBookHelper.build_book_shell(self, 0.43)
+	var shell := AlmanacBookHelper.build_book_shell(self, 0.42)
 	var win := shell["win"] as Panel
-	var scroll := shell["scroll"] as ScrollContainer
+	_scroll = shell["scroll"] as ScrollContainer
 	var right_bg := shell["right_bg"] as Panel
 	var fbar_rect := shell["fbar_rect"] as Rect2
-
-	var all_items := DataRegistry.get_all_items()
-	var unl := ItemRelicAlmanacHelper.count_unlocked_relics()
-	for it in all_items:
-		if it != null and UnlockService.is_item_unlocked(it.item_id):
-			unl += 1
-	var tot := all_items.size() + TowerActConfig.BOSS_RELICS.size()
-	AlmanacNavBar.attach(win, self, "item", "res://assets/ui/icon_shop.png", "饰品与圣物 · %d/%d" % [unl, tot])
+	AlmanacNavBar.attach(win, self, "item", "res://assets/ui/icon_shop.png", "郊区图鉴")
 
 	var fbar := HBoxContainer.new()
 	fbar.position = fbar_rect.position
@@ -154,21 +180,19 @@ func _build_ui() -> void:
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(44.0 if fid == "locked" else (78.0 if fid == "unlocked" else 62.0), fbar_rect.size.y)
 		if fid == "locked":
-			UiLockIconHelper.apply_button_lock_icon(btn, 20, "筛选未解锁")
+			UiLockIconHelper.apply_button_lock_icon(btn, 20, "")
 		else:
 			btn.text = str(f["label"])
 			btn.add_theme_font_size_override("font_size", FontStyles.sz(13, 18, 19))
-		AlmanacBookHelper.apply_disabled_stone_contrast(btn)
 		UiLockIconHelper.tighten_button_margins(btn, 5, 3)
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); set_filter(fid))
 		fbar.add_child(btn)
 		_filter_btns[fid] = btn
 
 	_grid = GridContainer.new()
-	_grid.columns = 4 if PlatformProfile.is_mobile() else 5
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
-	scroll.add_child(_grid)
+	_scroll.add_child(_grid)
 
 	var rw := right_bg.size.x
 	_icon_bg = AlmanacBookHelper.make_backdrop_panel(right_bg, Vector2(18, 18), Vector2(104, 104), Color(0.89, 0.87, 0.80), Color(0.58, 0.54, 0.45), 10)
@@ -181,8 +205,8 @@ func _build_ui() -> void:
 	var price_pill := AlmanacBookHelper.make_price_pill(right_bg, Vector2(rw - 118.0, 18.0), "售价 0G")
 	_price_lbl = price_pill.get_child(0) as Label
 
-	_detail_name = AlmanacBookHelper.make_paper_lbl(right_bg, Vector2(134, 20), Vector2(rw - 258.0, 34), "", 24, AlmanacBookHelper.INK_PAPER, true)
-	_detail_tags = AlmanacBookHelper.make_paper_lbl(right_bg, Vector2(134, 58), Vector2(rw - 152.0, 56), "", 14, Color(0.18, 0.40, 0.56), false, true)
+	_detail_name = AlmanacBookHelper.make_paper_lbl(right_bg, Vector2(134, 18), Vector2(rw - 258.0, 38), "", 24, AlmanacBookHelper.INK_PAPER, true)
+	_detail_tags = AlmanacBookHelper.make_paper_lbl(right_bg, Vector2(134, 62), Vector2(rw - 152.0, 56), "", 14, Color(0.18, 0.40, 0.56), false, true)
 	var sep := ColorRect.new()
 	sep.position = Vector2(18, 134); sep.size = Vector2(rw - 36.0, 2.0); sep.color = AlmanacBookHelper.PAPER_CARD_BD
 	right_bg.add_child(sep)
@@ -194,11 +218,14 @@ func _refresh_grid() -> void:
 		c.queue_free()
 	_card_btns.clear()
 	var mob := PlatformProfile.is_mobile()
-	var cw := 146.0 if mob else 112.0
-	var ch := 144.0 if mob else 120.0
+	var gm := AlmanacLayoutHelper.compute_grid_metrics(_scroll.size.x, mob, 134.0, 120.0, 8.0, 124.0)
+	_grid.columns = int(gm["cols"])
+	var cw := float(gm["card_w"])
+	var ch := float(gm["card_h"])
+	var art_h := maxf(60.0, ch - (48.0 if mob else 40.0))
 	for iid in get_filtered_ids():
 		if ItemRelicAlmanacHelper.is_relic_id(iid):
-			var rb := ItemRelicAlmanacHelper.make_relic_card_btn(iid, select_item)
+			var rb := ItemRelicAlmanacHelper.make_relic_card_btn(iid, select_item, cw, ch)
 			_grid.add_child(rb)
 			_card_btns[iid] = rb
 			continue
@@ -211,10 +238,10 @@ func _refresh_grid() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); select_item(iid))
 		var pal := ItemRelicAlmanacHelper.get_backdrop("curse" if it.is_curse else it.rarity)
-		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, 86.0 if mob else 76.0), pal["bg"] as Color, pal["bd"] as Color, 8)
+		AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, art_h), pal["bg"] as Color, pal["bd"] as Color, 8)
 		var tex := TextureRect.new()
-		tex.position = Vector2(18, 11)
-		tex.size = Vector2(cw - 36.0, 78.0 if mob else 68.0)
+		tex.position = Vector2(16, 10)
+		tex.size = Vector2(cw - 32.0, art_h - 6.0)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.texture = VisualAssets.get_texture(it.icon_path)
@@ -222,8 +249,8 @@ func _refresh_grid() -> void:
 		btn.add_child(tex)
 		AlmanacNavBar.apply_state_badge(btn, tex, st)
 		var lbl := Label.new()
-		lbl.position = Vector2(4, 95 if mob else 86)
-		lbl.size = Vector2(cw - 8.0, 44 if mob else 30)
+		lbl.position = Vector2(4, 9.0 + art_h)
+		lbl.size = Vector2(cw - 8.0, ch - art_h - 12.0)
 		lbl.text = "???" if st == "locked" else it.item_name
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -258,7 +285,7 @@ func _render_detail(iid: String) -> void:
 	for t in it.synergy_tags:
 		tag_strs.append(str(StatPipeline.TAG_NAMES.get(t, t)))
 	_detail_tags.text = "[%s]  %s" % ["诅咒" if it.is_curse else r_lbl, " ".join(tag_strs) if not tag_strs.is_empty() else ("黑市 / Boss" if it.is_curse else "通用")]
-	_price_lbl.text = "净化 %dG" % BossCurseService.SHOP_PURIFY_COST if it.is_curse else ("事件限定" if EndingRouteService.is_ending_item(it) else (("售价 %dG" % it.price) if it.slot_bonus <= 0 else ("%dG · 槽+%d" % [it.price, it.slot_bonus])))
+	_price_lbl.text = "净化 %dG" % BossCurseService.SHOP_PURIFY_COST if it.is_curse else ("事件限定" if EndingRouteService.is_ending_item(it) else (("售价 %dG" % it.price) if it.slot_bonus <= 0 else ("%dG / 槽+%d" % [it.price, it.slot_bonus])))
 
 	var body := AlmanacNavBar.format_state_bbcode("item", iid, "累计购入/拾取")
 	if st != "locked":

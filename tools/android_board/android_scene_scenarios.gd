@@ -19,14 +19,25 @@ const SCENARIOS: Array[Dictionary] = [
 	{"id": "13_shop_main", "category": "商店与事件", "title": "整备商店主界面", "ref_note": ""},
 	{"id": "14_shop_detail", "category": "商店与事件", "title": "商店 · 商品详情大字弹层", "ref_note": ""},
 	{"id": "15_map_event", "category": "商店与事件", "title": "路线奇遇事件弹窗", "ref_note": ""},
-	{"id": "16_almanac_plant", "category": "图鉴与系统", "title": "植物图鉴", "ref_note": ""},
+	{"id": "16_almanac_plant", "category": "图鉴与系统", "title": "植物图鉴 · 基础与生态", "ref_note": ""},
+	{"id": "16b_almanac_plant_growth", "category": "图鉴与系统", "title": "植物图鉴 · 升阶与构筑", "ref_note": "双页签"},
+	{"id": "16c_almanac_plant_special", "category": "图鉴与系统", "title": "植物图鉴 · 长名/玉米炮/锁定混排", "ref_note": "比例与防泄露"},
+	{"id": "16d_almanac_zombie", "category": "图鉴与系统", "title": "僵尸图鉴 · 自适应与短评", "ref_note": "四页签同步"},
+	{"id": "16e_almanac_item", "category": "图鉴与系统", "title": "饰品图鉴 · 三位数角标与自适应", "ref_note": "四页签同步"},
 	{"id": "17_display_adapt", "category": "图鉴与系统", "title": "画面与 UI 适配弹窗", "ref_note": ""},
 	{"id": "18_game_over", "category": "图鉴与系统", "title": "胜利结局结算画面", "ref_note": ""},
 ]
 
 
 static func get_all_scenarios() -> Array[Dictionary]:
-	return SCENARIOS
+	var all: Array[Dictionary] = SCENARIOS.duplicate()
+	var stack_mod: GDScript = load("res://tools/android_board/android_stack_scenarios.gd") as GDScript
+	if stack_mod != null:
+		all.append_array(stack_mod.call("get_scenarios") as Array[Dictionary])
+	var go_mod: GDScript = load("res://tools/android_board/android_gameover_scenarios.gd") as GDScript
+	if go_mod != null:
+		all.append_array(go_mod.call("get_scenarios") as Array[Dictionary])
+	return all
 
 
 static func wait_frames(tree: SceneTree, count: int) -> void:
@@ -60,6 +71,12 @@ static func _dispose_boss_controllers(node: Node) -> void:
 
 static func run_scenario(spec: Dictionary, sub_vp: SubViewport, tree: SceneTree, rd: Node, dr: Node) -> Dictionary:
 	var sid: String = str(spec["id"])
+	var stack_mod: GDScript = load("res://tools/android_board/android_stack_scenarios.gd") as GDScript
+	if stack_mod != null and bool(stack_mod.call("has_id", sid)):
+		return await stack_mod.call("run_scenario", sid, sub_vp, tree, rd, dr)
+	var go_mod: GDScript = load("res://tools/android_board/android_gameover_scenarios.gd") as GDScript
+	if go_mod != null and bool(go_mod.call("has_id", sid)):
+		return await go_mod.call("run_scenario", sid, sub_vp, tree, rd, dr)
 	var skip_world: bool = false
 	match sid:
 		"01_main_menu":
@@ -199,6 +216,27 @@ static func run_scenario(spec: Dictionary, sub_vp: SubViewport, tree: SceneTree,
 			await wait_frames(tree, 2)
 			alm.select_plant("peashooter")
 			await wait_frames(tree, 6)
+		"16b_almanac_plant_growth":
+			var alm_g: PlantAlmanacOverlay = PlantAlmanacOverlay.new()
+			sub_vp.add_child(alm_g)
+			await wait_frames(tree, 2)
+			alm_g.select_plant("peashooter")
+			alm_g.set_detail_tab("growth")
+			await wait_frames(tree, 6)
+		"16c_almanac_plant_special":
+			var alm_s: PlantAlmanacOverlay = PlantAlmanacOverlay.new()
+			sub_vp.add_child(alm_s)
+			await wait_frames(tree, 2)
+			alm_s.select_plant("cob_cannon")
+			await wait_frames(tree, 6)
+		"16d_almanac_zombie":
+			var alm_z: ZombieAlmanacOverlay = ZombieAlmanacOverlay.open(sub_vp, 60)
+			await wait_frames(tree, 2)
+			alm_z.select_zombie("basic")
+			await wait_frames(tree, 6)
+		"16e_almanac_item":
+			var alm_i: ItemAlmanacOverlay = ItemAlmanacOverlay.open(sub_vp, 60, "all")
+			await wait_frames(tree, 6)
 		"17_display_adapt":
 			DisplayAdaptOverlay.open(sub_vp)
 			await wait_frames(tree, 6)
@@ -208,9 +246,28 @@ static func run_scenario(spec: Dictionary, sub_vp: SubViewport, tree: SceneTree,
 			rd.set("total_zombies_killed", 148)
 			rd.set("total_sun_collected", 3250)
 			rd.set("current_act", 3)
-			var go: Node = (load("res://scenes/ui/game_over.tscn") as PackedScene).instantiate()
+			rd.set("cleared_acts", [1, 2, 3])
+			rd.set("boss_relics", ["relic_butter_crown", "relic_burn_bridges"])
+			CardInscriptionService.apply_to_slot(rd, 1, "vanguard", 0)
+			var da: Array = rd.get("deck") as Array
+			if da.size() >= 4:
+				(da[1] as Dictionary)["star"] = 2; (da[2] as Dictionary)["star"] = 2; (da[3] as Dictionary)["star"] = 3
+			var it_arr: Array[String] = []
+			for it_v: ItemData in dr.call("get_all_items"):
+				if it_v != null and not EndingRouteService.is_ending_item(it_v):
+					it_arr.append(it_v.item_id)
+					if it_arr.size() >= 5: break
+			rd.set("owned_items", it_arr)
+			BattleMetricsService.reset_run_history()
+			for _bi: int in range(12):
+				BattleMetricsService.begin_battle(rd, null, {"id": "calm"}, 1)
+				BattleMetricsService.tick(105.0); BattleMetricsService.finish_battle(true, 4, 0)
+			RunMetaHelper.set_settlement_unlocks(rd, ["首通标准难度", "已解锁进阶 A1"])
+			var go: GameOverUI = (load("res://scenes/ui/game_over.tscn") as PackedScene).instantiate() as GameOverUI
 			sub_vp.add_child(go)
-			await wait_frames(tree, 34)
+			await wait_frames(tree, 4)
+			go.finish_intro_immediately()
+			await wait_frames(tree, 6)
 	return {"skip_world": skip_world}
 
 

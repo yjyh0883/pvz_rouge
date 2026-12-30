@@ -35,13 +35,13 @@ static func _test_vr1_uncapped_save_and_hud(r: Node) -> void:
 	gm.hud.update_lives(105)
 	var hud_txt: String = gm.hud.lives_label.text
 	var bt_lbl: Label = gm.hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
-	var bt_ok: bool = bt_lbl != null and bt_lbl.text.contains("可逃") and bt_lbl.text.contains("10")
+	var bt_ok: bool = bt_lbl == null and gm.hud.lives_panel.tooltip_text.contains("10")
 	await r.call("_free_game", gm)
 	RunSaveService.clear_save()
 	rd.call("reset_run")
 	_ok(r, max_before == 120 and saved_ok and loaded_ok and max_after == 120 and lives_after == 105 and hud_txt == "105/120" and bt_ok,
-		"VR-1: 突破100♥存档重载完整保留且HUD显示cur/max与首领可逃门槛",
-		"mb=%d ma=%d lv=%d hud=%s bt=%s" % [max_before, max_after, lives_after, hud_txt, bt_lbl.text if bt_lbl else "null"])
+		"VR-1: 突破100♥存档重载完整保留且HUD显示cur/max，移除冗余首领扣命标签但保留tooltip说明",
+		"mb=%d ma=%d lv=%d hud=%s tip=%s" % [max_before, max_after, lives_after, hud_txt, str(bt_ok)])
 
 
 static func _test_vr2_tiered_pricing_and_anti_cheese(r: Node) -> void:

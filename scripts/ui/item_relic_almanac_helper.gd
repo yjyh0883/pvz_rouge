@@ -57,22 +57,23 @@ static func collect_filtered_relic_ids(filter_id: String) -> Array[String]:
 	return out
 
 
-static func make_relic_card_btn(rid: String, on_select: Callable) -> Button:
+static func make_relic_card_btn(rid: String, on_select: Callable, card_w: float = 0.0, card_h: float = 0.0) -> Button:
 	var r := TowerActConfig.get_boss_relic(rid)
 	var st := UnlockService.get_entry_state("relic", rid)
 	var cat := get_relic_cat(r)
 	var mob := PlatformProfile.is_mobile()
-	var cw := 146.0 if mob else 112.0
-	var ch := 144.0 if mob else 120.0
+	var cw := card_w if card_w > 40.0 else (146.0 if mob else 112.0)
+	var ch := card_h if card_h > 40.0 else (144.0 if mob else 120.0)
+	var art_h := maxf(60.0, ch - (48.0 if mob else 40.0))
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(cw, ch)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(func() -> void: Sfx.play("ui_click", 0.04); on_select.call(rid))
 	var pal := get_backdrop("curse" if cat == "drawback" else "relic")
-	AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, 86.0 if mob else 76.0), pal["bg"] as Color, pal["bd"] as Color, 8)
+	AlmanacBookHelper.make_backdrop_panel(btn, Vector2(8, 7), Vector2(cw - 16.0, art_h), pal["bg"] as Color, pal["bd"] as Color, 8)
 	var tex := TextureRect.new()
-	tex.position = Vector2(18, 11)
-	tex.size = Vector2(cw - 36.0, 78.0 if mob else 68.0)
+	tex.position = Vector2(16, 10)
+	tex.size = Vector2(cw - 32.0, art_h - 6.0)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex.texture = VisualAssets.get_texture(str(r.get("icon_path", "res://assets/ui/icon_trophy.png")))
@@ -80,8 +81,8 @@ static func make_relic_card_btn(rid: String, on_select: Callable) -> Button:
 	btn.add_child(tex)
 	AlmanacNavBar.apply_state_badge(btn, tex, st)
 	var lbl := Label.new()
-	lbl.position = Vector2(4, 95 if mob else 86)
-	lbl.size = Vector2(cw - 8.0, 44 if mob else 30)
+	lbl.position = Vector2(4, 9.0 + art_h)
+	lbl.size = Vector2(cw - 8.0, ch - art_h - 12.0)
 	lbl.text = "???" if st == "locked" else str(r.get("name", rid))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -90,6 +90,7 @@ static func apply_time_of_day(tree: SceneTree, tod: String, sync_clock_hour: boo
 				base_tint = SceneBackgroundCatalog.parse_tint(node.wave_mod.get("travel_tint"), base_tint)
 			var resolved := SceneBackgroundCatalog.resolve_background(bg_path, tod, terrain, base_tint)
 			gm.background.texture = VisualAssets.get_texture(str(resolved["path"]))
+			MobileBattleFraming.refresh_background_texture(gm.background)
 			gm.background.modulate = resolved["tint"] as Color
 		if not (node != null and str(node.wave_mod.get("id", "")) in ["conveyor", "wallnut_bowling"]):
 			gm.sky_sun_interval = RunTimeService.get_sun_interval(tod)

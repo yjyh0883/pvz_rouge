@@ -163,15 +163,10 @@ static func apply_landscape_card(card: PlantCard, w: float, h: float) -> void :
 	if card.cost_pill != null:
 		card.cost_pill.visible = false
 	if card.star_label != null:
-		card.star_label.offset_left = w * 0.47;card.star_label.offset_top = 2.0
-		card.star_label.offset_right = w - 3.0;card.star_label.offset_bottom = h * 0.48
-		card.star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		card.star_label.add_theme_font_size_override("font_size", FontStyles.sz(15, 18, 20))
-		card.star_label.add_theme_color_override("font_outline_color", Color(0.07, 0.04, 0.02))
-		card.star_label.add_theme_constant_override("outline_size", 3)
+		card.star_label.visible = false
 	if card.cost_label != null:
-		card.cost_label.offset_left = w * 0.47;card.cost_label.offset_top = h * 0.49
-		card.cost_label.offset_right = w - 4.0;card.cost_label.offset_bottom = h - 4.0
+		card.cost_label.offset_left = w * 0.47;card.cost_label.offset_top = h * 0.49 - 5.0
+		card.cost_label.offset_right = w - 4.0;card.cost_label.offset_bottom = h - 9.0
 		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		card.cost_label.add_theme_font_size_override("font_size", clampi(FontStyles.sz(int(round(h * 0.36)), 22, 27), 22, 27))
@@ -227,10 +222,7 @@ static func restore_portrait_card(card: PlantCard) -> void :
 	if card.cost_pill != null:
 		card.cost_pill.visible = true
 	if card.star_label != null:
-		card.star_label.offset_left = 2.0;card.star_label.offset_top = 1.0
-		card.star_label.offset_bottom = 17.0
-		card.star_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		card.star_label.add_theme_font_size_override("font_size", 12)
+		card.star_label.visible = false
 	if card.cost_label != null:
 		card.cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		card.cost_label.add_theme_font_size_override("font_size", 15)

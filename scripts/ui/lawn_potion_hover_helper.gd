@@ -5,9 +5,9 @@ class_name LawnPotionHoverHelper
 
 const HOVER_WARN_TEXT: Dictionary = {
 	IZombiePotionCatalog.RAGE: "⚠ 持续掉血",
-	IZombiePotionCatalog.GEL: "⚠ 攻速降低，无法移动",
-	IZombiePotionCatalog.CLOAK: "⚠ 射程大减",
-	IZombiePotionCatalog.CATALYST: "⚠ 5秒后自爆",
+	IZombiePotionCatalog.GEL: "⚠ 降速·禁移",
+	IZombiePotionCatalog.CLOAK: "⚠ 射程减半",
+	IZombiePotionCatalog.CATALYST: "⚠ 5秒自爆·伤邻格",
 }
 
 
@@ -80,6 +80,8 @@ static func draw_potion_hover_warning(
 	var primary_pid: String = str(hits[0].get("id", ""))
 	var txt: String = str(HOVER_WARN_TEXT.get(primary_pid, "⚠ 毒药格"))
 	var font: Font = FontStyles.get_body_font()
+	if font == null:
+		font = ThemeDB.fallback_font
 	if font == null:
 		return hit_coords
 	var mobile: bool = PlatformProfile.is_mobile()

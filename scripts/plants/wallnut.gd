@@ -55,6 +55,8 @@ func start_rolling() -> void :
 	if health_bar: health_bar.visible = false
 	if star_label: star_label.visible = false
 	if _eco_badge: _eco_badge.visible = false
+	var lc: Control = get_node_or_null("LevelCrest") as Control
+	if lc != null: lc.visible = false
 	set_process(true)
 	Sfx.play("bowling", 0.06, -2.0)
 

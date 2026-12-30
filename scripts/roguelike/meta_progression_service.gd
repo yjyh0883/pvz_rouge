@@ -152,6 +152,7 @@ static func record_run_end(victory: bool, rd: Node) -> Array[String]:
 	var kills := int(rd.get("total_zombies_killed"))
 	var score := maxi(0, g_floor) * 100 + kills + (2000 if victory else 0) + asc * 300
 
+	var new_items: Array[String] = []
 	if victory and brain_id != "":
 		var st_key := "brain_" + brain_id
 		var cur_stamps := _read_str_arr(cfg.get_value("stamps", st_key, []))
@@ -163,20 +164,21 @@ static func record_run_end(victory: bool, rd: Node) -> Array[String]:
 			if asc >= 5: add_keys.append("asc5")
 			if asc >= 15: add_keys.append("asc15")
 		if mode_id in ["daily", "challenge"]: add_keys.append("special")
+		const SK_LBL := {"normal": "首通标准难度", "hard": "首通困难难度", "nightmare": "首次完成噩梦难度", "asc1": "首通进阶 A1+", "asc5": "首通进阶 A5+", "asc15": "突破进阶 A15", "special": "首通每日/挑战"}
 		for sk in add_keys:
 			if not (sk in cur_stamps):
-				cur_stamps.append(sk)
+				cur_stamps.append(sk); new_items.append(str(SK_LBL.get(sk, sk)))
 		cfg.set_value("stamps", st_key, cur_stamps)
 
 		if DifficultyConfig.is_ranked_for_ascension(diff_id):
 			var prev_max := int(cfg.get_value("ascension", "max_cleared", -1))
-			if asc > prev_max:
-				cfg.set_value("ascension", "max_cleared", asc)
+			if asc > prev_max: cfg.set_value("ascension", "max_cleared", asc)
 			var prev_unl := int(cfg.get_value("ascension", "unlocked", 0))
-			cfg.set_value("ascension", "unlocked", clampi(maxi(prev_unl, asc + 1), 1, AscensionConfig.MAX_ASCENSION))
+			var new_unl := clampi(maxi(prev_unl, asc + 1), 1, AscensionConfig.MAX_ASCENSION)
+			cfg.set_value("ascension", "unlocked", new_unl)
+			if new_unl > prev_unl: new_items.append("已解锁进阶 A%d" % new_unl)
 			var b_asc := int(cfg.get_value("ascension", st_key, -1))
-			if asc > b_asc:
-				cfg.set_value("ascension", st_key, asc)
+			if asc > b_asc: cfg.set_value("ascension", st_key, asc)
 
 	if mode_id == "daily" and challenge_id != "":
 		var dk := "rec_" + challenge_id
@@ -204,6 +206,9 @@ static func record_run_end(victory: bool, rd: Node) -> Array[String]:
 				cfg.set_value("challenges", "cleared", ch_arr)
 
 	var newly := _evaluate_achievements(cfg, victory, rd, brain_id, diff_id, asc)
+	for aid_new in newly:
+		new_items.append("达成「%s」" % str(AchievementCatalog.get_by_id(aid_new).get("name", aid_new)))
+	RunMetaHelper.set_settlement_unlocks(rd, new_items)
 	cfg.save(SAVE_PATH)
 	if not newly.is_empty():
 		var pending := RunMetaHelper.get_newly_unlocked(rd)

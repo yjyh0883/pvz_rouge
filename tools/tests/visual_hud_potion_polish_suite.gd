@@ -79,8 +79,7 @@ static func _test_vhp3_tool_docks_and_mobile_bank(r: Node) -> void:
 		await tree.process_frame
 		var l_dock: Panel = hud.get_node_or_null("MobileToolDockLeft") as Panel
 		var r_dock: Panel = hud.get_node_or_null("MobileToolDockRight") as Panel
-		docks_empty = l_dock != null and r_dock != null \
-			and (l_dock.get_theme_stylebox("panel") is StyleBoxEmpty) \
+		docks_empty = (l_dock == null or not l_dock.visible) and r_dock != null \
 			and (r_dock.get_theme_stylebox("panel") is StyleBoxEmpty)
 		var seed_dock: Panel = hud.get_node_or_null("MobileSeedDock") as Panel
 		var sb: StyleBoxFlat = seed_dock.get_theme_stylebox("panel") as StyleBoxFlat if seed_dock != null else null
@@ -88,8 +87,8 @@ static func _test_vhp3_tool_docks_and_mobile_bank(r: Node) -> void:
 		var heart := hud.lives_panel.get_node_or_null("HeartIcon") as Control
 		var threshold := hud.lives_panel.get_node_or_null("BossThresholdLabel") as Label
 		var panel_rect := hud.lives_panel.get_global_rect()
-		var life_ok := heart != null and threshold != null and heart.size.x >= 36.0 and panel_rect.encloses(heart.get_global_rect()) and panel_rect.encloses(threshold.get_global_rect()) and not heart.get_global_rect().intersects(threshold.get_global_rect()) and not hud.lives_label.get_global_rect().intersects(threshold.get_global_rect())
-		_ok(r, life_ok, "VHP-3B: mobile life icon and threshold readable in disjoint row bounds")
+		var life_ok := heart != null and threshold == null and heart.size.x >= 36.0 and panel_rect.encloses(heart.get_global_rect()) and panel_rect.encloses(hud.lives_label.get_global_rect()) and not heart.get_global_rect().intersects(hud.lives_label.get_global_rect())
+		_ok(r, life_ok, "VHP-3B: mobile life icon and readout fit cleanly with BossThresholdLabel removed")
 		PlatformProfile.set_mobile_preview(false)
 		HudLayoutHelper.apply_top_bar_layout(hud)
 		await tree.process_frame

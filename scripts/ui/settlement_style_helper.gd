@@ -113,14 +113,16 @@ static func style_summary_box(box: Panel, heading_lbl: Label, total_lbl: Label, 
 		box.add_child(ico)
 
 	if heading_lbl != null:
+		heading_lbl.visible = heading_lbl.text != ""
 		heading_lbl.position = Vector2(46 if icon_path != "" else 14, 11)
 		heading_lbl.size = Vector2(150, 32)
 		heading_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		heading_lbl.add_theme_font_size_override("font_size", FontStyles.sz(18, 20, 22))
 		FontStyles.apply_clean_ink(heading_lbl, accent.darkened(0.54), -1, true)
 	if total_lbl != null:
-		total_lbl.position = Vector2(196, 8)
-		total_lbl.size = Vector2(box.size.x - 210.0, 38)
+		var left_x := 52.0 if (heading_lbl == null or not heading_lbl.visible) else 196.0
+		total_lbl.position = Vector2(left_x, 8)
+		total_lbl.size = Vector2(box.size.x - left_x - 14.0, 38)
 		total_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		total_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		total_lbl.add_theme_font_size_override("font_size", FontStyles.sz(30, 32, 34))

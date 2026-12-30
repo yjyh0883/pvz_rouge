@@ -200,6 +200,7 @@ static func refresh_live_hp_bars(tree: SceneTree) -> void:
 		for p in (grid.call("get_all_plants") as Array):
 			if p is Node and is_instance_valid(p) and (p as Node).has_method("_update_health_bar"):
 				(p as Node).call("_update_health_bar")
+		CellStackPlate.refresh_all_cells(grid)
 	for p in tree.get_nodes_in_group("plants"):
 		if is_instance_valid(p) and p.has_method("_update_health_bar"):
 			p.call("_update_health_bar")

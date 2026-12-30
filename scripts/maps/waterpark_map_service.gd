@@ -30,6 +30,7 @@ static func sync_water_background(gm: Node) -> void:
 		_set_waterpark_active(grid, false)
 	if target_path != "" and ResourceLoader.exists(target_path):
 		bg.texture = VisualAssets.get_texture(target_path)
+		MobileBattleFraming.refresh_background_texture(bg)
 	if WaterUnitVisualHelper.is_waterpark_roof(grid):
 		RoofLayoutHelper.sync_grid_cells(grid)
 	grid.notify_water_changed()
